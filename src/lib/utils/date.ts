@@ -326,6 +326,38 @@ export function getCurrentDateISO(
   return getDayFormatter(timeZone).format(now);
 }
 
+const timeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getTimeFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = timeFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    timeFormatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
+/** Remaining seconds until midnight in `timeZone`, clamped to [1, 86400]. */
+export function secondsUntilEndOfWorkspaceDay(
+  timeZone: string = getRuntimeTimeZone(),
+  now: Date = new Date()
+): number {
+  const parts = getTimeFormatter(timeZone).formatToParts(now);
+  const read = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value ?? '0');
+  const hour = read('hour') % 24;
+  const minute = read('minute');
+  const second = read('second');
+  const elapsed = hour * 3600 + minute * 60 + second;
+  return Math.max(1, Math.min(86_400, 86_400 - elapsed));
+}
+
 /**
  * The calendar day in the zone furthest ahead of UTC (UTC+14).
  * A date after it is in the future for every workspace, whatever its zone.

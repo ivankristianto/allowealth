@@ -57,6 +57,10 @@ export const CacheKeys = {
   recurringForecast: (workspaceId: string, filtersHash: string): string =>
     `${PREFIX}:recurring-forecast:${workspaceId}:${filtersHash}`,
 
+  /** Daily recurring occurrence top-up marker: cache:recurring-topup:{workspaceId}:{today} */
+  recurringTopUp: (workspaceId: string, today: string): string =>
+    `${PREFIX}:recurring-topup:${workspaceId}:${today}`,
+
   /** User settings: cache:settings:{userId} */
   settings: (userId: string): string => `${PREFIX}:settings:${userId}`,
 
