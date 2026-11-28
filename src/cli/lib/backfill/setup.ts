@@ -35,7 +35,7 @@ interface TransactionPage {
  * The subset of the client setup uses. Declared structurally so the
  * reconciliation can be tested without a server.
  */
-type SetupClient = Pick<BackfillClient, 'get' | 'post' | 'patch' | 'del'>;
+type SetupClient = Pick<BackfillClient, 'get' | 'post' | 'put' | 'del'>;
 
 async function countTransactions(client: SetupClient, category: ApiCategory): Promise<number> {
   if (typeof category.transaction_count === 'number') return category.transaction_count;
@@ -74,7 +74,7 @@ export async function runSetup(
       );
       continue;
     }
-    await client.patch(`/api/categories/${found.id}`, { name: to });
+    await client.put(`/api/categories/${found.id}`, { name: to });
     byName.delete(from);
     byName.set(to, { ...found, name: to });
     report.alreadyCorrect.push(`category:${to} (renamed from ${from})`);

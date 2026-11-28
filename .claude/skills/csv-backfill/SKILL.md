@@ -22,11 +22,12 @@ $AW_BACKFILL_DIR/
     plans/           # the plan this tool saved for each loaded month
 ```
 
-Environment: `AW_BACKFILL_DIR`, `AW_BACKFILL_BASE_URL`, `AW_BACKFILL_EMAIL`,
-`AW_BACKFILL_PASSWORD`, and `AW_BACKFILL_SECONDARY_EMAIL` /
-`AW_BACKFILL_SECONDARY_PASSWORD` for the second member — used by
-`setup --create-user` and by `run` whenever that member owns a transaction.
-There is no password flag on any subcommand, so a secret cannot land in shell
+Environment: `AW_BACKFILL_DIR`, `AW_BACKFILL_BASE_URL`, and either:
+
+- **App passwords (preferred):** `AW_BACKFILL_TOKEN` (a workspace admin app password `aw_pat_...` with the required permissions enabled under Security → App Passwords), and optionally `AW_BACKFILL_SECONDARY_TOKEN` + `AW_BACKFILL_SECONDARY_EMAIL` for a second member's own token. When `AW_BACKFILL_SECONDARY_TOKEN` is omitted, `run` uses single-token admin attribution (`transactions:attribute`) to post another member's rows in the same workspace.
+- **Session credentials (fallback):** `AW_BACKFILL_EMAIL`, `AW_BACKFILL_PASSWORD`, and `AW_BACKFILL_SECONDARY_EMAIL` / `AW_BACKFILL_SECONDARY_PASSWORD` for the second member — also used by `setup --create-user`.
+
+There is no password or token flag on any subcommand, so a secret cannot land in shell
 history.
 
 ```bash

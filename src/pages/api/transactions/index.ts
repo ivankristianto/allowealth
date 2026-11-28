@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { transactionService, workspaceMetaService } from '@/services';
+import { transactionService, workspaceMetaService, workspaceService } from '@/services';
 import { ServiceError } from '@/services/service-errors';
 import {
   successResponse,
@@ -268,9 +268,35 @@ export const POST: APIRoute = async (context) => {
     // The validation ensures the string is in the correct format
     const transactionDate = new Date(validation.data.transaction_date + 'T00:00:00.000Z');
 
+    let createdByUserId = auth.userId;
+    const requestedCreatorId = validation.data.created_by_user_id;
+    if (requestedCreatorId && requestedCreatorId !== auth.userId) {
+      if (auth.role !== 'admin') {
+        return errorResponse(
+          'Only workspace admins can attribute transactions to another member',
+          403,
+          'ADMIN_REQUIRED'
+        );
+      }
+      const appPassword = context.locals.appPassword;
+      if (appPassword && !appPassword.permissions.includes('transactions:attribute')) {
+        return errorResponse(
+          'This app password does not have the transactions:attribute permission',
+          403,
+          'APP_PASSWORD_PERMISSION_MISSING',
+          { permission: 'transactions:attribute' }
+        );
+      }
+      const members = await workspaceService.getMembers(auth.workspaceId);
+      if (!members.some((member) => member.id === requestedCreatorId)) {
+        return errorResponse('Target user is not a member of this workspace', 403, 'FORBIDDEN');
+      }
+      createdByUserId = requestedCreatorId;
+    }
+
     const rawTransaction = await transactionService.create({
       workspace_id: auth.workspaceId,
-      created_by_user_id: auth.userId,
+      created_by_user_id: createdByUserId,
       type: validation.data.type,
       amount: validation.data.amount,
       currency: validation.data.currency,

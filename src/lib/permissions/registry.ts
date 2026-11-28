@@ -25,9 +25,22 @@ export const PERMISSIONS = [
     description: 'Delete transactions.',
   },
   {
+    id: 'transactions:attribute',
+    label: 'Attribute transactions to members',
+    description:
+      'Record new transactions as another member of the same workspace (workspace admin only).',
+    optIn: true,
+  },
+  {
     id: 'budgets:read',
     label: 'Read budgets',
     description: 'View budgets, budget history and category spending trends.',
+  },
+  {
+    id: 'budgets:write',
+    label: 'Manage budgets',
+    description: 'Create and delete monthly budgets.',
+    optIn: true,
   },
   {
     id: 'recurring:read',
@@ -47,7 +60,14 @@ export const PERMISSIONS = [
   {
     id: 'accounts:read',
     label: 'Read accounts',
-    description: 'View accounts, balances and account totals.',
+    description: 'View accounts, balances, balance history and account totals.',
+  },
+  {
+    id: 'accounts:write',
+    label: 'Manage accounts',
+    description:
+      'Create and edit accounts, record balance snapshots and transfer account ownership.',
+    optIn: true,
   },
   {
     id: 'categories:read',
@@ -55,9 +75,21 @@ export const PERMISSIONS = [
     description: 'View budget categories and account categories.',
   },
   {
+    id: 'categories:write',
+    label: 'Manage categories',
+    description: 'Create, rename and delete budget categories and create account categories.',
+    optIn: true,
+  },
+  {
     id: 'settings:read',
     label: 'Read workspace settings',
     description: 'View workspace settings such as currency and timezone.',
+  },
+  {
+    id: 'members:read',
+    label: 'Read workspace members',
+    description: 'View workspace members, their roles and email addresses.',
+    optIn: true,
   },
   {
     id: 'forecast:read',
@@ -69,7 +101,13 @@ export const PERMISSIONS = [
     label: 'Read reports',
     description: 'View expense, income, member and category reports.',
   },
-] as const satisfies readonly { id: `${string}:${string}`; label: string; description: string }[];
+] as const satisfies readonly {
+  id: `${string}:${string}`;
+  label: string;
+  description: string;
+  /** Opt-in permissions are never auto-granted by `*` or `*:read` wildcards. */
+  optIn?: true;
+}[];
 
 export type Permission = (typeof PERMISSIONS)[number]['id'];
 
@@ -84,6 +122,12 @@ export const PERMISSION_IDS: readonly Permission[] = PERMISSIONS.map((permission
 
 const PERMISSION_ID_SET: ReadonlySet<string> = new Set(PERMISSION_IDS);
 
+const OPT_IN_PERMISSION_SET: ReadonlySet<string> = new Set(
+  PERMISSIONS.filter((permission) => 'optIn' in permission && permission.optIn).map(
+    (permission) => permission.id
+  )
+);
+
 export function isPermission(value: unknown): value is Permission {
   return typeof value === 'string' && PERMISSION_ID_SET.has(value);
 }
@@ -92,17 +136,21 @@ export function isReadPermission(permission: Permission): boolean {
   return permission.endsWith(':read');
 }
 
+export function isOptInPermission(permission: Permission): boolean {
+  return OPT_IN_PERMISSION_SET.has(permission);
+}
+
 /**
  * Expands stored grants to concrete permissions in registry order. Unknown values are dropped
  * rather than thrown, so a permission removed from the registry denies instead of failing auth.
+ * Opt-in permissions are granted only when explicitly listed, never via `*` or `*:read`.
  */
 export function expandPermissionGrants(grants: unknown): Permission[] {
   if (!Array.isArray(grants)) return [];
   const granted = new Set<unknown>(grants);
-  return PERMISSION_IDS.filter(
-    (permission) =>
-      granted.has('*') ||
-      granted.has(permission) ||
-      (granted.has('*:read') && isReadPermission(permission))
-  );
+  return PERMISSION_IDS.filter((permission) => {
+    if (granted.has(permission)) return true;
+    if (isOptInPermission(permission)) return false;
+    return granted.has('*') || (granted.has('*:read') && isReadPermission(permission));
+  });
 }

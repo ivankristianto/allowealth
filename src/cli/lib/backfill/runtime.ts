@@ -109,18 +109,28 @@ export function earliestFromConfig(config: BackfillConfig): MonthRef {
 
 /**
  * Credentials come from the environment only, so a secret cannot land in shell
- * history. `emailVar`/`passwordVar` name the variables to read.
+ * history. Prefers an app password (`tokenVar`); falls back to email/password sign-in.
  */
 export async function createClient(
   emailVar = 'AW_BACKFILL_EMAIL',
-  passwordVar = 'AW_BACKFILL_PASSWORD'
+  passwordVar = 'AW_BACKFILL_PASSWORD',
+  tokenVar = 'AW_BACKFILL_TOKEN'
 ): Promise<BackfillClient> {
   const baseUrl = process.env.AW_BACKFILL_BASE_URL ?? 'http://localhost:4321';
+  const token = process.env[tokenVar]?.trim();
+
+  if (token) {
+    return new BackfillClient({ baseUrl, token });
+  }
+
   const email = process.env[emailVar];
   const password = process.env[passwordVar];
 
   if (!email || !password) {
-    throw new UsageError(`${emailVar} and ${passwordVar} must be set. There is no password flag.`);
+    throw new UsageError(
+      `Set ${tokenVar} (an app password), or both ${emailVar} and ${passwordVar}. ` +
+        `There is no password flag.`
+    );
   }
 
   const client = new BackfillClient({ baseUrl, email, password });
@@ -137,19 +147,41 @@ export async function createClient(
 }
 
 /**
- * Maps a workspace member to a client signed in as them: the primary login for
- * its own address, a second login from `AW_BACKFILL_SECONDARY_*` for the other
- * member. Each member signs in at most once.
+ * Maps a workspace member to a client posting on their behalf:
+ * - Token mode (`AW_BACKFILL_TOKEN`): uses `AW_BACKFILL_SECONDARY_TOKEN` when set for
+ *   `AW_BACKFILL_SECONDARY_EMAIL`; otherwise uses single-token admin attribution
+ *   (`primary.forMember(member.id)`), which needs `transactions:attribute` on the admin token.
+ * - Password mode: reuses the primary login for `AW_BACKFILL_EMAIL`, signs in once with
+ *   `AW_BACKFILL_SECONDARY_*` for the other member.
  */
 export function memberClients(
   primary: BackfillClient,
   env: Record<string, string | undefined> = process.env,
-  connect: (emailVar: string, passwordVar: string) => Promise<BackfillClient> = createClient
-): (member: { name: string; email: string }) => Promise<BackfillClient> {
+  connect: (
+    emailVar: string,
+    passwordVar: string,
+    tokenVar?: string
+  ) => Promise<BackfillClient> = createClient
+): (member: { id?: string; name: string; email: string }) => Promise<BackfillClient> {
   const same = (a: string | undefined, b: string) => a?.toLowerCase() === b.toLowerCase();
   let secondary: Promise<BackfillClient> | undefined;
 
   return async (member) => {
+    if (env.AW_BACKFILL_TOKEN?.trim()) {
+      if (
+        env.AW_BACKFILL_SECONDARY_TOKEN?.trim() &&
+        same(env.AW_BACKFILL_SECONDARY_EMAIL, member.email)
+      ) {
+        secondary ??= connect(
+          'AW_BACKFILL_SECONDARY_EMAIL',
+          'AW_BACKFILL_SECONDARY_PASSWORD',
+          'AW_BACKFILL_SECONDARY_TOKEN'
+        );
+        return secondary;
+      }
+      return member.id ? primary.forMember(member.id) : primary;
+    }
+
     if (same(env.AW_BACKFILL_EMAIL, member.email)) return primary;
     if (same(env.AW_BACKFILL_SECONDARY_EMAIL, member.email)) {
       secondary ??= connect('AW_BACKFILL_SECONDARY_EMAIL', 'AW_BACKFILL_SECONDARY_PASSWORD');

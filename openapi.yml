@@ -145,6 +145,8 @@ paths:
     $ref: './openapi/paths/transactions.yml#/paths/~1api~1transactions~1export'
   /api/transactions/import:
     $ref: './openapi/paths/transactions.yml#/paths/~1api~1transactions~1import'
+  /api/transactions/bulk:
+    $ref: './openapi/paths/transactions.yml#/paths/~1api~1transactions~1bulk'
 
   /api/categories:
     $ref: './openapi/paths/categories.yml#/paths/~1api~1categories'

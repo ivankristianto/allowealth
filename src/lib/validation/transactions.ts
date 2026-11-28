@@ -184,6 +184,7 @@ export const createTransactionAPISchema = pipe(
     description: optional(
       pipe(string(), maxLength(500, 'Description must not exceed 500 characters'))
     ),
+    created_by_user_id: optional(requiredId('Creator user ID is required')),
   }),
   forward(
     check(

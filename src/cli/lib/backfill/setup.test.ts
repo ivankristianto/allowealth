@@ -33,7 +33,7 @@ function fakeClient(state: {
       if (p.startsWith('/api/account-categories')) state.accountCategories!.push(row);
       return row;
     },
-    patch: async (p: string, b: Record<string, unknown>) => {
+    put: async (p: string, b: Record<string, unknown>) => {
       const id = p.split('/').pop();
       const found = state.categories.find((c) => c.id === id);
       if (found && typeof b.name === 'string') found.name = b.name;

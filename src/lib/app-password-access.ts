@@ -123,6 +123,7 @@ const RESOURCE_GROUPS = [
   { resource: 'accounts', label: 'Accounts' },
   { resource: 'categories', label: 'Categories' },
   { resource: 'settings', label: 'Workspace settings' },
+  { resource: 'members', label: 'Workspace members' },
   { resource: 'forecast', label: 'Forecast' },
   { resource: 'reports', label: 'Reports' },
 ] as const satisfies readonly { resource: PermissionResource; label: string }[];

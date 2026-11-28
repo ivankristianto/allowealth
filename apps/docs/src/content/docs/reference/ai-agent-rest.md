@@ -59,21 +59,26 @@ Every route and method below needs one permission, named `resource:action`. `HEA
 
 **Custom** tokens hold exactly the permissions you pick and nothing added later:
 
-| Permission            | Allows                                                         |
-| --------------------- | -------------------------------------------------------------- |
-| `transactions:read`   | List and view transactions and their edit history              |
-| `transactions:create` | Record new expenses and income                                 |
-| `transactions:update` | Change existing transactions                                   |
-| `transactions:delete` | Delete transactions                                            |
-| `budgets:read`        | View budgets, budget history and category spending trends      |
-| `recurring:read`      | View recurring bills, upcoming occurrences, calendar and stats |
-| `recurring:write`     | Create and edit recurring bills                                |
-| `recurring:confirm`   | Confirm a due occurrence, which records its transaction        |
-| `accounts:read`       | View accounts, balances and account totals                     |
-| `categories:read`     | View budget categories and account categories                  |
-| `settings:read`       | View workspace settings such as currency and time zone         |
-| `forecast:read`       | View the cash flow forecast                                    |
-| `reports:read`        | View expense, income, member and category reports              |
+| Permission               | Allows                                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------- |
+| `transactions:read`      | List and view transactions and their edit history                                              |
+| `transactions:create`    | Record new expenses and income                                                                 |
+| `transactions:update`    | Change existing transactions                                                                   |
+| `transactions:delete`    | Delete transactions (including bulk delete)                                                    |
+| `transactions:attribute` | Opt-in: record new transactions as another member of the same workspace (workspace admin only) |
+| `budgets:read`           | View budgets, budget history and category spending trends                                      |
+| `budgets:write`          | Opt-in: create and delete monthly budgets                                                      |
+| `recurring:read`         | View recurring bills, upcoming occurrences, calendar and stats                                 |
+| `recurring:write`        | Create and edit recurring bills                                                                |
+| `recurring:confirm`      | Confirm a due occurrence, which records its transaction                                        |
+| `accounts:read`          | View accounts, balances, balance history and account totals                                    |
+| `accounts:write`         | Opt-in: create and edit accounts, record balance snapshots and transfer account ownership      |
+| `categories:read`        | View budget categories and account categories                                                  |
+| `categories:write`       | Opt-in: create, rename and delete budget categories and create account categories              |
+| `settings:read`          | View workspace settings such as currency and time zone                                         |
+| `members:read`           | Opt-in: view workspace members, their roles and email addresses                                |
+| `forecast:read`          | View the cash flow forecast                                                                    |
+| `reports:read`           | View expense, income, member and category reports                                              |
 
 The app password API reports each token's `permissions` as stored and a `preset` of `read`, `read-write` or `custom`. A custom list is still `custom` when it happens to name every permission, because it will not pick up new ones. When creating or editing a token through `POST /api/user/app-passwords` or `PATCH /api/user/app-passwords/{id}`, send either `scope` (a preset) or `permissions` (a non-empty list from the table, no wildcards), never both. Those routes need a browser session; an app password cannot manage app passwords.
 

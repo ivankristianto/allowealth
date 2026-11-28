@@ -58,8 +58,10 @@ paths:
       tags: [Accounts]
       summary: Create a new account
       description: Create a new account
+      x-required-permission: accounts:write
       security:
         - sessionAuth: []
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -116,8 +118,10 @@ paths:
       tags: [Accounts]
       summary: Update an account
       description: Update an existing account (name, category, type, or currency)
+      x-required-permission: accounts:write
       security:
         - sessionAuth: []
+        - bearerAuth: []
       parameters:
         - $ref: '../parameters/common.yml#/IdParameter'
       requestBody:
@@ -182,8 +186,10 @@ paths:
       tags: [Accounts]
       summary: Update account balance
       description: Update an account's balance (creates history entry)
+      x-required-permission: accounts:write
       security:
         - sessionAuth: []
+        - bearerAuth: []
       parameters:
         - $ref: '../parameters/common.yml#/IdParameter'
       requestBody:
@@ -281,8 +287,10 @@ paths:
       tags: [Accounts]
       summary: Get account balance history
       description: Retrieve balance history for an account
+      x-required-permission: accounts:read
       security:
         - sessionAuth: []
+        - bearerAuth: []
       parameters:
         - $ref: '../parameters/common.yml#/IdParameter'
         - name: limit
@@ -440,8 +448,10 @@ paths:
       tags: [Accounts]
       summary: Transfer account ownership
       description: Transfer account ownership to another workspace member (admin only)
+      x-required-permission: accounts:write
       security:
         - sessionAuth: []
+        - bearerAuth: []
       parameters:
         - $ref: '../parameters/common.yml#/IdParameter'
       requestBody:

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   PERMISSION_IDS,
   expandPermissionGrants,
+  isOptInPermission,
   isReadPermission,
 } from '@/lib/permissions/registry';
 import {
@@ -11,16 +12,17 @@ import {
   describeAppPasswordAccess,
 } from './app-password-access';
 
-const READ_PERMISSIONS = PERMISSION_IDS.filter(isReadPermission);
+const STANDARD_PERMISSIONS = PERMISSION_IDS.filter((id) => !isOptInPermission(id));
+const READ_PERMISSIONS = STANDARD_PERMISSIONS.filter(isReadPermission);
 
 describe('APP_PASSWORD_PRESETS', () => {
-  test('read expands to every read permission, read-write to everything', () => {
+  test('read expands to every non-opt-in read permission, read-write to every non-opt-in permission', () => {
     expect(APP_PASSWORD_PRESETS.read.grants).toEqual(['*:read']);
     expect(APP_PASSWORD_PRESETS['read-write'].grants).toEqual(['*']);
     expect(expandPermissionGrants(APP_PASSWORD_PRESETS.read.grants)).toEqual(READ_PERMISSIONS);
-    expect(expandPermissionGrants(APP_PASSWORD_PRESETS['read-write'].grants)).toEqual([
-      ...PERMISSION_IDS,
-    ]);
+    expect(expandPermissionGrants(APP_PASSWORD_PRESETS['read-write'].grants)).toEqual(
+      STANDARD_PERMISSIONS
+    );
   });
 });
 

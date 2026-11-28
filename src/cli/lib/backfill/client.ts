@@ -1,10 +1,12 @@
-export interface ClientOptions {
+export type ClientOptions = {
   baseUrl: string;
-  email: string;
-  password: string;
   fetchImpl?: typeof fetch;
   retryDelayMs?: number;
-}
+  sleepImpl?: (ms: number) => Promise<void>;
+} & (
+  | { token: string; email?: undefined; password?: undefined }
+  | { email: string; password: string; token?: undefined }
+);
 
 export class HttpError extends Error {
   constructor(
@@ -23,9 +25,17 @@ interface ApiEnvelope<T> {
 
 const PAGE_SIZE = 100;
 const MAX_RETRIES = 2;
+const MAX_RATE_LIMIT_RETRIES = 5;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function parseRetryAfterMs(header: string | null, fallbackMs: number): number {
+  if (!header) return fallbackMs;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds > 0) return Math.ceil(seconds) * 1000;
+  return fallbackMs;
 }
 
 /**
@@ -37,11 +47,13 @@ function sleep(ms: number): Promise<void> {
 export class BackfillClient {
   private readonly fetchImpl: typeof fetch;
   private readonly retryDelayMs: number;
+  private readonly sleepImpl: (ms: number) => Promise<void>;
   private readonly cookies = new Map<string, string>();
 
   constructor(private readonly opts: ClientOptions) {
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.retryDelayMs = opts.retryDelayMs ?? 500;
+    this.sleepImpl = opts.sleepImpl ?? sleep;
   }
 
   private absorbCookies(response: Response): void {
@@ -58,6 +70,8 @@ export class BackfillClient {
   }
 
   async signIn(): Promise<void> {
+    if (this.opts.token) return;
+
     this.cookies.clear();
 
     const signIn = await this.fetchImpl(`${this.opts.baseUrl}/api/auth/sign-in/email`, {
@@ -86,17 +100,24 @@ export class BackfillClient {
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     let reauthenticated = false;
+    let rateLimitRetries = 0;
 
     for (let attempt = 0; ; attempt++) {
       const headers: Record<string, string> = {
-        cookie: this.cookieHeader(),
         'X-Requested-With': 'XMLHttpRequest',
       };
+      if (this.opts.token) {
+        headers.Authorization = `Bearer ${this.opts.token}`;
+      } else {
+        headers.cookie = this.cookieHeader();
+      }
       if (method !== 'GET') {
         headers['Content-Type'] = 'application/json';
-        // The cookie is percent-encoded; the server compares the decoded value.
-        const token = this.cookies.get('csrf_token');
-        if (token) headers['X-CSRF-Token'] = decodeURIComponent(token);
+        if (!this.opts.token) {
+          // The cookie is percent-encoded; the server compares the decoded value.
+          const token = this.cookies.get('csrf_token');
+          if (token) headers['X-CSRF-Token'] = decodeURIComponent(token);
+        }
       }
 
       let response: Response;
@@ -108,13 +129,30 @@ export class BackfillClient {
         });
       } catch (error) {
         if (attempt >= MAX_RETRIES) throw error;
-        await sleep(this.retryDelayMs * (attempt + 1));
+        await this.sleepImpl(this.retryDelayMs * (attempt + 1));
         continue;
       }
 
-      this.absorbCookies(response);
+      if (!this.opts.token) {
+        this.absorbCookies(response);
+      }
 
-      if ((response.status === 401 || response.status === 403) && !reauthenticated) {
+      if (response.status === 429 && rateLimitRetries < MAX_RATE_LIMIT_RETRIES) {
+        rateLimitRetries++;
+        const waitMs = parseRetryAfterMs(
+          response.headers.get('Retry-After'),
+          this.retryDelayMs * rateLimitRetries
+        );
+        await this.sleepImpl(waitMs);
+        attempt--;
+        continue;
+      }
+
+      if (
+        !this.opts.token &&
+        (response.status === 401 || response.status === 403) &&
+        !reauthenticated
+      ) {
         reauthenticated = true;
         await this.signIn();
         continue;
@@ -127,7 +165,7 @@ export class BackfillClient {
             response.status
           );
         }
-        await sleep(this.retryDelayMs * (attempt + 1));
+        await this.sleepImpl(this.retryDelayMs * (attempt + 1));
         continue;
       }
 
@@ -149,6 +187,28 @@ export class BackfillClient {
 
       return (parsed?.data ?? parsed) as T;
     }
+  }
+
+  /**
+   * Returns a view of this client that attributes created transactions to `userId`.
+   * Used in single-token admin mode so one admin app password can load a multi-member workspace.
+   */
+  forMember(userId: string): BackfillClient {
+    return Object.create(this, {
+      post: {
+        value: <T>(path: string, body: unknown): Promise<T> => {
+          if (
+            path === '/api/transactions' &&
+            body !== null &&
+            typeof body === 'object' &&
+            !Array.isArray(body)
+          ) {
+            return this.post<T>(path, { ...body, created_by_user_id: userId });
+          }
+          return this.post<T>(path, body);
+        },
+      },
+    }) as BackfillClient;
   }
 
   get<T>(path: string): Promise<T> {

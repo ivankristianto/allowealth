@@ -3,11 +3,13 @@ import {
   PERMISSIONS,
   PERMISSION_IDS,
   expandPermissionGrants,
+  isOptInPermission,
   isPermission,
   isReadPermission,
 } from './registry';
 
-const READ_PERMISSIONS = PERMISSION_IDS.filter(isReadPermission);
+const STANDARD_PERMISSIONS = PERMISSION_IDS.filter((id) => !isOptInPermission(id));
+const STANDARD_READ_PERMISSIONS = STANDARD_PERMISSIONS.filter(isReadPermission);
 
 describe('permission registry', () => {
   test('every permission is resource:action with a label and description', () => {
@@ -26,6 +28,7 @@ describe('permission registry', () => {
       'budgets',
       'categories',
       'forecast',
+      'members',
       'recurring',
       'reports',
       'settings',
@@ -41,13 +44,23 @@ describe('permission registry', () => {
 });
 
 describe('expandPermissionGrants', () => {
-  test('"*" grants every permission', () => {
-    expect(expandPermissionGrants(['*'])).toEqual([...PERMISSION_IDS]);
+  test('"*" grants every non-opt-in permission', () => {
+    expect(expandPermissionGrants(['*'])).toEqual(STANDARD_PERMISSIONS);
+    expect(expandPermissionGrants(['*'])).not.toContain('accounts:write');
+    expect(expandPermissionGrants(['*'])).not.toContain('transactions:attribute');
+    expect(expandPermissionGrants(['*'])).not.toContain('members:read');
   });
 
-  test('"*:read" grants every read permission and nothing else', () => {
-    expect(expandPermissionGrants(['*:read'])).toEqual(READ_PERMISSIONS);
-    expect(READ_PERMISSIONS.length).toBeGreaterThan(0);
+  test('"*:read" grants every non-opt-in read permission and nothing else', () => {
+    expect(expandPermissionGrants(['*:read'])).toEqual(STANDARD_READ_PERMISSIONS);
+    expect(STANDARD_READ_PERMISSIONS.length).toBeGreaterThan(0);
+    expect(expandPermissionGrants(['*:read'])).not.toContain('members:read');
+  });
+
+  test('opt-in permissions are granted when explicitly listed', () => {
+    expect(
+      expandPermissionGrants(['accounts:write', 'transactions:attribute', 'members:read'])
+    ).toEqual(['transactions:attribute', 'accounts:write', 'members:read']);
   });
 
   test('explicit permissions come back in registry order without duplicates', () => {
@@ -59,7 +72,7 @@ describe('expandPermissionGrants', () => {
   test('a wildcard combined with explicit permissions grants their union', () => {
     const expanded = expandPermissionGrants(['*:read', 'transactions:create']);
     expect(expanded).toContain('transactions:create');
-    expect(expanded.filter(isReadPermission)).toEqual(READ_PERMISSIONS);
+    expect(expanded.filter(isReadPermission)).toEqual(STANDARD_READ_PERMISSIONS);
   });
 
   test('ignores values the registry no longer knows instead of throwing', () => {

@@ -530,3 +530,56 @@ paths:
           $ref: '../responses/common.yml#/Unauthorized'
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/transactions/bulk:
+    post:
+      tags: [Transactions]
+      summary: Bulk update or delete transactions
+      description: >-
+        Execute a bulk action (`delete`, `update_category`, or `update_account`) on up to 100
+        transactions. With an app password, `delete` requires `transactions:delete`; `update_category`
+        and `update_account` additionally require `transactions:update`. Tokens with write limits
+        cannot call this endpoint.
+      x-required-permission: transactions:delete
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, ids]
+              properties:
+                action:
+                  type: string
+                  enum: [update_category, update_account, delete]
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: string
+                payload:
+                  type: object
+                  properties:
+                    category_id:
+                      type: string
+                    account_id:
+                      type: string
+      responses:
+        '200':
+          description: Bulk operation completed
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '415':
+          $ref: '../responses/common.yml#/UnsupportedMediaType'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
