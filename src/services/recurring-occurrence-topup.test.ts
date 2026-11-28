@@ -1,15 +1,31 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { resetCacheManager } from '@/lib/cache';
+import {
+  CacheKeys,
+  CacheTags,
+  getCacheManager,
+  invalidateTags,
+  resetCacheManager,
+} from '@/lib/cache';
 import { createMemoryDb, seedWorkspaceOwner } from '@/db/test-helpers/memory-db';
 import type { MemoryDb } from '@/db/test-helpers/memory-db';
-import { getCurrentDateISO } from '@/lib/utils/date';
+import { runWithTokenActor } from '@/lib/token-actor';
+import { getCurrentDateISO, secondsUntilEndOfWorkspaceDay } from '@/lib/utils/date';
 import {
   FIXTURE_USER,
   FIXTURE_WORKSPACE,
   seedAccount,
   seedCategory,
 } from './test-helpers/money-fixtures';
-import { RecurringOccurrenceService, resetOccurrenceTopUps } from './recurring-occurrence.service';
+import { RecurringOccurrenceService } from './recurring-occurrence.service';
+
+const READ_ONLY_ACTOR = {
+  kind: 'app_password' as const,
+  tokenId: 'pat-read-only',
+  tokenName: 'Reader',
+  userId: FIXTURE_USER,
+  workspaceId: FIXTURE_WORKSPACE,
+  limits: {},
+};
 
 function isoMonthsAgo(months: number, day = 5): string {
   const now = new Date();
@@ -41,7 +57,6 @@ describe('RecurringOccurrenceService occurrence top-up', () => {
 
   beforeEach(() => {
     resetCacheManager();
-    resetOccurrenceTopUps();
     memory = createMemoryDb();
     seedWorkspaceOwner(memory.raw, FIXTURE_WORKSPACE, FIXTURE_USER);
     seedAccount(memory.raw, 'acc');
@@ -63,15 +78,50 @@ describe('RecurringOccurrenceService occurrence top-up', () => {
     expect(occurrenceCount(memory.raw, 'rent')).toBeGreaterThan(occurrences.length);
   });
 
-  it('tops up once per workspace day', async () => {
+  it('tops up once per workspace day using CacheManager and survives workspace tag invalidation', async () => {
     await service.getStats(FIXTURE_WORKSPACE);
+    const markerKey = CacheKeys.recurringTopUp(FIXTURE_WORKSPACE, today);
+    expect(await getCacheManager().get<boolean>(markerKey)).toBe(true);
+
     seedTemplate(memory.raw, 'late', isoMonthsAgo(1));
+    await invalidateTags([CacheTags.workspace(FIXTURE_WORKSPACE)]);
 
     await service.getStats(FIXTURE_WORKSPACE);
     expect(occurrenceCount(memory.raw, 'late')).toBe(0);
 
-    resetOccurrenceTopUps();
+    resetCacheManager();
     await service.getStats(FIXTURE_WORKSPACE);
     expect(occurrenceCount(memory.raw, 'late')).toBeGreaterThan(0);
+  });
+
+  it('does not insert occurrences or set the marker during token-authenticated reads', async () => {
+    seedTemplate(memory.raw, 'rent', isoMonthsAgo(2));
+    const [year, month] = today.split('-').map(Number);
+
+    await runWithTokenActor(READ_ONLY_ACTOR, async () => {
+      await service.findPending(FIXTURE_WORKSPACE, { status: 'pending' });
+      await service.getCalendarData(FIXTURE_WORKSPACE, year, month);
+      await service.getStats(FIXTURE_WORKSPACE);
+      await service.getMonthlySummary(FIXTURE_WORKSPACE);
+    });
+
+    expect(occurrenceCount(memory.raw, 'rent')).toBe(0);
+    expect(
+      await getCacheManager().get<boolean>(CacheKeys.recurringTopUp(FIXTURE_WORKSPACE, today))
+    ).toBeNull();
+
+    // A subsequent session read still tops up normally.
+    await service.findPending(FIXTURE_WORKSPACE, { status: 'pending' });
+    expect(occurrenceCount(memory.raw, 'rent')).toBeGreaterThan(0);
+  });
+});
+
+describe('secondsUntilEndOfWorkspaceDay', () => {
+  it('returns remaining seconds until midnight in the workspace timezone', () => {
+    expect(secondsUntilEndOfWorkspaceDay('UTC', new Date('2026-06-15T00:00:00Z'))).toBe(86_400);
+    expect(secondsUntilEndOfWorkspaceDay('UTC', new Date('2026-06-15T23:59:59Z'))).toBe(1);
+    expect(secondsUntilEndOfWorkspaceDay('Asia/Jakarta', new Date('2026-06-15T16:00:00Z'))).toBe(
+      3_600
+    );
   });
 });

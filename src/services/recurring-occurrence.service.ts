@@ -5,6 +5,7 @@ import { logAuditEvent } from '@/lib/audit-log';
 import { getCacheManager, CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
 import { createLogger } from '@/lib/logger';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
+import { currentTokenActor } from '@/lib/token-actor';
 import { assertCategoriesAllowed } from '@/lib/token-write-limits';
 import { parse } from 'valibot';
 import type { Currency } from '@/lib/enums';
@@ -15,7 +16,7 @@ import type {
   RecurringTemplate,
 } from '@/lib/types/recurring';
 import { confirmOccurrenceSchema, skipOccurrenceSchema } from '@/lib/validation/recurring';
-import { getCurrentDateISO } from '@/lib/utils/date';
+import { getCurrentDateISO, secondsUntilEndOfWorkspaceDay } from '@/lib/utils/date';
 import { generateInstallmentDescription } from '@/lib/utils/recurring-dates';
 import type { RecurringMonthlySummary } from '@/lib/utils/recurring-summary';
 import { RecurringTemplateService } from './recurring-template.service';
@@ -24,14 +25,6 @@ import { TransactionService } from './transaction.service';
 import { WorkspaceMetaService } from './workspace-meta.service';
 
 const log = createLogger('recurring-occurrence');
-
-// Workspace id -> the workspace day its occurrences were last topped up on.
-const toppedUpOn = new Map<string, string>();
-
-/** Test hook: forget which workspaces were topped up today. */
-export function resetOccurrenceTopUps(): void {
-  toppedUpOn.clear();
-}
 
 interface PendingFilters {
   month?: string;
@@ -86,18 +79,35 @@ export class RecurringOccurrenceService {
     this.workspaceMetaService = new WorkspaceMetaService(db);
   }
 
+  private async getWorkspaceDay(
+    workspaceId: string
+  ): Promise<{ timeZone: string; todayIso: string }> {
+    const timeZone = await this.workspaceMetaService.getTimezone(workspaceId);
+    return { timeZone, todayIso: getCurrentDateISO(timeZone) };
+  }
+
   private async getWorkspaceToday(workspaceId: string): Promise<string> {
-    return getCurrentDateISO(await this.workspaceMetaService.getTimezone(workspaceId));
+    return (await this.getWorkspaceDay(workspaceId)).todayIso;
   }
 
   /**
    * Generates pending occurrences up to the end of next month, once per workspace day.
-   * Nothing else runs generation in production (the image ships no CLI), so reads do it.
+   * Skipped for token-authenticated requests so read routes stay read-only.
+   * The daily marker lives in CacheManager (ADR 008) with TTL until the end of the workspace day.
    */
-  private async topUpOccurrences(workspaceId: string, todayIso: string): Promise<void> {
-    if (toppedUpOn.get(workspaceId) === todayIso) return;
+  private async topUpOccurrences(
+    workspaceId: string,
+    todayIso: string,
+    timeZone: string
+  ): Promise<void> {
+    if (currentTokenActor()) return;
+
+    const cache = getCacheManager();
+    const key = CacheKeys.recurringTopUp(workspaceId, todayIso);
+    if (await cache.get<boolean>(key)) return;
+
     await new RecurringTemplateService(this.db).generateOccurrences(workspaceId);
-    toppedUpOn.set(workspaceId, todayIso);
+    await cache.set(key, true, { ttl: secondsUntilEndOfWorkspaceDay(timeZone) });
   }
 
   private async ensureOccurrenceIsDue(workspaceId: string, dueDate: string): Promise<void> {
@@ -158,8 +168,8 @@ export class RecurringOccurrenceService {
     filters: PendingFilters = {},
     perf?: PerfCollector
   ): Promise<{ occurrences: RecurringOccurrenceOutput[]; total: number }> {
-    const todayIso = await this.getWorkspaceToday(workspaceId);
-    await this.topUpOccurrences(workspaceId, todayIso);
+    const { timeZone, todayIso } = await this.getWorkspaceDay(workspaceId);
+    await this.topUpOccurrences(workspaceId, todayIso, timeZone);
     // `today` is in the key so a cached "due within" list doesn't outlive the day it was built on
     const normalizedFilters = {
       month: filters.month ?? null,
@@ -543,7 +553,8 @@ export class RecurringOccurrenceService {
     year: number,
     month: number
   ): Promise<RecurringCalendarDay[]> {
-    await this.topUpOccurrences(workspaceId, await this.getWorkspaceToday(workspaceId));
+    const { timeZone, todayIso } = await this.getWorkspaceDay(workspaceId);
+    await this.topUpOccurrences(workspaceId, todayIso, timeZone);
     const cache = getCacheManager();
     const cacheKey = CacheKeys.recurringCalendar(workspaceId, year, month);
 
@@ -604,8 +615,8 @@ export class RecurringOccurrenceService {
   }
 
   async getStats(workspaceId: string): Promise<RecurringStats> {
-    const today = await this.getWorkspaceToday(workspaceId);
-    await this.topUpOccurrences(workspaceId, today);
+    const { timeZone, todayIso: today } = await this.getWorkspaceDay(workspaceId);
+    await this.topUpOccurrences(workspaceId, today, timeZone);
     const cache = getCacheManager();
     const cacheKey = CacheKeys.recurringStats(workspaceId, today);
 
@@ -698,8 +709,8 @@ export class RecurringOccurrenceService {
     workspaceId: string,
     monthKey?: string
   ): Promise<RecurringMonthlySummary> {
-    const todayIso = await this.getWorkspaceToday(workspaceId);
-    await this.topUpOccurrences(workspaceId, todayIso);
+    const { timeZone, todayIso } = await this.getWorkspaceDay(workspaceId);
+    await this.topUpOccurrences(workspaceId, todayIso, timeZone);
     const monthRange = parseMonthRange(todayIso, monthKey);
 
     const rows = await (this.db as any)
