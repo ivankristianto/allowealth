@@ -54,9 +54,12 @@ export const authentication: MiddlewareHandler = async (context, next) => {
     return next();
   }
 
+  let refreshedSetCookies: string[] = [];
+
   try {
-    const result = await auth.api.getSession({
+    const { headers: authHeaders, response: result } = await auth.api.getSession({
       headers: context.request.headers,
+      returnHeaders: true,
     });
 
     if (!result?.session || !result.user) {
@@ -80,6 +83,7 @@ export const authentication: MiddlewareHandler = async (context, next) => {
         context.locals.user = hydratedUser;
 
         if (!isAuthApi) {
+          refreshedSetCookies = authHeaders?.getSetCookie?.() ?? [];
           context.cookies.set(AUTH_HINT_COOKIE, '1', {
             path: '/',
             httpOnly: false,
@@ -92,12 +96,40 @@ export const authentication: MiddlewareHandler = async (context, next) => {
     }
   } catch (error) {
     logError('Session validation error', error);
-    clearAuthenticatedLocals(context, isAuthApi, sessionCookieName);
+    // Transient backend errors (e.g. Redis reconnect/timeout) must fail closed
+    // for this request without wiping a potentially valid session cookie.
+    context.locals.user = null;
+    context.locals.session = null;
   }
 
   perf?.recordPhase('mw.auth', performance.now() - authStart);
-  return next();
+  const response = await next();
+  return appendSetCookies(response, refreshedSetCookies);
 };
+
+function appendSetCookies(response: Response, setCookies: string[]): Response {
+  if (setCookies.length === 0) {
+    return response;
+  }
+
+  const headers = new Headers();
+  response.headers.forEach((value, key) => {
+    if (key.toLowerCase() === 'set-cookie') return;
+    headers.set(key, value);
+  });
+  for (const cookie of response.headers.getSetCookie()) {
+    headers.append('Set-Cookie', cookie);
+  }
+  for (const cookie of setCookies) {
+    headers.append('Set-Cookie', cookie);
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 function clearAuthenticatedLocals(
   context: Parameters<MiddlewareHandler>[0],

@@ -5,7 +5,10 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { users, workspaces } from '@/db/schema';
 
-const getSessionMock = mock(async () => null);
+const getSessionMock = mock(async (): Promise<{ headers: Headers; response: unknown }> => ({
+  headers: new Headers(),
+  response: null,
+}));
 
 mockModuleForFile('@/lib/auth/server', realAuthServer, () => ({
   auth: {
@@ -102,7 +105,7 @@ describe('authentication middleware', () => {
   });
 
   test('sets locals.user to null for unauthenticated requests', async () => {
-    getSessionMock.mockResolvedValue(null);
+    getSessionMock.mockResolvedValue({ headers: new Headers(), response: null });
     const context = createContext('/dashboard');
 
     const response = expectResponse(
@@ -116,18 +119,21 @@ describe('authentication middleware', () => {
 
   test('resolves authenticated sessions through better-auth', async () => {
     getSessionMock.mockResolvedValue({
-      session: {
-        id: 'session-1',
-        userId: TEST_USER_ID,
-        token: 'token-1',
-        expiresAt: new Date('2030-01-01T00:00:00.000Z'),
-        createdAt: new Date('2030-01-01T00:00:00.000Z'),
-        updatedAt: new Date('2030-01-01T00:00:00.000Z'),
-      },
-      user: {
-        id: TEST_USER_ID,
-        email: 'user@example.com',
-        name: 'Example User',
+      headers: new Headers(),
+      response: {
+        session: {
+          id: 'session-1',
+          userId: TEST_USER_ID,
+          token: 'token-1',
+          expiresAt: new Date('2030-01-01T00:00:00.000Z'),
+          createdAt: new Date('2030-01-01T00:00:00.000Z'),
+          updatedAt: new Date('2030-01-01T00:00:00.000Z'),
+        },
+        user: {
+          id: TEST_USER_ID,
+          email: 'user@example.com',
+          name: 'Example User',
+        },
       },
     });
 
@@ -163,11 +169,68 @@ describe('authentication middleware', () => {
     expect(context.locals.user?.workspaceId).toBe(TEST_WORKSPACE_ID);
   });
 
-  test('clears stale auth state instead of throwing', async () => {
-    getSessionMock.mockImplementation(async () => {
-      throw new Error('stale session');
+  test('forwards refreshed session Set-Cookie headers from better-auth', async () => {
+    const authHeaders = new Headers();
+    authHeaders.append(
+      'Set-Cookie',
+      'allowealth.session_token=refreshed-token; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax'
+    );
+    getSessionMock.mockResolvedValue({
+      headers: authHeaders,
+      response: {
+        session: {
+          id: 'session-refresh',
+          userId: TEST_USER_ID,
+          token: 'refreshed-token',
+          expiresAt: new Date('2030-01-08T00:00:00.000Z'),
+          createdAt: new Date('2030-01-01T00:00:00.000Z'),
+          updatedAt: new Date('2030-01-02T00:00:00.000Z'),
+        },
+        user: {
+          id: TEST_USER_ID,
+          email: 'user@example.com',
+          name: 'Example User',
+        },
+      },
     });
-    const context = createContext('/dashboard', 'stale-cookie');
+
+    await db.insert(workspaces).values({
+      id: TEST_WORKSPACE_ID,
+      name: 'Middleware Test Workspace',
+      status: 'active',
+      created_at: new Date(),
+      updated_at: new Date(),
+    });
+
+    await db.insert(users).values({
+      id: TEST_USER_ID,
+      workspace_id: TEST_WORKSPACE_ID,
+      email: 'user@example.com',
+      name: 'Example User',
+      role: 'member',
+    });
+
+    const context = createContext('/dashboard', 'signed-cookie');
+    const response = expectResponse(
+      await authentication(context as never, async () => {
+        const res = new Response('ok');
+        res.headers.append('Set-Cookie', 'csrf_token=abc; Path=/');
+        return res;
+      })
+    );
+
+    const setCookies = response.headers.getSetCookie();
+    expect(setCookies).toContain('csrf_token=abc; Path=/');
+    expect(setCookies).toContain(
+      'allowealth.session_token=refreshed-token; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax'
+    );
+  });
+
+  test('fails closed without deleting the session cookie on transient getSession errors', async () => {
+    getSessionMock.mockImplementation(async () => {
+      throw new Error('Cache Get failed: Error: Connection closed');
+    });
+    const context = createContext('/dashboard', 'valid-cookie');
 
     const response = expectResponse(
       await authentication(context as never, async () => new Response('ok'))
@@ -176,11 +239,11 @@ describe('authentication middleware', () => {
     expect(response.status).toBe(200);
     expect(context.locals.user).toBeNull();
     expect(context.locals.session).toBeNull();
-    expect(context.cookies.delete).toHaveBeenCalledWith('allowealth.session_token', { path: '/' });
+    expect(context.cookies.delete).not.toHaveBeenCalled();
   });
 
   test('deletes stale session cookies when better-auth returns no session', async () => {
-    getSessionMock.mockResolvedValue(null);
+    getSessionMock.mockResolvedValue({ headers: new Headers(), response: null });
     const context = createContext('/dashboard', 'expired-cookie');
 
     const response = expectResponse(
@@ -191,6 +254,45 @@ describe('authentication middleware', () => {
     expect(context.locals.user).toBeNull();
     expect(context.locals.session).toBeNull();
     expect(context.cookies.delete).toHaveBeenCalledWith('allowealth.session_token', { path: '/' });
+    expect(context.cookies.delete).toHaveBeenCalledWith('auth_hint', { path: '/' });
+  });
+
+  test('deletes session cookies when the hydrated user is soft-deleted', async () => {
+    getSessionMock.mockResolvedValue({
+      headers: new Headers(),
+      response: {
+        session: {
+          id: 'session-deleted',
+          userId: TEST_USER_ID,
+          token: 'token-deleted',
+          expiresAt: new Date('2030-01-01T00:00:00.000Z'),
+          createdAt: new Date('2030-01-01T00:00:00.000Z'),
+          updatedAt: new Date('2030-01-01T00:00:00.000Z'),
+        },
+        user: { id: TEST_USER_ID, email: 'deleted@example.com', name: 'Deleted User' },
+      },
+    });
+    await db.insert(workspaces).values({
+      id: TEST_WORKSPACE_ID,
+      name: 'Active Workspace',
+      status: 'active',
+    });
+    await db.insert(users).values({
+      id: TEST_USER_ID,
+      workspace_id: TEST_WORKSPACE_ID,
+      email: 'deleted@example.com',
+      name: 'Deleted User',
+      role: 'member',
+      deleted_at: new Date(),
+    });
+
+    const context = createContext('/dashboard', 'signed-cookie');
+    await authentication(context as never, async () => new Response('ok'));
+
+    expect(context.locals.user).toBeNull();
+    expect(context.locals.session).toBeNull();
+    expect(context.cookies.delete).toHaveBeenCalledWith('allowealth.session_token', { path: '/' });
+    expect(context.cookies.delete).toHaveBeenCalledWith('auth_hint', { path: '/' });
   });
 
   describe('archived workspaces', () => {
@@ -201,15 +303,18 @@ describe('authentication middleware', () => {
       role: 'member' | 'super_admin' = 'member'
     ) {
       getSessionMock.mockResolvedValue({
-        session: {
-          id: 'session-archived',
-          userId: TEST_USER_ID,
-          token: 'token-archived',
-          expiresAt: new Date('2030-01-01T00:00:00.000Z'),
-          createdAt: new Date('2030-01-01T00:00:00.000Z'),
-          updatedAt: new Date('2030-01-01T00:00:00.000Z'),
+        headers: new Headers(),
+        response: {
+          session: {
+            id: 'session-archived',
+            userId: TEST_USER_ID,
+            token: 'token-archived',
+            expiresAt: new Date('2030-01-01T00:00:00.000Z'),
+            createdAt: new Date('2030-01-01T00:00:00.000Z'),
+            updatedAt: new Date('2030-01-01T00:00:00.000Z'),
+          },
+          user: { id: TEST_USER_ID, email: 'archived@example.com', name: 'Archived User' },
         },
-        user: { id: TEST_USER_ID, email: 'archived@example.com', name: 'Archived User' },
       });
       await db.insert(workspaces).values({ id: TEST_WORKSPACE_ID, name: 'Archived', status });
       await db.insert(users).values({

@@ -41,7 +41,10 @@ import {
 } from '@/lib/permissions/registry';
 
 const SESSION_COOKIE = 'allowealth.session_token';
-const getSessionMock = mock(async (): Promise<unknown> => null);
+const getSessionMock = mock(async (): Promise<{ headers: Headers; response: unknown }> => ({
+  headers: new Headers(),
+  response: null,
+}));
 
 mockModuleForFile('@/lib/auth/server', realAuthServer, () => ({
   auth: { api: { getSession: getSessionMock } },
@@ -192,15 +195,18 @@ async function resetFixtures(): Promise<void> {
 
 function mockCookieSession(): void {
   getSessionMock.mockResolvedValue({
-    session: {
-      id: 'cookie-session',
-      userId: USER_ID,
-      token: 'cookie-session-token',
-      expiresAt: new Date(Date.now() + 86_400_000),
-      createdAt: new Date(),
-      updatedAt: new Date(),
+    headers: new Headers(),
+    response: {
+      session: {
+        id: 'cookie-session',
+        userId: USER_ID,
+        token: 'cookie-session-token',
+        expiresAt: new Date(Date.now() + 86_400_000),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      user: { id: USER_ID, email: 'agent-owner@example.com', name: 'Agent Owner' },
     },
-    user: { id: USER_ID, email: 'agent-owner@example.com', name: 'Agent Owner' },
   });
 }
 
@@ -221,7 +227,7 @@ describe('app password authentication on the REST API', () => {
   beforeEach(async () => {
     await resetFixtures();
     getSessionMock.mockReset();
-    getSessionMock.mockResolvedValue(null);
+    getSessionMock.mockResolvedValue({ headers: new Headers(), response: null });
     routeHandler.mockClear();
     await db
       .insert(workspaces)

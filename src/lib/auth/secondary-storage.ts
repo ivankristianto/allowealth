@@ -11,7 +11,9 @@ type BetterAuthSecondaryStorage = {
 };
 
 const AUTH_CACHE_KEY_PREFIX = 'better-auth';
-const AUTH_DEFAULT_TTL_SECONDS = 3600;
+// Match Better Auth's 7-day default session lifetime so calls without an explicit
+// TTL never silently truncate session entries to 1 hour.
+export const AUTH_DEFAULT_TTL_SECONDS = 60 * 60 * 24 * 7;
 
 function getAuthCacheKey(key: string): string {
   return `${AUTH_CACHE_KEY_PREFIX}:${key}`;
@@ -38,7 +40,17 @@ export function createStrictAuthStorage(
       return (await driver()).get<string>(getAuthCacheKey(key));
     },
     async set(key, value, ttl) {
-      await (await driver()).set(getAuthCacheKey(key), value, { ttl });
+      const cacheKey = getAuthCacheKey(key);
+      if (ttl !== undefined) {
+        const ttlSeconds = Math.floor(ttl);
+        if (ttlSeconds <= 0) {
+          await (await driver()).delete(cacheKey);
+          return;
+        }
+        await (await driver()).set(cacheKey, value, { ttl: ttlSeconds });
+        return;
+      }
+      await (await driver()).set(cacheKey, value);
     },
     async delete(key) {
       await (await driver()).delete(getAuthCacheKey(key));
