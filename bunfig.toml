@@ -1,8 +1,8 @@
 [test]
-# Scan the whole repo so tests/ runs with src/. Playwright owns e2e/, and the
-# apps under apps/ have their own dependencies and test setup.
+# Scan the whole repo so tests/ and apps/mcp/ run with src/. Playwright owns e2e/,
+# and apps/docs and apps/site are separate static Astro apps with their own deps.
 root = "."
-pathIgnorePatterns = ["e2e/**", "apps/**", "dist/**"]
+pathIgnorePatterns = ["e2e/**", "apps/docs/**", "apps/site/**", "dist/**"]
 
 # Preload test setup to suppress noisy error output
 preload = ["./src/__tests__/setup.ts"]
