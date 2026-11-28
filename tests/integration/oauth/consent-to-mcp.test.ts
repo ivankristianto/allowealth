@@ -111,19 +111,25 @@ describe('OAuth consent through to MCP on the SQLite test DB', () => {
     setTestEnv(TEST_ENV);
     realAuthModule.resetAuthInstance();
     const seeded = getSeededMcpOAuthClients(BASE_URL).find((c) => c.clientId === CLIENT_ID)!;
+    const clientRow = {
+      name: seeded.name,
+      redirectUris: JSON.stringify(seeded.redirectUris),
+      tokenEndpointAuthMethod: seeded.tokenEndpointAuthMethod,
+      grantTypes: JSON.stringify(seeded.grantTypes),
+      responseTypes: JSON.stringify(seeded.responseTypes),
+      requirePKCE: seeded.requirePKCE,
+    };
     await db
       .insert(oauthClient)
       .values({
         id: `client-${CLIENT_ID}`,
         clientId: seeded.clientId,
-        name: seeded.name,
-        redirectUris: JSON.stringify(seeded.redirectUris),
-        tokenEndpointAuthMethod: seeded.tokenEndpointAuthMethod,
-        grantTypes: JSON.stringify(seeded.grantTypes),
-        responseTypes: JSON.stringify(seeded.responseTypes),
-        requirePKCE: seeded.requirePKCE,
+        ...clientRow,
       })
-      .onConflictDoNothing();
+      .onConflictDoUpdate({
+        target: oauthClient.clientId,
+        set: clientRow,
+      });
   });
 
   beforeEach(async () => {

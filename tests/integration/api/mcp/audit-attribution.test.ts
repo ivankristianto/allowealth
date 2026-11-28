@@ -78,6 +78,10 @@ async function createOAuthToken(): Promise<string> {
       clientId: seeded.clientId,
       name: seeded.name,
       redirectUris: JSON.stringify(seeded.redirectUris),
+      tokenEndpointAuthMethod: seeded.tokenEndpointAuthMethod,
+      grantTypes: JSON.stringify(seeded.grantTypes),
+      responseTypes: JSON.stringify(seeded.responseTypes),
+      requirePKCE: seeded.requirePKCE,
     })
     .onConflictDoNothing();
   const rawToken = `oauth-${crypto.randomUUID()}`;
