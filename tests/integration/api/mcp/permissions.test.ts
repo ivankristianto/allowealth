@@ -48,6 +48,10 @@ async function createOAuthTokenWithScopes(scopes: string[]): Promise<string> {
       clientId: seeded.clientId,
       name: seeded.name,
       redirectUris: JSON.stringify(seeded.redirectUris),
+      tokenEndpointAuthMethod: seeded.tokenEndpointAuthMethod,
+      grantTypes: JSON.stringify(seeded.grantTypes),
+      responseTypes: JSON.stringify(seeded.responseTypes),
+      requirePKCE: seeded.requirePKCE,
     })
     .onConflictDoNothing();
   const rawToken = `oauth-${crypto.randomUUID()}`;
@@ -215,6 +219,7 @@ describe('MCP tool access by token permissions', () => {
       name: 'Morning summary',
       preset: 'read',
       permissions: expandPermissionGrants(['*:read']),
+      limits: {},
       expires_at: stored?.expiresAt?.toISOString(),
       created_at: stored?.createdAt.toISOString(),
       rate_limit: { limit: 60, window_seconds: 60 },
