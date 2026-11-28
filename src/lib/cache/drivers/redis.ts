@@ -51,7 +51,7 @@ export class RedisDriver implements CacheDriver {
 
   async set<T>(key: string, value: T, options?: CacheSetOptions): Promise<void> {
     try {
-      const ttl = options?.ttl ?? this.defaultTtl;
+      const ttl = Math.floor(options?.ttl ?? this.defaultTtl);
       await this.redis.set(key, JSON.stringify(value), 'EX', ttl);
 
       if (options?.tags?.length) {
