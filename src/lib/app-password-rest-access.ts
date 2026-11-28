@@ -33,6 +33,7 @@ export const APP_PASSWORD_REST_ROUTES: readonly AppPasswordRestRoute[] = [
   rule('/api/app-password/self', { GET: ANY_VALID_TOKEN }),
 
   rule('/api/transactions', { GET: 'transactions:read', POST: 'transactions:create' }),
+  rule('/api/transactions/bulk', { POST: 'transactions:delete' }),
   rule('/api/transactions/{id}', {
     GET: 'transactions:read',
     PUT: 'transactions:update',
@@ -44,8 +45,8 @@ export const APP_PASSWORD_REST_ROUTES: readonly AppPasswordRestRoute[] = [
   rule('/api/budget/history', { GET: 'budgets:read' }),
   rule('/api/budget/category-trends', { GET: 'budgets:read' }),
   rule('/api/budget/category/{id}/remaining', { GET: 'budgets:read' }),
-  rule('/api/budgets', { GET: 'budgets:read' }),
-  rule('/api/budgets/{id}', { GET: 'budgets:read' }),
+  rule('/api/budgets', { GET: 'budgets:read', POST: 'budgets:write' }),
+  rule('/api/budgets/{id}', { GET: 'budgets:read', DELETE: 'budgets:write' }),
 
   rule('/api/recurring', { GET: 'recurring:read', POST: 'recurring:write' }),
   rule('/api/recurring/{id}', { GET: 'recurring:read', PUT: 'recurring:write' }),
@@ -55,13 +56,21 @@ export const APP_PASSWORD_REST_ROUTES: readonly AppPasswordRestRoute[] = [
   rule('/api/recurring/forecast', { GET: 'recurring:read' }),
   rule('/api/recurring/stats', { GET: 'recurring:read' }),
 
-  rule('/api/accounts', { GET: 'accounts:read' }),
-  rule('/api/accounts/{id}', { GET: 'accounts:read' }),
-  rule('/api/categories', { GET: 'categories:read' }),
-  rule('/api/categories/{id}', { GET: 'categories:read' }),
-  rule('/api/account-categories', { GET: 'categories:read' }),
+  rule('/api/accounts', { GET: 'accounts:read', POST: 'accounts:write' }),
+  rule('/api/accounts/{id}', { GET: 'accounts:read', PUT: 'accounts:write' }),
+  rule('/api/accounts/{id}/balance', { POST: 'accounts:write' }),
+  rule('/api/accounts/{id}/history', { GET: 'accounts:read' }),
+  rule('/api/accounts/{id}/transfer-owner', { PATCH: 'accounts:write' }),
+  rule('/api/categories', { GET: 'categories:read', POST: 'categories:write' }),
+  rule('/api/categories/{id}', {
+    GET: 'categories:read',
+    PUT: 'categories:write',
+    DELETE: 'categories:write',
+  }),
+  rule('/api/account-categories', { GET: 'categories:read', POST: 'categories:write' }),
   rule('/api/account-categories/{id}', { GET: 'categories:read' }),
   rule('/api/workspace/settings', { GET: 'settings:read' }),
+  rule('/api/workspace/members', { GET: 'members:read' }),
 
   rule('/api/forecast', { GET: 'forecast:read' }),
   rule('/api/reports', { GET: 'reports:read' }),

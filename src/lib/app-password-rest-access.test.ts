@@ -9,7 +9,7 @@ import {
   missingPermission,
   requiredPermission,
 } from '@/lib/app-password-rest-access';
-import { expandPermissionGrants } from '@/lib/permissions/registry';
+import { PERMISSION_IDS, expandPermissionGrants } from '@/lib/permissions/registry';
 
 const API_DIR = join(process.cwd(), 'src/pages/api');
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
@@ -139,15 +139,35 @@ describe('authorizeAppPasswordRequest', () => {
       '/api/security/activity',
       '/api/installer/setup',
       '/api/onboarding/budgets',
-      '/api/workspace/members',
       '/api/workspace/invitations',
       '/api/mcp',
     ]) {
-      expect(authorizeAppPasswordRequest('GET', path, ALL_PERMISSIONS)).toMatchObject({
+      expect(authorizeAppPasswordRequest('GET', path, PERMISSION_IDS)).toMatchObject({
         allowed: false,
         code: 'APP_PASSWORD_ROUTE_NOT_ALLOWED',
       });
     }
+  });
+
+  test('opt-in backfill routes require their explicit opt-in permissions', () => {
+    expect(authorizeAppPasswordRequest('POST', '/api/accounts', ALL_PERMISSIONS)).toMatchObject({
+      allowed: false,
+      code: 'APP_PASSWORD_PERMISSION_MISSING',
+      details: { permission: 'accounts:write' },
+    });
+    expect(authorizeAppPasswordRequest('POST', '/api/accounts', ['accounts:write']).allowed).toBe(
+      true
+    );
+    expect(
+      authorizeAppPasswordRequest('GET', '/api/workspace/members', READ_PERMISSIONS)
+    ).toMatchObject({
+      allowed: false,
+      code: 'APP_PASSWORD_PERMISSION_MISSING',
+      details: { permission: 'members:read' },
+    });
+    expect(
+      authorizeAppPasswordRequest('GET', '/api/workspace/members', ['members:read']).allowed
+    ).toBe(true);
   });
 
   test('an unlisted method is a route error, not a missing permission', () => {
@@ -207,7 +227,7 @@ describe('allowlist against the routes on disk', () => {
     expect(missing).toEqual([]);
   });
 
-  test('a read-write token reaches exactly the allowlisted route and method pairs', () => {
+  test('a token holding every permission reaches exactly the allowlisted route and method pairs', () => {
     const mismatches = fileRoutes.flatMap((route) => {
       const rule = APP_PASSWORD_REST_ROUTES.find((candidate) => candidate.path === route.template);
       return route.methods
@@ -215,7 +235,7 @@ describe('allowlist against the routes on disk', () => {
           const listed =
             (rule?.methods as readonly string[] | undefined)?.includes(method) ?? false;
           return (
-            authorizeAppPasswordRequest(method, route.concretePath, ALL_PERMISSIONS).allowed !==
+            authorizeAppPasswordRequest(method, route.concretePath, PERMISSION_IDS).allowed !==
             listed
           );
         })

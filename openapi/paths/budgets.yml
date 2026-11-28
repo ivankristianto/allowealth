@@ -66,8 +66,10 @@ paths:
         Create a new budget record for a category in a specific month/year.
         The currency must match the category's currency.
         Only one budget per category per month/year is allowed.
+      x-required-permission: budgets:write
       security:
         - sessionAuth: []
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -179,8 +181,10 @@ paths:
       description: |
         Delete a budget record.
         Closed budgets cannot be deleted.
+      x-required-permission: budgets:write
       security:
         - sessionAuth: []
+        - bearerAuth: []
       parameters:
         - $ref: '../parameters/common.yml#/IdParameter'
       responses:

@@ -47,8 +47,10 @@ paths:
       tags: [Categories]
       summary: Create a new category
       description: Create a new expense or income category
+      x-required-permission: categories:write
       security:
         - sessionAuth: []
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -112,8 +114,10 @@ paths:
       tags: [Categories]
       summary: Update a category
       description: Update an existing category
+      x-required-permission: categories:write
       security:
         - sessionAuth: []
+        - bearerAuth: []
       parameters:
         - $ref: '../parameters/common.yml#/IdParameter'
       requestBody:
@@ -147,8 +151,10 @@ paths:
       tags: [Categories]
       summary: Delete a category
       description: Soft delete a category (marks as inactive)
+      x-required-permission: categories:write
       security:
         - sessionAuth: []
+        - bearerAuth: []
       parameters:
         - $ref: '../parameters/common.yml#/IdParameter'
       responses:

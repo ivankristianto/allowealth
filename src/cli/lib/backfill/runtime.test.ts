@@ -112,4 +112,51 @@ describe('memberClients', () => {
     expect(error).toBeInstanceOf(UsageError);
     expect((error as Error).message).toMatch(/AW_BACKFILL_SECONDARY_EMAIL/);
   });
+
+  it('uses single-token admin attribution when AW_BACKFILL_TOKEN is set without a secondary token', async () => {
+    const attributed: string[] = [];
+    const tokenPrimary = {
+      forMember: (id: string) => {
+        attributed.push(id);
+        return { label: `attributed:${id}` } as unknown as BackfillClient;
+      },
+    } as unknown as BackfillClient;
+    const { connected, connect } = connector();
+    const clientFor = memberClients(tokenPrimary, { AW_BACKFILL_TOKEN: 'aw_pat_primary' }, connect);
+
+    const poster = await clientFor({ id: 'usr-b', name: 'OwnerB', email: 'b@example.test' });
+    expect(poster).toEqual({ label: 'attributed:usr-b' } as unknown as BackfillClient);
+    expect(attributed).toEqual(['usr-b']);
+    expect(connected).toEqual([]);
+  });
+
+  it('uses AW_BACKFILL_SECONDARY_TOKEN for the matching secondary member in dual-token mode', async () => {
+    const tokenPrimary = {
+      forMember: (id: string) => ({ label: `attributed:${id}` }) as unknown as BackfillClient,
+    } as unknown as BackfillClient;
+    const connected: string[] = [];
+    const connect = async (emailVar: string, passwordVar: string, tokenVar?: string) => {
+      connected.push(`${emailVar}/${passwordVar}/${tokenVar}`);
+      return secondary;
+    };
+    const clientFor = memberClients(
+      tokenPrimary,
+      {
+        AW_BACKFILL_TOKEN: 'aw_pat_primary',
+        AW_BACKFILL_SECONDARY_TOKEN: 'aw_pat_secondary',
+        AW_BACKFILL_SECONDARY_EMAIL: 'b@example.test',
+      },
+      connect
+    );
+
+    expect(await clientFor({ id: 'usr-b', name: 'OwnerB', email: 'b@example.test' })).toBe(
+      secondary
+    );
+    expect(await clientFor({ id: 'usr-a', name: 'OwnerA', email: 'a@example.test' })).toEqual({
+      label: 'attributed:usr-a',
+    } as unknown as BackfillClient);
+    expect(connected).toEqual([
+      'AW_BACKFILL_SECONDARY_EMAIL/AW_BACKFILL_SECONDARY_PASSWORD/AW_BACKFILL_SECONDARY_TOKEN',
+    ]);
+  });
 });

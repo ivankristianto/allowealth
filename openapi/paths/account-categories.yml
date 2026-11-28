@@ -61,8 +61,10 @@ paths:
       tags: [Accounts]
       summary: Create a new account category
       description: Create a new custom account or liability category
+      x-required-permission: categories:write
       security:
         - sessionAuth: []
+        - bearerAuth: []
       requestBody:
         required: true
         content:

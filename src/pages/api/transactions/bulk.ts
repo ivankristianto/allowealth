@@ -78,6 +78,21 @@ export const POST: APIRoute = async (context) => {
 
     const { action, ids, payload } = validation.data;
 
+    // Route middleware requires `transactions:delete`; bulk updates also need `transactions:update`.
+    const appPassword = context.locals.appPassword;
+    if (
+      appPassword &&
+      action !== 'delete' &&
+      !appPassword.permissions.includes('transactions:update')
+    ) {
+      return errorResponse(
+        'This app password does not have the transactions:update permission',
+        403,
+        'APP_PASSWORD_PERMISSION_MISSING',
+        { permission: 'transactions:update' }
+      );
+    }
+
     switch (action) {
       case 'update_category': {
         const result = await transactionService.bulkUpdateCategory(

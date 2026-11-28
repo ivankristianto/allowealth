@@ -31,10 +31,11 @@ import { AuditLogService } from '@/services/audit-log.service';
 import { McpAppPasswordService } from '@/services/mcp-app-password.service';
 import type { AppPasswordScope } from '@/lib/mcp-app-password';
 import { APP_PASSWORD_PRESETS } from '@/lib/app-password-access';
-import { APP_PASSWORD_REST_ROUTES } from '@/lib/app-password-rest-access';
+import { ANY_VALID_TOKEN, APP_PASSWORD_REST_ROUTES } from '@/lib/app-password-rest-access';
 import {
   PERMISSION_IDS,
   expandPermissionGrants,
+  isOptInPermission,
   type Permission,
   type PermissionGrant,
 } from '@/lib/permissions/registry';
@@ -278,7 +279,7 @@ describe('app password authentication on the REST API', () => {
 
     expect(response.status).toBe(200);
     expect(routeHandler).toHaveBeenCalledTimes(1);
-    expect(context.locals.appPassword?.permissions).toEqual(PERMISSION_IDS);
+    expect(context.locals.appPassword?.permissions).toEqual(expandPermissionGrants(['*']));
   });
 
   test('routes outside the allowlist return 403 even for read-write', async () => {
@@ -596,7 +597,7 @@ describe('app password authentication on the REST API', () => {
       {
         permission: 'budgets:read',
         allowed: ['GET', '/api/budget/overview'],
-        unlisted: ['POST', '/api/budgets'],
+        unlisted: ['PUT', '/api/budgets/abc123'],
       },
       {
         permission: 'recurring:confirm',
@@ -606,12 +607,12 @@ describe('app password authentication on the REST API', () => {
       {
         permission: 'accounts:read',
         allowed: ['GET', '/api/accounts/abc123'],
-        unlisted: ['PUT', '/api/accounts/abc123'],
+        unlisted: ['DELETE', '/api/accounts/abc123'],
       },
       {
         permission: 'categories:read',
         allowed: ['GET', '/api/account-categories'],
-        unlisted: ['POST', '/api/categories'],
+        unlisted: ['DELETE', '/api/account-categories/abc123'],
       },
       {
         permission: 'settings:read',
@@ -710,12 +711,16 @@ describe('app password authentication on the REST API', () => {
     for (const scope of ['read', 'read-write'] as const) {
       test(`the ${scope} preset reaches exactly what the ${scope} scope reached before`, async () => {
         const token = scope === 'read' ? readToken : readWriteToken;
+        const granted = new Set<string>(
+          expandPermissionGrants(scope === 'read' ? ['*:read'] : ['*'])
+        );
         const mismatches: string[] = [];
         for (const rule of APP_PASSWORD_REST_ROUTES) {
           for (const method of rule.methods) {
             const path = rule.path.replaceAll('{id}', 'abc123');
+            const required = rule.permissions[method]!;
             const response = await runChain(createContext(path, { method, bearer: token }));
-            const expected = scope === 'read-write' || method === 'GET' ? 200 : 403;
+            const expected = required === ANY_VALID_TOKEN || granted.has(required) ? 200 : 403;
             if (response.status !== expected) {
               mismatches.push(`${method} ${rule.path} ${response.status}`);
             }
@@ -724,10 +729,13 @@ describe('app password authentication on the REST API', () => {
         expect(mismatches).toEqual([]);
       });
 
-      test(`the ${scope} preset may HEAD every GET route`, async () => {
+      test(`the ${scope} preset may HEAD every non-opt-in GET route`, async () => {
         const token = scope === 'read' ? readToken : readWriteToken;
         const failures: string[] = [];
-        for (const rule of APP_PASSWORD_REST_ROUTES.filter((r) => r.methods.includes('GET'))) {
+        for (const rule of APP_PASSWORD_REST_ROUTES.filter((r) => {
+          const req = r.permissions.GET;
+          return req !== undefined && (req === ANY_VALID_TOKEN || !isOptInPermission(req));
+        })) {
           const path = rule.path.replaceAll('{id}', 'abc123');
           const response = await runChain(createContext(path, { method: 'HEAD', bearer: token }));
           if (response.status !== 200) failures.push(`HEAD ${rule.path} ${response.status}`);
@@ -888,20 +896,28 @@ describe('app password authentication on the REST API', () => {
       expect(unresolvedRefs(spec)).toEqual([]);
     });
 
-    test('a read token gets every allowlisted GET and no write', async () => {
+    test('a read token gets every non-opt-in allowlisted GET and no write', async () => {
       const spec = await fetchSpec({ bearer: readToken });
 
-      const allowlistedGets = APP_PASSWORD_REST_ROUTES.filter((rule) =>
-        rule.methods.includes('GET')
-      ).map((rule) => `GET ${rule.path}`);
+      const readGranted = new Set<string>(expandPermissionGrants(['*:read']));
+      const allowlistedGets = APP_PASSWORD_REST_ROUTES.filter((rule) => {
+        const req = rule.permissions.GET;
+        return req !== undefined && (req === ANY_VALID_TOKEN || readGranted.has(req));
+      }).map((rule) => `GET ${rule.path}`);
       expect(operations(spec)).toEqual(allowlistedGets.sort());
     });
 
-    test('a read-write token gets every allowlisted operation', async () => {
+    test('a read-write token gets every non-opt-in allowlisted operation', async () => {
       const spec = await fetchSpec({ bearer: readWriteToken });
 
+      const granted = new Set<string>(expandPermissionGrants(['*']));
       const allowlisted = APP_PASSWORD_REST_ROUTES.flatMap((rule) =>
-        rule.methods.map((method) => `${method} ${rule.path}`)
+        rule.methods
+          .filter((method) => {
+            const req = rule.permissions[method]!;
+            return req === ANY_VALID_TOKEN || granted.has(req);
+          })
+          .map((method) => `${method} ${rule.path}`)
       );
       expect(operations(spec)).toEqual(allowlisted.sort());
     });
