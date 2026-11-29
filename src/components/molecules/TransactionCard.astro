@@ -222,7 +222,6 @@ const cardClasses = [
                     'font-bold text-sm tracking-tight leading-tight truncate',
                     isDeleted && 'line-through',
                   ]}
-                  data-expandable-text
                   title={primaryText}
                 >
                   {primaryText}
@@ -246,6 +245,7 @@ const cardClasses = [
                     class="btn btn-ghost btn-xs btn-square rounded-xl min-h-[44px] min-w-[44px]"
                     aria-label="Transaction actions"
                     aria-haspopup="menu"
+                    data-row-menu-trigger
                   >
                     <Ellipsis size={16} class="stroke-current opacity-40" aria-hidden="true" />
                   </button>
@@ -253,14 +253,45 @@ const cardClasses = [
                     id={`${actionsMenuId}-m`}
                     popover
                     data-placement="bottom-end"
-                    class="popover-panel menu p-2 shadow-lg bg-base-100 rounded-xl w-40 border border-base-300"
+                    data-sheet-sm
+                    class:list={[
+                      'popover-panel menu p-2 shadow-lg bg-base-100 rounded-xl w-40 border border-base-300',
+                      // Below sm the menu is a bottom sheet (popover.client.ts skips placement)
+                      'max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:rounded-b-none max-sm:rounded-t-3xl max-sm:border-x-0 max-sm:border-b-0 max-sm:px-3 max-sm:pt-4 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-sm:backdrop:bg-black/40',
+                    ]}
                     role="menu"
+                    aria-label={primaryText}
                   >
+                    <li role="none" aria-hidden="true" class="sm:hidden">
+                      <div class="mb-2 block cursor-default border-b border-base-200 px-3 pb-3 hover:bg-transparent">
+                        <p class="flex items-start justify-between gap-3 text-base font-bold leading-snug text-base-content">
+                          <span class="min-w-0 break-words">{primaryText}</span>
+                          <span
+                            class:list={[
+                              'shrink-0 tabular-nums',
+                              isExpense ? 'text-error' : 'text-success',
+                            ]}
+                          >
+                            {formatCurrency(amount, transaction.currency)}
+                          </span>
+                        </p>
+                        <p class="mt-1 text-sm text-base-content/70">
+                          {[
+                            formattedDate,
+                            transaction.category?.name,
+                            transaction.account?.name,
+                            createdByName,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      </div>
+                    </li>
                     <li role="none" class:list={[!hasHistory && 'disabled opacity-40']}>
                       <button
                         type="button"
                         role="menuitem"
-                        class="flex items-center gap-2"
+                        class="flex items-center gap-2 max-sm:min-h-12 max-sm:text-base"
                         aria-label={
                           hasHistory
                             ? `View edit history for: ${primaryText}`
@@ -279,7 +310,7 @@ const cardClasses = [
                           <button
                             type="button"
                             role="menuitem"
-                            class="flex items-center gap-2"
+                            class="flex items-center gap-2 max-sm:min-h-12 max-sm:text-base"
                             aria-label={`Edit transaction: ${primaryText}`}
                             data-edit-transaction={transaction.id}
                             data-transaction-data={transactionDataJson}
@@ -293,7 +324,7 @@ const cardClasses = [
                             <a
                               href={convertToRecurringHref}
                               role="menuitem"
-                              class="flex items-center gap-2"
+                              class="flex items-center gap-2 max-sm:min-h-12 max-sm:text-base"
                               aria-label={`Convert transaction to recurring: ${primaryText}`}
                               data-convert-recurring
                             >
@@ -306,7 +337,7 @@ const cardClasses = [
                           <button
                             type="button"
                             role="menuitem"
-                            class="flex items-center gap-2 text-error"
+                            class="flex items-center gap-2 text-error max-sm:min-h-12 max-sm:text-base"
                             aria-label={`Delete transaction: ${primaryText}`}
                             data-delete-transaction={transaction.id}
                             data-transaction-details={transactionDetailsJson}
@@ -587,12 +618,14 @@ const cardClasses = [
     observeExpandableContainers,
   } from './ExpandableText.client';
   import { initTransactionSwipe, cleanupTransactionSwipe } from './TransactionCard.client';
+  import { initTransactionRowTap } from './TransactionRowTap.client';
 
   initTransactionHistory();
   initExpandableText();
   markTruncated();
   observeExpandableContainers();
   initTransactionSwipe();
+  initTransactionRowTap();
 
   document.addEventListener('astro:before-swap', cleanupTransactionSwipe, { once: true });
 </script>

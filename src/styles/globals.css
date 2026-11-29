@@ -48,6 +48,13 @@
   }
 }
 
+/* From lg the content column scrolls; keep scrolled-to content below its sticky header */
+@media (width >= 64rem) {
+  [data-scroll-container] {
+    scroll-padding-top: 7rem;
+  }
+}
+
 /* Comfortable Dark v1.2.0: raised floor, lowered ceiling, widened surface steps.
    Targets ~12:1 body text, ~14:1 headings, visible card elevation. */
 [data-theme='dark'] {
@@ -93,6 +100,9 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scrollbar-color: color-mix(in oklch, currentcolor 35%, #0000) #0000;
+
+  /* Below lg the page scrolls: keep focused content clear of the sticky header and tab bar */
+  scroll-padding-block: 4.5rem calc(var(--app-bottom-nav-h) + 0.5rem);
 }
 
 /* Theme transition animation - smooth color changes when toggling themes */

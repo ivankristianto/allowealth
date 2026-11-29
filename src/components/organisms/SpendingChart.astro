@@ -62,21 +62,36 @@ const serializedColors = JSON.stringify(DEFAULT_COLORS);
 
 // Generate unique ID for this chart instance
 const chartId = `spending-chart-${Math.random().toString(36).slice(2, 11)}`;
+
+// Below md the donut gives way to one stacked bar; segment widths share the visible total.
+const compactItems = data.slice(0, 5).map((item, index) => ({
+  ...item,
+  color: item.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length],
+}));
+const compactTotal = compactItems.reduce((sum, item) => sum + item.percentage, 0);
+const compactSummary = compactItems
+  .map((item) => `${item.category} ${item.percentage}%`)
+  .join(', ');
 import Button from '@/components/atoms/Button.astro';
 ---
 
 <Card
   padding="lg"
   rounded="card-lg"
-  className={`h-full ${className}`}
+  className={`h-full max-md:p-5 ${className}`}
   role="region"
   aria-label="Most spending categories"
   data-testid="spending-chart"
 >
-  <div class="@container flex flex-col gap-6">
+  <div class="@container flex flex-col gap-4 md:gap-6">
     {/* Header */}
-    <div>
+    <div class="flex items-baseline justify-between gap-3">
       <h2 class="font-bold text-xl text-base-content leading-none tracking-tight">Top Spending</h2>
+      {!loading && !error && data.length > 0 && (
+        <p class="text-sm font-medium text-base-content/70 md:hidden">
+          {overallPercentageRounded}% of budget
+        </p>
+      )}
     </div>
 
     {/* Loading State */}
@@ -110,86 +125,116 @@ import Button from '@/components/atoms/Button.astro';
         <p class="text-base-content/60 font-medium">No spending data yet.</p>
       </div>
     ) : (
-      /* Chart and Legend */
-      <div
-        class="flex flex-col @md:flex-row items-center gap-8 py-2"
-        data-chart-data={serializedData}
-        data-chart-colors={serializedColors}
-        data-overall-percentage={overallPercentageRounded.toString()}
-      >
-        {/* Chart Container - Fixed size for proper center text alignment */}
-        <div class="relative mx-auto h-44 w-44 shrink-0 @md:mx-0" id={`${chartId}-container`}>
-          <canvas
-            id={chartId}
-            aria-label={`Spending breakdown chart showing ${data.length} categories`}
-            role="img"
-          />
-          {/* Center Text - Updated via JS */}
+      <>
+        {/* Phones: one stacked bar and a two-column key, no canvas */}
+        <div class="space-y-3 md:hidden" data-spending-compact>
           <div
-            id={`${chartId}-center-text`}
-            class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center transition-opacity duration-200"
-            aria-hidden="true"
+            class="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-base-200"
+            role="img"
+            aria-label={`Spending by category: ${compactSummary}`}
           >
-            <span class="text-2xl font-bold text-base-content tracking-tighter">
-              {overallPercentageRounded}%
-            </span>
-            <span class="text-xs font-bold text-base-content/50 tracking-wide mt-1 uppercase">
-              Spent
-            </span>
+            {compactItems.map((item) => (
+              <span
+                class="h-full first:rounded-l-full last:rounded-r-full"
+                style={`width: ${compactTotal > 0 ? (item.percentage / compactTotal) * 100 : 0}%; background-color: ${item.color}`}
+              />
+            ))}
           </div>
+          <ul class="grid grid-cols-2 gap-x-3 gap-y-2" aria-hidden="true">
+            {compactItems.map((item) => (
+              <li class="flex min-w-0 items-center gap-1.5 text-xs">
+                <span
+                  class="size-2.5 shrink-0 rounded-sm"
+                  style={`background-color: ${item.color}`}
+                />
+                <span class="min-w-0 flex-1 truncate text-base-content/80">{item.category}</span>
+                <span class="font-semibold tabular-nums text-base-content">{item.percentage}%</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {/* Legend - Using button elements for proper ARIA */}
+        {/* From md: donut chart and interactive legend */}
         <div
-          id={`${chartId}-legend`}
-          class="flex-1 space-y-1.5 @xs:space-y-3 w-full"
-          role="group"
-          aria-label="Spending categories. Use arrow keys to navigate, Enter or Space to view details."
+          class="hidden md:flex flex-col @md:flex-row items-center gap-8 py-2"
+          data-chart-data={serializedData}
+          data-chart-colors={serializedColors}
+          data-overall-percentage={overallPercentageRounded.toString()}
         >
-          {data.slice(0, 5).map((item, index) => (
-            <Button
-              type="button"
-              variant="ghost"
-              data-category-index={index}
-              className="spending-chart-legend-item h-auto w-full justify-between rounded-xl border border-transparent p-2.5 text-left opacity-80 hover:border-transparent hover:bg-base-200/50 hover:shadow-sm hover:opacity-100 @xs:rounded-2xl @xs:p-3.5"
-              aria-pressed="false"
-              aria-label={`${item.category}: ${item.percentage}%. Click to view details.${item.category === 'Other' && Array.isArray(item.otherCategoryNames) && item.otherCategoryNames.length > 0 ? ` Includes: ${item.otherCategoryNames.join(', ')}.` : ''}`}
+          {/* Chart Container - Fixed size for proper center text alignment */}
+          <div class="relative mx-auto h-44 w-44 shrink-0 @md:mx-0" id={`${chartId}-container`}>
+            <canvas
+              id={chartId}
+              aria-label={`Spending breakdown chart showing ${data.length} categories`}
+              role="img"
+            />
+            {/* Center Text - Updated via JS */}
+            <div
+              id={`${chartId}-center-text`}
+              class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center transition-opacity duration-200"
+              aria-hidden="true"
             >
-              <div class="flex items-center gap-2 @xs:gap-3">
-                <div
-                  class="w-3 h-3 @xs:w-3.5 @xs:h-3.5 rounded-md @xs:rounded-lg shadow-sm shrink-0"
-                  style={`background-color: ${item.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length]}`}
-                  aria-hidden="true"
-                />
-                <span
-                  class="max-w-36 truncate text-sm font-semibold tracking-tight text-base-content @xs:max-w-48 @xs:text-base"
-                  title={item.category}
-                >
-                  {item.category}
-                </span>
-                {item.category === 'Other' &&
-                  Array.isArray(item.otherCategoryNames) &&
-                  item.otherCategoryNames.length > 0 && (
-                    <div
-                      class="inline-block"
-                      data-tip={`Includes: ${item.otherCategoryNames.join(', ')}`}
-                      data-tip-side="top"
-                    >
-                      <Info
-                        size={14}
-                        class="stroke-current text-base-content/40 shrink-0"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  )}
-              </div>
-              <span class="text-sm @xs:text-base font-bold text-base-content">
-                {item.percentage}%
+              <span class="text-2xl font-bold text-base-content tracking-tighter">
+                {overallPercentageRounded}%
               </span>
-            </Button>
-          ))}
+              <span class="text-xs font-bold text-base-content/50 tracking-wide mt-1 uppercase">
+                Spent
+              </span>
+            </div>
+          </div>
+
+          {/* Legend - Using button elements for proper ARIA */}
+          <div
+            id={`${chartId}-legend`}
+            class="flex-1 space-y-1.5 @xs:space-y-3 w-full"
+            role="group"
+            aria-label="Spending categories. Use arrow keys to navigate, Enter or Space to view details."
+          >
+            {data.slice(0, 5).map((item, index) => (
+              <Button
+                type="button"
+                variant="ghost"
+                data-category-index={index}
+                className="spending-chart-legend-item h-auto w-full justify-between rounded-xl border border-transparent p-2.5 text-left opacity-80 hover:border-transparent hover:bg-base-200/50 hover:shadow-sm hover:opacity-100 @xs:rounded-2xl @xs:p-3.5"
+                aria-pressed="false"
+                aria-label={`${item.category}: ${item.percentage}%. Click to view details.${item.category === 'Other' && Array.isArray(item.otherCategoryNames) && item.otherCategoryNames.length > 0 ? ` Includes: ${item.otherCategoryNames.join(', ')}.` : ''}`}
+              >
+                <div class="flex items-center gap-2 @xs:gap-3">
+                  <div
+                    class="w-3 h-3 @xs:w-3.5 @xs:h-3.5 rounded-md @xs:rounded-lg shadow-sm shrink-0"
+                    style={`background-color: ${item.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length]}`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    class="max-w-36 truncate text-sm font-semibold tracking-tight text-base-content @xs:max-w-48 @xs:text-base"
+                    title={item.category}
+                  >
+                    {item.category}
+                  </span>
+                  {item.category === 'Other' &&
+                    Array.isArray(item.otherCategoryNames) &&
+                    item.otherCategoryNames.length > 0 && (
+                      <div
+                        class="inline-block"
+                        data-tip={`Includes: ${item.otherCategoryNames.join(', ')}`}
+                        data-tip-side="top"
+                      >
+                        <Info
+                          size={14}
+                          class="stroke-current text-base-content/40 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    )}
+                </div>
+                <span class="text-sm @xs:text-base font-bold text-base-content">
+                  {item.percentage}%
+                </span>
+              </Button>
+            ))}
+          </div>
         </div>
-      </div>
+      </>
     )}
 
     {/* Screen Reader Data Table */}
