@@ -6,30 +6,33 @@
 
 @plugin "daisyui" {
   exclude: properties;
+  themes: false;
 }
 
 /* ========================================
-   DAISYUI THEME CONFIGURATION (v5 @plugin syntax)
+   THEME COLORS
+   Light values live in @theme so Tailwind generates the semantic utilities
+   (bg-base-100, text-accent, border-base-300, ...). Dark overrides the same
+   variables, so every utility and /opacity mix follows the theme.
+   `static` keeps variables that only JS reads (chart-theme.ts).
    ======================================== */
 
-/* Light Theme - Allowealth v1.1.0 (Forest Green) */
-@plugin "daisyui/theme" {
-  name: 'light';
-  default: true;
-
-  /* Color tokens - slate primary (text/headings), forest accent (CTAs) */
-  --color-primary: #0f172a; /* slate-900 - headings, primary text */
-  --color-primary-content: #ffffff;
-  --color-secondary: #0f172a; /* slate-900 - secondary buttons */
-  --color-secondary-content: #ffffff;
-  --color-accent: #15803d; /* forest-700 - CTAs, WCAG AA compliant on all backgrounds */
-  --color-accent-content: #ffffff;
-  --color-neutral: #475569; /* slate-600 - WCAG AA compliant on base-300 */
-  --color-neutral-content: #ffffff;
+@theme static {
+  /* Surfaces and text */
   --color-base-100: #ffffff; /* white */
   --color-base-200: #f8fafc; /* slate-50 */
   --color-base-300: #e2e8f0; /* slate-200 */
   --color-base-content: #0f172a; /* slate-900 - maximum contrast */
+
+  /* Slate primary (text/headings), forest accent (CTAs) */
+  --color-primary: #0f172a; /* slate-900 */
+  --color-primary-content: #ffffff;
+  --color-secondary: #0f172a; /* slate-900 */
+  --color-secondary-content: #ffffff;
+  --color-accent: #15803d; /* forest-700 - WCAG AA on all backgrounds */
+  --color-accent-content: #ffffff;
+  --color-neutral: #475569; /* slate-600 - WCAG AA on base-300 */
+  --color-neutral-content: #ffffff;
 
   /* Semantic colors */
   --color-info: #0284c7; /* sky-600 - WCAG AA 4.6:1 on white */
@@ -40,8 +43,12 @@
   --color-warning-content: #ffffff;
   --color-error: #e11d48; /* rose-600 - WCAG AA 4.6:1 on white */
   --color-error-content: #ffffff;
+}
 
-  /* Design variables (from styles.json) */
+:root {
+  color-scheme: light;
+
+  /* DaisyUI component sizing, until the last DaisyUI class is gone. */
   --radius-selector: 1rem;
   --radius-field: 0rem;
   --radius-box: 0.5rem;
@@ -52,53 +59,33 @@
   --noise: 0;
 }
 
-/* Dark Theme - Comfortable Dark v1.2.0
-   Raised floor, lowered ceiling, widened surface steps.
+/* Comfortable Dark v1.2.0: raised floor, lowered ceiling, widened surface steps.
    Targets ~12:1 body text, ~14:1 headings, visible card elevation. */
-@plugin "daisyui/theme" {
-  name: 'dark';
-  prefersdark: true;
+[data-theme='dark'] {
   color-scheme: dark;
 
-  /* Base surfaces — visible 3-step elevation (gray-900 → slate-800 → slate-700) */
-  --color-base-100: #111827; /* gray-900  — body, sidebar */
-  --color-base-200: #1e293b; /* slate-800 — cards, elevated surfaces */
-  --color-base-300: #334155; /* slate-700 — borders, hover states */
-  --color-base-content: #cbd5e1; /* slate-300 — comfortable ~12:1 on base-100 */
-
-  /* Primary / secondary — headings, emphasized text */
-  --color-primary: #e2e8f0; /* slate-200 — ~14:1 on base-100 */
+  /* Base surfaces, visible 3-step elevation (gray-900, slate-800, slate-700) */
+  --color-base-100: #111827; /* gray-900, body and sidebar */
+  --color-base-200: #1e293b; /* slate-800, cards */
+  --color-base-300: #334155; /* slate-700, borders and hover */
+  --color-base-content: #cbd5e1; /* slate-300, ~12:1 on base-100 */
+  /* Headings and accent */
+  --color-primary: #e2e8f0; /* slate-200, ~14:1 on base-100 */
   --color-primary-content: #111827;
   --color-secondary: #e2e8f0;
   --color-secondary-content: #111827;
-
-  /* Accent — desaturated forest green, comfortable on dark surfaces */
-  --color-accent: #22c55e; /* green-500 — less neon than green-400 */
-  --color-accent-content: #052e16; /* dark green for contrast on accent bg */
-
-  /* Neutral — secondary text, icons, muted labels */
-  --color-neutral: #94a3b8; /* slate-400 — ~7:1 on base-100 */
+  --color-accent: #22c55e; /* green-500, less neon than green-400 */
+  --color-neutral: #94a3b8; /* slate-400, ~7:1 on base-100 */
   --color-neutral-content: #111827;
-
-  /* Semantic colors — tuned for dark mode comfort */
+  /* Semantic colors, tuned for dark surfaces */
   --color-info: #38bdf8; /* sky-400 */
   --color-info-content: #111827;
   --color-success: #34d399; /* emerald-400 */
   --color-success-content: #111827;
   --color-warning: #fbbf24; /* amber-400 */
   --color-warning-content: #111827;
-  --color-error: #f87171; /* red-400 — warmer, less pink than rose-400 */
+  --color-error: #f87171; /* red-400, warmer than rose-400 */
   --color-error-content: #111827;
-
-  /* Design variables */
-  --radius-selector: 1rem;
-  --radius-field: 0rem;
-  --radius-box: 0.5rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 1px;
-  --depth: 1;
-  --noise: 0;
 }
 
 /* ========================================

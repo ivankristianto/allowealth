@@ -15,36 +15,30 @@
 
 :root {
   /* ========================================
-   * COLORS (via DaisyUI theme)
+   * COLORS
+   * The semantic palette (base-*, primary, accent, success, ...) lives in the
+   * @theme block in globals.css. These are the hover/light companions.
    * ======================================== */
 
-  /* Semantic Colors - mapped to DaisyUI tokens */
   /* Primary: Text/headings (slate - from styles.json) */
-  --color-primary: #0f172a; /* slate-900 */
   --color-primary-hover: #0f172a;
   --color-primary-light: #f1f5f9; /* slate-100 */
 
   /* Accent: CTAs, active states (forest green - v1.2.0 contrast-improved) */
-  --color-accent: #15803d; /* forest-700 - WCAG AA on all backgrounds */
   --color-accent-hover: #166534; /* forest-800 */
-  --color-accent-content: #ffffff;
 
   /* Warning: Budget alerts (yellow/orange) - WCAG AA 5.0:1 on white */
-  --color-warning: #b45309; /* amber-700 */
   --color-warning-hover: #92400e; /* amber-800 */
   --color-warning-light: #fef3c7; /* amber-100 */
 
   /* Error: Over budget (rose - WCAG AA 5.2:1 on white) */
-  --color-error: #e11d48; /* rose-600 */
   --color-error-hover: #be123c; /* rose-700 */
   --color-error-light: #ffe4e6; /* rose-100 */
 
   /* Success: Confirmations (emerald) - WCAG AA 5.5:1 on white */
-  --color-success: #047857; /* emerald-700 */
   --color-success-hover: #065f46; /* emerald-800 */
 
   /* Info: Neutral information (sky - distinct from forest accent) - WCAG AA 4.5:1 on white */
-  --color-info: #0284c7; /* sky-600 */
   --color-info-hover: #0369a1; /* sky-700 */
 
   /* Slate color scale (from styles.json) */
@@ -346,24 +340,18 @@
 
 [data-theme='dark'] {
   /* Primary: headings in dark mode (~12:1 on base-100) */
-  --color-primary: #e2e8f0; /* slate-200 */
   --color-primary-hover: #e2e8f0;
   --color-primary-light: #1e293b; /* slate-800 — elevated surface */
 
   /* Accent: CTAs — desaturated green-500 */
-  --color-accent: #22c55e; /* green-500 — less neon than green-400 */
   --color-accent-hover: #16a34a; /* green-600 */
 
   /* Semantic colors — tuned for dark mode comfort */
-  --color-error: #f87171; /* red-400 — warmer, less pink */
   --color-error-hover: #ef4444; /* red-500 */
-  --color-success: #34d399; /* emerald-400 */
   --color-success-hover: #10b981; /* emerald-500 */
-  --color-warning: #fbbf24; /* amber-400 */
   --color-warning-hover: #f59e0b; /* amber-500 */
 
   /* Info: sky-400 (distinct from forest accent) */
-  --color-info: #38bdf8;
   --color-info-hover: #0ea5e9; /* sky-500 */
 
   /* Slate scale — standard Tailwind values for dark mode */
