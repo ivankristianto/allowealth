@@ -8,7 +8,7 @@
 
 import Drawer from '../molecules/Drawer.astro';
 import TransactionEntryForm from '../molecules/TransactionEntryForm.astro';
-import { CircleMinus, CirclePlus, Inbox } from '@lucide/astro';
+import { CircleMinus, CirclePlus } from '@lucide/astro';
 import type { Currency } from '@/lib/constants/currency';
 
 export interface Props {
@@ -33,7 +33,7 @@ const { categories, accounts, categoryUsageCounts = [], activeCurrency, timeZone
     <button
       id="drawer-tab-expense"
       type="button"
-      class="btn btn-sm h-9 rounded-md border-none bg-white shadow-sm text-primary font-bold transition-all hover:bg-white flex gap-1.5 text-xs"
+      class="btn h-11 min-h-11 rounded-md border-none bg-base-100 shadow-sm text-base-content font-bold transition-all flex gap-1.5 text-xs"
       data-tab="expense"
       role="tab"
       aria-selected="true"
@@ -46,7 +46,7 @@ const { categories, accounts, categoryUsageCounts = [], activeCurrency, timeZone
     <button
       id="drawer-tab-income"
       type="button"
-      class="btn btn-sm h-9 rounded-md border-none bg-transparent text-base-content/60 font-medium hover:bg-base-300 transition-all flex gap-1.5 text-xs"
+      class="btn h-11 min-h-11 rounded-md border-none bg-transparent text-base-content/70 font-medium hover:bg-base-300 transition-all flex gap-1.5 text-xs"
       data-tab="income"
       role="tab"
       aria-selected="false"
@@ -103,8 +103,8 @@ const { categories, accounts, categoryUsageCounts = [], activeCurrency, timeZone
     />
   </div>
 
-  <!-- Recently Added Section -->
-  <div class="mt-5 pt-4 border-t border-base-200" data-recent-section>
+  <!-- Recently Added Section: hidden until the first entry of the session -->
+  <div class="mt-5 pt-4 border-t border-base-200 hidden" data-recent-section>
     <div class="flex items-center justify-between mb-2">
       <h3 class="font-semibold text-xs uppercase tracking-wider text-neutral">Just Added</h3>
       <span class="text-xs text-base-content/40 font-medium" id="session-summary">
@@ -112,15 +112,7 @@ const { categories, accounts, categoryUsageCounts = [], activeCurrency, timeZone
       </span>
     </div>
 
-    <div
-      id="empty-state-message"
-      class="flex flex-col items-center justify-center py-4 text-base-content/30 gap-1.5 border border-dashed border-base-300/60 rounded-lg"
-    >
-      <Inbox size={22} class="stroke-current" />
-      <span class="text-xs font-medium">No items yet</span>
-    </div>
-
-    <ul id="drawer-recent-list" class="space-y-1.5 hidden">
+    <ul id="drawer-recent-list" class="space-y-1.5">
       <!-- Items will be injected here -->
     </ul>
   </div>
