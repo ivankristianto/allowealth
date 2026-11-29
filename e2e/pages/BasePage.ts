@@ -84,6 +84,9 @@ export abstract class BasePage {
       // IDR format: dot = thousands separator, comma = decimal
       // "480.000,00" → "480000.00"
       cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+    } else if (lastComma === -1 && /^-?\d{1,3}(\.\d{3})+$/.test(cleaned)) {
+      // Whole IDR amount with the zero fraction trimmed: "Rp47.715.229" → "47715229"
+      cleaned = cleaned.replace(/\./g, '');
     } else if (lastDot > lastComma) {
       // USD format: comma = thousands separator, dot = decimal
       // "2,500.00" → "2500.00"
