@@ -64,11 +64,12 @@ const getIconBadgeVariant = (
 const progressBarStatus = getProgressBarStatus(status);
 const iconBadgeVariant = getIconBadgeVariant(status);
 
-const spentFormatted = formatCurrency(spent, currency);
-const budgetFormatted = formatCurrency(budget, currency);
-const remainingFormatted = formatCurrency(remaining, currency);
-const incomeFormatted = formatCurrency(income, currency);
-const netSavingsFormatted = formatCurrency(Math.abs(netSavings), currency);
+const trimmed = { trimZeroFraction: true };
+const spentFormatted = formatCurrency(spent, currency, trimmed);
+const budgetFormatted = formatCurrency(budget, currency, trimmed);
+const remainingFormatted = formatCurrency(remaining, currency, trimmed);
+const incomeFormatted = formatCurrency(income, currency, trimmed);
+const netSavingsFormatted = formatCurrency(Math.abs(netSavings), currency, trimmed);
 
 const uniqueId = `spending-card-${Math.random().toString(36).slice(2, 11)}`;
 ---
@@ -139,7 +140,7 @@ const uniqueId = `spending-card-${Math.random().toString(36).slice(2, 11)}`;
               class="flex items-baseline gap-1.5 flex-wrap mt-1.5"
               data-testid="dashboard-total-expenses"
             >
-              <span class="text-2xl @sm:text-3xl font-bold tracking-tight leading-none">
+              <span class="text-xl @2xs:text-2xl @sm:text-3xl font-bold tracking-tight leading-none tabular-nums">
                 {spentFormatted}
               </span>
               <span class="text-sm @sm:text-base text-neutral font-medium tracking-normal whitespace-nowrap">
@@ -169,12 +170,16 @@ const uniqueId = `spending-card-${Math.random().toString(36).slice(2, 11)}`;
     </div>
 
     <div class="border-t border-base-300 pt-4 mt-4">
-      <div class="grid grid-cols-1 @xs:grid-cols-2 gap-4">
-        <div>
+      <div class="grid grid-cols-2 gap-3 @2xs:gap-4">
+        <div class="min-w-0">
           <StatLabel size="sm" color="neutral">
             Income
           </StatLabel>
-          <p class="text-lg font-bold text-success mt-1" data-testid="dashboard-total-income">
+          <p
+            class="text-sm @2xs:text-lg font-bold tracking-tight @2xs:tracking-normal text-success mt-1 truncate tabular-nums"
+            title={incomeFormatted}
+            data-testid="dashboard-total-income"
+          >
             {incomeFormatted}
           </p>
         </div>
@@ -184,7 +189,7 @@ const uniqueId = `spending-card-${Math.random().toString(36).slice(2, 11)}`;
           </StatLabel>
           <p
             class:list={[
-              'text-lg font-bold mt-1 truncate',
+              'text-sm @2xs:text-lg font-bold tracking-tight @2xs:tracking-normal mt-1 truncate tabular-nums',
               netSavings >= 0 ? 'text-success' : 'text-error',
             ]}
             title={`${netSavings < 0 ? '-' : ''}${netSavingsFormatted} (${netSavings >= 0 ? '+' : ''}${Math.round(savingsPercentage)}%)`}

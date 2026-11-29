@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 import { DEFAULT_CURRENCY, type Currency } from '@/lib/constants/currency';
-import { formatCurrency as formatCurrencyCore } from './currency-core';
+import { formatCurrency as formatCurrencyCore, type FormatCurrencyOptions } from './currency-core';
 
 Decimal.set({
   precision: 28,
@@ -31,7 +31,8 @@ function toNumber(value: string | number): number {
 
 export function formatCurrency(
   amount: string | number,
-  currency: Currency | string = DEFAULT_CURRENCY
+  currency: Currency | string = DEFAULT_CURRENCY,
+  options?: FormatCurrencyOptions
 ): string {
-  return formatCurrencyCore(toNumber(amount), currency);
+  return formatCurrencyCore(toNumber(amount), currency, options);
 }

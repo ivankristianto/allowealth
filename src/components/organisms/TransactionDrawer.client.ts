@@ -31,8 +31,8 @@ interface EditDrawerDetail {
   transaction_date?: string;
 }
 
-const ACTIVE_TAB_CLASSES = ['bg-white', 'shadow-sm', 'text-primary'] as const;
-const INACTIVE_TAB_CLASSES = ['bg-transparent', 'text-neutral'] as const;
+const ACTIVE_TAB_CLASSES = ['bg-base-100', 'shadow-sm', 'text-base-content', 'font-bold'] as const;
+const INACTIVE_TAB_CLASSES = ['bg-transparent', 'text-base-content/70', 'font-medium'] as const;
 let controller: AbortController | null = null;
 
 function initTransactionDrawer(): void {
@@ -91,13 +91,14 @@ function initTransactionDrawer(): void {
   incomeBtn.addEventListener('click', () => setActiveTab('income'), { signal });
 
   const list = document.getElementById('drawer-recent-list') as HTMLUListElement | null;
-  const emptyState = document.getElementById('empty-state-message');
+  const recentSection = drawer.querySelector<HTMLElement>('[data-recent-section]');
   const countBadge = document.getElementById('session-count');
   const sessionSummary = document.getElementById('session-summary');
   const expenseIconTemplate = document.getElementById('icon-expense');
   const incomeIconTemplate = document.getElementById('icon-income');
 
   let sessionCount = 0;
+  let isEditMode = false;
   const sessionTotals: Record<string, number> = {};
   let hasSubmittedInSession = false;
 
@@ -105,7 +106,12 @@ function initTransactionDrawer(): void {
     return formatCurrency(Number(amount), currency);
   };
 
+  const syncRecentSection = (): void => {
+    recentSection?.classList.toggle('hidden', isEditMode || sessionCount === 0);
+  };
+
   const updateSessionSummary = (): void => {
+    syncRecentSection();
     if (!sessionSummary || !countBadge) return;
     countBadge.textContent = String(sessionCount);
     if (sessionCount > 0) {
@@ -119,14 +125,11 @@ function initTransactionDrawer(): void {
   };
 
   const resetSessionState = (): void => {
-    if (!list || !emptyState || !countBadge) return;
+    if (!list || !countBadge) return;
     sessionCount = 0;
     for (const key of Object.keys(sessionTotals)) delete sessionTotals[key];
     updateSessionSummary();
     list.innerHTML = '';
-    list.classList.add('hidden');
-    emptyState.classList.remove('hidden');
-    emptyState.classList.add('flex');
   };
 
   const forms = drawer.querySelectorAll('form[data-bulk="true"]');
@@ -135,11 +138,7 @@ function initTransactionDrawer(): void {
       const customEvent = event as CustomEvent<SubmittedTransaction>;
       const data = customEvent.detail;
 
-      if (!list || !emptyState || !countBadge) return;
-
-      emptyState.classList.add('hidden');
-      emptyState.classList.remove('flex');
-      list.classList.remove('hidden');
+      if (!list || !countBadge) return;
 
       const template = data.type === 'expense' ? expenseIconTemplate : incomeIconTemplate;
       if (!(template instanceof HTMLTemplateElement)) return;
@@ -238,9 +237,9 @@ function initTransactionDrawer(): void {
 
       // Hide tabs and recent items for edit mode
       const tabContainer: HTMLElement | null = drawer.querySelector('[role="tablist"]');
-      const recentSection: HTMLElement | null = drawer.querySelector('[data-recent-section]');
       if (tabContainer) tabContainer.classList.add('hidden');
-      if (recentSection) recentSection.classList.add('hidden');
+      isEditMode = true;
+      syncRecentSection();
 
       // Get the active form
       const formContainer = type === 'expense' ? expenseForm : incomeForm;
@@ -362,11 +361,10 @@ function initTransactionDrawer(): void {
   );
 
   function resetEditMode(): void {
-    // Restore tabs and recent section
     const tabContainer = drawer.querySelector('[role="tablist"]');
-    const recentSection = drawer.querySelector('[data-recent-section]');
     if (tabContainer) (tabContainer as HTMLElement).classList.remove('hidden');
-    if (recentSection) (recentSection as HTMLElement).classList.remove('hidden');
+    isEditMode = false;
+    syncRecentSection();
 
     // Reset all forms back to create mode
     drawer.querySelectorAll('form[data-transaction-form]').forEach((form) => {

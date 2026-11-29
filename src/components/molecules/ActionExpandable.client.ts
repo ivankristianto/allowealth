@@ -46,6 +46,26 @@ function setExpandedState(container: HTMLElement, expanded: boolean): void {
   }
 }
 
+// Mobile action bars scroll horizontally, so expanded actions can land off-screen.
+function revealExpandedActions(toggle: HTMLElement, content: HTMLElement): void {
+  const reveal = (): void => {
+    if (toggle.getAttribute('aria-expanded') !== 'true') return;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    toggle.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: reduceMotion ? 'auto' : 'smooth',
+    });
+  };
+
+  const duration = parseFloat(window.getComputedStyle(content).transitionDuration) || 0;
+  if (duration === 0) {
+    reveal();
+    return;
+  }
+  content.addEventListener('transitionend', reveal, { once: true });
+}
+
 function bindActionExpandable(container: HTMLElement, signal: AbortSignal): void {
   const toggle = container.querySelector<HTMLButtonElement>(TOGGLE_SELECTOR);
   const content = container.querySelector<HTMLElement>(CONTENT_SELECTOR);
@@ -59,6 +79,7 @@ function bindActionExpandable(container: HTMLElement, signal: AbortSignal): void
     () => {
       const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
       setExpandedState(container, !isExpanded);
+      if (!isExpanded) revealExpandedActions(toggle, content);
     },
     { signal }
   );

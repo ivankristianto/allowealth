@@ -27,6 +27,7 @@ import {
   BuildingComplex,
   Users,
   Activity,
+  Plus,
 } from '@lucide/astro';
 import Button from '@/components/atoms/Button.astro';
 import type { AuthUser as UserType } from '@/lib/auth/types';
@@ -58,7 +59,7 @@ const isActive = (href: string) => {
       {/* Menu Button - More visible background */}
       <Button
         variant="ghost"
-        className="px-4 py-2.5 rounded-xl bg-base-300 text-base-content hover:bg-base-300/80 border-base-content/10"
+        className="h-11 min-h-11 px-4 py-2.5 rounded-xl bg-base-300 text-base-content hover:bg-base-300/80 border-base-content/10"
         aria-label="Open navigation"
         aria-controls="command-sheet"
         aria-expanded="false"
@@ -90,13 +91,13 @@ const isActive = (href: string) => {
             </a>
 
             <Button
-              variant="ghost"
+              variant="accent"
               shape="circle"
-              className="ml-2 w-11 h-11 rounded-full bg-base-100 shadow-lg shadow-base-content/20 hover:shadow-base-content/30 hover:scale-105 border-base-300"
+              className="ml-2 w-11 h-11 min-h-11 min-w-11 rounded-full"
               data-open-transaction-drawer
-              aria-label="New transaction"
+              aria-label="Add transaction"
             >
-              <img src="/favicon.svg" alt="" class="w-8 h-8 rounded-full" aria-hidden="true" />
+              <Plus size={22} stroke-width={2.5} aria-hidden="true" />
             </Button>
           </>
         ) : (

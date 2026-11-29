@@ -94,6 +94,27 @@ describe('ActionExpandable client behavior', () => {
     expect(label.textContent).toBe('More');
   });
 
+  it('scrolls the toggle into view on expand so revealed actions are not left off-screen', async () => {
+    const { initActionExpandables } = await import('./ActionExpandable.client');
+
+    initActionExpandables();
+
+    const toggle = document.querySelector('[data-expandable-toggle]') as HTMLButtonElement | null;
+    if (!toggle) throw new Error('Expected expandable toggle in test DOM');
+
+    const scrollCalls: ScrollIntoViewOptions[] = [];
+    toggle.scrollIntoView = ((options: ScrollIntoViewOptions) => {
+      scrollCalls.push(options);
+    }) as typeof toggle.scrollIntoView;
+
+    toggle.click();
+    expect(scrollCalls).toHaveLength(1);
+    expect(scrollCalls[0]).toMatchObject({ block: 'nearest', inline: 'nearest' });
+
+    toggle.click();
+    expect(scrollCalls).toHaveLength(1);
+  });
+
   it('registers the astro page-load lifecycle once and replaces the window-scoped controller on re-init', async () => {
     const actionWindow = window as unknown as ActionExpandableWindow;
     const originalAddEventListener = document.addEventListener.bind(document);
