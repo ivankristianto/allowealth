@@ -78,6 +78,7 @@ function getAuthorizeUrl(clientId: string): string {
                 href={tokenActivityHref(app.tokenId)}
                 variant="ghost"
                 size="sm"
+                className="max-lg:min-h-11"
                 aria-label={`Activity of ${app.clientName}`}
               >
                 Activity
@@ -88,7 +89,7 @@ function getAuthorizeUrl(clientId: string): string {
                   type="submit"
                   variant="ghost"
                   size="sm"
-                  className="text-danger shrink-0"
+                  className="max-lg:min-h-11 text-danger shrink-0"
                   data-revoke-token-button
                 >
                   Revoke
@@ -108,6 +109,7 @@ function getAuthorizeUrl(clientId: string): string {
             href={getAuthorizeUrl(client.clientId)}
             variant="outline"
             size="sm"
+            className="max-lg:min-h-11"
             data-mcp-connect-link
             data-client-id={client.clientId}
           >

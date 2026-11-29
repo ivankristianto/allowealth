@@ -34,7 +34,7 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
         variant="outline"
         size="sm"
         data-revoke-all-sessions
-        className="text-danger border-danger/30 hover:bg-danger/10"
+        className="max-lg:min-h-11 text-danger border-danger/30 hover:bg-danger/10"
       >
         Revoke All Others
       </Button>
@@ -61,12 +61,13 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
       </p>
       <div class="modal-footer">
         <form method="dialog">
-          <button class="button button-ghost button-sm rounded-xl">Cancel</button>
+          <button class="button button-ghost button-sm max-lg:min-h-11 rounded-xl">Cancel</button>
         </form>
         <Button
           type="button"
           variant="danger"
           size="sm"
+          className="max-lg:min-h-11"
           data-confirm-revoke-session
           data-revoking-id=""
         >
@@ -92,9 +93,15 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
       </p>
       <div class="modal-footer">
         <form method="dialog">
-          <button class="button button-ghost button-sm rounded-xl">Cancel</button>
+          <button class="button button-ghost button-sm max-lg:min-h-11 rounded-xl">Cancel</button>
         </form>
-        <Button type="button" variant="danger" size="sm" data-confirm-revoke-all>
+        <Button
+          type="button"
+          variant="danger"
+          size="sm"
+          className="max-lg:min-h-11"
+          data-confirm-revoke-all
+        >
           Revoke All
         </Button>
       </div>

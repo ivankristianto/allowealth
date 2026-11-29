@@ -88,7 +88,12 @@ const serializedData = JSON.stringify({
           id={`${chartId}-container`}
           data-chart-data={serializedData}
         >
-          <canvas id={chartId} aria-label="Recurring and one-time expense share" role="img" />
+          <canvas
+            class="block max-w-full"
+            id={chartId}
+            aria-label="Recurring and one-time expense share"
+            role="img"
+          />
         </div>
 
         <div class="flex-1 space-y-3 w-full">

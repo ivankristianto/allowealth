@@ -164,6 +164,7 @@ import Button from '@/components/atoms/Button.astro';
           {/* Chart Container - Fixed size for proper center text alignment */}
           <div class="relative mx-auto h-44 w-44 shrink-0 @md:mx-0" id={`${chartId}-container`}>
             <canvas
+              class="block max-w-full"
               id={chartId}
               aria-label={`Spending breakdown chart showing ${data.length} categories`}
               role="img"

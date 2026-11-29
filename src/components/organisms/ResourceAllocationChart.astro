@@ -135,6 +135,7 @@ const chartId = `resource-allocation-chart-${Math.random().toString(36).slice(2,
           id={`${chartId}-container`}
         >
           <canvas
+            class="block max-w-full"
             id={chartId}
             aria-label={`Expense breakdown chart showing ${data.length} categories`}
             role="img"
