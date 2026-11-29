@@ -29,14 +29,14 @@ const { accounts } = Astro.props;
 
   <div class="space-y-4">
     {accounts.map((account) => (
-      <div class="flex flex-col gap-4 rounded-2xl border border-base-300 bg-base-200/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-col gap-4 rounded-2xl border border-edge bg-surface-raised/60 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-4">
-          <div class="rounded-xl bg-base-100 p-3 text-base-content/60">
+          <div class="rounded-xl bg-surface p-3 text-ink/60">
             <Globe size={20} class="stroke-current" aria-hidden="true" />
           </div>
           <div>
             <p class="text-sm font-semibold">{account.provider} SSO</p>
-            <p class="text-xs text-base-content/60">
+            <p class="text-xs text-ink/60">
               {account.connected
                 ? `Connected as ${account.email || 'primary account'}`
                 : `Sign in using your ${account.provider} account`}
@@ -57,7 +57,7 @@ const { accounts } = Astro.props;
               Disconnect
             </Button>
           ) : (
-            <div class="text-right text-xs text-base-content/60">
+            <div class="text-right text-xs text-ink/60">
               Google is currently your only linked sign-in method.
             </div>
           )

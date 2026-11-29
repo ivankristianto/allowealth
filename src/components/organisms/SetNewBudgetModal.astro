@@ -57,10 +57,10 @@ import Button from '@/components/atoms/Button.astro';
           <ChartNoAxesCombined size={24} class="stroke-current" aria-hidden="true" />
         </div>
         <div>
-          <h2 class="text-xl font-bold tracking-tight text-base-content leading-none">
+          <h2 class="text-xl font-bold tracking-tight text-ink leading-none">
             Create New Budget
           </h2>
-          <p class="text-base-content/60 text-sm mt-2 font-medium">
+          <p class="text-ink/60 text-sm mt-2 font-medium">
             Configure spending limits for {monthName} {year}.
           </p>
         </div>
@@ -74,7 +74,7 @@ import Button from '@/components/atoms/Button.astro';
             id={`${id}-category`}
             name="category_id"
             required
-            class="select select-lg w-full bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
+            class="select select-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
           >
             {expenseCategories.map((category, index) => {
               const existingBudget = budgetMap.get(category.id);
@@ -100,7 +100,7 @@ import Button from '@/components/atoms/Button.astro';
             currency={currency}
             required
             placeholder={currency === 'IDR' ? 'e.g. 5.000.000' : 'e.g. 500'}
-            className="input-lg bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-base-content/30 placeholder:font-normal"
+            className="input-lg bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
           />
         </FormField>
 
@@ -112,7 +112,7 @@ import Button from '@/components/atoms/Button.astro';
         {/* Error message container */}
         <div
           id={`${id}-error`}
-          class="hidden alert alert-error text-sm rounded-xl"
+          class="hidden alert alert-danger text-sm rounded-xl"
           role="alert"
         ></div>
 
@@ -124,7 +124,7 @@ import Button from '@/components/atoms/Button.astro';
           <Button
             type="button"
             variant="ghost"
-            className="flex-1 h-auto border-0 py-4 font-bold text-base-content/60 transition-colors hover:bg-base-200"
+            className="flex-1 h-auto border-0 py-4 font-bold text-ink/60 transition-colors hover:bg-surface-raised"
             data-cancel-budget
           >
             Cancel

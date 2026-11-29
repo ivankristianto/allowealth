@@ -21,7 +21,7 @@ const { className = '' } = Astro.props;
 
 const transactionActionClassName = ghostBtn
   .split(' ')
-  .filter((className) => !['btn', 'btn-ghost', 'btn-sm'].includes(className))
+  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
   .concat('border-0')
   .join(' ');
 ---

@@ -27,13 +27,13 @@ const { id } = Astro.props;
     iconVariant="error"
     confirmTestId="confirm-delete-btn"
   >
-    <div slot="details" class="p-4 bg-base-200/50 rounded-2xl border border-base-300">
-      <p class="text-xs uppercase tracking-widest text-base-content/50 font-medium">Category</p>
-      <p class="text-base font-bold text-base-content mt-2" data-category-name></p>
-      <p class="text-sm text-base-content/60 mt-1" data-category-meta></p>
+    <div slot="details" class="p-4 bg-surface-raised/50 rounded-2xl border border-edge">
+      <p class="text-xs uppercase tracking-widest text-ink/50 font-medium">Category</p>
+      <p class="text-base font-bold text-ink mt-2" data-category-name></p>
+      <p class="text-sm text-ink/60 mt-1" data-category-meta></p>
     </div>
 
-    <p slot="details" class="text-base-content/70 text-sm">
+    <p slot="details" class="text-ink/70 text-sm">
       Accounts assigned to this category must be reassigned before deletion.
     </p>
   </ConfirmationModal>

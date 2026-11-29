@@ -45,12 +45,12 @@ function getInitials(name: string): string {
 
 <div data-member-list class="flex flex-col gap-4">
   {members.length === 0 ? (
-    <div class="text-center py-8 text-base-content/60">
+    <div class="text-center py-8 text-ink/60">
       <User size={48} class="stroke-current mx-auto mb-4 opacity-50" aria-hidden="true" />
       <p class="text-sm font-medium">No members found</p>
     </div>
   ) : (
-    <ul class="divide-y divide-base-200 rounded-lg border border-base-300 bg-base-100">
+    <ul class="divide-y divide-edge-subtle rounded-lg border border-edge bg-surface">
       {members.map((member) => (
         <li
           class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between transition-colors hover:bg-accent/5"
@@ -59,24 +59,24 @@ function getInitials(name: string): string {
         >
           <div class="flex items-center gap-4">
             {/* Avatar */}
-            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-base-200 text-base-content font-semibold text-sm">
+            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-surface-raised text-ink font-semibold text-sm">
               {getInitials(member.name)}
             </div>
 
             {/* Info */}
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
-                <p class="font-semibold text-base-content truncate">{member.name}</p>
+                <p class="font-semibold text-ink truncate">{member.name}</p>
                 {member.id === currentUserId && <span class="badge badge-ghost badge-sm">You</span>}
               </div>
-              <p class="text-xs text-base-content/60 truncate">{member.email}</p>
+              <p class="text-xs text-ink/60 truncate">{member.email}</p>
             </div>
           </div>
 
           <div class="flex items-center gap-3">
             {/* Role badge */}
             {member.role === 'super_admin' ? (
-              <span class="badge badge-error gap-1">
+              <span class="badge badge-danger gap-1">
                 <Crown size={12} aria-hidden="true" />
                 Super Admin
               </span>
@@ -106,7 +106,7 @@ function getInitials(name: string): string {
                 variant="ghost"
                 size="sm"
                 shape="square"
-                className="rounded-xl border-0 text-error hover:bg-error/10 hover:text-error"
+                className="rounded-xl border-0 text-danger hover:bg-danger/10 hover:text-danger"
                 aria-label={`Remove ${member.name} from workspace`}
                 data-remove-member
                 data-member-id={member.id}
@@ -125,19 +125,19 @@ function getInitials(name: string): string {
 {/* Remove Member Confirmation Modal */}
 <dialog
   id="remove-member-modal"
-  class="modal max-w-md rounded-card shadow-premium"
+  class="modal max-w-md rounded-card shadow-card"
   data-remove-member-modal
   data-backdrop-close
 >
-  <div class="modal-box">
-    <h3 class="font-bold text-lg text-error">Remove Member</h3>
-    <p class="py-4 text-base-content/70">
+  <div class="modal-body">
+    <h3 class="font-bold text-lg text-danger">Remove Member</h3>
+    <p class="py-4 text-ink/70">
       Are you sure you want to remove <span class="font-semibold" data-member-name-display></span>{' '}
       from this workspace? They will lose access to all workspace data.
     </p>
-    <div class="modal-action">
+    <div class="modal-footer">
       <form method="dialog">
-        <button class="btn btn-ghost rounded-2xl">Cancel</button>
+        <button class="button button-ghost rounded-2xl">Cancel</button>
       </form>
       <Button type="button" variant="danger" data-confirm-remove data-removing-member-id="">
         Remove Member

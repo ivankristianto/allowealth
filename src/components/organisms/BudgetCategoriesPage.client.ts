@@ -308,7 +308,7 @@ function initCategories() {
             ...names.map((name) => {
               const span = document.createElement('span');
               span.className =
-                'px-3 py-1 bg-base-200 rounded-full text-xs font-medium text-base-content';
+                'px-3 py-1 bg-surface-raised rounded-full text-xs font-medium text-ink';
               span.textContent = name;
               return span;
             })

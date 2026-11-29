@@ -43,19 +43,19 @@ const accounts: AccountOutput[] = rawAccounts.map((account) => ({
 
     <div class="flex flex-wrap">
       <a
-        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm text-base-content/50 hover:text-base-content"
+        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm text-ink/50 hover:text-ink"
         href="/accounts"
       >
         List
       </a>
       <a
-        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm text-base-content/50 hover:text-base-content"
+        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm text-ink/50 hover:text-ink"
         href="/accounts"
       >
         Add New
       </a>
       <a
-        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm hover:text-base-content"
+        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm hover:text-ink"
         href="/accounts/history"
         aria-current="page"
       >
@@ -64,14 +64,14 @@ const accounts: AccountOutput[] = rawAccounts.map((account) => ({
     </div>
 
     {accounts.length > 0 ? (
-      <div class="card bg-base-100 shadow border border-base-300">
-        <div class="card-body">
+      <div class="card bg-surface shadow border border-edge">
+        <div class="card-section">
           <h3 class="text-lg font-semibold mb-4">Select an account to view its history</h3>
           <div class="grid gap-2">
             {accounts.map((account) => (
               <a
                 href={`/accounts/history/${account.id}`}
-                class="flex items-center justify-between p-3 rounded-lg hover:bg-base-200 transition-colors"
+                class="flex items-center justify-between p-3 rounded-lg hover:bg-surface-raised transition-colors"
               >
                 <span class="font-medium">{account.name}</span>
                 <span
@@ -85,12 +85,12 @@ const accounts: AccountOutput[] = rawAccounts.map((account) => ({
         </div>
       </div>
     ) : (
-      <div class="card bg-base-100 shadow border border-base-300">
-        <div class="card-body">
-          <p class="text-base-content/60">
+      <div class="card bg-surface shadow border border-edge">
+        <div class="card-section">
+          <p class="text-ink/60">
             No accounts available. Add an account first to view its history.
           </p>
-          <a href="/accounts" class="btn btn-accent rounded-2xl mt-4">
+          <a href="/accounts" class="button button-accent rounded-2xl mt-4">
             Add Your First Account
           </a>
         </div>

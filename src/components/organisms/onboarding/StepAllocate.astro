@@ -44,28 +44,28 @@ import Button from '@/components/atoms/Button.astro';
 ---
 
 <div class="space-y-6" data-onboarding-allocate data-allocation-total={totalIncome.toString()}>
-  <p class="max-w-2xl text-base leading-relaxed text-base-content/70">
+  <p class="max-w-2xl text-base leading-relaxed text-ink/70">
     Give every amount a job. Adjust the suggested category budgets until the allocation reflects how
     you actually spend.
   </p>
 
-  <div class="rounded-xl border border-base-300 bg-base-200/50 p-4 sm:p-5">
-    <div class="mb-2 flex items-center justify-between text-sm font-semibold text-base-content/65">
+  <div class="rounded-xl border border-edge bg-surface-raised/50 p-4 sm:p-5">
+    <div class="mb-2 flex items-center justify-between text-sm font-semibold text-ink/65">
       <span>
         Allocated:{' '}
-        <span data-allocation-allocated class="text-base-content">
+        <span data-allocation-allocated class="text-ink">
           0
         </span>
       </span>
       <span>
         Remaining:{' '}
-        <span data-allocation-remaining class="text-base-content">
+        <span data-allocation-remaining class="text-ink">
           {totalIncome.toLocaleString()}
         </span>
       </span>
     </div>
 
-    <div class="h-3 w-full overflow-hidden rounded-full bg-base-300">
+    <div class="h-3 w-full overflow-hidden rounded-full bg-surface-strong">
       <div
         data-allocation-bar
         class="h-3 rounded-full bg-accent transition-all duration-300"
@@ -73,15 +73,15 @@ import Button from '@/components/atoms/Button.astro';
       ></div>
     </div>
 
-    <p class="mt-2 text-xs text-base-content/55">
+    <p class="mt-2 text-xs text-ink/55">
       Total income: {CURRENCY_META[primaryCurrency].symbol} {totalIncome.toLocaleString()}
     </p>
   </div>
 
-  <div class="space-y-3 rounded-xl border border-base-300 bg-base-200/40 p-4 sm:p-5">
+  <div class="space-y-3 rounded-xl border border-edge bg-surface-raised/40 p-4 sm:p-5">
     <div class="space-y-1">
-      <p class="text-sm font-semibold text-base-content">Manage categories</p>
-      <p class="text-xs text-base-content/60">
+      <p class="text-sm font-semibold text-ink">Manage categories</p>
+      <p class="text-xs text-ink/60">
         Add, rename, or remove categories before saving your budget allocation.
       </p>
     </div>
@@ -97,13 +97,13 @@ import Button from '@/components/atoms/Button.astro';
           class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0 pb-0"
           for="new-category-name"
         >
-          <span class="text-xs font-medium text-base-content/70">New category name</span>
+          <span class="text-xs font-medium text-ink/70">New category name</span>
         </label>
         <input
           id="new-category-name"
           name="name"
           type="text"
-          class="input w-full rounded-lg border border-base-300"
+          class="input w-full rounded-lg border border-edge"
           placeholder="e.g., Education"
           minlength="3"
           maxlength="100"
@@ -113,7 +113,7 @@ import Button from '@/components/atoms/Button.astro';
       <Button
         type="submit"
         variant="outline"
-        className="min-h-[44px] gap-2 rounded-lg border-base-300 text-base-content hover:border-base-300 hover:bg-base-200 hover:text-base-content sm:rounded-xl"
+        className="min-h-[44px] gap-2 rounded-lg border-edge text-ink hover:border-edge hover:bg-surface-raised hover:text-ink sm:rounded-xl"
       >
         <Plus size={16} class="stroke-current" aria-hidden="true" />
         Add category
@@ -123,9 +123,9 @@ import Button from '@/components/atoms/Button.astro';
 
   <form method="post" id="onboarding-allocate-form" class="space-y-3" novalidate>
     {categories.map((cat) => (
-      <div class="grid grid-cols-1 gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-center">
+      <div class="grid grid-cols-1 gap-3 rounded-xl border border-edge bg-surface px-4 py-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-center">
         <div class="min-w-0">
-          <p class="truncate text-sm font-semibold text-base-content">{cat.name}</p>
+          <p class="truncate text-sm font-semibold text-ink">{cat.name}</p>
         </div>
         <AmountInput
           id={`budget-${cat.id}`}
@@ -133,7 +133,7 @@ import Button from '@/components/atoms/Button.astro';
           currency={primaryCurrency}
           value={defaultAmounts.get(cat.id) || ''}
           placeholder="0"
-          className="w-full rounded-lg border border-base-300 input-sm"
+          className="w-full rounded-lg border border-edge input-sm"
           data-testid={`budget-input-${cat.id}`}
         />
         <div class="flex justify-end gap-1.5 sm:justify-start">
@@ -156,7 +156,7 @@ import Button from '@/components/atoms/Button.astro';
             variant="ghost"
             size="sm"
             shape="square"
-            className="rounded-lg border-0 text-error hover:bg-error/10"
+            className="rounded-lg border-0 text-danger hover:bg-danger/10"
             data-category-action="delete"
             data-category-id={cat.id}
             data-category-name={cat.name}
@@ -173,20 +173,20 @@ import Button from '@/components/atoms/Button.astro';
 
     <div
       id="allocate-category-error"
-      class="alert alert-error hidden rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+      class="alert alert-danger hidden rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
       role="alert"
     ></div>
 
     <div
       id="allocate-error"
-      class="alert alert-error hidden rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+      class="alert alert-danger hidden rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
       role="alert"
     ></div>
 
     <div class="flex justify-between gap-3 pt-2">
       <a
         href="/onboarding?reset=income"
-        class="btn btn-ghost min-h-[44px] gap-2 rounded-lg sm:rounded-xl"
+        class="button button-ghost min-h-[44px] gap-2 rounded-lg sm:rounded-xl"
       >
         <ArrowLeft size={16} class="stroke-current" aria-hidden="true" />
         Back
@@ -212,7 +212,7 @@ import Button from '@/components/atoms/Button.astro';
     <div slot="default" class="space-y-5">
       <div class="space-y-1">
         <h2 class="text-xl font-bold tracking-tight text-primary leading-none">Rename Category</h2>
-        <p class="text-sm text-base-content/70">
+        <p class="text-sm text-ink/70">
           Update the category name before finalizing your budget allocation.
         </p>
       </div>
@@ -224,13 +224,13 @@ import Button from '@/components/atoms/Button.astro';
             class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0 pb-0"
             for="onboarding-rename-category-name"
           >
-            <span class="text-xs font-medium text-base-content/70">Category name</span>
+            <span class="text-xs font-medium text-ink/70">Category name</span>
           </label>
           <input
             id="onboarding-rename-category-name"
             name="name"
             type="text"
-            class="input w-full rounded-lg border border-base-300"
+            class="input w-full rounded-lg border border-edge"
             minlength="3"
             maxlength="100"
             required
@@ -239,7 +239,7 @@ import Button from '@/components/atoms/Button.astro';
 
         <div
           id="onboarding-rename-category-error"
-          class="alert alert-error hidden rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+          class="alert alert-danger hidden rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
           role="alert"
         ></div>
 
@@ -277,10 +277,10 @@ import Button from '@/components/atoms/Button.astro';
     >
       <div
         slot="details"
-        class="rounded-xl border border-base-300 bg-base-200/40 px-4 py-3 text-sm text-base-content/80"
+        class="rounded-xl border border-edge bg-surface-raised/40 px-4 py-3 text-sm text-ink/80"
       >
-        <p class="text-xs font-semibold uppercase tracking-wide text-base-content/60">Category</p>
-        <p id="onboarding-delete-category-name" class="mt-1 font-semibold text-base-content"></p>
+        <p class="text-xs font-semibold uppercase tracking-wide text-ink/60">Category</p>
+        <p id="onboarding-delete-category-name" class="mt-1 font-semibold text-ink"></p>
       </div>
     </ConfirmationModal>
   </div>

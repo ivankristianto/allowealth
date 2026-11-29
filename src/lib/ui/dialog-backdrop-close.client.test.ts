@@ -18,8 +18,8 @@ describe('dialog backdrop close', () => {
       HTMLDialogElement: testWindow.HTMLDialogElement,
     });
     document.body.innerHTML = `
-      <dialog id="closable" data-backdrop-close open><div class="modal-box"><p>Body</p></div></dialog>
-      <dialog id="sticky" open><div class="modal-box"><p>Body</p></div></dialog>`;
+      <dialog id="closable" data-backdrop-close open><div class="modal-body"><p>Body</p></div></dialog>
+      <dialog id="sticky" open><div class="modal-body"><p>Body</p></div></dialog>`;
   });
 
   afterEach(() => {

@@ -39,7 +39,7 @@ const inactiveCurrency = activeCurrency === primaryCurrency ? secondaryCurrency 
 {/* Desktop: segmented pill with both currencies */}
 {showSwitcher && (
   <div
-    class="hidden sm:flex bg-base-200/80 rounded-full p-0.5 w-fit"
+    class="hidden sm:flex bg-surface-raised/80 rounded-full p-0.5 w-fit"
     data-currency-switcher
     role="radiogroup"
     aria-label="Currency selector"
@@ -49,8 +49,8 @@ const inactiveCurrency = activeCurrency === primaryCurrency ? secondaryCurrency 
       class:list={[
         'rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition-all duration-150 cursor-pointer leading-none',
         activeCurrency === primaryCurrency
-          ? 'bg-accent text-accent-content shadow-sm'
-          : 'text-base-content/50 hover:text-base-content/80',
+          ? 'bg-accent text-on-accent shadow-sm'
+          : 'text-ink/50 hover:text-ink/80',
       ]}
       data-currency-value={primaryCurrency}
       role="radio"
@@ -64,8 +64,8 @@ const inactiveCurrency = activeCurrency === primaryCurrency ? secondaryCurrency 
       class:list={[
         'rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition-all duration-150 cursor-pointer leading-none',
         activeCurrency === secondaryCurrency
-          ? 'bg-accent text-accent-content shadow-sm'
-          : 'text-base-content/50 hover:text-base-content/80',
+          ? 'bg-accent text-on-accent shadow-sm'
+          : 'text-ink/50 hover:text-ink/80',
       ]}
       data-currency-value={secondaryCurrency}
       role="radio"
@@ -82,7 +82,7 @@ const inactiveCurrency = activeCurrency === primaryCurrency ? secondaryCurrency 
   <div class="sm:hidden" data-currency-switcher>
     <button
       type="button"
-      class="w-11 h-11 rounded-full bg-base-100 border border-base-300 shadow-sm flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer text-neutral hover:bg-base-200"
+      class="w-11 h-11 rounded-full bg-surface border border-edge shadow-sm flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer text-ink-muted hover:bg-surface-raised"
       data-currency-value={inactiveCurrency}
       aria-label={`Currency: ${activeCurrency}. Tap to switch to ${inactiveCurrency}`}
     >

@@ -79,7 +79,7 @@ const previewCards: PreviewCard[] = [
     emptyState: 'No spending recorded this period.',
     testId: 'reports-overview-expense-categories',
     icon: TrendingDown,
-    iconClass: 'text-error',
+    iconClass: 'text-danger',
   },
 ];
 ---
@@ -90,21 +90,21 @@ const previewCards: PreviewCard[] = [
       const Icon = card.icon;
 
       return (
-        <div class="card bg-base-100" data-testid={card.testId}>
-          <div class="card-body flex flex-col gap-5 p-5 sm:p-6">
+        <div class="card bg-surface" data-testid={card.testId}>
+          <div class="card-section flex flex-col gap-5 p-5 sm:p-6">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div class="space-y-2">
                 <div class="flex items-center gap-2">
                   <Icon size={18} class={card.iconClass} aria-hidden="true" />
                   <h3 class="text-lg font-semibold text-primary">{card.title}</h3>
                 </div>
-                <p class="max-w-xl text-sm text-base-content/70">{card.description}</p>
+                <p class="max-w-xl text-sm text-ink/70">{card.description}</p>
               </div>
-              <div class="rounded-xl border border-base-300 bg-base-200 px-4 py-3 sm:min-w-44 sm:text-right">
-                <p class="text-xs font-semibold uppercase tracking-wide text-base-content/60">
+              <div class="rounded-xl border border-edge bg-surface-raised px-4 py-3 sm:min-w-44 sm:text-right">
+                <p class="text-xs font-semibold uppercase tracking-wide text-ink/60">
                   {card.totalLabel}
                 </p>
-                <p class="mt-1 text-base font-semibold text-base-content">
+                <p class="mt-1 text-base font-semibold text-ink">
                   {formatCurrency(card.total, currency)}
                 </p>
               </div>
@@ -112,29 +112,29 @@ const previewCards: PreviewCard[] = [
 
             <div class="flex-1">
               {card.categories.length > 0 ? (
-                <ol class="overflow-hidden rounded-xl border border-base-300 bg-base-100 divide-y divide-base-300">
+                <ol class="overflow-hidden rounded-xl border border-edge bg-surface divide-y divide-edge">
                   {card.categories.map((category, index) => (
                     <li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 px-4 py-3 sm:items-center">
                       <span
-                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-base-300 bg-base-200 text-sm font-semibold text-base-content/70"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface-raised text-sm font-semibold text-ink/70"
                         aria-hidden="true"
                       >
                         {index + 1}
                       </span>
                       <div class="min-w-0">
-                        <p class="truncate font-medium text-base-content">{category.name}</p>
-                        <p class="mt-1 text-xs font-medium uppercase tracking-wide text-base-content/50">
+                        <p class="truncate font-medium text-ink">{category.name}</p>
+                        <p class="mt-1 text-xs font-medium uppercase tracking-wide text-ink/50">
                           {getShare(category.value, card.totalValue)}
                         </p>
                       </div>
-                      <p class="whitespace-nowrap text-right font-semibold text-base-content">
+                      <p class="whitespace-nowrap text-right font-semibold text-ink">
                         {formatCurrency(category.value, currency)}
                       </p>
                     </li>
                   ))}
                 </ol>
               ) : (
-                <p class="rounded-xl border border-base-300 bg-base-200 px-4 py-4 text-sm text-base-content/60">
+                <p class="rounded-xl border border-edge bg-surface-raised px-4 py-4 text-sm text-ink/60">
                   {card.emptyState}
                 </p>
               )}

@@ -62,10 +62,10 @@ const serializedChartPayload = JSON.stringify({
   <div class="flex flex-col gap-6 md:gap-8">
     <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
       <div>
-        <h3 class="text-xl md:text-2xl font-bold text-base-content leading-none tracking-tight">
+        <h3 class="text-xl md:text-2xl font-bold text-ink leading-none tracking-tight">
           Monthly Gains Comparison
         </h3>
-        <p class="text-sm text-base-content/60 mt-2 font-medium">
+        <p class="text-sm text-ink/60 mt-2 font-medium">
           Monthly forecast interest earned versus actual net savings.
         </p>
       </div>
@@ -80,13 +80,13 @@ const serializedChartPayload = JSON.stringify({
       </div>
     ) : error ? (
       <div class="p-12 text-center">
-        <p class="text-error font-medium" role="alert">
+        <p class="text-danger font-medium" role="alert">
           {error}
         </p>
       </div>
     ) : visibleTimeline.length === 0 ? (
       <div class="p-12 text-center">
-        <p class="text-base-content/60 font-medium">
+        <p class="text-ink/60 font-medium">
           Add account balance history to see your plan versus reality.
         </p>
       </div>

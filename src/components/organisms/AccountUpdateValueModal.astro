@@ -43,11 +43,11 @@ import Button from '@/components/atoms/Button.astro';
               Update Value
             </h2>
             <span
-              class="px-2 py-0.5 rounded-md text-xs font-bold tracking-wider uppercase bg-base-200 text-base-content/50 hidden"
+              class="px-2 py-0.5 rounded-md text-xs font-bold tracking-wider uppercase bg-surface-raised text-ink/50 hidden"
               data-modal-currency-badge
             ></span>
           </div>
-          <p class="text-base-content/60 text-sm mt-2 font-medium" data-modal-subtitle>
+          <p class="text-ink/60 text-sm mt-2 font-medium" data-modal-subtitle>
             Record a new balance for this account.
           </p>
         </div>
@@ -66,7 +66,7 @@ import Button from '@/components/atoms/Button.astro';
         <div class="space-y-2">
           <label
             for={`${id}-date`}
-            class="text-xs font-bold text-base-content/40 uppercase tracking-widest ml-1"
+            class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
           >
             Date
           </label>
@@ -75,7 +75,7 @@ import Button from '@/components/atoms/Button.astro';
             name="date"
             type="date"
             required
-            class="input input-lg w-full bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
+            class="input input-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
             data-testid="update-value-date-input"
           />
         </div>
@@ -84,7 +84,7 @@ import Button from '@/components/atoms/Button.astro';
         <div class="space-y-2">
           <label
             for={`${id}-balance`}
-            class="text-xs font-bold text-base-content/40 uppercase tracking-widest ml-1"
+            class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
             data-balance-label
           >
             New Balance
@@ -95,7 +95,7 @@ import Button from '@/components/atoms/Button.astro';
             currency="IDR"
             required
             placeholder="0"
-            className="input-lg bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-base-content/30 placeholder:font-normal"
+            className="input-lg bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
             data-testid="update-value-balance-input"
           />
         </div>
@@ -104,16 +104,16 @@ import Button from '@/components/atoms/Button.astro';
         <div class="space-y-2">
           <label
             for={`${id}-notes`}
-            class="text-xs font-bold text-base-content/40 uppercase tracking-widest ml-1"
+            class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
           >
-            Notes <span class="text-base-content/30">(optional)</span>
+            Notes <span class="text-ink/30">(optional)</span>
           </label>
           <textarea
             id={`${id}-notes`}
             name="notes"
             rows="2"
             placeholder="e.g. Monthly statement update"
-            class="textarea textarea-lg w-full bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-base-content/30 placeholder:font-normal"
+            class="textarea textarea-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
             data-testid="update-value-notes-input"
           ></textarea>
         </div>
@@ -121,7 +121,7 @@ import Button from '@/components/atoms/Button.astro';
         {/* Error message container */}
         <div
           id={`${id}-error`}
-          class="hidden alert alert-error text-sm rounded-xl"
+          class="hidden alert alert-danger text-sm rounded-xl"
           role="alert"
           aria-live="polite"
         ></div>

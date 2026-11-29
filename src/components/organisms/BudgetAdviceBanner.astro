@@ -83,11 +83,11 @@ import Button from '@/components/atoms/Button.astro';
     <StatLabel size="sm" className="mb-2">
       {title}
     </StatLabel>
-    <p class="text-sm text-base-content leading-relaxed">
+    <p class="text-sm text-ink leading-relaxed">
       {status === 'exceeded' ? (
         <>
           Your <strong class="font-semibold">{categoryName}</strong> budget has been exceeded by{' '}
-          <strong class="text-error font-bold">{amount}</strong>. Consider reviewing your spending
+          <strong class="text-danger font-bold">{amount}</strong>. Consider reviewing your spending
           or adjusting your budget allocation.
         </>
       ) : (
@@ -104,7 +104,7 @@ import Button from '@/components/atoms/Button.astro';
   {ctaUrl ? (
     <a
       href={ctaUrl}
-      class="btn btn-accent gap-2 rounded-2xl whitespace-nowrap w-full sm:w-auto shrink-0"
+      class="button button-accent gap-2 rounded-2xl whitespace-nowrap w-full sm:w-auto shrink-0"
     >
       {ctaText}
     </a>
@@ -126,7 +126,7 @@ import Button from '@/components/atoms/Button.astro';
       variant="ghost"
       size="sm"
       shape="square"
-      className="absolute top-3 right-3 rounded-lg border-0 text-base-content/40 hover:bg-base-200/50 hover:text-base-content/60"
+      className="absolute top-3 right-3 rounded-lg border-0 text-ink/40 hover:bg-surface-raised/50 hover:text-ink/60"
       aria-label="Dismiss advice"
       data-dismiss-advice
     >

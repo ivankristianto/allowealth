@@ -59,12 +59,12 @@ import Button from '@/components/atoms/Button.astro';
 
 <section class="space-y-3" data-testid="recurring-pending-section">
   <div class="flex flex-wrap items-center gap-2">
-    <h3 class="text-xs font-bold uppercase tracking-widest text-neutral">Upcoming Queue</h3>
+    <h3 class="text-xs font-bold uppercase tracking-widest text-ink-muted">Upcoming Queue</h3>
     <Button
       type="button"
       variant="success"
       size="sm"
-      className="btn-outline min-h-11 rounded-lg sm:rounded-xl border-success/40 text-success"
+      className="button-outline min-h-11 rounded-lg sm:rounded-xl border-success/40 text-success"
       data-pending-filter="income"
       aria-pressed="false"
     >
@@ -74,7 +74,7 @@ import Button from '@/components/atoms/Button.astro';
       type="button"
       variant="danger"
       size="sm"
-      className="btn-outline min-h-11 rounded-lg sm:rounded-xl border-error/40 text-error"
+      className="button-outline min-h-11 rounded-lg sm:rounded-xl border-danger/40 text-danger"
       data-pending-filter="expense"
       aria-pressed="false"
     >
@@ -91,10 +91,10 @@ import Button from '@/components/atoms/Button.astro';
       </div>
 
       <div
-        class="hidden max-h-96 overflow-x-auto overflow-y-auto rounded-2xl border border-base-300 bg-base-100 shadow-sm md:block"
+        class="hidden max-h-96 overflow-x-auto overflow-y-auto rounded-2xl border border-edge bg-surface shadow-sm md:block"
         id="recurring-pending-queue"
       >
-        <table class="table table-zebra table-md">
+        <table class="table table-striped table-md">
           <caption class="sr-only">
             Upcoming recurring transaction queue with type, due date, amount, and available actions.
           </caption>
@@ -102,37 +102,37 @@ import Button from '@/components/atoms/Button.astro';
             <tr>
               <th
                 scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-base-content/70"
+                class="text-xs font-bold uppercase tracking-wider text-ink/70"
               >
                 Type
               </th>
               <th
                 scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-base-content/70"
+                class="text-xs font-bold uppercase tracking-wider text-ink/70"
               >
                 Transaction
               </th>
               <th
                 scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-base-content/70"
+                class="text-xs font-bold uppercase tracking-wider text-ink/70"
               >
                 Due
               </th>
               <th
                 scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-base-content/70"
+                class="text-xs font-bold uppercase tracking-wider text-ink/70"
               >
                 Amount
               </th>
               <th
                 scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-base-content/70"
+                class="text-xs font-bold uppercase tracking-wider text-ink/70"
               >
                 Details
               </th>
               <th
                 scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-base-content/70"
+                class="text-xs font-bold uppercase tracking-wider text-ink/70"
               >
                 Actions
               </th>
@@ -160,7 +160,7 @@ import Button from '@/components/atoms/Button.astro';
                     <span
                       class:list={[
                         'badge badge-sm font-bold',
-                        isExpense ? 'badge-error' : 'badge-success',
+                        isExpense ? 'badge-danger' : 'badge-success',
                       ]}
                     >
                       {isExpense ? 'Expense' : 'Income'}
@@ -168,8 +168,8 @@ import Button from '@/components/atoms/Button.astro';
                   </td>
                   <td>
                     <div class="space-y-1">
-                      <p class="font-semibold text-base-content">{occurrence.templateName}</p>
-                      <p class="text-xs text-base-content/70">
+                      <p class="font-semibold text-ink">{occurrence.templateName}</p>
+                      <p class="text-xs text-ink/70">
                         {occurrence.category.name} · {occurrence.account.name}
                       </p>
                     </div>
@@ -181,10 +181,10 @@ import Button from '@/components/atoms/Button.astro';
                         class:list={[
                           'text-xs font-semibold',
                           isOverdue
-                            ? 'text-error'
+                            ? 'text-danger'
                             : canAct
                               ? 'text-warning'
-                              : 'text-base-content/70',
+                              : 'text-ink/70',
                         ]}
                       >
                         {isOverdue ? 'Overdue' : canAct ? 'Ready to process' : 'Scheduled'}
@@ -193,13 +193,13 @@ import Button from '@/components/atoms/Button.astro';
                   </td>
                   <td>
                     <p
-                      class:list={['text-sm font-bold', isExpense ? 'text-error' : 'text-success']}
+                      class:list={['text-sm font-bold', isExpense ? 'text-danger' : 'text-success']}
                     >
                       {formatCurrency(occurrence.templateAmount, occurrence.currency)}
                     </p>
                   </td>
                   <td>
-                    <div class="space-y-1 text-xs text-base-content/70">
+                    <div class="space-y-1 text-xs text-ink/70">
                       <p>Occurrence #{occurrence.occurrence_number}</p>
                       <p>{installmentLabel ? `Installment ${installmentLabel}` : cadenceLabel}</p>
                     </div>
@@ -223,7 +223,7 @@ import Button from '@/components/atoms/Button.astro';
                           type="button"
                           variant="warning"
                           size="sm"
-                          className="btn-outline h-11 min-h-11 rounded-lg sm:rounded-xl"
+                          className="button-outline h-11 min-h-11 rounded-lg sm:rounded-xl"
                           data-open-skip-modal
                           data-occurrence={row.payload}
                           aria-label={`Skip ${occurrence.templateName}`}
@@ -233,7 +233,7 @@ import Button from '@/components/atoms/Button.astro';
                         </Button>
                       </div>
                     ) : (
-                      <div class="inline-flex items-center gap-1.5 text-xs text-base-content/70">
+                      <div class="inline-flex items-center gap-1.5 text-xs text-ink/70">
                         <CircleAlert size={14} aria-hidden="true" />
                         {isExpense ? 'Due' : 'Expected'} {dueLabel}
                       </div>
@@ -247,13 +247,13 @@ import Button from '@/components/atoms/Button.astro';
       </div>
     </>
   ) : hasTemplates ? (
-    <p class="py-4 text-center text-sm text-base-content/70">
+    <p class="py-4 text-center text-sm text-ink/70">
       {monthLabel
         ? `No pending recurring items for ${monthLabel}.`
         : 'No pending recurring items for this period.'}
     </p>
   ) : (
-    <div class="rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+    <div class="rounded-2xl border border-edge bg-surface shadow-sm">
       <EmptyState
         title="No recurring transactions yet"
         message="Create recurring income or expenses to start your action queue."

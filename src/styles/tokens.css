@@ -192,11 +192,11 @@
 }
 
 .token-input-surface-base {
-  @apply border border-base-300 bg-base-200 text-base-content;
+  @apply border border-edge bg-surface-raised text-ink;
 }
 
 .token-input-surface-default {
-  @apply border border-base-300 bg-base-100 text-base-content;
+  @apply border border-edge bg-surface text-ink;
 }
 
 .token-input-focus-accent {
@@ -227,5 +227,5 @@
 }
 
 .token-placeholder-muted {
-  @apply placeholder:text-base-content/40;
+  @apply placeholder:text-ink/40;
 }

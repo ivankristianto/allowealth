@@ -34,24 +34,24 @@ const {
 ---
 
 <Card className={className} data-dashboard-error aria-live="assertive">
-  <div class="card-body">
+  <div class="card-section">
     <div class="flex flex-col items-center text-center py-8">
       <!-- Error Icon -->
       <div class="mb-4">
-        <TriangleAlert size={32} class="text-error" aria-hidden="true" />
+        <TriangleAlert size={32} class="text-danger" aria-hidden="true" />
       </div>
 
       <!-- Error Message -->
-      <h3 class="text-xl font-bold text-error mb-2">Could not load your data</h3>
-      <p class="text-base-content/60 mb-4 max-w-md">{message}</p>
+      <h3 class="text-xl font-bold text-danger mb-2">Could not load your data</h3>
+      <p class="text-ink/60 mb-4 max-w-md">{message}</p>
 
       {details && (
         <div class="mb-4">
           <details class="text-left">
-            <summary class="cursor-pointer text-sm text-base-content/60 hover:text-base-content">
+            <summary class="cursor-pointer text-sm text-ink/60 hover:text-ink">
               Technical details
             </summary>
-            <pre class="mt-2 p-3 bg-base-200 rounded text-xs overflow-auto max-w-md">
+            <pre class="mt-2 p-3 bg-surface-raised rounded text-xs overflow-auto max-w-md">
                 <code>{details}</code>
               </pre>
           </details>
@@ -81,7 +81,7 @@ const {
       </div>
 
       <!-- Suggestion -->
-      <p class="text-sm text-base-content/60 mt-4">
+      <p class="text-sm text-ink/60 mt-4">
         Check your connection and try again. Contact support if the problem continues.
       </p>
     </div>

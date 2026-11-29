@@ -50,7 +50,7 @@ const formatClosedDate = (date: Date | null): string => {
     <div class="px-4 sm:px-0">
       <a
         href="/accounts"
-        class="inline-flex items-center gap-1.5 text-sm font-medium text-base-content/60 hover:text-base-content transition-colors"
+        class="inline-flex items-center gap-1.5 text-sm font-medium text-ink/60 hover:text-ink transition-colors"
       >
         <ArrowLeft size={16} class="stroke-current" aria-hidden="true" />
         Back to Active Accounts
@@ -59,10 +59,10 @@ const formatClosedDate = (date: Date | null): string => {
 
     {/* Page title */}
     <div class="px-4 sm:px-0">
-      <h1 class="text-2xl lg:text-3xl font-bold text-base-content tracking-tight">
+      <h1 class="text-2xl lg:text-3xl font-bold text-ink tracking-tight">
         Closed Accounts
       </h1>
-      <p class="text-sm text-base-content/50 mt-1">
+      <p class="text-sm text-ink/50 mt-1">
         {closedAccounts.length} {closedAccounts.length === 1 ? 'account' : 'accounts'} closed
       </p>
     </div>
@@ -78,15 +78,15 @@ const formatClosedDate = (date: Date | null): string => {
 
           return (
             <div
-              class="card bg-base-100 shadow border border-base-300 rounded-card opacity-60 hover:opacity-80 transition-opacity"
+              class="card bg-surface shadow border border-edge rounded-card opacity-60 hover:opacity-80 transition-opacity"
               data-testid="closed-account-item"
               data-account-id={account.id}
             >
-              <div class="card-body p-4 lg:px-8 lg:py-5">
+              <div class="card-section p-4 lg:px-8 lg:py-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   {/* Account Info */}
                   <div class="flex-1 min-w-0">
-                    <h3 class="text-base lg:text-lg font-bold text-base-content leading-none tracking-tight truncate">
+                    <h3 class="text-base lg:text-lg font-bold text-ink leading-none tracking-tight truncate">
                       {account.name}
                     </h3>
                     <div class="flex items-center gap-3 mt-2 lg:mt-3">
@@ -98,8 +98,8 @@ const formatClosedDate = (date: Date | null): string => {
                       >
                         {account.currency}
                       </span>
-                      <span class="text-xs text-base-content/40 font-medium">{categoryName}</span>
-                      <span class="inline-flex items-center gap-1 text-xs text-base-content/40 font-medium">
+                      <span class="text-xs text-ink/40 font-medium">{categoryName}</span>
+                      <span class="inline-flex items-center gap-1 text-xs text-ink/40 font-medium">
                         <Clock size={10} class="stroke-current" aria-hidden="true" />
                         Closed {formatClosedDate(account.closed_at)}
                       </span>
@@ -109,7 +109,7 @@ const formatClosedDate = (date: Date | null): string => {
                   {/* Balance and Actions */}
                   <div class="flex items-center gap-6">
                     <div class="text-right">
-                      <p class="text-lg font-bold text-base-content/40 tracking-tight leading-none">
+                      <p class="text-lg font-bold text-ink/40 tracking-tight leading-none">
                         {formatCurrency(parseFloat(account.balance), account.currency)}
                       </p>
                     </div>
@@ -143,8 +143,8 @@ const formatClosedDate = (date: Date | null): string => {
         })}
       </div>
     ) : (
-      <div class="card bg-base-100 shadow border border-base-300 rounded-card">
-        <div class="card-body">
+      <div class="card bg-surface shadow border border-edge rounded-card">
+        <div class="card-section">
           <EmptyState
             title="No closed accounts"
             message="When you close account accounts, they'll appear here. Closed accounts preserve their transaction history."

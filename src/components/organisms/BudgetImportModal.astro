@@ -35,10 +35,10 @@ const { id, month, year, currency } = Astro.props;
           <Upload size={24} class="stroke-current" aria-hidden="true" />
         </div>
         <div>
-          <h2 class="text-xl font-bold tracking-tight text-base-content leading-none">
+          <h2 class="text-xl font-bold tracking-tight text-ink leading-none">
             Import Budgets from CSV
           </h2>
-          <p class="text-base-content/60 text-sm mt-2 font-medium">
+          <p class="text-ink/60 text-sm mt-2 font-medium">
             Upload a CSV exported from the budget page to update amounts.
           </p>
         </div>
@@ -47,17 +47,17 @@ const { id, month, year, currency } = Astro.props;
       {/* Step 1: Upload */}
       <div data-step="upload">
         <div
-          class="border-2 border-dashed border-base-300 rounded-2xl p-8 text-center hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent transition-colors cursor-pointer"
+          class="border-2 border-dashed border-edge rounded-2xl p-8 text-center hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent transition-colors cursor-pointer"
           data-drop-zone
           tabindex="0"
           role="button"
           aria-label="Upload CSV file. Drop a file or press Enter to browse"
         >
-          <Upload size={32} class="stroke-base-content/40 mx-auto mb-3" aria-hidden="true" />
-          <p class="text-base-content/70 font-medium">
+          <Upload size={32} class="stroke-ink/40 mx-auto mb-3" aria-hidden="true" />
+          <p class="text-ink/70 font-medium">
             Drop CSV file here or <span class="text-accent underline">browse</span>
           </p>
-          <p class="text-xs text-base-content/40 mt-1">
+          <p class="text-xs text-ink/40 mt-1">
             Expects columns: budget_id, budget_name, budget_amount
           </p>
           <input type="file" accept=".csv,text/csv" class="hidden" data-file-input />
@@ -67,15 +67,15 @@ const { id, month, year, currency } = Astro.props;
       {/* Step 2: Preview */}
       <div data-step="preview" class="hidden space-y-4">
         <div class="flex items-center justify-between">
-          <span class="text-sm font-medium text-base-content/70" data-file-name></span>
+          <span class="text-sm font-medium text-ink/70" data-file-name></span>
           <Button type="button" variant="ghost" size="xs" className="border-0" data-change-file>
             Change file
           </Button>
         </div>
 
-        <div class="overflow-x-auto max-h-60 rounded-xl border border-base-300">
+        <div class="overflow-x-auto max-h-60 rounded-xl border border-edge">
           <table class="table table-sm w-full">
-            <thead class="sticky top-0 bg-base-200">
+            <thead class="sticky top-0 bg-surface-raised">
               <tr>
                 <th>Budget Name</th>
                 <th class="text-right">Budget Amount</th>
@@ -85,7 +85,7 @@ const { id, month, year, currency } = Astro.props;
           </table>
         </div>
 
-        <p class="text-sm text-base-content/60">
+        <p class="text-sm text-ink/60">
           Budget amounts will be updated for the current month.
         </p>
       </div>
@@ -98,7 +98,7 @@ const { id, month, year, currency } = Astro.props;
       {/* Error message */}
       <div
         data-form-error
-        class="hidden alert alert-error text-sm rounded-xl"
+        class="hidden alert alert-danger text-sm rounded-xl"
         role="alert"
         aria-live="polite"
       ></div>
@@ -113,7 +113,7 @@ const { id, month, year, currency } = Astro.props;
         <Button
           type="button"
           variant="ghost"
-          className="flex-1 border-0 py-4 font-bold text-base-content/60 hover:bg-base-200"
+          className="flex-1 border-0 py-4 font-bold text-ink/60 hover:bg-surface-raised"
           data-cancel-import
         >
           Cancel
@@ -400,8 +400,8 @@ const { id, month, year, currency } = Astro.props;
 
           if (data.errors && data.errors.length > 0) {
             html += `<div class="mt-2">
-                <p class="text-sm font-medium text-error mb-1">Errors:</p>
-                <ul class="text-sm text-base-content/60 space-y-1">
+                <p class="text-sm font-medium text-danger mb-1">Errors:</p>
+                <ul class="text-sm text-ink/60 space-y-1">
                   ${data.errors.map((e: { row: number; message: string }) => `<li>Row ${e.row}: ${escapeHtml(e.message)}</li>`).join('')}
                 </ul>
               </div>`;

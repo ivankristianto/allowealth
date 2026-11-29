@@ -100,7 +100,7 @@ All icon examples use `@lucide/astro` (import the specific icons you need).
   {items.map(({ icon: Icon, title, subtitle, amount, currency }) => (
     <div class="flex items-center justify-between p-3 hover:bg-neutral-50 rounded-lg">
       <div class="flex items-center gap-3">
-        <Icon size={16} class="stroke-current text-base-content/60" aria-hidden="true" />
+        <Icon size={16} class="stroke-current text-ink/60" aria-hidden="true" />
         <div>
           <div class="font-medium">{title}</div>
           <div class="text-sm text-neutral-500">{subtitle}</div>
@@ -188,7 +188,7 @@ All icon examples use `@lucide/astro` (import the specific icons you need).
 ### Banner
 
 ```html
-<div class="alert alert-error mb-6" role="alert">
+<div class="alert alert-danger mb-6" role="alert">
   <CircleAlert size="{16}" class="stroke-current" aria-hidden="true" />
   <div>
     <div class="font-semibold">Error loading data</div>

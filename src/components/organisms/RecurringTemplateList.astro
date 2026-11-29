@@ -24,7 +24,7 @@ const statusClassMap: Record<RecurringTemplateOutput['status'], string> = {
   active: 'badge-success',
   paused: 'badge-warning',
   completed: 'badge-ghost',
-  cancelled: 'badge-error',
+  cancelled: 'badge-danger',
 };
 
 function daySuffix(day: number): string {
@@ -40,7 +40,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
 
 <section class="space-y-3 sm:space-y-4" data-testid="recurring-template-list">
   {/* Info alert */}
-  <div class="alert alert-soft alert-info rounded-xl">
+  <div class="alert alert-subtle alert-info rounded-xl">
     <Info size={20} class="shrink-0 stroke-current" aria-hidden="true" />
     <span>
       You can create a recurring transaction from scratch or convert any existing transaction to
@@ -52,7 +52,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
   <RecurringTemplateFilterBar type={type} search={search} />
 
   {templates.length === 0 ? (
-    <div class="rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+    <div class="rounded-2xl border border-edge bg-surface shadow-sm">
       <EmptyState
         title="No recurring transactions found"
         message={
@@ -73,7 +73,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
 
           return (
             <article
-              class="rounded-2xl border border-base-300 bg-base-100 px-3 py-3 shadow-sm"
+              class="rounded-2xl border border-edge bg-surface px-3 py-3 shadow-sm"
               data-testid="recurring-template-row"
               {...(template.status === 'paused'
                 ? { 'aria-describedby': `desc-${template.id}` }
@@ -85,7 +85,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                     <span
                       class:list={[
                         'badge badge-sm font-bold',
-                        isExpense ? 'badge-error' : 'badge-success',
+                        isExpense ? 'badge-danger' : 'badge-success',
                       ]}
                     >
                       {isExpense ? 'Expense' : 'Income'}
@@ -96,16 +96,16 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                   </div>
 
                   <div class="space-y-1">
-                    <p class="truncate text-sm font-semibold text-base-content">{template.name}</p>
-                    <p class="text-xs text-base-content/70">
+                    <p class="truncate text-sm font-semibold text-ink">{template.name}</p>
+                    <p class="text-xs text-ink/70">
                       Category {template.category.name} · Account {template.account.name}
                     </p>
                   </div>
 
-                  <p class:list={['text-sm font-bold', isExpense ? 'text-error' : 'text-success']}>
+                  <p class:list={['text-sm font-bold', isExpense ? 'text-danger' : 'text-success']}>
                     {formatCurrency(template.amount, template.currency)}
                   </p>
-                  <p class="text-xs text-base-content/70">
+                  <p class="text-xs text-ink/70">
                     Every {daySuffix(template.day_of_month)} ·{' '}
                     {template.nextDueDate
                       ? `Next due ${template.nextDueDate}`
@@ -129,7 +129,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                     id={`tpl-actions-${template.id}-${menuUid}-c`}
                     popover
                     data-placement="bottom-end"
-                    class="popover-panel menu w-40 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
+                    class="popover-panel menu w-40 rounded-xl border border-edge bg-surface p-2 shadow-lg"
                   >
                     <li>
                       <button
@@ -174,7 +174,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                       <li>
                         <button
                           type="button"
-                          class="rounded-xl text-error"
+                          class="rounded-xl text-danger"
                           data-template-action="cancel"
                           data-template-id={template.id}
                           data-template-name={template.name}
@@ -192,8 +192,8 @@ const menuUid = Math.random().toString(36).slice(2, 7);
         })}
       </div>
 
-      <div class="hidden overflow-x-auto rounded-2xl border border-base-300 bg-base-100 shadow-sm md:block">
-        <table class="table table-md table-zebra">
+      <div class="hidden overflow-x-auto rounded-2xl border border-edge bg-surface shadow-sm md:block">
+        <table class="table table-md table-striped">
           <caption class="sr-only">
             Recurring list with type, status, amount, schedule, and actions.
           </caption>
@@ -201,31 +201,31 @@ const menuUid = Math.random().toString(36).slice(2, 7);
             <tr>
               <th
                 scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-base-content/70"
+                class="text-xs font-bold uppercase tracking-wider text-ink/70"
               >
                 Type & Status
               </th>
               <th
                 scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-base-content/70"
+                class="text-xs font-bold uppercase tracking-wider text-ink/70"
               >
                 Transaction
               </th>
               <th
                 scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-base-content/70"
+                class="text-xs font-bold uppercase tracking-wider text-ink/70"
               >
                 Amount
               </th>
               <th
                 scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-base-content/70"
+                class="text-xs font-bold uppercase tracking-wider text-ink/70"
               >
                 Schedule
               </th>
               <th
                 scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-base-content/70"
+                class="text-xs font-bold uppercase tracking-wider text-ink/70"
               >
                 Actions
               </th>
@@ -248,7 +248,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                       <span
                         class:list={[
                           'badge badge-sm font-bold',
-                          isExpense ? 'badge-error' : 'badge-success',
+                          isExpense ? 'badge-danger' : 'badge-success',
                         ]}
                       >
                         {isExpense ? 'Expense' : 'Income'}
@@ -260,21 +260,21 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                   </td>
                   <td>
                     <div class="space-y-1">
-                      <p class="font-semibold text-base-content">{template.name}</p>
-                      <p class="text-xs text-base-content/60">
+                      <p class="font-semibold text-ink">{template.name}</p>
+                      <p class="text-xs text-ink/60">
                         Category {template.category.name} · Account {template.account.name}
                       </p>
                     </div>
                   </td>
                   <td>
                     <span
-                      class:list={['text-sm font-bold', isExpense ? 'text-error' : 'text-success']}
+                      class:list={['text-sm font-bold', isExpense ? 'text-danger' : 'text-success']}
                     >
                       {formatCurrency(template.amount, template.currency)}
                     </span>
                   </td>
                   <td>
-                    <div class="space-y-1 text-xs text-base-content/70">
+                    <div class="space-y-1 text-xs text-ink/70">
                       <p>Every {daySuffix(template.day_of_month)}</p>
                       <p>
                         {template.nextDueDate
@@ -300,7 +300,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                         id={`tpl-actions-${template.id}-${menuUid}-t`}
                         popover
                         data-placement="bottom-end"
-                        class="popover-panel menu w-40 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
+                        class="popover-panel menu w-40 rounded-xl border border-edge bg-surface p-2 shadow-lg"
                       >
                         <li>
                           <button
@@ -345,7 +345,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                           <li>
                             <button
                               type="button"
-                              class="rounded-xl text-error"
+                              class="rounded-xl text-danger"
                               data-template-action="cancel"
                               data-template-id={template.id}
                               data-template-name={template.name}

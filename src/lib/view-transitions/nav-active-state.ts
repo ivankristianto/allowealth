@@ -3,14 +3,14 @@ const ACTIVE_CLASSES = [
   'text-accent',
   'font-bold',
   'border-accent/20',
-  'shadow-[0_2px_3px_-2px_var(--color-neutral)]',
+  'shadow-[0_2px_3px_-2px_var(--color-ink-muted)]',
 ];
 const INACTIVE_CLASSES = [
-  'text-base-content/60',
-  'hover:text-base-content',
-  'hover:bg-base-content/10',
-  'active:bg-neutral',
-  'active:text-neutral-content',
+  'text-ink/60',
+  'hover:text-ink',
+  'hover:bg-ink/10',
+  'active:bg-ink-muted',
+  'active:text-on-ink-muted',
   'font-medium',
   'border-transparent',
 ];
@@ -73,7 +73,7 @@ function updateNavActiveState(): void {
     const iconBg = link.querySelector<HTMLElement>('span.rounded-full');
     if (iconBg) {
       iconBg.classList.toggle('bg-accent/20', active);
-      iconBg.classList.toggle('bg-base-200', !active);
+      iconBg.classList.toggle('bg-surface-raised', !active);
     }
 
     const icon = link.querySelector('svg');

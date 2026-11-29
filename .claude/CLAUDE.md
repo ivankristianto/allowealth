@@ -13,7 +13,7 @@ The main SSR app enables `security: { csp: true }`, but `src/middleware/security
 | **HTML Rendering**      | Server-rendered Astro components                 | Client-side DOM construction                 | `002-interactive-pages.md`        |
 | **Interactive Updates** | Fetch `?_render=html` from API                   | Build HTML strings in JS                     | `002-interactive-pages.md`        |
 | **Client Scripts**      | `.client.ts` files + `data-*` attributes         | `define:vars` with npm imports               | `002-interactive-pages.md`        |
-| **Styling**             | Theme classes (`bg-base-200`) + `components.css` | Tailwind colors (`bg-slate-100`)             | `rules/frontend/design-system.md` |
+| **Styling**             | Theme classes (`bg-surface-raised`) + `components.css` | Tailwind colors (`bg-slate-100`)             | `rules/frontend/design-system.md` |
 | **Overlays**            | Native `<dialog>` + Popover API                  | Hand-rolled focus traps, a UI kit            | `rules/frontend/design-system.md` |
 | **Design Tokens**       | Import from `@/lib/tokens`                       | Hardcoded values (`#10b981`)                 | `design-system/01-foundations.md` |
 | **Icons**               | `@lucide/astro`                                  | Custom SVG or emojis                         | `design-system/START.md`          |

@@ -33,8 +33,8 @@
 }
 
 html {
-  color: var(--color-base-content);
-  background-color: var(--color-base-100);
+  color: var(--color-ink);
+  background-color: var(--color-surface);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
@@ -73,8 +73,8 @@ html:has(dialog:modal) {
 }
 
 body {
-  background-color: var(--color-base-100, #ffffff);
-  color: var(--color-base-content, #0f172a);
+  background-color: var(--color-surface, #ffffff);
+  color: var(--color-ink, #0f172a);
   min-height: 100vh;
 }
 
@@ -96,16 +96,16 @@ dialog.modal:focus-visible {
 }
 
 ::-webkit-scrollbar-track {
-  background-color: var(--color-base-200, #f8fafc);
+  background-color: var(--color-surface-raised, #f8fafc);
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: var(--color-base-300, #e2e8f0);
+  background-color: var(--color-edge, #e2e8f0);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--color-neutral, #64748b);
+  background-color: var(--color-ink-muted, #64748b);
 }
 
 /* ========================================
@@ -139,12 +139,12 @@ dialog.modal:focus-visible {
    ======================================== */
 
 /* Shadow utilities - using tokenized shadows from styles.json */
-.shadow-premium {
-  box-shadow: var(--shadow-premium);
+.shadow-card {
+  box-shadow: var(--shadow-card);
 }
 
-.shadow-premium-lg {
-  box-shadow: var(--shadow-premium-lg);
+.shadow-overlay {
+  box-shadow: var(--shadow-overlay);
 }
 
 .shadow-accent-glow {
@@ -165,7 +165,7 @@ dialog.modal:focus-visible {
 }
 
 /* Typography utilities - premium label styles */
-.label-premium {
+.label-caps {
   text-transform: uppercase;
   letter-spacing: var(--tracking-widest);
   font-size: 0.8125rem; /* 13px */
@@ -215,14 +215,14 @@ dialog.modal:focus-visible {
   width: 6px;
   height: 6px;
   border-style: solid;
-  border-color: var(--color-base-content);
+  border-color: var(--color-ink);
   flex-shrink: 0;
 }
 
 /* --- Left fade ----------------------------------------------------- */
 .table-scroll-hint > .scroll-hint-fade-left {
   left: 0;
-  background: linear-gradient(to right, var(--color-base-100), transparent);
+  background: linear-gradient(to right, var(--color-surface), transparent);
   box-shadow: 2px 0 8px -2px rgb(0 0 0 / 0.1);
 }
 
@@ -236,7 +236,7 @@ dialog.modal:focus-visible {
 /* --- Right fade ---------------------------------------------------- */
 .table-scroll-hint > .scroll-hint-fade-right {
   right: 0;
-  background: linear-gradient(to left, var(--color-base-100), transparent);
+  background: linear-gradient(to left, var(--color-surface), transparent);
   box-shadow: -2px 0 8px -2px rgb(0 0 0 / 0.1);
 }
 
@@ -285,16 +285,16 @@ dialog.modal:focus-visible {
 }
 
 /* Ensure low-emphasis base-content text still meets WCAG AA in dark mode. */
-[data-theme='dark'] :where([class*='text-base-content/30']) {
-  color: color-mix(in srgb, var(--color-base-content) 50%, transparent);
+[data-theme='dark'] :where([class*='text-ink/30']) {
+  color: color-mix(in srgb, var(--color-ink) 50%, transparent);
 }
 
-[data-theme='dark'] :where([class*='text-base-content/40']) {
-  color: color-mix(in srgb, var(--color-base-content) 50%, transparent);
+[data-theme='dark'] :where([class*='text-ink/40']) {
+  color: color-mix(in srgb, var(--color-ink) 50%, transparent);
 }
 
-[data-theme='dark'] :where([class*='placeholder:text-base-content/30'])::placeholder {
-  color: color-mix(in srgb, var(--color-base-content) 50%, transparent);
+[data-theme='dark'] :where([class*='placeholder:text-ink/30'])::placeholder {
+  color: color-mix(in srgb, var(--color-ink) 50%, transparent);
   opacity: 1;
 }
 

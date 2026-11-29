@@ -86,9 +86,9 @@ import Button from '@/components/atoms/Button.astro';
   <div class="@container flex flex-col gap-4 md:gap-6">
     {/* Header */}
     <div class="flex items-baseline justify-between gap-3">
-      <h2 class="font-bold text-xl text-base-content leading-none tracking-tight">Top Spending</h2>
+      <h2 class="font-bold text-xl text-ink leading-none tracking-tight">Top Spending</h2>
       {!loading && !error && data.length > 0 && (
-        <p class="text-sm font-medium text-base-content/70 md:hidden">
+        <p class="text-sm font-medium text-ink/70 md:hidden">
           {overallPercentageRounded}% of budget
         </p>
       )}
@@ -115,21 +115,21 @@ import Button from '@/components/atoms/Button.astro';
     ) : error ? (
       /* Error State */
       <div class="p-12 text-center">
-        <p class="text-error font-medium" role="alert">
+        <p class="text-danger font-medium" role="alert">
           {error}
         </p>
       </div>
     ) : data.length === 0 ? (
       /* Empty State */
       <div class="p-12 text-center">
-        <p class="text-base-content/60 font-medium">No spending data yet.</p>
+        <p class="text-ink/60 font-medium">No spending data yet.</p>
       </div>
     ) : (
       <>
         {/* Phones: one stacked bar and a two-column key, no canvas */}
         <div class="space-y-3 md:hidden" data-spending-compact>
           <div
-            class="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-base-200"
+            class="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-surface-raised"
             role="img"
             aria-label={`Spending by category: ${compactSummary}`}
           >
@@ -147,8 +147,8 @@ import Button from '@/components/atoms/Button.astro';
                   class="size-2.5 shrink-0 rounded-sm"
                   style={`background-color: ${item.color}`}
                 />
-                <span class="min-w-0 flex-1 truncate text-base-content/80">{item.category}</span>
-                <span class="font-semibold tabular-nums text-base-content">{item.percentage}%</span>
+                <span class="min-w-0 flex-1 truncate text-ink/80">{item.category}</span>
+                <span class="font-semibold tabular-nums text-ink">{item.percentage}%</span>
               </li>
             ))}
           </ul>
@@ -174,10 +174,10 @@ import Button from '@/components/atoms/Button.astro';
               class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center transition-opacity duration-200"
               aria-hidden="true"
             >
-              <span class="text-2xl font-bold text-base-content tracking-tighter">
+              <span class="text-2xl font-bold text-ink tracking-tighter">
                 {overallPercentageRounded}%
               </span>
-              <span class="text-xs font-bold text-base-content/50 tracking-wide mt-1 uppercase">
+              <span class="text-xs font-bold text-ink/50 tracking-wide mt-1 uppercase">
                 Spent
               </span>
             </div>
@@ -195,7 +195,7 @@ import Button from '@/components/atoms/Button.astro';
                 type="button"
                 variant="ghost"
                 data-category-index={index}
-                className="spending-chart-legend-item h-auto w-full justify-between rounded-xl border border-transparent p-2.5 text-left opacity-80 hover:border-transparent hover:bg-base-200/50 hover:shadow-sm hover:opacity-100 @xs:rounded-2xl @xs:p-3.5"
+                className="spending-chart-legend-item h-auto w-full justify-between rounded-xl border border-transparent p-2.5 text-left opacity-80 hover:border-transparent hover:bg-surface-raised/50 hover:shadow-sm hover:opacity-100 @xs:rounded-2xl @xs:p-3.5"
                 aria-pressed="false"
                 aria-label={`${item.category}: ${item.percentage}%. Click to view details.${item.category === 'Other' && Array.isArray(item.otherCategoryNames) && item.otherCategoryNames.length > 0 ? ` Includes: ${item.otherCategoryNames.join(', ')}.` : ''}`}
               >
@@ -206,7 +206,7 @@ import Button from '@/components/atoms/Button.astro';
                     aria-hidden="true"
                   />
                   <span
-                    class="max-w-36 truncate text-sm font-semibold tracking-tight text-base-content @xs:max-w-48 @xs:text-base"
+                    class="max-w-36 truncate text-sm font-semibold tracking-tight text-ink @xs:max-w-48 @xs:text-base"
                     title={item.category}
                   >
                     {item.category}
@@ -221,13 +221,13 @@ import Button from '@/components/atoms/Button.astro';
                       >
                         <Info
                           size={14}
-                          class="stroke-current text-base-content/40 shrink-0"
+                          class="stroke-current text-ink/40 shrink-0"
                           aria-hidden="true"
                         />
                       </div>
                     )}
                 </div>
-                <span class="text-sm @xs:text-base font-bold text-base-content">
+                <span class="text-sm @xs:text-base font-bold text-ink">
                   {item.percentage}%
                 </span>
               </Button>
@@ -518,9 +518,9 @@ import Button from '@/components/atoms/Button.astro';
         item.setAttribute('aria-pressed', 'false');
       } else if (index === activeIndex) {
         // Active item - use base-200 which adapts to theme
-        (item as HTMLElement).classList.add('bg-base-200');
+        (item as HTMLElement).classList.add('bg-surface-raised');
         (item as HTMLElement).style.opacity = '1';
-        (item as HTMLElement).classList.add('border-base-300');
+        (item as HTMLElement).classList.add('border-edge');
         item.setAttribute('aria-pressed', 'true');
       } else {
         // Inactive item

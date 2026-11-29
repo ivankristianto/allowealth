@@ -115,7 +115,7 @@ export function getBudgetStatusClass(status: BudgetStatus): string {
     case 'warning':
       return 'text-warning bg-warning/10';
     case 'exceeded':
-      return 'text-error bg-error/10';
+      return 'text-danger bg-danger/10';
     default:
       return '';
   }
@@ -176,9 +176,9 @@ export function getBudgetProgressClass(status: BudgetStatus): string {
     case 'warning':
       return 'bg-warning';
     case 'exceeded':
-      return 'bg-error';
+      return 'bg-danger';
     default:
-      return 'bg-neutral';
+      return 'bg-ink-muted';
   }
 }
 

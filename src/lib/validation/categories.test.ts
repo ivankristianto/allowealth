@@ -15,7 +15,7 @@ describe('category validation', () => {
       income_source_type: 'other',
       description: null,
       icon: 'tag',
-      color: 'bg-neutral',
+      color: 'bg-ink-muted',
     });
   });
 

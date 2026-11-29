@@ -303,7 +303,7 @@ const copyDisabledTooltip =
   >
     {/* Error State */}
     {error ? (
-      <div class="alert alert-error" role="alert">
+      <div class="alert alert-danger" role="alert">
         <CircleX size={24} class="stroke-current shrink-0" aria-hidden="true" />
         <span>{error}</span>
       </div>
@@ -533,7 +533,7 @@ const copyDisabledTooltip =
           // Update aria-pressed and active state
           viewToggle.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
             b.setAttribute('aria-pressed', b.dataset.viewMode === mode ? 'true' : 'false');
-            b.classList.toggle('btn-active', b.dataset.viewMode === mode);
+            b.classList.toggle('button-active', b.dataset.viewMode === mode);
           });
 
           // Persist preference
@@ -573,7 +573,7 @@ const copyDisabledTooltip =
             categoryId,
             categoryName,
             categoryIcon: btn.dataset.categoryIcon || 'tag',
-            categoryColor: '', // Budget data uses hex; drilldown API defaults to bg-base-300
+            categoryColor: '', // Budget data uses hex; drilldown API defaults to bg-surface-strong
             spent: parseFloat(btn.dataset.spent || '0'),
             budgetLimit: btn.dataset.budgetLimit ? parseFloat(btn.dataset.budgetLimit) : null,
             period,

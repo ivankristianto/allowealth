@@ -56,9 +56,9 @@ const variantClasses: Record<string, { bg: string; text: string; border?: string
   accent: { bg: 'bg-accent/10', text: 'text-accent', border: 'border-accent/20' },
   success: { bg: 'bg-success/10', text: 'text-success', border: 'border-success/20' },
   warning: { bg: 'bg-warning/10', text: 'text-warning', border: 'border-warning/20' },
-  error: { bg: 'bg-error/10', text: 'text-error', border: 'border-error/20' },
+  error: { bg: 'bg-danger/10', text: 'text-danger', border: 'border-danger/20' },
   info: { bg: 'bg-info/10', text: 'text-info', border: 'border-info/20' },
-  neutral: { bg: 'bg-base-300', text: 'text-base-content', border: 'border-base-300' },
+  neutral: { bg: 'bg-surface-strong', text: 'text-ink', border: 'border-edge' },
 };
 
 const variantStyle = variantClasses[variant];
@@ -69,7 +69,7 @@ const badgeClasses = [
   // Padding
   sizeClasses[size],
   // Background
-  outlined ? 'bg-base-100' : variantStyle.bg,
+  outlined ? 'bg-surface' : variantStyle.bg,
   // Text color
   variantStyle.text,
   // Border (for outlined variant)

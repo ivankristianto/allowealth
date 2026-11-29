@@ -91,10 +91,10 @@ const ariaDescribeIds = [error && errorMessage && inputId ? `${inputId}-error` :
       'h-14', // Height: 3.5rem (56px) - taller for premium feel
       'py-4 pl-6 pr-10', // Larger padding for premium look
       'text-base font-bold', // Larger, bolder text
-      'bg-base-200', // Theme-aware background
-      'rounded-lg border border-base-300',
+      'bg-surface-raised', // Theme-aware background
+      'rounded-lg border border-edge',
       'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
-      error && 'select-error border-error', // Error state with border-error
+      error && 'select-invalid border-danger', // Error state with border-danger
       disabled && 'opacity-50 cursor-not-allowed',
       className,
     ]}
@@ -112,7 +112,7 @@ const ariaDescribeIds = [error && errorMessage && inputId ? `${inputId}-error` :
   </select>
 
   {error && errorMessage && (
-    <span id={`${inputId}-error`} class="text-error text-sm mt-1" role="alert">
+    <span id={`${inputId}-error`} class="text-danger text-sm mt-1" role="alert">
       {errorMessage}
     </span>
   )}

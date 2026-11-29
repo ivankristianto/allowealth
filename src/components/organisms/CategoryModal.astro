@@ -75,7 +75,7 @@ import Button from '@/components/atoms/Button.astro';
           <h2 class="text-2xl font-bold tracking-tight text-primary leading-none" data-modal-title>
             {title}
           </h2>
-          <p class="text-base-content/60 text-sm mt-2 font-medium" data-modal-subtitle>
+          <p class="text-ink/60 text-sm mt-2 font-medium" data-modal-subtitle>
             {subtitle}
           </p>
         </div>
@@ -98,7 +98,7 @@ import Button from '@/components/atoms/Button.astro';
               type="text"
               name="name"
               id="category-name"
-              class="input w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="input w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               required
               placeholder="e.g., Food & Groceries"
               value={values.name || ''}
@@ -124,7 +124,7 @@ import Button from '@/components/atoms/Button.astro';
               type="text"
               name="description"
               id="category-description"
-              class="input w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="input w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               placeholder="Brief description of this category"
               maxlength="200"
               value={values.description || ''}
@@ -142,7 +142,7 @@ import Button from '@/components/atoms/Button.astro';
             <select
               name="type"
               id="category-type"
-              class="select w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="select w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               required
               data-testid="category-type-select"
             >
@@ -160,7 +160,7 @@ import Button from '@/components/atoms/Button.astro';
               <select
                 name="income_source_type"
                 id="category-income-source"
-                class="select w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+                class="select w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               >
                 <option value="active" selected={values.income_source_type === 'active'}>
                   Active income
@@ -198,7 +198,7 @@ import Button from '@/components/atoms/Button.astro';
               <select
                 name="icon"
                 id="category-icon"
-                class="select flex-1 h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+                class="select flex-1 h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
                 required
                 data-icon-select
               >
@@ -237,7 +237,7 @@ import Button from '@/components/atoms/Button.astro';
             <select
               name="color"
               id="category-color"
-              class="select w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="select w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               required
               data-color-select
             >
@@ -254,7 +254,7 @@ import Button from '@/components/atoms/Button.astro';
         </div>
 
         <!-- Global error message -->
-        <div id="form-error" class="hidden alert alert-error text-sm" role="alert"></div>
+        <div id="form-error" class="hidden alert alert-danger text-sm" role="alert"></div>
 
         <!-- Actions -->
         <div class="grid grid-cols-3 gap-4 pt-4">

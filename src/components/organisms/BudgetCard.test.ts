@@ -14,7 +14,7 @@ const getStatusBadgeClasses = (status: 'ok' | 'warning' | 'exceeded'): string =>
   const statusMap: Record<string, string> = {
     ok: 'bg-success/10 text-success',
     warning: 'bg-warning/10 text-warning',
-    exceeded: 'bg-error/10 text-error',
+    exceeded: 'bg-danger/10 text-danger',
   };
   return statusMap[status] || statusMap.ok;
 };
@@ -36,7 +36,7 @@ describe('BudgetCard - getStatusBadgeClasses', () => {
   });
 
   it('should return error classes for exceeded status', () => {
-    expect(getStatusBadgeClasses('exceeded')).toBe('bg-error/10 text-error');
+    expect(getStatusBadgeClasses('exceeded')).toBe('bg-danger/10 text-danger');
   });
 });
 

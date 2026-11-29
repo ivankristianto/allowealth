@@ -29,7 +29,7 @@ const { passkeys, demoMode = false } = Astro.props;
   {demoMode ? (
     <span
       slot="header-action"
-      class="text-xs text-base-content/50"
+      class="text-xs text-ink/50"
       data-testid="passkey-demo-disabled"
     >
       Disabled in demo
@@ -48,28 +48,28 @@ const { passkeys, demoMode = false } = Astro.props;
     </Button>
   )}
 
-  <p class="text-sm text-base-content/70">
+  <p class="text-sm text-ink/70">
     Sign in faster and more securely with your biometric data or hardware security keys.
   </p>
 
   <div
     id="passkeys-list"
-    class="border border-base-300 rounded-2xl overflow-hidden divide-y divide-base-300 bg-base-100"
+    class="border border-edge rounded-2xl overflow-hidden divide-y divide-edge bg-surface"
   >
     {passkeys.length === 0 ? (
-      <p id="passkeys-empty" class="p-4 text-sm text-base-content/50 text-center">
+      <p id="passkeys-empty" class="p-4 text-sm text-ink/50 text-center">
         No passkeys registered yet.
       </p>
     ) : (
       passkeys.map((passkey) => (
         <div class="flex items-center justify-between gap-4 p-4" data-passkey-id={passkey.id}>
           <div class="flex items-center gap-4">
-            <div class="rounded-xl bg-base-200 p-2 text-base-content/60">
+            <div class="rounded-xl bg-surface-raised p-2 text-ink/60">
               <KeyRound size={18} class="stroke-current" aria-hidden="true" />
             </div>
             <div>
               <p class="text-sm font-semibold">{passkey.name || passkey.deviceType || 'Passkey'}</p>
-              <p class="text-xs text-base-content/60">
+              <p class="text-xs text-ink/60">
                 Added on{' '}
                 {passkey.createdAt.toLocaleDateString('en-US', {
                   month: 'short',
@@ -84,7 +84,7 @@ const { passkeys, demoMode = false } = Astro.props;
               type="button"
               variant="ghost"
               size="sm"
-              className="border-0 text-error hover:text-error"
+              className="border-0 text-danger hover:text-danger"
               aria-label="Remove passkey"
               data-action="delete-passkey"
               data-passkey-id={passkey.id}
@@ -105,15 +105,15 @@ const { passkeys, demoMode = false } = Astro.props;
     data-delete-passkey-modal
     data-backdrop-close
   >
-    <div class="modal-box">
+    <div class="modal-body">
       <h3 class="text-lg font-bold">Remove Passkey</h3>
-      <p class="py-4 text-sm text-base-content/70">
+      <p class="py-4 text-sm text-ink/70">
         Are you sure you want to remove this passkey? You will no longer be able to use it to sign
         in.
       </p>
-      <div class="modal-action">
+      <div class="modal-footer">
         <form method="dialog">
-          <button class="btn btn-ghost btn-sm rounded-xl">Cancel</button>
+          <button class="button button-ghost button-sm rounded-xl">Cancel</button>
         </form>
         <Button
           type="button"

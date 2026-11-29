@@ -34,9 +34,9 @@ const {
 } = Astro.props;
 
 const variantClasses: Record<string, string> = {
-  alert: 'alert alert-error',
-  banner: 'alert alert-error shadow-lg',
-  inline: 'text-error text-sm',
+  alert: 'alert alert-danger',
+  banner: 'alert alert-danger shadow-lg',
+  inline: 'text-danger text-sm',
 };
 
 const hasTitle = title && variant !== 'inline';

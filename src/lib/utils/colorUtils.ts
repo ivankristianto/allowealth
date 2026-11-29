@@ -27,7 +27,7 @@ export function isValidHexColor(color: string): boolean {
  *
  * Supports:
  * - Hex colors (#fff, #ffffff, #ffffffff)
- * - Semantic class names (bg-primary, bg-secondary, etc.)
+ * - Semantic class names (bg-primary, bg-primary, etc.)
  * - Tailwind class names (primary, secondary, etc.)
  *
  * @param color - Color value (hex or Tailwind class name)

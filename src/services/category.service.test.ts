@@ -73,7 +73,7 @@ describe('CategoryService', () => {
         type: 'income',
         description: null,
         icon: 'tag',
-        color: 'bg-neutral',
+        color: 'bg-ink-muted',
         is_active: true,
         created_at: new Date(),
         updated_at: new Date(),
@@ -112,7 +112,7 @@ describe('CategoryService', () => {
       const result = await categoryService.create(input);
 
       expect(result?.icon).toBe('tag');
-      expect(result?.color).toBe('bg-neutral');
+      expect(result?.color).toBe('bg-ink-muted');
     });
   });
 
@@ -345,7 +345,7 @@ describe('CategoryService', () => {
         type: 'expense',
         description: 'Updated description',
         icon: 'utensils',
-        color: 'bg-secondary',
+        color: 'bg-primary',
         is_active: true,
         created_at: new Date(),
         updated_at: new Date(),
@@ -374,7 +374,7 @@ describe('CategoryService', () => {
 
       const result = await categoryService.update('cat-1', 'user-1', {
         name: 'Food & Groceries Updated',
-        color: 'bg-secondary',
+        color: 'bg-primary',
       });
 
       if (result) expect(result.name).toBe('Food & Groceries Updated');

@@ -35,18 +35,18 @@ export interface Props {
 const { variant = 'neutral', size = 'md', outline = false, className = '' } = Astro.props;
 
 const variantClasses: Record<string, string> = {
-  neutral: outline ? 'badge-outline' : 'badge-neutral',
+  neutral: outline ? 'badge-outline' : 'badge-muted',
   primary: outline ? 'badge-outline' : 'badge-primary',
   accent: outline ? 'badge-outline' : 'badge-accent',
-  secondary: outline ? 'badge-outline' : 'badge-secondary',
+  secondary: outline ? 'badge-outline' : 'badge-primary',
   success: outline ? 'badge-outline' : 'badge-success',
   warning: outline ? 'badge-outline' : 'badge-warning',
-  error: outline ? 'badge-outline' : 'badge-error',
+  error: outline ? 'badge-outline' : 'badge-danger',
   info: outline ? 'badge-outline' : 'badge-info',
   // Budget status variants - using semantic theme colors
   optimal: outline ? 'badge-outline' : 'badge-success', // On track (<80%)
   review: outline ? 'badge-outline' : 'badge-warning', // Review needed (80-99%)
-  exceeded: outline ? 'badge-outline' : 'badge-error', // Over budget (≥100%)
+  exceeded: outline ? 'badge-outline' : 'badge-danger', // Over budget (≥100%)
 };
 
 const sizeClasses: Record<string, string> = {

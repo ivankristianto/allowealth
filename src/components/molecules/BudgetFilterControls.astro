@@ -15,17 +15,17 @@ export interface Props {
 const { className = '' } = Astro.props;
 
 const searchInputClass = [
-  'w-full rounded-2xl border border-base-300 bg-base-100 pl-11 pr-4 text-sm font-medium text-base-content shadow-sm focus:border-primary focus:ring-0',
+  'w-full rounded-2xl border border-edge bg-surface pl-11 pr-4 text-sm font-medium text-ink shadow-sm focus:border-primary focus:ring-0',
   BUDGET_FILTER_CONTROL_HEIGHT_CLASS,
 ].join(' ');
 
 const sortSelectClass = [
-  'select w-full rounded-xl bg-base-100 px-3 text-xs font-bold uppercase tracking-wider',
+  'select w-full rounded-xl bg-surface px-3 text-xs font-bold uppercase tracking-wider',
   BUDGET_FILTER_CONTROL_HEIGHT_CLASS,
 ].join(' ');
 
 const viewToggleClass = [
-  'flex items-center gap-1 rounded-xl border border-base-300 bg-base-100 p-1',
+  'flex items-center gap-1 rounded-xl border border-edge bg-surface p-1',
   BUDGET_FILTER_CONTROL_HEIGHT_CLASS,
 ].join(' ');
 ---
@@ -62,7 +62,7 @@ const viewToggleClass = [
         type="button"
         variant="ghost"
         size="sm"
-        className="btn-active h-full min-h-0 flex-1 rounded-lg border-0"
+        className="button-active h-full min-h-0 flex-1 rounded-lg border-0"
         data-view-mode="card"
         aria-label="Card view"
         aria-pressed="true"

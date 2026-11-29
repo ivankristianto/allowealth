@@ -65,7 +65,7 @@ function showLoadingState(): void {
   const submitButton = form.querySelector('button[type="submit"]') as HTMLButtonElement;
   if (submitButton) {
     submitButton.disabled = true;
-    submitButton.classList.add('btn-disabled', 'opacity-70', 'cursor-not-allowed');
+    submitButton.classList.add('button-disabled', 'opacity-70', 'cursor-not-allowed');
   }
 }
 
@@ -76,7 +76,7 @@ function hideLoadingState(): void {
   const submitButton = form.querySelector('button[type="submit"]') as HTMLButtonElement;
   if (submitButton) {
     submitButton.disabled = false;
-    submitButton.classList.remove('btn-disabled', 'opacity-70', 'cursor-not-allowed');
+    submitButton.classList.remove('button-disabled', 'opacity-70', 'cursor-not-allowed');
   }
 }
 
@@ -89,7 +89,7 @@ function showError(message: string): void {
   if (!errorAlert) {
     errorAlert = document.createElement('div');
     errorAlert.id = 'calculator-error';
-    errorAlert.className = 'alert alert-error rounded-xl mb-6';
+    errorAlert.className = 'alert alert-danger rounded-xl mb-6';
     errorAlert.innerHTML = `
       <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />

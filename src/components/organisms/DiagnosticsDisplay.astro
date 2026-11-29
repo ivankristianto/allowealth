@@ -41,9 +41,9 @@ function getEnvVarStatus(isSet: boolean, isSensitive: boolean) {
 function badgeClass(variant: StatusVariant): string {
   const map = {
     success: 'badge-success',
-    error: 'badge-error',
+    error: 'badge-danger',
     warning: 'badge-warning',
-    neutral: 'badge-neutral',
+    neutral: 'badge-muted',
   };
 
   return `badge badge-sm ${map[variant]}`;
@@ -52,9 +52,9 @@ function badgeClass(variant: StatusVariant): string {
 function toneClass(variant: StatusVariant): string {
   const map = {
     success: 'text-success bg-success/10',
-    error: 'text-error bg-error/10',
+    error: 'text-danger bg-danger/10',
     warning: 'text-warning bg-warning/10',
-    neutral: 'text-base-content/60 bg-base-200',
+    neutral: 'text-ink/60 bg-surface-raised',
   };
 
   return map[variant];
@@ -63,9 +63,9 @@ function toneClass(variant: StatusVariant): string {
 function iconTextClass(variant: StatusVariant): string {
   const map = {
     success: 'text-success',
-    error: 'text-error',
+    error: 'text-danger',
     warning: 'text-warning',
-    neutral: 'text-base-content/50',
+    neutral: 'text-ink/50',
   };
 
   return `h-3.5 w-3.5 stroke-current ${map[variant]}`;
@@ -74,9 +74,9 @@ function iconTextClass(variant: StatusVariant): string {
 function summaryMarkerClass(variant: StatusVariant): string {
   const map = {
     success: 'bg-success',
-    error: 'bg-error',
+    error: 'bg-danger',
     warning: 'bg-warning',
-    neutral: 'bg-base-content/30',
+    neutral: 'bg-ink/30',
   };
 
   return `h-2 w-2 rounded-full ${map[variant]}`;
@@ -85,22 +85,22 @@ function summaryMarkerClass(variant: StatusVariant): string {
 function summaryGlyphClass(variant: StatusVariant): string {
   const map = {
     success: 'text-success/80',
-    error: 'text-error/80',
+    error: 'text-danger/80',
     warning: 'text-warning/80',
-    neutral: 'text-base-content/35',
+    neutral: 'text-ink/35',
   };
 
   return `h-4 w-4 stroke-current ${map[variant]}`;
 }
 
 const summaryReadoutRowClass =
-  'grid grid-cols-1 gap-y-1 border-t border-base-200 py-3 first:border-t-0 first:pt-0 @2xl:grid-cols-[auto_minmax(0,1fr)] @2xl:items-start @2xl:gap-x-4 @2xl:gap-y-0';
+  'grid grid-cols-1 gap-y-1 border-t border-edge-subtle py-3 first:border-t-0 first:pt-0 @2xl:grid-cols-[auto_minmax(0,1fr)] @2xl:items-start @2xl:gap-x-4 @2xl:gap-y-0';
 const summaryReadoutLabelClass =
-  'min-w-0 text-xs font-medium uppercase leading-6 tracking-widest text-base-content/55';
+  'min-w-0 text-xs font-medium uppercase leading-6 tracking-widest text-ink/55';
 const summaryReadoutValueClass =
-  'min-w-0 break-words text-left text-sm font-medium leading-6 text-base-content @2xl:text-right';
+  'min-w-0 break-words text-left text-sm font-medium leading-6 text-ink @2xl:text-right';
 const summaryReadoutMonoValueClass =
-  'min-w-0 break-words text-left font-mono text-sm leading-6 text-base-content @2xl:text-right';
+  'min-w-0 break-words text-left font-mono text-sm leading-6 text-ink @2xl:text-right';
 
 const cacheStatusMap: Record<string, { variant: StatusVariant; text: string }> = {
   healthy: { variant: 'success', text: 'Healthy' },
@@ -135,7 +135,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
               data-summary-marker="runtime"
               class={summaryMarkerClass(runtimeSummaryVariant)}
             ></span>
-            <p class="text-xs font-semibold uppercase tracking-widest text-base-content/45">
+            <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">
               Runtime
             </p>
           </div>
@@ -145,7 +145,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
 
       <p
         data-summary-value="runtime"
-        class="mt-5 text-3xl font-semibold tracking-tight text-base-content"
+        class="mt-5 text-3xl font-semibold tracking-tight text-ink"
       >
         {data.runtime.runtime}
       </p>
@@ -173,7 +173,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
               data-summary-marker="data-layer"
               class={summaryMarkerClass(connStatus.variant)}
             ></span>
-            <p class="text-xs font-semibold uppercase tracking-widest text-base-content/45">
+            <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">
               Data Layer
             </p>
           </div>
@@ -185,7 +185,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
         />
       </div>
 
-      <p class="mt-5 text-3xl font-semibold tracking-tight text-base-content">{connStatus.text}</p>
+      <p class="mt-5 text-3xl font-semibold tracking-tight text-ink">{connStatus.text}</p>
 
       <dl class="mt-5">
         <div class={summaryReadoutRowClass}>
@@ -219,7 +219,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
               data-summary-marker="caching"
               class={summaryMarkerClass(cacheStatus.variant)}
             ></span>
-            <p class="text-xs font-semibold uppercase tracking-widest text-base-content/45">
+            <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">
               Caching
             </p>
           </div>
@@ -227,7 +227,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
         <Activity size={14} class={summaryGlyphClass(cacheStatus.variant)} aria-hidden="true" />
       </div>
 
-      <p class="mt-5 text-3xl font-semibold tracking-tight text-base-content">{cacheStatus.text}</p>
+      <p class="mt-5 text-3xl font-semibold tracking-tight text-ink">{cacheStatus.text}</p>
 
       <dl class="mt-5">
         <div class={summaryReadoutRowClass}>
@@ -248,10 +248,10 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
   <div class="flex flex-col gap-4">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <p class="text-xs font-semibold uppercase tracking-widest text-base-content/45">
+        <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">
           Configuration status
         </p>
-        <p class="mt-1 text-sm text-base-content/60">
+        <p class="mt-1 text-sm text-ink/60">
           Required configuration and deployment warnings stay visible near the top.
         </p>
       </div>
@@ -259,13 +259,13 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
     </div>
 
     {data.configuration.missingRequired.length > 0 && (
-      <div class="alert alert-error" role="alert">
+      <div class="alert alert-danger" role="alert">
         <TriangleAlert size={20} class="shrink-0" aria-hidden="true" />
         <div>
           <h3 class="font-semibold">Missing Required Configuration</h3>
           <div class="mt-2 flex flex-wrap gap-2">
             {data.configuration.missingRequired.map((varName) => (
-              <code class="rounded-md bg-base-300 px-2 py-1 text-xs font-medium">{varName}</code>
+              <code class="rounded-md bg-surface-strong px-2 py-1 text-xs font-medium">{varName}</code>
             ))}
           </div>
         </div>
@@ -277,7 +277,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
         <TriangleAlert size={20} class="shrink-0" aria-hidden="true" />
         <div>
           <h3 class="font-semibold">Configuration Warnings</h3>
-          <ul class="mt-1 space-y-1 text-sm text-base-content/80">
+          <ul class="mt-1 space-y-1 text-sm text-ink/80">
             {data.configuration.warnings.map((warning) => (
               <li>{warning}</li>
             ))}
@@ -289,7 +289,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
     {data.configuration.isValid &&
       data.configuration.missingRequired.length === 0 &&
       data.configuration.warnings.length === 0 && (
-        <div class="rounded-2xl border border-success/20 bg-success/5 px-4 py-3 text-sm text-base-content/70">
+        <div class="rounded-2xl border border-success/20 bg-success/5 px-4 py-3 text-sm text-ink/70">
           Required configuration is present and no warnings were reported.
         </div>
       )}
@@ -305,46 +305,46 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
         </div>
         <div>
           <h2 class="text-xl font-semibold">Runtime Environment</h2>
-          <p class="text-sm text-base-content/60">System information and deployment context</p>
+          <p class="text-sm text-ink/60">System information and deployment context</p>
         </div>
       </div>
       <span class="badge badge-outline">{data.runtime.runtime}</span>
     </div>
 
     <dl class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
-      <div class="border-b border-base-300 py-2">
-        <dt class="text-sm font-medium text-base-content/70">Environment</dt>
-        <dd class="mt-1 text-sm text-base-content">{data.runtime.environment}</dd>
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink/70">Environment</dt>
+        <dd class="mt-1 text-sm text-ink">{data.runtime.environment}</dd>
       </div>
 
-      <div class="border-b border-base-300 py-2">
-        <dt class="text-sm font-medium text-base-content/70">Runtime</dt>
-        <dd class="mt-1 text-sm text-base-content">{data.runtime.runtime}</dd>
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink/70">Runtime</dt>
+        <dd class="mt-1 text-sm text-ink">{data.runtime.runtime}</dd>
       </div>
 
       {data.runtime.nodeVersion && (
-        <div class="border-b border-base-300 py-2">
-          <dt class="text-sm font-medium text-base-content/70">Node Version</dt>
-          <dd class="mt-1 font-mono text-sm text-base-content">{data.runtime.nodeVersion}</dd>
+        <div class="border-b border-edge py-2">
+          <dt class="text-sm font-medium text-ink/70">Node Version</dt>
+          <dd class="mt-1 font-mono text-sm text-ink">{data.runtime.nodeVersion}</dd>
         </div>
       )}
 
       {data.runtime.bunVersion && (
-        <div class="border-b border-base-300 py-2">
-          <dt class="text-sm font-medium text-base-content/70">Bun Version</dt>
-          <dd class="mt-1 font-mono text-sm text-base-content">{data.runtime.bunVersion}</dd>
+        <div class="border-b border-edge py-2">
+          <dt class="text-sm font-medium text-ink/70">Bun Version</dt>
+          <dd class="mt-1 font-mono text-sm text-ink">{data.runtime.bunVersion}</dd>
         </div>
       )}
 
-      <div class="border-b border-base-300 py-2">
-        <dt class="text-sm font-medium text-base-content/70">App Version</dt>
-        <dd class="mt-1 flex flex-wrap items-center gap-3 text-sm text-base-content">
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink/70">App Version</dt>
+        <dd class="mt-1 flex flex-wrap items-center gap-3 text-sm text-ink">
           <span class="font-mono">v{APP_VERSION}</span>
           <a
             href="https://docs.allowealth.io/changelog/"
             target="_blank"
             rel="noopener noreferrer"
-            class="link link-hover link-accent"
+            class="link link-quiet link-accent"
           >
             View changelog
           </a>
@@ -361,60 +361,60 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
         </div>
         <div>
           <h2 class="text-xl font-semibold">Database</h2>
-          <p class="text-sm text-base-content/60">Connection, dialect, and query diagnostics</p>
+          <p class="text-sm text-ink/60">Connection, dialect, and query diagnostics</p>
         </div>
       </div>
       <span class={badgeClass(connStatus.variant)}>{connStatus.text}</span>
     </div>
 
     <dl class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
-      <div class="border-b border-base-300 py-2">
-        <dt class="text-sm font-medium text-base-content/70">Dialect</dt>
-        <dd class="mt-1 text-sm text-base-content">{data.database.dialect}</dd>
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink/70">Dialect</dt>
+        <dd class="mt-1 text-sm text-ink">{data.database.dialect}</dd>
       </div>
 
-      <div class="border-b border-base-300 py-2">
-        <dt class="text-sm font-medium text-base-content/70">Connection</dt>
-        <dd class="mt-1 flex items-center gap-2 text-sm text-base-content">
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink/70">Connection</dt>
+        <dd class="mt-1 flex items-center gap-2 text-sm text-ink">
           {connStatus.variant === 'success' ? (
             <CircleCheck size={16} class="text-success" aria-hidden="true" />
           ) : (
-            <CircleX size={16} class="text-error" aria-hidden="true" />
+            <CircleX size={16} class="text-danger" aria-hidden="true" />
           )}
           <span>{connStatus.text}</span>
         </dd>
       </div>
 
       <div class="py-2 md:col-span-2">
-        <dt class="text-sm font-medium text-base-content/70">Database URL</dt>
+        <dt class="text-sm font-medium text-ink/70">Database URL</dt>
         <dd class="mt-2">
-          <code class="block overflow-x-auto rounded-md bg-base-200 px-3 py-2 text-xs">
+          <code class="block overflow-x-auto rounded-md bg-surface-raised px-3 py-2 text-xs">
             {data.database.url}
           </code>
         </dd>
       </div>
 
       {data.database.queryMetrics && (
-        <div class="rounded-2xl border border-base-300 bg-base-200/50 p-4 md:col-span-2">
-          <p class="text-xs font-semibold uppercase tracking-widest text-base-content/45">
+        <div class="rounded-2xl border border-edge bg-surface-raised/50 p-4 md:col-span-2">
+          <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">
             Query Metrics
           </p>
           <dl class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <dt class="text-sm text-base-content/60">Total Queries</dt>
-              <dd class="mt-1 text-base font-semibold text-base-content">
+              <dt class="text-sm text-ink/60">Total Queries</dt>
+              <dd class="mt-1 text-base font-semibold text-ink">
                 {data.database.queryMetrics.totalQueries}
               </dd>
             </div>
             <div>
-              <dt class="text-sm text-base-content/60">Average Latency</dt>
-              <dd class="mt-1 text-base font-semibold text-base-content">
+              <dt class="text-sm text-ink/60">Average Latency</dt>
+              <dd class="mt-1 text-base font-semibold text-ink">
                 {data.database.queryMetrics.avgLatency}ms
               </dd>
             </div>
             <div>
-              <dt class="text-sm text-base-content/60">Slow Queries</dt>
-              <dd class="mt-1 text-base font-semibold text-base-content">
+              <dt class="text-sm text-ink/60">Slow Queries</dt>
+              <dd class="mt-1 text-base font-semibold text-ink">
                 {data.database.queryMetrics.slowQueries}
               </dd>
             </div>
@@ -432,60 +432,60 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
         </div>
         <div>
           <h2 class="text-xl font-semibold">Cache</h2>
-          <p class="text-sm text-base-content/60">Driver configuration and health state</p>
+          <p class="text-sm text-ink/60">Driver configuration and health state</p>
         </div>
       </div>
       <span class={badgeClass(cacheStatus.variant)}>{cacheStatus.text}</span>
     </div>
 
     <dl class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
-      <div class="border-b border-base-300 py-2">
-        <dt class="text-sm font-medium text-base-content/70">Driver</dt>
-        <dd class="mt-1 text-sm text-base-content">{data.cache.driver}</dd>
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink/70">Driver</dt>
+        <dd class="mt-1 text-sm text-ink">{data.cache.driver}</dd>
       </div>
 
-      <div class="border-b border-base-300 py-2">
-        <dt class="text-sm font-medium text-base-content/70">Status</dt>
-        <dd class="mt-1 text-sm text-base-content">{cacheStatus.text}</dd>
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink/70">Status</dt>
+        <dd class="mt-1 text-sm text-ink">{cacheStatus.text}</dd>
       </div>
 
-      <div class="border-b border-base-300 py-2">
-        <dt class="text-sm font-medium text-base-content/70">Enabled</dt>
-        <dd class="mt-1 text-sm text-base-content">{data.cache.isEnabled ? 'Yes' : 'No'}</dd>
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink/70">Enabled</dt>
+        <dd class="mt-1 text-sm text-ink">{data.cache.isEnabled ? 'Yes' : 'No'}</dd>
       </div>
 
       {data.cache.config.ttl && (
-        <div class="border-b border-base-300 py-2">
-          <dt class="text-sm font-medium text-base-content/70">Default TTL</dt>
-          <dd class="mt-1 text-sm text-base-content">{data.cache.config.ttl}s</dd>
+        <div class="border-b border-edge py-2">
+          <dt class="text-sm font-medium text-ink/70">Default TTL</dt>
+          <dd class="mt-1 text-sm text-ink">{data.cache.config.ttl}s</dd>
         </div>
       )}
 
       {data.cache.config.maxSize && (
-        <div class="border-b border-base-300 py-2">
-          <dt class="text-sm font-medium text-base-content/70">Max Size</dt>
-          <dd class="mt-1 text-sm text-base-content">{data.cache.config.maxSize} items</dd>
+        <div class="border-b border-edge py-2">
+          <dt class="text-sm font-medium text-ink/70">Max Size</dt>
+          <dd class="mt-1 text-sm text-ink">{data.cache.config.maxSize} items</dd>
         </div>
       )}
 
       {data.cache.upstashConfig && (
-        <div class="rounded-2xl border border-base-300 bg-base-200/50 p-4 md:col-span-2">
-          <p class="text-xs font-semibold uppercase tracking-widest text-base-content/45">
+        <div class="rounded-2xl border border-edge bg-surface-raised/50 p-4 md:col-span-2">
+          <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">
             Upstash
           </p>
           <dl class="mt-3 grid grid-cols-1 gap-3">
             <div>
-              <dt class="text-sm text-base-content/60">URL</dt>
+              <dt class="text-sm text-ink/60">URL</dt>
               <dd class="mt-1">
-                <code class="block overflow-x-auto rounded-md bg-base-100 px-3 py-2 text-xs">
+                <code class="block overflow-x-auto rounded-md bg-surface px-3 py-2 text-xs">
                   {data.cache.upstashConfig.url}
                 </code>
               </dd>
             </div>
             <div>
-              <dt class="text-sm text-base-content/60">REST URL</dt>
+              <dt class="text-sm text-ink/60">REST URL</dt>
               <dd class="mt-1">
-                <code class="block overflow-x-auto rounded-md bg-base-100 px-3 py-2 text-xs">
+                <code class="block overflow-x-auto rounded-md bg-surface px-3 py-2 text-xs">
                   {data.cache.upstashConfig.restUrl}
                 </code>
               </dd>
@@ -495,9 +495,9 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
       )}
 
       {data.cache.lastError && (
-        <div class="rounded-2xl border border-error/30 bg-error/5 p-4 md:col-span-2">
-          <dt class="text-sm font-medium text-error">Last Error</dt>
-          <dd class="mt-2 text-xs text-error">{data.cache.lastError}</dd>
+        <div class="rounded-2xl border border-danger/30 bg-danger/5 p-4 md:col-span-2">
+          <dt class="text-sm font-medium text-danger">Last Error</dt>
+          <dd class="mt-2 text-xs text-danger">{data.cache.lastError}</dd>
         </div>
       )}
     </dl>
@@ -506,19 +506,19 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
 
 <Card padding="lg" className="mt-6">
   <div class="mb-6 flex items-center gap-3">
-    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary/10 text-secondary">
+    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
       <Settings size={24} class="stroke-current" aria-hidden="true" />
     </div>
     <div>
       <h2 class="text-xl font-semibold">Environment Variables</h2>
-      <p class="text-sm text-base-content/60">
+      <p class="text-sm text-ink/60">
         Non-sensitive runtime and application configuration values
       </p>
     </div>
   </div>
 
   <div class="overflow-x-auto">
-    <table class="table table-zebra table-sm">
+    <table class="table table-striped table-sm">
       <thead>
         <tr>
           <th>Name</th>
@@ -537,7 +537,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
               </td>
               <td>
                 <code
-                  class={`block max-w-xs overflow-x-auto rounded-md bg-base-300 px-3 py-1.5 text-sm ${envVar.isSensitive ? 'text-warning' : ''}`}
+                  class={`block max-w-xs overflow-x-auto rounded-md bg-surface-strong px-3 py-1.5 text-sm ${envVar.isSensitive ? 'text-warning' : ''}`}
                 >
                   {envVar.value}
                 </code>
@@ -566,7 +566,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
   </div>
 </Card>
 
-<footer class="py-4 text-center text-sm text-base-content/50">
+<footer class="py-4 text-center text-sm text-ink/50">
   Last updated:{' '}
   <time datetime={data.timestamp} class="font-mono">
     {formatTimestamp(data.timestamp)}

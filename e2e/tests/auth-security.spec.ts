@@ -179,7 +179,7 @@ function ensureOnboardingCompleteForUser(email: string): void {
     if (!category?.id) {
       category = { id: 'e2e-expense-category-' + workspaceId };
       db.prepare(
-        "INSERT INTO budget_categories (id, workspace_id, created_by_user_id, name, type, income_source_type, icon, color, is_active, created_at, updated_at) VALUES (?, ?, ?, 'E2E Expenses', 'expense', 'other', 'tag', 'bg-neutral', 1, ?, ?)"
+        "INSERT INTO budget_categories (id, workspace_id, created_by_user_id, name, type, income_source_type, icon, color, is_active, created_at, updated_at) VALUES (?, ?, ?, 'E2E Expenses', 'expense', 'other', 'tag', 'bg-ink-muted', 1, ?, ?)"
       ).run(category.id, workspaceId, userId, now, now);
     }
 

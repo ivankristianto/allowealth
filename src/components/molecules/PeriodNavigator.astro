@@ -71,26 +71,26 @@ const currentLabel =
   new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
 const rootGapClass = dense
-  ? 'rounded-xl border border-base-300 bg-base-100 shadow-sm'
+  ? 'rounded-xl border border-edge bg-surface shadow-sm'
   : compactMobile
     ? 'gap-0.5 sm:gap-1'
     : 'gap-1';
 const triggerClass = dense
-  ? 'flex min-h-11 items-center justify-center rounded-lg border-0! px-2 text-sm font-bold text-base-content tabular-nums hover:bg-base-200'
+  ? 'flex min-h-11 items-center justify-center rounded-lg border-0! px-2 text-sm font-bold text-ink tabular-nums hover:bg-surface-raised'
   : compactMobile
-    ? 'flex items-center gap-1.5 min-h-11 px-2.5 py-2 text-xs font-bold border border-base-300 bg-base-100 text-base-content rounded-xl shadow-sm hover:border-base-content/30 transition-colors min-w-[96px] sm:gap-2 sm:px-4 sm:py-3 sm:text-xs sm:min-w-[120px] sm:rounded-2xl'
-    : 'flex items-center gap-2 min-h-11 px-4 py-3 text-xs font-bold border border-base-300 bg-base-100 text-base-content rounded-2xl shadow-sm hover:border-base-content/30 transition-colors min-w-[120px]';
+    ? 'flex items-center gap-1.5 min-h-11 px-2.5 py-2 text-xs font-bold border border-edge bg-surface text-ink rounded-xl shadow-sm hover:border-ink/30 transition-colors min-w-[96px] sm:gap-2 sm:px-4 sm:py-3 sm:text-xs sm:min-w-[120px] sm:rounded-2xl'
+    : 'flex items-center gap-2 min-h-11 px-4 py-3 text-xs font-bold border border-edge bg-surface text-ink rounded-2xl shadow-sm hover:border-ink/30 transition-colors min-w-[120px]';
 const navIconSize = compactMobile ? 16 : 18;
 const calendarIconSize = compactMobile ? 14 : 16;
 const chevronDownSize = compactMobile ? 12 : 14;
 const dropdownWidthClass = compactMobile ? 'w-56 sm:w-60' : 'w-56';
 const optionsListId = `period-options-${Math.random().toString(36).slice(2, 9)}`;
 // The ghost Button atom draws its own border; the dense pill has one outer border instead.
-const navButtonSurface = dense ? '' : 'border border-base-300 bg-base-100 shadow-sm';
+const navButtonSurface = dense ? '' : 'border border-edge bg-surface shadow-sm';
 const navButtonClass = dense
   ? 'min-h-11 min-w-11 rounded-xl border-0!'
   : compactMobile
-    ? 'min-h-11 min-w-11 rounded-xl sm:rounded-2xl sm:btn-md'
+    ? 'min-h-11 min-w-11 rounded-xl sm:rounded-2xl sm:button-md'
     : 'min-h-11 min-w-11 rounded-2xl';
 ---
 
@@ -112,7 +112,7 @@ const navButtonClass = dense
       className={`${navButtonSurface} ${navButtonClass} ${
         isPrevDisabled
           ? 'opacity-30 cursor-not-allowed pointer-events-none'
-          : 'text-base-content/40 hover:text-primary hover:border-accent/30'
+          : 'text-ink/40 hover:text-primary hover:border-accent/30'
       }`}
       aria-label="Previous period"
       aria-disabled={isPrevDisabled}
@@ -128,7 +128,7 @@ const navButtonClass = dense
       <Button
         type="button"
         variant="ghost"
-        className={`${triggerClass} hover:bg-base-100`}
+        className={`${triggerClass} hover:bg-surface`}
         aria-label={ariaLabel}
         popovertarget={optionsListId}
         data-period-trigger
@@ -136,7 +136,7 @@ const navButtonClass = dense
         {!dense && (
           <Calendar
             size={calendarIconSize}
-            class="stroke-current text-base-content/40"
+            class="stroke-current text-ink/40"
             aria-hidden="true"
           />
         )}
@@ -146,7 +146,7 @@ const navButtonClass = dense
         {!dense && (
           <ChevronDown
             size={chevronDownSize}
-            class="stroke-current text-base-content/40"
+            class="stroke-current text-ink/40"
             aria-hidden="true"
           />
         )}
@@ -155,7 +155,7 @@ const navButtonClass = dense
         id={optionsListId}
         popover
         data-period-options-list
-        class={`popover-panel menu flex-nowrap p-2 shadow-lg bg-base-100 rounded-2xl border border-base-300 mt-2 max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] ${dropdownWidthClass}`}
+        class={`popover-panel menu flex-nowrap p-2 shadow-lg bg-surface rounded-2xl border border-edge mt-2 max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] ${dropdownWidthClass}`}
       >
         {options.map((option) => (
           <li class="w-full">
@@ -180,7 +180,7 @@ const navButtonClass = dense
       className={`${navButtonSurface} ${navButtonClass} ${
         isNextDisabled
           ? 'opacity-30 cursor-not-allowed pointer-events-none'
-          : 'text-base-content/40 hover:text-primary hover:border-accent/30'
+          : 'text-ink/40 hover:text-primary hover:border-accent/30'
       }`}
       aria-label="Next period"
       aria-disabled={isNextDisabled}

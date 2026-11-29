@@ -58,11 +58,11 @@ const exportUrl = buildExportUrl();
   <div class="max-w-4xl">
     <div class="mb-6">
       <h2 class="text-2xl font-bold">Export Transactions to CSV</h2>
-      <p class="text-base-content/60">Download your transactions as a CSV file</p>
+      <p class="text-ink/60">Download your transactions as a CSV file</p>
     </div>
 
-    <div class="card bg-base-100 shadow border border-base-300">
-      <div class="card-body">
+    <div class="card bg-surface shadow border border-edge">
+      <div class="card-section">
         <!-- Instructions -->
         <div class="alert alert-info mb-6">
           <Info size={16} class="stroke-current shrink-0" aria-hidden="true" />
@@ -91,9 +91,9 @@ const exportUrl = buildExportUrl();
         </div>
 
         <!-- Export Info & Action -->
-        <div class="border-t border-base-300 pt-6">
+        <div class="border-t border-edge pt-6">
           <h3 class="font-semibold mb-2">Export Details</h3>
-          <ul class="text-sm text-base-content/60 space-y-1 mb-4">
+          <ul class="text-sm text-ink/60 space-y-1 mb-4">
             <li>
               Filename format: <code>transactions_YYYY-MM-DD.csv</code>
             </li>
@@ -105,7 +105,7 @@ const exportUrl = buildExportUrl();
           </ul>
 
           <!-- Export Button -->
-          <a href={exportUrl} class="btn btn-accent rounded-2xl gap-2" download>
+          <a href={exportUrl} class="button button-accent rounded-2xl gap-2" download>
             <Download size={16} class="stroke-current" aria-hidden="true" />
             Download CSV Export
           </a>

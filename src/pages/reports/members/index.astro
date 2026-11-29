@@ -255,11 +255,11 @@ const totalNet = totals.income - totals.expenses;
               <div class="space-y-1.5">
                 <div class="flex items-center gap-2">
                   <span class={currencyBadge}>{currency}</span>
-                  <p class="text-lg font-bold text-error tracking-tight leading-none truncate">
+                  <p class="text-lg font-bold text-danger tracking-tight leading-none truncate">
                     {formatCurrency(totals.expenses, currency)}
                   </p>
                 </div>
-                <p class="text-xs font-bold uppercase text-base-content/40">
+                <p class="text-xs font-bold uppercase text-ink/40">
                   {totals.count} TRANSACTIONS
                 </p>
               </div>
@@ -271,7 +271,7 @@ const totalNet = totals.income - totals.expenses;
               <div class="flex items-center gap-2">
                 <span class={currencyBadge}>{currency}</span>
                 <p
-                  class={`text-lg font-bold tracking-tight leading-none truncate ${totalNet >= 0 ? 'text-success' : 'text-error'}`}
+                  class={`text-lg font-bold tracking-tight leading-none truncate ${totalNet >= 0 ? 'text-success' : 'text-danger'}`}
                 >
                   {formatCurrency(totalNet, currency)}
                 </p>

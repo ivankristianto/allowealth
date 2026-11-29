@@ -35,8 +35,8 @@ function setStatus(container: HTMLElement, state: 'idle' | 'saving' | 'saved' | 
   statusEl.textContent = statusEl.dataset[labelKey] || '';
   statusEl.classList.toggle('text-accent', state === 'saving');
   statusEl.classList.toggle('text-success', state === 'saved');
-  statusEl.classList.toggle('text-error', state === 'error');
-  statusEl.classList.toggle('text-base-content/60', state === 'idle');
+  statusEl.classList.toggle('text-danger', state === 'error');
+  statusEl.classList.toggle('text-ink/60', state === 'idle');
 }
 
 function setInlineError(container: HTMLElement, message?: string): void {

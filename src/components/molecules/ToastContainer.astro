@@ -70,7 +70,7 @@
   function getAlertClass(type: string): string {
     const typeClasses: Record<string, string> = {
       success: 'alert-success',
-      error: 'alert-error',
+      error: 'alert-danger',
       warning: 'alert-warning',
       info: 'alert-info',
     };
@@ -133,7 +133,7 @@
 
     // Dismiss button (using Lucide X icon)
     const closeButton = document.createElement('button');
-    closeButton.className = 'btn btn-ghost btn-xs';
+    closeButton.className = 'button button-ghost button-xs';
     closeButton.setAttribute('aria-label', 'Dismiss notification');
     // Create Lucide X icon using DOM methods
     const xIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

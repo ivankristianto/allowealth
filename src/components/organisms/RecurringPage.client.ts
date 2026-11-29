@@ -184,8 +184,8 @@ function syncPendingFilterButtons(): void {
     const isActive = pendingTypeFilter === filter;
 
     button.setAttribute('aria-pressed', String(isActive));
-    button.classList.toggle('btn-active', isActive);
-    button.classList.toggle('btn-outline', !isActive);
+    button.classList.toggle('button-active', isActive);
+    button.classList.toggle('button-outline', !isActive);
   });
 }
 
@@ -239,7 +239,7 @@ function setView(view: 'list' | 'calendar', signal: AbortSignal): void {
 
   document.querySelectorAll<HTMLElement>('[data-recurring-view]').forEach((button) => {
     const isActive = button.dataset.recurringView === view;
-    button.classList.toggle('btn-active', isActive);
+    button.classList.toggle('button-active', isActive);
     button.setAttribute('aria-pressed', String(isActive));
     button.setAttribute('aria-selected', String(isActive));
   });

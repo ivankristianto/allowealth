@@ -43,7 +43,7 @@ const isCompact = variant === 'compact';
     {showBulkSelection && (
       <div
         class:list={[
-          'flex items-center gap-3 px-4 md:px-6 py-3 border-b border-base-300/50 bg-base-100',
+          'flex items-center gap-3 px-4 md:px-6 py-3 border-b border-edge/50 bg-surface',
           inCard && 'rounded-t-[var(--radius-card)]',
         ]}
         id="bulk-select-all-bar"
@@ -56,13 +56,13 @@ const isCompact = variant === 'compact';
             data-bulk-select-all
             aria-label="Select all transactions on this page"
           />
-          <span class="text-xs font-medium text-base-content/60" data-bulk-select-count>
+          <span class="text-xs font-medium text-ink/60" data-bulk-select-count>
             Select all
           </span>
         </label>
         <button
           type="button"
-          class="btn btn-ghost btn-sm ml-auto min-h-11 rounded-xl px-4 lg:hidden"
+          class="button button-ghost button-sm ml-auto min-h-11 rounded-xl px-4 lg:hidden"
           data-select-mode-done
         >
           Done
@@ -78,7 +78,7 @@ const isCompact = variant === 'compact';
         {/* Date header */}
         <div
           class:list={[
-            'flex items-center justify-between gap-3 bg-base-300/60 border-b border-base-300',
+            'flex items-center justify-between gap-3 bg-surface-strong/60 border-b border-edge',
             index === 0 && !showBulkSelection && 'border-t',
             inCard && index === 0 && !showBulkSelection && 'rounded-t-[var(--radius-card)]',
             isCompact ? 'py-2 px-3' : 'py-3 px-4 md:py-4 md:px-6',
@@ -87,15 +87,15 @@ const isCompact = variant === 'compact';
           <div class="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
             {group.relativeLabel ? (
               <>
-                <span class:list={['font-bold text-base-content tracking-wide', 'text-xs']}>
+                <span class:list={['font-bold text-ink tracking-wide', 'text-xs']}>
                   {group.relativeLabel}
                 </span>
-                <span class:list={['text-base-content/50 font-medium', 'text-xs']}>
+                <span class:list={['text-ink/50 font-medium', 'text-xs']}>
                   {group.fullDate}
                 </span>
               </>
             ) : (
-              <span class:list={['font-bold text-base-content tracking-wide', 'text-xs']}>
+              <span class:list={['font-bold text-ink tracking-wide', 'text-xs']}>
                 {group.fullDate}
               </span>
             )}
@@ -103,7 +103,7 @@ const isCompact = variant === 'compact';
           {showCount && group.transactions.length > 0 && (
             <span
               class:list={[
-                'shrink-0 whitespace-nowrap font-medium text-base-content/40',
+                'shrink-0 whitespace-nowrap font-medium text-ink/40',
                 'text-xs',
               ]}
             >
@@ -113,7 +113,7 @@ const isCompact = variant === 'compact';
           )}
         </div>
         {/* Transaction cards */}
-        <div class="divide-y divide-base-200">
+        <div class="divide-y divide-edge-subtle">
           {group.transactions.map((transaction) => (
             <TransactionCard
               transaction={transaction}

@@ -141,9 +141,9 @@ function initRecurringTemplateForm(): void {
   ];
   const INACTIVE_TYPE_CLASSES = [
     'bg-transparent',
-    'text-neutral',
+    'text-ink-muted',
     'font-medium',
-    'hover:bg-base-300',
+    'hover:bg-surface-strong',
   ];
 
   const syncTypeOptionStyles = (): void => {
@@ -302,8 +302,8 @@ function initRecurringTemplateForm(): void {
     const presetKey = `${freq}-${interval}`;
     frequencyPresetBtns.forEach((btn) => {
       const isActive = btn.dataset.frequencyPreset === presetKey;
-      btn.classList.toggle('btn-active', isActive);
-      btn.classList.toggle('btn-accent', isActive);
+      btn.classList.toggle('button-active', isActive);
+      btn.classList.toggle('button-accent', isActive);
     });
   };
 

@@ -104,7 +104,7 @@ const uniqueId = `spending-card-${Math.random().toString(36).slice(2, 11)}`;
       </div>
     </div>
     <Skeleton variant="text" width="10rem" className="mt-6" />
-    <div class="border-t border-base-300 pt-4 mt-6">
+    <div class="border-t border-edge pt-4 mt-6">
       <div class="grid grid-cols-2 gap-4">
         <div class="space-y-2">
           <Skeleton variant="text" width="3.5rem" />
@@ -120,7 +120,7 @@ const uniqueId = `spending-card-${Math.random().toString(36).slice(2, 11)}`;
 
   <!-- Error state -->
   <div slot="error" class="p-6 text-center">
-    <p class="text-error font-medium">{error}</p>
+    <p class="text-danger font-medium">{error}</p>
   </div>
 
   <!-- Normal content -->
@@ -143,7 +143,7 @@ const uniqueId = `spending-card-${Math.random().toString(36).slice(2, 11)}`;
               <span class="text-xl @2xs:text-2xl @sm:text-3xl font-bold tracking-tight leading-none tabular-nums">
                 {spentFormatted}
               </span>
-              <span class="text-sm @sm:text-base text-neutral font-medium tracking-normal whitespace-nowrap">
+              <span class="text-sm @sm:text-base text-ink-muted font-medium tracking-normal whitespace-nowrap">
                 / {budgetFormatted}
               </span>
             </div>
@@ -159,17 +159,17 @@ const uniqueId = `spending-card-${Math.random().toString(36).slice(2, 11)}`;
           ariaLabel="Monthly budget usage"
         />
         <div class="flex justify-between items-center text-sm">
-          <span class="text-neutral">Budget Used</span>
-          <span class="font-semibold text-base-content">{percentageRounded}%</span>
+          <span class="text-ink-muted">Budget Used</span>
+          <span class="font-semibold text-ink">{percentageRounded}%</span>
         </div>
       </div>
 
-      <p class="text-base font-medium text-neutral">
-        {remainingLabel}: <span class="font-bold text-base-content">{remainingFormatted}</span>
+      <p class="text-base font-medium text-ink-muted">
+        {remainingLabel}: <span class="font-bold text-ink">{remainingFormatted}</span>
       </p>
     </div>
 
-    <div class="border-t border-base-300 pt-4 mt-4">
+    <div class="border-t border-edge pt-4 mt-4">
       <div class="grid grid-cols-2 gap-3 @2xs:gap-4">
         <div class="min-w-0">
           <StatLabel size="sm" color="neutral">
@@ -190,14 +190,14 @@ const uniqueId = `spending-card-${Math.random().toString(36).slice(2, 11)}`;
           <p
             class:list={[
               'text-sm @2xs:text-lg font-bold tracking-tight @2xs:tracking-normal mt-1 truncate tabular-nums',
-              netSavings >= 0 ? 'text-success' : 'text-error',
+              netSavings >= 0 ? 'text-success' : 'text-danger',
             ]}
             title={`${netSavings < 0 ? '-' : ''}${netSavingsFormatted} (${netSavings >= 0 ? '+' : ''}${Math.round(savingsPercentage)}%)`}
           >
             {netSavings < 0 ? '-' : ''}
             {netSavingsFormatted}
           </p>
-          <p class="text-xs font-medium text-neutral mt-0.5">
+          <p class="text-xs font-medium text-ink-muted mt-0.5">
             {Math.abs(Math.round(savingsPercentage))}% of income
           </p>
         </div>

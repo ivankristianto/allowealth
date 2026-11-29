@@ -67,7 +67,7 @@ const expandId = `expandable-${crypto.randomUUID()}`;
       type="button"
       variant="ghost"
       size="sm"
-      className="action-expandable__toggle md:btn-md min-h-[44px] min-w-[44px] gap-2 rounded-lg md:rounded-xl border-0"
+      className="action-expandable__toggle md:button-md min-h-[44px] min-w-[44px] gap-2 rounded-lg md:rounded-xl border-0"
       data-expandable-toggle
       data-expand-label={expandLabel}
       data-collapse-label={collapseLabel}
@@ -156,7 +156,7 @@ const expandId = `expandable-${crypto.randomUUID()}`;
 
   /* Expanded state for toggle button */
   .action-expandable__toggle.is-expanded {
-    background-color: var(--color-base-200, hsl(var(--b2)));
+    background-color: var(--color-surface-raised, hsl(var(--b2)));
     transform: scale(0.98);
   }
 
@@ -175,7 +175,7 @@ const expandId = `expandable-${crypto.randomUUID()}`;
 
   /* Hover state */
   .action-expandable__toggle:hover {
-    background-color: var(--color-base-200, hsl(var(--b2)));
+    background-color: var(--color-surface-raised, hsl(var(--b2)));
   }
 
   /* Active/press state */

@@ -148,7 +148,7 @@ if (currentStep === 5) {
   currentPath="/onboarding"
 >
   <main class="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
-    <section class="rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+    <section class="rounded-2xl border border-edge bg-surface shadow-sm">
       <div class="space-y-8 p-5 sm:p-8">
         <OnboardingProgress
           currentStep={currentStep}
@@ -156,7 +156,7 @@ if (currentStep === 5) {
           stepTitle={STEP_TITLES[currentStep]}
         />
 
-        <div class="rounded-xl border border-base-300 bg-base-100 p-4 sm:p-6">
+        <div class="rounded-xl border border-edge bg-surface p-4 sm:p-6">
           {currentStep === 1 && (
             <StepCurrency
               currentCurrency={settings.currency}

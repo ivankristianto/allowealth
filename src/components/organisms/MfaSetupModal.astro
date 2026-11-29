@@ -28,10 +28,10 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           <ShieldCheck size={24} class="stroke-current" aria-hidden="true" />
         </div>
         <div>
-          <h2 class="text-xl font-bold tracking-tight text-base-content leading-none">
+          <h2 class="text-xl font-bold tracking-tight text-ink leading-none">
             Enable Multi-Factor Authentication
           </h2>
-          <p class="text-base-content/60 text-sm mt-2 font-medium">
+          <p class="text-ink/60 text-sm mt-2 font-medium">
             Scan your authenticator app, then verify with a 6-digit code.
           </p>
         </div>
@@ -56,7 +56,7 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           />
         </div>
 
-        <div class="hidden alert alert-error text-sm" data-mfa-password-error role="alert"></div>
+        <div class="hidden alert alert-danger text-sm" data-mfa-password-error role="alert"></div>
 
         <div class="flex items-center gap-4 pt-2">
           <Button
@@ -91,17 +91,17 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           <img
             data-qr-code
             alt="QR Code for authenticator app"
-            class="w-48 h-48 rounded-xl border border-base-300 bg-white p-2"
+            class="w-48 h-48 rounded-xl border border-edge bg-white p-2"
           />
-          <p class="text-sm text-base-content/70 text-center">
+          <p class="text-sm text-ink/70 text-center">
             Scan this QR code with your authenticator app
           </p>
         </div>
-        <div class="rounded-2xl border border-base-300 bg-base-200 p-4 space-y-2">
-          <p class="text-sm text-base-content/70">
+        <div class="rounded-2xl border border-edge bg-surface-raised p-4 space-y-2">
+          <p class="text-sm text-ink/70">
             Can't scan? Add a new TOTP account manually with this key:
           </p>
-          <p class="text-xs font-semibold uppercase tracking-wider text-base-content/60">
+          <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">
             Setup key
           </p>
           <code class="font-mono text-sm break-all" data-manual-code></code>
@@ -132,7 +132,7 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           />
         </div>
 
-        <div class="hidden alert alert-error text-sm" data-mfa-error role="alert"></div>
+        <div class="hidden alert alert-danger text-sm" data-mfa-error role="alert"></div>
 
         <div class="flex items-center gap-4 pt-2">
           <Button

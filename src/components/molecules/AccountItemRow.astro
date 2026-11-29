@@ -92,12 +92,12 @@ const displayBalance = isDebt ? -balance : balance;
 
 // Currency-specific classes (debt always shows red)
 const currencyValueClasses = isDebt
-  ? 'text-error'
+  ? 'text-danger'
   : currency === 'IDR'
     ? 'text-success'
     : 'text-info';
 
-const rowClasses = ['p-4 lg:px-8 lg:py-5', 'hover:bg-base-100/50 transition-all group', className]
+const rowClasses = ['p-4 lg:px-8 lg:py-5', 'hover:bg-surface/50 transition-all group', className]
   .filter(Boolean)
   .join(' ');
 const menuUid = Math.random().toString(36).slice(2, 7);
@@ -117,18 +117,18 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       {!isHistoricalView && (
         <ChevronDown
           size={14}
-          class="stroke-current text-base-content/30 shrink-0 transition-transform duration-200"
+          class="stroke-current text-ink/30 shrink-0 transition-transform duration-200"
           aria-hidden="true"
           data-expand-chevron={id}
         />
       )}
       <h4
-        class="flex-1 min-w-0 text-base font-bold text-base-content leading-none tracking-tight truncate"
+        class="flex-1 min-w-0 text-base font-bold text-ink leading-none tracking-tight truncate"
         data-testid="account-name"
       >
         <a
           href={`/accounts/${id}`}
-          class="hover:text-accent transition-colors underline decoration-base-content/20 underline-offset-2 hover:decoration-accent"
+          class="hover:text-accent transition-colors underline decoration-ink/20 underline-offset-2 hover:decoration-accent"
         >
           {name}
         </a>
@@ -147,7 +147,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
             type="button"
             variant="ghost"
             shape="square"
-            className="min-h-[44px] min-w-[44px] rounded-md border-0 text-base-content/40 hover:text-accent hover:bg-accent/10"
+            className="min-h-[44px] min-w-[44px] rounded-md border-0 text-ink/40 hover:text-accent hover:bg-accent/10"
             aria-label={`Update ${name} balance: ${formatCurrency(balance, currency)}`}
             data-update-value-account={id}
             data-account-name={name}
@@ -166,7 +166,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           <button
             type="button"
             popovertarget={`acct-actions-${id}-${menuUid}-m`}
-            class="btn btn-ghost btn-xs btn-square rounded-xl min-h-[44px] min-w-[44px]"
+            class="button button-ghost button-xs button-square rounded-xl min-h-[44px] min-w-[44px]"
             aria-label={`Actions for ${name}`}
             aria-haspopup="menu"
           >
@@ -176,7 +176,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
             id={`acct-actions-${id}-${menuUid}-m`}
             popover
             data-placement="bottom-end"
-            class="popover-panel menu p-2 shadow-lg bg-base-100 rounded-xl w-44 border border-base-300"
+            class="popover-panel menu p-2 shadow-lg bg-surface rounded-xl w-44 border border-edge"
             role="menu"
           >
             <li role="none">
@@ -242,7 +242,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
     <div class="mt-2 flex items-center gap-2">
       {ownerName && (
         <span
-          class="inline-flex items-center gap-1 text-xs font-medium text-base-content/40"
+          class="inline-flex items-center gap-1 text-xs font-medium text-ink/40"
           data-testid="account-owner"
         >
           <User size={10} class="stroke-current shrink-0" aria-hidden="true" />
@@ -250,19 +250,19 @@ const menuUid = Math.random().toString(36).slice(2, 7);
         </span>
       )}
       {ownerName && (
-        <span class="text-base-content/20 text-xs" aria-hidden="true">
+        <span class="text-ink/20 text-xs" aria-hidden="true">
           &middot;
         </span>
       )}
       <span
-        class="inline-flex items-center gap-1 text-xs font-medium text-base-content/40"
+        class="inline-flex items-center gap-1 text-xs font-medium text-ink/40"
         title={`Last balance input: ${formattedDate}`}
       >
         Updated {relativeTime.toLowerCase()}
       </span>
       {initialBalance !== undefined && initialBalance !== balance && (
         <span
-          class="text-xs font-medium text-base-content/40"
+          class="text-xs font-medium text-ink/40"
           data-testid="account-initial-balance"
         >
           Initial: {formatCurrency(initialBalance, currency)}
@@ -270,7 +270,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       )}
       <a
         href={`/accounts/${id}`}
-        class="ml-auto flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-base-content/40 hover:text-accent transition-all"
+        class="ml-auto flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-ink/40 hover:text-accent transition-all"
         aria-label={`View ${name} details`}
       >
         <Eye size={12} class="stroke-current" aria-hidden="true" />
@@ -284,7 +284,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
     {!isHistoricalView && (
       <ChevronDown
         size={16}
-        class="stroke-current text-base-content/30 shrink-0 transition-transform duration-200"
+        class="stroke-current text-ink/30 shrink-0 transition-transform duration-200"
         aria-hidden="true"
         data-expand-chevron={id}
       />
@@ -292,12 +292,12 @@ const menuUid = Math.random().toString(36).slice(2, 7);
     {/* Account Info */}
     <div class="flex-1 min-w-0">
       <h4
-        class="text-base lg:text-lg font-bold text-base-content leading-none tracking-tight truncate"
+        class="text-base lg:text-lg font-bold text-ink leading-none tracking-tight truncate"
         data-testid="account-name"
       >
         <a
           href={`/accounts/${id}`}
-          class="hover:text-accent transition-colors underline decoration-base-content/20 underline-offset-2 hover:decoration-accent"
+          class="hover:text-accent transition-colors underline decoration-ink/20 underline-offset-2 hover:decoration-accent"
         >
           {name}
         </a>
@@ -305,7 +305,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       <div class="flex items-center gap-2 mt-2 lg:mt-3">
         {ownerName && (
           <span
-            class="inline-flex items-center gap-1 text-xs font-medium text-base-content/40"
+            class="inline-flex items-center gap-1 text-xs font-medium text-ink/40"
             data-testid="account-owner"
           >
             <User size={10} class="stroke-current shrink-0" aria-hidden="true" />
@@ -313,12 +313,12 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           </span>
         )}
         {ownerName && (
-          <span class="text-base-content/20 text-xs" aria-hidden="true">
+          <span class="text-ink/20 text-xs" aria-hidden="true">
             &middot;
           </span>
         )}
         <span
-          class="inline-flex items-center gap-1 text-xs font-medium text-base-content/40"
+          class="inline-flex items-center gap-1 text-xs font-medium text-ink/40"
           title={`Last balance input: ${formattedDate}`}
         >
           Updated {relativeTime.toLowerCase()}
@@ -345,7 +345,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
               type="button"
               variant="ghost"
               shape="square"
-              className="min-h-[44px] min-w-[44px] rounded-md border-0 text-base-content/40 hover:text-accent hover:bg-accent/10"
+              className="min-h-[44px] min-w-[44px] rounded-md border-0 text-ink/40 hover:text-accent hover:bg-accent/10"
               aria-label={`Update ${name} balance: ${formatCurrency(balance, currency)}`}
               data-update-value-account={id}
               data-account-name={name}
@@ -359,7 +359,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
         </div>
         {initialBalance !== undefined && initialBalance !== balance && (
           <p
-            class="text-xs font-medium text-base-content/40 mt-1"
+            class="text-xs font-medium text-ink/40 mt-1"
             data-testid="account-initial-balance"
           >
             Initial: {formatCurrency(initialBalance, currency)}
@@ -376,7 +376,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
               <button
                 type="button"
                 popovertarget={`acct-actions-${id}-${menuUid}-d`}
-                class="p-2 min-h-11 min-w-11 flex items-center justify-center text-base-content/50 hover:text-base-content transition-all rounded-xl hover:bg-base-200"
+                class="p-2 min-h-11 min-w-11 flex items-center justify-center text-ink/50 hover:text-ink transition-all rounded-xl hover:bg-surface-raised"
                 aria-label={`More actions for ${name}`}
                 aria-haspopup="menu"
               >
@@ -387,7 +387,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
               id={`acct-actions-${id}-${menuUid}-d`}
               popover
               data-placement="bottom-end"
-              class="popover-panel menu p-2 shadow-lg bg-base-100 rounded-xl w-44 border border-base-300"
+              class="popover-panel menu p-2 shadow-lg bg-surface rounded-xl w-44 border border-edge"
               role="menu"
             >
               <li role="none">
@@ -452,7 +452,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       {/* View details link */}
       <a
         href={`/accounts/${id}`}
-        class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-widest text-base-content/40 hover:text-accent hover:bg-accent/10 transition-all"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-widest text-ink/40 hover:text-accent hover:bg-accent/10 transition-all"
         aria-label={`View ${name} details`}
       >
         <Eye size={14} class="stroke-current" aria-hidden="true" />
@@ -467,7 +467,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
   <div
     data-history-container
     data-account-id={id}
-    class="hidden bg-base-200/50 rounded-xl p-4 mt-2 mb-2 mx-4 lg:mx-8"
+    class="hidden bg-surface-raised/50 rounded-xl p-4 mt-2 mb-2 mx-4 lg:mx-8"
     role="region"
     aria-label={`Value history for ${name}`}
     aria-live="polite"

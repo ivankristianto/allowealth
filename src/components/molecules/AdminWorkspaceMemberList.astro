@@ -30,11 +30,11 @@ const { members } = Astro.props;
       <span class="badge badge-outline">{members.length}</span>
     </div>
     {members.length === 0 ? (
-      <p class="text-base-content/60 py-2">No members in this workspace.</p>
+      <p class="text-ink/60 py-2">No members in this workspace.</p>
     ) : (
-      <div class="overflow-x-auto rounded-2xl border border-base-300/80 bg-base-100">
+      <div class="overflow-x-auto rounded-2xl border border-edge/80 bg-surface">
         <table class="table table-sm">
-          <thead class="bg-base-200/70 text-xs uppercase tracking-wide text-base-content/70">
+          <thead class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink/70">
             <tr>
               <th>Name</th>
               <th>Email</th>
@@ -44,12 +44,12 @@ const { members } = Astro.props;
           </thead>
           <tbody>
             {members.map((member) => (
-              <tr class="border-b border-base-200/80 last:border-b-0">
-                <td class="font-semibold text-base-content">{member.name}</td>
-                <td class="text-base-content/70">{member.email}</td>
+              <tr class="border-b border-edge-subtle/80 last:border-b-0">
+                <td class="font-semibold text-ink">{member.name}</td>
+                <td class="text-ink/70">{member.email}</td>
                 <td>
                   {member.role === 'super_admin' ? (
-                    <span class="badge badge-error badge-sm gap-1">
+                    <span class="badge badge-danger badge-sm gap-1">
                       <Crown size={12} aria-hidden="true" /> Super Admin
                     </span>
                   ) : member.role === 'admin' ? (
@@ -62,7 +62,7 @@ const { members } = Astro.props;
                     </span>
                   )}
                 </td>
-                <td class="text-base-content/70 text-sm">
+                <td class="text-ink/70 text-sm">
                   {new Date(member.createdAt).toLocaleDateString()}
                 </td>
               </tr>

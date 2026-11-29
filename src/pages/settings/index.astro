@@ -185,10 +185,10 @@ const notificationSettings = [
   >
     <section class="flex flex-col gap-6 lg:flex-row lg:items-start">
       <nav class="w-full lg:sticky lg:top-24 lg:w-72 lg:self-start" aria-label="Settings sections">
-        <div class="rounded-3xl border border-base-300 bg-base-100/80 p-2 shadow-sm">
+        <div class="rounded-3xl border border-edge bg-surface/80 p-2 shadow-sm">
           <div class="px-3 pb-2 pt-3">
             <p class={sectionEyebrowClass}>Workspace Settings</p>
-            <p class="mt-1 text-sm text-base-content/60">
+            <p class="mt-1 text-sm text-ink/60">
               Switch between workspace preferences, members, notifications, and data.
             </p>
           </div>
@@ -202,7 +202,7 @@ const notificationSettings = [
                     'group flex min-h-11 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm transition-colors duration-200',
                     item.id === activeSection
                       ? 'bg-accent/10 font-semibold text-accent shadow-sm'
-                      : 'text-base-content/65 hover:bg-base-200 hover:text-base-content',
+                      : 'text-ink/65 hover:bg-surface-raised hover:text-ink',
                   ]}
                   data-settings-tab
                   data-tab={item.id}
@@ -215,7 +215,7 @@ const notificationSettings = [
                       'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors',
                       item.id === activeSection
                         ? 'bg-accent/15 text-accent'
-                        : 'bg-base-200 text-base-content/50 group-hover:bg-base-300 group-hover:text-base-content/70',
+                        : 'bg-surface-raised text-ink/50 group-hover:bg-surface-strong group-hover:text-ink/70',
                     ]}
                   >
                     <item.icon size={18} class="stroke-current" aria-hidden="true" />
@@ -226,7 +226,7 @@ const notificationSettings = [
                       'rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-widest',
                       item.id === activeSection
                         ? 'bg-accent/15 text-accent'
-                        : 'bg-base-200 text-base-content/40',
+                        : 'bg-surface-raised text-ink/40',
                     ]}
                     data-active-dot
                     aria-hidden="true"
@@ -270,10 +270,10 @@ const notificationSettings = [
               <div class="flex flex-col gap-6">
                 <header class="space-y-2">
                   <p class={sectionEyebrowClass}>Notifications</p>
-                  <h2 class="text-xl font-semibold text-base-content">
+                  <h2 class="text-xl font-semibold text-ink">
                     Notifications Configuration
                   </h2>
-                  <p class="text-sm text-base-content/60">
+                  <p class="text-sm text-ink/60">
                     Choose how and when we should notify you.
                   </p>
                 </header>
@@ -282,7 +282,7 @@ const notificationSettings = [
                 <div class={groupedSectionClass}>
                   <p class={sectionEyebrowClass}>Roadmap</p>
                   <h3 class={`mt-2 ${sectionTitleClass}`}>Delivery preferences are planned</h3>
-                  <p class="mt-2 text-sm text-base-content/60">
+                  <p class="mt-2 text-sm text-ink/60">
                     These controls show the notification categories that will become configurable as
                     email, digest, and alert delivery ships.
                   </p>
@@ -296,10 +296,10 @@ const notificationSettings = [
 
                 <div class="flex flex-col gap-4">
                   {notificationSettings.map((item) => (
-                    <div class="flex flex-col gap-4 rounded-3xl border border-base-300 bg-base-200/40 p-6 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex flex-col gap-4 rounded-3xl border border-edge bg-surface-raised/40 p-6 sm:flex-row sm:items-center sm:justify-between">
                       <div class="space-y-1">
-                        <p class="font-semibold text-base-content">{item.label}</p>
-                        <p class="text-sm text-base-content/60">{item.description}</p>
+                        <p class="font-semibold text-ink">{item.label}</p>
+                        <p class="text-sm text-ink/60">{item.description}</p>
                       </div>
                       <input
                         type="checkbox"
@@ -313,7 +313,7 @@ const notificationSettings = [
                     </div>
                   ))}
                 </div>
-                <p class="text-center text-xs text-base-content/50">
+                <p class="text-center text-xs text-ink/50">
                   Notification settings are coming soon.
                 </p>
               </div>
@@ -331,8 +331,8 @@ const notificationSettings = [
               <div class="flex flex-col gap-8">
                 <header class="space-y-2">
                   <p class={sectionEyebrowClass}>Data</p>
-                  <h2 class="text-xl font-semibold text-base-content">Data Management</h2>
-                  <p class="text-sm text-base-content/60">
+                  <h2 class="text-xl font-semibold text-ink">Data Management</h2>
+                  <p class="text-sm text-ink/60">
                     Manage workspace data. Destructive actions require admin access.
                   </p>
                 </header>
@@ -346,10 +346,10 @@ const notificationSettings = [
                         Recovery tools on the roadmap
                       </h3>
                     </div>
-                    <span class="badge badge-neutral badge-lg">Coming soon</span>
+                    <span class="badge badge-muted badge-lg">Coming soon</span>
                   </div>
-                  <div class="flex flex-col gap-3 rounded-3xl border border-base-300 bg-base-100/60 p-6 opacity-60">
-                    <p class="text-sm text-base-content/60">
+                  <div class="flex flex-col gap-3 rounded-3xl border border-edge bg-surface/60 p-6 opacity-60">
+                    <p class="text-sm text-ink/60">
                       Backup and restore stay intentionally inactive until export and restore flows
                       are implemented end to end.
                     </p>
@@ -363,11 +363,11 @@ const notificationSettings = [
                         Restore from Backup
                       </Button>
                     </div>
-                    <p class="text-xs text-base-content/50">
+                    <p class="text-xs text-ink/50">
                       Backup & restore is tracked in{' '}
                       <a
                         href="https://github.com/ivankristianto/allowealth/issues/351"
-                        class="link link-hover"
+                        class="link link-quiet"
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -384,21 +384,21 @@ const notificationSettings = [
                     <h3 id="settings-data-danger" class={sectionTitleClass}>
                       High-risk workspace actions
                     </h3>
-                    <p class="text-sm text-base-content/60">
+                    <p class="text-sm text-ink/60">
                       These actions affect permanent workspace data and stay restricted to admins.
                     </p>
                   </div>
 
                   <div class="grid gap-4 xl:grid-cols-2">
-                    <div class="flex flex-col gap-4 rounded-3xl border border-warning/30 bg-base-100 p-6">
+                    <div class="flex flex-col gap-4 rounded-3xl border border-warning/30 bg-surface p-6">
                       <div class="space-y-1">
-                        <p class="font-semibold text-base-content">Clear Transaction History</p>
-                        <p class="text-sm text-base-content/60">
+                        <p class="font-semibold text-ink">Clear Transaction History</p>
+                        <p class="text-sm text-ink/60">
                           Permanently deletes all transactions. Accounts, budgets, and categories
                           are kept.
                         </p>
                       </div>
-                      <div class="alert border border-accent/20 bg-accent/10 py-3 text-sm text-base-content">
+                      <div class="alert border border-accent/20 bg-accent/10 py-3 text-sm text-ink">
                         <Info size={16} class="shrink-0 text-accent" aria-hidden="true" />
                         <span>This cannot be undone.</span>
                       </div>
@@ -420,15 +420,15 @@ const notificationSettings = [
                       </div>
                     </div>
 
-                    <div class="flex flex-col gap-4 rounded-3xl border border-error/30 bg-base-100 p-6">
+                    <div class="flex flex-col gap-4 rounded-3xl border border-danger/30 bg-surface p-6">
                       <div class="space-y-1">
-                        <p class="font-semibold text-base-content">Factory Reset</p>
-                        <p class="text-sm text-base-content/60">
+                        <p class="font-semibold text-ink">Factory Reset</p>
+                        <p class="text-sm text-ink/60">
                           Deletes everything — transactions, accounts, budgets, categories, and
                           workspace settings. Members are kept.
                         </p>
                       </div>
-                      <div class="alert alert-error py-3 text-sm">
+                      <div class="alert alert-danger py-3 text-sm">
                         <Info size={16} class="shrink-0" aria-hidden="true" />
                         <span>This is irreversible.</span>
                       </div>
@@ -465,15 +465,15 @@ const notificationSettings = [
               >
                 <div class="flex flex-col gap-6">
                   <header class="space-y-1">
-                    <h2 class="text-xl font-semibold text-base-content">Server Stats</h2>
-                    <p class="text-sm text-base-content/60">
+                    <h2 class="text-xl font-semibold text-ink">Server Stats</h2>
+                    <p class="text-sm text-ink/60">
                       Runtime configuration, database, and cache health.
                     </p>
                   </header>
                   <div class={`${divider} my-0`} />
 
                   {diagnostics.error && (
-                    <div class="alert alert-error rounded-xl" role="alert">
+                    <div class="alert alert-danger rounded-xl" role="alert">
                       <CircleAlert size={20} class="shrink-0" aria-hidden="true" />
                       <div>
                         <h3 class="font-bold">Error Loading Stats</h3>
@@ -505,13 +505,13 @@ const notificationSettings = [
   >
     <div data-cancel-invitation-modal>
       <h3 class="font-bold text-lg text-warning mb-2">Cancel Invitation</h3>
-      <p class="text-base-content/70">
+      <p class="text-ink/70">
         Are you sure you want to cancel the invitation to{' '}
         <span class="font-semibold" data-invitation-email-display></span>? They will no longer be
         able to join this workspace using the invitation link.
       </p>
     </div>
-    <div slot="actions" class="modal-action">
+    <div slot="actions" class="modal-footer">
       <form method="dialog">
         <Button type="submit" variant="ghost" className="rounded-2xl">
           Keep Invitation
@@ -537,12 +537,12 @@ const notificationSettings = [
   >
     <div>
       <h3 class="font-bold text-lg text-warning mb-2">Clear Transaction History</h3>
-      <p class="text-base-content/70">
+      <p class="text-ink/70">
         Are you sure? All transactions will be permanently deleted. Accounts, budgets, and
         categories are kept. This cannot be undone.
       </p>
     </div>
-    <div slot="actions" class="modal-action">
+    <div slot="actions" class="modal-footer">
       <form method="dialog">
         <Button type="submit" variant="ghost" className="rounded-2xl">
           Cancel
@@ -562,13 +562,13 @@ const notificationSettings = [
     ariaLabel="Factory reset"
   >
     <div>
-      <h3 class="font-bold text-lg text-error mb-2">Factory Reset</h3>
-      <p class="text-base-content/70 mb-4">
+      <h3 class="font-bold text-lg text-danger mb-2">Factory Reset</h3>
+      <p class="text-ink/70 mb-4">
         This will delete all transactions, accounts, budgets, categories, and workspace settings.
         Members are kept. This is irreversible.
       </p>
       <label for="factory-reset-confirm-input" class="text-sm font-semibold mb-2 block">
-        Type <code class="bg-base-300 px-1 rounded">RESET</code> to confirm:
+        Type <code class="bg-surface-strong px-1 rounded">RESET</code> to confirm:
       </label>
       <input
         type="text"
@@ -580,7 +580,7 @@ const notificationSettings = [
         data-reset-confirm-input
       />
     </div>
-    <div slot="actions" class="modal-action">
+    <div slot="actions" class="modal-footer">
       <form method="dialog">
         <Button type="submit" variant="ghost" className="rounded-2xl">
           Cancel

@@ -21,25 +21,25 @@ import Button from '@/components/atoms/Button.astro';
 ---
 
 <div class="space-y-6">
-  <p class="max-w-2xl text-base leading-relaxed text-base-content/70">
+  <p class="max-w-2xl text-base leading-relaxed text-ink/70">
     This is the total money available for the month. In the next step, you will allocate it across
     spending categories.
   </p>
 
   <form method="post" id="onboarding-income-form" class="space-y-4" novalidate>
     {currencies.map((currency) => (
-      <div class="rounded-xl border border-base-300 bg-base-200/50 p-4 sm:p-5">
+      <div class="rounded-xl border border-edge bg-surface-raised/50 p-4 sm:p-5">
         <div class="gap-1.5">
           <label
             class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
             for={`income-${currency}`}
           >
-            <span class="font-semibold text-base-content">
+            <span class="font-semibold text-ink">
               {CURRENCY_META[currency].flagEmoji} Monthly income ({currency})
             </span>
           </label>
           <div class="inline-flex items-stretch w-full">
-            <span class="btn btn-disabled border-r-0 w-24 rounded-l-lg rounded-r-none text-base font-bold">
+            <span class="button button-disabled border-r-0 w-24 rounded-l-lg rounded-r-none text-base font-bold">
               {CURRENCY_META[currency].symbol}
             </span>
             <AmountInput
@@ -49,14 +49,14 @@ import Button from '@/components/atoms/Button.astro';
               value={currentIncome[currency] || ''}
               required={true}
               placeholder="0"
-              className="rounded-l-none rounded-r-lg border border-base-300"
+              className="rounded-l-none rounded-r-lg border border-edge"
             />
           </div>
         </div>
       </div>
     ))}
 
-    <div class="alert rounded-lg border border-info/30 bg-info/10 px-3 py-2 text-sm text-base-content/80">
+    <div class="alert rounded-lg border border-info/30 bg-info/10 px-3 py-2 text-sm text-ink/80">
       <Info size={16} class="shrink-0 text-info" aria-hidden="true" />
       <span>
         This is a planning number, not a transaction. You can change it later in Settings.
@@ -65,14 +65,14 @@ import Button from '@/components/atoms/Button.astro';
 
     <div
       id="income-error"
-      class="alert alert-error hidden rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+      class="alert alert-danger hidden rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
       role="alert"
     ></div>
 
     <div class="flex justify-between gap-3 pt-2">
       <a
         href="/onboarding?reset=accounts"
-        class="btn btn-ghost min-h-[44px] gap-2 rounded-lg sm:rounded-xl"
+        class="button button-ghost min-h-[44px] gap-2 rounded-lg sm:rounded-xl"
       >
         <ArrowLeft size={16} class="stroke-current" aria-hidden="true" />
         Back

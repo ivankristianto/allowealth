@@ -59,13 +59,13 @@ const formatFieldValue = (
 import Button from '@/components/atoms/Button.astro';
 ---
 
-<div class="py-3 px-4 sm:px-6 border-t border-base-200">
+<div class="py-3 px-4 sm:px-6 border-t border-edge-subtle">
   {history.length === 0 ? (
-    <p class="text-sm text-base-content/50">No history available.</p>
+    <p class="text-sm text-ink/50">No history available.</p>
   ) : (
     <div class="relative pl-5">
       {/* Vertical timeline line */}
-      <div class="absolute left-[7px] top-2 bottom-2 w-0.5 bg-base-300" aria-hidden="true" />
+      <div class="absolute left-[7px] top-2 bottom-2 w-0.5 bg-surface-strong" aria-hidden="true" />
 
       <div class="space-y-4">
         {history.map((entry) => (
@@ -73,10 +73,10 @@ import Button from '@/components/atoms/Button.astro';
             {/* Timeline dot */}
             <div
               class:list={[
-                'absolute -left-5 top-1 w-3.5 h-3.5 rounded-full border-2 border-base-100',
+                'absolute -left-5 top-1 w-3.5 h-3.5 rounded-full border-2 border-surface',
                 entry.action === 'create' && 'bg-success',
                 entry.action === 'update' && 'bg-info',
-                entry.action === 'delete' && 'bg-error',
+                entry.action === 'delete' && 'bg-danger',
               ]}
               aria-hidden="true"
             />
@@ -90,12 +90,12 @@ import Button from '@/components/atoms/Button.astro';
                   {entry.action === 'delete' && 'Deleted by'}
                 </span>
                 <span class="font-bold">{entry.userName}</span>
-                <span class="text-base-content/50 text-xs">{formatTimestamp(entry.createdAt)}</span>
+                <span class="text-ink/50 text-xs">{formatTimestamp(entry.createdAt)}</span>
               </div>
 
               {/* Content: snapshot for create, diff for update */}
               {entry.action === 'create' && entry.newValue && (
-                <div class="mt-1 text-xs text-base-content/60">
+                <div class="mt-1 text-xs text-ink/60">
                   {[
                     entry.newValue.type,
                     (typeof entry.newValue.amount === 'string' ||
@@ -113,9 +113,9 @@ import Button from '@/components/atoms/Button.astro';
               {entry.action === 'update' && entry.oldValue && entry.newValue && (
                 <div class="mt-1 space-y-0.5">
                   {Object.entries(entry.newValue).map(([field, newFieldValue]) => (
-                    <div class="text-xs text-base-content/70">
+                    <div class="text-xs text-ink/70">
                       <span class="font-medium">{FIELD_LABELS[field] || field}:</span>{' '}
-                      <span class="line-through text-base-content/40">
+                      <span class="line-through text-ink/40">
                         {formatFieldValue(field, entry.oldValue?.[field], entry.oldValue)}
                       </span>{' '}
                       <span aria-label="changed to">&rarr;</span>{' '}

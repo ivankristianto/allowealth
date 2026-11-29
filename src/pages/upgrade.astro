@@ -9,27 +9,27 @@ if (!Astro.locals.user || Astro.locals.user.role !== 'super_admin') {
 ---
 
 <BaseLayout title="Database Upgrade">
-  <div class="min-h-dvh flex items-center justify-center bg-base-100 p-6">
-    <div class="card bg-base-200 shadow-xl w-full max-w-md">
-      <div class="card-body gap-6">
+  <div class="min-h-dvh flex items-center justify-center bg-surface p-6">
+    <div class="card bg-surface-raised shadow-xl w-full max-w-md">
+      <div class="card-section gap-6">
         <!-- Header -->
         <div class="text-center">
           <h1 class="text-2xl font-bold tracking-tight">Database Upgrade</h1>
-          <p class="text-base-content/60 text-sm mt-1">allowealth</p>
+          <p class="text-ink/60 text-sm mt-1">allowealth</p>
         </div>
 
         <!-- State: loading (initial) -->
         <div id="state-loading" class="text-center py-4">
           <span class={`${spinnerClass('md')}`}></span>
-          <p class="text-sm text-base-content/60 mt-2">Checking database status&hellip;</p>
+          <p class="text-sm text-ink/60 mt-2">Checking database status&hellip;</p>
         </div>
 
         <!-- State: up-to-date -->
         <div id="state-uptodate" class="hidden text-center py-4">
           <div class="text-success text-5xl mb-3">&check;</div>
           <h2 class="font-semibold text-lg">Database is up to date</h2>
-          <p class="text-sm text-base-content/60 mt-1">No migrations are pending.</p>
-          <a href="/admin" class="btn btn-primary mt-6 w-full">
+          <p class="text-sm text-ink/60 mt-1">No migrations are pending.</p>
+          <a href="/admin" class="button button-primary mt-6 w-full">
             Go to Admin
           </a>
         </div>
@@ -53,12 +53,12 @@ if (!Astro.locals.user || Astro.locals.user.role !== 'super_admin') {
             </svg>
             <span>Database upgrade required</span>
           </div>
-          <p class="text-sm text-base-content/70 mb-6">
+          <p class="text-sm text-ink/70 mb-6">
             There are pending database migrations. Click the button below to apply them. All users
             are blocked from the application until this is complete.
           </p>
-          <div class="text-xs text-base-content/40 mb-4" id="status-counts"></div>
-          <button id="btn-run" class="btn btn-primary w-full">
+          <div class="text-xs text-ink/40 mb-4" id="status-counts"></div>
+          <button id="btn-run" class="button button-primary w-full">
             Run Upgrade
           </button>
         </div>
@@ -67,24 +67,24 @@ if (!Astro.locals.user || Astro.locals.user.role !== 'super_admin') {
         <div id="state-running" class="hidden text-center py-4">
           <span class={`${spinnerClass('lg')} text-primary`}></span>
           <h2 class="font-semibold text-lg mt-4">Running migrations&hellip;</h2>
-          <p class="text-sm text-base-content/60 mt-1">Please do not close this tab.</p>
+          <p class="text-sm text-ink/60 mt-1">Please do not close this tab.</p>
         </div>
 
         <!-- State: success -->
         <div id="state-success" class="hidden text-center py-4">
           <div class="text-success text-5xl mb-3">&check;</div>
           <h2 class="font-semibold text-lg">Upgrade complete</h2>
-          <p class="text-sm text-base-content/60 mt-1">
+          <p class="text-sm text-ink/60 mt-1">
             Redirecting in <span id="countdown">3</span>s&hellip;
           </p>
-          <a href="/admin" class="btn btn-primary mt-6 w-full">
+          <a href="/admin" class="button button-primary mt-6 w-full">
             Go to Admin now
           </a>
         </div>
 
         <!-- State: error -->
         <div id="state-error" class="hidden">
-          <div class="alert alert-error mb-4">
+          <div class="alert alert-danger mb-4">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               class="h-5 w-5 shrink-0"
@@ -102,16 +102,16 @@ if (!Astro.locals.user || Astro.locals.user.role !== 'super_admin') {
             <span id="error-message">Migration failed</span>
           </div>
           <details class="mb-4">
-            <summary class="text-xs cursor-pointer text-base-content/50 hover:text-base-content/80">
+            <summary class="text-xs cursor-pointer text-ink/50 hover:text-ink/80">
               Show details
             </summary>
             <pre
               id="error-details"
-              class="text-xs mt-2 p-3 bg-base-300 rounded overflow-x-auto whitespace-pre-wrap break-words"
+              class="text-xs mt-2 p-3 bg-surface-strong rounded overflow-x-auto whitespace-pre-wrap break-words"
             >
             </pre>
           </details>
-          <button id="btn-retry" class="btn btn-outline w-full">
+          <button id="btn-retry" class="button button-outline w-full">
             Retry
           </button>
         </div>

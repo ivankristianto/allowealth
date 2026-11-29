@@ -32,18 +32,18 @@ const { id } = Astro.props;
     <div
       slot="details"
       id="delete-category-info"
-      class="p-4 bg-base-200/50 rounded-2xl border border-base-300"
+      class="p-4 bg-surface-raised/50 rounded-2xl border border-edge"
       data-category-info
     >
       <div class="flex items-center gap-3">
         <div data-category-icon-container></div>
         <div>
-          <p class="font-bold text-base-content" data-category-name></p>
+          <p class="font-bold text-ink" data-category-name></p>
         </div>
       </div>
     </div>
 
-    <p slot="details" class="text-base-content/70 text-sm">
+    <p slot="details" class="text-ink/70 text-sm">
       Are you sure you want to delete this category? Existing transactions with this category will
       remain unchanged.
     </p>

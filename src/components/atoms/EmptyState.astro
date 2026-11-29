@@ -84,11 +84,11 @@ const IconComponent = iconName ? iconMap[iconName] : null;
 <div class={containerClasses}>
   {IconComponent && (
     <div class="mb-4" aria-hidden="true">
-      <IconComponent size={32} class="text-base-content/40" />
+      <IconComponent size={32} class="text-ink/40" />
     </div>
   )}
-  <h3 class="text-lg font-semibold mb-2 text-base-content">{title}</h3>
-  <p class="text-base-content/60 mb-4 max-w-md">{message}</p>
+  <h3 class="text-lg font-semibold mb-2 text-ink">{title}</h3>
+  <p class="text-ink/60 mb-4 max-w-md">{message}</p>
   {actionLabel && (
     <div>
       <Button

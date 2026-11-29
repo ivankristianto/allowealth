@@ -23,7 +23,7 @@ export interface Props {
   className?: string;
 }
 
-const { icon, color = 'bg-base-300', size = 'md', className = '' } = Astro.props;
+const { icon, color = 'bg-surface-strong', size = 'md', className = '' } = Astro.props;
 
 const IconComponent = resolveCategoryIconComponent(icon);
 

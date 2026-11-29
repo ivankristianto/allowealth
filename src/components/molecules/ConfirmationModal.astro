@@ -47,7 +47,7 @@ const {
 } = Astro.props;
 
 const iconVariants: Record<NonNullable<Props['iconVariant']>, string> = {
-  error: 'bg-error/10 text-error',
+  error: 'bg-danger/10 text-danger',
   warning: 'bg-warning/10 text-warning',
   success: 'bg-success/10 text-success',
   info: 'bg-info/10 text-info',
@@ -79,7 +79,7 @@ const buttonVariantMap: Record<
           {title}
         </h2>
         {description && (
-          <p class="text-base-content/60 text-sm mt-2 font-medium" data-modal-subtitle>
+          <p class="text-ink/60 text-sm mt-2 font-medium" data-modal-subtitle>
             {description}
           </p>
         )}
@@ -90,7 +90,7 @@ const buttonVariantMap: Record<
 
     <div
       id={`${id}-error`}
-      class="hidden alert alert-error text-sm rounded-2xl"
+      class="hidden alert alert-danger text-sm rounded-2xl"
       role="alert"
       aria-live="polite"
       data-confirm-error

@@ -60,14 +60,14 @@ const segments = [
 ].filter((s) => s.percentage > 0);
 
 const growthIcon = growthNum >= 0 ? '▲' : '▼';
-const growthColorClass = growthNum >= 0 ? 'text-success bg-success/10' : 'text-error bg-error/10';
+const growthColorClass = growthNum >= 0 ? 'text-success bg-success/10' : 'text-danger bg-danger/10';
 ---
 
 <div data-summary-cards>
-  <div class="bg-base-100 border border-base-300 rounded-2xl md:rounded-3xl shadow-sm p-5 lg:p-6">
+  <div class="bg-surface border border-edge rounded-2xl md:rounded-3xl shadow-sm p-5 lg:p-6">
     <!-- Header: label + growth badge -->
     <div class="flex justify-between items-start">
-      <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">
+      <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">
         Total Income
       </span>
       {growthNum !== 0 && (
@@ -76,7 +76,7 @@ const growthColorClass = growthNum >= 0 ? 'text-success bg-success/10' : 'text-e
             {growthIcon} {Math.abs(growthNum).toFixed(1)}%
           </span>
           {previousPeriodLabel && (
-            <span class="text-xs text-base-content/40 font-medium">vs. {previousPeriodLabel}</span>
+            <span class="text-xs text-ink/40 font-medium">vs. {previousPeriodLabel}</span>
           )}
         </div>
       )}
@@ -96,8 +96,8 @@ const growthColorClass = growthNum >= 0 ? 'text-success bg-success/10' : 'text-e
           {segments.map((s) => (
             <div class="flex items-center gap-2">
               <div class:list={['w-2.5 h-2.5 rounded-full shrink-0', s.bgClass]} />
-              <span class="text-xs text-base-content/60 font-medium">{s.label}</span>
-              <span class="text-xs font-bold text-base-content ml-auto">
+              <span class="text-xs text-ink/60 font-medium">{s.label}</span>
+              <span class="text-xs font-bold text-ink ml-auto">
                 {s.percentage.toFixed(1)}%
               </span>
             </div>

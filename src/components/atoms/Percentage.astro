@@ -53,8 +53,8 @@ if (variant === 'auto') {
 const variantClasses: Record<string, string> = {
   success: 'text-success',
   warning: 'text-warning',
-  error: 'text-error',
-  neutral: 'text-neutral',
+  error: 'text-danger',
+  neutral: 'text-ink-muted',
 };
 
 let formattedValue = formatPercentage(value, decimals);
@@ -70,7 +70,7 @@ const percentageClass = ['font-medium', sizeClasses[size], variantClasses[colorV
 
 const progressColor =
   colorVariant === 'error'
-    ? 'text-error'
+    ? 'text-danger'
     : colorVariant === 'warning'
       ? 'text-warning'
       : 'text-success';

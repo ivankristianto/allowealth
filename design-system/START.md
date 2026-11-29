@@ -114,22 +114,22 @@ colors.status.danger; // #e11d48 (rose-600, ≥100%)
 'text-accent'; // Accent color (forest-700 light / green-500 dark) - CTAs, interactive elements
 'text-success'; // Success states (emerald-700 light / emerald-400 dark) - confirmations, IDR
 'text-warning'; // Warning states (amber-700 light / amber-400 dark) - budget alerts
-'text-error'; // Error states (rose-600 light / red-400 dark) - over budget, danger
+'text-danger'; // Error states (rose-600 light / red-400 dark) - over budget, danger
 'text-info'; // Info states (sky-600 light / sky-400 dark) - informational
 
-'bg-base-100'; // Base background
-'bg-base-200'; // Elevated background (cards, inputs)
-'bg-base-300'; // More elevated (hover states)
-'text-base-content'; // Main text color (auto-adjusts with theme)
-'border-base-300'; // Border color (theme-aware)
+'bg-surface'; // Base background
+'bg-surface-raised'; // Elevated background (cards, inputs)
+'bg-surface-strong'; // More elevated (hover states)
+'text-ink'; // Main text color (auto-adjusts with theme)
+'border-edge'; // Border color (theme-aware)
 ```
 
 **Important Color Semantics:**
 
-- Use `btn-accent` for primary CTAs (forest green interactive elements)
+- Use `button-accent` for primary CTAs (forest green interactive elements)
 - Use `text-primary` for headings and primary text (slate)
 - Use `focus:ring-accent` for focus states (forest green)
-- Use semantic theme colors (`bg-base-200`, `border-base-300`) for theme-friendly styling
+- Use semantic theme colors (`bg-surface-raised`, `border-edge`) for theme-friendly styling
 
 **Avoid Tailwind color names** (`text-slate-500`, `bg-gray-100`) - they don't change with themes.
 
@@ -259,13 +259,13 @@ import { X, Plus, Pencil, Trash, Check, TriangleAlert } from '@lucide/astro';
 ---
 
 <!-- Button with icon -->
-<button class="btn btn-accent">
+<button class="button button-accent">
   <Plus size={20} class="stroke-current" aria-hidden="true" />
   <span>Add Transaction</span>
 </button>
 
 <!-- Icon button -->
-<button class="btn btn-ghost btn-square" aria-label="Close">
+<button class="button button-ghost button-square" aria-label="Close">
   <X size={24} class="stroke-current" aria-hidden="true" />
 </button>
 
@@ -353,11 +353,11 @@ import Skeleton from '@/components/atoms/Skeleton.astro';
 Defined in `src/styles/components.css` (inside `@layer components`, so utilities override them). The full list and the overlay patterns (`<dialog>`, Popover API) are in `.claude/rules/frontend/design-system.md`.
 
 ```html
-<button class="btn btn-accent rounded-lg">Primary CTA</button>
-<button class="btn btn-outline rounded-lg">Outline</button>
+<button class="button button-accent rounded-lg">Primary CTA</button>
+<button class="button button-outline rounded-lg">Outline</button>
 <input class="input w-full" />
-<div class="card bg-base-100 border border-base-300">
-  <div class="card-body">
+<div class="card bg-surface border border-edge">
+  <div class="card-section">
     <span class="badge badge-primary">Badge</span>
     <div class="alert alert-warning">Warning</div>
   </div>
@@ -392,7 +392,7 @@ Defined in `src/styles/components.css` (inside `@layer components`, so utilities
 ✅ With label: `<Label htmlFor="name">Name</Label><Input id="name" />`
 
 ❌ Color only: `<span class="text-red-500">Error</span>`
-✅ Icon + text: `<TriangleAlert size={16} aria-hidden="true" /><span class="text-error">Error</span>`
+✅ Icon + text: `<TriangleAlert size={16} aria-hidden="true" /><span class="text-danger">Error</span>`
 
 ❌ Custom icons: `<svg>...</svg>` or emoji
 ✅ Lucide icons: `<Plus size={20} />`

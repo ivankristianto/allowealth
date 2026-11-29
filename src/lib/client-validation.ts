@@ -167,7 +167,7 @@ export function renderValidationErrors(errors: string[]): string {
   };
 
   return `
-    <div role="alert" class="alert alert-error">
+    <div role="alert" class="alert alert-danger">
       <svg xmlns="http://www.w3.org/2000/svg" class="shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="10"></circle>
         <path d="m15 9-6 6"></path>

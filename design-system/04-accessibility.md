@@ -176,7 +176,7 @@ import { X } from '@lucide/astro';
 
 ```astro
 <label for="email">
-  Email <span class="text-error">*</span>
+  Email <span class="text-danger">*</span>
 </label>
 <input
   id="email"
@@ -186,7 +186,7 @@ import { X } from '@lucide/astro';
   aria-invalid={error}
   aria-describedby={error ? 'email-error' : undefined}
 />
-<span id="email-error" class="text-error" role="alert">
+<span id="email-error" class="text-danger" role="alert">
   {errorMessage}
 </span>
 ```
@@ -207,7 +207,7 @@ import { CircleAlert, Check } from '@lucide/astro';
 ---
 
 ✅ Good - Icon + text + color
-<div class="flex items-center gap-2 text-error">
+<div class="flex items-center gap-2 text-danger">
   <CircleAlert size={16} aria-hidden="true" />
   <span>Error occurred</span>
 </div>
@@ -216,7 +216,7 @@ import { CircleAlert, Check } from '@lucide/astro';
   <span>Success</span>
 </div>
 ❌ Bad - Color only
-<span class="text-error">Error occurred</span>
+<span class="text-danger">Error occurred</span>
 ```
 
 ## Touch Targets
@@ -228,8 +228,8 @@ Minimum **44x44px** on mobile.
 import { X } from '@lucide/astro';
 ---
 
-<button class="btn min-h-[44px]">Submit</button>
-<button class="btn-square w-11 h-11" aria-label="Close">
+<button class="button min-h-[44px]">Submit</button>
+<button class="button-square w-11 h-11" aria-label="Close">
   <X size={24} />
 </button>
 ```

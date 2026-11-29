@@ -135,7 +135,7 @@ const statusColor = colors.status.danger;
 .element { color: var(--color-accent); }
 
 // Semantic theme classes (preferred for theme-friendly styling)
-<button class="btn btn-accent">
+<button class="button button-accent">
 <span class="text-success">
 <span class="currency-idr">Rp 150.000</span>
 <span class="status-warning">Near limit</span>

@@ -24,41 +24,41 @@ const { data, currency = 'IDR', className = '', id = '' } = Astro.props;
 
 <div
   id={id}
-  class:list={['bg-base-100 rounded-card border border-base-300 overflow-hidden', className]}
+  class:list={['bg-surface rounded-card border border-edge overflow-hidden', className]}
 >
-  <div class="p-6 border-b border-base-300">
-    <h4 class="font-bold text-base-content tracking-tight">Growth Schedule</h4>
-    <p class="text-xs font-bold uppercase tracking-widest text-base-content/50 mt-1">
+  <div class="p-6 border-b border-edge">
+    <h4 class="font-bold text-ink tracking-tight">Growth Schedule</h4>
+    <p class="text-xs font-bold uppercase tracking-widest text-ink/50 mt-1">
       Yearly breakdown of interest compounding
     </p>
   </div>
 
   <div class="overflow-x-auto">
-    <table class="table table-zebra w-full text-left">
+    <table class="table table-striped w-full text-left">
       <thead>
-        <tr class="bg-base-200">
-          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-base-content/50">
+        <tr class="bg-surface-raised">
+          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-ink/50">
             Year
           </th>
-          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-base-content/50 text-right">
+          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-ink/50 text-right">
             Opening Balance
           </th>
           <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-success text-right">
             Interest Earned
           </th>
-          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-base-content text-right">
+          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-ink text-right">
             Closing Balance
           </th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-base-300">
+      <tbody class="divide-y divide-edge">
         {data.map((row) => (
-          <tr class="hover:bg-base-200/50 transition-colors">
+          <tr class="hover:bg-surface-raised/50 transition-colors">
             <td class="px-6 py-4">
-              <span class="text-sm font-bold text-base-content">Year {row.year}</span>
+              <span class="text-sm font-bold text-ink">Year {row.year}</span>
             </td>
             <td class="px-6 py-4 text-right">
-              <span class="text-sm font-medium text-base-content/60">
+              <span class="text-sm font-medium text-ink/60">
                 {formatCurrency(row.openingBalance, currency)}
               </span>
             </td>
@@ -69,7 +69,7 @@ const { data, currency = 'IDR', className = '', id = '' } = Astro.props;
               </span>
             </td>
             <td class="px-6 py-4 text-right">
-              <span class="text-sm font-bold text-base-content">
+              <span class="text-sm font-bold text-ink">
                 {formatCurrency(row.closingBalance, currency)}
               </span>
             </td>

@@ -18,9 +18,9 @@ const { users } = Astro.props;
 ---
 
 <Card padding="sm">
-  <div class="overflow-x-auto rounded-2xl border border-base-300/80 bg-base-100">
+  <div class="overflow-x-auto rounded-2xl border border-edge/80 bg-surface">
     <table class="table table-sm">
-      <thead class="bg-base-200/70 text-xs uppercase tracking-wide text-base-content/70">
+      <thead class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink/70">
         <tr>
           <th>Name</th>
           <th>Email</th>
@@ -33,7 +33,7 @@ const { users } = Astro.props;
       <tbody>
         {users.length === 0 ? (
           <tr>
-            <td colspan="6" class="text-center py-10 text-base-content/60">
+            <td colspan="6" class="text-center py-10 text-ink/60">
               <Users size={32} class="stroke-current mx-auto mb-2 opacity-50" aria-hidden="true" />
               No users matched your filters
             </td>
@@ -41,20 +41,20 @@ const { users } = Astro.props;
         ) : (
           users.map((user) => (
             <tr
-              class="hover:bg-base-200/50 cursor-pointer border-b border-base-200/80 last:border-b-0 transition-colors touch-manipulation"
+              class="hover:bg-surface-raised/50 cursor-pointer border-b border-edge-subtle/80 last:border-b-0 transition-colors touch-manipulation"
               data-href={`/admin/users/${user.id}`}
             >
-              <td class="font-semibold text-base-content">
-                <a href={`/admin/users/${user.id}`} class="link link-hover link-primary text-base">
+              <td class="font-semibold text-ink">
+                <a href={`/admin/users/${user.id}`} class="link link-quiet link-primary text-base">
                   {user.name}
                 </a>
               </td>
-              <td class="text-base-content/70">{user.email}</td>
+              <td class="text-ink/70">{user.email}</td>
               <td>
                 <span
                   class={`badge badge-sm ${
                     user.role === 'super_admin'
-                      ? 'badge-error'
+                      ? 'badge-danger'
                       : user.role === 'admin'
                         ? 'badge-accent'
                         : 'badge-ghost'
@@ -67,13 +67,13 @@ const { users } = Astro.props;
                 {user.workspaceName ? (
                   <a
                     href={`/admin/workspaces/${user.workspaceId}`}
-                    class="link link-hover link-accent text-sm font-medium"
+                    class="link link-quiet link-accent text-sm font-medium"
                     data-workspace-link
                   >
                     {user.workspaceName}
                   </a>
                 ) : (
-                  <span class="text-base-content/40">&mdash;</span>
+                  <span class="text-ink/40">&mdash;</span>
                 )}
               </td>
               <td>
@@ -83,7 +83,7 @@ const { users } = Astro.props;
                   <span class="badge badge-sm badge-success">active</span>
                 )}
               </td>
-              <td class="text-sm text-base-content/70">
+              <td class="text-sm text-ink/70">
                 {new Date(user.createdAt).toLocaleDateString()}
               </td>
             </tr>

@@ -181,7 +181,7 @@ const IconComponent = iconMap[iconName] || iconMap[iconName.toLowerCase()] || Ci
 
 const cardClasses = [
   // Base card styling
-  'bg-base-100 rounded-card border border-base-300',
+  'bg-surface rounded-card border border-edge',
   // Premium shadow and hover effect
   'shadow-sm hover:shadow-xl transition-all duration-300',
   // Container-query padding: p-4 base, p-5 at 320px+, p-6 at 448px+ card width
@@ -246,7 +246,7 @@ const cardClasses = [
           <IconComponent size={20} class="stroke-current hidden md:block" aria-hidden="true" />
         </IconBadge>
         <div>
-          <h2 class="font-bold text-sm md:text-base text-base-content tracking-tight leading-none">
+          <h2 class="font-bold text-sm md:text-base text-ink tracking-tight leading-none">
             {categoryName}
           </h2>
           <span class="inline-block mt-1 md:mt-2" data-status-badge data-testid="budget-percentage">
@@ -298,7 +298,7 @@ const cardClasses = [
           </StatLabel>
           <div class="flex items-center gap-1 mt-0.5 md:mt-1">
             <p
-              class="text-base md:text-lg font-bold text-base-content leading-none"
+              class="text-base md:text-lg font-bold text-ink leading-none"
               data-budget-amount
               data-testid="budget-amount"
             >
@@ -308,7 +308,7 @@ const cardClasses = [
               type="button"
               variant="ghost"
               shape="square"
-              className="min-h-[44px] min-w-[44px] rounded-md border-0 text-base-content/40 hover:text-accent hover:bg-accent/10"
+              className="min-h-[44px] min-w-[44px] rounded-md border-0 text-ink/40 hover:text-accent hover:bg-accent/10"
               data-budget-editable={categoryId}
               data-budget-raw={budget}
               data-testid="budget-edit-btn"
@@ -325,7 +325,7 @@ const cardClasses = [
             Spent{' '}
           </StatLabel>
           <p
-            class="text-xs md:text-sm font-bold mt-0.5 md:mt-1 text-neutral leading-none"
+            class="text-xs md:text-sm font-bold mt-0.5 md:mt-1 text-ink-muted leading-none"
             data-testid="budget-spent"
           >
             {formatCurrency(spent, currency)}
@@ -354,7 +354,7 @@ const cardClasses = [
         <div
           class={`mt-auto p-2.5 @xs:p-3 rounded-xl @xs:rounded-2xl border ${
             budgetStatus.status === 'danger'
-              ? 'bg-error/5 border-error/10 text-error'
+              ? 'bg-danger/5 border-danger/10 text-danger'
               : 'bg-warning/5 border-warning/10 text-warning'
           }`}
           data-footer
@@ -368,7 +368,7 @@ const cardClasses = [
                   : 'Almost exceeded'}
             </span>
             <span
-              class={budgetStatus.status === 'danger' ? 'text-error' : 'text-warning'}
+              class={budgetStatus.status === 'danger' ? 'text-danger' : 'text-warning'}
               data-footer-amount
             >
               {budgetStatus.status === 'danger'

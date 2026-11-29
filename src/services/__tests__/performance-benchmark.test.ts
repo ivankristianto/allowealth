@@ -297,7 +297,7 @@ function seedDatabase(db: ReturnType<typeof drizzle>) {
         name: `Expense Cat ${i + 1}`,
         type: 'expense',
         icon: 'tag',
-        color: 'bg-neutral',
+        color: 'bg-ink-muted',
         is_active: true,
         created_at: now,
         updated_at: now,

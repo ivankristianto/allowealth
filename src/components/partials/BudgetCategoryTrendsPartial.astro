@@ -28,7 +28,7 @@ const { months, categories } = trends;
 const getStatusDotClass = (status: 'ok' | 'warning' | 'exceeded'): string => {
   switch (status) {
     case 'exceeded':
-      return 'bg-error';
+      return 'bg-danger';
     case 'warning':
       return 'bg-warning';
     default:
@@ -52,35 +52,35 @@ for (const cat of categories) {
       <table class="w-full border-collapse min-w-max">
         {/* Header row: Category + month columns */}
         <thead>
-          <tr class="border-b border-base-200">
+          <tr class="border-b border-edge-subtle">
             <th
               scope="col"
-              class="sticky left-0 z-10 bg-base-100 px-4 @4xl:px-6 py-4 text-left text-xs font-bold text-base-content/40 uppercase tracking-widest min-w-[140px] @3xl:min-w-[180px]"
+              class="sticky left-0 z-10 bg-surface px-4 @4xl:px-6 py-4 text-left text-xs font-bold text-ink/40 uppercase tracking-widest min-w-[140px] @3xl:min-w-[180px]"
             >
               Category
             </th>
             {months.map((col: { month: number; year: number; month_name: string }) => (
               <th
                 scope="col"
-                class="px-3 @4xl:px-4 py-4 text-center text-xs font-bold text-base-content/40 uppercase tracking-widest min-w-[100px] @3xl:min-w-[120px]"
+                class="px-3 @4xl:px-4 py-4 text-center text-xs font-bold text-ink/40 uppercase tracking-widest min-w-[100px] @3xl:min-w-[120px]"
               >
                 <div>{col.month_name.slice(0, 3)}</div>
-                <div class="text-base-content/25 font-medium">{col.year}</div>
+                <div class="text-ink/25 font-medium">{col.year}</div>
               </th>
             ))}
           </tr>
         </thead>
 
         {/* Category rows */}
-        <tbody class="divide-y divide-base-200">
+        <tbody class="divide-y divide-edge-subtle">
           {categories.map((cat: CategoryTrendRow) => {
             const IconComp = categoryIconComponents.get(cat.category_id);
             return (
-              <tr class="group hover:bg-base-200/30 transition-colors" data-trend-row>
+              <tr class="group hover:bg-surface-raised/30 transition-colors" data-trend-row>
                 {/* Sticky category column */}
                 <th
                   scope="row"
-                  class="sticky left-0 z-10 bg-base-100 group-hover:bg-base-200/30 transition-colors px-4 @4xl:px-6 py-4 text-left font-normal"
+                  class="sticky left-0 z-10 bg-surface group-hover:bg-surface-raised/30 transition-colors px-4 @4xl:px-6 py-4 text-left font-normal"
                 >
                   <div class="flex items-center gap-2.5">
                     <div
@@ -96,7 +96,7 @@ for (const cat of categories) {
                     </div>
                     <div class="min-w-0">
                       <div class="text-sm font-bold truncate">{cat.category_name}</div>
-                      <div class="text-xs text-base-content/40 font-medium">
+                      <div class="text-xs text-ink/40 font-medium">
                         avg: {cat.avg_percentage_used.toFixed(0)}%
                       </div>
                     </div>
@@ -113,7 +113,7 @@ for (const cat of categories) {
                       {hasData ? (
                         <a
                           href={buildBudgetUrl(m.year, m.month)}
-                          class="inline-flex flex-col items-center gap-0.5 hover:underline decoration-base-content/20 underline-offset-2"
+                          class="inline-flex flex-col items-center gap-0.5 hover:underline decoration-ink/20 underline-offset-2"
                           title={`${cat.category_name} — ${m.month_name} ${m.year}: ${m.percentage_used.toFixed(0)}% of budget`}
                         >
                           <span class="inline-flex items-center gap-1.5">
@@ -131,12 +131,12 @@ for (const cat of categories) {
                               {formatCurrency(spentAmount, currency)}
                             </span>
                           </span>
-                          <span class="text-xs text-base-content/35 font-medium">
+                          <span class="text-xs text-ink/35 font-medium">
                             of {formatCurrency(budgetAmount, currency)}
                           </span>
                         </a>
                       ) : (
-                        <span class="text-sm text-base-content/20 font-bold">&mdash;</span>
+                        <span class="text-sm text-ink/20 font-bold">&mdash;</span>
                       )}
                     </td>
                   );
@@ -148,17 +148,17 @@ for (const cat of categories) {
       </table>
 
       {/* Legend */}
-      <div class="flex items-center justify-center gap-6 py-4 border-t border-base-200">
-        <div class="flex items-center gap-1.5 text-xs text-base-content/50">
+      <div class="flex items-center justify-center gap-6 py-4 border-t border-edge-subtle">
+        <div class="flex items-center gap-1.5 text-xs text-ink/50">
           <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true" />
           <span>&lt;80%</span>
         </div>
-        <div class="flex items-center gap-1.5 text-xs text-base-content/50">
+        <div class="flex items-center gap-1.5 text-xs text-ink/50">
           <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true" />
           <span>80&ndash;99%</span>
         </div>
-        <div class="flex items-center gap-1.5 text-xs text-base-content/50">
-          <span class="w-2 h-2 rounded-full bg-error" aria-hidden="true" />
+        <div class="flex items-center gap-1.5 text-xs text-ink/50">
+          <span class="w-2 h-2 rounded-full bg-danger" aria-hidden="true" />
           <span>&ge;100%</span>
         </div>
       </div>

@@ -34,7 +34,7 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
         variant="outline"
         size="sm"
         data-revoke-all-sessions
-        className="text-error border-error/30 hover:bg-error/10"
+        className="text-danger border-danger/30 hover:bg-danger/10"
       >
         Revoke All Others
       </Button>
@@ -53,15 +53,15 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
     data-revoke-session-modal
     data-backdrop-close
   >
-    <div class="modal-box">
+    <div class="modal-body">
       <h3 class="text-lg font-bold">Revoke Session</h3>
-      <p class="py-4 text-sm text-base-content/70">
+      <p class="py-4 text-sm text-ink/70">
         Are you sure you want to revoke <strong data-revoke-session-label></strong>? That device
         will be signed out immediately.
       </p>
-      <div class="modal-action">
+      <div class="modal-footer">
         <form method="dialog">
-          <button class="btn btn-ghost btn-sm rounded-xl">Cancel</button>
+          <button class="button button-ghost button-sm rounded-xl">Cancel</button>
         </form>
         <Button
           type="button"
@@ -84,15 +84,15 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
     data-revoke-all-modal
     data-backdrop-close
   >
-    <div class="modal-box">
+    <div class="modal-body">
       <h3 class="text-lg font-bold">Revoke All Other Sessions</h3>
-      <p class="py-4 text-sm text-base-content/70">
+      <p class="py-4 text-sm text-ink/70">
         All other sessions will be signed out immediately. Only your current session will remain
         active.
       </p>
-      <div class="modal-action">
+      <div class="modal-footer">
         <form method="dialog">
-          <button class="btn btn-ghost btn-sm rounded-xl">Cancel</button>
+          <button class="button button-ghost button-sm rounded-xl">Cancel</button>
         </form>
         <Button type="button" variant="danger" size="sm" data-confirm-revoke-all>
           Revoke All

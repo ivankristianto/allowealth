@@ -46,44 +46,44 @@ const {
 } = Astro.props;
 
 const netSavings = monthlyIncome - monthlyExpenses;
-const netSavingsClass = netSavings >= 0 ? 'text-success' : 'text-error';
+const netSavingsClass = netSavings >= 0 ? 'text-success' : 'text-danger';
 
 // Card base classes - responsive padding and rounded corners
 const cardClasses = [
-  'card bg-base-100 border border-base-300 rounded-2xl @sm:rounded-card shadow-sm relative overflow-hidden group',
+  'card bg-surface border border-edge rounded-2xl @sm:rounded-card shadow-sm relative overflow-hidden group',
   'transition-all hover:shadow-md',
 ].join(' ');
 ---
 
 <div class="@container">
   {error ? (
-    <div class="alert alert-error rounded-3xl" role="alert">
+    <div class="alert alert-danger rounded-3xl" role="alert">
       <p>{error}</p>
     </div>
   ) : loading ? (
     <>
       {/* Mobile skeleton, same height as the strip */}
-      <div class="h-14 rounded-xl border border-base-300 bg-base-100 shadow-sm md:hidden">
+      <div class="h-14 rounded-xl border border-edge bg-surface shadow-sm md:hidden">
         <Skeleton height="100%" width="100%" className="rounded-xl" />
       </div>
       {/* Desktop skeleton */}
       <div class="hidden md:grid grid-cols-1 @2xl:grid-cols-3 gap-4 @sm:gap-6">
         <div class={cardClasses}>
-          <div class="card-body p-4 @sm:p-6 @3xl:p-8">
+          <div class="card-section p-4 @sm:p-6 @3xl:p-8">
             <Skeleton height="0.75rem" width="50%" className="mb-3 @sm:mb-4" />
             <Skeleton height="1.5rem" width="80%" className="@sm:h-9 mb-2 @sm:mb-3" />
             <Skeleton height="0.75rem" width="40%" />
           </div>
         </div>
         <div class={cardClasses}>
-          <div class="card-body p-4 @sm:p-6 @3xl:p-8">
+          <div class="card-section p-4 @sm:p-6 @3xl:p-8">
             <Skeleton height="0.75rem" width="50%" className="mb-3 @sm:mb-4" />
             <Skeleton height="1.5rem" width="80%" className="@sm:h-9 mb-2 @sm:mb-3" />
             <Skeleton height="0.75rem" width="40%" />
           </div>
         </div>
         <div class={cardClasses}>
-          <div class="card-body p-4 @sm:p-6 @3xl:p-8">
+          <div class="card-section p-4 @sm:p-6 @3xl:p-8">
             <Skeleton height="0.75rem" width="50%" className="mb-3 @sm:mb-4" />
             <Skeleton height="1.5rem" width="80%" className="@sm:h-9 mb-2 @sm:mb-3" />
             <Skeleton height="0.75rem" width="40%" />
@@ -122,8 +122,8 @@ const cardClasses = [
           title="Monthly Expenses"
           value={formatCurrency(monthlyExpenses, currency)}
           subtitle={`${transactionCount} items`}
-          valueColor="text-error"
-          subtitleColor="text-error/60"
+          valueColor="text-danger"
+          subtitleColor="text-danger/60"
           iconVariant="error"
           className="transition-all hover:shadow-md"
           data-summary-card="expenses"
@@ -135,12 +135,12 @@ const cardClasses = [
           title="Net Savings"
           value={formatCurrency(netSavings, currency)}
           valueColor={netSavingsClass}
-          subtitleColor="text-base-content/40"
+          subtitleColor="text-ink/40"
           className="transition-all hover:shadow-md"
           data-summary-card="savings"
         >
           <Wallet slot="icon" size={48} class="stroke-current text-primary" aria-hidden="true" />
-          <div slot="details" class="flex items-center gap-1.5 text-xs text-base-content/40">
+          <div slot="details" class="flex items-center gap-1.5 text-xs text-ink/40">
             <div
               class="inline-block"
               data-tip="Income minus expenses. Negative means you spent more than you earned this period."
@@ -153,7 +153,7 @@ const cardClasses = [
               />
             </div>
             {netSavings < 0 && (
-              <span class="text-error/60 font-medium">Spending exceeded income</span>
+              <span class="text-danger/60 font-medium">Spending exceeded income</span>
             )}
           </div>
         </StatCard>

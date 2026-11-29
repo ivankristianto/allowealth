@@ -75,14 +75,14 @@ function formatDueDateLabel(isoDate: string): string {
 
 function getDueState(isoDate: string): { label: string; className: string } {
   if (isoDate < todayIso) {
-    return { label: 'Overdue', className: 'text-error' };
+    return { label: 'Overdue', className: 'text-danger' };
   }
 
   if (isoDate === todayIso) {
     return { label: 'Due today', className: 'text-warning' };
   }
 
-  return { label: 'Upcoming', className: 'text-base-content/70' };
+  return { label: 'Upcoming', className: 'text-ink/70' };
 }
 
 function toMonthKey(date: Date): string {
@@ -186,10 +186,10 @@ const menuUid = Math.random().toString(36).slice(2, 7);
   ariaLabel="Upcoming recurring bills"
 >
   <div slot="empty" class="space-y-3 px-4 py-5">
-    <p class="text-sm text-base-content/60">No pending recurring bills.</p>
+    <p class="text-sm text-ink/60">No pending recurring bills.</p>
     <a
       href="/recurring"
-      class="btn btn-outline btn-sm text-accent border-accent/20 hover:bg-accent/5 rounded-xl tracking-wide h-11 w-full"
+      class="button button-outline button-sm text-accent border-accent/20 hover:bg-accent/5 rounded-xl tracking-wide h-11 w-full"
       aria-label="Open recurring queue"
     >
       Open recurring queue
@@ -203,11 +203,11 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           <IconBadge variant="accent" size="sm">
             <CalendarClock size={20} class="stroke-current" aria-hidden="true" />
           </IconBadge>
-          <h3 class="text-xs font-bold uppercase tracking-widest text-neutral">Upcoming Bills</h3>
+          <h3 class="text-xs font-bold uppercase tracking-widest text-ink-muted">Upcoming Bills</h3>
         </div>
         <a
           href="/recurring"
-          class="btn btn-outline btn-sm max-lg:min-h-11 max-lg:px-4 text-accent border-accent/20 hover:bg-accent/5 rounded-xl tracking-wide"
+          class="button button-outline button-sm max-lg:min-h-11 max-lg:px-4 text-accent border-accent/20 hover:bg-accent/5 rounded-xl tracking-wide"
           aria-label="View all recurring bills"
         >
           View all
@@ -216,7 +216,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
     </header>
 
     <ul
-      class="divide-y divide-base-300"
+      class="divide-y divide-edge"
       id="dashboard-recurring-queue"
       role="list"
       aria-label="Upcoming recurring bills"
@@ -230,9 +230,9 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           <li>
             <article
               class:list={[
-                'border-l-4 border-l-transparent bg-base-100 px-4 py-2.5 transition-colors hover:bg-base-200/30 active:bg-base-200/30',
+                'border-l-4 border-l-transparent bg-surface px-4 py-2.5 transition-colors hover:bg-surface-raised/30 active:bg-surface-raised/30',
                 isExpense
-                  ? 'hover:border-l-error/35 active:border-l-error/35'
+                  ? 'hover:border-l-danger/35 active:border-l-danger/35'
                   : 'hover:border-l-success/35 active:border-l-success/35',
               ]}
               data-occurrence-id={row.occurrence.id}
@@ -241,7 +241,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                 <div class="min-w-0 flex-1">
                   <div class="flex items-start gap-2.5">
                     <div class="min-w-0 flex-1">
-                      <p class="truncate text-sm font-bold tracking-tight leading-tight text-base-content">
+                      <p class="truncate text-sm font-bold tracking-tight leading-tight text-ink">
                         {row.occurrence.templateName}
                       </p>
                     </div>
@@ -274,7 +274,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                             id={`bill-actions-${row.occurrence.id}-${menuUid}`}
                             popover
                             data-placement="bottom-end"
-                            class="popover-panel menu w-36 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
+                            class="popover-panel menu w-36 rounded-xl border border-edge bg-surface p-2 shadow-lg"
                             role="menu"
                           >
                             <li role="none">
@@ -310,7 +310,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                           data-tip-side="left"
                         >
                           <span
-                            class="inline-flex h-11 w-11 items-center justify-center text-base-content/45"
+                            class="inline-flex h-11 w-11 items-center justify-center text-ink/45"
                             role="img"
                             aria-label="Scheduled item. Available for actions on its due date."
                           >
@@ -321,8 +321,8 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                     </div>
                   </div>
 
-                  <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-base-content/60">
-                    <span class="whitespace-nowrap font-medium text-base-content/85">
+                  <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink/60">
+                    <span class="whitespace-nowrap font-medium text-ink/85">
                       {row.dueLabel}
                     </span>
                     <span aria-hidden="true">&middot;</span>
@@ -330,12 +330,12 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                       {row.dueStateLabel}
                     </span>
                     <span aria-hidden="true">&middot;</span>
-                    <span class="font-semibold text-base-content/80">
+                    <span class="font-semibold text-ink/80">
                       {row.occurrence.category.name}
                     </span>
                     <span class="inline-flex min-w-0 items-center gap-1">
                       <CreditCard size={10} class="stroke-current shrink-0" aria-hidden="true" />
-                      <span class="whitespace-normal break-words text-base-content/80">
+                      <span class="whitespace-normal break-words text-ink/80">
                         {row.occurrence.account.name}
                       </span>
                     </span>

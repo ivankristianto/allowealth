@@ -100,7 +100,7 @@ describe('SpendingCard - status badge classes', () => {
   it('should return correct badge classes using getStatusBadgeClasses', () => {
     expect(getStatusBadgeClasses('status-ok')).toContain('text-success');
     expect(getStatusBadgeClasses('status-warning')).toContain('text-warning');
-    expect(getStatusBadgeClasses('status-danger')).toContain('text-error');
+    expect(getStatusBadgeClasses('status-danger')).toContain('text-danger');
   });
 });
 
