@@ -27,8 +27,8 @@ export interface FooterLink {
 export interface ShowcaseItem {
   id: string;
   spotIllustration: 'dashboard' | 'transactions' | 'budget' | 'accounts' | 'reports';
-  iconColor: string; // DaisyUI color class
-  iconBg: string; // DaisyUI background class
+  iconColor: string; // text colour class
+  iconBg: string; // background colour class
   title: string;
   titleHighlight: string;
   highlightColor: string; // Text color class for highlight
@@ -182,8 +182,8 @@ export const featureGridItems: FeatureGridItem[] = [
   {
     id: 'fast',
     spotIllustration: 'fast',
-    iconColor: 'text-primary-content',
-    iconBg: 'bg-primary-content/10',
+    iconColor: 'text-on-primary',
+    iconBg: 'bg-on-primary/10',
     title: 'Fast',
     description: 'Snappy on every device. No wait screens, no bloat.',
     colSpan: 'md:col-span-8',

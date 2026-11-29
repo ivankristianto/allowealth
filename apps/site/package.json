@@ -13,7 +13,6 @@
     "@lucide/astro": "^1.66.0",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "7.4.4",
-    "daisyui": "^5.7.50",
     "tailwindcss": "^4.3.3",
     "wrangler": "^4.156.0"
   },

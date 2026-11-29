@@ -1,0 +1,150 @@
+/* The button primitive Button.astro builds on, shared in shape with the app's components.css.
+   @layer components keeps any utility on the same element in charge. */
+
+@layer components {
+  .button {
+    --button-size: 2.5rem;
+    --button-p: 1rem;
+    --button-fs: 0.875rem;
+    --button-fg: var(--color-ink);
+    --button-bg: var(--button-color, var(--color-surface-raised));
+    --button-border: color-mix(in oklab, var(--button-color, var(--color-surface-raised)), #000 5%);
+    --button-inset: 0 0.5px 0 0.5px oklch(100% 0 0deg / 6%);
+    --button-shadow:
+      0 3px 2px -2px color-mix(in oklab, var(--button-bg) 30%, #0000),
+      0 4px 3px -2px color-mix(in oklab, var(--button-bg) 30%, #0000);
+
+    display: inline-flex;
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: var(--button-size);
+    padding-inline: var(--button-p);
+    border: 1px solid var(--button-border);
+    font-size: var(--button-fs);
+    font-weight: 600;
+    text-align: center;
+    vertical-align: middle;
+    color: var(--button-fg);
+    background-color: var(--button-bg);
+    box-shadow:
+      var(--button-inset) inset,
+      var(--button-shadow);
+    text-shadow: 0 0.5px oklch(100% 0 0deg / 15%);
+    outline-color: var(--button-color, var(--color-ink));
+    outline-offset: 2px;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition-property: color, background-color, border-color, box-shadow, transform;
+    transition-duration: 0.2s;
+    transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .button-outline {
+    --button-bg: #0000;
+    --button-border: var(--button-color, var(--color-ink));
+    --button-inset: 0 0 0 0 oklch(0% 0 0deg / 0);
+    --button-shadow: 0 0 0 0 oklch(0% 0 0deg / 0);
+
+    color: var(--button-color, var(--color-ink));
+  }
+
+  .button-ghost {
+    --button-bg: #0000;
+    --button-border: #0000;
+    --button-inset: 0 0 0 0 oklch(0% 0 0deg / 0);
+    --button-shadow: 0 0 0 0 oklch(0% 0 0deg / 0);
+
+    color: var(--button-color, var(--color-ink));
+  }
+
+  .button-primary {
+    --button-color: var(--color-primary);
+    --button-fg: var(--color-on-primary);
+  }
+
+  .button-accent {
+    --button-color: var(--color-accent);
+    --button-fg: var(--color-on-accent);
+  }
+
+  .button-success {
+    --button-color: var(--color-success);
+    --button-fg: var(--color-on-success);
+  }
+
+  .button-warning {
+    --button-color: var(--color-warning);
+    --button-fg: var(--color-on-warning);
+  }
+
+  .button-danger {
+    --button-color: var(--color-danger);
+    --button-fg: var(--color-on-danger);
+  }
+
+  .button-sm {
+    --button-size: 2rem;
+    --button-p: 0.75rem;
+    --button-fs: 0.75rem;
+  }
+
+  .button-md {
+    --button-size: 2.5rem;
+    --button-p: 1rem;
+    --button-fs: 0.875rem;
+  }
+
+  .button-lg {
+    --button-size: 3rem;
+    --button-p: 1.25rem;
+    --button-fs: 1.125rem;
+  }
+
+  .button-xl {
+    --button-size: 3.5rem;
+    --button-p: 1.5rem;
+    --button-fs: 1.375rem;
+  }
+
+  /* Hover and press come after focus so they still show on a focused button */
+  .button:focus-visible {
+    --button-bg: var(--button-color, var(--color-surface-raised));
+    --button-border: color-mix(in oklab, var(--button-bg), #000 5%);
+    --button-inset: 0 0.5px 0 0.5px oklch(100% 0 0deg / 6%);
+    --button-shadow:
+      0 3px 2px -2px color-mix(in oklab, var(--button-bg) 30%, #0000),
+      0 4px 3px -2px color-mix(in oklab, var(--button-bg) 30%, #0000);
+
+    color: var(--button-fg, var(--color-ink));
+    isolation: isolate;
+    outline-width: 2px;
+    outline-style: solid;
+  }
+
+  @media (hover: hover) {
+    .button:hover {
+      --button-bg: color-mix(in oklab, var(--button-color, var(--color-surface-raised)), #000 7%);
+      --button-border: color-mix(in oklab, var(--button-bg), #000 5%);
+      --button-inset: 0 0.5px 0 0.5px oklch(100% 0 0deg / 6%);
+      --button-shadow:
+        0 3px 2px -2px color-mix(in oklab, var(--button-bg) 30%, #0000),
+        0 4px 3px -2px color-mix(in oklab, var(--button-bg) 30%, #0000);
+
+      color: var(--button-fg);
+    }
+  }
+
+  .button:active {
+    --button-bg: color-mix(in oklab, var(--button-color, var(--color-surface-raised)), #000 5%);
+    --button-border: color-mix(in oklab, var(--button-color, var(--color-surface-raised)), #000 7%);
+    --button-inset: 0 0 0 0 oklch(0% 0 0deg / 0);
+    --button-shadow: 0 0 0 0 oklch(0% 0 0deg / 0);
+
+    color: var(--button-fg, var(--color-ink));
+    translate: 0 0.5px;
+  }
+}

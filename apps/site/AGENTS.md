@@ -9,7 +9,7 @@ This is the static marketing site for Allowealth, deployed to Cloudflare Pages a
 | Category   | Technology                   |
 | ---------- | ---------------------------- |
 | Framework  | Astro 7.x (static output)    |
-| Styling    | Tailwind CSS v4 + DaisyUI v5 |
+| Styling    | Tailwind CSS v4 (own tokens) |
 | Icons      | @lucide/astro                |
 | Fonts      | Astro Fonts API (Inter)      |
 | Animations | CSS (no animation library)   |
@@ -43,7 +43,7 @@ apps/site/
 
 1. **Static Only**: This is a purely static marketing site. No server-side rendering, no API routes, no database access.
 
-2. **Design System Alignment**: Uses the same DaisyUI/Tailwind theme as the main app for visual consistency.
+2. **Design System Alignment**: Uses the app's token names (`bg-surface`, `text-ink`, `button-accent`; see the root `DESIGN.md`) so both look the same.
 
 3. **External Links**: All "Sign In" / "Get Started" links point to `PUBLIC_APP_URL` (configured in Cloudflare Pages environment).
 
@@ -124,7 +124,7 @@ The site deploys automatically on pushes to `main` that affect `apps/site/**`:
 import Container from '@/components/atoms/Container.astro';
 ---
 
-<section class="py-20 bg-base-100">
+<section class="py-20 bg-surface">
   <Container>
     <h2 class="text-3xl font-bold">Section Title</h2>
     <!-- Content -->

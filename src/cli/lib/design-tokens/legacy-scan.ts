@@ -1,0 +1,83 @@
+import { BTN_CLASS, BTN_SELECTOR, rewriteSource } from './rewrite';
+
+/**
+ * Folders already on the Allowealth names: the guard fails on legacy names here and
+ * `migrate` defaults to them. The app joins once its rename lands.
+ */
+export const GUARDED_GLOBS = ['apps/site/src/**/*.{astro,ts,js,css,md}', 'apps/site/*.{md,json}'];
+
+/** The rename table and its tests have to spell the old names. */
+const EXCLUDED = /^src\/cli\/lib\/design-tokens\/|^src\/cli\/commands\/design-tokens/;
+
+export function isExcluded(path: string): boolean {
+  return EXCLUDED.test(path);
+}
+
+/** DaisyUI names with no mapping, or that only DaisyUI defines. */
+const LEGACY_PATTERNS: ReadonlyArray<readonly [label: string, pattern: RegExp]> = [
+  ['base-* colour', /\bbase-(?:100|200|300|content)\b/g],
+  [
+    '*-content colour pair',
+    /\b(?:primary|secondary|accent|neutral|info|success|warning|error)-content\b/g,
+  ],
+  ['interpolated *-content colour', /\}-content\b/g],
+  [
+    'DaisyUI colour variant',
+    /\b(?:badge|alert|input|select|textarea|link|button)-(?:error|neutral|secondary)\b/g,
+  ],
+  ['btn class', /(?<![\w$-])\.?btn-[\w${}-]+/g],
+  ['btn selector', BTN_SELECTOR],
+  ['btn class', BTN_CLASS],
+  [
+    'DaisyUI component part',
+    /\b(?:card-body|card-title|card-actions|modal-box|modal-action|table-zebra|link-hover|alert-soft)\b/g,
+  ],
+  [
+    'DaisyUI theme variable',
+    /--(?:radius-(?:selector|field|box)|size-(?:selector|field)|depth|noise)\b/g,
+  ],
+  ['DaisyUI package', /\bdaisy\s?ui\b/gi],
+];
+
+export interface LegacyHit {
+  line: number;
+  label: string;
+  text: string;
+}
+
+function lineAt(text: string, index: number): number {
+  return text.slice(0, index).split('\n').length;
+}
+
+const bare = (text: string) => text.replace(/^\./, '');
+
+/** Every legacy token in `source`: names the codemod would rename plus DaisyUI-only names. */
+export function findLegacyTokens(source: string): LegacyHit[] {
+  const renames: LegacyHit[] = rewriteSource(source).changes.map((change) => ({
+    line: change.line,
+    label: `rename to ${change.to}`,
+    text: change.from,
+  }));
+
+  const patternHits: LegacyHit[] = [];
+  for (const [label, pattern] of LEGACY_PATTERNS) {
+    for (const match of source.matchAll(new RegExp(pattern.source, pattern.flags))) {
+      const hit = { line: lineAt(source, match.index ?? 0), label, text: match[0] };
+      // A pattern hit inside a token the codemod already renames is the same finding
+      const covered = renames.some(
+        (rename) => rename.line === hit.line && rename.text.includes(bare(hit.text))
+      );
+      if (!covered) patternHits.push(hit);
+    }
+  }
+
+  const seen = new Set<string>();
+  return [...renames, ...patternHits]
+    .filter((hit) => {
+      const key = `${hit.line}:${bare(hit.text)}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => a.line - b.line);
+}

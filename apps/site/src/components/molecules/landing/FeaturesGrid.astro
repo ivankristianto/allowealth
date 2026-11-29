@@ -12,7 +12,7 @@ import SpotIllustrations from '@/components/atoms/SpotIllustrations.astro';
 
 <section
   id="features"
-  class="relative z-10 px-6 py-16 sm:py-24 bg-base-200/30"
+  class="relative z-10 px-6 py-16 sm:py-24 bg-surface-raised/30"
   aria-labelledby="features-title"
 >
   <div class="max-w-7xl mx-auto">
@@ -20,11 +20,11 @@ import SpotIllustrations from '@/components/atoms/SpotIllustrations.astro';
     <header class="text-center mb-12 sm:mb-20">
       <h2
         id="features-title"
-        class="text-3xl sm:text-4xl md:text-6xl font-bold text-base-content tracking-tighter mb-4"
+        class="text-3xl sm:text-4xl md:text-6xl font-bold text-ink tracking-tighter mb-4"
       >
         Built for clarity.
       </h2>
-      <p class="text-base-content/70 text-base sm:text-lg font-medium max-w-lg mx-auto">
+      <p class="text-ink/70 text-base sm:text-lg font-medium max-w-lg mx-auto">
         The foundation behind full financial control.
       </p>
     </header>
@@ -39,8 +39,8 @@ import SpotIllustrations from '@/components/atoms/SpotIllustrations.astro';
           <article
             class={`${item.colSpan} p-8 sm:p-12 rounded-2xl sm:rounded-3xl overflow-hidden group transition-transform motion-safe:hover:scale-[1.02] ${
               isDark
-                ? 'bg-primary text-primary-content relative'
-                : 'bg-base-100 border border-base-300 shadow-sm'
+                ? 'bg-primary text-on-primary relative'
+                : 'bg-surface border border-edge shadow-sm'
             }`}
           >
             {/* Glow effect for dark cards — radial gradient, no blur compositing */}
@@ -64,7 +64,7 @@ import SpotIllustrations from '@/components/atoms/SpotIllustrations.astro';
               <h3
                 class={`font-bold tracking-tight mb-4 ${
                   isLarge ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'
-                } ${isDark ? 'text-primary-content' : 'text-base-content'}`}
+                } ${isDark ? 'text-on-primary' : 'text-ink'}`}
               >
                 {item.title}
               </h3>
@@ -72,7 +72,7 @@ import SpotIllustrations from '@/components/atoms/SpotIllustrations.astro';
               {/* Description */}
               <p
                 class={`leading-relaxed ${isLarge ? 'text-base sm:text-lg max-w-md' : 'text-sm'} ${
-                  isDark ? 'text-primary-content/80' : 'text-base-content/80'
+                  isDark ? 'text-on-primary/80' : 'text-ink/80'
                 }`}
               >
                 {item.description}

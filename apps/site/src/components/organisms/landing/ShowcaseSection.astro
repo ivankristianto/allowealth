@@ -37,21 +37,21 @@ import SpotIllustrations from '@/components/atoms/SpotIllustrations.astro';
             </div>
 
             {/* Title */}
-            <h3 class="text-3xl sm:text-4xl md:text-5xl font-bold text-base-content tracking-tighter leading-tight">
+            <h3 class="text-3xl sm:text-4xl md:text-5xl font-bold text-ink tracking-tighter leading-tight">
               {item.title}
               <br />
               <span class={item.highlightColor}>{item.titleHighlight}</span>
             </h3>
 
             {/* Description */}
-            <p class="text-base sm:text-lg text-base-content/60 font-medium leading-relaxed">
+            <p class="text-base sm:text-lg text-ink/60 font-medium leading-relaxed">
               {item.description}
             </p>
 
             {/* Feature List */}
             <ul class="space-y-3 sm:space-y-4" role="list">
               {item.features.map((feature) => (
-                <li class="flex items-center gap-3 text-base-content/80 font-bold text-sm">
+                <li class="flex items-center gap-3 text-ink/80 font-bold text-sm">
                   <BadgeCheck
                     size={20}
                     class={`${item.featureIconColor} shrink-0`}
@@ -65,7 +65,7 @@ import SpotIllustrations from '@/components/atoms/SpotIllustrations.astro';
 
           {/* Image */}
           <div class="flex-1 w-full group">
-            <figure class="relative p-2 sm:p-3 bg-base-200/40 rounded-3xl sm:rounded-4xl border border-base-300 shadow-2xl overflow-hidden transition-transform duration-700 motion-safe:hover:scale-[1.02]">
+            <figure class="relative p-2 sm:p-3 bg-surface-raised/40 rounded-3xl sm:rounded-4xl border border-edge shadow-2xl overflow-hidden transition-transform duration-700 motion-safe:hover:scale-[1.02]">
               <Image
                 src={item.image}
                 alt={item.imageAlt}

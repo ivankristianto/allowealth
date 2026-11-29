@@ -91,7 +91,7 @@ Run in all four trees at each step.
 
    If it reports a mismatch, run a plain `bun install --cwd "$R/$d"` in that tree and re-run both checks.
 
-7. **Read release notes for multi-minor jumps** — an in-range minor can still break. Prioritise `better-auth` (auth is the highest-risk surface; 1.6.23 → 1.7.4 is 1 minor but many releases), `drizzle-orm`, `tailwindcss` (visual; `daisyui` still ships in `apps/site`), `wrangler` (deploy config).
+7. **Read release notes for multi-minor jumps** — an in-range minor can still break. Prioritise `better-auth` (auth is the highest-risk surface; 1.6.23 → 1.7.4 is 1 minor but many releases), `drizzle-orm`, `tailwindcss` (visual), `wrangler` (deploy config).
 8. **Verify** — `bun run lint:fix`, `stylelint:fix`, `format:fix`, `typecheck`; `grep -r "bun:" src/ --exclude-dir=node_modules`; `bun run build`, `docs:build`, `landing:build`; `bun test`.
 9. **Check the bundle budget** — `bun run bundle:report`, compare against the pre-sweep baseline. Budget is 250 kB gzipped client JS (`rules/principles.md`); `rules/workflow.md` requires this after _every_ dependency change. A client-side bump (`chart.js`, `motion`, `nanostores`) can blow it silently.
 10. **Classify every source diff** — see below.

@@ -2,25 +2,30 @@
 name: Allowealth
 description: Calm, trustworthy, precise financial tooling for a household. The Steady Ledger.
 colors:
-  forest-signal: '#15803d'
-  forest-signal-hover: '#166534'
-  forest-signal-dark: '#22c55e'
-  forest-signal-dark-hover: '#16a34a'
-  slate-ink: '#0f172a'
-  slate-mist: '#f1f5f9'
-  surface-base: '#ffffff'
+  surface: '#ffffff'
   surface-raised: '#f8fafc'
-  surface-edge: '#e2e8f0'
-  neutral-muted: '#475569'
-  success-emerald: '#047857'
-  warning-amber: '#b45309'
-  error-rose: '#e11d48'
-  info-sky: '#0284c7'
-  dark-base: '#111827'
-  dark-raised: '#1e293b'
-  dark-edge: '#334155'
-  dark-content: '#cbd5e1'
-  dark-heading: '#e2e8f0'
+  surface-strong: '#e2e8f0'
+  edge: '#e2e8f0'
+  edge-subtle: '#f8fafc'
+  ink: '#0f172a'
+  ink-muted: '#475569'
+  primary: '#0f172a'
+  accent: '#15803d'
+  accent-hover: '#166534'
+  info: '#0284c7'
+  success: '#047857'
+  warning: '#b45309'
+  danger: '#e11d48'
+  on-color: '#ffffff'
+  surface-dark: '#111827'
+  surface-raised-dark: '#1e293b'
+  surface-strong-dark: '#334155'
+  ink-dark: '#cbd5e1'
+  ink-muted-dark: '#94a3b8'
+  primary-dark: '#e2e8f0'
+  accent-dark: '#22c55e'
+  accent-hover-dark: '#16a34a'
+  on-accent-dark: '#052e16'
 typography:
   display:
     fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
@@ -72,41 +77,41 @@ spacing:
   section: '2rem'
 components:
   button-primary:
-    backgroundColor: '{colors.forest-signal}'
-    textColor: '{colors.surface-base}'
+    backgroundColor: '{colors.accent}'
+    textColor: '{colors.surface}'
     rounded: '{rounded.button}'
     padding: '0.625rem 1.25rem'
     height: '2.5rem'
     typography: '{typography.body}'
   button-primary-hover:
-    backgroundColor: '{colors.forest-signal-hover}'
-    textColor: '{colors.surface-base}'
+    backgroundColor: '{colors.accent-hover}'
+    textColor: '{colors.surface}'
     rounded: '{rounded.button}'
   button-outline:
-    backgroundColor: '{colors.surface-base}'
-    textColor: '{colors.forest-signal}'
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.accent}'
     rounded: '{rounded.button}'
     padding: '0.625rem 1.25rem'
     height: '2.5rem'
   button-ghost:
-    backgroundColor: '{colors.surface-base}'
-    textColor: '{colors.slate-ink}'
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
     rounded: '{rounded.button}'
   input-field:
-    backgroundColor: '{colors.surface-base}'
-    textColor: '{colors.slate-ink}'
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
     rounded: '{rounded.field}'
     padding: '0.5rem 0.75rem'
     height: '2.5rem'
     typography: '{typography.label}'
   card:
-    backgroundColor: '{colors.surface-base}'
-    textColor: '{colors.slate-ink}'
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
     rounded: '{rounded.card}'
     padding: '1.75rem'
   badge:
-    backgroundColor: '{colors.slate-mist}'
-    textColor: '{colors.slate-ink}'
+    backgroundColor: '{colors.surface-raised}'
+    textColor: '{colors.ink}'
     rounded: '{rounded.full}'
     padding: '0.25rem 0.625rem'
     typography: '{typography.label}'
@@ -137,32 +142,35 @@ It explicitly rejects four things. It is not **gamified fintech** (no confetti, 
 
 A near-monochrome slate foundation, tinted cool, broken by a single deliberate forest green. Semantic colors are muted at the 600–700 level in light mode for AA contrast, then desaturated to the 400 level in dark mode to avoid glare.
 
+Every colour is a token with a light and a dark value; the token table in section 7 lists them all. The names say what a colour is for, so a component never picks a hex or a Tailwind palette step.
+
 ### Primary
 
-- **Forest Signal** (`#15803d` light / `#22c55e` dark): The one accent. Primary CTAs, active navigation, focus rings, on-track status, positive confirmation. Hover deepens to `#166534` (light) / `#16a34a` (dark). It is rare on purpose: the more of it you see, the less it means.
+- **Forest Signal** (`accent`: `#15803d` light / `#22c55e` dark): The one accent. Primary CTAs, active navigation, focus rings, on-track status, positive confirmation. Hover deepens to `accent-hover` (`#166534` / `#16a34a`). It is rare on purpose: the more of it you see, the less it means.
 
 ### Neutral
 
-- **Slate Ink** (`#0f172a`): Headings and primary text in light mode. Maximum contrast (~17:1 on white). In dark mode, headings shift to **Slate Heading** (`#e2e8f0`, ~14:1 on dark-base).
-- **Slate Mist** (`#f1f5f9`): Light-mode tonal fill for badges and quiet emphasis.
-- **Neutral Muted** (`#475569`): Secondary text, icons, muted labels. AA-safe on raised surfaces.
-- **Surface Base** (`#ffffff` light / `#111827` dark): The body and sidebar floor.
-- **Surface Raised** (`#f8fafc` light / `#1e293b` dark): Cards and elevated surfaces, one tonal step up.
-- **Surface Edge** (`#e2e8f0` light / `#334155` dark): Borders, dividers, hover states, two steps up.
+- **Ink** (`ink`: `#0f172a` / `#cbd5e1`): Body text and icons. Fade it with an opacity step (`text-ink/70`) for secondary text.
+- **Primary** (`primary`: `#0f172a` / `#e2e8f0`): Headings and the solid slate button. Same as ink in light mode, a step brighter in dark mode.
+- **Ink Muted** (`ink-muted`: `#475569` / `#94a3b8`): Secondary text, labels, and the tooltip and menu-selection fill.
+- **Surface** (`surface`: `#ffffff` / `#111827`): The body and sidebar floor.
+- **Surface Raised** (`surface-raised`: `#f8fafc` / `#1e293b`): Cards, inputs on tinted rows and hover fills, one tonal step from the floor.
+- **Surface Strong** (`surface-strong`: `#e2e8f0` / `#334155`): Pressed and selected fills, skeletons, two steps from the floor.
+- **Edge** (`edge`: `#e2e8f0` / `#334155`) and **Edge Subtle** (`edge-subtle`: `#f8fafc` / `#1e293b`): Borders and dividers. Edge is the default; Edge Subtle is for rows inside a card.
 
 ### Tertiary (semantic status)
 
-- **Success Emerald** (`#047857` light / `#34d399` dark): Positive status, confirmations. Distinct from the accent so "this happened" reads apart from "do this".
-- **Warning Amber** (`#b45309` light / `#fbbf24` dark): Budget caution (80–99% spent).
-- **Error Rose** (`#e11d48` light / `#f87171` dark): Over budget (≥100%), destructive actions.
-- **Info Sky** (`#0284c7` light / `#38bdf8` dark): Neutral information, USD currency. Kept visually distinct from Forest Signal.
+- **Success** (`success`: `#047857` / `#34d399`): Positive status, confirmations. Distinct from the accent so "this happened" reads apart from "do this".
+- **Warning** (`warning`: `#b45309` / `#fbbf24`): Budget caution (80–99% spent).
+- **Danger** (`danger`: `#e11d48` / `#f87171`): Over budget (≥100%), destructive actions, invalid fields.
+- **Info** (`info`: `#0284c7` / `#38bdf8`): Neutral information, USD currency. Kept visually distinct from Forest Signal.
 - **Currency:** IDR renders in emerald (`#047857`), USD in sky (`#0284c7`), so currency is legible at a glance without reading the symbol.
 
 ### Named Rules
 
 **The One Signal Rule.** Forest Signal covers ≤10% of any given screen. It marks the single most important action or the on-track state, nothing else. If two greens compete on one view, one of them is wrong.
 
-**The Tinted Neutral Rule.** Never `#000` or pure `#fff` as a working text/border value. Neutrals are slate, tinted cool. Surfaces step tonally (base → raised → edge), 6–10% luminance apart, so elevation reads without a shadow.
+**The Tinted Neutral Rule.** Never `#000` or pure `#fff` as a working text/border value. Neutrals are slate, tinted cool. Surfaces step tonally (surface → surface-raised → surface-strong), 6–10% luminance apart, so elevation reads without a shadow.
 
 **The Honest Color Rule.** Status color always pairs with text or an icon. A red number is never the only signal that a budget is blown; color-blind and glancing users get the word too.
 
@@ -190,15 +198,15 @@ A near-monochrome slate foundation, tinted cool, broken by a single deliberate f
 
 ## 4. Elevation
 
-Flat by default. Depth is communicated first by tonal layering (the three-step surface ramp: base → raised → edge), then by 1px borders, and only last by shadows. Light-mode shadows are whisper-soft, near-invisible ambient lift on cards (`0 1px 3px rgba(0,0,0,0.05)`), never the heavy drop shadows of a 2014 app. Dark mode leans almost entirely on the surface ramp and borders, since shadows barely read on near-black.
+Flat by default. Depth is communicated first by tonal layering (the three-step surface ramp: surface → surface-raised → surface-strong), then by 1px borders, and only last by shadows. Light-mode shadows are whisper-soft, near-invisible ambient lift on cards (`0 1px 3px rgba(0,0,0,0.05)`), never the heavy drop shadows of a 2014 app. Dark mode leans almost entirely on the surface ramp and borders, since shadows barely read on near-black.
 
 The single expressive exception is the **accent glow**: a soft, forest-tinted shadow (`0 10px 15px -3px rgb(21 128 61 / 0.25)`) reserved for primary CTAs. It is the one place the system permits a colored shadow, and it reinforces the One Signal Rule rather than competing with it.
 
 ### Shadow Vocabulary
 
-- **Premium / Card** (`box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.03)`): The resting state for cards. Barely there.
+- **Card** (`shadow-card`, `box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.03)`): The resting state for cards. Barely there.
 - **Ambient sm → lg** (`--shadow-sm` … `--shadow-lg`): Reserved for transient layers (dropdowns, popovers). Use the smallest that does the job.
-- **Accent Glow** (`box-shadow: 0 10px 15px -3px rgb(21 128 61 / 0.25)`): Primary CTA only. The forest-tinted lift that says "this is the action".
+- **Accent Glow** (`shadow-accent-glow`, `box-shadow: 0 10px 15px -3px rgb(21 128 61 / 0.25)`): Primary CTA only. The forest-tinted lift that says "this is the action".
 
 ### Named Rules
 
@@ -210,36 +218,36 @@ Components are **refined and restrained**: precise edges, soft transitions (200m
 
 ### Buttons
 
-- **Shape:** Softly rounded (`rounded-2xl`, 1rem / 16px) by default. Every button declares explicit rounding; `.btn` has no radius of its own.
-- **Primary:** Forest Signal fill, white text, `0.625rem 1.25rem` padding, `2.5rem` height, plus the accent glow shadow. This is the only button that glows.
+- **Shape:** Softly rounded (`rounded-2xl`, 1rem / 16px) by default. Every button declares explicit rounding; `.button` has no radius of its own.
+- **Primary (`button-accent`):** Forest Signal fill, `on-accent` text, `0.625rem 1.25rem` padding, `2.5rem` height, plus the accent glow shadow. This is the only button that glows.
 - **Hover / Focus:** Background deepens (`#166534`); focus shows a 2px Forest Signal ring with 2px offset. `transition-all` 200ms.
 - **Outline:** Transparent fill, Forest Signal text and 1px border, hover fills to `accent/10`. For secondary actions that still want the accent's authority.
-- **Ghost:** Base text with a 1px `surface-edge` border, hover fills to `surface-raised`. For low-emphasis actions. Never a bare borderless ghost on a colored background (fails non-text contrast).
+- **Ghost:** Ink text with a 1px `edge` border, hover fills to `surface-raised`. For low-emphasis actions. Never a bare borderless ghost on a colored background (fails non-text contrast).
 
 ### Inputs / Fields
 
-- **Style:** Sharp-cornered (`0` radius, the deliberate ledger edge), 1px `surface-edge` border, `surface-base` fill, `2.5rem` height, 13px text.
+- **Style:** Sharp-cornered (`0` radius, the deliberate ledger edge), 1px `edge` border, `surface` fill, `2.5rem` height, 13px text.
 - **Focus:** Border shifts to Forest Signal with a soft 2px ring at 25% opacity (`rgb(21 128 61 / 0.25)`). No glow, no jump.
-- **Error / Disabled:** Error pairs a rose border with an icon and message (never color alone). Disabled uses native `disabled` plus reduced opacity.
+- **Error / Disabled:** `input-invalid` pairs a danger border with an icon and message (never color alone). Disabled uses native `disabled` plus reduced opacity.
 
 ### Cards / Containers
 
 - **Corner Style:** Gently rounded (`rounded-card`, 0.75rem / 12px).
-- **Background:** `surface-base`, sitting on the `surface-raised` body for tonal separation.
-- **Border:** 1px `surface-edge`. The border does the separating work; the shadow only whispers.
-- **Shadow Strategy:** Resting premium/card shadow only (see Elevation). Hover lift is reserved for cards that are genuinely clickable.
+- **Background:** `surface`, separated from neighbours by a 1px `edge` border.
+- **Border:** 1px `edge`. The border does the separating work; the shadow only whispers.
+- **Shadow Strategy:** Resting `shadow-card` only (see Elevation). Hover lift is reserved for cards that are genuinely clickable.
 - **Internal Padding:** `1.75rem` (28px). Never nest a card inside a card.
 
 ### Badges
 
-- **Style:** Slate-mist fill, slate-ink text, fully rounded, `0.25rem 0.625rem` padding, weight 700, 13px.
-- **State:** Semantic variants (success/warning/error/info) follow the status palette and always include a word, not just a tint.
+- **Style:** `surface-raised` fill, `ink` text, fully rounded, `0.25rem 0.625rem` padding, weight 700, 13px.
+- **State:** Semantic variants (success/warning/danger/info) follow the status palette and always include a word, not just a tint.
 
 ### Navigation (Sidebar + Mobile Bottom Nav)
 
 - **Desktop sidebar:** 16rem wide, items at `0.625rem 1rem` padding, 22px icons. The **active item** is the one sanctioned use of a colored leading indicator: a 2px Forest Signal left border plus a faint left-to-right accent gradient wash. Hover fills to `surface-raised`.
-- **Mobile bottom nav:** Fixed, near-opaque surface (`bg-base-100/95`, not heavy blur, for iOS Safari performance), with a center floating action button haloed in a soft forest radial glow.
-- **States:** Default neutral-muted, hover surface-raised, active Forest Signal text + indicator.
+- **Mobile bottom nav:** Fixed, near-opaque surface (`bg-surface/95`, not heavy blur, for iOS Safari performance), with a center floating action button haloed in a soft forest radial glow.
+- **States:** Default `ink-muted`, hover `surface-raised`, active Forest Signal text + indicator.
 
 ## 6. Do's and Don'ts
 
@@ -247,7 +255,7 @@ Components are **refined and restrained**: precise edges, soft transitions (200m
 
 - **Do** keep Forest Signal to ≤10% of any screen: one primary action, on-track status, focus, active nav. Its rarity is its meaning (The One Signal Rule).
 - **Do** render money and comparable figures in the SF Mono stack so digits align in columns (The Tabular Money Rule).
-- **Do** build depth from the tonal surface ramp (base `#ffffff`/`#111827` → raised `#f8fafc`/`#1e293b` → edge `#e2e8f0`/`#334155`) and 1px borders before reaching for a shadow.
+- **Do** build depth from the tonal surface ramp (`surface` `#ffffff`/`#111827` → `surface-raised` `#f8fafc`/`#1e293b` → `surface-strong` `#e2e8f0`/`#334155`) and 1px borders before reaching for a shadow.
 - **Do** give buttons explicit `rounded-2xl` (16px) and keep fields sharp (0 radius). The tension is intentional.
 - **Do** pair every status color with a word or icon; never signal "over budget" with red alone (The Honest Color Rule).
 - **Do** maintain both themes as first-class; light uses 600–700 tokens for AA, dark desaturates to 400 to kill glare.
@@ -262,5 +270,155 @@ Components are **refined and restrained**: precise edges, soft transitions (200m
 - **Don't** go crypto/neon: no neon-on-black, no glowing gradient surfaces, no hype. Forest stays muted; dark mode stays comfortable, never electric.
 - **Don't** use a colored side-stripe border (`border-left`/`border-right` > 1px) on cards, list items, callouts, or alerts. The 2px Forest Signal indicator is permitted on the **active nav item only**, nowhere else.
 - **Don't** use `background-clip: text` gradient text. Emphasis comes from weight and size, in a single solid color.
-- **Don't** apply decorative glassmorphism or large `backdrop-blur` on fixed/always-visible surfaces (it tanks iOS Safari). Use near-opaque fills (`bg-base-100/95`) and `radial-gradient` instead of blur blobs.
+- **Don't** apply decorative glassmorphism or large `backdrop-blur` on fixed/always-visible surfaces (it tanks iOS Safari). Use near-opaque fills (`bg-surface/95`) and `radial-gradient` instead of blur blobs.
 - **Don't** let a second green compete with Forest Signal, nest cards, or drop a shadow heavier than `--shadow-sm` at rest.
+
+## 7. Token Reference
+
+**Status:** `apps/site` uses these names. The app still uses the DaisyUI-era names in section 8 until its rename lands, so app code keeps using them until then.
+
+Tokens are CSS custom properties registered in Tailwind's `@theme`, so each colour token also works as a utility on any colour prefix: `bg-surface`, `text-ink/70`, `border-edge`, `ring-accent`, `fill-danger`. The light values are the `@theme` defaults; `[data-theme='dark']` overrides them. The app defines them in `src/styles/tokens.css`. The marketing site (`apps/site`) uses the same names with its own copy in `apps/site/src/styles/globals.css`; the only value that differs is `danger` (`#be123c` on the site).
+
+### Colour
+
+Contrast is WCAG 2.1 against the background named in the last column.
+
+| Token                                           | Light     | Dark      | Use it for                                            | Contrast                                                        |
+| ----------------------------------------------- | --------- | --------- | ----------------------------------------------------- | --------------------------------------------------------------- |
+| `surface`                                       | `#ffffff` | `#111827` | Page and sidebar floor, modals, popovers              |                                                                 |
+| `surface-raised`                                | `#f8fafc` | `#1e293b` | Cards on a tinted area, hover fills, zebra rows       |                                                                 |
+| `surface-strong`                                | `#e2e8f0` | `#334155` | Pressed or selected fills, skeletons, progress tracks |                                                                 |
+| `edge`                                          | `#e2e8f0` | `#334155` | Default border and divider                            |                                                                 |
+| `edge-subtle`                                   | `#f8fafc` | `#1e293b` | Dividers between rows inside a card                   |                                                                 |
+| `ink`                                           | `#0f172a` | `#cbd5e1` | Body text and icons; fade with `/70`, `/60`, `/50`    | 17.9 / 11.9 on `surface`                                        |
+| `ink-muted`                                     | `#475569` | `#94a3b8` | Secondary labels; the tooltip and selected-menu fill  | 7.6 / 6.9 on `surface`                                          |
+| `on-ink-muted`                                  | `#ffffff` | `#111827` | Text on an `ink-muted` fill                           | 7.6 / 6.9                                                       |
+| `primary`                                       | `#0f172a` | `#e2e8f0` | Headings, the solid slate button                      | 17.9 / 14.4 on `surface`                                        |
+| `on-primary`                                    | `#ffffff` | `#111827` | Text on a `primary` fill                              | 17.9 / 14.4                                                     |
+| `accent`                                        | `#15803d` | `#22c55e` | Forest Signal: primary CTA, active nav, focus ring    | 5.0 / 7.8 on `surface`                                          |
+| `accent-hover`                                  | `#166534` | `#16a34a` | Hover fill of an accent control                       |                                                                 |
+| `on-accent`                                     | `#ffffff` | `#052e16` | Text on an `accent` fill                              | 5.0 / 6.5 (dark: 5.4 hover, 5.7 pressed, 4.5 on `accent-hover`) |
+| `success`                                       | `#047857` | `#34d399` | Done, on track, income                                | 5.5 / 9.2 on `surface`                                          |
+| `warning`                                       | `#b45309` | `#fbbf24` | Budget at 80–99%, caution                             | 5.0 / 10.6 on `surface`                                         |
+| `danger`                                        | `#e11d48` | `#f87171` | Over budget, destructive actions, invalid fields      | 4.7 / 6.4 on `surface`                                          |
+| `info`                                          | `#0284c7` | `#38bdf8` | Neutral notices, USD amounts                          | 4.1 / 8.3 on `surface` (light fails AA text)                    |
+| `on-success` `on-warning` `on-danger` `on-info` | `#ffffff` | `#111827` | Text on the matching fill                             | same ratios as the row above                                    |
+
+Status tokens keep their hover and tint companions: `danger-hover`, `danger-light`, `warning-hover`, `warning-light`, `success-hover`, `info-hover`. Currency and budget-status colours (`currency-idr`, `currency-usd`, `status-ok`, `status-warning`, `status-danger`) back the `.currency-*` and `.status-*` helpers.
+
+Rules of thumb:
+
+- Pair every `on-*` token with its fill. Never put `ink` on an `accent` fill or white text on a dark-mode fill.
+- Pick a fill by elevation (`surface` → `surface-raised` → `surface-strong`) and a line by weight (`edge`, then `edge-subtle`). A border is never `surface-*`, a fill is never `edge-*`.
+- Fade `ink` with an opacity step for secondary text. In dark mode `text-ink/30` and `/40` are lifted to 50% so they stay AA.
+- Do not use Tailwind palette steps (`text-slate-500`, `bg-green-600`). They do not follow the theme.
+
+### Type
+
+Inter for text, the SF Mono stack for figures (section 3). The scale is Tailwind's with three overrides for the 13px floor: `text-xs` 13px, `text-base` 15px, `text-lg` 17px. Weights 400, 500, 600 and 700 only. `label-caps` is the uppercase, wide-tracked 13px label.
+
+### Radius
+
+Tailwind's scale, with `rounded-sm` at 2px. Fields are square (0). Buttons declare `rounded-lg` to `rounded-2xl` explicitly. Cards use `rounded-card` (12px) or `rounded-card-lg` (20px); at a breakpoint use the utility equivalent (`md:rounded-xl`).
+
+### Spacing
+
+Tailwind's 4px scale. Named presets: `spacing-form` 16px between fields, `spacing-card` 24px card padding, `spacing-card-lg` 32px, `spacing-section` 32px between sections.
+
+### Shadow
+
+| Token                   | Value                                                          | Use                         |
+| ----------------------- | -------------------------------------------------------------- | --------------------------- |
+| `shadow-card`           | `0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.03)` | Cards at rest               |
+| `shadow-overlay`        | `0 20px 25px -5px rgb(0 0 0 / 0.1)`                            | Floating panels, hover lift |
+| `shadow-accent-glow`    | `0 10px 15px -3px rgb(21 128 61 / 0.25)`                       | The primary CTA only        |
+| `shadow-accent-glow-lg` | `0 25px 50px -12px rgb(21 128 61 / 0.3)`                       | Hero CTA only               |
+
+Tailwind's `shadow-sm` to `shadow-2xl` remain for transient layers (dropdowns, popovers).
+
+### Motion
+
+`--transition-fast` 150ms, `--transition-base` 200ms, `--transition-slow` 300ms, all on `cubic-bezier(0.4, 0, 0.2, 1)`. Ease-out only, no bounce. Every animation sits behind `prefers-reduced-motion: no-preference`.
+
+### Component classes
+
+`src/styles/components.css` holds the primitives; call sites restyle them with utilities.
+
+| Class                       | Variants                                                                                                                                                                                                                                  |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `button`                    | `button-primary`, `button-accent`, `button-success`, `button-warning`, `button-danger`, `button-ghost`, `button-outline`, `button-xs` to `button-xl`, `button-square`, `button-circle`, `button-wide`, `button-active`, `button-disabled` |
+| `card`                      | `card-section` (padded body), `card-heading`, `card-footer`                                                                                                                                                                               |
+| `badge`                     | `badge-primary`, `badge-accent`, `badge-muted`, `badge-info`, `badge-success`, `badge-warning`, `badge-danger`, `badge-ghost`, `badge-outline`, `badge-xs`, `badge-sm`, `badge-lg`                                                        |
+| `alert`                     | `alert-info`, `alert-success`, `alert-warning`, `alert-danger`, `alert-subtle`                                                                                                                                                            |
+| `input` `select` `textarea` | `input-sm`, `input-lg`, `input-invalid`, `select-sm`, `select-lg`, `select-invalid`, `textarea-lg`                                                                                                                                        |
+| `table`                     | `table-striped`, `table-sm`, `table-md`                                                                                                                                                                                                   |
+| `link`                      | `link-quiet` (underline on hover), `link-primary`, `link-accent`, `link-info`                                                                                                                                                             |
+| `modal`                     | `modal-body`, `modal-footer`, `modal-blur`                                                                                                                                                                                                |
+| `menu` `popover-panel`      | see `.claude/rules/frontend/design-system.md`                                                                                                                                                                                             |
+
+## 8. Migrating From the DaisyUI Names
+
+Allowealth started on DaisyUI and kept its token vocabulary after the package was removed. These are the replacements. `bun run aw design-tokens migrate` applies them to the folders already on the new names (`apps/site` today); pass globs to run it elsewhere. It is idempotent, so it is safe to run again after a rebase. Do not point it at `src` yet: category colours are stored in the database as class names (`bg-secondary`, `bg-neutral`, `bg-error`), and those values need their own decision before the app is renamed. `bun run aw design-tokens migrate --check` lists what would change and exits 1, and `bun run aw design-tokens audit` also reports DaisyUI names the codemod cannot map (interpolated classes such as `` `btn-${variant}` ``, theme variables such as `--radius-selector`). `tests/architecture/design-token-names.test.ts` fails the build when one comes back.
+
+### Colours
+
+The prefix decides the `base-200` and `base-300` replacement: fill prefixes (`bg`, `from`, `via`, `to`, `fill`, `shadow`, `inset-shadow`, `ring-offset`, `accent`, `caret`) take the surface name, every other prefix takes the edge name.
+
+| Old                 | New (fill prefix) | New (line or text prefix) |
+| ------------------- | ----------------- | ------------------------- |
+| `base-100`          | `surface`         | `surface`                 |
+| `base-200`          | `surface-raised`  | `edge-subtle`             |
+| `base-300`          | `surface-strong`  | `edge`                    |
+| `base-content`      | `ink`             | `ink`                     |
+| `neutral`           | `ink-muted`       | `ink-muted`               |
+| `neutral-content`   | `on-ink-muted`    | `on-ink-muted`            |
+| `primary-content`   | `on-primary`      | `on-primary`              |
+| `secondary`         | `primary`         | `primary`                 |
+| `secondary-content` | `on-primary`      | `on-primary`              |
+| `accent-content`    | `on-accent`       | `on-accent`               |
+| `info-content`      | `on-info`         | `on-info`                 |
+| `success-content`   | `on-success`      | `on-success`              |
+| `warning-content`   | `on-warning`      | `on-warning`              |
+| `error`             | `danger`          | `danger`                  |
+| `error-content`     | `on-danger`       | `on-danger`               |
+
+Opacity modifiers and variants carry over unchanged: `hover:bg-base-200/50` becomes `hover:bg-surface-raised/50`.
+
+### Custom properties
+
+| Old                                                                                                            | New                                                |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `--color-base-100`                                                                                             | `--color-surface`                                  |
+| `--color-base-200`                                                                                             | `--color-surface-raised`                           |
+| `--color-base-300`                                                                                             | `--color-edge`                                     |
+| `--color-base-content`                                                                                         | `--color-ink`                                      |
+| `--color-neutral`, `--color-neutral-content`                                                                   | `--color-ink-muted`, `--color-on-ink-muted`        |
+| `--color-secondary`, `--color-secondary-content`                                                               | `--color-primary`, `--color-on-primary`            |
+| `--color-{primary,accent,info,success,warning}-content`                                                        | `--color-on-{primary,accent,info,success,warning}` |
+| `--color-error`, `--color-error-content`                                                                       | `--color-danger`, `--color-on-danger`              |
+| `--color-error-hover`, `--color-error-light`                                                                   | `--color-danger-hover`, `--color-danger-light`     |
+| `--shadow-premium`, `--card-shadow`                                                                            | `--shadow-card`                                    |
+| `--shadow-premium-lg`                                                                                          | `--shadow-overlay`                                 |
+| `--btn-*`                                                                                                      | `--button-*`                                       |
+| `--radius-selector`, `--radius-field`, `--radius-box`, `--size-selector`, `--size-field`, `--depth`, `--noise` | removed                                            |
+
+### Classes
+
+| Old                                                    | New                                            |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| `btn`, `btn-*`                                         | `button`, `button-*`                           |
+| `btn-secondary`, `btn-error`                           | `button-primary`, `button-danger`              |
+| `badge-secondary`, `badge-neutral`, `badge-error`      | `badge-primary`, `badge-muted`, `badge-danger` |
+| `alert-error`, `alert-soft`                            | `alert-danger`, `alert-subtle`                 |
+| `input-error`, `select-error`                          | `input-invalid`, `select-invalid`              |
+| `card-body`, `card-title`, `card-actions`              | `card-section`, `card-heading`, `card-footer`  |
+| `modal-box`, `modal-action`                            | `modal-body`, `modal-footer`                   |
+| `link-hover`                                           | `link-quiet`                                   |
+| `table-zebra`                                          | `table-striped`                                |
+| `shadow-premium`, `shadow-premium-lg`, `label-premium` | `shadow-card`, `shadow-overlay`, `label-caps`  |
+
+`card`, `badge`, `alert`, `input`, `select`, `textarea`, `table`, `link`, `menu` and `modal` keep their names.
+
+### The one value that changes
+
+Dark-mode `on-accent` is `#052e16`. The marketing site already used it; in the app it replaces white, which measured 2.3:1 on `#22c55e`. Measured in Chrome, the new pair is 6.5:1 at rest, 5.4:1 on the hover fill, 5.7:1 pressed and 4.5:1 on `accent-hover`.
