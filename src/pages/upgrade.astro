@@ -58,7 +58,7 @@ if (!Astro.locals.user || Astro.locals.user.role !== 'super_admin') {
             are blocked from the application until this is complete.
           </p>
           <div class="text-xs text-ink/40 mb-4" id="status-counts"></div>
-          <button id="btn-run" class="button button-primary w-full">
+          <button id="upgrade-run-button" class="button button-primary w-full">
             Run Upgrade
           </button>
         </div>
@@ -111,7 +111,7 @@ if (!Astro.locals.user || Astro.locals.user.role !== 'super_admin') {
             >
             </pre>
           </details>
-          <button id="btn-retry" class="button button-outline w-full">
+          <button id="upgrade-retry-button" class="button button-outline w-full">
             Retry
           </button>
         </div>
@@ -216,8 +216,8 @@ if (!Astro.locals.user || Astro.locals.user.role !== 'super_admin') {
   })();
 
   // Button handlers
-  document.getElementById('btn-run')?.addEventListener('click', runUpgrade);
-  document.getElementById('btn-retry')?.addEventListener('click', () => {
+  document.getElementById('upgrade-run-button')?.addEventListener('click', runUpgrade);
+  document.getElementById('upgrade-retry-button')?.addEventListener('click', () => {
     show('idle');
   });
 </script>

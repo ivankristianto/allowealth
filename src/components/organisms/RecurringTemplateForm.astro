@@ -84,9 +84,7 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
     </div>
 
     <div class="space-y-3" data-recurring-schedule-block>
-      <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">
-        Schedule
-      </span>
+      <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">Schedule</span>
       <div class="flex flex-wrap gap-1.5" data-frequency-presets>
         <Button
           type="button"
@@ -148,9 +146,7 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
           </select>
         </div>
         <label class="gap-1">
-          <span class="text-xs font-semibold uppercase tracking-wider text-ink/40">
-            Every
-          </span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-ink/40">Every</span>
           <input
             type="number"
             name="interval_count"
@@ -172,9 +168,7 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
     <div class="rounded-lg border border-edge bg-surface p-3" data-recurring-amount-field>
       <div class="grid grid-cols-[1fr_auto] items-end gap-3">
         <label class="gap-1.5">
-          <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">
-            Amount
-          </span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">Amount</span>
           <AmountInput
             id="recurring-template-amount"
             name="amount"
@@ -186,9 +180,7 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
         </label>
 
         <label class="min-w-[7.5rem] gap-1.5">
-          <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">
-            Currency
-          </span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">Currency</span>
           <select
             name="currency"
             class="select h-10 rounded-lg border border-edge bg-surface text-sm font-medium"
@@ -246,9 +238,7 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <label class="gap-1.5" data-recurring-day-of-month-block>
-        <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">
-          Day of month
-        </span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">Day of month</span>
         <select
           name="day_of_month"
           class="select h-10 rounded-lg border border-edge bg-surface text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
@@ -261,9 +251,7 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
       </label>
 
       <label class="gap-1.5" data-recurring-start-month-block>
-        <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">
-          Start month
-        </span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">Start month</span>
         <div class="relative">
           <input
             type="month"
@@ -280,9 +268,7 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
       </label>
 
       <label class="hidden gap-1.5" data-recurring-start-date-block>
-        <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">
-          Start date
-        </span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">Start date</span>
         <div class="relative">
           <input
             type="date"
@@ -303,18 +289,13 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
       data-recurring-rules-card
     >
       <div>
-        <p class="text-xs font-semibold uppercase tracking-wider text-ink/50">
-          Schedule rules
-        </p>
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink/50">Schedule rules</p>
         <p class="mt-1 text-xs text-ink/60">
           Set when this recurring ends and whether it should be tracked as an installment.
         </p>
       </div>
 
-      <div
-        class="space-y-3 rounded-lg border border-edge bg-surface p-3"
-        data-recurring-end-group
-      >
+      <div class="space-y-3 rounded-lg border border-edge bg-surface p-3" data-recurring-end-group>
         <p class="text-xs font-semibold uppercase tracking-wider text-ink/50">End</p>
 
         <label class="inline-flex items-center whitespace-nowrap text-current/60 cursor-pointer justify-start gap-2.5 rounded-lg px-2 py-1.5">
@@ -374,9 +355,7 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
         class="space-y-3 rounded-lg border border-edge bg-surface p-3"
         data-recurring-installment-group
       >
-        <p class="text-xs font-semibold uppercase tracking-wider text-ink/50">
-          Installment
-        </p>
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink/50">Installment</p>
 
         <label class="inline-flex items-center whitespace-nowrap text-current/60 cursor-pointer justify-start gap-2.5 rounded-lg px-2 py-1.5">
           <input
@@ -440,9 +419,7 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
           aria-hidden="true"
         />
       </summary>
-      <p class="pt-1 text-xs text-ink/55">
-        Add context for future edits, receipts, or reminders.
-      </p>
+      <p class="pt-1 text-xs text-ink/55">Add context for future edits, receipts, or reminders.</p>
       <div class="pt-2.5">
         <textarea
           name="description"

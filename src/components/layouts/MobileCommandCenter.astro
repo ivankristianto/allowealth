@@ -166,10 +166,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
             {initials}
           </div>
           <div class="min-w-0">
-            <h2
-              id="more-sheet-title"
-              class="truncate font-semibold leading-tight text-ink"
-            >
+            <h2 id="more-sheet-title" class="truncate font-semibold leading-tight text-ink">
               {user?.name || 'User'}
             </h2>
             <p class="truncate text-xs text-ink/70">{user?.email || ''}</p>

@@ -264,7 +264,7 @@
     },
     "card": {
       "padding": "1.75rem",
-      "borderRadius": "var(--radius-box)",
+      "borderRadius": "0.5rem",
       "border": "1px solid",
       "borderColor": {
         "light": "#e2e8f0",
@@ -280,7 +280,7 @@
       "height": "2.5rem",
       "padding": "0.5rem 2.5rem 0.5rem 0.75rem",
       "fontSize": "0.8125rem",
-      "borderRadius": "var(--radius-field)",
+      "borderRadius": "0",
       "background": {
         "light": "#f1f5f9",
         "dark": "#334155"
@@ -290,7 +290,7 @@
     "badge": {
       "padding": "0.25rem 0.625rem",
       "fontSize": "0.8125rem",
-      "borderRadius": "var(--radius-selector)",
+      "borderRadius": "1rem",
       "fontWeight": 700,
       "_note": "Readability-adjusted: 13px (0.8125rem) minimum"
     },
@@ -431,11 +431,11 @@
     }
   },
   "themeTokens": {
-    "source": "src/styles/globals.css (@theme block, [data-theme='dark'] overrides)",
+    "source": "src/styles/tokens.css (@theme block, [data-theme='dark'] overrides); DESIGN.md section 7",
     "componentClasses": "src/styles/components.css (@layer components; utilities override)",
     "usage": {
-      "semanticColors": "Use semantic theme colors (primary, secondary, accent, neutral, base-100/200/300, success, warning, error, info) instead of Tailwind color names so light and dark both work",
-      "components": "Use the shared component classes (btn, card, input, ...) with utility classes for customization",
+      "semanticColors": "Use the theme tokens (surface, surface-raised, surface-strong, edge, ink, ink-muted, primary, accent, success, warning, danger, info and their on-* pairs) instead of Tailwind color names so light and dark both work",
+      "components": "Use the shared component classes (button, card, input, ...) with utility classes for customization",
       "overlays": "Native <dialog> opened with showModal() for modals; Popover API (popovertarget + .popover-panel) for menus"
     },
     "colors": {

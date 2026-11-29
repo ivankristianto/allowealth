@@ -43,7 +43,9 @@ const searchInputClass = [
       type="button"
       variant="ghost"
       size="sm"
-      className={[filterButtonClass, type === 'expense' && 'button-active'].filter(Boolean).join(' ')}
+      className={[filterButtonClass, type === 'expense' && 'button-active']
+        .filter(Boolean)
+        .join(' ')}
       aria-pressed={type === 'expense'}
     >
       Expenses
@@ -53,7 +55,9 @@ const searchInputClass = [
       type="button"
       variant="ghost"
       size="sm"
-      className={[filterButtonClass, type === 'income' && 'button-active'].filter(Boolean).join(' ')}
+      className={[filterButtonClass, type === 'income' && 'button-active']
+        .filter(Boolean)
+        .join(' ')}
       aria-pressed={type === 'income'}
     >
       Income

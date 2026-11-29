@@ -224,7 +224,9 @@ const sortedHistory = [...history].sort((a, b) => {
 
               <div class="px-4 @4xl:px-8 py-5 @4xl:py-6 text-right">
                 {monthHasData ? (
-                  <span class={`text-sm font-bold ${balance >= 0 ? 'text-success' : 'text-danger'}`}>
+                  <span
+                    class={`text-sm font-bold ${balance >= 0 ? 'text-success' : 'text-danger'}`}
+                  >
                     {formatCurrency(balance, currency)}
                   </span>
                 ) : (

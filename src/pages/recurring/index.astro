@@ -157,7 +157,9 @@ const recurringViewButtonClassName = viewButtonClass
 
 const recurringInfoButtonClassName = infoButtonClass
   .split(' ')
-  .filter((className) => !['button', 'button-ghost', 'button-sm', 'button-square'].includes(className))
+  .filter(
+    (className) => !['button', 'button-ghost', 'button-sm', 'button-square'].includes(className)
+  )
   .concat('border-0')
   .join(' ');
 
@@ -273,9 +275,7 @@ const recurringActionClassName = accentGhostBtn
                 </div>
               </div>
             </div>
-            <p class="mt-1 text-sm text-ink/60">
-              Confirm occurrences or view them on calendar.
-            </p>
+            <p class="mt-1 text-sm text-ink/60">Confirm occurrences or view them on calendar.</p>
           </div>
           <div
             class="inline-flex items-center gap-1 rounded-xl border border-edge bg-surface p-1"
@@ -385,9 +385,7 @@ const recurringActionClassName = accentGhostBtn
                 </div>
               </div>
             </div>
-            <p class="mt-1 text-sm text-ink/60">
-              View and manage all your recurring payments.
-            </p>
+            <p class="mt-1 text-sm text-ink/60">View and manage all your recurring payments.</p>
           </div>
           <Button
             type="button"

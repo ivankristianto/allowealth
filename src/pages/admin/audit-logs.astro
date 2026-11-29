@@ -354,9 +354,7 @@ const pageNumbers = Array.from(
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p class="text-xs font-bold uppercase tracking-wider text-accent">Compliance</p>
-            <h2 class="text-lg sm:text-xl font-semibold text-ink">
-              Platform Activity Feed
-            </h2>
+            <h2 class="text-lg sm:text-xl font-semibold text-ink">Platform Activity Feed</h2>
           </div>
           <span class="badge badge-outline">{total} matching events</span>
         </div>
@@ -491,10 +489,7 @@ const pageNumbers = Array.from(
                     </td>
                     <td>
                       <div class="font-medium text-ink">{log.entityLabel}</div>
-                      <div
-                        class="text-xs font-mono text-ink/60"
-                        title={log.entityId ?? '-'}
-                      >
+                      <div class="text-xs font-mono text-ink/60" title={log.entityId ?? '-'}>
                         {truncateId(log.entityId)}
                       </div>
                     </td>

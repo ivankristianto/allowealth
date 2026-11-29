@@ -322,17 +322,13 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                   </div>
 
                   <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink/60">
-                    <span class="whitespace-nowrap font-medium text-ink/85">
-                      {row.dueLabel}
-                    </span>
+                    <span class="whitespace-nowrap font-medium text-ink/85">{row.dueLabel}</span>
                     <span aria-hidden="true">&middot;</span>
                     <span class:list={['whitespace-nowrap font-semibold', row.dueStateClass]}>
                       {row.dueStateLabel}
                     </span>
                     <span aria-hidden="true">&middot;</span>
-                    <span class="font-semibold text-ink/80">
-                      {row.occurrence.category.name}
-                    </span>
+                    <span class="font-semibold text-ink/80">{row.occurrence.category.name}</span>
                     <span class="inline-flex min-w-0 items-center gap-1">
                       <CreditCard size={10} class="stroke-current shrink-0" aria-hidden="true" />
                       <span class="whitespace-normal break-words text-ink/80">

@@ -230,9 +230,7 @@ import Button from '@/components/atoms/Button.astro';
       <div class={`${metricCard} border-l-3 border-l-accent`} data-testid="portfolio-net-worth">
         <div class="flex items-center gap-2 mb-3">
           <TrendingUp size={16} class="stroke-current text-accent" aria-hidden="true" />
-          <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">
-            Net Worth
-          </span>
+          <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">Net Worth</span>
           <div
             class="inline-block"
             data-tip="Total accounts minus total debt. Positive means accounts exceed liabilities."
@@ -283,9 +281,7 @@ import Button from '@/components/atoms/Button.astro';
     {/* Account Allocation Card */}
     {displayDistribution.length > 0 && (
       <div class={allocationCard}>
-        <h3 class="font-bold text-sm uppercase tracking-wider text-ink mb-4">
-          Account Allocation
-        </h3>
+        <h3 class="font-bold text-sm uppercase tracking-wider text-ink mb-4">Account Allocation</h3>
 
         {/* Allocation Bar */}
         <AllocationBar
@@ -310,9 +306,7 @@ import Button from '@/components/atoms/Button.astro';
                   aria-hidden="true"
                 />
                 <span class="text-xs text-ink/60 font-medium truncate">{item.type}</span>
-                <span class="text-xs font-bold text-ink ml-auto shrink-0">
-                  {item.percentage}%
-                </span>
+                <span class="text-xs font-bold text-ink ml-auto shrink-0">{item.percentage}%</span>
               </div>
             );
           })}

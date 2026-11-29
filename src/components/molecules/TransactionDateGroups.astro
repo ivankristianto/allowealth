@@ -90,9 +90,7 @@ const isCompact = variant === 'compact';
                 <span class:list={['font-bold text-ink tracking-wide', 'text-xs']}>
                   {group.relativeLabel}
                 </span>
-                <span class:list={['text-ink/50 font-medium', 'text-xs']}>
-                  {group.fullDate}
-                </span>
+                <span class:list={['text-ink/50 font-medium', 'text-xs']}>{group.fullDate}</span>
               </>
             ) : (
               <span class:list={['font-bold text-ink tracking-wide', 'text-xs']}>
@@ -101,12 +99,7 @@ const isCompact = variant === 'compact';
             )}
           </div>
           {showCount && group.transactions.length > 0 && (
-            <span
-              class:list={[
-                'shrink-0 whitespace-nowrap font-medium text-ink/40',
-                'text-xs',
-              ]}
-            >
+            <span class:list={['shrink-0 whitespace-nowrap font-medium text-ink/40', 'text-xs']}>
               {group.transactions.length}{' '}
               {group.transactions.length === 1 ? 'transaction' : 'transactions'}
             </span>

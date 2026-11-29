@@ -481,7 +481,7 @@ When `DEMO_MODE=true`, the app shows a warning banner on every page and disables
 | `bun run aw design-tokens migrate --check`          | List what would change and exit 1 if anything would; write nothing |
 | `bun run aw design-tokens audit [globs...] --files` | Count legacy names, including ones the codemod cannot map          |
 
-Without globs both commands cover the folders already on the new names (`apps/site`), the same set the architecture test guards. Do not run `migrate` on `src` yet: category colours are stored as class names in the database. The rename table is in `DESIGN.md` section 8; running `migrate` twice changes nothing the second time.
+Without globs both commands cover the folders the architecture test guards: `src`, `tests`, `e2e`, `apps/site`, `design-system`, `.claude/rules` and the project memory. They skip `src/lib/category-colors.ts`, the schema and the seed data, which hold the stored category colour keys. The rename table is in `DESIGN.md` section 8; running `migrate` twice changes nothing the second time.
 
 ### CSV Backfill
 

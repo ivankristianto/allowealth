@@ -10,7 +10,7 @@
  * - success = emerald-700 (#047857) → positive status, confirmations
  * - warning = amber-700 (#b45309) → budget alerts, caution states
  * - error = rose-600 (#e11d48) → over budget, destructive actions
- * - info = sky-600 (#0284c7) → informational messages (distinct from accent)
+ * - info = sky-700 (#0369a1) → informational messages (distinct from accent), 5.9:1 on white
  */
 
 /* ========================================
@@ -88,7 +88,7 @@ export const colors = {
   errorHover: '#be123c', // was '#e11d48' — rose-700
 
   success: '#047857', // was '#10b981' — emerald-700
-  info: '#0284c7', // was '#0ea5e9' — sky-600
+  info: '#0369a1', // sky-700, AA as text
 
   // Slate color scale
   slate: {
@@ -137,7 +137,7 @@ export const colors = {
 
   currency: {
     idr: '#047857', // emerald-700 — was '#10b981'
-    usd: '#0284c7', // sky-600 — was '#0ea5e9'
+    usd: '#0369a1', // sky-700, follows info
   },
 
   status: {

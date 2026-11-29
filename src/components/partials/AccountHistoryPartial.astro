@@ -98,8 +98,7 @@ function calculateChange(balance: number, prevBalance: number, isLastEntry: bool
   }
 
   const change = balance - prevBalance;
-  const changeClass =
-    change > 0 ? 'text-success' : change < 0 ? 'text-danger' : 'text-ink/50';
+  const changeClass = change > 0 ? 'text-success' : change < 0 ? 'text-danger' : 'text-ink/50';
   const changePrefix = change > 0 ? '+' : '';
   const changeDisplay = changePrefix + change.toLocaleString();
 

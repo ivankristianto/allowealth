@@ -48,33 +48,30 @@ import { animate } from 'motion/mini';
 
 ## Colors
 
-**Semantic Color Classes (theme-aware, from the `@theme` block in `src/styles/globals.css`):**
+**Theme tokens** (from `src/styles/tokens.css`; `DESIGN.md` section 7 has every value and contrast ratio):
 
 ```typescript
-'text-primary'; // Primary brand color (slate-900 light / slate-200 dark)
-'text-accent'; // Accent color (forest-700 light / green-500 dark)
-'text-success'; // Success states (emerald-700 light / emerald-400 dark)
-'text-warning'; // Warning states (amber-700 light / amber-400 dark)
-'text-danger'; // Error states (rose-600 light / red-400 dark)
-'text-info'; // Info states (sky-600 light / sky-400 dark)
-
-'bg-surface'; // Base background (white light / gray-900 dark)
-'bg-surface-raised'; // Elevated background (slate-50 light / slate-800 dark)
-'bg-surface-strong'; // More elevated (slate-200 light / slate-700 dark)
-'text-ink'; // Main text color (slate-900 light / slate-300 dark)
-'border-edge'; // Border color (visible in both themes)
+'bg-surface'; // Page floor (white light / gray-900 dark)
+'bg-surface-raised'; // Cards, hover fills (slate-50 / slate-800)
+'bg-surface-strong'; // Pressed and selected fills (slate-200 / slate-700)
+'border-edge'; // Default border (slate-200 / slate-700)
+'border-edge-subtle'; // Dividers inside a card (slate-50 / slate-800)
+'text-ink'; // Body text (slate-900 / slate-300); fade with /70, /60
+'text-ink-muted'; // Secondary labels (slate-600 / slate-400)
+'text-primary'; // Headings (slate-900 / slate-200)
+'text-accent'; // Forest Signal (forest-700 / green-500)
+'text-success'; // emerald-700 / emerald-400
+'text-warning'; // amber-700 / amber-400
+'text-danger'; // rose-600 / red-400
+'text-info'; // sky-700 / sky-400
+'text-on-accent'; // Text on an accent fill; every fill has an on-* pair
 ```
 
-**Dark mode surface hierarchy (v1.2.0):**
-
-- `base-100` (`#111827`) → `base-200` (`#1e293b`) → `base-300` (`#334155`)
-- Each step is 6-10% luminance apart for visible card elevation and borders
-- Body text `base-content` (`#cbd5e1`) targets ~12:1 contrast (was ~15:1)
-
-**Dividers:**
-
-- ✅ **Use `divide-edge-subtle` or `border-edge-subtle` for visible dividers** - `base-200` provides subtle contrast against `base-100` background
-- ❌ **Use `divide-surface` for row separators** - `base-100` is the same as the background color, making dividers invisible
+- ✅ **Pair a fill with its `on-*` text** (`bg-accent text-on-accent`, `bg-danger text-on-danger`)
+- ✅ **Pick fills by elevation and lines by weight**: `surface` → `surface-raised` → `surface-strong`; `edge`, then `edge-subtle`. Fills are never `edge-*`, lines never `surface-*`
+- ✅ **Use `divide-edge-subtle` or `border-edge-subtle` for dividers inside a card**
+- ❌ **Use `divide-surface` for row separators** - it matches the background, so the divider disappears
+- ❌ **Use the stored category colour as a class** - render it through `categoryColorClasses()` from `@/lib/category-colors`
 
 **Color Tokens (JavaScript):**
 
@@ -131,14 +128,14 @@ sm: 640px   md: 768px   lg: 1024px   xl: 1280px   2xl: 1536px
 
 **ALL buttons MUST have explicit rounding.** `.button` sets no radius of its own. Every button must include a `rounded-*` class.
 
-| Context                      | Rounding                        |
-| ---------------------------- | ------------------------------- |
-| Action bar / toolbar buttons | `rounded-lg sm:rounded-xl`      |
-| Modal action buttons         | `rounded-2xl`                   |
-| Form buttons                 | `rounded-lg`                    |
-| Pagination buttons           | `rounded-2xl`                   |
+| Context                      | Rounding                           |
+| ---------------------------- | ---------------------------------- |
+| Action bar / toolbar buttons | `rounded-lg sm:rounded-xl`         |
+| Modal action buttons         | `rounded-2xl`                      |
+| Form buttons                 | `rounded-lg`                       |
+| Pagination buttons           | `rounded-2xl`                      |
 | Ghost/square icon buttons    | `rounded-lg` (via `button-square`) |
-| Dropdown item buttons        | `rounded-xl`                    |
+| Dropdown item buttons        | `rounded-xl`                       |
 
 - ✅ **Always add explicit `rounded-*` to every `button`** — `.button` has no default radius
 - ✅ **Use responsive rounding** (`rounded-lg sm:rounded-xl`) for buttons that appear in toolbars
@@ -159,15 +156,15 @@ Use shared class presets from `@/lib/ui/action-button-classes` for ActionBar/too
 
 | Class                       | Variants                                                                                                                         |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `button`                       | `btn-{primary,secondary,accent,success,warning,error,ghost,outline}`, `btn-{xs..xl}`, `btn-{square,circle,wide,active,disabled}` |
-| `card`                      | `card-section`, `card-heading`, `card-footer`                                                                                        |
-| `badge`                     | `badge-{primary,secondary,accent,neutral,info,success,warning,error,ghost,outline}`, `badge-{xs,sm,lg}`                          |
-| `alert`                     | `alert-{info,success,warning,error,soft}`                                                                                        |
-| `input` `select` `textarea` | `input-{sm,lg,error}`, `select-{sm,lg,error}`, `textarea-lg`                                                                     |
-| `table`                     | `table-{zebra,sm,md}`                                                                                                            |
-| `link`                      | `link-{hover,primary,accent,info}`                                                                                               |
+| `button`                    | `button-{primary,accent,success,warning,danger,ghost,outline}`, `button-{xs..xl}`, `button-{square,circle,wide,active,disabled}` |
+| `card`                      | `card-section`, `card-heading`, `card-footer`                                                                                    |
+| `badge`                     | `badge-{primary,accent,muted,info,success,warning,danger,ghost,outline}`, `badge-{xs,sm,lg}`                                     |
+| `alert`                     | `alert-{info,success,warning,danger,subtle}`                                                                                     |
+| `input` `select` `textarea` | `input-{sm,lg,invalid}`, `select-{sm,lg,invalid}`, `textarea-lg`                                                                 |
+| `table`                     | `table-{striped,sm,md}`                                                                                                          |
+| `link`                      | `link-{quiet,primary,accent,info}`                                                                                               |
 | `menu`                      | `li.disabled`; `[aria-current]` marks the current choice                                                                         |
-| `modal`                     | `modal-body`, `modal-footer`, `modal-blur`, `modal-sheet` (docked to the bottom edge, for phone menus and filters)                |
+| `modal`                     | `modal-body`, `modal-footer`, `modal-blur`, `modal-sheet` (docked to the bottom edge, for phone menus and filters)               |
 | `popover-panel`             | placement via `data-placement` / `data-placement-sm`                                                                             |
 
 - ✅ **Button sizes work at breakpoints** (`button-sm md:button-md`): they are `@utility` rules that only set custom properties
@@ -206,7 +203,9 @@ Native controls and helpers:
   <div class="modal-body">
     <h3 class="text-lg font-bold">Revoke session</h3>
     <div class="modal-footer">
-      <form method="dialog"><button class="button button-ghost button-sm rounded-xl">Cancel</button></form>
+      <form method="dialog">
+        <button class="button button-ghost button-sm rounded-xl">Cancel</button>
+      </form>
     </div>
   </div>
 </dialog>

@@ -17,6 +17,7 @@ import {
   seedTransaction,
 } from './test-helpers/money-fixtures';
 import { DashboardService } from './dashboard.service';
+import { CATEGORY_COLORS } from '@/lib/category-colors';
 
 describe('DashboardService', () => {
   let dashboardService: DashboardService;
@@ -177,7 +178,7 @@ describe('DashboardService', () => {
 
     it('should use fallback colors when category_color is invalid', () => {
       const result = callProcessTopCategories(dashboardService, [
-        { category_name: 'Food', category_color: 'bg-ink-muted', total: '100' },
+        { category_name: 'Food', category_color: CATEGORY_COLORS.gray, total: '100' },
       ]);
       expect(result[0].color).toBeDefined();
       expect(typeof result[0].color).toBe('string');

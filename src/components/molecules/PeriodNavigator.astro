@@ -134,11 +134,7 @@ const navButtonClass = dense
         data-period-trigger
       >
         {!dense && (
-          <Calendar
-            size={calendarIconSize}
-            class="stroke-current text-ink/40"
-            aria-hidden="true"
-          />
+          <Calendar size={calendarIconSize} class="stroke-current text-ink/40" aria-hidden="true" />
         )}
         <span class:list={['whitespace-nowrap', !dense && 'flex-1 text-left']} data-period-label>
           {currentLabel}

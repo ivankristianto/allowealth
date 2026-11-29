@@ -290,7 +290,7 @@ function initTransactionDrawer(): void {
         chips.forEach((chip) => {
           const isActive = chip.dataset.categoryChip === detail.category_id;
           chip.classList.toggle('bg-accent', isActive);
-          chip.classList.toggle('text-white', isActive);
+          chip.classList.toggle('text-on-accent', isActive);
           chip.classList.toggle('bg-surface-raised', !isActive);
           chip.classList.toggle('text-ink/70', !isActive);
           chip.classList.toggle('hover:bg-accent/10', !isActive);
@@ -381,7 +381,7 @@ function initTransactionDrawer(): void {
       // Reset category chips
       const chips = f.querySelectorAll<HTMLButtonElement>('[data-category-chip]');
       chips.forEach((chip) => {
-        chip.classList.remove('bg-accent', 'text-white');
+        chip.classList.remove('bg-accent', 'text-on-accent');
         chip.classList.add(
           'bg-surface-raised',
           'text-ink/70',
@@ -410,7 +410,7 @@ function initTransactionDrawer(): void {
         chips.forEach((chip) => {
           const isActive = chip.dataset.categoryChip === singleCatId;
           chip.classList.toggle('bg-accent', isActive);
-          chip.classList.toggle('text-white', isActive);
+          chip.classList.toggle('text-on-accent', isActive);
           chip.classList.toggle('bg-surface-raised', !isActive);
           chip.classList.toggle('text-ink/70', !isActive);
           chip.classList.toggle('hover:bg-accent/10', !isActive);

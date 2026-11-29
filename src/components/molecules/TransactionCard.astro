@@ -13,6 +13,7 @@
  */
 
 import Currency from '../atoms/Currency.astro';
+import { categoryColorVar } from '@/lib/category-colors';
 import CategoryIcon from '../atoms/CategoryIcon.astro';
 import { formatCurrency } from '@/lib/formatting/currency';
 import {
@@ -101,10 +102,8 @@ const categoryIcon =
   (transaction?.type === 'transfer' ? 'arrow-left-right' : 'credit-card');
 const categoryColor = transaction?.category?.color || 'bg-surface-strong';
 
-// Extract color name for WCAG-compliant tinted pill background on mobile
-// Uses color-mix() to create a light tint with dark text (always passes contrast)
-const categoryColorName = categoryColor.replace('bg-', '');
-const categoryPillStyle = `background-color: color-mix(in srgb, var(--color-${categoryColorName}) 18%, transparent)`;
+// Tinted pill: an 18% mix of the category colour keeps the dark text above AA
+const categoryPillStyle = `background-color: color-mix(in srgb, ${categoryColorVar(categoryColor)} 18%, transparent)`;
 
 // Prepare transaction data for edit action (reused in both layouts)
 const transactionDataJson = transaction
@@ -448,9 +447,7 @@ const cardClasses = [
       {/* Date & User */}
       <div class="flex-shrink-0 w-20 @2xl:w-24 text-sm">
         <div class="font-medium">{formattedDate}</div>
-        {createdByName && (
-          <div class="text-xs text-ink/40 truncate mt-0.5">{createdByName}</div>
-        )}
+        {createdByName && <div class="text-xs text-ink/40 truncate mt-0.5">{createdByName}</div>}
       </div>
 
       {/* Category & Description */}

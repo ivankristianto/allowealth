@@ -4,6 +4,7 @@ import {
   DEFAULT_CATEGORY_COLOR,
   categoryColorClasses,
   categoryColorLabel,
+  categoryColorVar,
   isCategoryColorKey,
 } from './category-colors';
 
@@ -54,5 +55,12 @@ describe('category colours', () => {
     expect(categoryColorLabel('#123456')).toBe('#123456');
     expect(isCategoryColorKey('bg-info')).toBe(true);
     expect(isCategoryColorKey('bg-danger')).toBe(false);
+  });
+
+  it('names the colour variable behind a key or class', () => {
+    expect(categoryColorVar(CATEGORY_COLORS.gray)).toBe('var(--color-ink-muted)');
+    expect(categoryColorVar('bg-surface-strong')).toBe('var(--color-surface-strong)');
+    expect(categoryColorVar('#123456')).toBe('transparent');
+    expect(categoryColorVar('bg-x);background:url(//evil)')).toBe('transparent');
   });
 });

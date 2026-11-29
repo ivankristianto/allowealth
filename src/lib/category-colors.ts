@@ -88,3 +88,10 @@ export const CATEGORY_BG_CLASSES: readonly string[] = [
 export function categoryColorLabel(stored: string): string {
   return OPTION_BY_KEY.get(stored)?.label ?? stored;
 }
+
+/** The CSS colour variable behind a stored key or a theme bg- class, for tints built with color-mix(). */
+export function categoryColorVar(stored: string | null | undefined): string {
+  const bg = categoryColorClasses(stored).bg.split(/\s+/)[0]?.split('/')[0] ?? '';
+  // Stored colours are free text and this lands in a style attribute: allow only plain bg- names
+  return /^bg-[a-z0-9-]+$/.test(bg) ? `var(--color-${bg.slice('bg-'.length)})` : 'transparent';
+}

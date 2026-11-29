@@ -110,9 +110,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           {name}
         </a>
         {mobileSecondaryMeta && (
-          <div class="mt-1 truncate text-xs text-ink/50 md:hidden">
-            {mobileSecondaryMeta}
-          </div>
+          <div class="mt-1 truncate text-xs text-ink/50 md:hidden">{mobileSecondaryMeta}</div>
         )}
       </div>
     </div>
@@ -140,13 +138,9 @@ const menuUid = Math.random().toString(36).slice(2, 7);
     <span class="block truncate">{formattedBalance}</span>
   </td>
 
-  <td class="hidden px-2 py-2.5 text-sm text-ink/70 md:table-cell md:px-3">
-    {formattedDate}
-  </td>
+  <td class="hidden px-2 py-2.5 text-sm text-ink/70 md:table-cell md:px-3">{formattedDate}</td>
 
-  <td class="px-2 py-2.5 text-right text-xs text-ink/50 md:hidden">
-    Updated {formattedDate}
-  </td>
+  <td class="px-2 py-2.5 text-right text-xs text-ink/50 md:hidden">Updated {formattedDate}</td>
 
   {!isHistoricalView && (
     <td class="px-2 py-2.5 text-right md:px-3">

@@ -35,10 +35,7 @@ import Button from '@/components/atoms/Button.astro';
   data-current-page={page}
 >
   {!hideSummary && (
-    <div
-      class:list={['hidden sm:block text-ink/60', tokenClasses.textSm]}
-      data-pagination-info
-    >
+    <div class:list={['hidden sm:block text-ink/60', tokenClasses.textSm]} data-pagination-info>
       Showing {start} to {end} of {total} transactions
     </div>
   )}

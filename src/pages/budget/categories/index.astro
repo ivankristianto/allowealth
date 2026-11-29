@@ -62,9 +62,7 @@ if (searchQuery) {
     <!-- Page Intro -->
     <div>
       <div>
-        <h2 class="text-2xl font-bold text-ink tracking-tight leading-none">
-          Manage Categories
-        </h2>
+        <h2 class="text-2xl font-bold text-ink tracking-tight leading-none">Manage Categories</h2>
         <p class="text-sm text-ink/60 mt-2 font-medium">
           Organizing {allCategories.length} custom labels for your family ledger
         </p>
@@ -123,10 +121,7 @@ if (searchQuery) {
 
       <!-- Search Bar -->
       <form method="post" id="search-form" class="relative flex-1 w-full max-w-md">
-        <span
-          class="absolute left-4 top-1/2 -translate-y-1/2 text-ink/40"
-          aria-hidden="true"
-        >
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden="true">
           <Search size={20} />
         </span>
         <input
@@ -342,7 +337,11 @@ if (searchQuery) {
         </div>
 
         <!-- Error -->
-        <div id="bulk-error" class="hidden alert alert-danger text-sm rounded-xl" role="alert"></div>
+        <div
+          id="bulk-error"
+          class="hidden alert alert-danger text-sm rounded-xl"
+          role="alert"
+        ></div>
 
         <!-- Actions -->
         <div class="grid grid-cols-3 gap-4 pt-2">

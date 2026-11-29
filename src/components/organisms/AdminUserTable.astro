@@ -83,9 +83,7 @@ const { users } = Astro.props;
                   <span class="badge badge-sm badge-success">active</span>
                 )}
               </td>
-              <td class="text-sm text-ink/70">
-                {new Date(user.createdAt).toLocaleDateString()}
-              </td>
+              <td class="text-sm text-ink/70">{new Date(user.createdAt).toLocaleDateString()}</td>
             </tr>
           ))
         )}

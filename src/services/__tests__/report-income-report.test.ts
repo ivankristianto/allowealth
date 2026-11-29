@@ -18,6 +18,7 @@ import * as schema from '@/db/schema/sqlite';
 import { applyMigrations } from '@/db/test-helpers/migrations';
 import type { IDatabase } from '@/db';
 import { ReportService } from '@/services/report.service';
+import { CATEGORY_COLORS } from '@/lib/category-colors';
 
 const DB_PATH = join(import.meta.dir, `income-test-${nanoid(8)}.sqlite`);
 const WORKSPACE_ID = `ws-${nanoid(8)}`;
@@ -165,7 +166,7 @@ function seedTestData(db: ReturnType<typeof drizzle>) {
         type: 'income',
         income_source_type: 'other',
         icon: 'gift',
-        color: 'bg-ink-muted',
+        color: CATEGORY_COLORS.gray,
         is_active: true,
         created_at: now,
         updated_at: now,
@@ -178,7 +179,7 @@ function seedTestData(db: ReturnType<typeof drizzle>) {
         type: 'income',
         // income_source_type defaults to 'other' per schema
         icon: 'circle',
-        color: 'bg-ink-muted',
+        color: CATEGORY_COLORS.gray,
         is_active: true,
         created_at: now,
         updated_at: now,
@@ -190,7 +191,7 @@ function seedTestData(db: ReturnType<typeof drizzle>) {
         name: 'Food',
         type: 'expense',
         icon: 'utensils',
-        color: 'bg-danger',
+        color: CATEGORY_COLORS.rose,
         is_active: true,
         created_at: now,
         updated_at: now,

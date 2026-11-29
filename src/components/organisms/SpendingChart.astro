@@ -177,9 +177,7 @@ import Button from '@/components/atoms/Button.astro';
               <span class="text-2xl font-bold text-ink tracking-tighter">
                 {overallPercentageRounded}%
               </span>
-              <span class="text-xs font-bold text-ink/50 tracking-wide mt-1 uppercase">
-                Spent
-              </span>
+              <span class="text-xs font-bold text-ink/50 tracking-wide mt-1 uppercase">Spent</span>
             </div>
           </div>
 
@@ -227,9 +225,7 @@ import Button from '@/components/atoms/Button.astro';
                       </div>
                     )}
                 </div>
-                <span class="text-sm @xs:text-base font-bold text-ink">
-                  {item.percentage}%
-                </span>
+                <span class="text-sm @xs:text-base font-bold text-ink">{item.percentage}%</span>
               </Button>
             ))}
           </div>
@@ -517,7 +513,7 @@ import Button from '@/components/atoms/Button.astro';
         (item as HTMLElement).style.borderColor = 'transparent';
         item.setAttribute('aria-pressed', 'false');
       } else if (index === activeIndex) {
-        // Active item - use base-200 which adapts to theme
+        // Active item: surface-raised adapts to the theme
         (item as HTMLElement).classList.add('bg-surface-raised');
         (item as HTMLElement).style.opacity = '1';
         (item as HTMLElement).classList.add('border-edge');

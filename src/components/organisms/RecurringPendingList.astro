@@ -100,40 +100,22 @@ import Button from '@/components/atoms/Button.astro';
           </caption>
           <thead>
             <tr>
-              <th
-                scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-ink/70"
-              >
+              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
                 Type
               </th>
-              <th
-                scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-ink/70"
-              >
+              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
                 Transaction
               </th>
-              <th
-                scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-ink/70"
-              >
+              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
                 Due
               </th>
-              <th
-                scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-ink/70"
-              >
+              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
                 Amount
               </th>
-              <th
-                scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-ink/70"
-              >
+              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
                 Details
               </th>
-              <th
-                scope="col"
-                class="text-xs font-bold uppercase tracking-wider text-ink/70"
-              >
+              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
                 Actions
               </th>
             </tr>
@@ -180,11 +162,7 @@ import Button from '@/components/atoms/Button.astro';
                       <p
                         class:list={[
                           'text-xs font-semibold',
-                          isOverdue
-                            ? 'text-danger'
-                            : canAct
-                              ? 'text-warning'
-                              : 'text-ink/70',
+                          isOverdue ? 'text-danger' : canAct ? 'text-warning' : 'text-ink/70',
                         ]}
                       >
                         {isOverdue ? 'Overdue' : canAct ? 'Ready to process' : 'Scheduled'}

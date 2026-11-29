@@ -261,10 +261,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
         Updated {relativeTime.toLowerCase()}
       </span>
       {initialBalance !== undefined && initialBalance !== balance && (
-        <span
-          class="text-xs font-medium text-ink/40"
-          data-testid="account-initial-balance"
-        >
+        <span class="text-xs font-medium text-ink/40" data-testid="account-initial-balance">
           Initial: {formatCurrency(initialBalance, currency)}
         </span>
       )}
@@ -358,10 +355,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           )}
         </div>
         {initialBalance !== undefined && initialBalance !== balance && (
-          <p
-            class="text-xs font-medium text-ink/40 mt-1"
-            data-testid="account-initial-balance"
-          >
+          <p class="text-xs font-medium text-ink/40 mt-1" data-testid="account-initial-balance">
             Initial: {formatCurrency(initialBalance, currency)}
           </p>
         )}

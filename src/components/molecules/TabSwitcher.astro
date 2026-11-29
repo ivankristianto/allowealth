@@ -57,9 +57,7 @@ function getIcon(iconName: keyof typeof iconMap) {
         tabindex={isActive ? 0 : -1}
         class={[
           'relative flex-1 flex flex-wrap items-center justify-center gap-2 h-10 px-3 py-3 text-xs font-bold rounded-xl transition-all cursor-pointer select-none',
-          isActive
-            ? 'bg-surface shadow-md text-primary'
-            : 'text-ink/60 hover:text-primary',
+          isActive ? 'bg-surface shadow-md text-primary' : 'text-ink/60 hover:text-primary',
         ].join(' ')}
         data-tab-id={tab.id}
       >

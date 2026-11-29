@@ -188,9 +188,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
     <div class="rounded-card border border-edge bg-surface p-6 shadow-sm">
       <div class="flex items-start justify-between gap-4">
         <div class="min-w-0">
-          <h2 class="text-xl font-bold tracking-tight text-ink lg:text-2xl">
-            {account.name}
-          </h2>
+          <h2 class="text-xl font-bold tracking-tight text-ink lg:text-2xl">{account.name}</h2>
           <div class="mt-2 flex flex-wrap items-center gap-2">
             <span class="rounded-md bg-surface-raised px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-ink/60">
               {typeLabel}
@@ -296,7 +294,11 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
     {/* Tabbed History: Transactions | Balance History */}
     <div class="rounded-card border border-edge bg-surface shadow-sm" data-account-tabs>
       {/* Tab bar */}
-      <div class="flex border-b border-edge-subtle" role="tablist" aria-label="Account history tabs">
+      <div
+        class="flex border-b border-edge-subtle"
+        role="tablist"
+        aria-label="Account history tabs"
+      >
         <button
           type="button"
           role="tab"
@@ -382,9 +384,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
             })}
           </div>
         ) : (
-          <div class="p-8 text-center text-sm text-ink/50">
-            No transactions for this period.
-          </div>
+          <div class="p-8 text-center text-sm text-ink/50">No transactions for this period.</div>
         )}
       </div>
 
@@ -456,9 +456,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
             </table>
           </div>
         ) : (
-          <div class="p-8 text-center text-sm text-ink/50">
-            No balance history recorded yet.
-          </div>
+          <div class="p-8 text-center text-sm text-ink/50">No balance history recorded yet.</div>
         )}
       </div>
     </div>
@@ -471,9 +469,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
       >
         <div class="flex items-center gap-3 mb-4">
           <UserRoundCog size={20} class="stroke-current text-ink/60" aria-hidden="true" />
-          <h3 class="text-sm font-bold uppercase tracking-wider text-ink/60">
-            Transfer Ownership
-          </h3>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-ink/60">Transfer Ownership</h3>
         </div>
 
         <div class="flex flex-col sm:flex-row items-start sm:items-end gap-4">
@@ -649,18 +645,10 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
             b.setAttribute('aria-selected', isActive ? 'true' : 'false');
             if (isActive) {
               b.classList.add('border-accent', 'text-accent');
-              b.classList.remove(
-                'border-transparent',
-                'text-ink/50',
-                'hover:text-ink/70'
-              );
+              b.classList.remove('border-transparent', 'text-ink/50', 'hover:text-ink/70');
             } else {
               b.classList.remove('border-accent', 'text-accent');
-              b.classList.add(
-                'border-transparent',
-                'text-ink/50',
-                'hover:text-ink/70'
-              );
+              b.classList.add('border-transparent', 'text-ink/50', 'hover:text-ink/70');
             }
           });
 

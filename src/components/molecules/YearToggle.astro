@@ -33,9 +33,7 @@ const { years, selectedYear, className = '' } = Astro.props;
         class:list={[
           'px-3 sm:px-5 py-2 sm:py-2.5 min-h-11 min-w-11 text-xs font-bold rounded-lg sm:rounded-xl transition-all',
           'focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2',
-          isActive
-            ? 'bg-surface shadow text-primary'
-            : 'text-ink/50 hover:text-ink/70',
+          isActive ? 'bg-surface shadow text-primary' : 'text-ink/50 hover:text-ink/70',
         ]}
         data-year-option={year}
         aria-pressed={isActive}

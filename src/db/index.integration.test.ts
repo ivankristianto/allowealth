@@ -22,6 +22,7 @@ import { workspaces, users, categories, accounts, transactions } from '@/db/sche
 import { applyMigrations } from '@/db/test-helpers/migrations';
 import { eq } from 'drizzle-orm';
 import { existsSync, unlinkSync } from 'node:fs';
+import { CATEGORY_COLORS } from '@/lib/category-colors';
 
 // Test workspace for all test users
 const TEST_WORKSPACE_ID = 'test-workspace-runtime-agnostic';
@@ -93,7 +94,7 @@ async function createTestDatabase() {
     name: 'Test Category',
     type: 'expense' as const,
     icon: 'tag',
-    color: 'bg-ink-muted',
+    color: CATEGORY_COLORS.gray,
     is_active: true,
     created_at: new Date(),
     updated_at: new Date(),
@@ -365,7 +366,7 @@ describe('Database Integration Tests', () => {
         name: 'Delete Test Category',
         type: 'expense',
         icon: 'tag',
-        color: 'bg-ink-muted',
+        color: CATEGORY_COLORS.gray,
         is_active: true,
         created_at: new Date(),
         updated_at: new Date(),

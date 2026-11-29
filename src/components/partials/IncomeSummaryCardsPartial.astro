@@ -67,9 +67,7 @@ const growthColorClass = growthNum >= 0 ? 'text-success bg-success/10' : 'text-d
   <div class="bg-surface border border-edge rounded-2xl md:rounded-3xl shadow-sm p-5 lg:p-6">
     <!-- Header: label + growth badge -->
     <div class="flex justify-between items-start">
-      <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">
-        Total Income
-      </span>
+      <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">Total Income</span>
       {growthNum !== 0 && (
         <div class="flex flex-col items-end gap-1">
           <span class={`text-xs font-bold px-2 py-1 rounded-lg ${growthColorClass}`}>
@@ -97,9 +95,7 @@ const growthColorClass = growthNum >= 0 ? 'text-success bg-success/10' : 'text-d
             <div class="flex items-center gap-2">
               <div class:list={['w-2.5 h-2.5 rounded-full shrink-0', s.bgClass]} />
               <span class="text-xs text-ink/60 font-medium">{s.label}</span>
-              <span class="text-xs font-bold text-ink ml-auto">
-                {s.percentage.toFixed(1)}%
-              </span>
+              <span class="text-xs font-bold text-ink ml-auto">{s.percentage.toFixed(1)}%</span>
             </div>
           ))}
         </div>

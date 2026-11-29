@@ -511,7 +511,9 @@ import { CirclePlus, Sparkles } from '@lucide/astro';
           <h2 class="text-2xl font-bold tracking-tight text-primary leading-none">
             Add Transaction
           </h2>
-          <p class="text-ink-muted text-sm mt-2 font-medium">Log a new transaction to your ledger.</p>
+          <p class="text-ink-muted text-sm mt-2 font-medium">
+            Log a new transaction to your ledger.
+          </p>
         </div>
 
         <!-- Optional action button -->

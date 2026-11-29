@@ -135,18 +135,13 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
               data-summary-marker="runtime"
               class={summaryMarkerClass(runtimeSummaryVariant)}
             ></span>
-            <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">
-              Runtime
-            </p>
+            <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">Runtime</p>
           </div>
         </div>
         <Server size={14} class={summaryGlyphClass(runtimeSummaryVariant)} aria-hidden="true" />
       </div>
 
-      <p
-        data-summary-value="runtime"
-        class="mt-5 text-3xl font-semibold tracking-tight text-ink"
-      >
+      <p data-summary-value="runtime" class="mt-5 text-3xl font-semibold tracking-tight text-ink">
         {data.runtime.runtime}
       </p>
 
@@ -173,9 +168,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
               data-summary-marker="data-layer"
               class={summaryMarkerClass(connStatus.variant)}
             ></span>
-            <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">
-              Data Layer
-            </p>
+            <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">Data Layer</p>
           </div>
         </div>
         <DataLayerGlyph
@@ -219,9 +212,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
               data-summary-marker="caching"
               class={summaryMarkerClass(cacheStatus.variant)}
             ></span>
-            <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">
-              Caching
-            </p>
+            <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">Caching</p>
           </div>
         </div>
         <Activity size={14} class={summaryGlyphClass(cacheStatus.variant)} aria-hidden="true" />
@@ -265,7 +256,9 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
           <h3 class="font-semibold">Missing Required Configuration</h3>
           <div class="mt-2 flex flex-wrap gap-2">
             {data.configuration.missingRequired.map((varName) => (
-              <code class="rounded-md bg-surface-strong px-2 py-1 text-xs font-medium">{varName}</code>
+              <code class="rounded-md bg-surface-strong px-2 py-1 text-xs font-medium">
+                {varName}
+              </code>
             ))}
           </div>
         </div>
@@ -396,9 +389,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
 
       {data.database.queryMetrics && (
         <div class="rounded-2xl border border-edge bg-surface-raised/50 p-4 md:col-span-2">
-          <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">
-            Query Metrics
-          </p>
+          <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">Query Metrics</p>
           <dl class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <dt class="text-sm text-ink/60">Total Queries</dt>
@@ -470,9 +461,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
 
       {data.cache.upstashConfig && (
         <div class="rounded-2xl border border-edge bg-surface-raised/50 p-4 md:col-span-2">
-          <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">
-            Upstash
-          </p>
+          <p class="text-xs font-semibold uppercase tracking-widest text-ink/45">Upstash</p>
           <dl class="mt-3 grid grid-cols-1 gap-3">
             <div>
               <dt class="text-sm text-ink/60">URL</dt>
@@ -511,9 +500,7 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
     </div>
     <div>
       <h2 class="text-xl font-semibold">Environment Variables</h2>
-      <p class="text-sm text-ink/60">
-        Non-sensitive runtime and application configuration values
-      </p>
+      <p class="text-sm text-ink/60">Non-sensitive runtime and application configuration values</p>
     </div>
   </div>
 

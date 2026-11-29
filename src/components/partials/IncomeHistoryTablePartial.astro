@@ -128,9 +128,7 @@ import Button from '@/components/atoms/Button.astro';
               <td class="text-right font-medium text-success">
                 {formatCurrency(txn.amount, currency)}
               </td>
-              <td class="hidden sm:table-cell text-ink/60 text-sm">
-                {txn.created_by_name}
-              </td>
+              <td class="hidden sm:table-cell text-ink/60 text-sm">{txn.created_by_name}</td>
             </tr>
           ))
         )}

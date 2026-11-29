@@ -27,11 +27,7 @@ const { passkeys, demoMode = false } = Astro.props;
   <Key slot="icon" size={20} class="stroke-current" aria-hidden="true" />
 
   {demoMode ? (
-    <span
-      slot="header-action"
-      class="text-xs text-ink/50"
-      data-testid="passkey-demo-disabled"
-    >
+    <span slot="header-action" class="text-xs text-ink/50" data-testid="passkey-demo-disabled">
       Disabled in demo
     </span>
   ) : (

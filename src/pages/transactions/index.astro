@@ -499,7 +499,11 @@ perf?.recordMilestone('preRender.elapsed');
     <div
       slot="details"
       id="delete-dialog-details"
-      class:list={['bg-surface-raised rounded-2xl hidden', tokenClasses.paddingSm, tokenClasses.textSm]}
+      class:list={[
+        'bg-surface-raised rounded-2xl hidden',
+        tokenClasses.paddingSm,
+        tokenClasses.textSm,
+      ]}
       data-confirm-details
     ></div>
   </ConfirmationModal>

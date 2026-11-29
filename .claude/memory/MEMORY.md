@@ -31,11 +31,12 @@ This file is managed by Claude Code's auto-memory system.
 - **Astro 7 baseline**: main SSR app enables `security: { csp: true }` in `astro.config.ts`, but `src/middleware/security-headers.ts` still owns the live CSP header until nonce cleanup lands.
 - **Docs and marketing**: `apps/docs` and `apps/site` stay static under Astro 7.
 
-## Styling (DaisyUI removed, 2026-11)
+## Styling (own design system, 2026-11)
 
-- No component library. Theme colors are a Tailwind `@theme` block in `src/styles/globals.css`; dark mode overrides the same variables under `[data-theme='dark']`
+- No component library. Every token lives in `src/styles/tokens.css`: colours in `@theme` (`bg-surface`, `text-ink`, `border-edge`, `text-on-accent`), dark values under `[data-theme='dark']`. `DESIGN.md` sections 7 and 8 list the tokens and the retired names they replace
 - Shared primitives (`button`, `card`, `badge`, `alert`, `input`/`select`/`textarea`, `table`, `link`, `menu`, `modal`, `popover-panel`) are owned CSS in `src/styles/components.css`, inside `@layer components` so call-site utilities win. Only used variants exist
-- Own token names replace the DaisyUI ones (`base-100` → `surface`, `base-content` → `ink`, `button` → `button`, `error` → `danger`): see `DESIGN.md` sections 7 and 8. `apps/site` has moved; the app moves with `bun run aw design-tokens migrate`, and `tests/architecture/design-token-names.test.ts` blocks the old names where they are gone
+- `tests/architecture/design-token-names.test.ts` fails on a retired name; `bun run aw design-tokens migrate <globs>` rewrites them
+- Category colours are stored in the database and API as legacy class-name keys (`CATEGORY_COLORS`). Render them through `categoryColorClasses()` in `src/lib/category-colors.ts`; never use the stored value as a class
 - Overlays are native: `<dialog>` + `showModal()` (`data-backdrop-close` for backdrop clicks), menus use `popovertarget` + `.popover-panel` (placed by `src/lib/ui/popover.client.ts`)
 - Gotcha: a component class that sets `display` (e.g. `.menu`) beats the UA `display:none` on a closed popover; `.popover-panel:not(:popover-open)` re-hides it
 - Gotcha: a utility added next to call-site utilities on the same property is a sort-order lottery (`inline-block` + `hidden`); move one to a wrapper

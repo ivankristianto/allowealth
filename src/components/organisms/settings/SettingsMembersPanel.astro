@@ -35,7 +35,9 @@ const { members, invitations, currentUserId, isAdmin, demoMode } = Astro.props;
 
 const inviteMemberButtonClassName = accentGhostBtn
   .split(' ')
-  .filter((className) => !['button', 'button-ghost', 'button-sm', 'md:button-md'].includes(className))
+  .filter(
+    (className) => !['button', 'button-ghost', 'button-sm', 'md:button-md'].includes(className)
+  )
   .concat('border-0')
   .join(' ');
 ---
@@ -178,9 +180,7 @@ const inviteMemberButtonClassName = accentGhostBtn
     {isAdmin && demoMode && (
       <section class={groupedSectionClass}>
         <p class={sectionEyebrowClass}>Demo Mode</p>
-        <p class="mt-2 text-sm text-ink/60">
-          Member invitations are disabled in demo mode.
-        </p>
+        <p class="mt-2 text-sm text-ink/60">Member invitations are disabled in demo mode.</p>
       </section>
     )}
   </div>

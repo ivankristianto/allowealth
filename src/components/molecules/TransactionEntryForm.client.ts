@@ -40,7 +40,7 @@ function initForm(form: HTMLFormElement) {
     categoryChips.forEach((chip) => {
       const isActive = chip.dataset.categoryChip === categoryId;
       chip.classList.toggle('bg-accent', isActive);
-      chip.classList.toggle('text-white', isActive);
+      chip.classList.toggle('text-on-accent', isActive);
       chip.classList.toggle('bg-surface-raised', !isActive);
       chip.classList.toggle('text-ink/70', !isActive);
       chip.classList.toggle('hover:bg-accent/10', !isActive);

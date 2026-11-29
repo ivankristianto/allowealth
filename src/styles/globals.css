@@ -284,7 +284,7 @@ dialog.modal:focus-visible {
   box-shadow: -2px 0 12px -2px rgb(0 0 0 / 0.3);
 }
 
-/* Ensure low-emphasis base-content text still meets WCAG AA in dark mode. */
+/* Keep faint ink text at WCAG AA in dark mode */
 [data-theme='dark'] :where([class*='text-ink/30']) {
   color: color-mix(in srgb, var(--color-ink) 50%, transparent);
 }

@@ -3,7 +3,7 @@ import { defineCommand } from 'citty';
 
 const pathsArg = {
   type: 'positional',
-  description: 'Globs relative to the repo root (default: the folders already migrated)',
+  description: 'Globs relative to the repo root (default: every folder the guard covers)',
   required: false,
 } as const;
 

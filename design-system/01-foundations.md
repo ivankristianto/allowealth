@@ -49,20 +49,21 @@ Dark mode uses raised backgrounds, softer text, and desaturated accents for exte
 
 **Base surfaces — visible 3-step elevation:**
 
-| Token          | Hex       | Tailwind  | Role                          |
-| -------------- | --------- | --------- | ----------------------------- |
-| `base-100`     | `#111827` | gray-900  | Body, sidebar                 |
-| `base-200`     | `#1e293b` | slate-800 | Cards, elevated surfaces      |
-| `base-300`     | `#334155` | slate-700 | Borders, hover states         |
-| `base-content` | `#cbd5e1` | slate-300 | Body text (~12:1 on base-100) |
+| Token            | Hex       | Tailwind  | Role                         |
+| ---------------- | --------- | --------- | ---------------------------- |
+| `surface`        | `#111827` | gray-900  | Body, sidebar                |
+| `surface-raised` | `#1e293b` | slate-800 | Cards, elevated surfaces     |
+| `surface-strong` | `#334155` | slate-700 | Pressed and selected fills   |
+| `edge`           | `#334155` | slate-700 | Borders                      |
+| `ink`            | `#cbd5e1` | slate-300 | Body text (~12:1 on surface) |
 
 **Text hierarchy:**
 
-| Token          | Hex       | Contrast on base-100 | Role             |
-| -------------- | --------- | -------------------- | ---------------- |
-| `primary`      | `#e2e8f0` | ~14:1                | Headings         |
-| `base-content` | `#cbd5e1` | ~12:1                | Body text        |
-| `neutral`      | `#94a3b8` | ~7:1                 | Secondary, muted |
+| Token       | Hex       | Contrast on surface | Role             |
+| ----------- | --------- | ------------------- | ---------------- |
+| `primary`   | `#e2e8f0` | ~14:1               | Headings         |
+| `ink`       | `#cbd5e1` | ~12:1               | Body text        |
+| `ink-muted` | `#94a3b8` | ~7:1                | Secondary, muted |
 
 **Semantic colors — dark mode adjusted:**
 
