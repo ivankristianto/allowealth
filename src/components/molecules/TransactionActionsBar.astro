@@ -88,78 +88,8 @@ const transactionActionClassName = ghostBtn
 </ActionBar>
 
 <script>
-  import { addToast } from '@/lib/stores/toastStore';
-  import { navigate } from 'astro:transitions/client';
-  import { getWorkspaceToday } from '@/lib/utils/workspace-time.client';
+  import { initTransactionActions } from './TransactionActions.client';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
 
-  function initTransactionActionsBar() {
-    const actionsBar = document.querySelector(
-      '[data-transaction-actions-bar]'
-    ) as HTMLElement | null;
-    if (!actionsBar) return;
-
-    // Use closest ActionBar container for scoped queries
-    const container = actionsBar.closest('[role="toolbar"]');
-    if (!container) return;
-
-    // Prevent duplicate initialization
-    if ((container as HTMLElement).dataset.initialized === 'true') return;
-    (container as HTMLElement).dataset.initialized = 'true';
-
-    // Scan Receipt overflow action
-    const scanBtn = container.querySelector('[data-action-id="scan-receipt"]');
-    scanBtn?.addEventListener('click', () => {
-      addToast('Receipt scanning coming soon!', 'info');
-    });
-
-    // Import CSV button
-    const importBtn = container.querySelector('[data-import-csv-button]');
-    importBtn?.addEventListener('click', () => {
-      navigate('/transactions/import');
-    });
-
-    // Export CSV button
-    const exportBtn = container.querySelector('[data-export-csv-button]');
-    exportBtn?.addEventListener('click', async () => {
-      try {
-        // Get current filters from URL
-        const url = new URL(window.location.href);
-        const params = new URLSearchParams(url.search);
-
-        // Build export URL with filters
-        const exportUrl = `/api/transactions/export?${params.toString()}`;
-
-        // Trigger download
-        const response = await fetch(exportUrl);
-        if (!response.ok) {
-          throw new Error('Failed to export transactions');
-        }
-
-        const blob = await response.blob();
-        const downloadUrl = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.download = `transactions-${getWorkspaceToday()}.csv`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(downloadUrl);
-
-        addToast('Transactions exported successfully!', 'success');
-      } catch (err) {
-        console.error('Export failed:', err);
-        addToast('Failed to export transactions. Please try again.', 'error');
-      }
-    });
-  }
-
-  // Initialize on DOM ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initTransactionActionsBar);
-  } else {
-    initTransactionActionsBar();
-  }
-
-  // Re-initialize on Astro page transitions
-  document.addEventListener('astro:page-load', initTransactionActionsBar);
+  onPageReady(initTransactionActions);
 </script>

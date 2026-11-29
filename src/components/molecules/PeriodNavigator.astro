@@ -18,6 +18,8 @@ import Button from '@/components/atoms/Button.astro';
 export interface PeriodOption {
   value: string;
   label: string;
+  /** Shown instead of `label` by a dense navigator (e.g. "Nov 2026") */
+  shortLabel?: string;
 }
 
 export interface Props {
@@ -32,6 +34,8 @@ export interface Props {
   className?: string;
   compactMobile?: boolean;
   newestFirst?: boolean;
+  /** One bordered pill with no icons and short labels, for the phone control bar */
+  dense?: boolean;
 }
 
 const {
@@ -46,6 +50,7 @@ const {
   className = '',
   compactMobile = false,
   newestFirst = false,
+  dense = false,
 } = Astro.props;
 
 const selectedOption =
@@ -61,21 +66,32 @@ const isPrevDisabled = prevDisabled ?? !hasPrevOption;
 const isNextDisabled = nextDisabled ?? !hasNextOption;
 
 const currentLabel =
+  (dense ? selectedOption?.shortLabel : undefined) ||
   selectedOption?.label ||
   new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-const rootGapClass = compactMobile ? 'gap-0.5 sm:gap-1' : 'gap-1';
-const triggerClass = compactMobile
-  ? 'flex items-center gap-1.5 min-h-11 px-2.5 py-2 text-xs font-bold border border-base-300 bg-base-100 text-base-content rounded-xl shadow-sm hover:border-base-content/30 transition-colors min-w-[96px] sm:gap-2 sm:px-4 sm:py-3 sm:text-xs sm:min-w-[120px] sm:rounded-2xl'
-  : 'flex items-center gap-2 min-h-11 px-4 py-3 text-xs font-bold border border-base-300 bg-base-100 text-base-content rounded-2xl shadow-sm hover:border-base-content/30 transition-colors min-w-[120px]';
+const rootGapClass = dense
+  ? 'rounded-xl border border-base-300 bg-base-100 shadow-sm'
+  : compactMobile
+    ? 'gap-0.5 sm:gap-1'
+    : 'gap-1';
+const triggerClass = dense
+  ? 'flex min-h-11 items-center justify-center rounded-lg border-0! px-2 text-sm font-bold text-base-content tabular-nums hover:bg-base-200'
+  : compactMobile
+    ? 'flex items-center gap-1.5 min-h-11 px-2.5 py-2 text-xs font-bold border border-base-300 bg-base-100 text-base-content rounded-xl shadow-sm hover:border-base-content/30 transition-colors min-w-[96px] sm:gap-2 sm:px-4 sm:py-3 sm:text-xs sm:min-w-[120px] sm:rounded-2xl'
+    : 'flex items-center gap-2 min-h-11 px-4 py-3 text-xs font-bold border border-base-300 bg-base-100 text-base-content rounded-2xl shadow-sm hover:border-base-content/30 transition-colors min-w-[120px]';
 const navIconSize = compactMobile ? 16 : 18;
 const calendarIconSize = compactMobile ? 14 : 16;
 const chevronDownSize = compactMobile ? 12 : 14;
 const dropdownWidthClass = compactMobile ? 'w-56 sm:w-60' : 'w-56';
 const optionsListId = `period-options-${Math.random().toString(36).slice(2, 9)}`;
-const navButtonClass = compactMobile
-  ? 'min-h-11 min-w-11 rounded-xl sm:rounded-2xl sm:btn-md'
-  : 'min-h-11 min-w-11 rounded-2xl';
+// The ghost Button atom draws its own border; the dense pill has one outer border instead.
+const navButtonSurface = dense ? '' : 'border border-base-300 bg-base-100 shadow-sm';
+const navButtonClass = dense
+  ? 'min-h-11 min-w-11 rounded-xl border-0!'
+  : compactMobile
+    ? 'min-h-11 min-w-11 rounded-xl sm:rounded-2xl sm:btn-md'
+    : 'min-h-11 min-w-11 rounded-2xl';
 ---
 
 {options.length > 0 && (
@@ -86,13 +102,14 @@ const navButtonClass = compactMobile
     data-prev-href={prevHref}
     data-next-href={nextHref}
     data-newest-first={newestFirst ? 'true' : 'false'}
+    data-dense={dense ? 'true' : undefined}
   >
     <Button
       type="button"
       variant="ghost"
       size={compactMobile ? 'sm' : 'md'}
       shape="square"
-      className={`border border-base-300 bg-base-100 shadow-sm ${navButtonClass} ${
+      className={`${navButtonSurface} ${navButtonClass} ${
         isPrevDisabled
           ? 'opacity-30 cursor-not-allowed pointer-events-none'
           : 'text-base-content/40 hover:text-primary hover:border-accent/30'
@@ -116,19 +133,23 @@ const navButtonClass = compactMobile
         popovertarget={optionsListId}
         data-period-trigger
       >
-        <Calendar
-          size={calendarIconSize}
-          class="stroke-current text-base-content/40"
-          aria-hidden="true"
-        />
-        <span class="flex-1 text-left whitespace-nowrap" data-period-label>
+        {!dense && (
+          <Calendar
+            size={calendarIconSize}
+            class="stroke-current text-base-content/40"
+            aria-hidden="true"
+          />
+        )}
+        <span class:list={['whitespace-nowrap', !dense && 'flex-1 text-left']} data-period-label>
           {currentLabel}
         </span>
-        <ChevronDown
-          size={chevronDownSize}
-          class="stroke-current text-base-content/40"
-          aria-hidden="true"
-        />
+        {!dense && (
+          <ChevronDown
+            size={chevronDownSize}
+            class="stroke-current text-base-content/40"
+            aria-hidden="true"
+          />
+        )}
       </Button>
       <ul
         id={optionsListId}
@@ -156,7 +177,7 @@ const navButtonClass = compactMobile
       variant="ghost"
       size={compactMobile ? 'sm' : 'md'}
       shape="square"
-      className={`border border-base-300 bg-base-100 shadow-sm ${navButtonClass} ${
+      className={`${navButtonSurface} ${navButtonClass} ${
         isNextDisabled
           ? 'opacity-30 cursor-not-allowed pointer-events-none'
           : 'text-base-content/40 hover:text-primary hover:border-accent/30'

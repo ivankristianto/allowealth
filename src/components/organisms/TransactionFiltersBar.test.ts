@@ -40,3 +40,28 @@ describe('TransactionFiltersBar', () => {
     expect(source).toContain('data-reset-filters');
   });
 });
+
+describe('TransactionFiltersBar below lg', () => {
+  it('keeps search and the dropdowns for lg and up', () => {
+    expect(source).toContain('<div class="hidden lg:flex items-center gap-2 sm:gap-3 w-full">');
+    expect(source).toContain('<div class="hidden lg:contents">');
+  });
+
+  it('opens a native modal filter sheet that closes on a backdrop tap', () => {
+    expect(source).toMatch(
+      /<dialog\s+id="transaction-filter-sheet"\s+class="modal modal-sheet lg:hidden"/
+    );
+    expect(source).toContain('data-backdrop-close');
+    expect(source).toContain('aria-controls="transaction-filter-sheet"');
+    expect(source).toContain('<form method="dialog">');
+  });
+
+  it('mirrors the category and account filters in the sheet, synced by group', () => {
+    expect(source).toMatch(/variant="inline"\s+id="category-sheet"\s+group="category"/);
+    expect(source).toMatch(/variant="inline"\s+id="account-sheet"\s+group="account"/);
+  });
+
+  it('uses a text field for the sheet search, so Escape closes the sheet instead of clearing it', () => {
+    expect(source).toMatch(/id="search-input-sheet"\s+type="text"\s+enterkeyhint="search"/);
+  });
+});

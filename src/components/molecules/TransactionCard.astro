@@ -203,7 +203,10 @@ const cardClasses = [
       const mobileInner = (
         <div class="flex items-start gap-2.5">
           {showBulkSelection && transaction && (
-            <label class="flex items-center cursor-pointer shrink-0 pt-0.5">
+            <label
+              class="-my-3 -ml-3 flex size-11 shrink-0 cursor-pointer items-center justify-center"
+              data-bulk-only
+            >
               <input
                 type="checkbox"
                 class="size-5 shrink-0 cursor-pointer accent-primary"
@@ -432,7 +435,7 @@ const cardClasses = [
     {/* Desktop Layout (horizontal with inline buttons) - shown at @lg container width */}
     <div class="hidden @lg:flex items-center gap-3 @2xl:gap-4">
       {showBulkSelection && transaction && (
-        <label class="flex items-center cursor-pointer shrink-0">
+        <label class="flex items-center cursor-pointer shrink-0" data-bulk-only>
           <input
             type="checkbox"
             class="size-5 shrink-0 cursor-pointer accent-primary"

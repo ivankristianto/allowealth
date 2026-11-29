@@ -379,3 +379,10 @@ dialog.modal:focus-visible {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* /transactions below lg: bulk checkboxes appear only once the user turns on select mode */
+@media (width < 64rem) {
+  [data-bulk-scope]:not([data-select-mode='true']) [data-bulk-only] {
+    display: none;
+  }
+}

@@ -22,6 +22,7 @@ import { formatCurrency } from '@/lib/formatting';
 
 // Relative imports - components
 import StatCard from '../atoms/StatCard.astro';
+import TransactionSummaryStrip from '../molecules/TransactionSummaryStrip.astro';
 import Skeleton from '../atoms/Skeleton.astro';
 
 export interface Props {
@@ -61,16 +62,9 @@ const cardClasses = [
     </div>
   ) : loading ? (
     <>
-      {/* Mobile skeleton */}
-      <div class="flex flex-col gap-3 md:hidden">
-        {[1, 2, 3].map(() => (
-          <div class="flex items-center gap-3 bg-base-100 border border-base-300 rounded-xl px-4 py-3 shadow-sm">
-            <Skeleton height="1.25rem" width="1.25rem" className="rounded" />
-            <Skeleton height="0.625rem" width="4rem" />
-            <div class="flex-1" />
-            <Skeleton height="0.875rem" width="5rem" />
-          </div>
-        ))}
+      {/* Mobile skeleton, same height as the strip */}
+      <div class="h-14 rounded-xl border border-base-300 bg-base-100 shadow-sm md:hidden">
+        <Skeleton height="100%" width="100%" className="rounded-xl" />
       </div>
       {/* Desktop skeleton */}
       <div class="hidden md:grid grid-cols-1 @2xl:grid-cols-3 gap-4 @sm:gap-6">
@@ -99,62 +93,11 @@ const cardClasses = [
     </>
   ) : (
     <>
-      {/* Mobile compact cards */}
-      <div
-        class="flex flex-col gap-3 md:hidden"
-        id="summary-cards-container-mobile"
-        data-summary-container
-        data-currency={currency}
-      >
-        <div
-          class="flex items-center gap-3 bg-base-100 border border-base-300 rounded-xl px-4 py-3 shadow-sm"
-          role="region"
-          aria-label="Monthly Income"
-          data-summary-card="income"
-        >
-          <TrendingUp size={20} class="stroke-current text-success shrink-0" aria-hidden="true" />
-          <span class="text-xs font-bold uppercase tracking-wider text-base-content/60 flex-1">
-            Income
-          </span>
-          <span class="text-sm font-bold text-success">
-            {formatCurrency(monthlyIncome, currency)}
-          </span>
-        </div>
-
-        <div
-          class="flex items-center gap-3 bg-base-100 border border-base-300 rounded-xl px-4 py-3 shadow-sm"
-          role="region"
-          aria-label="Monthly Expenses"
-          data-summary-card="expenses"
-        >
-          <TrendingDown size={20} class="stroke-current text-error shrink-0" aria-hidden="true" />
-          <span class="text-xs font-bold uppercase tracking-wider text-base-content/60 flex-1">
-            Expenses
-          </span>
-          <span class="text-sm font-bold text-error">
-            {formatCurrency(monthlyExpenses, currency)}
-          </span>
-        </div>
-
-        <div
-          class="flex items-center gap-3 bg-base-100 border border-base-300 rounded-xl px-4 py-3 shadow-sm"
-          role="region"
-          aria-label="Net Savings"
-          data-summary-card="savings"
-        >
-          <Wallet
-            size={20}
-            class={`stroke-current shrink-0 ${netSavings >= 0 ? 'text-success' : 'text-error'}`}
-            aria-hidden="true"
-          />
-          <span class="text-xs font-bold uppercase tracking-wider text-base-content/60 flex-1">
-            Savings
-          </span>
-          <span class={`text-sm font-bold ${netSavingsClass}`}>
-            {formatCurrency(netSavings, currency)}
-          </span>
-        </div>
-      </div>
+      <TransactionSummaryStrip
+        monthlyIncome={monthlyIncome}
+        monthlyExpenses={monthlyExpenses}
+        currency={currency}
+      />
 
       {/* Desktop full cards */}
       <div
