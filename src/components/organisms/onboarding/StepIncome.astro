@@ -29,14 +29,17 @@ import Button from '@/components/atoms/Button.astro';
   <form method="post" id="onboarding-income-form" class="space-y-4" novalidate>
     {currencies.map((currency) => (
       <div class="rounded-xl border border-base-300 bg-base-200/50 p-4 sm:p-5">
-        <div class="form-control gap-1.5">
-          <label class="label px-0" for={`income-${currency}`}>
-            <span class="label-text font-semibold text-base-content">
+        <div class="gap-1.5">
+          <label
+            class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+            for={`income-${currency}`}
+          >
+            <span class="font-semibold text-base-content">
               {CURRENCY_META[currency].flagEmoji} Monthly income ({currency})
             </span>
           </label>
-          <div class="join w-full">
-            <span class="btn btn-disabled join-item w-24 rounded-l-lg rounded-r-none text-base font-bold">
+          <div class="inline-flex items-stretch w-full">
+            <span class="btn btn-disabled border-r-0 w-24 rounded-l-lg rounded-r-none text-base font-bold">
               {CURRENCY_META[currency].symbol}
             </span>
             <AmountInput
@@ -46,7 +49,7 @@ import Button from '@/components/atoms/Button.astro';
               value={currentIncome[currency] || ''}
               required={true}
               placeholder="0"
-              className="join-item rounded-l-none rounded-r-lg border border-base-300 input-bordered"
+              className="rounded-l-none rounded-r-lg border border-base-300"
             />
           </div>
         </div>
@@ -87,6 +90,7 @@ import Button from '@/components/atoms/Button.astro';
 </div>
 
 <script>
+  import { setButtonLoading } from '@/lib/client-utils';
   import { csrfFetch } from '@/lib/csrf-client';
   import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
 
@@ -144,7 +148,7 @@ import Button from '@/components/atoms/Button.astro';
 
       const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
       btn.disabled = true;
-      btn.classList.add('loading');
+      setButtonLoading(btn, true);
 
       try {
         const res = await csrfFetch('/api/workspace/settings', {
@@ -167,7 +171,7 @@ import Button from '@/components/atoms/Button.astro';
         }
       } finally {
         btn.disabled = false;
-        btn.classList.remove('loading');
+        setButtonLoading(btn, false);
       }
     });
   }

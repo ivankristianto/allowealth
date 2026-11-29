@@ -14,7 +14,7 @@ body:
       description: What kind of design system issue is this?
       options:
         - Hardcoded values (not using tokens)
-        - Wrong component usage (not using DaisyUI)
+        - Wrong component usage (not using the shared component classes)
         - Accessibility issue
         - Mobile responsiveness
         - Inconsistent styling

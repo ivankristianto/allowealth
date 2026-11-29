@@ -10,6 +10,7 @@
 
 import Button from '@/components/atoms/Button.astro';
 import Modal from '../molecules/Modal.astro';
+import { spinnerClass } from '@/lib/ui/spinner';
 
 export interface Props {
   id: string;
@@ -23,7 +24,7 @@ const { id } = Astro.props;
     <div slot="default" class="flex flex-col gap-6">
       {/* Loading state */}
       <div class="flex items-center justify-center py-8" data-modal-loading>
-        <div class="loading loading-spinner loading-lg text-accent"></div>
+        <div class={`${spinnerClass('lg')} text-accent`}></div>
       </div>
 
       {/* Content container - will be populated with server-rendered HTML */}

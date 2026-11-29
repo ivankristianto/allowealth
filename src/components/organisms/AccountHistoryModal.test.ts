@@ -336,8 +336,8 @@ describe('AccountHistoryModal - Accessibility', () => {
     });
 
     it('should have loading state', () => {
-      const loadingClass = 'loading loading-spinner';
-      expect(loadingClass).toContain('loading');
+      const loadingClass = 'animate-spin';
+      expect(loadingClass).toContain('spin');
     });
 
     it('should have empty state message', () => {

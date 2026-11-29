@@ -1,7 +1,5 @@
 // Navigation client-side initialization
-// Handles sidebar collapse, mobile logout, and drawer close controls
-
-import { performLogout } from '@/lib/utils/client';
+// Handles sidebar collapse
 
 const STORAGE_KEY = 'ff.sidebar.collapsed';
 const CONTROLLER_KEY = '__navigationController';
@@ -22,8 +20,6 @@ function initNavigation() {
   const { signal } = controller;
 
   initSidebarCollapse(signal);
-  initDrawerCloseControl(signal);
-  initMobileLogout(signal);
 }
 
 function initSidebarCollapse(signal: AbortSignal) {
@@ -71,41 +67,6 @@ function initSidebarCollapse(signal: AbortSignal) {
       { signal }
     );
   });
-}
-
-function initDrawerCloseControl(signal: AbortSignal) {
-  // Use event delegation on document to avoid stale element references
-  document.addEventListener(
-    'click',
-    (e) => {
-      if (!(e.target instanceof Element)) return;
-      const button = e.target.closest('[data-drawer-close]');
-      if (!button) return;
-
-      const drawerToggle = document.getElementById('drawer-toggle');
-      if (!(drawerToggle instanceof HTMLInputElement)) return;
-
-      drawerToggle.checked = false;
-      drawerToggle.dispatchEvent(new Event('change', { bubbles: true }));
-    },
-    { signal }
-  );
-}
-
-function initMobileLogout(signal: AbortSignal) {
-  // Use event delegation for mobile logout buttons
-  document.addEventListener(
-    'click',
-    async (e) => {
-      if (!(e.target instanceof Element)) return;
-      const button = e.target.closest('[data-mobile-logout-button]');
-      if (!button) return;
-
-      e.preventDefault();
-      await performLogout();
-    },
-    { signal }
-  );
 }
 
 // Initialize on initial page load

@@ -81,9 +81,9 @@ const {
 const hasIcon = icon || Astro.slots.has('icon');
 
 // Base input styles aligned with Allowealth v1.0.0 design system
-// Height: 2.5rem (40px), Font size: 0.75rem (12px), Border radius: var(--radius-field)
+// Height: 2.5rem (40px), Font size: 0.75rem (12px)
 const inputClasses = [
-  'input input-bordered w-full h-10 rounded-lg border border-base-300',
+  'input w-full h-10 rounded-lg border border-base-300',
   // Adjust padding based on icon presence
   hasIcon ? 'pt-2 pb-2 pl-10 pr-3' : 'pt-2 pb-2 pl-3 pr-10',
   'text-xs', // Font size: 0.75rem (12px)

@@ -10,6 +10,7 @@
 
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { escapeHtml, safeParseJsonArray, setButtonLoading } from './client-utils';
+import { spinnerClass } from './ui/spinner';
 
 describe('escapeHtml', () => {
   it('should escape ampersand', () => {
@@ -127,7 +128,7 @@ describe('setButtonLoading', () => {
     button.innerHTML = 'Submit';
     setButtonLoading(button, true);
 
-    expect(button.innerHTML).toBe('<span class="loading loading-spinner loading-xs"></span>');
+    expect(button.innerHTML).toBe(`<span class="${spinnerClass('xs')}"></span>`);
   });
 
   it('should restore original content when loading is false', () => {
@@ -186,7 +187,7 @@ describe('setButtonLoading', () => {
     // First toggle
     setButtonLoading(button, true);
     expect(button.disabled).toBe(true);
-    expect(button.innerHTML).toContain('loading-spinner');
+    expect(button.innerHTML).toContain('animate-spin');
 
     // Second toggle (restore)
     setButtonLoading(button, false);
@@ -196,7 +197,7 @@ describe('setButtonLoading', () => {
     // Third toggle (loading again)
     setButtonLoading(button, true);
     expect(button.disabled).toBe(true);
-    expect(button.innerHTML).toContain('loading-spinner');
+    expect(button.innerHTML).toContain('animate-spin');
 
     // Fourth toggle (restore again)
     setButtonLoading(button, false);

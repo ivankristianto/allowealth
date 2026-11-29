@@ -35,6 +35,7 @@ function daySuffix(day: number): string {
   if (mod10 === 3 && mod100 !== 13) return `${day}rd`;
   return `${day}th`;
 }
+const menuUid = Math.random().toString(36).slice(2, 7);
 ---
 
 <section class="space-y-3 sm:space-y-4" data-testid="recurring-template-list">
@@ -112,21 +113,23 @@ function daySuffix(day: number): string {
                   </p>
                 </div>
 
-                <div class="dropdown dropdown-end">
+                <div>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     shape="square"
-                    tabindex={0}
+                    popovertarget={`tpl-actions-${template.id}-${menuUid}-c`}
                     className="h-11 min-h-11 w-11 min-w-11 rounded-lg border-0"
                     aria-label={`Actions for ${template.name}`}
                   >
                     <EllipsisVertical size={14} aria-hidden="true" />
                   </Button>
                   <ul
-                    tabindex={0}
-                    class="dropdown-content z-40 menu w-40 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
+                    id={`tpl-actions-${template.id}-${menuUid}-c`}
+                    popover
+                    data-placement="bottom-end"
+                    class="popover-panel menu w-40 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
                   >
                     <li>
                       <button
@@ -281,21 +284,23 @@ function daySuffix(day: number): string {
                     </div>
                   </td>
                   <td>
-                    <div class="dropdown dropdown-end">
+                    <div>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         shape="square"
-                        tabindex={0}
+                        popovertarget={`tpl-actions-${template.id}-${menuUid}-t`}
                         className="h-11 min-h-11 w-11 min-w-11 rounded-lg border-0"
                         aria-label={`Actions for ${template.name}`}
                       >
                         <EllipsisVertical size={14} aria-hidden="true" />
                       </Button>
                       <ul
-                        tabindex={0}
-                        class="dropdown-content z-40 menu w-40 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
+                        id={`tpl-actions-${template.id}-${menuUid}-t`}
+                        popover
+                        data-placement="bottom-end"
+                        class="popover-panel menu w-40 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
                       >
                         <li>
                           <button

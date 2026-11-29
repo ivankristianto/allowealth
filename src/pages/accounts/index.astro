@@ -433,8 +433,13 @@ const accountsWithDisplay = accounts.map((account) => ({
   <AccountUpdateValueModal id="account-update-value-modal" />
 
   {/* Bulk Add Accounts Modal */}
-  <dialog id="bulk-add-accounts-modal" class="modal" data-testid="bulk-add-accounts-modal">
-    <div class="modal-box max-w-4xl rounded-card border border-base-300 shadow-xl p-0">
+  <dialog
+    id="bulk-add-accounts-modal"
+    class="modal max-w-4xl rounded-card border border-base-300 shadow-xl"
+    data-testid="bulk-add-accounts-modal"
+    data-backdrop-close
+  >
+    <div class="modal-box p-0">
       <div class="p-6 flex flex-col gap-5">
         {/* Header */}
         <div class="flex items-center gap-4">
@@ -521,9 +526,6 @@ const accountsWithDisplay = accounts.map((account) => ({
         </div>
       </div>
     </div>
-    <form method="dialog" class="modal-backdrop">
-      <button>close</button>
-    </form>
   </dialog>
 </ProtectedLayout>
 

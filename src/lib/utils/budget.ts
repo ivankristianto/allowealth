@@ -104,7 +104,7 @@ export function calculateBudgetStatus(
 }
 
 /**
- * Get CSS class for budget status (for DaisyUI styling)
+ * Get CSS class for budget status
  * @param status - Budget status
  * @returns CSS class string
  */
@@ -165,7 +165,7 @@ export function getBudgetProgressWidth(status: BudgetStatusResult): number {
 }
 
 /**
- * Get budget progress bar color class (DaisyUI)
+ * Get budget progress bar color class
  * @param status - Budget status
  * @returns CSS class for progress bar
  */

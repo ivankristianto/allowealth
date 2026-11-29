@@ -22,7 +22,7 @@ export default {
           'source',
           'plugin',
           'custom-variant', // Tailwind v4 custom variants (e.g. data-theme driven dark:)
-          'property', // CSS Houdini @property for DaisyUI v5 radial progress animations
+          'utility', // Tailwind v4 custom utilities (button sizes in components.css)
         ],
       },
     ],

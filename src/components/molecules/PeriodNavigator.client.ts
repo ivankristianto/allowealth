@@ -34,7 +34,6 @@ export function initPeriodNavigator() {
     const periodLabelEl = navigator.querySelector('[data-period-label]');
     const prevBtn = navigator.querySelector('[data-period-nav="prev"]') as HTMLButtonElement;
     const nextBtn = navigator.querySelector('[data-period-nav="next"]') as HTMLButtonElement;
-    const dropdown = navigator.querySelector('[data-period-dropdown]') as HTMLElement | null;
     const trigger = navigator.querySelector('[data-period-trigger]') as HTMLButtonElement | null;
     const optionsList = navigator.querySelector('[data-period-options-list]') as HTMLElement | null;
 
@@ -49,64 +48,12 @@ export function initPeriodNavigator() {
     let touchStartY = 0;
     let suppressTouchClick = false;
 
-    const syncTriggerExpanded = (): void => {
-      if (!trigger || !dropdown) return;
-      trigger.setAttribute('aria-expanded', dropdown.matches(':focus-within') ? 'true' : 'false');
-    };
-
-    const ensureDropdownFocusWithin = (): void => {
-      if (!dropdown || !optionsList) return;
-      if (!dropdown.matches(':focus-within')) {
-        optionsList.focus({ preventScroll: true });
-      }
-      syncTriggerExpanded();
-    };
-
-    // Toggle dropdown closed when trigger is activated while already open.
-    // Uses pointerdown (mouse+touch) and keydown (Enter/Space) for full input coverage.
-    // Checks :focus-within directly instead of tracking state via boolean.
-    if (trigger && dropdown) {
-      function closeIfOpen(e: Event): void {
-        if (!dropdown!.matches(':focus-within')) return;
-        e.preventDefault();
-        // Blur whatever has focus inside the dropdown (trigger, ul, or option button)
-        const focused = dropdown!.querySelector(':focus') as HTMLElement | null;
-        if (focused) focused.blur();
-        trigger!.blur();
-        syncTriggerExpanded();
-      }
-
-      trigger.addEventListener('pointerdown', closeIfOpen, { signal });
-
-      trigger.addEventListener(
-        'keydown',
-        (e: KeyboardEvent) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            closeIfOpen(e);
-          }
-        },
-        { signal }
-      );
-
-      dropdown.addEventListener('focusin', syncTriggerExpanded, { signal });
-      dropdown.addEventListener(
-        'focusout',
-        () => {
-          requestAnimationFrame(syncTriggerExpanded);
-        },
-        { signal }
-      );
-    }
-
-    if (optionsList && dropdown) {
-      optionsList.addEventListener('pointerdown', ensureDropdownFocusWithin, { signal });
-
+    if (optionsList) {
       optionsList.addEventListener(
         'touchstart',
         (e: TouchEvent) => {
           touchStartY = e.touches[0]?.clientY ?? 0;
           suppressTouchClick = false;
-          ensureDropdownFocusWithin();
         },
         { passive: true, signal }
       );
@@ -118,7 +65,6 @@ export function initPeriodNavigator() {
           if (Math.abs(currentY - touchStartY) > 8) {
             suppressTouchClick = true;
           }
-          ensureDropdownFocusWithin();
         },
         { passive: true, signal }
       );
@@ -223,9 +169,8 @@ export function initPeriodNavigator() {
           periodInput.value = value;
           periodLabel.textContent = displayLabel;
 
-          // Close dropdown
-          (document.activeElement as HTMLElement)?.blur();
-          syncTriggerExpanded();
+          optionsList?.hidePopover();
+          trigger?.focus();
 
           // Update nav button states
           updateNavButtons();
@@ -320,7 +265,6 @@ export function initPeriodNavigator() {
 
     // Initialize button states
     updateNavButtons();
-    syncTriggerExpanded();
   });
 }
 

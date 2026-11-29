@@ -80,7 +80,7 @@ export interface CategoryIntelligence {
   spent: string; // Decimal string
   budgetLimit: string | null; // null if not set
   icon: string;
-  color: string; // DaisyUI semantic color class from database
+  color: string; // Semantic color class from the database (e.g. bg-neutral)
 }
 
 /**

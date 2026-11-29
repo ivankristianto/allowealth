@@ -2,7 +2,7 @@
 /**
  * Breadcrumb Component (Atom)
  *
- * Reusable breadcrumb navigation using DaisyUI's `breadcrumbs` class.
+ * Reusable breadcrumb navigation. A chevron drawn with ::before separates items.
  * Items without href render as the current page with active styling.
  * Items with href render as navigable links.
  *
@@ -29,15 +29,17 @@ const lastNonLinkIndex = items.reduce((acc, item, i) => (!item.href ? i : acc), 
 ---
 
 <nav aria-label="Breadcrumb">
-  <div class="breadcrumbs text-sm">
-    <ul>
+  <div class="-ms-1 max-w-full overflow-x-auto py-2 text-sm">
+    <ul class="flex min-h-min items-center whitespace-nowrap ps-1">
       {items.map((item, index) => (
-        <li>
+        <li class="flex items-center not-first:before:me-3 not-first:before:ms-2 not-first:before:block not-first:before:size-1.5 not-first:before:rotate-45 not-first:before:border-t not-first:before:border-r not-first:before:opacity-40 not-first:before:content-['']">
           {item.href ? (
-            <a href={item.href}>{item.label}</a>
+            <a href={item.href} class="flex items-center gap-2 hover:underline">
+              {item.label}
+            </a>
           ) : (
             <span
-              class="font-semibold text-base-content"
+              class="flex items-center gap-2 font-semibold text-base-content"
               aria-current={index === lastNonLinkIndex ? 'page' : undefined}
             >
               {item.label}

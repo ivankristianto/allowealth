@@ -3,7 +3,8 @@
  * Main Layout
  *
  * Primary application layout with sidebar navigation, header, and main content area.
- * Responsive: Sidebar is visible on desktop, collapsible drawer on mobile.
+ * From lg up the sidebar and content sit in a two-column grid; below lg the sidebar is
+ * hidden and MobileCommandCenter provides navigation.
  * Passes user authentication context to Header and child components.
  *
  * @param title - Page title
@@ -55,16 +56,14 @@ const demoMode = isDemoMode();
 
 <BaseLayout title={title} ssrTheme={ssrTheme} workspaceName={workspaceName} timeZone={timeZone}>
   <div
-    class="drawer lg:drawer-open group overflow-x-hidden lg:overflow-y-hidden lg:h-screen"
+    class="group relative w-full overflow-x-hidden lg:grid lg:h-screen lg:grid-cols-[auto_minmax(0,1fr)] lg:overflow-y-hidden"
     data-sidebar-root
     data-sidebar-collapsed="false"
   >
-    <!-- Mobile: Drawer toggle removed - using Command Center instead -->
-    <input id="drawer-toggle" type="checkbox" class="drawer-toggle hidden lg:block" />
-
     <!-- Page content -->
     <div
-      class="drawer-content flex flex-col min-h-screen lg:h-screen lg:overflow-y-auto pb-24 lg:pb-0"
+      class="flex min-w-0 flex-col min-h-screen lg:col-start-2 lg:row-start-1 lg:h-screen lg:overflow-y-auto pb-24 lg:pb-0"
+      data-scroll-container
       data-demo-mode={demoMode ? 'true' : undefined}
     >
       <DemoBanner />
@@ -96,8 +95,7 @@ const demoMode = isDemoMode();
     </div>
 
     <!-- Sidebar navigation -->
-    <div class="drawer-side z-50 lg:overflow-visible h-screen">
-      <label for="drawer-toggle" aria-label="close sidebar" class="drawer-overlay"></label>
+    <div class="hidden lg:sticky lg:top-0 lg:z-50 lg:col-start-1 lg:row-start-1 lg:block lg:h-screen">
       <Navigation currentPath={currentPath} user={user} />
     </div>
   </div>
@@ -139,7 +137,7 @@ const demoMode = isDemoMode();
     };
 
     function getScrollContainer(): HTMLElement | null {
-      return document.querySelector('.drawer-content');
+      return document.querySelector('[data-scroll-container]');
     }
 
     function findHashTarget(): HTMLElement | null {

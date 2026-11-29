@@ -371,7 +371,7 @@ const pageNumbers = Array.from(
             Filters
           </div>
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
-            <label class="input input-bordered rounded-xl xl:col-span-4 flex items-center gap-2">
+            <label class="input rounded-xl xl:col-span-4 flex items-center gap-2">
               <Search size={16} class="stroke-current opacity-50" aria-hidden="true" />
               <input
                 type="text"
@@ -385,7 +385,7 @@ const pageNumbers = Array.from(
 
             <select
               name="action"
-              class="select select-bordered rounded-xl xl:col-span-3"
+              class="select rounded-xl xl:col-span-3"
               aria-label="Filter by action"
             >
               <option value="">All Actions</option>
@@ -398,7 +398,7 @@ const pageNumbers = Array.from(
 
             <select
               name="entityType"
-              class="select select-bordered rounded-xl xl:col-span-2"
+              class="select rounded-xl xl:col-span-2"
               aria-label="Filter by entity type"
             >
               <option value="">All Entities</option>
@@ -411,7 +411,7 @@ const pageNumbers = Array.from(
 
             <select
               name="workspaceId"
-              class="select select-bordered rounded-xl xl:col-span-2"
+              class="select rounded-xl xl:col-span-2"
               aria-label="Filter by workspace"
             >
               <option value="">All Workspaces</option>
@@ -545,14 +545,11 @@ const pageNumbers = Array.from(
           )}
 
           <div class="hidden sm:flex items-center gap-2">
-            <div class="join">
+            <div class="inline-flex items-stretch">
               {pageNumbers.map((pageNum) => (
                 <a
                   href={buildQueryString(pageNum)}
-                  class:list={[
-                    'join-item btn rounded-lg min-h-11',
-                    { 'btn-active': pageNum === page },
-                  ]}
+                  class:list={['btn rounded-lg min-h-11', { 'btn-active': pageNum === page }]}
                   aria-current={pageNum === page ? 'page' : undefined}
                 >
                   {pageNum}

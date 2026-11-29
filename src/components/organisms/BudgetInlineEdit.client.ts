@@ -199,7 +199,7 @@ function openEditPopover(trigger: HTMLElement, categoryId: string): void {
     id: inputId,
     value: rawAmount,
     currency: getBudgetCurrency(),
-    className: 'input input-sm input-bordered w-full text-right font-bold rounded-lg',
+    className: 'input input-sm w-full text-right font-bold rounded-lg',
     ariaLabel: 'Budget amount',
   });
   input.dataset.inlineEditInput = 'true';

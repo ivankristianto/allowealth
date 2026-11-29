@@ -72,6 +72,7 @@ const navIconSize = compactMobile ? 16 : 18;
 const calendarIconSize = compactMobile ? 14 : 16;
 const chevronDownSize = compactMobile ? 12 : 14;
 const dropdownWidthClass = compactMobile ? 'w-56 sm:w-60' : 'w-56';
+const optionsListId = `period-options-${Math.random().toString(36).slice(2, 9)}`;
 const navButtonClass = compactMobile
   ? 'min-h-11 min-w-11 rounded-xl sm:rounded-2xl sm:btn-md'
   : 'min-h-11 min-w-11 rounded-2xl';
@@ -105,15 +106,14 @@ const navButtonClass = compactMobile
       <ChevronLeft size={navIconSize} class="stroke-current" aria-hidden="true" />
     </Button>
 
-    <div class="dropdown" data-period-dropdown>
+    <div data-period-dropdown>
       <input type="hidden" name={inputName} data-period-input value={selected} />
       <Button
         type="button"
         variant="ghost"
-        tabindex={0}
         className={`${triggerClass} hover:bg-base-100`}
         aria-label={ariaLabel}
-        aria-expanded="false"
+        popovertarget={optionsListId}
         data-period-trigger
       >
         <Calendar
@@ -131,9 +131,10 @@ const navButtonClass = compactMobile
         />
       </Button>
       <ul
-        tabindex={0}
+        id={optionsListId}
+        popover
         data-period-options-list
-        class={`dropdown-content z-50 menu flex-nowrap p-2 shadow-lg bg-base-100 rounded-2xl border border-base-300 mt-2 max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] ${dropdownWidthClass}`}
+        class={`popover-panel menu flex-nowrap p-2 shadow-lg bg-base-100 rounded-2xl border border-base-300 mt-2 max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] ${dropdownWidthClass}`}
       >
         {options.map((option) => (
           <li class="w-full">

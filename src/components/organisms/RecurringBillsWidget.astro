@@ -176,6 +176,7 @@ const queueRows: QueueRow[] = sortedPending.slice(0, 5).map((occurrence) => {
 
 const widgetClass = [className, '!p-0', 'overflow-hidden'].filter(Boolean).join(' ');
 import Button from '@/components/atoms/Button.astro';
+const menuUid = Math.random().toString(36).slice(2, 7);
 ---
 
 <DashboardWidget
@@ -256,13 +257,13 @@ import Button from '@/components/atoms/Button.astro';
 
                     <div class="shrink-0 flex h-11 w-11 items-start justify-end">
                       {row.canAct ? (
-                        <div class="dropdown dropdown-end">
+                        <div>
                           <Button
                             type="button"
                             variant="ghost"
                             size="xs"
                             shape="square"
-                            tabindex={0}
+                            popovertarget={`bill-actions-${row.occurrence.id}-${menuUid}`}
                             className="h-11 w-11 rounded-lg border-0"
                             aria-label={`Actions for ${row.occurrence.templateName}`}
                             aria-haspopup="menu"
@@ -270,8 +271,10 @@ import Button from '@/components/atoms/Button.astro';
                             <EllipsisVertical size={14} aria-hidden="true" />
                           </Button>
                           <ul
-                            tabindex={0}
-                            class="dropdown-content z-40 menu w-36 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
+                            id={`bill-actions-${row.occurrence.id}-${menuUid}`}
+                            popover
+                            data-placement="bottom-end"
+                            class="popover-panel menu w-36 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
                             role="menu"
                           >
                             <li role="none">
@@ -302,8 +305,9 @@ import Button from '@/components/atoms/Button.astro';
                         </div>
                       ) : (
                         <div
-                          class="tooltip tooltip-left"
+                          class="inline-block"
                           data-tip="Scheduled item. You can confirm or skip it on its due date."
+                          data-tip-side="left"
                         >
                           <span
                             class="inline-flex h-11 w-11 items-center justify-center text-base-content/45"

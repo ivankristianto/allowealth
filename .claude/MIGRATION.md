@@ -17,7 +17,7 @@ Successfully reorganized Claude Code configuration from a monolithic `CLAUDE.md`
     ├── principles.md            # Core principles (from constitution)
     ├── workflow.md              # Session behavior, quality gates
     ├── frontend/
-    │   ├── design-system.md     # Design tokens, DaisyUI, accessibility
+    │   ├── design-system.md     # Design tokens, component classes, overlays, accessibility
     │   ├── astro.md             # Astro patterns & client scripts
     │   └── bundle.md            # Bundle performance rules
     ├── backend/

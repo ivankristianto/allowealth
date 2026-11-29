@@ -68,7 +68,6 @@
     "chart.js": "^4.6.1",
     "citty": "^0.2.2",
     "consola": "^3.4.2",
-    "daisyui": "^5.7.50",
     "decimal.js": "^10.6.0",
     "drizzle-orm": "^0.45.4",
     "motion": "^14.9.0",

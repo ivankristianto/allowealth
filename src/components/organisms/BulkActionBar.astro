@@ -18,6 +18,7 @@ const { categories, accounts } = Astro.props;
 
 const expenseCategories = categories.filter((category) => category.type === 'expense');
 const incomeCategories = categories.filter((category) => category.type === 'income');
+const menuUid = Math.random().toString(36).slice(2, 7);
 ---
 
 <div
@@ -46,12 +47,12 @@ const incomeCategories = categories.filter((category) => category.type === 'inco
 
       <div class="flex-1"></div>
 
-      <div class="dropdown dropdown-top dropdown-end">
+      <div>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          tabindex={0}
+          popovertarget={`bulk-category-menu-${menuUid}`}
           className="gap-2 rounded-lg sm:rounded-xl"
           aria-haspopup="listbox"
           aria-label="Change category for selected transactions"
@@ -60,8 +61,10 @@ const incomeCategories = categories.filter((category) => category.type === 'inco
           <span class="hidden sm:inline">Category</span>
         </Button>
         <div
-          tabindex={0}
-          class="dropdown-content z-50 p-3 shadow-lg bg-base-100 rounded-2xl w-72 border border-base-300 mb-2"
+          id={`bulk-category-menu-${menuUid}`}
+          popover
+          data-placement="top-end"
+          class="popover-panel p-3 shadow-lg bg-base-100 rounded-2xl w-72 border border-base-300 mb-2"
           role="listbox"
           data-bulk-category-list
         >
@@ -106,12 +109,12 @@ const incomeCategories = categories.filter((category) => category.type === 'inco
         </div>
       </div>
 
-      <div class="dropdown dropdown-top dropdown-end">
+      <div>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          tabindex={0}
+          popovertarget={`bulk-account-menu-${menuUid}`}
           className="gap-2 rounded-lg sm:rounded-xl"
           aria-haspopup="listbox"
           aria-label="Change account for selected transactions"
@@ -120,8 +123,10 @@ const incomeCategories = categories.filter((category) => category.type === 'inco
           <span class="hidden sm:inline">Account</span>
         </Button>
         <div
-          tabindex={0}
-          class="dropdown-content z-50 p-3 shadow-lg bg-base-100 rounded-2xl w-72 border border-base-300 mb-2"
+          id={`bulk-account-menu-${menuUid}`}
+          popover
+          data-placement="top-end"
+          class="popover-panel p-3 shadow-lg bg-base-100 rounded-2xl w-72 border border-base-300 mb-2"
           role="listbox"
           data-bulk-account-list
         >

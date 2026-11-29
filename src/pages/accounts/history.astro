@@ -41,14 +41,24 @@ const accounts: AccountOutput[] = rawAccounts.map((account) => ({
       <h2 class="text-2xl font-bold">Account History</h2>
     </div>
 
-    <div class="tabs">
-      <a class="tab" href="/accounts">
+    <div class="flex flex-wrap">
+      <a
+        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm text-base-content/50 hover:text-base-content"
+        href="/accounts"
+      >
         List
       </a>
-      <a class="tab" href="/accounts">
+      <a
+        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm text-base-content/50 hover:text-base-content"
+        href="/accounts"
+      >
         Add New
       </a>
-      <a class="tab tab-active" href="/accounts/history">
+      <a
+        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm hover:text-base-content"
+        href="/accounts/history"
+        aria-current="page"
+      >
         History
       </a>
     </div>

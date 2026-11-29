@@ -40,8 +40,8 @@ const getUserInitials = () => {
     aria-controls={menuId}
     aria-label="Open user menu"
   >
-    <div class="avatar placeholder">
-      <div class="bg-accent/20 text-accent rounded-full w-9 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
+    <div class="relative inline-flex self-center align-middle">
+      <div class="aspect-square overflow-hidden bg-accent/20 text-accent rounded-full w-9 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
         <span class="text-xs font-bold">{getUserInitials()}</span>
       </div>
     </div>

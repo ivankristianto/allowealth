@@ -52,7 +52,7 @@ const groupedItems = items.reduce<
 }, []);
 ---
 
-<div class={`dropdown ${className}`} data-multiselect-id={id}>
+<div class={className || undefined} data-multiselect-id={id}>
   <input
     type="hidden"
     name={inputName}
@@ -66,11 +66,10 @@ const groupedItems = items.reduce<
   <Button
     type="button"
     variant="ghost"
-    tabindex={0}
+    popovertarget={`${id}-panel`}
     className="min-w-[160px] gap-2 rounded-2xl border border-base-300 bg-base-100 px-4 py-3 text-xs font-bold text-base-content shadow-sm hover:border-base-content/30 hover:bg-base-100"
     aria-label={`Filter by ${label.toLowerCase()}`}
     aria-haspopup="listbox"
-    aria-expanded="false"
     data-ms-trigger
   >
     <slot name="icon" />
@@ -85,8 +84,10 @@ const groupedItems = items.reduce<
   </Button>
 
   <div
-    tabindex={0}
-    class="dropdown-content z-50 p-3 shadow-lg bg-base-100 rounded-2xl w-72 border border-base-300 mt-2"
+    id={`${id}-panel`}
+    popover
+    data-keep-open
+    class="popover-panel p-3 shadow-lg bg-base-100 rounded-2xl w-72 border border-base-300 mt-2"
     role="listbox"
     aria-multiselectable="true"
     aria-label={label}
@@ -194,26 +195,6 @@ const groupedItems = items.reduce<
       const searchInput = container.querySelector('[data-ms-search]') as HTMLInputElement | null;
 
       if (!hiddenInput || !labelEl || !countEl) return;
-
-      const triggerBtn = container.querySelector('[data-ms-trigger]') as HTMLButtonElement | null;
-      const dropdownPanel = container.querySelector('.dropdown-content') as HTMLElement | null;
-
-      // TODO: Replace with CSS Anchor Positioning API by 2027.
-      // https://developer.chrome.com/docs/css-ui/anchor-positioning-api
-      // As of Feb 2026, browser support is ~77% (no iOS Safari <26).
-      // Once support reaches ~95%, use anchor-name + position-area +
-      // position-try-fallbacks for pure-CSS auto-positioning.
-      function autoPositionDropdown(): void {
-        if (!triggerBtn || !dropdownPanel) return;
-        const rect = triggerBtn.getBoundingClientRect();
-        const panelWidth = dropdownPanel.offsetWidth || 288;
-        const overflowsRight = rect.left + panelWidth > window.innerWidth;
-        container.classList.toggle('dropdown-end', overflowsRight);
-      }
-
-      if (triggerBtn) {
-        triggerBtn.addEventListener('click', autoPositionDropdown);
-      }
 
       const defaultLabel = hiddenInput.dataset.msDefaultLabel || 'All';
       const filterEventType = hiddenInput.dataset.msFilterEventType || '';

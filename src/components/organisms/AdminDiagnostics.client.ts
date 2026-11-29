@@ -6,6 +6,7 @@
  */
 
 import { addToast } from '@/lib/stores/toastStore';
+import { spinnerClass } from '@/lib/ui/spinner';
 
 let controller: AbortController | null = null;
 
@@ -17,7 +18,7 @@ export async function refreshDiagnostics() {
   refreshButton.disabled = true;
   const originalText = refreshButton.innerHTML;
   refreshButton.innerHTML = `
-    <span class="loading loading-spinner loading-sm"></span>
+    <span class="${spinnerClass('sm')}"></span>
     Refreshing...
   `;
 

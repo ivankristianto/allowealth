@@ -31,6 +31,14 @@ This file is managed by Claude Code's auto-memory system.
 - **Astro 7 baseline**: main SSR app enables `security: { csp: true }` in `astro.config.ts`, but `src/middleware/security-headers.ts` still owns the live CSP header until nonce cleanup lands.
 - **Docs and marketing**: `apps/docs` and `apps/site` stay static under Astro 7.
 
+## Styling (DaisyUI removed, 2026-11)
+
+- No component library. Theme colors are a Tailwind `@theme` block in `src/styles/globals.css`; dark mode overrides the same variables under `[data-theme='dark']`
+- Shared primitives (`btn`, `card`, `badge`, `alert`, `input`/`select`/`textarea`, `table`, `link`, `menu`, `modal`, `popover-panel`) are owned CSS in `src/styles/components.css`, inside `@layer components` so call-site utilities win. Only used variants exist
+- Overlays are native: `<dialog>` + `showModal()` (`data-backdrop-close` for backdrop clicks), menus use `popovertarget` + `.popover-panel` (placed by `src/lib/ui/popover.client.ts`)
+- Gotcha: a component class that sets `display` (e.g. `.menu`) beats the UA `display:none` on a closed popover; `.popover-panel:not(:popover-open)` re-hides it
+- Gotcha: a utility added next to call-site utilities on the same property is a sort-order lottery (`inline-block` + `hidden`); move one to a wrapper
+
 ## Performance Targets (Critical)
 
 - **Core Web Vitals**: LCP < 2.5s, FID < 100ms, CLS < 0.1, FCP < 1.5s

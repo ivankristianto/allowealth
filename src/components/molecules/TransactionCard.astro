@@ -121,6 +121,10 @@ const transactionDataJson = transaction
   : '';
 
 const transactionDetailsJson = transaction ? JSON.stringify(transaction) : '';
+// The card renders a mobile and a desktop menu, and the same transaction can appear twice on a page.
+const actionsMenuId = transaction
+  ? `txn-actions-${transaction.id}-${Math.random().toString(36).slice(2, 7)}`
+  : '';
 
 const convertToRecurringHref = (() => {
   if (
@@ -202,7 +206,7 @@ const cardClasses = [
             <label class="flex items-center cursor-pointer shrink-0 pt-0.5">
               <input
                 type="checkbox"
-                class="checkbox checkbox-sm checkbox-primary"
+                class="size-5 shrink-0 cursor-pointer accent-primary"
                 data-bulk-select={transaction.id}
                 aria-label={`Select transaction: ${primaryText}`}
               />
@@ -235,10 +239,10 @@ const cardClasses = [
               />
 
               {transaction && (
-                <div class="dropdown dropdown-end shrink-0 -mr-1.5" data-transaction-actions>
+                <div class="shrink-0 -mr-1.5" data-transaction-actions>
                   <button
                     type="button"
-                    tabindex={0}
+                    popovertarget={`${actionsMenuId}-m`}
                     class="btn btn-ghost btn-xs btn-square rounded-xl min-h-[44px] min-w-[44px]"
                     aria-label="Transaction actions"
                     aria-haspopup="menu"
@@ -246,8 +250,10 @@ const cardClasses = [
                     <Ellipsis size={16} class="stroke-current opacity-40" aria-hidden="true" />
                   </button>
                   <ul
-                    tabindex={0}
-                    class="dropdown-content z-[100] menu p-2 shadow-lg bg-base-100 rounded-xl w-40 border border-base-300"
+                    id={`${actionsMenuId}-m`}
+                    popover
+                    data-placement="bottom-end"
+                    class="popover-panel menu p-2 shadow-lg bg-base-100 rounded-xl w-40 border border-base-300"
                     role="menu"
                   >
                     <li role="none" class:list={[!hasHistory && 'disabled opacity-40']}>
@@ -398,7 +404,7 @@ const cardClasses = [
         <label class="flex items-center cursor-pointer shrink-0">
           <input
             type="checkbox"
-            class="checkbox checkbox-sm checkbox-primary"
+            class="size-5 shrink-0 cursor-pointer accent-primary"
             data-bulk-select={transaction.id}
             aria-label={`Select transaction: ${primaryText}`}
           />
@@ -478,10 +484,10 @@ const cardClasses = [
       {/* Actions - kebab menu (mirrors mobile dropdown pattern) */}
       <div class="flex-shrink-0 w-10 flex justify-end">
         {transaction && (
-          <div class="dropdown dropdown-end" data-transaction-actions>
+          <div data-transaction-actions>
             <button
               type="button"
-              tabindex={0}
+              popovertarget={`${actionsMenuId}-d`}
               class="btn btn-ghost btn-sm btn-square rounded-xl min-h-[44px] min-w-[44px]"
               aria-label="Transaction actions"
               aria-haspopup="menu"
@@ -489,8 +495,10 @@ const cardClasses = [
               <EllipsisVertical size={16} class="stroke-current opacity-40" aria-hidden="true" />
             </button>
             <ul
-              tabindex={0}
-              class="dropdown-content z-[100] menu p-2 shadow-lg bg-base-100 rounded-xl w-48 border border-base-300"
+              id={`${actionsMenuId}-d`}
+              popover
+              data-placement="bottom-end"
+              class="popover-panel menu p-2 shadow-lg bg-base-100 rounded-xl w-48 border border-base-300"
               role="menu"
             >
               <li role="none" class:list={[!hasHistory && 'disabled opacity-40']}>
@@ -579,7 +587,6 @@ const cardClasses = [
     observeExpandableContainers,
   } from './ExpandableText.client';
   import { initTransactionSwipe, cleanupTransactionSwipe } from './TransactionCard.client';
-  import { initTransactionCardMenuNav } from './TransactionCardMenu.client';
 
   initTransactionHistory();
   initExpandableText();
@@ -588,6 +595,4 @@ const cardClasses = [
   initTransactionSwipe();
 
   document.addEventListener('astro:before-swap', cleanupTransactionSwipe, { once: true });
-
-  initTransactionCardMenuNav();
 </script>

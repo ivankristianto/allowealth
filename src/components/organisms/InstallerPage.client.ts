@@ -4,6 +4,8 @@
  * Handles form submission, password confirmation, and error display.
  */
 
+import { setButtonLoading } from '@/lib/client-utils';
+
 let controller: AbortController | null = null;
 
 function showError(message: string): void {
@@ -41,7 +43,7 @@ async function handleSubmit(e: Event): Promise<void> {
 
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.classList.add('loading');
+    setButtonLoading(submitBtn, true);
   }
 
   try {
@@ -69,7 +71,7 @@ async function handleSubmit(e: Event): Promise<void> {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.classList.remove('loading');
+      setButtonLoading(submitBtn, false);
     }
   }
 }

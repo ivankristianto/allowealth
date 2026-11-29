@@ -19,6 +19,7 @@ import { isValidCurrency } from '@/lib/constants/currency';
 import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 import Button from '@/components/atoms/Button.astro';
 import { CircleX, RotateCcwClock as HistoryIcon } from '@lucide/astro';
+import { spinnerClass } from '@/lib/ui/spinner';
 
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) return Astro.redirect('/login');
@@ -234,11 +235,9 @@ const ssrData = {
     {/* Visual Footnote */}
     <div class="flex justify-center py-12 opacity-30">
       <div class="flex flex-col items-center gap-4">
-        <span
-          data-loading-spinner
-          class="loading loading-spinner loading-lg hidden"
-          aria-hidden="true"
-        ></span>
+        <span data-loading-spinner class="hidden" aria-hidden="true">
+          <span class={spinnerClass('lg')}></span>
+        </span>
         <HistoryIcon size={40} class="stroke-current" data-history-icon aria-hidden="true" />
         <p class="text-xs font-bold uppercase tracking-widest text-center">
           Historical data sync is managed automatically based on month close-out.

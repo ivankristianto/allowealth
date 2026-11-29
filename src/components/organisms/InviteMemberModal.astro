@@ -42,7 +42,7 @@ const { id } = Astro.props;
       </div>
 
       <form method="post" id={`${id}-form`} data-invite-form class="flex flex-col gap-5">
-        <div class="form-control">
+        <div>
           <Label htmlFor={`${id}-email`} required>
             Email Address
           </Label>
@@ -56,14 +56,14 @@ const { id } = Astro.props;
           />
         </div>
 
-        <div class="form-control">
+        <div>
           <Label htmlFor={`${id}-role`} required>
             Role
           </Label>
           <select
             name="role"
             id={`${id}-role`}
-            class="select select-bordered w-full h-14 rounded-lg border border-base-300 bg-base-200 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            class="select w-full h-14 rounded-lg border border-base-300 bg-base-200 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             required
           >
             <option value="member">Member - Can view and add transactions</option>

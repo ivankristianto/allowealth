@@ -46,8 +46,14 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
   </div>
 
   <!-- Revoke Single Session Confirmation Modal -->
-  <dialog slot="after" id="revoke-session-modal" class="modal" data-revoke-session-modal>
-    <div class="modal-box max-w-sm">
+  <dialog
+    slot="after"
+    id="revoke-session-modal"
+    class="modal max-w-sm"
+    data-revoke-session-modal
+    data-backdrop-close
+  >
+    <div class="modal-box">
       <h3 class="text-lg font-bold">Revoke Session</h3>
       <p class="py-4 text-sm text-base-content/70">
         Are you sure you want to revoke <strong data-revoke-session-label></strong>? That device
@@ -68,14 +74,17 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
         </Button>
       </div>
     </div>
-    <form method="dialog" class="modal-backdrop">
-      <button>close</button>
-    </form>
   </dialog>
 
   <!-- Revoke All Others Confirmation Modal -->
-  <dialog slot="after" id="revoke-all-sessions-modal" class="modal" data-revoke-all-modal>
-    <div class="modal-box max-w-sm">
+  <dialog
+    slot="after"
+    id="revoke-all-sessions-modal"
+    class="modal max-w-sm"
+    data-revoke-all-modal
+    data-backdrop-close
+  >
+    <div class="modal-box">
       <h3 class="text-lg font-bold">Revoke All Other Sessions</h3>
       <p class="py-4 text-sm text-base-content/70">
         All other sessions will be signed out immediately. Only your current session will remain
@@ -90,9 +99,6 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
         </Button>
       </div>
     </div>
-    <form method="dialog" class="modal-backdrop">
-      <button>close</button>
-    </form>
   </dialog>
 </SecurityCard>
 

@@ -18,14 +18,7 @@ import Button from '@/components/atoms/Button.astro';
 ---
 
 <div data-mfa-backup-modal-container data-id={id}>
-  <Modal
-    id={id}
-    title=""
-    size="md"
-    closable={false}
-    backdropClose={false}
-    className="[&_.modal-box]:rounded-3xl"
-  >
+  <Modal id={id} title="" size="md" closable={false} backdropClose={false}>
     <div class="space-y-6">
       <div class="flex items-center gap-4">
         <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-warning/10 text-warning">
@@ -66,9 +59,13 @@ import Button from '@/components/atoms/Button.astro';
         </Button>
       </div>
 
-      <label class="label cursor-pointer justify-start gap-3">
-        <input type="checkbox" class="checkbox checkbox-accent" data-backup-codes-saved />
-        <span class="label-text">I have saved my backup codes</span>
+      <label class="inline-flex items-center whitespace-nowrap text-current/60 cursor-pointer justify-start gap-3">
+        <input
+          type="checkbox"
+          class="size-6 shrink-0 cursor-pointer accent-accent"
+          data-backup-codes-saved
+        />
+        <span>I have saved my backup codes</span>
       </label>
 
       <div class="flex items-center gap-4 pt-2">

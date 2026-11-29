@@ -14,6 +14,7 @@ import { getAccountTypeLabel } from '@/lib/types/account';
 import { buildForecastFilters } from '@/lib/utils/recurring-forecast-filters';
 import { accountService, recurringForecastService, workspaceMetaService } from '@/services';
 import { Wallet } from '@lucide/astro';
+import { switchSmClass } from '@/lib/ui/switch';
 
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) {
@@ -132,7 +133,7 @@ const typeOptions = [
   <div class="mx-auto max-w-7xl space-y-5 px-1 pb-10 sm:space-y-6 sm:px-2 lg:px-6">
     <Breadcrumb items={[{ label: 'Recurring', href: '/recurring' }, { label: 'Forecast' }]} />
 
-    <section class="sticky top-0 z-sticky rounded-box border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5">
+    <section class="sticky top-0 z-sticky rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5">
       <form
         id="forecast-filters"
         method="get"
@@ -221,7 +222,7 @@ const typeOptions = [
             <input
               type="checkbox"
               id="show-paused-toggle"
-              class="toggle toggle-sm toggle-accent"
+              class={switchSmClass}
               role="switch"
               checked={showPaused}
               data-show-paused

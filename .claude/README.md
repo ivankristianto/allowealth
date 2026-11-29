@@ -15,7 +15,7 @@ This directory contains Claude Code's project memory and rules.
     ├── workflow.md              # Session behavior, quality gates
     ├── performance.md           # Performance rules (database, cache, Core Web Vitals)
     ├── frontend/
-    │   ├── design-system.md     # Design tokens, DaisyUI, accessibility
+    │   ├── design-system.md     # Design tokens, component classes, overlays, accessibility
     │   ├── astro.md             # Astro patterns
     │   └── bundle.md            # Bundle performance
     ├── backend/

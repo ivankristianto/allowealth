@@ -50,7 +50,7 @@ function getInitials(name: string): string {
       <p class="text-sm font-medium">No members found</p>
     </div>
   ) : (
-    <ul class="divide-y divide-base-200 rounded-box border border-base-300 bg-base-100">
+    <ul class="divide-y divide-base-200 rounded-lg border border-base-300 bg-base-100">
       {members.map((member) => (
         <li
           class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between transition-colors hover:bg-accent/5"
@@ -94,7 +94,7 @@ function getInitials(name: string): string {
 
             {/* MFA status badge */}
             {member.mfaEnabled && (
-              <span class="tooltip tooltip-left" data-tip="MFA enabled">
+              <span class="inline-block" data-tip="MFA enabled" data-tip-side="left">
                 <ShieldCheck size={14} class="stroke-success" aria-label="MFA enabled" />
               </span>
             )}
@@ -123,8 +123,13 @@ function getInitials(name: string): string {
 </div>
 
 {/* Remove Member Confirmation Modal */}
-<dialog id="remove-member-modal" class="modal" data-remove-member-modal>
-  <div class="modal-box max-w-md rounded-card shadow-premium">
+<dialog
+  id="remove-member-modal"
+  class="modal max-w-md rounded-card shadow-premium"
+  data-remove-member-modal
+  data-backdrop-close
+>
+  <div class="modal-box">
     <h3 class="font-bold text-lg text-error">Remove Member</h3>
     <p class="py-4 text-base-content/70">
       Are you sure you want to remove <span class="font-semibold" data-member-name-display></span>{' '}
@@ -139,9 +144,6 @@ function getInitials(name: string): string {
       </Button>
     </div>
   </div>
-  <form method="dialog" class="modal-backdrop">
-    <button>close</button>
-  </form>
 </dialog>
 
 <script>

@@ -2,12 +2,14 @@
 /**
  * Loading Spinner Component
  *
- * Animated loading indicator using DaisyUI spinner.
+ * Animated loading indicator.
  *
  * @param {string} size - Spinner size: xs, sm, md, lg
  * @param {string} color - Color variant: accent, primary, secondary, success, warning, error
  * @param {string} className - Additional CSS classes
  */
+
+import { spinnerClass } from '@/lib/ui/spinner';
 
 export interface Props {
   size?: 'xs' | 'sm' | 'md' | 'lg';
@@ -17,9 +19,7 @@ export interface Props {
 
 const { size = 'md', color = 'accent', className = '' } = Astro.props;
 
-const spinnerClasses = ['loading', 'loading-spinner', `loading-${size}`, `text-${color}`, className]
-  .filter(Boolean)
-  .join(' ');
+const spinnerClasses = [spinnerClass(size), `text-${color}`, className].filter(Boolean).join(' ');
 ---
 
 <span class={spinnerClasses} aria-label="Loading" aria-busy="true"></span>

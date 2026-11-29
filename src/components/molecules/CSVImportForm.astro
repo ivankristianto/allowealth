@@ -39,6 +39,7 @@ import {
   Upload,
 } from '@lucide/astro';
 import Button from '@/components/atoms/Button.astro';
+import { spinnerClass } from '@/lib/ui/spinner';
 
 export interface Props {
   action: string;
@@ -82,7 +83,7 @@ const { action } = Astro.props;
 <div class="csv-import-container space-y-6">
   <!-- Step 1: File Upload Section -->
   <div id="step-upload" class="space-y-4">
-    <div class="form-control">
+    <div>
       <Label
         required
         htmlFor="csv-file-input"
@@ -116,7 +117,7 @@ const { action } = Astro.props;
   <!-- Loading State -->
   <div id="loading-state" class="hidden" role="status" aria-live="polite">
     <div class="flex items-center gap-3">
-      <span class="loading loading-spinner loading-primary"></span>
+      <span class={`${spinnerClass('md')} text-primary`}></span>
       <span class="text-base-content/70">Parsing CSV file...</span>
     </div>
   </div>
@@ -261,7 +262,7 @@ const { action } = Astro.props;
   <!-- Step 4: Import Progress (hidden initially) -->
   <div id="import-progress-section" class="hidden space-y-4">
     <div class="alert alert-info" role="status" aria-live="polite">
-      <span class="loading loading-spinner loading-primary"></span>
+      <span class={`${spinnerClass('md')} text-primary`}></span>
       <div>
         <h3 class="font-bold">Importing Transactions...</h3>
         <p class="text-sm">Please wait while we process your CSV file.</p>
@@ -280,29 +281,47 @@ const { action } = Astro.props;
         <h3 class="card-title text-lg">Import Details</h3>
 
         <!-- Stats Grid -->
-        <div id="result-stats" class="stats stats-vertical lg:stats-horizontal bg-base-200 w-full">
-          <div class="stat">
-            <div class="stat-title">Imported</div>
-            <div id="stat-imported" class="stat-value text-success">
+        <div
+          id="result-stats"
+          class="relative inline-grid grid-flow-row overflow-y-auto rounded-lg bg-base-200 w-full lg:grid-flow-col lg:overflow-x-auto divide-y divide-dashed divide-current/10 lg:divide-x lg:divide-y-0"
+        >
+          <div class="inline-grid w-full grid-cols-1 gap-x-4 px-6 py-4">
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">Imported</div>
+            <div
+              id="stat-imported"
+              class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-success"
+            >
               0
             </div>
-            <div class="stat-desc">Transactions created</div>
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">
+              Transactions created
+            </div>
           </div>
 
-          <div class="stat">
-            <div class="stat-title">Skipped</div>
-            <div id="stat-skipped" class="stat-value text-warning">
+          <div class="inline-grid w-full grid-cols-1 gap-x-4 px-6 py-4">
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">Skipped</div>
+            <div
+              id="stat-skipped"
+              class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-warning"
+            >
               0
             </div>
-            <div class="stat-desc">Duplicates/Invalid</div>
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">
+              Duplicates/Invalid
+            </div>
           </div>
 
-          <div class="stat">
-            <div class="stat-title">Errors</div>
-            <div id="stat-errors" class="stat-value text-error">
+          <div class="inline-grid w-full grid-cols-1 gap-x-4 px-6 py-4">
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">Errors</div>
+            <div
+              id="stat-errors"
+              class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-error"
+            >
               0
             </div>
-            <div class="stat-desc">Failed rows</div>
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">
+              Failed rows
+            </div>
           </div>
         </div>
 

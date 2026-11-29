@@ -93,9 +93,9 @@ export function initBulkAddAccounts() {
   let isSubmitting = false;
   let rowCounter = 0;
   const inputBaseClass =
-    'input input-bordered w-full min-h-[44px] rounded-xl border-base-300 bg-base-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:ring-offset-2';
+    'input w-full min-h-[44px] rounded-xl border-base-300 bg-base-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:ring-offset-2';
   const selectBaseClass =
-    'select select-bordered w-full min-h-[44px] rounded-xl border-base-300 bg-base-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:ring-offset-2';
+    'select w-full min-h-[44px] rounded-xl border-base-300 bg-base-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:ring-offset-2';
 
   function createRow(): HTMLTableRowElement {
     const id = ++rowCounter;

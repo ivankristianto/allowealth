@@ -19,6 +19,8 @@ import { workspaceInvitationService, workspaceService } from '@/services';
 import Turnstile from '../components/atoms/Turnstile.astro';
 import { getSignupMode } from '@/lib/auth/signup-mode';
 import { getGoogleAuthErrorMessage } from '@/services/auth.service';
+import { spinnerClass } from '@/lib/ui/spinner';
+import { divider } from '@/lib/ui/divider';
 
 // Get query params
 const url = new URL(Astro.request.url);
@@ -190,7 +192,9 @@ const invitationErrorMessage =
         {!isInvitationSignup && (
           <>
             <GoogleButton action="Sign up" />
-            <div class="divider text-base-content/40 text-xs uppercase tracking-widest my-2">
+            <div
+              class={`${divider} gap-4 text-base-content/40 text-xs uppercase tracking-widest my-2`}
+            >
               or
             </div>
           </>
@@ -213,7 +217,7 @@ const invitationErrorMessage =
             )}
           </div>
 
-          <div class="form-control">
+          <div>
             <Label htmlFor="name" required>
               Full Name
             </Label>
@@ -227,7 +231,7 @@ const invitationErrorMessage =
             />
           </div>
 
-          <div class="form-control">
+          <div>
             <Label htmlFor="email" required>
               Email Address
             </Label>
@@ -264,7 +268,7 @@ const invitationErrorMessage =
             inputClassName="rounded-full py-4 pl-6 h-14 text-base font-bold border border-base-300"
           />
 
-          <div class="form-control">
+          <div>
             <Label htmlFor="confirm-password" required>
               Confirm Password
             </Label>
@@ -294,7 +298,7 @@ const invitationErrorMessage =
           </div>
 
           {!isInvitationSignup && (
-            <div class="form-control">
+            <div>
               <Label htmlFor="workspace-name">Workspace Name (Optional)</Label>
               <Input
                 type="text"
@@ -323,7 +327,7 @@ const invitationErrorMessage =
                 {isInvitationSignup ? 'Join Workspace' : 'Create Account'}
               </span>
               <span data-loading-spinner class="hidden">
-                <span class="loading loading-spinner" /> Creating account...
+                <span class={`${spinnerClass('md')}`} /> Creating account...
               </span>
             </Button>
           </div>

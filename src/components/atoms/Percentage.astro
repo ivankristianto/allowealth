@@ -70,15 +70,18 @@ const percentageClass = ['font-medium', sizeClasses[size], variantClasses[colorV
 
 const progressColor =
   colorVariant === 'error'
-    ? 'progress-error'
+    ? 'text-error'
     : colorVariant === 'warning'
-      ? 'progress-warning'
-      : 'progress-success';
+      ? 'text-warning'
+      : 'text-success';
+// Track at 20% of the bar colour, fill at full colour (WebKit and Firefox pseudo-elements).
+const progressClass =
+  'h-2 w-full appearance-none overflow-hidden rounded-lg bg-current/20 [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:rounded-lg [&::-webkit-progress-value]:bg-current [&::-moz-progress-bar]:rounded-lg [&::-moz-progress-bar]:bg-current';
 ---
 
 <div class="flex flex-col gap-2">
   <span class={percentageClass}>{formattedValue}</span>
   {showBar && (
-    <progress class={`progress ${progressColor} w-full`} value={Math.min(value, 100)} max="100" />
+    <progress class={`${progressClass} ${progressColor}`} value={Math.min(value, 100)} max="100" />
   )}
 </div>

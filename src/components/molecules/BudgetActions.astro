@@ -70,7 +70,7 @@ const actionAccentGhostClassName = accentGhostBtn
       {/* Always visible: Categories */}
       <div slot="always-visible" class="flex items-center gap-1 md:gap-2">
         {/* Categories */}
-        <div class="tooltip tooltip-bottom" data-tip="Manage categories">
+        <div class="inline-block" data-tip="Manage categories" data-tip-side="bottom">
           <a href="/budget/categories" class={ghostBtn} aria-label="Categories">
             <Tags size={16} class="stroke-current md:hidden" aria-hidden="true" />
             <Tags size={18} class="stroke-current hidden md:block" aria-hidden="true" />
@@ -81,8 +81,9 @@ const actionAccentGhostClassName = accentGhostBtn
         {/* Copy Budget */}
         {showCopyAction && (
           <div
-            class="tooltip tooltip-bottom"
+            class="inline-block"
             data-tip={disableCopyAction ? copyActionTooltip : 'Copy budget'}
+            data-tip-side="bottom"
           >
             <Button
               type="button"
@@ -136,7 +137,7 @@ const actionAccentGhostClassName = accentGhostBtn
       {/* Expandable: Import, Export, Initialize All */}
       <div slot="expandable" class="flex items-center gap-1 md:gap-2">
         {/* Import */}
-        <div class="tooltip tooltip-bottom" data-tip="Import budgets from CSV">
+        <div class="inline-block" data-tip="Import budgets from CSV" data-tip-side="bottom">
           <Button
             type="button"
             variant="ghost"
@@ -153,7 +154,7 @@ const actionAccentGhostClassName = accentGhostBtn
         </div>
 
         {/* Export */}
-        <div class="tooltip tooltip-bottom" data-tip="Export budgets to CSV">
+        <div class="inline-block" data-tip="Export budgets to CSV" data-tip-side="bottom">
           <Button
             type="button"
             variant="ghost"
@@ -172,8 +173,9 @@ const actionAccentGhostClassName = accentGhostBtn
         {/* Initialize All */}
         {uninitializedCount > 0 && (
           <div
-            class="tooltip tooltip-bottom"
+            class="inline-block"
             data-tip="Initialize all categories with default budgets"
+            data-tip-side="bottom"
           >
             <Button
               type="button"
@@ -223,7 +225,7 @@ const actionAccentGhostClassName = accentGhostBtn
   </div>
 
   {/* Primary Action - New Budget */}
-  <div slot="primary" class="tooltip tooltip-bottom" data-tip="Set new budget">
+  <div slot="primary" class="inline-block" data-tip="Set new budget" data-tip-side="bottom">
     <Button
       type="button"
       variant="ghost"

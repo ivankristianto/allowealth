@@ -98,8 +98,14 @@ const { passkeys, demoMode = false } = Astro.props;
   </div>
 
   <!-- Delete Confirmation Modal -->
-  <dialog slot="after" id="delete-passkey-modal" class="modal" data-delete-passkey-modal>
-    <div class="modal-box max-w-sm">
+  <dialog
+    slot="after"
+    id="delete-passkey-modal"
+    class="modal max-w-sm"
+    data-delete-passkey-modal
+    data-backdrop-close
+  >
+    <div class="modal-box">
       <h3 class="text-lg font-bold">Remove Passkey</h3>
       <p class="py-4 text-sm text-base-content/70">
         Are you sure you want to remove this passkey? You will no longer be able to use it to sign
@@ -120,8 +126,5 @@ const { passkeys, demoMode = false } = Astro.props;
         </Button>
       </div>
     </div>
-    <form method="dialog" class="modal-backdrop">
-      <button>close</button>
-    </form>
   </dialog>
 </SecurityCard>

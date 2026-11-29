@@ -43,7 +43,7 @@ const shouldShowError = error && !!errorMessage;
 const hasLabelSlot = Astro.slots.has('label');
 ---
 
-<div class:list={['form-control', className]}>
+<div class:list={[className]}>
   {hasLabelSlot ? (
     <slot name="label" />
   ) : (

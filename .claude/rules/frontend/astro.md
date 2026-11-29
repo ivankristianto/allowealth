@@ -417,25 +417,21 @@ const fs = require('node:fs'); // "require is not defined"
 
 ## Common Patterns
 
-### Modal with Animation
+### Modal
 
 ```astro
-<dialog data-modal>
+<dialog class="modal" data-modal data-backdrop-close>
   <div class="modal-box">
     <slot />
   </div>
 </dialog>
 
 <script>
-  import { animate } from 'motion/mini';
-
-  const modal = document.querySelector('dialog[data-modal]');
+  const modal = document.querySelector<HTMLDialogElement>('dialog[data-modal]');
   const openButton = document.querySelector('[data-open-modal]');
 
-  openButton?.addEventListener('click', () => {
-    modal?.showModal();
-    animate(modal, { opacity: [0, 1], y: [20, 0] }, { duration: 0.3 });
-  });
+  // showModal() traps focus and closes on Escape; CSS in components.css animates it.
+  openButton?.addEventListener('click', () => modal?.showModal());
 </script>
 ```
 

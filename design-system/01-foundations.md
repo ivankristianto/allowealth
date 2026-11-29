@@ -134,7 +134,7 @@ const statusColor = colors.status.danger;
 // CSS
 .element { color: var(--color-accent); }
 
-// DaisyUI (preferred for theme-friendly styling)
+// Semantic theme classes (preferred for theme-friendly styling)
 <button class="btn btn-accent">
 <span class="text-success">
 <span class="currency-idr">Rp 150.000</span>

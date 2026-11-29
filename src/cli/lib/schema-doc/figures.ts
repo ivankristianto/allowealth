@@ -54,7 +54,7 @@ export function financialCoreFigure(): string {
       ['name'],
       ['type', 'enum', 'expense | income'],
       ['income_source_type', 'enum'],
-      ['icon · color', '', 'lucide · daisy'],
+      ['icon · color', '', 'lucide · theme'],
       ['is_active'],
     ],
     { ws: true }

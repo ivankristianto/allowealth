@@ -50,7 +50,7 @@ const actionAccentGhostClassName = accentGhostBtn
     <ActionExpandable>
       {/* Always visible: Categories */}
       <div slot="always-visible" class="flex items-center gap-1 md:gap-2">
-        <div class="tooltip tooltip-bottom" data-tip="Manage account categories">
+        <div class="inline-block" data-tip="Manage account categories" data-tip-side="bottom">
           <a
             href="/accounts/categories"
             class={ghostBtn}
@@ -65,7 +65,7 @@ const actionAccentGhostClassName = accentGhostBtn
 
         {/* Transfer - always visible */}
         {!isHistoricalView && (
-          <div class="tooltip tooltip-bottom" data-tip="Transfer between accounts">
+          <div class="inline-block" data-tip="Transfer between accounts" data-tip-side="bottom">
             <Button
               type="button"
               variant="ghost"
@@ -88,7 +88,7 @@ const actionAccentGhostClassName = accentGhostBtn
         <div slot="expandable" class="flex items-center gap-1 md:gap-2">
           {/* Bulk Add */}
           {!isHistoricalView && (
-            <div class="tooltip tooltip-bottom" data-tip="Bulk add accounts">
+            <div class="inline-block" data-tip="Bulk add accounts" data-tip-side="bottom">
               <Button
                 type="button"
                 variant="ghost"
@@ -107,7 +107,7 @@ const actionAccentGhostClassName = accentGhostBtn
 
           {/* Closed accounts */}
           {closedCount > 0 && (
-            <div class="tooltip tooltip-bottom" data-tip="View closed accounts">
+            <div class="inline-block" data-tip="View closed accounts" data-tip-side="bottom">
               <a
                 href="/accounts/closed"
                 class={ghostBtn}
@@ -125,7 +125,12 @@ const actionAccentGhostClassName = accentGhostBtn
 
   {/* Primary Action - Add Account */}
   {isHistoricalView ? (
-    <div slot="primary" class="tooltip tooltip-bottom" data-tip="Add new account (disabled)">
+    <div
+      slot="primary"
+      class="inline-block"
+      data-tip="Add new account (disabled)"
+      data-tip-side="bottom"
+    >
       <Button
         type="button"
         variant="ghost"
@@ -142,7 +147,7 @@ const actionAccentGhostClassName = accentGhostBtn
       </Button>
     </div>
   ) : (
-    <div slot="primary" class="tooltip tooltip-bottom" data-tip="Add new account">
+    <div slot="primary" class="inline-block" data-tip="Add new account" data-tip-side="bottom">
       <Button
         type="button"
         variant="ghost"

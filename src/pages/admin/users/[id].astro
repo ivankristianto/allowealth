@@ -5,6 +5,7 @@
  * Shows detailed user information with workspace association.
  * Provides deactivate/reactivate and role change actions for super admins.
  */
+import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import Card from '@/components/atoms/Card.astro';
 import Button from '@/components/atoms/Button.astro';
@@ -41,33 +42,31 @@ const isSuperAdmin = user.role === 'super_admin';
 <AdminLayout title={user.name} currentPath="/admin/users" subtitle="User Details">
   <div class="max-w-7xl mx-auto space-y-6" data-testid="admin-user-details">
     <!-- Breadcrumb -->
-    <nav aria-label="Breadcrumb">
-      <div class="breadcrumbs text-sm">
-        <ul>
-          <li>
-            <a href="/admin">Admin</a>
-          </li>
-          <li>
-            <a href="/admin/users">Users</a>
-          </li>
-          <li>{user.name}</li>
-        </ul>
-      </div>
-    </nav>
+    <Breadcrumb
+      items={[
+        { label: 'Admin', href: '/admin' },
+        { label: 'Users', href: '/admin/users' },
+        { label: user.name },
+      ]}
+    />
 
     <!-- Header with actions -->
     <Card padding="sm">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="flex items-center gap-4">
           {user.avatarUrl ? (
-            <div class="avatar">
-              <div class="w-12 rounded-full">
-                <img src={user.avatarUrl} alt={`${user.name} avatar`} />
+            <div class="relative inline-flex self-center align-middle">
+              <div class="aspect-square overflow-hidden w-12 rounded-full">
+                <img
+                  src={user.avatarUrl}
+                  alt={`${user.name} avatar`}
+                  class="size-full object-cover"
+                />
               </div>
             </div>
           ) : (
-            <div class="avatar placeholder">
-              <div class="bg-base-300 text-base-content w-12 rounded-full">
+            <div class="relative inline-flex self-center align-middle">
+              <div class="aspect-square overflow-hidden bg-base-300 text-base-content w-12 rounded-full">
                 <span class="text-lg">{user.name.charAt(0).toUpperCase()}</span>
               </div>
             </div>
@@ -172,7 +171,7 @@ const isSuperAdmin = user.role === 'super_admin';
           <div class="flex items-center gap-4">
             <Shield size={16} class="text-base-content/40" aria-hidden="true" />
             <select
-              class="select select-bordered select-sm rounded-xl"
+              class="select select-sm rounded-xl"
               data-role-select
               data-user-id={user.id}
               aria-label="User role"
@@ -199,8 +198,13 @@ const isSuperAdmin = user.role === 'super_admin';
   </div>
 
   <!-- Deactivate Confirmation Modal -->
-  <dialog id="deactivate-user-modal" class="modal" data-deactivate-modal>
-    <div class="modal-box max-w-md">
+  <dialog
+    id="deactivate-user-modal"
+    class="modal max-w-md"
+    data-deactivate-modal
+    data-backdrop-close
+  >
+    <div class="modal-box">
       <div class="flex items-start gap-4">
         <div class="flex-shrink-0 w-10 h-10 rounded-full bg-warning/10 flex items-center justify-center">
           <TriangleAlert size={20} class="text-warning" aria-hidden="true" />
@@ -222,13 +226,11 @@ const isSuperAdmin = user.role === 'super_admin';
         </Button>
       </div>
     </div>
-    <form method="dialog" class="modal-backdrop">
-      <button>close</button>
-    </form>
   </dialog>
 </AdminLayout>
 
 <script>
+  import { setButtonLoading } from '@/lib/client-utils';
   import { addToast } from '@/lib/stores/toastStore';
   import { getCsrfHeaders } from '@/lib/csrf-client';
 
@@ -255,7 +257,7 @@ const isSuperAdmin = user.role === 'super_admin';
       });
 
       confirmDeactivateBtn.addEventListener('click', async () => {
-        confirmDeactivateBtn.classList.add('loading');
+        setButtonLoading(confirmDeactivateBtn, true);
         try {
           const response = await fetch(`/api/admin/users/${userId}/deactivate`, {
             method: 'POST',
@@ -273,7 +275,7 @@ const isSuperAdmin = user.role === 'super_admin';
           addToast(message, 'error');
           deactivateModal.close();
         } finally {
-          confirmDeactivateBtn.classList.remove('loading');
+          setButtonLoading(confirmDeactivateBtn, false);
         }
       });
     }
@@ -287,7 +289,7 @@ const isSuperAdmin = user.role === 'super_admin';
         const userId = reactivateBtn.dataset.userId;
         if (!userId) return;
 
-        reactivateBtn.classList.add('loading');
+        setButtonLoading(reactivateBtn, true);
         try {
           const response = await fetch(`/api/admin/users/${userId}/reactivate`, {
             method: 'POST',
@@ -304,7 +306,7 @@ const isSuperAdmin = user.role === 'super_admin';
           const message = err instanceof Error ? err.message : 'Failed to reactivate user';
           addToast(message, 'error');
         } finally {
-          reactivateBtn.classList.remove('loading');
+          setButtonLoading(reactivateBtn, false);
         }
       });
     }
@@ -322,7 +324,7 @@ const isSuperAdmin = user.role === 'super_admin';
       });
 
       saveRoleBtn.addEventListener('click', async () => {
-        saveRoleBtn.classList.add('loading');
+        setButtonLoading(saveRoleBtn, true);
         try {
           const response = await fetch(`/api/admin/users/${userId}/role`, {
             method: 'PATCH',
@@ -343,7 +345,7 @@ const isSuperAdmin = user.role === 'super_admin';
           const message = err instanceof Error ? err.message : 'Failed to change role';
           addToast(message, 'error');
         } finally {
-          saveRoleBtn.classList.remove('loading');
+          setButtonLoading(saveRoleBtn, false);
         }
       });
     }

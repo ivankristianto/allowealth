@@ -7,7 +7,7 @@ paths:
 
 # Design System
 
-**Version:** 1.3.0 | **Framework:** Astro 7.x + Tailwind v4 + DaisyUI v5
+**Version:** 1.4.0 | **Framework:** Astro 7.x + Tailwind v4 (no component library)
 
 ## Visual Debugging with Chrome
 
@@ -30,7 +30,7 @@ Always verify component rendering in actual browser before declaring work comple
 ## Core Rules
 
 1. **Use design tokens** - Import from `@/lib/tokens` (never hardcode)
-2. **DaisyUI first** - Use DaisyUI classes, then Tailwind utilities
+2. **Component classes first** - Use the owned classes in `src/styles/components.css`, then Tailwind utilities
 3. **Accessibility required** - WCAG 2.1 AA (keyboard nav + ARIA + contrast)
 4. **Mobile-first** - Base styles for mobile, enhance for desktop
 5. **Semantic HTML** - Use `<button>`, `<nav>`, `<main>`, `<section>`
@@ -48,7 +48,7 @@ import { animate } from 'motion/mini';
 
 ## Colors
 
-**DaisyUI Semantic Classes (theme-aware):**
+**Semantic Color Classes (theme-aware, from the `@theme` block in `src/styles/globals.css`):**
 
 ```typescript
 'text-primary'; // Primary brand color (slate-900 light / slate-200 dark)
@@ -129,18 +129,18 @@ sm: 640px   md: 768px   lg: 1024px   xl: 1280px   2xl: 1536px
 
 ## Button Rounding (HARD RULE)
 
-**ALL buttons MUST have explicit rounding.** DaisyUI `btn` default rounding is inconsistent with the design system. Every button must include a `rounded-*` class.
+**ALL buttons MUST have explicit rounding.** `.btn` sets no radius of its own. Every button must include a `rounded-*` class.
 
-| Context                             | Rounding                        |
-| ----------------------------------- | ------------------------------- |
-| Action bar / toolbar buttons        | `rounded-lg sm:rounded-xl`      |
-| Modal action buttons                | `rounded-2xl`                   |
-| Form buttons                        | `rounded-lg`                    |
-| Pagination buttons                  | `rounded-2xl`                   |
-| Ghost/square icon buttons           | `rounded-lg` (via `btn-square`) |
-| Dropdown item buttons (non-DaisyUI) | `rounded-xl`                    |
+| Context                      | Rounding                        |
+| ---------------------------- | ------------------------------- |
+| Action bar / toolbar buttons | `rounded-lg sm:rounded-xl`      |
+| Modal action buttons         | `rounded-2xl`                   |
+| Form buttons                 | `rounded-lg`                    |
+| Pagination buttons           | `rounded-2xl`                   |
+| Ghost/square icon buttons    | `rounded-lg` (via `btn-square`) |
+| Dropdown item buttons        | `rounded-xl`                    |
 
-- ✅ **Always add explicit `rounded-*` to every `btn`** — never rely on DaisyUI's default border-radius
+- ✅ **Always add explicit `rounded-*` to every `btn`** — `.btn` has no default radius
 - ✅ **Use responsive rounding** (`rounded-lg sm:rounded-xl`) for buttons that appear in toolbars
 - ❌ **Use bare `btn btn-outline` or `btn btn-sm` without a `rounded-*` class** — produces inconsistent rounding
 
@@ -153,34 +153,86 @@ Use shared class presets from `@/lib/ui/action-button-classes` for ActionBar/too
 - ✅ Keep `min-h-11 min-w-11` (44x44px) for mobile touch target accessibility and consistent icon/button alignment
 - ❌ Duplicate long button class strings inline across pages/components
 
-## DaisyUI Components
+## Component Classes
+
+`src/styles/components.css` owns the primitives that call sites restyle with utilities. They sit in `@layer components`, so any utility on the same element wins. Only the variants the app uses exist; add a variant there before using it.
+
+| Class                       | Variants                                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `btn`                       | `btn-{primary,secondary,accent,success,warning,error,ghost,outline}`, `btn-{xs..xl}`, `btn-{square,circle,wide,active,disabled}` |
+| `card`                      | `card-body`, `card-title`, `card-actions`                                                                                        |
+| `badge`                     | `badge-{primary,secondary,accent,neutral,info,success,warning,error,ghost,outline}`, `badge-{xs,sm,lg}`                          |
+| `alert`                     | `alert-{info,success,warning,error,soft}`                                                                                        |
+| `input` `select` `textarea` | `input-{sm,lg,error}`, `select-{sm,lg,error}`, `textarea-lg`                                                                     |
+| `table`                     | `table-{zebra,sm,md}`                                                                                                            |
+| `link`                      | `link-{hover,primary,accent,info}`                                                                                               |
+| `menu`                      | `li.disabled`; `[aria-current]` marks the current choice                                                                         |
+| `modal`                     | `modal-box`, `modal-action`, `modal-blur`                                                                                        |
+| `popover-panel`             | placement via `data-placement` / `data-placement-sm`                                                                             |
+
+- ✅ **Button sizes work at breakpoints** (`btn-sm md:btn-md`): they are `@utility` rules that only set custom properties
+- ❌ **Use a breakpoint prefix on any other component class** (`md:badge-lg`) - Tailwind v4 generates no variants for plain CSS classes; use utilities
+- ❌ **Add a one-off look to `components.css`** - a class belongs there only when several call sites share it and restyle it
 
 ```html
-<!-- Buttons -->
 <button class="btn btn-accent rounded-lg sm:rounded-xl">Primary CTA</button>
-<button class="btn btn-outline rounded-lg sm:rounded-xl">Outline</button>
 <button class="btn btn-ghost btn-square rounded-lg" aria-label="Close">
   <X size="{24}" aria-hidden="true" />
 </button>
-
-<!-- Inputs -->
-<input class="input input-bordered" />
-<textarea class="textarea textarea-bordered"></textarea>
-
-<!-- Cards -->
-<div class="card card-bordered bg-base-100">
+<input class="input w-full" />
+<div class="card bg-base-100 border border-base-300">
   <div class="card-body">Content</div>
 </div>
-
-<!-- Badges -->
-<span class="badge badge-primary">Badge</span>
-
-<!-- Alerts -->
 <div class="alert alert-warning">
   <TriangleAlert size="{20}" aria-hidden="true" />
   <span>Warning message</span>
 </div>
 ```
+
+Native controls and helpers:
+
+- **Checkbox / radio**: native input, `size-5 shrink-0 cursor-pointer accent-accent` (`size-6` for the default size)
+- **Switch**: `switchClass` / `switchSmClass` from `@/lib/ui/switch` on a checkbox with `role="switch"`
+- **Spinner**: `spinnerClass(size)` from `@/lib/ui/spinner`; buttons use `setButtonLoading` from `@/lib/client-utils`
+- **Divider**: `divider` from `@/lib/ui/divider`, plus `gap-4` when it has a label
+- **Hint bubble**: `data-tip="…"` plus `data-tip-side="top|bottom|left|right"` on a wrapper; it shows on hover and on keyboard focus of a control inside. Touch users never see it, so use a popover for anything they must read
+
+## Overlays
+
+**Modal**: a native `<dialog class="modal">` opened with `showModal()`. The browser traps focus, closes it on Escape and paints `::backdrop`. Put content in `.modal-box`; add `data-backdrop-close` to close on a backdrop click (handled once in `@/lib/ui/dialog-backdrop-close.client`). Prefer `Modal.astro`.
+
+```html
+<dialog class="modal max-w-sm" data-backdrop-close>
+  <div class="modal-box">
+    <h3 class="text-lg font-bold">Revoke session</h3>
+    <div class="modal-action">
+      <form method="dialog"><button class="btn btn-ghost btn-sm rounded-xl">Cancel</button></form>
+    </div>
+  </div>
+</dialog>
+```
+
+**Dropdown / menu**: a button with `popovertarget` and a `popover` panel. The browser handles Escape, outside clicks and `aria-expanded`; `@/lib/ui/popover.client` places the panel next to its trigger, closes it when an item is chosen (unless the panel has `data-keep-open`) and moves focus with the arrow keys.
+
+```html
+<button type="button" popovertarget="row-123-menu" aria-haspopup="menu" aria-label="Actions">
+  …
+</button>
+<ul
+  id="row-123-menu"
+  popover
+  data-placement="bottom-end"
+  role="menu"
+  class="popover-panel menu w-44 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
+>
+  <li role="none"><button type="button" role="menuitem">Edit</button></li>
+</ul>
+```
+
+- ✅ **Give every popover a unique id** - rows rendered by `?_render=html` partials repeat; add an entity id and a random suffix
+- ✅ **Keep `mt-2` / `mb-2` on the panel for the gap** - placement measures the margin box
+- ❌ **Open a `<dialog>` with `show()` or the `open` attribute** - only `showModal()` makes it modal
+- ❌ **Build focus traps or outside-click handlers by hand** - the platform does it
 
 ## Accessibility Requirements
 
@@ -278,8 +330,7 @@ Use shared class presets from `@/lib/ui/action-button-classes` for ActionBar/too
 ❌ **Use `btn btn-ghost` inside colored alerts** (`alert-error`, `alert-success`, `alert-info`) - ghost button has no visual boundary on colored backgrounds, failing WCAG SC 1.4.11 (Non-text Contrast ≥3:1 for interactive elements)
 ✅ **Use `underline font-bold` for secondary actions inside alerts** - underline is a universal interactive affordance that works on any alert color variant; keep underline on hover for discoverability
 
-❌ **Use `@apply btn` in custom classes** - creates CSS cascade issues
-✅ **Use DaisyUI classes directly**: `<button class="btn btn-accent">`
+✅ **Use component classes directly**: `<button class="btn btn-accent">`
 
 ❌ **Hardcode sizes like `text-[10px]`** - breaks design system consistency
 ✅ **Use semantic classes**: `text-xs`, `text-sm`, `text-base`

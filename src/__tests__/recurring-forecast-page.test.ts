@@ -34,7 +34,7 @@ describe('recurring forecast page', () => {
     expect(page).toContain(
       '<ForecastTable rows={forecast.rows} totals={forecast.totals} monthKeys={forecast.monthKeys} />'
     );
-    expect(page).toContain('class="toggle toggle-sm toggle-accent"');
+    expect(page).toContain('class={switchSmClass}');
   });
 
   it('auto-submits filters with the Astro page-load lifecycle pattern', () => {

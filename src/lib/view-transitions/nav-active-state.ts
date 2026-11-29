@@ -1,7 +1,16 @@
-const ACTIVE_CLASSES = ['bg-accent/10', 'text-accent', 'font-bold', 'border-accent/20'];
+const ACTIVE_CLASSES = [
+  'bg-accent/10',
+  'text-accent',
+  'font-bold',
+  'border-accent/20',
+  'shadow-[0_2px_3px_-2px_var(--color-neutral)]',
+];
 const INACTIVE_CLASSES = [
   'text-base-content/60',
   'hover:text-base-content',
+  'hover:bg-base-content/10',
+  'active:bg-neutral',
+  'active:text-neutral-content',
   'font-medium',
   'border-transparent',
 ];

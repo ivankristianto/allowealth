@@ -66,12 +66,11 @@ const roundedClasses: Record<string, string> = {
 const cardClasses = [
   // Base card styles with theme-aware background
   'card bg-base-100',
-  // Border using DaisyUI semantic color for theme compatibility
-  bordered && 'card-bordered border-base-300',
+  bordered && 'border-base-300',
   // Rounded corners
   roundedClasses[rounded],
   // Padding: compact uses small, otherwise use padding prop
-  compact ? 'card-compact p-4' : paddingClasses[padding],
+  compact ? 'p-4' : paddingClasses[padding],
   // Hoverable cards get premium shadow and hover animation
   hoverable && 'shadow-premium hover:-translate-y-1 hover:shadow-lg transition-all duration-200',
   // Default premium shadow for non-hoverable cards

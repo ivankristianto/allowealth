@@ -43,7 +43,7 @@ const variantClasses: Record<string, string> = {
   warning: outline ? 'badge-outline' : 'badge-warning',
   error: outline ? 'badge-outline' : 'badge-error',
   info: outline ? 'badge-outline' : 'badge-info',
-  // Budget status variants - using DaisyUI semantic colors
+  // Budget status variants - using semantic theme colors
   optimal: outline ? 'badge-outline' : 'badge-success', // On track (<80%)
   review: outline ? 'badge-outline' : 'badge-warning', // Review needed (80-99%)
   exceeded: outline ? 'badge-outline' : 'badge-error', // Over budget (≥100%)
@@ -56,7 +56,7 @@ const sizeClasses: Record<string, string> = {
 };
 
 // Base classes include tokenized padding (px-2.5 py-1), font size (text-badge), and font weight (font-bold)
-// Border radius is inherited from DaisyUI badge class using --radius-selector (1rem) from theme configuration
+// Border radius (1rem) comes from the .badge class in components.css
 const baseClasses = 'px-2.5 py-1 text-badge font-bold';
 
 const badgeClasses = [baseClasses, 'badge', variantClasses[variant], sizeClasses[size], className]

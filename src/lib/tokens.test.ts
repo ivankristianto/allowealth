@@ -131,12 +131,12 @@ describe('getStatusBadgeClasses', () => {
     expect(result).toContain('rounded-full');
   });
 
-  it('should use DaisyUI semantic color classes for theme compatibility', () => {
+  it('should use semantic theme color classes', () => {
     const okResult = getStatusBadgeClasses('status-ok');
     const warningResult = getStatusBadgeClasses('status-warning');
     const dangerResult = getStatusBadgeClasses('status-danger');
 
-    // Verify DaisyUI semantic classes (not hardcoded Tailwind colors)
+    // Semantic classes follow the theme; raw Tailwind palette colors do not
     expect(okResult).toContain('text-success');
     expect(okResult).not.toContain('text-emerald');
 

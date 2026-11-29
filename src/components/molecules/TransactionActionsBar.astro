@@ -31,7 +31,7 @@ const transactionActionClassName = ghostBtn
     <ActionExpandable>
       {/* Always visible: Import */}
       <div slot="always-visible" class="flex items-center gap-1 md:gap-2">
-        <div class="tooltip tooltip-bottom" data-tip="Import transactions from CSV">
+        <div class="inline-block" data-tip="Import transactions from CSV" data-tip-side="bottom">
           <Button
             type="button"
             variant="ghost"
@@ -51,7 +51,7 @@ const transactionActionClassName = ghostBtn
       {/* Expandable: Export, Scan Receipt */}
       <div slot="expandable" class="flex items-center gap-1 md:gap-2">
         {/* Export CSV */}
-        <div class="tooltip tooltip-bottom" data-tip="Export transactions to CSV">
+        <div class="inline-block" data-tip="Export transactions to CSV" data-tip-side="bottom">
           <Button
             type="button"
             variant="ghost"
@@ -67,7 +67,7 @@ const transactionActionClassName = ghostBtn
         </div>
 
         {/* Scan Receipt */}
-        <div class="tooltip tooltip-bottom" data-tip="Scan receipt (coming soon)">
+        <div class="inline-block" data-tip="Scan receipt (coming soon)" data-tip-side="bottom">
           <Button
             type="button"
             variant="ghost"

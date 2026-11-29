@@ -14,6 +14,7 @@ import { superAdminService } from '@/services';
 import type { WorkspaceStatsDetailed } from '@/services/super-admin.service';
 import { SuperAdminServiceError } from '@/services/service-errors';
 import { TriangleAlert } from '@lucide/astro';
+import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 
 const workspaceId = Astro.params.id;
 if (!workspaceId) return Astro.redirect('/admin/workspaces');
@@ -32,19 +33,13 @@ try {
 <AdminLayout title={workspace.name} currentPath="/admin/workspaces" subtitle="Workspace Details">
   <div class="max-w-7xl mx-auto space-y-6" data-testid="admin-workspace-details">
     <!-- Breadcrumb -->
-    <nav aria-label="Breadcrumb">
-      <div class="breadcrumbs text-sm">
-        <ul>
-          <li>
-            <a href="/admin">Admin</a>
-          </li>
-          <li>
-            <a href="/admin/workspaces">Workspaces</a>
-          </li>
-          <li>{workspace.name}</li>
-        </ul>
-      </div>
-    </nav>
+    <Breadcrumb
+      items={[
+        { label: 'Admin', href: '/admin' },
+        { label: 'Workspaces', href: '/admin/workspaces' },
+        { label: workspace.name },
+      ]}
+    />
 
     <!-- Header with actions -->
     <Card padding="sm">
@@ -130,8 +125,8 @@ try {
   </div>
 
   <!-- Delete Confirmation Modal -->
-  <dialog id="delete-workspace-modal" class="modal" data-delete-modal>
-    <div class="modal-box max-w-md">
+  <dialog id="delete-workspace-modal" class="modal max-w-md" data-delete-modal data-backdrop-close>
+    <div class="modal-box">
       <div class="flex items-start gap-4">
         <div class="flex-shrink-0 w-10 h-10 rounded-full bg-error/10 flex items-center justify-center">
           <TriangleAlert size={20} class="text-error" aria-hidden="true" />
@@ -158,7 +153,7 @@ try {
         <input
           id="confirm-workspace-name"
           type="text"
-          class="input input-bordered rounded-xl w-full"
+          class="input rounded-xl w-full"
           data-confirm-name-input
           placeholder="Type workspace name..."
         />
@@ -173,13 +168,11 @@ try {
         </Button>
       </div>
     </div>
-    <form method="dialog" class="modal-backdrop">
-      <button>close</button>
-    </form>
   </dialog>
 </AdminLayout>
 
 <script>
+  import { setButtonLoading } from '@/lib/client-utils';
   import { addToast } from '@/lib/stores/toastStore';
   import { getCsrfHeaders } from '@/lib/csrf-client';
   import { navigate } from 'astro:transitions/client';
@@ -201,7 +194,7 @@ try {
           const pastTense = action === 'reactivate' ? 'reactivated' : 'archived';
           if (!workspaceId) return;
 
-          statusBtn.classList.add('loading');
+          setButtonLoading(statusBtn, true);
           try {
             const response = await fetch(`/api/admin/workspaces/${workspaceId}/${action}`, {
               method: 'POST',
@@ -218,7 +211,7 @@ try {
             const message = err instanceof Error ? err.message : `Failed to ${action} workspace`;
             addToast(message, 'error');
           } finally {
-            statusBtn.classList.remove('loading');
+            setButtonLoading(statusBtn, false);
           }
         },
         { signal }
@@ -262,7 +255,7 @@ try {
       confirmDeleteBtn.addEventListener(
         'click',
         async () => {
-          confirmDeleteBtn.classList.add('loading');
+          setButtonLoading(confirmDeleteBtn, true);
           try {
             const response = await fetch(`/api/admin/workspaces/${workspaceId}/delete`, {
               method: 'DELETE',
@@ -284,7 +277,7 @@ try {
             addToast(message, 'error');
             deleteModal.close();
           } finally {
-            confirmDeleteBtn.classList.remove('loading');
+            setButtonLoading(confirmDeleteBtn, false);
           }
         },
         { signal }

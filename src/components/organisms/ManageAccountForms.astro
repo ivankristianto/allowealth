@@ -71,8 +71,8 @@ const profileDetails = {
         >
           <div class="space-y-6">
             <div class="flex flex-col items-center gap-3">
-              <div class="avatar placeholder">
-                <div class="bg-accent/20 text-accent rounded-full w-20 h-20 flex items-center justify-center">
+              <div class="relative inline-flex self-center align-middle">
+                <div class="aspect-square overflow-hidden bg-accent/20 text-accent rounded-full w-20 h-20 flex items-center justify-center">
                   <span class="text-2xl font-bold">{profileInitial}</span>
                 </div>
               </div>
@@ -86,7 +86,7 @@ const profileDetails = {
             </div>
 
             <div class="grid grid-cols-1 gap-4">
-              <div class="form-control">
+              <div>
                 <Label htmlFor="full-name" required>
                   Full Name
                 </Label>
@@ -101,7 +101,7 @@ const profileDetails = {
                 />
               </div>
 
-              <div class="form-control">
+              <div>
                 <Label htmlFor="email" required>
                   Email Address
                 </Label>
@@ -180,7 +180,7 @@ const profileDetails = {
                 )}
               </div>
 
-              <div class="form-control">
+              <div>
                 <Label htmlFor="phone">Phone Number</Label>
                 <Input
                   type="text"

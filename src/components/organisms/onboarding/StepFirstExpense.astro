@@ -47,9 +47,12 @@ import Button from '@/components/atoms/Button.astro';
 
   <form method="post" id="onboarding-expense-form" class="space-y-4" novalidate>
     <div class="rounded-xl border border-base-300 bg-base-200/50 p-4 sm:p-5">
-      <div class="form-control gap-1.5">
-        <label class="label px-0" for="expense-amount">
-          <span class="label-text font-semibold text-base-content">Amount</span>
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="expense-amount"
+        >
+          <span class="font-semibold text-base-content">Amount</span>
         </label>
         <AmountInput
           id="expense-amount"
@@ -57,20 +60,23 @@ import Button from '@/components/atoms/Button.astro';
           currency={defaultAccount?.currency || primaryCurrency}
           required={true}
           placeholder="0"
-          className="rounded-lg border border-base-300 input-bordered"
+          className="rounded-lg border border-base-300 "
         />
       </div>
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div class="form-control gap-1.5">
-        <label class="label px-0" for="expense-category">
-          <span class="label-text font-medium text-base-content">Category</span>
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="expense-category"
+        >
+          <span class="font-medium text-base-content">Category</span>
         </label>
         <select
           id="expense-category"
           name="categoryId"
-          class="select select-bordered w-full rounded-lg border border-base-300"
+          class="select w-full rounded-lg border border-base-300"
           required
         >
           <option value="" disabled selected>
@@ -82,14 +88,17 @@ import Button from '@/components/atoms/Button.astro';
         </select>
       </div>
 
-      <div class="form-control gap-1.5">
-        <label class="label px-0" for="expense-account">
-          <span class="label-text font-medium text-base-content">Account</span>
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="expense-account"
+        >
+          <span class="font-medium text-base-content">Account</span>
         </label>
         <select
           id="expense-account"
           name="accountId"
-          class="select select-bordered w-full rounded-lg border border-base-300"
+          class="select w-full rounded-lg border border-base-300"
           required
         >
           {accounts.map((acc) => (
@@ -102,29 +111,35 @@ import Button from '@/components/atoms/Button.astro';
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
-      <div class="form-control gap-1.5">
-        <label class="label px-0" for="expense-description">
-          <span class="label-text font-medium text-base-content">Description</span>
-          <span class="label-text-alt text-base-content/50">Optional</span>
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="expense-description"
+        >
+          <span class="font-medium text-base-content">Description</span>
+          <span class="text-base-content/50">Optional</span>
         </label>
         <input
           type="text"
           id="expense-description"
           name="description"
-          class="input input-bordered w-full rounded-lg border border-base-300"
+          class="input w-full rounded-lg border border-base-300"
           placeholder="e.g., Morning coffee"
         />
       </div>
 
-      <div class="form-control gap-1.5">
-        <label class="label px-0" for="expense-date">
-          <span class="label-text font-medium text-base-content">Date</span>
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="expense-date"
+        >
+          <span class="font-medium text-base-content">Date</span>
         </label>
         <input
           type="date"
           id="expense-date"
           name="transactionDate"
-          class="input input-bordered w-full rounded-lg border border-base-300"
+          class="input w-full rounded-lg border border-base-300"
           value={today}
           required
         />
@@ -168,6 +183,7 @@ import Button from '@/components/atoms/Button.astro';
 </div>
 
 <script>
+  import { setButtonLoading } from '@/lib/client-utils';
   import { csrfFetch } from '@/lib/csrf-client';
   import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
   import { isValidCurrency, type Currency } from '@/lib/constants/currency';
@@ -223,7 +239,7 @@ import Button from '@/components/atoms/Button.astro';
       const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
       if (skipBtn) {
         skipBtn.disabled = true;
-        skipBtn.classList.add('loading');
+        setButtonLoading(skipBtn, true);
       }
       if (submitBtn) submitBtn.disabled = true;
 
@@ -246,7 +262,7 @@ import Button from '@/components/atoms/Button.astro';
       } finally {
         if (skipBtn) {
           skipBtn.disabled = false;
-          skipBtn.classList.remove('loading');
+          setButtonLoading(skipBtn, false);
         }
         if (submitBtn) submitBtn.disabled = false;
       }
@@ -290,7 +306,7 @@ import Button from '@/components/atoms/Button.astro';
 
       const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
       btn.disabled = true;
-      btn.classList.add('loading');
+      setButtonLoading(btn, true);
 
       try {
         const res = await csrfFetch('/api/transactions', {
@@ -321,7 +337,7 @@ import Button from '@/components/atoms/Button.astro';
         }
       } finally {
         btn.disabled = false;
-        btn.classList.remove('loading');
+        setButtonLoading(btn, false);
       }
     });
   }

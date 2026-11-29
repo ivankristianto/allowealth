@@ -34,7 +34,7 @@
 
 - [ ] **Quality gates passed** (`lint`, `stylelint`, `format`, `typecheck`)
 - [ ] **Tests added/updated** (unit, E2E, or integration tests)
-- [ ] **Design system compliance** (uses tokens, DaisyUI classes, accessibility)
+- [ ] **Design system compliance** (uses tokens, component classes, accessibility)
 - [ ] **SQLite flow tested** (migrations generated and applied locally if schema changes)
 - [ ] **No `bun:` imports in shared code** (check middleware-imported files)
 

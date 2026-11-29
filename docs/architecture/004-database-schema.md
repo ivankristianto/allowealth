@@ -559,7 +559,7 @@ The DB table is named `budget_categories`; the Drizzle export is `categories` fo
   - `type`: 'expense' | 'income'
   - `description`: Optional description (max 200 chars)
   - `icon`: Lucide icon name (default: 'tag')
-  - `color`: DaisyUI semantic color class (default: 'bg-neutral')
+  - `color`: Semantic theme color class (default: 'bg-neutral')
   - `is_active`: Soft enable/disable
 - **Validation**: All workspace members can see/use categories
 - **Note**: Budget amounts are defined in the `budgets` table per-period

@@ -21,7 +21,7 @@ import Button from '@/components/atoms/Button.astro';
 ---
 
 <div data-mfa-confirm-modal-container data-id={id}>
-  <Modal id={id} title="" size="md" closable={false} className="[&_.modal-box]:rounded-3xl">
+  <Modal id={id} title="" size="md" closable={false}>
     <div class="space-y-6">
       <div class="flex items-center gap-4">
         <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-accent/10 text-accent">
@@ -37,9 +37,12 @@ import Button from '@/components/atoms/Button.astro';
       </div>
 
       <form method="post" data-confirm-form class="space-y-4">
-        <div class="form-control">
-          <label for={`${id}-code`} class="label">
-            <span class="label-text font-semibold">Account password</span>
+        <div>
+          <label
+            for={`${id}-code`}
+            class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60"
+          >
+            <span class="font-semibold">Account password</span>
           </label>
           <input
             id={`${id}-code`}
@@ -47,7 +50,7 @@ import Button from '@/components/atoms/Button.astro';
             type="password"
             autocomplete="current-password"
             placeholder="Enter your password"
-            class="input input-bordered w-full"
+            class="input w-full"
             data-testid="mfa-password-confirm-input"
           />
         </div>

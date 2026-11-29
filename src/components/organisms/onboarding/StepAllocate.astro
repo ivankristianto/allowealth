@@ -92,15 +92,18 @@ import Button from '@/components/atoms/Button.astro';
       class="flex flex-col gap-2 sm:flex-row sm:items-end"
       novalidate
     >
-      <div class="form-control flex-1 gap-1.5">
-        <label class="label px-0 pb-0" for="new-category-name">
-          <span class="label-text text-xs font-medium text-base-content/70">New category name</span>
+      <div class="flex-1 gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0 pb-0"
+          for="new-category-name"
+        >
+          <span class="text-xs font-medium text-base-content/70">New category name</span>
         </label>
         <input
           id="new-category-name"
           name="name"
           type="text"
-          class="input input-bordered w-full rounded-lg border border-base-300"
+          class="input w-full rounded-lg border border-base-300"
           placeholder="e.g., Education"
           minlength="3"
           maxlength="100"
@@ -130,7 +133,7 @@ import Button from '@/components/atoms/Button.astro';
           currency={primaryCurrency}
           value={defaultAmounts.get(cat.id) || ''}
           placeholder="0"
-          className="w-full rounded-lg border border-base-300 input-bordered input-sm"
+          className="w-full rounded-lg border border-base-300 input-sm"
           data-testid={`budget-input-${cat.id}`}
         />
         <div class="flex justify-end gap-1.5 sm:justify-start">
@@ -216,15 +219,18 @@ import Button from '@/components/atoms/Button.astro';
 
       <form method="post" id="onboarding-rename-category-form" class="space-y-3" novalidate>
         <input type="hidden" name="categoryId" />
-        <div class="form-control gap-1.5">
-          <label class="label px-0 pb-0" for="onboarding-rename-category-name">
-            <span class="label-text text-xs font-medium text-base-content/70">Category name</span>
+        <div class="gap-1.5">
+          <label
+            class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0 pb-0"
+            for="onboarding-rename-category-name"
+          >
+            <span class="text-xs font-medium text-base-content/70">Category name</span>
           </label>
           <input
             id="onboarding-rename-category-name"
             name="name"
             type="text"
-            class="input input-bordered w-full rounded-lg border border-base-300"
+            class="input w-full rounded-lg border border-base-300"
             minlength="3"
             maxlength="100"
             required
@@ -281,6 +287,7 @@ import Button from '@/components/atoms/Button.astro';
 </div>
 
 <script>
+  import { setButtonLoading } from '@/lib/client-utils';
   import './StepAllocate.client';
   import { csrfFetch } from '@/lib/csrf-client';
   import { stripAmountFormatting } from '@/lib/formatting/amount-input';
@@ -396,7 +403,7 @@ import Button from '@/components/atoms/Button.astro';
       ) as HTMLButtonElement | null;
       if (btn) {
         btn.disabled = true;
-        btn.classList.add('loading');
+        setButtonLoading(btn, true);
       }
 
       try {
@@ -422,7 +429,7 @@ import Button from '@/components/atoms/Button.astro';
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.classList.remove('loading');
+          setButtonLoading(btn, false);
         }
       }
     });
@@ -456,7 +463,7 @@ import Button from '@/components/atoms/Button.astro';
 
       if (renameSubmitButton) {
         renameSubmitButton.disabled = true;
-        renameSubmitButton.classList.add('loading');
+        setButtonLoading(renameSubmitButton, true);
       }
 
       try {
@@ -477,7 +484,7 @@ import Button from '@/components/atoms/Button.astro';
       } finally {
         if (renameSubmitButton) {
           renameSubmitButton.disabled = false;
-          renameSubmitButton.classList.remove('loading');
+          setButtonLoading(renameSubmitButton, false);
         }
       }
     });
@@ -589,7 +596,7 @@ import Button from '@/components/atoms/Button.astro';
 
       const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
       btn.disabled = true;
-      btn.classList.add('loading');
+      setButtonLoading(btn, true);
 
       try {
         const res = await csrfFetch('/api/onboarding/budgets', {
@@ -611,7 +618,7 @@ import Button from '@/components/atoms/Button.astro';
         }
       } finally {
         btn.disabled = false;
-        btn.classList.remove('loading');
+        setButtonLoading(btn, false);
       }
     });
   }
