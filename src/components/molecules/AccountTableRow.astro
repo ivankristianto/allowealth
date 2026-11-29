@@ -62,6 +62,7 @@ const historyContainerId = `account-table-history-${id}`;
 const totalColumns = isHistoricalView ? 6 : 7;
 const mobileCategoryLabel = categoryName?.trim() || null;
 const mobileSecondaryMeta = [mobileCategoryLabel, ownerName].filter(Boolean).join(' | ');
+const menuUid = Math.random().toString(36).slice(2, 7);
 ---
 
 <tr
@@ -186,14 +187,14 @@ const mobileSecondaryMeta = [mobileCategoryLabel, ownerName].filter(Boolean).joi
           <Pencil size={15} class="stroke-current" aria-hidden="true" />
         </Button>
 
-        <div class="dropdown dropdown-end" data-dropdown-menu>
+        <div data-dropdown-menu>
           <Button
             type="button"
             variant="ghost"
             size="sm"
             shape="square"
             className="min-h-11 min-w-11 rounded-lg border-0 text-base-content/50 hover:bg-base-200 hover:text-base-content"
-            tabindex={0}
+            popovertarget={`acct-row-actions-${id}-${menuUid}`}
             aria-label={`More actions for ${name}`}
             aria-haspopup="menu"
           >
@@ -201,8 +202,10 @@ const mobileSecondaryMeta = [mobileCategoryLabel, ownerName].filter(Boolean).joi
           </Button>
 
           <ul
-            tabindex={0}
-            class="dropdown-content z-50 menu w-48 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
+            id={`acct-row-actions-${id}-${menuUid}`}
+            popover
+            data-placement="bottom-end"
+            class="popover-panel menu w-48 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
             role="menu"
           >
             <li role="none">

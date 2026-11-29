@@ -34,8 +34,8 @@ const ghostBtn =
 
 {showCopyAction && (
   <div
-    class:list={['tooltip tooltip-bottom', className].filter(Boolean)}
-    data-tip={disableCopyAction ? copyActionTooltip : COPY_BUDGET_TO_NEXT_MONTH_LABEL}
+    class:list={['inline-block', className].filter(Boolean)}
+    title={disableCopyAction ? copyActionTooltip : COPY_BUDGET_TO_NEXT_MONTH_LABEL}
   >
     <Button
       type="button"

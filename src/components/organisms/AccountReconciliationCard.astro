@@ -130,8 +130,8 @@ import Button from '@/components/atoms/Button.astro';
                 {/* Tooltip only shown when !isBalanced, which requires |variance| >= 0.01 — so variance is never 0 here */}
                 {!row.isBalanced && (
                   <div
-                    class="tooltip tooltip-right"
-                    data-tip={
+                    class="inline-block"
+                    title={
                       row.variance > 0
                         ? 'Balances grew more than transactions explain. Check for unrecorded income or manual balance adjustments.'
                         : 'Balances dropped more than transactions explain. Check for missing expenses or manual balance adjustments.'
@@ -169,8 +169,8 @@ import Button from '@/components/atoms/Button.astro';
                       {formatCurrency(row.variance, row.currency)}
                     </span>
                     <div
-                      class="tooltip tooltip-left"
-                      data-tip={
+                      class="inline-block"
+                      title={
                         row.variance > 0
                           ? 'Add missing income transactions or adjust account balances to close this gap.'
                           : 'Record missing expense transactions or adjust account balances to close this gap.'

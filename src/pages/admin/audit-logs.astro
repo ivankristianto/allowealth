@@ -545,14 +545,11 @@ const pageNumbers = Array.from(
           )}
 
           <div class="hidden sm:flex items-center gap-2">
-            <div class="join">
+            <div class="inline-flex items-stretch">
               {pageNumbers.map((pageNum) => (
                 <a
                   href={buildQueryString(pageNum)}
-                  class:list={[
-                    'join-item btn rounded-lg min-h-11',
-                    { 'btn-active': pageNum === page },
-                  ]}
+                  class:list={['btn rounded-lg min-h-11', { 'btn-active': pageNum === page }]}
                   aria-current={pageNum === page ? 'page' : undefined}
                 >
                   {pageNum}

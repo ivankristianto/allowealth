@@ -171,11 +171,11 @@ function buildQueryString(pageNum: number): string {
             </a>
           )}
           <div class="hidden sm:flex items-center gap-2">
-            <div class="join">
+            <div class="inline-flex items-stretch">
               {pageNumbers.map((p) => (
                 <a
                   href={buildQueryString(p)}
-                  class:list={['join-item btn rounded-lg min-h-11', { 'btn-active': p === page }]}
+                  class:list={['btn rounded-lg min-h-11', { 'btn-active': p === page }]}
                   aria-current={p === page ? 'page' : undefined}
                 >
                   {p}

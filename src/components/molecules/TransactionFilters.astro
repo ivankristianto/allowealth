@@ -53,16 +53,15 @@ const normalizedCurrencyOptions = (currencyOptions || AVAILABLE_CURRENCIES).filt
 <form action={action} method="GET" class="space-y-4">
   <!-- Search -->
   <FormField label="Search" htmlFor="search">
-    <div class="join">
+    <div class="inline-flex items-stretch">
       <Input
         id="search"
         name="search"
         type="text"
         value={values.search || ''}
         placeholder="Search by description..."
-        className="join-item"
       />
-      <Button type="submit" variant="secondary" size="md" className="join-item" aria-label="Search">
+      <Button type="submit" variant="secondary" size="md" aria-label="Search">
         <Search size={16} class="stroke-current" aria-hidden="true" />
       </Button>
     </div>

@@ -4,6 +4,7 @@ import MemberList from '@/components/organisms/MemberList.astro';
 import { Clock, Mail, UserPlus, X } from '@lucide/astro';
 import { accentGhostBtn } from '@/lib/ui/action-button-classes';
 import { groupedSectionClass, sectionEyebrowClass, sectionTitleClass } from './settings-classes';
+import { divider } from '@/lib/ui/divider';
 
 export interface SettingsMember {
   id: string;
@@ -60,7 +61,7 @@ const inviteMemberButtonClassName = accentGhostBtn
         .
       </p>
     </header>
-    <div class="divider my-0"></div>
+    <div class={`${divider} my-0`}></div>
 
     <div class={groupedSectionClass}>
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -116,7 +117,7 @@ const inviteMemberButtonClassName = accentGhostBtn
         </div>
 
         <ul
-          class="divide-y divide-base-200 rounded-box border border-base-300 bg-base-100"
+          class="divide-y divide-base-200 rounded-lg border border-base-300 bg-base-100"
           data-invitations-list
         >
           {invitations.map((invitation) => (

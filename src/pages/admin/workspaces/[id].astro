@@ -14,6 +14,7 @@ import { superAdminService } from '@/services';
 import type { WorkspaceStatsDetailed } from '@/services/super-admin.service';
 import { SuperAdminServiceError } from '@/services/service-errors';
 import { TriangleAlert } from '@lucide/astro';
+import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 
 const workspaceId = Astro.params.id;
 if (!workspaceId) return Astro.redirect('/admin/workspaces');
@@ -32,19 +33,13 @@ try {
 <AdminLayout title={workspace.name} currentPath="/admin/workspaces" subtitle="Workspace Details">
   <div class="max-w-7xl mx-auto space-y-6" data-testid="admin-workspace-details">
     <!-- Breadcrumb -->
-    <nav aria-label="Breadcrumb">
-      <div class="breadcrumbs text-sm">
-        <ul>
-          <li>
-            <a href="/admin">Admin</a>
-          </li>
-          <li>
-            <a href="/admin/workspaces">Workspaces</a>
-          </li>
-          <li>{workspace.name}</li>
-        </ul>
-      </div>
-    </nav>
+    <Breadcrumb
+      items={[
+        { label: 'Admin', href: '/admin' },
+        { label: 'Workspaces', href: '/admin/workspaces' },
+        { label: workspace.name },
+      ]}
+    />
 
     <!-- Header with actions -->
     <Card padding="sm">

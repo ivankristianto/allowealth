@@ -9,6 +9,7 @@ import Button from '../atoms/Button.astro';
 import FormField from './FormField.astro';
 import { ShieldCheck, KeyRound, CircleX } from '@lucide/astro';
 import { spinnerClass } from '@/lib/ui/spinner';
+import { divider } from '@/lib/ui/divider';
 
 export interface Props {
   redirectTo?: string;
@@ -81,7 +82,7 @@ const { redirectTo = '' } = Astro.props;
       </div>
     </form>
 
-    <div class="divider text-xs text-base-content/40 uppercase">or</div>
+    <div class={`${divider} gap-4 my-4 text-xs text-base-content/40 uppercase`}>or</div>
 
     <Button
       id="toggle-backup-code"

@@ -45,14 +45,15 @@ const currentOwnerName = isPersonalView
     ? members.find((m) => m.id === userId)?.name || 'All Accounts'
     : 'All Accounts';
 import Button from '@/components/atoms/Button.astro';
+const menuUid = Math.random().toString(36).slice(2, 7);
 ---
 
 <div class:list={['flex flex-col sm:flex-row gap-3 w-full', className]}>
-  <div class="dropdown dropdown-start sm:dropdown-end">
+  <div>
     <Button
       type="button"
       variant="ghost"
-      tabindex={0}
+      popovertarget={`owner-filter-menu-${menuUid}`}
       className="min-w-40 h-auto justify-between rounded-xl bg-base-100 px-4 py-3 text-sm font-semibold shadow-sm hover:border-base-content/30 hover:bg-base-100"
       aria-label="Filter by account owner"
       aria-haspopup="menu"
@@ -68,8 +69,11 @@ import Button from '@/components/atoms/Button.astro';
       />
     </Button>
     <ul
-      tabindex={0}
-      class="dropdown-content z-50 menu p-2 shadow-lg bg-base-100 rounded-xl w-56 border border-base-300 mt-2"
+      id={`owner-filter-menu-${menuUid}`}
+      popover
+      data-placement="bottom-start"
+      data-placement-sm="bottom-end"
+      class="popover-panel menu p-2 shadow-lg bg-base-100 rounded-xl w-56 border border-base-300 mt-2"
       role="menu"
       aria-label="Account owner options"
     >

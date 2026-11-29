@@ -240,7 +240,6 @@ function setView(view: 'list' | 'calendar', signal: AbortSignal): void {
   document.querySelectorAll<HTMLElement>('[data-recurring-view]').forEach((button) => {
     const isActive = button.dataset.recurringView === view;
     button.classList.toggle('btn-active', isActive);
-    button.classList.toggle('tab-active', isActive);
     button.setAttribute('aria-pressed', String(isActive));
     button.setAttribute('aria-selected', String(isActive));
   });

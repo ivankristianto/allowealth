@@ -8,7 +8,8 @@
 @plugin "daisyui" {
   exclude:
     properties, button, card, badge, alert, input, select, textarea, table, link, modal, loading,
-    checkbox, radio, toggle, label;
+    checkbox, radio, toggle, label, menu, dropdown, drawer, tooltip, tab, stat, toast, divider,
+    join, avatar, breadcrumbs, progress;
   themes: false;
 }
 

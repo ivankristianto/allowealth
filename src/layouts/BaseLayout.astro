@@ -64,7 +64,11 @@ const perfDebugComment =
     <ToastContainer />
     {perfDebugComment && <Fragment set:html={perfDebugComment} />}
     <script>
-      import '@/lib/ui/dialog-backdrop-close.client';
+      import { initDialogBackdropClose } from '@/lib/ui/dialog-backdrop-close.client';
+      import { initPopovers } from '@/lib/ui/popover.client';
+
+      initDialogBackdropClose();
+      initPopovers();
     </script>
   </body>
 </html>

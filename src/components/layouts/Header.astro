@@ -7,11 +7,10 @@
  *
  * @param title - Page title (required, defined by each page)
  * @param subtitle - Optional page subtitle
- * @param showMenuToggle - Show mobile menu toggle button
  * @param user - Authenticated user object
  */
 
-import { Menu, Plus } from '@lucide/astro';
+import { Plus } from '@lucide/astro';
 // TODO: Re-enable when notification system is implemented
 // import NotificationDropdown from '../molecules/NotificationDropdown.astro';
 import Button from '../atoms/Button.astro';
@@ -25,8 +24,6 @@ interface Props {
   title: string;
   /** Optional page subtitle */
   subtitle?: string;
-  /** Show mobile menu toggle button */
-  showMenuToggle?: boolean;
   /** Authenticated user object */
   user?: User | null;
   /** Current URL path (passed through from layout) */
@@ -46,7 +43,6 @@ interface Props {
 const {
   title,
   subtitle,
-  showMenuToggle = false,
   user,
   primaryCurrency,
   secondaryCurrency,
@@ -61,21 +57,8 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
 <header class="fixed top-0 left-0 right-0 lg:left-64 lg:group-data-[sidebar-collapsed=true]:left-20 z-40 bg-base-100/95 border-b border-base-300/50 transition-[left] duration-300 ease-out">
   <!-- Main header bar -->
   <div class="flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-10 py-4 sm:py-5 min-h-16 sm:min-h-20">
-    <!-- Left side: Menu toggle + Page title + Subtitle -->
+    <!-- Left side: Page title + Subtitle -->
     <div class="flex items-center gap-3">
-      {showMenuToggle && (
-        <Button
-          variant="ghost"
-          shape="square"
-          className="rounded-lg min-h-11 min-w-11 lg:hidden border-0"
-          data-drawer-open
-          aria-label="Open menu"
-          aria-controls="drawer-toggle"
-          aria-expanded="false"
-        >
-          <Menu size={24} class="stroke-current" aria-hidden="true" />
-        </Button>
-      )}
       <div>
         {userName ? (
           <>

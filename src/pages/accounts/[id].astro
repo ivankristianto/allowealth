@@ -241,8 +241,8 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
                 Calculated: {formatCurrency(calcBalanceNum, account.currency as Currency)}
               </span>
               <div
-                class="tooltip tooltip-left"
-                data-tip="Based on last recorded balance + transactions since then. A mismatch may indicate unrecorded transactions."
+                class="inline-block"
+                title="Based on last recorded balance + transactions since then. A mismatch may indicate unrecorded transactions."
               >
                 <Info
                   size={12}

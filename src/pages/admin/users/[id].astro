@@ -5,6 +5,7 @@
  * Shows detailed user information with workspace association.
  * Provides deactivate/reactivate and role change actions for super admins.
  */
+import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import Card from '@/components/atoms/Card.astro';
 import Button from '@/components/atoms/Button.astro';
@@ -41,33 +42,31 @@ const isSuperAdmin = user.role === 'super_admin';
 <AdminLayout title={user.name} currentPath="/admin/users" subtitle="User Details">
   <div class="max-w-7xl mx-auto space-y-6" data-testid="admin-user-details">
     <!-- Breadcrumb -->
-    <nav aria-label="Breadcrumb">
-      <div class="breadcrumbs text-sm">
-        <ul>
-          <li>
-            <a href="/admin">Admin</a>
-          </li>
-          <li>
-            <a href="/admin/users">Users</a>
-          </li>
-          <li>{user.name}</li>
-        </ul>
-      </div>
-    </nav>
+    <Breadcrumb
+      items={[
+        { label: 'Admin', href: '/admin' },
+        { label: 'Users', href: '/admin/users' },
+        { label: user.name },
+      ]}
+    />
 
     <!-- Header with actions -->
     <Card padding="sm">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="flex items-center gap-4">
           {user.avatarUrl ? (
-            <div class="avatar">
-              <div class="w-12 rounded-full">
-                <img src={user.avatarUrl} alt={`${user.name} avatar`} />
+            <div class="relative inline-flex self-center align-middle">
+              <div class="aspect-square overflow-hidden w-12 rounded-full">
+                <img
+                  src={user.avatarUrl}
+                  alt={`${user.name} avatar`}
+                  class="size-full object-cover"
+                />
               </div>
             </div>
           ) : (
-            <div class="avatar placeholder">
-              <div class="bg-base-300 text-base-content w-12 rounded-full">
+            <div class="relative inline-flex self-center align-middle">
+              <div class="aspect-square overflow-hidden bg-base-300 text-base-content w-12 rounded-full">
                 <span class="text-lg">{user.name.charAt(0).toUpperCase()}</span>
               </div>
             </div>

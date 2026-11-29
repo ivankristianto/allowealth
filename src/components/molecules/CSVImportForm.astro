@@ -281,29 +281,47 @@ const { action } = Astro.props;
         <h3 class="card-title text-lg">Import Details</h3>
 
         <!-- Stats Grid -->
-        <div id="result-stats" class="stats stats-vertical lg:stats-horizontal bg-base-200 w-full">
-          <div class="stat">
-            <div class="stat-title">Imported</div>
-            <div id="stat-imported" class="stat-value text-success">
+        <div
+          id="result-stats"
+          class="relative inline-grid grid-flow-row overflow-y-auto rounded-lg bg-base-200 w-full lg:grid-flow-col lg:overflow-x-auto divide-y divide-base-content/10 lg:divide-x lg:divide-y-0"
+        >
+          <div class="inline-grid w-full grid-cols-1 gap-x-4 px-6 py-4">
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">Imported</div>
+            <div
+              id="stat-imported"
+              class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-success"
+            >
               0
             </div>
-            <div class="stat-desc">Transactions created</div>
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">
+              Transactions created
+            </div>
           </div>
 
-          <div class="stat">
-            <div class="stat-title">Skipped</div>
-            <div id="stat-skipped" class="stat-value text-warning">
+          <div class="inline-grid w-full grid-cols-1 gap-x-4 px-6 py-4">
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">Skipped</div>
+            <div
+              id="stat-skipped"
+              class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-warning"
+            >
               0
             </div>
-            <div class="stat-desc">Duplicates/Invalid</div>
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">
+              Duplicates/Invalid
+            </div>
           </div>
 
-          <div class="stat">
-            <div class="stat-title">Errors</div>
-            <div id="stat-errors" class="stat-value text-error">
+          <div class="inline-grid w-full grid-cols-1 gap-x-4 px-6 py-4">
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">Errors</div>
+            <div
+              id="stat-errors"
+              class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-error"
+            >
               0
             </div>
-            <div class="stat-desc">Failed rows</div>
+            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">
+              Failed rows
+            </div>
           </div>
         </div>
 

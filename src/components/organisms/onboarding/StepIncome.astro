@@ -38,8 +38,8 @@ import Button from '@/components/atoms/Button.astro';
               {CURRENCY_META[currency].flagEmoji} Monthly income ({currency})
             </span>
           </label>
-          <div class="join w-full">
-            <span class="btn btn-disabled join-item w-24 rounded-l-lg rounded-r-none text-base font-bold">
+          <div class="inline-flex items-stretch w-full">
+            <span class="btn btn-disabled border-r-0 w-24 rounded-l-lg rounded-r-none text-base font-bold">
               {CURRENCY_META[currency].symbol}
             </span>
             <AmountInput
@@ -49,7 +49,7 @@ import Button from '@/components/atoms/Button.astro';
               value={currentIncome[currency] || ''}
               required={true}
               placeholder="0"
-              className="join-item rounded-l-none rounded-r-lg border border-base-300 "
+              className="rounded-l-none rounded-r-lg border border-base-300"
             />
           </div>
         </div>

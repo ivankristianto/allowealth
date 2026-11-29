@@ -5,6 +5,7 @@ import { BuildingComplex, Info, Save } from '@lucide/astro';
 import { CURRENCY_META, CURRENCY_OPTIONS } from '@/lib/constants/currency';
 import { getTimeZoneOptions } from '@/lib/utils/date';
 import { groupedSectionClass, sectionEyebrowClass, sectionTitleClass } from './settings-classes';
+import { divider } from '@/lib/ui/divider';
 
 export interface Props {
   isAdmin: boolean;
@@ -41,7 +42,7 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
       <h2 class="text-xl font-semibold text-base-content">Workspace Settings</h2>
       <p class="text-sm text-base-content/60">Manage your workspace name and preferences.</p>
     </header>
-    <div class="divider my-0"></div>
+    <div class={`${divider} my-0`}></div>
 
     <form method="post" id="workspace-settings-form" class="flex flex-col gap-5">
       <div class="grid gap-5 xl:grid-cols-2">

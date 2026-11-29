@@ -100,6 +100,7 @@ const currencyValueClasses = isDebt
 const rowClasses = ['p-4 lg:px-8 lg:py-5', 'hover:bg-base-100/50 transition-all group', className]
   .filter(Boolean)
   .join(' ');
+const menuUid = Math.random().toString(36).slice(2, 7);
 ---
 
 <div
@@ -161,10 +162,10 @@ const rowClasses = ['p-4 lg:px-8 lg:py-5', 'hover:bg-base-100/50 transition-all 
 
       {/* Mobile dropdown menu (manage actions) */}
       {!isHistoricalView && (
-        <div class="dropdown dropdown-end shrink-0 -mr-1.5" data-dropdown-menu>
+        <div class="shrink-0 -mr-1.5" data-dropdown-menu>
           <button
             type="button"
-            tabindex={0}
+            popovertarget={`acct-actions-${id}-${menuUid}-m`}
             class="btn btn-ghost btn-xs btn-square rounded-xl min-h-[44px] min-w-[44px]"
             aria-label={`Actions for ${name}`}
             aria-haspopup="menu"
@@ -172,8 +173,10 @@ const rowClasses = ['p-4 lg:px-8 lg:py-5', 'hover:bg-base-100/50 transition-all 
             <Ellipsis size={16} class="stroke-current opacity-40" aria-hidden="true" />
           </button>
           <ul
-            tabindex={0}
-            class="dropdown-content z-50 menu p-2 shadow-lg bg-base-100 rounded-xl w-44 border border-base-300"
+            id={`acct-actions-${id}-${menuUid}-m`}
+            popover
+            data-placement="bottom-end"
+            class="popover-panel menu p-2 shadow-lg bg-base-100 rounded-xl w-44 border border-base-300"
             role="menu"
           >
             <li role="none">
@@ -368,11 +371,11 @@ const rowClasses = ['p-4 lg:px-8 lg:py-5', 'hover:bg-base-100/50 transition-all 
       {!isHistoricalView && (
         <div class="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
           {/* Manage Menu (Timeline + Edit Details + Deactivate) */}
-          <div class="dropdown dropdown-end" data-dropdown-menu>
-            <div class="tooltip tooltip-bottom" data-tip="More actions">
+          <div data-dropdown-menu>
+            <div class="inline-block" title="More actions">
               <button
                 type="button"
-                tabindex={0}
+                popovertarget={`acct-actions-${id}-${menuUid}-d`}
                 class="p-2 min-h-11 min-w-11 flex items-center justify-center text-base-content/50 hover:text-base-content transition-all rounded-xl hover:bg-base-200"
                 aria-label={`More actions for ${name}`}
                 aria-haspopup="menu"
@@ -381,8 +384,10 @@ const rowClasses = ['p-4 lg:px-8 lg:py-5', 'hover:bg-base-100/50 transition-all 
               </button>
             </div>
             <ul
-              tabindex={0}
-              class="dropdown-content z-50 menu p-2 shadow-lg bg-base-100 rounded-xl w-44 border border-base-300"
+              id={`acct-actions-${id}-${menuUid}-d`}
+              popover
+              data-placement="bottom-end"
+              class="popover-panel menu p-2 shadow-lg bg-base-100 rounded-xl w-44 border border-base-300"
               role="menu"
             >
               <li role="none">

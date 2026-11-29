@@ -114,12 +114,12 @@ import Button from '@/components/atoms/Button.astro';
       >
         <span class="font-medium text-base-content">Current balance</span>
       </label>
-      <div class="join w-full">
+      <div class="inline-flex items-stretch w-full">
         {currencies.length > 1 ? (
           <select
             id="account-currency"
             name="currency"
-            class="select join-item w-24 rounded-l-lg rounded-r-none border border-base-300"
+            class="select w-24 rounded-l-lg rounded-r-none border border-base-300"
           >
             {currencies.map((c) => (
               <option value={c} selected={c === primaryCurrency}>
@@ -128,7 +128,7 @@ import Button from '@/components/atoms/Button.astro';
             ))}
           </select>
         ) : (
-          <span class="btn btn-disabled join-item w-24 rounded-l-lg rounded-r-none">
+          <span class="btn btn-disabled border-r-0 w-24 rounded-l-lg rounded-r-none">
             {primaryCurrency}
           </span>
         )}
@@ -138,7 +138,7 @@ import Button from '@/components/atoms/Button.astro';
           currency={primaryCurrency}
           required={true}
           placeholder="0"
-          className="join-item rounded-l-none rounded-r-lg border border-base-300 "
+          className="rounded-l-none rounded-r-lg border border-base-300"
         />
       </div>
       {currencies.length === 1 && <input type="hidden" name="currency" value={primaryCurrency} />}

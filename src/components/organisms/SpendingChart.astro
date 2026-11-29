@@ -171,8 +171,8 @@ import Button from '@/components/atoms/Button.astro';
                   Array.isArray(item.otherCategoryNames) &&
                   item.otherCategoryNames.length > 0 && (
                     <div
-                      class="tooltip tooltip-top"
-                      data-tip={`Includes: ${item.otherCategoryNames.join(', ')}`}
+                      class="inline-block"
+                      title={`Includes: ${item.otherCategoryNames.join(', ')}`}
                     >
                       <Info
                         size={14}

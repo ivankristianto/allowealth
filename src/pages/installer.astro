@@ -14,6 +14,7 @@ import FormField from '../components/molecules/FormField.astro';
 import { Server } from '@lucide/astro';
 import { hasUsers } from '@/lib/installer/detection';
 import { getDb } from '@/db';
+import { divider } from '@/lib/ui/divider';
 
 // Server-side guard: redirect if already set up
 if (hasUsers(getDb())) {
@@ -50,7 +51,9 @@ if (hasUsers(getDb())) {
             />
           </FormField>
 
-          <div class="divider text-base-content/40 text-xs uppercase tracking-widest my-2">
+          <div
+            class={`${divider} gap-4 text-base-content/40 text-xs uppercase tracking-widest my-2`}
+          >
             Admin Account
           </div>
 

@@ -20,6 +20,7 @@ import Turnstile from '../components/atoms/Turnstile.astro';
 import { getSignupMode } from '@/lib/auth/signup-mode';
 import { getGoogleAuthErrorMessage } from '@/services/auth.service';
 import { spinnerClass } from '@/lib/ui/spinner';
+import { divider } from '@/lib/ui/divider';
 
 // Get query params
 const url = new URL(Astro.request.url);
@@ -191,7 +192,9 @@ const invitationErrorMessage =
         {!isInvitationSignup && (
           <>
             <GoogleButton action="Sign up" />
-            <div class="divider text-base-content/40 text-xs uppercase tracking-widest my-2">
+            <div
+              class={`${divider} gap-4 text-base-content/40 text-xs uppercase tracking-widest my-2`}
+            >
               or
             </div>
           </>

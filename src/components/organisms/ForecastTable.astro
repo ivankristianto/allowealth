@@ -32,7 +32,7 @@ function formatNegativeAmount(amount: string, currency: string): string {
 
 {rows.length === 0 ? (
   <div class="flex flex-col items-center justify-center py-16 text-center">
-    <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-box bg-base-200">
+    <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-lg bg-base-200">
       <Wallet size={32} class="stroke-base-content/40" aria-hidden="true" />
     </div>
     <h3 class="mb-2 text-lg font-bold text-base-content">No recurring items found</h3>
@@ -42,8 +42,8 @@ function formatNegativeAmount(amount: string, currency: string): string {
     </p>
   </div>
 ) : (
-  <div class="bg-base-100 rounded-box border border-base-300 shadow-sm">
-    <div class="overflow-hidden rounded-box">
+  <div class="bg-base-100 rounded-lg border border-base-300 shadow-sm">
+    <div class="overflow-hidden rounded-lg">
       <div class="relative isolate" data-scroll-container>
         <div
           class="pointer-events-none absolute bottom-0 right-0 top-0 z-20 w-12 rounded-r-box bg-gradient-to-l from-base-100 via-base-100/80 to-transparent transition-opacity duration-200"
@@ -96,8 +96,8 @@ function formatNegativeAmount(amount: string, currency: string): string {
                           {row.status === 'paused' && (
                             <div
                               id={`status-${row.templateId}`}
-                              class="tooltip tooltip-right"
-                              data-tip="Excluded from totals while paused"
+                              class="inline-block"
+                              title="Excluded from totals while paused"
                             >
                               <span class="sr-only">Excluded from totals while paused</span>
                               <span

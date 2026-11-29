@@ -193,7 +193,7 @@ const recurringActionClassName = accentGhostBtn
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="text-lg font-bold text-base-content sm:text-xl">Recurring Payments</h1>
-            <div class="dropdown">
+            <div>
               <Button
                 type="button"
                 variant="ghost"
@@ -201,15 +201,18 @@ const recurringActionClassName = accentGhostBtn
                 shape="square"
                 className={recurringInfoButtonClassName}
                 aria-label="About recurring payments"
+                popovertarget={commandCenterHelpId}
                 aria-describedby={commandCenterHelpId}
               >
                 <Info size={14} class="stroke-current" aria-hidden="true" />
               </Button>
               <div
                 id={commandCenterHelpId}
+                popover
+                data-placement="bottom-start"
                 role="tooltip"
                 class:list={[
-                  'dropdown-content z-40 w-64 rounded-xl border border-base-300 bg-base-100 p-3 text-base-content/70 shadow-lg',
+                  'popover-panel w-64 rounded-xl border border-base-300 bg-base-100 p-3 text-base-content/70 shadow-lg',
                   tokenClasses.textXs,
                 ]}
               >
@@ -243,7 +246,7 @@ const recurringActionClassName = accentGhostBtn
               >
                 {actionInboxTitle}
               </h2>
-              <div class="dropdown">
+              <div>
                 <Button
                   type="button"
                   variant="ghost"
@@ -251,15 +254,18 @@ const recurringActionClassName = accentGhostBtn
                   shape="square"
                   className={recurringInfoButtonClassName}
                   aria-label="About upcoming items"
+                  popovertarget={actionInboxHelpId}
                   aria-describedby={actionInboxHelpId}
                 >
                   <Info size={14} class="stroke-current" aria-hidden="true" />
                 </Button>
                 <div
                   id={actionInboxHelpId}
+                  popover
+                  data-placement="bottom-start"
                   role="tooltip"
                   class:list={[
-                    'dropdown-content z-40 w-64 rounded-xl border border-base-300 bg-base-100 p-3 text-base-content/70 shadow-lg',
+                    'popover-panel w-64 rounded-xl border border-base-300 bg-base-100 p-3 text-base-content/70 shadow-lg',
                     tokenClasses.textXs,
                   ]}
                 >
@@ -352,7 +358,7 @@ const recurringActionClassName = accentGhostBtn
               <h2 class="text-sm font-bold uppercase tracking-wide text-base-content/70">
                 Your Recurring Transactions
               </h2>
-              <div class="dropdown dropdown-end">
+              <div>
                 <Button
                   type="button"
                   variant="ghost"
@@ -360,15 +366,18 @@ const recurringActionClassName = accentGhostBtn
                   shape="square"
                   className={recurringInfoButtonClassName}
                   aria-label="About your recurring transactions"
+                  popovertarget={templatesHelpId}
                   aria-describedby={templatesHelpId}
                 >
                   <Info size={14} class="stroke-current" aria-hidden="true" />
                 </Button>
                 <div
                   id={templatesHelpId}
+                  popover
+                  data-placement="bottom-end"
                   role="tooltip"
                   class:list={[
-                    'dropdown-content z-40 w-64 rounded-xl border border-base-300 bg-base-100 p-3 text-base-content/70 shadow-lg',
+                    'popover-panel w-64 rounded-xl border border-base-300 bg-base-100 p-3 text-base-content/70 shadow-lg',
                     tokenClasses.textXs,
                   ]}
                 >

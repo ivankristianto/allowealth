@@ -39,6 +39,7 @@ import { DiagnosticsService } from '@/services/diagnostics.service';
 import { loadSettingsDiagnostics } from '@/lib/settings/settings-diagnostics';
 import { workspaceService, workspaceMetaService, workspaceInvitationService } from '@/services';
 import { switchClass } from '@/lib/ui/switch';
+import { divider } from '@/lib/ui/divider';
 
 const currentPath = '/settings';
 
@@ -276,7 +277,7 @@ const notificationSettings = [
                     Choose how and when we should notify you.
                   </p>
                 </header>
-                <div class="divider my-0"></div>
+                <div class={`${divider} my-0`}></div>
 
                 <div class={groupedSectionClass}>
                   <p class={sectionEyebrowClass}>Roadmap</p>
@@ -335,7 +336,7 @@ const notificationSettings = [
                     Manage workspace data. Destructive actions require admin access.
                   </p>
                 </header>
-                <div class="divider my-0"></div>
+                <div class={`${divider} my-0`}></div>
 
                 <section class={groupedSectionClass} aria-labelledby="settings-data-backup">
                   <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -402,8 +403,8 @@ const notificationSettings = [
                         <span>This cannot be undone.</span>
                       </div>
                       <div
-                        class={!isAdmin ? 'tooltip tooltip-top w-fit' : ''}
-                        data-tip={!isAdmin ? 'Admin access required' : undefined}
+                        class={!isAdmin ? 'inline-block w-fit' : ''}
+                        title={!isAdmin ? 'Admin access required' : undefined}
                       >
                         <Button
                           type="button"
@@ -431,8 +432,8 @@ const notificationSettings = [
                         <span>This is irreversible.</span>
                       </div>
                       <div
-                        class={!isAdmin ? 'tooltip tooltip-top w-fit' : ''}
-                        data-tip={!isAdmin ? 'Admin access required' : undefined}
+                        class={!isAdmin ? 'inline-block w-fit' : ''}
+                        title={!isAdmin ? 'Admin access required' : undefined}
                       >
                         <Button
                           type="button"
@@ -467,7 +468,7 @@ const notificationSettings = [
                       Runtime configuration, database, and cache health.
                     </p>
                   </header>
-                  <div class="divider my-0" />
+                  <div class={`${divider} my-0`} />
 
                   {diagnostics.error && (
                     <div class="alert alert-error rounded-xl" role="alert">
