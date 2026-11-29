@@ -13,7 +13,7 @@ This is the public-facing marketing site for the Allowealth financial applicatio
 ## Tech Stack
 
 - **Framework:** [Astro](https://astro.build/) 5.x (static output)
-- **Styling:** Tailwind CSS v4 + DaisyUI v5
+- **Styling:** Tailwind CSS v4 with the Allowealth design tokens
 - **Icons:** Lucide Astro
 - **Animations:** Motion
 - **Deployment:** Cloudflare Pages
@@ -112,12 +112,12 @@ bunx wrangler pages deploy
 
 ## Design System
 
-This site shares the same design tokens as the main Allowealth application:
+This site uses the same token names as the main Allowealth application (root `DESIGN.md`, section 7):
 
-- **Primary color:** Emerald green (consistent with financial/growth theme)
-- **Typography:** System font stack
+- **Colours:** `src/styles/globals.css` (`surface`, `ink`, `accent`, `on-accent`, ...), light and dark
+- **Typography:** Inter via the Astro Fonts API, 13px minimum
 - **Spacing:** Tailwind's default scale
-- **Components:** DaisyUI component classes
+- **Components:** the `.button` primitive in `src/styles/components.css`, used by `Button.astro`
 
 ## Development Guidelines
 
@@ -138,7 +138,7 @@ Follow the atomic design methodology:
 ### Styling Conventions
 
 - Use Tailwind utility classes
-- Prefer DaisyUI semantic colors (`bg-primary`, `text-base-content`)
+- Use the token colours (`bg-surface`, `text-ink`, `border-edge`), not Tailwind palette steps
 - Avoid arbitrary values; extend theme if needed
 
 ## Related Projects

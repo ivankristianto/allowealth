@@ -1,116 +1,111 @@
 @import 'tailwindcss';
 @import './tokens.css';
+@import './components.css';
 
 @plugin "@tailwindcss/typography";
-
-/* Only the DaisyUI pieces this site uses: buttons and root theming */
-@plugin "daisyui" {
-  include: button, rootcolor, scrollbar, svg;
-}
 
 /* Themes are toggled with data-theme on <html> (see public/scripts/theme-init.js), not the OS media query */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* ========================================
-   DAISYUI THEME CONFIGURATION (v5 @plugin syntax)
-   ======================================== */
+/* Allowealth colour tokens, light theme. Same names as the app (see DESIGN.md); the site keeps
+   its own values where they differ. `static` emits every variable because component \3c style>
+   blocks read them outside Tailwind's view. */
+@theme static {
+  /* Surfaces, lines and text */
+  --color-surface: #fff;
+  --color-surface-raised: #f8fafc; /* slate-50 */
+  --color-surface-strong: #e2e8f0; /* slate-200 */
+  --color-edge: #e2e8f0; /* slate-200 */
+  --color-edge-subtle: #f8fafc; /* slate-50 */
+  --color-ink: #0f172a; /* slate-900 */
+  --color-ink-muted: #475569; /* slate-600 */
+  --color-on-ink-muted: #fff;
 
-/* Light Theme - Allowealth v1.3.0 (Forest Green, WCAG AA) */
-@plugin "daisyui/theme" {
-  name: 'light';
-  default: true;
+  /* Slate primary (headings, dark fills), forest accent (CTAs) */
+  --color-primary: #0f172a; /* slate-900 */
+  --color-on-primary: #fff;
+  --color-accent: #15803d; /* forest-700, 5.0:1 with white */
+  --color-on-accent: #fff;
+  --color-accent-hover: #166534; /* forest-800 */
 
-  /* Color tokens - slate primary (text/headings), forest accent (CTAs) */
-  --color-primary: #0f172a; /* slate-900 - headings, primary text */
-  --color-primary-content: #fff;
-  --color-secondary: #0f172a; /* slate-900 - secondary buttons */
-  --color-secondary-content: #fff;
-  --color-accent: #15803d; /* forest-700 - CTAs, WCAG AA compliant on all backgrounds */
-  --color-accent-content: #fff;
-  --color-neutral: #475569; /* slate-600 - WCAG AA compliant on base-300 */
-  --color-neutral-content: #fff;
-  --color-base-100: #fff; /* white */
-  --color-base-200: #f8fafc; /* slate-50 */
-  --color-base-300: #e2e8f0; /* slate-200 */
-  --color-base-content: #0f172a; /* slate-900 - maximum contrast */
-
-  /* Semantic colors (WCAG AA as text on light surfaces) */
-  --color-info: #0284c7; /* sky-600 — 4.5:1 */
-  --color-info-content: #fff;
-  --color-success: #047857; /* emerald-700 — 5.5:1 */
-  --color-success-content: #fff;
-  --color-warning: #b45309; /* amber-700 — 5.0:1 */
-  --color-warning-content: #fff;
-  --color-error: #be123c; /* rose-700 — 6.3:1 on white, AA on error/5 tints too */
-  --color-error-content: #fff;
-
-  /* Hover shade for accent surfaces and links (exposed as the accent-hover colour) */
-  --accent-hover: #166534; /* forest-800 */
-
-  /* Design variables (from styles.json) */
-  --radius-selector: 1rem;
-  --radius-field: 0rem;
-  --radius-box: 0.5rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 1px;
-  --depth: 1;
-  --noise: 0;
+  /* Status colours, AA as text on light surfaces */
+  --color-info: #0284c7; /* sky-600 */
+  --color-on-info: #fff;
+  --color-success: #047857; /* emerald-700 */
+  --color-on-success: #fff;
+  --color-warning: #b45309; /* amber-700 */
+  --color-on-warning: #fff;
+  --color-danger: #be123c; /* rose-700, also AA on danger/5 tints */
+  --color-on-danger: #fff;
 }
 
-/* Dark Theme - Comfortable Dark v1.2.0
-   Raised floor, lowered ceiling, widened surface steps.
-   Targets ~12:1 body text, ~14:1 headings, visible card elevation. */
-@plugin "daisyui/theme" {
-  name: 'dark';
-  prefersdark: true;
+/* Comfortable Dark: raised floor, lowered ceiling, widened surface steps */
+[data-theme='dark'] {
   color-scheme: dark;
 
-  /* Base surfaces — visible 3-step elevation (gray-900 → slate-800 → slate-700) */
-  --color-base-100: #111827; /* gray-900  — body, sidebar */
-  --color-base-200: #1e293b; /* slate-800 — cards, elevated surfaces */
-  --color-base-300: #334155; /* slate-700 — borders, hover states */
-  --color-base-content: #cbd5e1; /* slate-300 — comfortable ~12:1 on base-100 */
-
-  /* Primary / secondary — headings, emphasized text */
-  --color-primary: #e2e8f0; /* slate-200 — ~14:1 on base-100 */
-  --color-primary-content: #111827;
-  --color-secondary: #e2e8f0;
-  --color-secondary-content: #111827;
-
-  /* Accent — desaturated forest green, comfortable on dark surfaces */
-  --color-accent: #22c55e; /* green-500 — less neon than green-400 */
-  --color-accent-content: #052e16; /* dark green for contrast on accent bg */
-
-  /* Neutral — secondary text, icons, muted labels */
-  --color-neutral: #94a3b8; /* slate-400 — ~7:1 on base-100 */
-  --color-neutral-content: #111827;
-
-  /* Semantic colors — tuned for dark mode comfort */
+  --color-surface: #111827; /* gray-900 */
+  --color-surface-raised: #1e293b; /* slate-800 */
+  --color-surface-strong: #334155; /* slate-700 */
+  --color-edge: #334155; /* slate-700 */
+  --color-edge-subtle: #1e293b; /* slate-800 */
+  --color-ink: #cbd5e1; /* slate-300, ~12:1 on surface */
+  --color-ink-muted: #94a3b8; /* slate-400, ~7:1 on surface */
+  --color-on-ink-muted: #111827;
+  --color-primary: #e2e8f0; /* slate-200, ~14:1 on surface */
+  --color-on-primary: #111827;
+  --color-accent: #22c55e; /* green-500 */
+  --color-on-accent: #052e16; /* green-950, 6.5:1 on accent */
+  --color-accent-hover: #16a34a; /* green-600 */
   --color-info: #38bdf8; /* sky-400 */
-  --color-info-content: #111827;
+  --color-on-info: #111827;
   --color-success: #34d399; /* emerald-400 */
-  --color-success-content: #111827;
+  --color-on-success: #111827;
   --color-warning: #fbbf24; /* amber-400 */
-  --color-warning-content: #111827;
-  --color-error: #f87171; /* red-400 — warmer, less pink than rose-400 */
-  --color-error-content: #111827;
-  --accent-hover: #16a34a; /* green-600 */
+  --color-on-warning: #111827;
+  --color-danger: #f87171; /* red-400 */
+  --color-on-danger: #111827;
+}
 
-  /* Design variables */
-  --radius-selector: 1rem;
-  --radius-field: 0rem;
-  --radius-box: 0.5rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 1px;
-  --depth: 1;
-  --noise: 0;
+/* Without JavaScript theme-init.js never sets data-theme, so follow the OS setting */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --color-surface: #111827; /* gray-900 */
+    --color-surface-raised: #1e293b; /* slate-800 */
+    --color-surface-strong: #334155; /* slate-700 */
+    --color-edge: #334155; /* slate-700 */
+    --color-edge-subtle: #1e293b; /* slate-800 */
+    --color-ink: #cbd5e1; /* slate-300, ~12:1 on surface */
+    --color-ink-muted: #94a3b8; /* slate-400, ~7:1 on surface */
+    --color-on-ink-muted: #111827;
+    --color-primary: #e2e8f0; /* slate-200, ~14:1 on surface */
+    --color-on-primary: #111827;
+    --color-accent: #22c55e; /* green-500 */
+    --color-on-accent: #052e16; /* green-950, 6.5:1 on accent */
+    --color-accent-hover: #16a34a; /* green-600 */
+    --color-info: #38bdf8; /* sky-400 */
+    --color-on-info: #111827;
+    --color-success: #34d399; /* emerald-400 */
+    --color-on-success: #111827;
+    --color-warning: #fbbf24; /* amber-400 */
+    --color-on-warning: #111827;
+    --color-danger: #f87171; /* red-400 */
+    --color-on-danger: #111827;
+  }
 }
 
 /* ========================================
    GLOBAL STYLES
    ======================================== */
+
+/* :where keeps the light color-scheme below the dark theme blocks above */
+:where(:root) {
+  color-scheme: light;
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+  scrollbar-color: color-mix(in oklch, currentcolor 35%, #0000) #0000;
+}
 
 html {
   -webkit-font-smoothing: antialiased;
@@ -120,8 +115,8 @@ html {
 
 body {
   min-height: 100dvh;
-  background-color: var(--color-base-100);
-  color: var(--color-base-content);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
 }
 
 h1,
@@ -161,7 +156,7 @@ p {
   }
 }
 
-/* Ensure low-emphasis base-content text still meets WCAG AA in dark mode. */
-[data-theme='dark'] :where([class*='text-base-content/30'], [class*='text-base-content/40']) {
-  color: color-mix(in srgb, var(--color-base-content) 50%, transparent);
+/* Ensure low-emphasis ink text still meets WCAG AA in dark mode. */
+[data-theme='dark'] :where([class*='text-ink/30'], [class*='text-ink/40']) {
+  color: color-mix(in srgb, var(--color-ink) 50%, transparent);
 }

@@ -28,6 +28,7 @@ const main = defineCommand({
     categories: () => import('./commands/categories').then((m) => m.default),
     db: () => import('./commands/db').then((m) => m.default),
     demo: () => import('./commands/demo').then((m) => m.default),
+    'design-tokens': () => import('./commands/design-tokens').then((m) => m.default),
     mcp: () => import('./commands/mcp').then((m) => m.default),
     recurring: () => import('./commands/recurring').then((m) => m.default),
     release: () => import('./commands/release').then((m) => m.default),

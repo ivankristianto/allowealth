@@ -1,9 +1,8 @@
 /**
- * Design tokens that differ from Tailwind defaults.
+ * Type and shadow tokens that differ from Tailwind defaults.
  *
  * Registered in @theme so Tailwind owns them and generates matching utilities
- * (text-base, shadow-premium, ...). Theme colours live in the DaisyUI theme
- * blocks in globals.css.
+ * (text-base, shadow-card, ...). Colour tokens live in globals.css.
  */
 
 @theme {
@@ -17,12 +16,7 @@
   --text-lg: 1.0625rem;
 
   /* Surface shadows */
-  --shadow-premium: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.03);
-  --shadow-premium-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.03);
+  --shadow-overlay: 0 20px 25px -5px rgb(0 0 0 / 0.1);
   --shadow-accent-glow: 0 10px 15px -3px rgb(21 128 61 / 0.25);
-}
-
-/* Per-theme hover shade of the accent, defined in the DaisyUI themes as --accent-hover */
-@theme inline {
-  --color-accent-hover: var(--accent-hover);
 }

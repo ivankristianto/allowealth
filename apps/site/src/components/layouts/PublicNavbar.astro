@@ -18,7 +18,7 @@ const navLinks = [
 ---
 
 <nav class="fixed top-0 left-0 right-0 z-50 px-4 py-4 md:px-8" aria-label="Main navigation">
-  <div class="max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-6 py-3 bg-base-100/95 border border-base-300/20 rounded-3xl shadow-premium">
+  <div class="max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-6 py-3 bg-surface/95 border border-edge/20 rounded-3xl shadow-card">
     <!-- Logo and Brand -->
     <a
       href="/"
@@ -35,7 +35,7 @@ const navLinks = [
           aria-hidden="true"
         />
       </div>
-      <span class="text-lg font-bold tracking-tight text-base-content">{brandContent.name}</span>
+      <span class="text-lg font-bold tracking-tight text-ink">{brandContent.name}</span>
     </a>
 
     <!-- Desktop Navigation Links -->
@@ -46,7 +46,7 @@ const navLinks = [
             href={link.href}
             target={link.external ? '_blank' : undefined}
             rel={link.external ? 'noopener noreferrer' : undefined}
-            class="text-sm font-bold text-base-content/70 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded inline-flex items-center gap-1 py-2"
+            class="text-sm font-bold text-ink/70 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded inline-flex items-center gap-1 py-2"
           >
             {link.label}
             {link.external && <ExternalLink size={12} class="opacity-50" aria-hidden="true" />}
@@ -59,7 +59,7 @@ const navLinks = [
     <button
       type="button"
       popovertarget="mobile-menu"
-      class="lg:hidden p-2 rounded-xl text-base-content/60 hover:text-base-content hover:bg-base-200 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+      class="lg:hidden p-2 rounded-xl text-ink/60 hover:text-ink hover:bg-surface-raised transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
       aria-label="Toggle navigation menu"
     >
       <Menu size={24} class="menu-icon-open" aria-hidden="true" />
@@ -69,7 +69,7 @@ const navLinks = [
 
   <!-- Mobile Menu. No display utilities here: the popover UA style must keep it hidden when closed. -->
   <div id="mobile-menu" popover class="mobile-menu">
-    <div class="bg-base-100/98 backdrop-blur-xl border border-base-300/30 rounded-3xl shadow-premium-lg p-6">
+    <div class="bg-surface/98 backdrop-blur-xl border border-edge/30 rounded-3xl shadow-overlay p-6">
       <ul class="space-y-1">
         {navLinks.map((link) => (
           <li>
@@ -77,13 +77,13 @@ const navLinks = [
               href={link.href}
               target={link.external ? '_blank' : undefined}
               rel={link.external ? 'noopener noreferrer' : undefined}
-              class="flex items-center justify-between px-4 py-4 text-base font-bold text-base-content hover:bg-base-200/50 rounded-2xl transition-colors"
+              class="flex items-center justify-between px-4 py-4 text-base font-bold text-ink hover:bg-surface-raised/50 rounded-2xl transition-colors"
             >
               <span>{link.label}</span>
               {link.external ? (
-                <ExternalLink size={18} class="text-base-content/40" aria-hidden="true" />
+                <ExternalLink size={18} class="text-ink/40" aria-hidden="true" />
               ) : (
-                <ArrowRight size={18} class="text-base-content/40" aria-hidden="true" />
+                <ArrowRight size={18} class="text-ink/40" aria-hidden="true" />
               )}
             </a>
           </li>
@@ -121,7 +121,7 @@ const navLinks = [
   /* Start below the navbar so the bar and its close button stay crisp above the dimmed page. */
   .mobile-menu::backdrop {
     inset: 5.25rem 0 0;
-    background-color: color-mix(in srgb, var(--color-base-100) 50%, transparent);
+    background-color: color-mix(in srgb, var(--color-surface) 50%, transparent);
     backdrop-filter: blur(4px);
   }
 

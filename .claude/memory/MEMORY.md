@@ -35,6 +35,7 @@ This file is managed by Claude Code's auto-memory system.
 
 - No component library. Theme colors are a Tailwind `@theme` block in `src/styles/globals.css`; dark mode overrides the same variables under `[data-theme='dark']`
 - Shared primitives (`btn`, `card`, `badge`, `alert`, `input`/`select`/`textarea`, `table`, `link`, `menu`, `modal`, `popover-panel`) are owned CSS in `src/styles/components.css`, inside `@layer components` so call-site utilities win. Only used variants exist
+- Own token names replace the DaisyUI ones (`base-100` → `surface`, `base-content` → `ink`, `btn` → `button`, `error` → `danger`): see `DESIGN.md` sections 7 and 8. `apps/site` has moved; the app moves with `bun run aw design-tokens migrate`, and `tests/architecture/design-token-names.test.ts` blocks the old names where they are gone
 - Overlays are native: `<dialog>` + `showModal()` (`data-backdrop-close` for backdrop clicks), menus use `popovertarget` + `.popover-panel` (placed by `src/lib/ui/popover.client.ts`)
 - Gotcha: a component class that sets `display` (e.g. `.menu`) beats the UA `display:none` on a closed popover; `.popover-panel:not(:popover-open)` re-hides it
 - Gotcha: a utility added next to call-site utilities on the same property is a sort-order lottery (`inline-block` + `hidden`); move one to a wrapper

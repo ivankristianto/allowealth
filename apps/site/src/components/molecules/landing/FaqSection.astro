@@ -13,7 +13,7 @@ import { ArrowRight, Plus } from '@lucide/astro';
 
 <section
   id="faq"
-  class="relative z-10 px-6 py-24 sm:py-32 bg-base-100 overflow-hidden"
+  class="relative z-10 px-6 py-24 sm:py-32 bg-surface overflow-hidden"
   aria-labelledby="faq-title"
 >
   <!-- Background decoration — lightweight radial, no blur compositing -->
@@ -28,13 +28,13 @@ import { ArrowRight, Plus } from '@lucide/astro';
     <header class="faq-reveal mb-16 sm:mb-24 max-w-2xl">
       <h2
         id="faq-title"
-        class="text-4xl sm:text-5xl md:text-7xl font-black text-base-content tracking-tighter mb-6 leading-[1.1]"
+        class="text-4xl sm:text-5xl md:text-7xl font-black text-ink tracking-tighter mb-6 leading-[1.1]"
       >
         Clear answers,
         <br />
         <span class="text-accent italic">no confusion.</span>
       </h2>
-      <p class="text-base-content/70 text-lg sm:text-xl font-medium max-w-xl">
+      <p class="text-ink/70 text-lg sm:text-xl font-medium max-w-xl">
         Everything you need to know before you take control of your finances.
       </p>
     </header>
@@ -44,20 +44,18 @@ import { ArrowRight, Plus } from '@lucide/astro';
       {faqItems.map((item) => (
         <details
           name="faq"
-          class="faq-item faq-reveal group rounded-3xl bg-base-200/50 border border-base-300/50 hover:border-accent/30 hover:bg-base-200 transition-colors duration-300 overflow-hidden"
+          class="faq-item faq-reveal group rounded-3xl bg-surface-raised/50 border border-edge/50 hover:border-accent/30 hover:bg-surface-raised transition-colors duration-300 overflow-hidden"
         >
           <summary class="flex w-full cursor-pointer list-none items-center justify-between gap-8 p-6 sm:p-8 text-left rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
-            <h3 class="text-xl sm:text-2xl font-bold text-base-content tracking-tight">
-              {item.question}
-            </h3>
+            <h3 class="text-xl sm:text-2xl font-bold text-ink tracking-tight">{item.question}</h3>
             <span
-              class="faq-icon-wrapper shrink-0 w-10 h-10 rounded-full bg-base-100 border border-base-300 flex items-center justify-center text-base-content/60 group-hover:text-accent group-hover:border-accent/30"
+              class="faq-icon-wrapper shrink-0 w-10 h-10 rounded-full bg-surface border border-edge flex items-center justify-center text-ink/60 group-hover:text-accent group-hover:border-accent/30"
               aria-hidden="true"
             >
               <Plus size={20} class="faq-icon" />
             </span>
           </summary>
-          <div class="p-6 sm:p-8 pt-0 text-base-content/70 sm:text-lg leading-relaxed border-t border-base-300/30">
+          <div class="p-6 sm:p-8 pt-0 text-ink/70 sm:text-lg leading-relaxed border-t border-edge/30">
             <p>{item.answer}</p>
           </div>
         </details>
@@ -66,12 +64,12 @@ import { ArrowRight, Plus } from '@lucide/astro';
 
     <!-- Secondary CTA -->
     <div class="faq-reveal mt-20 text-center">
-      <div class="inline-flex flex-col sm:flex-row items-center justify-center gap-4 p-8 rounded-3xl bg-base-200/80 border border-base-300/80 shadow-sm w-full relative overflow-hidden group">
+      <div class="inline-flex flex-col sm:flex-row items-center justify-center gap-4 p-8 rounded-3xl bg-surface-raised/80 border border-edge/80 shadow-sm w-full relative overflow-hidden group">
         <!-- Glow effect -->
         <div class="absolute inset-0 bg-linear-to-r from-accent/0 via-accent/5 to-info/0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
 
-        <p class="text-base-content text-lg font-bold relative z-10">Still have questions?</p>
-        <div class="hidden sm:block w-1 h-1 rounded-full bg-base-content/20 relative z-10"></div>
+        <p class="text-ink text-lg font-bold relative z-10">Still have questions?</p>
+        <div class="hidden sm:block w-1 h-1 rounded-full bg-ink/20 relative z-10"></div>
         <a
           href="https://github.com/ivankristianto/allowealth/issues"
           target="_blank"
@@ -102,7 +100,7 @@ import { ArrowRight, Plus } from '@lucide/astro';
   }
 
   .faq-item[open] .faq-icon-wrapper {
-    color: var(--color-accent-content);
+    color: var(--color-on-accent);
     background-color: var(--color-accent);
     border-color: var(--color-accent);
   }
