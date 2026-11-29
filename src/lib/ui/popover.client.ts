@@ -1,6 +1,5 @@
 /**
- * Places `.popover-panel` popovers next to the button that opened them, closes a panel
- * once an item is chosen, and moves focus between menu items with the arrow keys.
+ * Places `.popover-panel` popovers by their trigger, closes them on a choice and adds arrow keys.
  * Open, close, Escape and outside clicks come from the Popover API itself.
  */
 

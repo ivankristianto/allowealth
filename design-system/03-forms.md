@@ -47,11 +47,7 @@ Form controls, validation, and submission patterns.
 <DatePicker id="date" name="date" max={today} />
 
 <!-- Select -->
-<select
-  id="category"
-  name="category_id"
-  class="select select-bordered w-full rounded-lg border border-base-300"
->
+<select id="category" name="category_id" class="select w-full rounded-lg border border-base-300">
   <option value="">Select...</option>
   {categories.map((cat) => (
     <option value={cat.id}>{cat.name}</option>
@@ -62,7 +58,7 @@ Form controls, validation, and submission patterns.
 <textarea
   id="description"
   name="description"
-  class="textarea textarea-bordered w-full rounded-lg border border-base-300"
+  class="textarea w-full rounded-lg border border-base-300"
   rows="3"
 ></textarea>
 

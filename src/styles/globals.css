@@ -5,14 +5,8 @@
 
 @plugin "@tailwindcss/typography";
 
-/* ========================================
-   THEME COLORS
-   Light values live in @theme so Tailwind generates the semantic utilities
-   (bg-base-100, text-accent, border-base-300, ...). Dark overrides the same
-   variables, so every utility and /opacity mix follows the theme.
-   `static` keeps variables that only JS reads (chart-theme.ts).
-   ======================================== */
-
+/* Light theme colors. @theme generates bg-base-100, text-accent and friends; dark mode
+   overrides the same variables below. `static` keeps variables only JS reads (chart-theme.ts). */
 @theme static {
   /* Surfaces and text */
   --color-base-100: #ffffff; /* white */
@@ -129,6 +123,11 @@ body {
 *:focus-visible {
   outline: 2px solid var(--color-accent, #15803d);
   outline-offset: 2px;
+}
+
+/* showModal() focuses the dialog itself when nothing inside is focusable; the box needs no ring */
+dialog.modal:focus-visible {
+  outline: none;
 }
 
 /* Custom scrollbar for webkit browsers - use base tokens for theme-aware colors */

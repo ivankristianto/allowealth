@@ -1,15 +1,8 @@
-/* ========================================
-   COMPONENT CLASSES
-   Primitives that call sites restyle with utilities (rounded-*, min-h-11,
-   px-*, ...). They live in the components layer so any utility on the same
-   element wins, whatever order Tailwind emits it in. Only variants the app
-   uses are defined. Tailwind v4 generates no breakpoint variants for plain
-   CSS classes, so a md:badge-lg would do nothing; button sizes are the one
-   exception, see the @utility rules at the end.
-   ======================================== */
+/* Shared primitives that call sites restyle with utilities. @layer components keeps any
+   utility on the same element in charge. Only variants the app uses are defined; Tailwind
+   gives plain classes no breakpoint variants, except the button sizes at the end. */
 
 @layer components {
-  /* ---------- Button ---------- */
   .btn {
     --btn-size: 2.5rem;
     --btn-p: 1rem;
@@ -184,11 +177,8 @@
     background-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);
   }
 
-  /* ---------- Modal ----------
-     The <dialog> is the box. Open it with showModal() so the browser traps
-     focus, closes on Escape and paints ::backdrop. Content goes in an inner
-     .modal-box so a click whose target is the dialog itself is a backdrop
-     click (see dialog-backdrop-close.client.ts). */
+  /* The <dialog> is the box; open it with showModal(). Content sits in .modal-box, so a click
+     whose target is the dialog itself landed on ::backdrop (dialog-backdrop-close.client.ts). */
   .modal {
     width: 91.6667%;
     max-width: 32rem;
@@ -259,10 +249,7 @@
     margin-top: 1.5rem;
   }
 
-  /* ---------- Popover panel ----------
-     <button popovertarget="id"> toggles <div id="id" popover class="popover-panel">.
-     The browser closes it on Escape and outside clicks; popover.client.ts
-     places it next to its trigger. Call sites add size, padding and surface. */
+  /* A popover opened by <button popovertarget>; popover.client.ts places it by its trigger */
   .popover-panel {
     position: fixed;
     inset: auto;
@@ -300,7 +287,6 @@
     }
   }
 
-  /* ---------- Menu (list of actions inside a popover) ---------- */
   .menu {
     display: flex;
     flex-flow: column wrap;
@@ -362,7 +348,6 @@
     pointer-events: none;
   }
 
-  /* ---------- Card ---------- */
   .card {
     position: relative;
     display: flex;
@@ -400,7 +385,6 @@
     gap: 0.5rem;
   }
 
-  /* ---------- Badge ---------- */
   .badge {
     --badge-size: 1.5rem;
     --badge-fg: var(--color-base-content);
@@ -493,7 +477,6 @@
     font-size: 1rem;
   }
 
-  /* ---------- Alert ---------- */
   .alert {
     display: grid;
     grid-auto-flow: column;
@@ -568,7 +551,6 @@
     box-shadow: none;
   }
 
-  /* ---------- Text fields ---------- */
   .input,
   .select,
   .textarea {
@@ -601,6 +583,24 @@
     padding-inline: 0.75rem;
     text-align: start;
     cursor: text;
+  }
+
+  /* <label class="input"> wrapping an icon and a bare <input>: the wrapper draws the field */
+  .input :where(input) {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background-color: #0000;
+    appearance: none;
+  }
+
+  .input :where(input)::placeholder {
+    color: var(--color-base-content);
+    opacity: 0.5;
+  }
+
+  .input :where(input):focus {
+    outline-style: none;
   }
 
   .input:is([type='url'], [type='tel'], [type='email'], [type='number']) {
@@ -809,7 +809,6 @@
     --field-fs: 1.125rem;
   }
 
-  /* ---------- Table ---------- */
   .table {
     position: relative;
     width: 100%;
@@ -860,7 +859,6 @@
     padding: 0.75rem 1rem;
   }
 
-  /* ---------- Link ---------- */
   .link {
     text-decoration-line: underline;
     cursor: pointer;
@@ -910,9 +908,7 @@
   }
 }
 
-/* Button sizes are utilities so md:btn-md works. They only set the custom
-   properties .btn reads, so they never fight h-*, px-* or text-* on the same
-   element. */
+/* Utilities so md:btn-md works; they only set properties .btn reads, never h-* or px-* */
 
 @utility btn-xs {
   --btn-size: 1.5rem;

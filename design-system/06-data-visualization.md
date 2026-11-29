@@ -182,7 +182,7 @@ import Skeleton from '@/components/atoms/Skeleton.astro';
 
 <Skeleton variant="rectangular" width="60%" height="16px" />
 
-<span class="loading loading-spinner loading-lg text-primary"></span>
+<Spinner size="lg" color="primary" />
 ```
 
 ## Checklist
