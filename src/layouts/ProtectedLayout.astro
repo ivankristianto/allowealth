@@ -61,6 +61,7 @@ interface Props {
   subtitle?: string;
   userName?: string;
   currentDate?: Date;
+  headerSlotOnMobile?: boolean;
 }
 
 const {
@@ -69,6 +70,7 @@ const {
   subtitle,
   userName,
   currentDate,
+  headerSlotOnMobile,
 } = Astro.props;
 
 // routeGuard sends signed-out users and super admins elsewhere before this layout renders.
@@ -212,8 +214,11 @@ if (
   secondaryCurrency={workspaceCurrencies.secondary}
   workspaceName={workspaceName}
   timeZone={workspaceTimezone}
+  headerSlotOnMobile={headerSlotOnMobile}
 >
-  <slot name="header" slot="header" />
+  {/* Forward only what the page passed, so MainLayout's Astro.slots.has() stays accurate */}
+  {Astro.slots.has('header') && <slot name="header" slot="header" />}
+  {Astro.slots.has('header-actions') && <slot name="header-actions" slot="header-actions" />}
   <slot />
 </MainLayout>
 

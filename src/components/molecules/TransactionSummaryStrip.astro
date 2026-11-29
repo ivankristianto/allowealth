@@ -1,0 +1,52 @@
+---
+/**
+ * Phone summary for /transactions below md: income, expenses and net in one 56px strip.
+ * Amounts show in the locale's short form; the exact value is in title and for screen readers.
+ */
+
+import { formatCurrency } from '@/lib/formatting';
+import type { Currency } from '@/lib/constants/currency';
+
+export interface Props {
+  monthlyIncome: number;
+  monthlyExpenses: number;
+  currency: Currency;
+}
+
+const { monthlyIncome, monthlyExpenses, currency } = Astro.props;
+const net = monthlyIncome - monthlyExpenses;
+
+const items = [
+  { key: 'income', label: 'Income', amount: monthlyIncome, color: 'text-success' },
+  { key: 'expenses', label: 'Expenses', amount: monthlyExpenses, color: 'text-error' },
+  { key: 'savings', label: 'Net', amount: net, color: net >= 0 ? 'text-success' : 'text-error' },
+];
+---
+
+<dl
+  id="summary-cards-container-mobile"
+  class="@container grid h-14 grid-cols-3 items-center divide-x divide-base-300 rounded-xl border border-base-300 bg-base-100 shadow-sm md:hidden"
+  data-summary-container
+  data-currency={currency}
+  data-testid="transaction-summary-strip"
+>
+  {items.map((item) => {
+    const full = formatCurrency(item.amount, currency);
+    return (
+      <div class="min-w-0 px-2 @xs:px-2.5" data-summary-card={item.key}>
+        <dt class="text-xs font-semibold leading-tight text-base-content/70">{item.label}</dt>
+        <dd
+          class:list={[
+            'truncate text-xs font-bold leading-tight tabular-nums @xs:text-sm',
+            item.color,
+          ]}
+          title={full}
+          data-amount={item.amount}
+        >
+          <span aria-hidden="true">{formatCurrency(item.amount, currency, { compact: true })}</span>
+          <span class="sr-only">{full}</span>
+        </dd>
+      </div>
+    );
+  })}
+</dl>

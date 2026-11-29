@@ -5,12 +5,10 @@
  * Primary application layout with sidebar navigation, header, and main content area.
  * From lg up the sidebar and content sit in a two-column grid; below lg the sidebar is
  * hidden and MobileCommandCenter provides navigation.
- * Passes user authentication context to Header and child components.
+ * The header is sticky and in flow, so nothing measures it. Below lg the `header` slot
+ * (period navigators, page actions) renders at the top of <main> and scrolls away.
  *
- * @param title - Page title
- * @param currentPath - Current route path for navigation highlighting
- * @param user - Authenticated user object
- * @param subtitle - Optional page subtitle displayed in header
+ * @param headerSlotOnMobile - Set false when the page places its own copy of the header slot below lg
  */
 
 import BaseLayout from './BaseLayout.astro';
@@ -35,6 +33,7 @@ interface Props {
   currentDate?: Date;
   workspaceName?: string;
   timeZone?: string;
+  headerSlotOnMobile?: boolean;
 }
 
 const {
@@ -49,6 +48,7 @@ const {
   currentDate,
   workspaceName,
   timeZone,
+  headerSlotOnMobile = true,
 } = Astro.props;
 const hasHeaderSlot = Astro.slots.has('header');
 const demoMode = isDemoMode();
@@ -56,13 +56,13 @@ const demoMode = isDemoMode();
 
 <BaseLayout title={title} ssrTheme={ssrTheme} workspaceName={workspaceName} timeZone={timeZone}>
   <div
-    class="group relative w-full overflow-x-hidden lg:grid lg:h-screen lg:grid-cols-[auto_minmax(0,1fr)] lg:overflow-y-hidden"
+    class="group relative w-full overflow-x-clip lg:grid lg:h-screen lg:grid-cols-[auto_minmax(0,1fr)] lg:overflow-y-hidden"
     data-sidebar-root
     data-sidebar-collapsed="false"
   >
     <!-- Page content -->
     <div
-      class="flex min-w-0 flex-col min-h-screen lg:col-start-2 lg:row-start-1 lg:h-screen lg:overflow-y-auto pb-24 lg:pb-0"
+      class="flex min-w-0 flex-col min-h-screen lg:col-start-2 lg:row-start-1 lg:h-screen lg:overflow-y-auto pb-(--app-bottom-nav-h)"
       data-scroll-container
       data-demo-mode={demoMode ? 'true' : undefined}
     >
@@ -80,13 +80,22 @@ const demoMode = isDemoMode();
         timeZone={timeZone}
       >
         {hasHeaderSlot && <slot name="header" slot="header" />}
+        {Astro.slots.has('header-actions') && <slot name="header-actions" slot="header-actions" />}
       </Header>
 
       <!-- Main content -->
       <main
         id="main-content"
-        class={`flex-1 px-4 lg:px-6 ${hasHeaderSlot ? 'has-header-slot pt-40 md:pt-28' : 'pt-28'} pb-28 lg:pb-6 bg-base-200 theme-transition`}
+        class="flex-1 px-4 pt-4 pb-6 lg:px-6 lg:pt-6 bg-base-200 theme-transition"
       >
+        {hasHeaderSlot && headerSlotOnMobile && (
+          <div
+            class="mb-4 flex flex-wrap items-center gap-3 empty:hidden lg:hidden"
+            data-header-slot-mobile
+          >
+            <slot name="header" />
+          </div>
+        )}
         <slot />
       </main>
 
@@ -259,27 +268,5 @@ const demoMode = isDemoMode();
         }
       });
     }
-  </script>
-
-  <script>
-    // Dynamically sync main content padding-top to the actual header height.
-    // The fixed header height varies: title may wrap on narrow viewports and some
-    // pages inject extra rows (e.g. PeriodicSelector) via the header slot.
-    // A static Tailwind pt-XX class can be insufficient, leaving content hidden
-    // beneath the header. This script measures the rendered header each time the
-    // layout is (re-)painted and overrides the padding via an inline style.
-    // Gap between header bottom and content top (design-system spacing-6).
-    const HEADER_CONTENT_GAP = 24;
-
-    function syncMainPadding() {
-      const header = document.querySelector<HTMLElement>('header');
-      const main = document.getElementById('main-content');
-      if (!header || !main) return;
-      main.style.paddingTop = `${header.offsetHeight + HEADER_CONTENT_GAP}px`;
-    }
-
-    syncMainPadding();
-    window.addEventListener('resize', syncMainPadding);
-    document.addEventListener('astro:page-load', syncMainPadding);
   </script>
 </BaseLayout>

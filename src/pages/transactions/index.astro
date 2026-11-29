@@ -12,6 +12,7 @@ import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
 import TransactionDateGroups from '@/components/molecules/TransactionDateGroups.astro';
 import TransactionSummaryCards from '@/components/organisms/TransactionSummaryCards.astro';
 import TransactionActionsBar from '@/components/molecules/TransactionActionsBar.astro';
+import TransactionPageActions from '@/components/molecules/TransactionPageActions.astro';
 import TransactionFiltersBar from '@/components/organisms/TransactionFiltersBar.astro';
 import BulkActionBar from '@/components/organisms/BulkActionBar.astro';
 import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
@@ -29,7 +30,7 @@ import {
   accountService,
 } from '@/services';
 import { parseMonthKey, formatMonthKey, transformTransaction } from '@/lib/utils';
-import { getCurrentDateISO, getCurrentMonthKey } from '@/lib/utils/date';
+import { getCurrentDateISO, getCurrentMonthKey, MONTH_NAMES_SHORT } from '@/lib/utils/date';
 import { trackPhase, trackPhaseSync } from '@/lib/perf';
 import { PAGINATION } from '@/lib/constants/pagination';
 import { isValidCurrency } from '@/lib/constants/currency';
@@ -239,10 +240,14 @@ const dateGroups = groupTransactionsByDate(transactions, todayIso);
 const paginationCurrentClass =
   'inline-flex items-center justify-center min-h-[44px] rounded-2xl border border-base-300 bg-base-200 px-3 font-medium text-base-content';
 
-const periodOptions = availableMonthsWithLabels.map((month) => ({
-  value: month.key,
-  label: month.label,
-}));
+const periodOptions = availableMonthsWithLabels.map((month) => {
+  const [monthNumber, year] = month.key.split('-');
+  return {
+    value: month.key,
+    label: month.label,
+    shortLabel: `${MONTH_NAMES_SHORT[Number(monthNumber) - 1] ?? monthNumber} ${year}`,
+  };
+});
 
 // Serialize SSR data for client-side hydration
 const ssrData = trackPhaseSync('buildSsrData', perf, () => ({
@@ -285,7 +290,9 @@ perf?.recordMilestone('preRender.elapsed');
   title="Transactions"
   currentPath={currentPath}
   subtitle={formatMonthKey(effectiveMonth)}
+  headerSlotOnMobile={false}
 >
+  <TransactionPageActions slot="header-actions" />
   <PeriodNavigator
     slot="header"
     options={periodOptions}
@@ -297,8 +304,10 @@ perf?.recordMilestone('preRender.elapsed');
   />
   <div
     id="transactions-page"
-    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500"
+    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-3 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500"
     data-ssr-data={JSON.stringify(ssrData)}
+    data-bulk-scope
+    data-select-mode="false"
   >
     <!-- Summary Cards -->
     <TransactionSummaryCards
@@ -310,26 +319,30 @@ perf?.recordMilestone('preRender.elapsed');
     />
 
     <!-- Summary Cards Skeleton (shown during client-side loading) -->
-    <div
-      id="summary-cards-skeleton"
-      class="grid grid-cols-1 md:grid-cols-3 gap-6 hidden"
-      aria-hidden="true"
-    >
-      {Array.from({ length: 3 }).map(() => (
-        <div class="card bg-base-100 border border-base-300 rounded-card shadow-sm relative overflow-hidden">
-          <div class:list={['card-body', tokenClasses.cardPaddingLg, tokenClasses.stackSm]}>
-            <Skeleton variant="text" width="50%" />
-            <Skeleton variant="heading" width="80%" />
-            <Skeleton variant="text" width="40%" />
+    <div id="summary-cards-skeleton" class="hidden" aria-hidden="true">
+      {/* Same height as the phone strip, so a reload does not move the list */}
+      <div class="h-14 rounded-xl border border-base-300 bg-base-100 shadow-sm md:hidden">
+        <Skeleton height="100%" width="100%" className="rounded-xl" />
+      </div>
+      <div class="hidden md:grid md:grid-cols-3 gap-6">
+        {Array.from({ length: 3 }).map(() => (
+          <div class="card bg-base-100 border border-base-300 rounded-card shadow-sm relative overflow-hidden">
+            <div class:list={['card-body', tokenClasses.cardPaddingLg, tokenClasses.stackSm]}>
+              <Skeleton variant="text" width="50%" />
+              <Skeleton variant="heading" width="80%" />
+              <Skeleton variant="text" width="40%" />
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
 
     <!-- Filters & Transaction List -->
-    <div class="space-y-6">
-      <!-- Actions Bar (Scan Receipt, Import/Export CSV) -->
-      <TransactionActionsBar />
+    <div class="space-y-3 sm:space-y-6">
+      <!-- Actions Bar (Scan Receipt, Import/Export CSV); below lg they sit in the header menu -->
+      <div class="hidden lg:block">
+        <TransactionActionsBar />
+      </div>
 
       <!-- Filter Bar -->
       <TransactionFiltersBar
@@ -347,12 +360,22 @@ perf?.recordMilestone('preRender.elapsed');
         selectedMonth={effectiveMonth}
         currentMonth={currentMonthKey}
         baseUrl={baseUrl}
-      />
+      >
+        <PeriodNavigator
+          slot="period"
+          options={periodOptions}
+          selected={effectiveMonth}
+          ariaLabel="Select month"
+          inputName="month"
+          newestFirst
+          dense
+        />
+      </TransactionFiltersBar>
 
       <!-- Transaction List Card -->
       <div
         id="transaction-list-card"
-        class="card bg-base-100 border border-base-300 rounded-card shadow-sm overflow-visible"
+        class="card bg-base-100 border border-base-300 rounded-card shadow-sm max-lg:overflow-hidden lg:overflow-visible"
       >
         <!-- Loading Skeleton (hidden by default, shown during fetch) -->
         <div id="transaction-list-skeleton" class="divide-y divide-base-200 hidden">
@@ -399,7 +422,7 @@ perf?.recordMilestone('preRender.elapsed');
               </p>
               <a
                 href="/transactions"
-                class="btn btn-outline btn-sm rounded-xl gap-2"
+                class="btn btn-outline btn-sm max-lg:min-h-11 rounded-xl gap-2"
                 data-reset-filters
                 data-current-month={currentMonthKey}
               >

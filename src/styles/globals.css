@@ -37,6 +37,22 @@
 
 :root {
   color-scheme: light;
+
+  /* Height of the docked mobile tab bar (60px row plus its 1px top border) */
+  --app-bottom-nav-h: calc(3.75rem + 1px + env(safe-area-inset-bottom));
+}
+
+@media (width >= 64rem) {
+  :root {
+    --app-bottom-nav-h: 0px;
+  }
+}
+
+/* From lg the content column scrolls; keep scrolled-to content below its sticky header */
+@media (width >= 64rem) {
+  [data-scroll-container] {
+    scroll-padding-top: 7rem;
+  }
 }
 
 /* Comfortable Dark v1.2.0: raised floor, lowered ceiling, widened surface steps.
@@ -84,6 +100,9 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scrollbar-color: color-mix(in oklch, currentcolor 35%, #0000) #0000;
+
+  /* Below lg the page scrolls: keep focused content clear of the sticky header and tab bar */
+  scroll-padding-block: 4.5rem calc(var(--app-bottom-nav-h) + 0.5rem);
 }
 
 /* Theme transition animation - smooth color changes when toggling themes */
@@ -359,4 +378,11 @@ dialog.modal:focus-visible {
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* /transactions below lg: bulk checkboxes appear only once the user turns on select mode */
+@media (width < 64rem) {
+  [data-bulk-scope]:not([data-select-mode='true']) [data-bulk-only] {
+    display: none;
+  }
 }

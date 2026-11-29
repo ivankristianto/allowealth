@@ -78,10 +78,19 @@ function place(panel: HTMLElement): void {
   const trigger = findTrigger(panel);
   if (!trigger) return;
 
+  const isSm = window.matchMedia(SM_BREAKPOINT).matches;
+  // `data-sheet-sm` panels dock to the bottom edge below sm through their own classes.
+  if (panel.hasAttribute('data-sheet-sm') && !isSm) {
+    panel.style.top = '';
+    panel.style.left = '';
+    panel.style.transformOrigin = 'bottom';
+    return;
+  }
+
   // Margins (mt-2, mb-2) set the gap to the trigger, so position the margin box.
   const style = getComputedStyle(panel);
   const marginY = parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-  const placement = resolvePlacement(panel.dataset, window.matchMedia(SM_BREAKPOINT).matches);
+  const placement = resolvePlacement(panel.dataset, isSm);
   const { top, left } = computePosition(
     trigger.getBoundingClientRect(),
     { width: panel.offsetWidth, height: panel.offsetHeight + marginY },

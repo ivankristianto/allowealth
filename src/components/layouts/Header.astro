@@ -54,25 +54,28 @@ const hasHeaderSlot = Astro.slots.has('header');
 const showNewTransactionButton = user != null && user.role !== 'super_admin';
 ---
 
-<header class="fixed top-0 left-0 right-0 lg:left-64 lg:group-data-[sidebar-collapsed=true]:left-20 z-40 bg-base-100/95 border-b border-base-300/50 transition-[left] duration-300 ease-out">
-  <!-- Main header bar -->
-  <div class="flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-10 py-4 sm:py-5 min-h-16 sm:min-h-20">
-    <!-- Left side: Page title + Subtitle -->
-    <div class="flex items-center gap-3">
-      <div>
+<header class="sticky top-0 z-30 bg-base-100/95 border-b border-base-300/50" data-app-header>
+  <!-- Below lg: one 56px row (title, currency, page actions). From lg: the full desktop bar. -->
+  <div class="flex items-center justify-between gap-3 px-4 h-14 sm:px-6 lg:h-auto lg:min-h-20 lg:gap-4 lg:px-10 lg:py-5">
+    <div class="flex min-w-0 items-center gap-3">
+      <div class="min-w-0">
         {userName ? (
           <>
-            <h1 class="sr-only">{title}</h1>
-            <GreetingHeader userName={userName} currentDate={currentDate} timeZone={timeZone} />
+            <h1 class="truncate text-xl font-bold tracking-tight text-primary leading-none lg:sr-only">
+              {title}
+            </h1>
+            <div class="hidden lg:block">
+              <GreetingHeader userName={userName} currentDate={currentDate} timeZone={timeZone} />
+            </div>
           </>
         ) : (
           <>
-            <h1 class="text-2xl lg:text-3xl font-bold tracking-tight text-primary leading-none">
+            <h1 class="truncate text-xl lg:text-3xl font-bold tracking-tight text-primary leading-none">
               {title}
             </h1>
             {subtitle && (
               <p
-                class="text-base font-medium text-base-content/70 mt-1 sm:mt-2 leading-tight"
+                class="hidden lg:block text-base font-medium text-base-content/70 mt-2 leading-tight"
                 data-header-subtitle
               >
                 {subtitle}
@@ -83,16 +86,13 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
       </div>
     </div>
 
-    <!-- Right side: Header slot content (desktop) + New Entry button -->
-    <div class="flex items-center gap-3 sm:gap-5">
-      {/* Header slot content inline on desktop (e.g., PeriodNavigator) */}
+    <div class="flex shrink-0 items-center gap-2 sm:gap-5">
       {hasHeaderSlot && (
         <div class="hidden lg:block" data-header-slot-desktop>
           <slot name="header" />
         </div>
       )}
 
-      {/* Currency Switcher */}
       {primaryCurrency && (
         <CurrencySwitcher
           primaryCurrency={primaryCurrency}
@@ -102,6 +102,9 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
 
       {/* TODO: Re-enable when notification system is implemented */}
       {/* <NotificationDropdown /> */}
+
+      {/* Page actions for small screens (e.g. the transactions overflow menu) */}
+      <slot name="header-actions" />
 
       {showNewTransactionButton && (
         <div class="hidden lg:block">
@@ -120,16 +123,6 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
       )}
     </div>
   </div>
-
-  {/* Header slot content below main bar on mobile/tablet */}
-  {hasHeaderSlot && (
-    <div
-      class="flex flex-wrap items-center justify-start gap-3 px-4 sm:px-6 pb-3 lg:hidden"
-      data-header-slot-mobile
-    >
-      <slot name="header" />
-    </div>
-  )}
 </header>
 
 <script>

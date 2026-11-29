@@ -41,6 +41,25 @@ export function setOnBulkActionComplete(callback: () => Promise<void>): void {
 }
 
 /**
+ * Below lg the row checkboxes show only in select mode (CSS on [data-bulk-scope]).
+ * Leaving it drops the selection, so no hidden rows stay selected.
+ */
+export function setSelectMode(on: boolean): void {
+  const scope = document.querySelector<HTMLElement>('[data-bulk-scope]');
+  if (!scope) return;
+  scope.dataset.selectMode = String(on);
+  if (!on) {
+    clearSelection();
+    syncCheckboxUI();
+    return;
+  }
+  // After the menu that started select mode has closed and returned focus to its trigger.
+  requestAnimationFrame(() => {
+    scope.querySelector<HTMLInputElement>('[data-bulk-select-all]')?.focus();
+  });
+}
+
+/**
  * Initialize bulk selection/action listeners.
  */
 export function initBulkActions(signal: AbortSignal): void {
@@ -80,6 +99,17 @@ export function initBulkActions(signal: AbortSignal): void {
     'click',
     (event) => {
       const target = event.target as HTMLElement;
+
+      if (target.closest('[data-select-mode-done]')) {
+        setSelectMode(false);
+        return;
+      }
+
+      if (target.closest('[data-select-mode-toggle]')) {
+        const scope = document.querySelector<HTMLElement>('[data-bulk-scope]');
+        setSelectMode(scope?.dataset.selectMode !== 'true');
+        return;
+      }
 
       if (target.closest('[data-bulk-clear]')) {
         clearSelection();

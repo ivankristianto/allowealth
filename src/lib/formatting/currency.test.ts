@@ -28,6 +28,13 @@ describe('currency formatting', () => {
     expect(formatCurrency(0, 'IDR', { trimZeroFraction: true })).toBe('Rp0');
   });
 
+  it('formats a compact short form in the currency locale', () => {
+    expect(formatCurrency(46323156, 'IDR', { compact: true })).toBe('Rp46,3\u00a0jt');
+    expect(formatCurrency(-934396, 'IDR', { compact: true })).toBe('-Rp934\u00a0rb');
+    expect(formatCurrency(4500.5, 'USD', { compact: true })).toBe('$4.5K');
+    expect(formatCurrency(0, 'USD', { compact: true })).toBe('$0');
+  });
+
   it('keeps a non-zero fraction when trimming', () => {
     expect(formatCurrency(1500.5, 'IDR', { trimZeroFraction: true })).toBe('Rp1.500,50');
     expect(formatCurrency('1234.56', 'USD', { trimZeroFraction: true })).toBe('$1,234.56');

@@ -22,9 +22,18 @@ const wholeNumberFormatters = Object.fromEntries(
   ])
 ) as Record<Currency, Intl.NumberFormat>;
 
+const compactFormatters = Object.fromEntries(
+  Object.entries(CURRENCY_META).map(([code, meta]) => [
+    code,
+    new Intl.NumberFormat(meta.locale, { notation: 'compact', maximumSignificantDigits: 3 }),
+  ])
+) as Record<Currency, Intl.NumberFormat>;
+
 export interface FormatCurrencyOptions {
   /** Drop the fraction when it rounds to zero (Rp150.000 instead of Rp150.000,00) */
   trimZeroFraction?: boolean;
+  /** Locale short form for tight spaces (Rp46,3 jt, $4.5K); pair it with the full value for screen readers */
+  compact?: boolean;
 }
 
 function normalizeCurrency(code?: Currency | string): Currency {
@@ -49,8 +58,9 @@ export function formatCurrency(
   const absolute = Math.abs(safeAmount);
   const scale = 10 ** meta.decimals;
   const hasZeroFraction = Math.round(absolute * scale) % scale === 0;
-  const formatter =
-    options.trimZeroFraction && hasZeroFraction
+  const formatter = options.compact
+    ? compactFormatters[normalizedCurrency]
+    : options.trimZeroFraction && hasZeroFraction
       ? wholeNumberFormatters[normalizedCurrency]
       : numberFormatters[normalizedCurrency];
   const formatted = formatter.format(absolute);

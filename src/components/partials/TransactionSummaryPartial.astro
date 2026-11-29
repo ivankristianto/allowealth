@@ -5,14 +5,15 @@
  * Renders summary cards (Income, Expenses, Net Savings) as an HTML fragment.
  * Used for server-rendered HTML responses (HTMX-style).
  *
- * Outputs BOTH mobile compact cards and desktop StatCard grid to match
- * the dual-layout in TransactionSummaryCards.astro. CSS visibility
+ * Outputs BOTH the phone strip and the desktop StatCard grid to match
+ * the dual layout in TransactionSummaryCards.astro. CSS visibility
  * (md:hidden / hidden md:grid) controls which layout is shown.
  */
 
 import { TrendingUp, TrendingDown, Wallet, Info } from '@lucide/astro';
 import { formatCurrency } from '@/lib/formatting';
 import StatCard from '../atoms/StatCard.astro';
+import TransactionSummaryStrip from '../molecules/TransactionSummaryStrip.astro';
 
 export interface Props {
   monthlyIncome: number;
@@ -29,58 +30,11 @@ const netSavingsClass = netSavings >= 0 ? 'text-success' : 'text-error';
 import Button from '@/components/atoms/Button.astro';
 ---
 
-{/* Mobile compact cards */}
-<div
-  class="flex flex-col gap-3 md:hidden"
-  id="summary-cards-container-mobile"
-  data-summary-container
-  data-currency={currency}
->
-  <div
-    class="flex items-center gap-3 bg-base-100 border border-base-300 rounded-xl px-4 py-3 shadow-sm"
-    role="region"
-    aria-label="Monthly Income"
-    data-summary-card="income"
-  >
-    <TrendingUp size={20} class="stroke-current text-success shrink-0" aria-hidden="true" />
-    <span class="text-xs font-bold uppercase tracking-wider text-base-content/60 flex-1">
-      Income
-    </span>
-    <span class="text-sm font-bold text-success">{formatCurrency(monthlyIncome, currency)}</span>
-  </div>
-
-  <div
-    class="flex items-center gap-3 bg-base-100 border border-base-300 rounded-xl px-4 py-3 shadow-sm"
-    role="region"
-    aria-label="Monthly Expenses"
-    data-summary-card="expenses"
-  >
-    <TrendingDown size={20} class="stroke-current text-error shrink-0" aria-hidden="true" />
-    <span class="text-xs font-bold uppercase tracking-wider text-base-content/60 flex-1">
-      Expenses
-    </span>
-    <span class="text-sm font-bold text-error">{formatCurrency(monthlyExpenses, currency)}</span>
-  </div>
-
-  <div
-    class="flex items-center gap-3 bg-base-100 border border-base-300 rounded-xl px-4 py-3 shadow-sm"
-    role="region"
-    aria-label="Net Savings"
-    data-summary-card="savings"
-  >
-    <Wallet
-      size={20}
-      class={`stroke-current shrink-0 ${netSavings >= 0 ? 'text-success' : 'text-error'}`}
-      aria-hidden="true"
-    />
-    <span class="text-xs font-bold uppercase tracking-wider text-base-content/60 flex-1">
-      Savings
-    </span>
-    <span class={`text-sm font-bold ${netSavingsClass}`}>
-      {formatCurrency(netSavings, currency)}
-    </span>
-  </div>
-</div>
+<TransactionSummaryStrip
+  monthlyIncome={monthlyIncome}
+  monthlyExpenses={monthlyExpenses}
+  currency={currency}
+/>
 
 {/* Desktop full cards */}
 <div
