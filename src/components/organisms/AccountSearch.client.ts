@@ -28,9 +28,10 @@ function findViewScope(input: HTMLElement): ParentNode {
   return document;
 }
 
+/** The rendered view; below md CSS shows the card view whatever the stored mode says. */
 function getActiveView(scope: ParentNode): HTMLElement | null {
   const views = Array.from(scope.querySelectorAll<HTMLElement>('[data-view]'));
-  return views.find((view) => !view.classList.contains('hidden')) || null;
+  return views.find((view) => view.getClientRects().length > 0) || null;
 }
 
 function getHistoryWrapperForRow(row: HTMLElement): HTMLElement | null {
@@ -60,10 +61,9 @@ function getHistoryWrapperForRow(row: HTMLElement): HTMLElement | null {
 function filterAccounts(query: string, input: HTMLInputElement): void {
   const normalizedQuery = query.trim().toLowerCase();
   const scope = findViewScope(input);
-  const activeView = getActiveView(scope) || document;
-  const rows = activeView.querySelectorAll<HTMLElement>(
-    '[data-account-row], [data-account-table-row]'
-  );
+  const activeView = getActiveView(scope);
+  // Both views are filtered, so the result holds when a resize swaps the rendered view
+  const rows = scope.querySelectorAll<HTMLElement>('[data-account-row], [data-account-table-row]');
   let visibleCount = 0;
 
   rows.forEach((row) => {
@@ -79,7 +79,7 @@ function filterAccounts(query: string, input: HTMLInputElement): void {
       historyWrapper?.classList.add('hidden');
     }
 
-    if (matches) visibleCount++;
+    if (matches && (!activeView || activeView.contains(row))) visibleCount++;
   });
 
   // Toggle "no results" message

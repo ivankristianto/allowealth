@@ -231,7 +231,7 @@ import Button from '@/components/atoms/Button.astro';
                     type="button"
                     variant="ghost"
                     size="xs"
-                    className="h-auto min-h-0 border-0 bg-transparent px-0 py-0 text-xs font-bold uppercase tracking-wider text-accent hover:bg-transparent hover:text-accent/80"
+                    className="h-auto min-h-0 max-lg:min-h-11 border-0 bg-transparent px-0 py-0 text-xs font-bold uppercase tracking-wider text-accent hover:bg-transparent hover:text-accent/80"
                     data-overbudget-filter-toggle
                     aria-pressed="false"
                   >
@@ -248,8 +248,8 @@ import Button from '@/components/atoms/Button.astro';
         </div>
 
         {/* Right: Budget Allocations — collapsed on mobile/tablet, open on wide desktop */}
-        <details class="@5xl:col-span-8" data-budget-allocations>
-          <summary class="flex justify-between items-center cursor-pointer list-none @5xl:pointer-events-none select-none mb-6 @5xl:mb-8 [&::-webkit-details-marker]:hidden">
+        <details class="group @5xl:col-span-8" data-budget-allocations>
+          <summary class="flex max-lg:min-h-11 justify-between items-center cursor-pointer list-none @5xl:pointer-events-none select-none mb-6 max-lg:mb-0 max-lg:group-open:mb-6 @5xl:mb-8 [&::-webkit-details-marker]:hidden">
             <h2 class="font-bold text-ink tracking-tight text-base @5xl:text-lg leading-none">
               Budget Allocations
             </h2>

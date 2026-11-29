@@ -56,8 +56,10 @@ describe('accounts table view integration wiring', () => {
       "import { initAccountsTableClient } from '@/components/organisms/accounts-table.client';"
     );
     expect(pageSource).toContain('initAccountsTableClient();');
-    expect(normalizedPageSource).toContain('<div data-view="card" class="hidden">');
-    expect(normalizedPageSource).toContain('<div data-view="table"> <AccountTable');
+    expect(normalizedPageSource).toContain('<div data-view="card" class="hidden max-md:block!">');
+    expect(normalizedPageSource).toContain(
+      '<div data-view="table" class="max-md:hidden"> <AccountTable'
+    );
     expect(normalizedPageSource).not.toContain(
       '<div data-view="table" class="hidden"> <AccountTable'
     );

@@ -1,0 +1,63 @@
+---
+/**
+ * Overflow menu for /budget below lg, shown in the header: history, import, export and
+ * initialize. From lg the same actions sit in BudgetHeaderControls and BudgetActions.
+ */
+
+import { EllipsisVertical, RotateCcwClock, Upload, Download, ListChecks } from '@lucide/astro';
+
+export interface Props {
+  uninitializedCount?: number;
+}
+
+const { uninitializedCount = 0 } = Astro.props;
+const menuId = `budget-page-actions-${Math.random().toString(36).slice(2, 7)}`;
+const itemClass = 'flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium';
+---
+
+<div class="lg:hidden">
+  <button
+    type="button"
+    class="button button-ghost button-square size-11 min-h-11 rounded-xl"
+    popovertarget={menuId}
+    aria-haspopup="menu"
+    aria-label="More budget actions"
+    data-page-actions-trigger
+  >
+    <EllipsisVertical size={20} aria-hidden="true" />
+  </button>
+  <ul
+    id={menuId}
+    popover
+    data-placement="bottom-end"
+    role="menu"
+    class="popover-panel menu mt-2 w-56 rounded-xl border border-edge bg-surface p-2 shadow-lg"
+  >
+    <li role="none">
+      <a href="/budget/history" role="menuitem" class={itemClass}>
+        <RotateCcwClock size={18} aria-hidden="true" />
+        Budget history
+      </a>
+    </li>
+    <li role="none">
+      <button type="button" role="menuitem" class={itemClass} data-budget-import-btn>
+        <Upload size={18} aria-hidden="true" />
+        Import CSV
+      </button>
+    </li>
+    <li role="none">
+      <button type="button" role="menuitem" class={itemClass} data-budget-export-btn>
+        <Download size={18} aria-hidden="true" />
+        Export CSV
+      </button>
+    </li>
+    {uninitializedCount > 0 && (
+      <li role="none">
+        <button type="button" role="menuitem" class={itemClass} data-action-id="initialize-budgets">
+          <ListChecks size={18} aria-hidden="true" />
+          Initialize all budgets
+        </button>
+      </li>
+    )}
+  </ul>
+</div>

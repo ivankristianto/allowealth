@@ -32,6 +32,8 @@ function initSwipeRows(): void {
       element: content,
       target: content,
       distanceThresholdPx: ACTION_PANEL_WIDTH,
+      // The row's action sheet sits inside the swiped content; touches there are not swipes
+      ignoreFrom: 'input, textarea, select, [role="listbox"], dialog',
       onMove: () => {
         // Close any other revealed row when starting a new swipe
         if (currentlyRevealed && currentlyRevealed.container !== container) {

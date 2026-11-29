@@ -3,7 +3,8 @@
  * BudgetActions Component
  *
  * Action buttons row for the Budget page.
- * Mobile order: New Budget, Categories, Copy Budget, (More: Import, Export, Initialize All).
+ * Below lg: New Budget, Categories, Copy Budget; Import, Export and Initialize All sit in
+ * BudgetPageActions in the header. From lg the More toggle reveals them here.
  * Uses ActionBar for consistent layout.
  *
  * Note: History is in BudgetHeaderControls (header slot).
@@ -66,7 +67,7 @@ const actionAccentGhostClassName = accentGhostBtn
 >
   {/* Secondary Actions - Categories, Copy, and Expandable (Import/Export/Initialize) */}
   <div slot="secondary-visible" class="flex items-center gap-1 md:gap-2">
-    <ActionExpandable>
+    <ActionExpandable inMenuBelowLg>
       {/* Always visible: Categories */}
       <div slot="always-visible" class="flex items-center gap-1 md:gap-2">
         {/* Categories */}
@@ -268,19 +269,21 @@ const actionAccentGhostClassName = accentGhostBtn
     btn.addEventListener('click', handler);
   }
 
+  // Every match: below lg the header menu repeats Initialize All
   function initOverflowAction(actionId: string, modalId: string) {
-    const btn = document.querySelector(`[data-action-id="${actionId}"]`) as HTMLElement | null;
-    if (!btn || handlerMap.has(btn)) return;
+    document.querySelectorAll<HTMLElement>(`[data-action-id="${actionId}"]`).forEach((btn) => {
+      if (handlerMap.has(btn)) return;
 
-    const handler = (e: Event) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const modal = document.getElementById(modalId) as HTMLDialogElement;
-      if (modal) modal.showModal();
-    };
+      const handler = (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const modal = document.getElementById(modalId) as HTMLDialogElement;
+        if (modal) modal.showModal();
+      };
 
-    handlerMap.set(btn, handler);
-    btn.addEventListener('click', handler);
+      handlerMap.set(btn, handler);
+      btn.addEventListener('click', handler);
+    });
   }
 
   function cleanupBudgetActionButtons() {
@@ -295,14 +298,13 @@ const actionAccentGhostClassName = accentGhostBtn
       }
     });
     ['copy-budget', 'initialize-budgets'].forEach((actionId) => {
-      const btn = document.querySelector(`[data-action-id="${actionId}"]`) as HTMLElement | null;
-      if (btn) {
+      document.querySelectorAll<HTMLElement>(`[data-action-id="${actionId}"]`).forEach((btn) => {
         const handler = handlerMap.get(btn);
         if (handler) {
           btn.removeEventListener('click', handler);
           handlerMap.delete(btn);
         }
-      }
+      });
     });
   }
 

@@ -2,6 +2,7 @@
 import { TrendingUp, TrendingDown, Wallet } from '@lucide/astro';
 import { formatCurrency } from '@/lib/formatting';
 import type { RecurringMonthlySummary } from '@/lib/utils/recurring-summary';
+import KpiStrip, { type KpiStripItem } from '@/components/molecules/KpiStrip.astro';
 
 export interface Props {
   summary: RecurringMonthlySummary;
@@ -42,10 +43,44 @@ const expenseBreakdown =
 
 const isNetNegative = summary.netByCurrency.some((entry) => Number.parseFloat(entry.net) < 0);
 const netSavingsClass = isNetNegative ? 'text-danger' : 'text-success';
+
+const kpiItems: KpiStripItem[] = [
+  {
+    key: 'income',
+    label: 'Income',
+    amounts: summary.incomeByCurrency.map((entry) => ({
+      amount: Number(entry.amount),
+      currency: entry.currency,
+    })),
+    tone: 'text-success',
+    note: `${summary.upcomingIncomeCount} expected`,
+  },
+  {
+    key: 'expense',
+    label: 'Expenses',
+    amounts: summary.expenseByCurrency.map((entry) => ({
+      amount: Number(entry.amount),
+      currency: entry.currency,
+    })),
+    tone: 'text-danger',
+    note: `${summary.upcomingExpenseCount} due`,
+  },
+  {
+    key: 'net',
+    label: 'Net',
+    amounts: summary.netByCurrency.map((entry) => ({
+      amount: Number(entry.net),
+      currency: entry.currency,
+    })),
+    tone: netSavingsClass,
+  },
+];
 ---
 
+<KpiStrip items={kpiItems} ariaLabel="Recurring monthly summary" testId="recurring-kpi-strip" />
+
 <section
-  class="rounded-2xl border border-edge bg-surface p-3 sm:rounded-3xl sm:p-4"
+  class="hidden rounded-3xl border border-edge bg-surface p-4 md:block"
   aria-label="Recurring monthly summary"
 >
   <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-0" data-testid="recurring-stats-row">

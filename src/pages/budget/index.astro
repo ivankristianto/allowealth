@@ -12,6 +12,7 @@
 import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import BudgetPageActions from '@/components/molecules/BudgetPageActions.astro';
 import BudgetActions from '@components/molecules/BudgetActions.astro';
 import BudgetFilterControls from '@components/molecules/BudgetFilterControls.astro';
 import BudgetHeaderControls from '@components/molecules/BudgetHeaderControls.astro';
@@ -290,6 +291,7 @@ const copyDisabledTooltip =
     periodOptions={periodOptions}
     selectedPeriod={selectedPeriod}
   />
+  <BudgetPageActions slot="header-actions" uninitializedCount={uninitializedCategories.length} />
 
   <div
     class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8"
@@ -439,10 +441,12 @@ const copyDisabledTooltip =
   const PENDING_BUDGET_INIT_TOAST_KEY = 'budget-initialize-pending-toast';
   const PERIOD_NAV_HANDLER_KEY = '__budgetPeriodNavigationHandler';
   const DRILLDOWN_HANDLER_KEY = '__budgetDrillDownHandler';
+  const FILE_ACTIONS_HANDLER_KEY = '__budgetFileActionsHandler';
 
   interface BudgetWindow extends Window {
     [PERIOD_NAV_HANDLER_KEY]?: (event: Event) => void;
     [DRILLDOWN_HANDLER_KEY]?: (event: Event) => void;
+    [FILE_ACTIONS_HANDLER_KEY]?: (event: Event) => void;
   }
 
   function isBudgetPage(): boolean {
@@ -471,46 +475,6 @@ const copyDisabledTooltip =
 
   function initBudgetExtras() {
     showPendingInitializeToast();
-
-    // Export button
-    const exportBtn = document.querySelector('[data-budget-export-btn]');
-    if (exportBtn && !(exportBtn as HTMLElement).dataset.initialized) {
-      (exportBtn as HTMLElement).dataset.initialized = 'true';
-      exportBtn.addEventListener('click', async () => {
-        const container = document.querySelector('[data-budget-page]') as HTMLElement;
-        const year = container?.dataset.year;
-        const month = container?.dataset.month;
-        const rawCurrency = container?.dataset.currency ?? null;
-        const currency = rawCurrency && isValidCurrency(rawCurrency) ? rawCurrency : 'IDR';
-
-        try {
-          const res = await fetch(
-            `/api/budget/export?year=${year}&month=${month}&currency=${currency}`
-          );
-          if (!res.ok) throw new Error('Export failed');
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `budget_${year}-${String(month).padStart(2, '0')}.csv`;
-          a.click();
-          URL.revokeObjectURL(url);
-          addToast('Budget exported successfully!', 'success');
-        } catch {
-          addToast('Failed to export budget.', 'error');
-        }
-      });
-    }
-
-    // Import button
-    const importBtn = document.querySelector('[data-budget-import-btn]');
-    if (importBtn && !(importBtn as HTMLElement).dataset.initialized) {
-      (importBtn as HTMLElement).dataset.initialized = 'true';
-      importBtn.addEventListener('click', () => {
-        const modal = document.getElementById('budget-import-modal') as HTMLDialogElement;
-        if (modal) modal.showModal();
-      });
-    }
 
     // View toggle (Card/Table)
     const viewToggle = document.querySelector('[data-view-toggle]');
@@ -548,6 +512,58 @@ const copyDisabledTooltip =
         tableBtn?.click();
       }
     }
+  }
+
+  async function exportBudget() {
+    const container = document.querySelector('[data-budget-page]') as HTMLElement;
+    const year = container?.dataset.year;
+    const month = container?.dataset.month;
+    const rawCurrency = container?.dataset.currency ?? null;
+    const currency = rawCurrency && isValidCurrency(rawCurrency) ? rawCurrency : 'IDR';
+
+    try {
+      const res = await fetch(
+        `/api/budget/export?year=${year}&month=${month}&currency=${currency}`
+      );
+      if (!res.ok) throw new Error('Export failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `budget_${year}-${String(month).padStart(2, '0')}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      addToast('Budget exported successfully!', 'success');
+    } catch {
+      addToast('Failed to export budget.', 'error');
+    }
+  }
+
+  // Delegated, because the header menu (below lg) and the action bar both carry these buttons
+  function initBudgetFileActions() {
+    const scopedWindow = window as BudgetWindow;
+    if (scopedWindow[FILE_ACTIONS_HANDLER_KEY]) return;
+
+    const handler = (event: Event) => {
+      const target = event.target as HTMLElement;
+      if (target.closest('[data-budget-import-btn]')) {
+        (document.getElementById('budget-import-modal') as HTMLDialogElement | null)?.showModal();
+      } else if (target.closest('[data-budget-export-btn]')) {
+        void exportBudget();
+      }
+    };
+
+    scopedWindow[FILE_ACTIONS_HANDLER_KEY] = handler;
+    document.addEventListener('click', handler);
+  }
+
+  function cleanupBudgetFileActions() {
+    const scopedWindow = window as BudgetWindow;
+    const handler = scopedWindow[FILE_ACTIONS_HANDLER_KEY];
+    if (!handler) return;
+
+    document.removeEventListener('click', handler);
+    delete scopedWindow[FILE_ACTIONS_HANDLER_KEY];
   }
 
   function initBudgetDrillDown() {
@@ -639,6 +655,7 @@ const copyDisabledTooltip =
     initBudgetExtras();
     initBudgetPeriodNavigation();
     initBudgetDrillDown();
+    initBudgetFileActions();
   }
 
   // Initialize the budget page orchestrator
@@ -652,6 +669,7 @@ const copyDisabledTooltip =
         cleanup();
         cleanupBudgetPeriodNavigation();
         cleanupBudgetDrillDown();
+        cleanupBudgetFileActions();
       },
       { once: true }
     );
@@ -665,6 +683,7 @@ const copyDisabledTooltip =
       if (!isBudgetPage()) {
         cleanupBudgetPeriodNavigation();
         cleanupBudgetDrillDown();
+        cleanupBudgetFileActions();
         return;
       }
 

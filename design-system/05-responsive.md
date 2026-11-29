@@ -123,6 +123,10 @@ MainLayout provides base padding: `px-4 pt-4 pb-6 lg:px-6 lg:pt-6`. The header i
 - **Header:** one 56px row: page title, currency switcher, and the page's `header-actions` slot (e.g. the `/transactions` overflow menu). Subtitles and the greeting show from lg only.
 - **Header slot:** below lg, MainLayout renders the `header` slot (period navigators, page actions) at the top of `<main>`, where it scrolls away. A page that places its own copy passes `headerSlotOnMobile={false}` to ProtectedLayout.
 - **Tab bar:** docked to the bottom edge with five 48px slots: Home, Activity, add transaction, Accounts, More. More opens a `.modal.modal-sheet` dialog with every other page.
+- **Header menu:** page actions that don't fit the phone layout (import, export, history) go in a `header-actions` overflow menu, as on `/transactions` and `/budget`. Pass `inMenuBelowLg` to `ActionExpandable` when that menu repeats its expandable actions.
+- **Summaries:** below md, two or three headline figures sit in one `KpiStrip` (short amounts, exact value in `title` and for screen readers) instead of stacked metric cards. Accounts, the reports wealth section and recurring use it; `/transactions` has its own strip.
+- **Lists and tables:** below md a wide table becomes a card or summary list (accounts, the forecast ledger) rather than a horizontal scroller.
+- **Row actions:** a tap on a transaction row opens its actions as a `.modal-sheet` dialog (`showModal()`), with focus returned to the row's trigger on close.
 - **Bottom-anchored bars** (bulk actions) sit at `bottom-(--app-bottom-nav-h)` so the tab bar never covers them. `scroll-padding` on `<html>` keeps focused content clear of the header and the tab bar.
 
 **Do NOT add extra horizontal padding on mobile** - use only MainLayout's padding.

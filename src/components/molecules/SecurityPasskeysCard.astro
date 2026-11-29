@@ -36,6 +36,7 @@ const { passkeys, demoMode = false } = Astro.props;
       type="button"
       variant="primary"
       size="sm"
+      className="max-lg:min-h-11"
       id="add-passkey-btn"
       data-action="add-passkey"
     >
@@ -80,7 +81,7 @@ const { passkeys, demoMode = false } = Astro.props;
               type="button"
               variant="ghost"
               size="sm"
-              className="border-0 text-danger hover:text-danger"
+              className="max-lg:min-h-11 max-lg:min-w-11 border-0 text-danger hover:text-danger"
               aria-label="Remove passkey"
               data-action="delete-passkey"
               data-passkey-id={passkey.id}
@@ -109,12 +110,13 @@ const { passkeys, demoMode = false } = Astro.props;
       </p>
       <div class="modal-footer">
         <form method="dialog">
-          <button class="button button-ghost button-sm rounded-xl">Cancel</button>
+          <button class="button button-ghost button-sm max-lg:min-h-11 rounded-xl">Cancel</button>
         </form>
         <Button
           type="button"
           variant="danger"
           size="sm"
+          className="max-lg:min-h-11"
           data-confirm-delete-passkey
           data-deleting-passkey-id=""
         >

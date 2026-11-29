@@ -24,6 +24,7 @@ import {
   Pencil,
   RefreshCw,
   Trash,
+  X,
 } from '@lucide/astro';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import { getCurrentDateISO } from '@/lib/utils/date';
@@ -121,6 +122,9 @@ const transactionDataJson = transaction
 
 const transactionDetailsJson = transaction ? JSON.stringify(transaction) : '';
 // The card renders a mobile and a desktop menu, and the same transaction can appear twice on a page.
+// Phone sheet rows: 48px tall, full width
+const sheetItemClass =
+  'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium hover:bg-surface-raised disabled:cursor-not-allowed';
 const actionsMenuId = transaction
   ? `txn-actions-${transaction.id}-${Math.random().toString(36).slice(2, 7)}`
   : '';
@@ -225,6 +229,7 @@ const cardClasses = [
                     isDeleted && 'line-through',
                   ]}
                   title={primaryText}
+                  data-row-title
                 >
                   {primaryText}
                 </div>
@@ -243,114 +248,128 @@ const cardClasses = [
                 <div class="shrink-0 -mr-1.5" data-transaction-actions>
                   <button
                     type="button"
-                    popovertarget={`${actionsMenuId}-m`}
                     class="button button-ghost button-xs button-square rounded-xl min-h-[44px] min-w-[44px]"
                     aria-label="Transaction actions"
-                    aria-haspopup="menu"
+                    aria-haspopup="dialog"
+                    aria-controls={`${actionsMenuId}-m`}
                     data-row-menu-trigger
+                    data-row-sheet-open={`${actionsMenuId}-m`}
+                    commandfor={`${actionsMenuId}-m`}
+                    command="show-modal"
                   >
                     <Ellipsis size={16} class="stroke-current opacity-40" aria-hidden="true" />
                   </button>
-                  <ul
+                  {/* A modal sheet: showModal() traps focus, Escape and the backdrop close it */}
+                  <dialog
                     id={`${actionsMenuId}-m`}
-                    popover
-                    data-placement="bottom-end"
-                    data-sheet-sm
-                    class:list={[
-                      'popover-panel menu p-2 shadow-lg bg-surface rounded-xl w-40 border border-edge',
-                      // Below sm the menu is a bottom sheet (popover.client.ts skips placement)
-                      'max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:rounded-b-none max-sm:rounded-t-3xl max-sm:border-x-0 max-sm:border-b-0 max-sm:px-3 max-sm:pt-4 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-sm:backdrop:bg-black/40',
-                    ]}
-                    role="menu"
-                    aria-label={primaryText}
+                    class="modal modal-sheet"
+                    aria-labelledby={`${actionsMenuId}-m-title`}
+                    data-backdrop-close
+                    data-row-sheet
                   >
-                    <li role="none" aria-hidden="true" class="sm:hidden">
-                      <div class="mb-2 block cursor-default border-b border-edge-subtle px-3 pb-3 hover:bg-transparent">
-                        <p class="flex items-start justify-between gap-3 text-base font-bold leading-snug text-ink">
-                          <span class="min-w-0 break-words">{primaryText}</span>
-                          <span
-                            class:list={[
-                              'shrink-0 tabular-nums',
-                              isExpense ? 'text-danger' : 'text-success',
-                            ]}
+                    <div class="modal-body flex flex-col gap-3 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
+                      <div class="flex items-start gap-3 border-b border-edge-subtle pb-3">
+                        <div class="min-w-0 flex-1">
+                          <h2
+                            id={`${actionsMenuId}-m-title`}
+                            class="flex items-start justify-between gap-3 text-base font-bold leading-snug text-ink"
                           >
-                            {formatCurrency(amount, transaction.currency)}
-                          </span>
-                        </p>
-                        <p class="mt-1 text-sm text-ink/70">
-                          {[
-                            formattedDate,
-                            transaction.category?.name,
-                            transaction.account?.name,
-                            createdByName,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </p>
-                      </div>
-                    </li>
-                    <li role="none" class:list={[!hasHistory && 'disabled opacity-40']}>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        class="flex items-center gap-2 max-sm:min-h-12 max-sm:text-base"
-                        aria-label={
-                          hasHistory
-                            ? `View edit history for: ${primaryText}`
-                            : 'No edit history available'
-                        }
-                        aria-disabled={!hasHistory}
-                        {...(hasHistory ? { 'data-toggle-history': transaction.id } : {})}
-                      >
-                        <RotateCcwClock size={16} class="stroke-current" aria-hidden="true" />
-                        View edit history
-                      </button>
-                    </li>
-                    {showActions && !isDeleted && (
-                      <>
-                        <li role="none">
-                          <button
-                            type="button"
-                            role="menuitem"
-                            class="flex items-center gap-2 max-sm:min-h-12 max-sm:text-base"
-                            aria-label={`Edit transaction: ${primaryText}`}
-                            data-edit-transaction={transaction.id}
-                            data-transaction-data={transactionDataJson}
-                          >
-                            <Pencil size={16} class="stroke-current" aria-hidden="true" />
-                            Edit
-                          </button>
-                        </li>
-                        {convertToRecurringHref && (
-                          <li role="none">
-                            <a
-                              href={convertToRecurringHref}
-                              role="menuitem"
-                              class="flex items-center gap-2 max-sm:min-h-12 max-sm:text-base"
-                              aria-label={`Convert transaction to recurring: ${primaryText}`}
-                              data-convert-recurring
+                            <span class="min-w-0 break-words">{primaryText}</span>
+                            <span
+                              class:list={[
+                                'shrink-0 tabular-nums',
+                                isExpense ? 'text-danger' : 'text-success',
+                              ]}
                             >
-                              <RefreshCw size={16} class="stroke-current" aria-hidden="true" />
-                              Convert to recurring
-                            </a>
-                          </li>
-                        )}
-                        <li role="none">
+                              {formatCurrency(amount, transaction.currency)}
+                            </span>
+                          </h2>
+                          <p class="mt-1 text-sm text-ink/70">
+                            {[
+                              formattedDate,
+                              transaction.category?.name,
+                              transaction.account?.name,
+                              createdByName,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </div>
+                        <form method="dialog">
+                          <button
+                            type="submit"
+                            class="button button-ghost button-square size-11 min-h-11 rounded-xl bg-surface-raised"
+                            aria-label="Close"
+                          >
+                            <X size={20} aria-hidden="true" />
+                          </button>
+                        </form>
+                      </div>
+                      <ul class="flex flex-col gap-1">
+                        <li>
                           <button
                             type="button"
-                            role="menuitem"
-                            class="flex items-center gap-2 text-danger max-sm:min-h-12 max-sm:text-base"
-                            aria-label={`Delete transaction: ${primaryText}`}
-                            data-delete-transaction={transaction.id}
-                            data-transaction-details={transactionDetailsJson}
+                            class:list={[sheetItemClass, !hasHistory && 'opacity-40']}
+                            aria-label={
+                              hasHistory
+                                ? `View edit history for: ${primaryText}`
+                                : 'No edit history available'
+                            }
+                            disabled={!hasHistory}
+                            data-sheet-action
+                            {...(hasHistory ? { 'data-toggle-history': transaction.id } : {})}
                           >
-                            <Trash size={16} class="stroke-current" aria-hidden="true" />
-                            Delete
+                            <RotateCcwClock size={18} class="stroke-current" aria-hidden="true" />
+                            View edit history
                           </button>
                         </li>
-                      </>
-                    )}
-                  </ul>
+                        {showActions && !isDeleted && (
+                          <>
+                            <li>
+                              <button
+                                type="button"
+                                class={sheetItemClass}
+                                aria-label={`Edit transaction: ${primaryText}`}
+                                data-sheet-action
+                                data-edit-transaction={transaction.id}
+                                data-transaction-data={transactionDataJson}
+                              >
+                                <Pencil size={18} class="stroke-current" aria-hidden="true" />
+                                Edit
+                              </button>
+                            </li>
+                            {convertToRecurringHref && (
+                              <li>
+                                <a
+                                  href={convertToRecurringHref}
+                                  class={sheetItemClass}
+                                  aria-label={`Convert transaction to recurring: ${primaryText}`}
+                                  data-sheet-action
+                                  data-convert-recurring
+                                >
+                                  <RefreshCw size={18} class="stroke-current" aria-hidden="true" />
+                                  Convert to recurring
+                                </a>
+                              </li>
+                            )}
+                            <li>
+                              <button
+                                type="button"
+                                class:list={[sheetItemClass, 'text-danger']}
+                                aria-label={`Delete transaction: ${primaryText}`}
+                                data-sheet-action
+                                data-delete-transaction={transaction.id}
+                                data-transaction-details={transactionDetailsJson}
+                              >
+                                <Trash size={18} class="stroke-current" aria-hidden="true" />
+                                Delete
+                              </button>
+                            </li>
+                          </>
+                        )}
+                      </ul>
+                    </div>
+                  </dialog>
                 </div>
               )}
             </div>

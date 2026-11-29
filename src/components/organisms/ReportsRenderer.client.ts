@@ -207,33 +207,33 @@ export function renderMembersHtml(html: string): void {
  * Render report selector with fade-in animation
  */
 export function renderSelectorHtml(html: string): void {
-  const container = document.querySelector('[data-selector-container]') as HTMLElement;
-  if (!container) return;
+  // The header slot renders twice (desktop header, top of <main> below lg); replace both
+  const containers = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-selector-container]')
+  );
+  if (containers.length === 0) return;
 
-  // Fade out existing content
-  animate(container, { opacity: [1, 0] }, {
-    duration: 0.2,
-    easing: 'ease-out',
-  } as any).finished.then(() => {
-    // Inject new HTML
-    replaceWithSanitizedHtml(container, html);
+  const injected = containers.map((container) =>
+    animate(container, { opacity: [1, 0] }, {
+      duration: 0.2,
+      easing: 'ease-out',
+    } as any).finished.then(() => {
+      replaceWithSanitizedHtml(container, html);
 
-    // Fade in new content and clear loading state after animation
-    const fadeIn = animate(container, { opacity: [0, 1] }, {
-      duration: 0.3,
-      easing: 'ease-in',
-    } as any);
-    fadeIn.finished.then(() => clearLoadingStyles(container));
+      const fadeIn = animate(container, { opacity: [0, 1] }, {
+        duration: 0.3,
+        easing: 'ease-in',
+      } as any);
+      fadeIn.finished.then(() => clearLoadingStyles(container));
+    })
+  );
 
-    // Re-initialize navigator after HTML injection
+  // Re-initialize navigators and the ReportSelector script once every copy is in
+  Promise.all(injected).then(() => {
     requestAnimationFrame(() => {
-      const hasPeriodNavigator = container.querySelector('[data-period-navigator]');
-
-      if (hasPeriodNavigator) {
+      if (document.querySelector('[data-selector-container] [data-period-navigator]')) {
         initPeriodNavigator();
       }
-
-      // Re-initialize ReportSelector script
       document.dispatchEvent(new CustomEvent('astro:page-load'));
     });
   });

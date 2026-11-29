@@ -526,6 +526,36 @@ export class TransactionService {
   }
 
   /**
+   * Sum of absolute amounts and row count per stored transaction date, for the date headers of a
+   * paginated list.
+   * Callers key the rows with the same date helper the list groups by.
+   */
+  async getDailyTotals(
+    filters: Omit<TransactionFilters, 'limit' | 'offset'>,
+    perf?: PerfCollector
+  ): Promise<Array<{ date: Date; total: number; count: number }>> {
+    const conditions = this.buildFilterConditions(filters);
+    const tx = this.schema.transactions;
+    const rows = await trackQuery('TransactionService.getDailyTotals', perf, () =>
+      (this.db as any)
+        .select({
+          date: tx.transaction_date,
+          total: sumMoney(sql`ABS(${moneyCents(tx.amount)})`),
+          count: sql<number>`count(*)`,
+        })
+        .from(tx)
+        .where(and(...conditions))
+        .groupBy(tx.transaction_date)
+    );
+
+    return (rows as Array<{ date: Date; total: string; count: number }>).map((row) => ({
+      date: row.date,
+      total: Number(row.total),
+      count: Number(row.count),
+    }));
+  }
+
+  /**
    * Get distinct months that have transactions (SQL aggregation).
    * Returns month keys in MM-YYYY format with labels.
    *

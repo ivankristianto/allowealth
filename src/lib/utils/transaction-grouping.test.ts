@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
-import { groupTransactionsByDate } from './transaction-grouping';
+import { dailyTotalsByKey, dateKeyOf, groupTransactionsByDate } from './transaction-grouping';
 import type { TransactionOutput } from '@/lib/types/transaction';
 
 // Helper to create a minimal TransactionOutput for testing
@@ -131,5 +131,23 @@ describe('groupTransactionsByDate', () => {
     expect(groups[0].label).toBe('25 December 2025');
     expect(groups[0].relativeLabel).toBeUndefined();
     expect(groups[0].fullDate).toBe('25 December 2025');
+  });
+});
+
+describe('dailyTotalsByKey', () => {
+  test('keys rows the way groupTransactionsByDate keys groups', () => {
+    const date = new Date(2026, 10, 27, 15, 30);
+    const [group] = groupTransactionsByDate([makeTx({ transaction_date: date })]);
+    expect(dateKeyOf(date)).toBe(group.dateKey);
+  });
+
+  test('adds up several stored timestamps on one day in cents', () => {
+    const totals = dailyTotalsByKey([
+      { date: new Date(2026, 10, 27, 9), total: 10.1, count: 1 },
+      { date: new Date(2026, 10, 27, 18), total: 20.2, count: 2 },
+      { date: new Date(2026, 10, 26, 12), total: 5, count: 1 },
+    ]);
+    expect(totals['2026-11-27']).toEqual({ total: 30.3, count: 3 });
+    expect(totals['2026-11-26']).toEqual({ total: 5, count: 1 });
   });
 });

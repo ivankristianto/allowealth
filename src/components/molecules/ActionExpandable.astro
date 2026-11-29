@@ -24,6 +24,8 @@ export interface Props {
   ariaLabel?: string;
   expandLabel?: string;
   collapseLabel?: string;
+  /** Hide the expandable actions and their toggle below lg, where a header menu carries them */
+  inMenuBelowLg?: boolean;
 }
 
 const {
@@ -31,6 +33,7 @@ const {
   ariaLabel = 'More actions',
   expandLabel = 'More',
   collapseLabel = 'Less',
+  inMenuBelowLg = false,
 } = Astro.props;
 
 const hasAlwaysVisible = Astro.slots.has('always-visible');
@@ -52,7 +55,7 @@ const expandId = `expandable-${crypto.randomUUID()}`;
     {/* Expandable section - animates horizontally */}
     <div
       id={expandId}
-      class="action-expandable__content"
+      class:list={['action-expandable__content', inMenuBelowLg && 'max-lg:hidden!']}
       data-expandable-content
       aria-hidden="true"
       inert
@@ -67,7 +70,7 @@ const expandId = `expandable-${crypto.randomUUID()}`;
       type="button"
       variant="ghost"
       size="sm"
-      className="action-expandable__toggle md:button-md min-h-[44px] min-w-[44px] gap-2 rounded-lg md:rounded-xl border-0"
+      className={`action-expandable__toggle md:button-md min-h-[44px] min-w-[44px] gap-2 rounded-lg md:rounded-xl border-0${inMenuBelowLg ? ' max-lg:hidden!' : ''}`}
       data-expandable-toggle
       data-expand-label={expandLabel}
       data-collapse-label={collapseLabel}

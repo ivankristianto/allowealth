@@ -26,6 +26,37 @@ function toDateKey(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+/** The `DateGroup.dateKey` a transaction date falls under. */
+export function dateKeyOf(date: string | Date): string {
+  const { year, month, day } = parseLocalDate(date);
+  return toDateKey(year, month, day);
+}
+
+export interface DailyTotal {
+  total: number;
+  count: number;
+}
+
+/**
+ * Totals per date key from `getDailyTotals()` rows. Sums in cents, since one day can hold
+ * several stored timestamps.
+ */
+export function dailyTotalsByKey(
+  rows: Array<{ date: string | Date; total: number; count: number }>
+): Record<string, DailyTotal> {
+  const byKey = new Map<string, { cents: number; count: number }>();
+  for (const row of rows) {
+    const key = dateKeyOf(row.date);
+    const entry = byKey.get(key) ?? { cents: 0, count: 0 };
+    entry.cents += Math.round(row.total * 100);
+    entry.count += row.count;
+    byKey.set(key, entry);
+  }
+  return Object.fromEntries(
+    [...byKey].map(([key, { cents, count }]) => [key, { total: cents / 100, count }])
+  );
+}
+
 function formatDateLabel(
   year: number,
   month: number,

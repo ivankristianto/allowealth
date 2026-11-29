@@ -190,9 +190,10 @@ const recurringActionClassName = accentGhostBtn
     data-initial-month-label={selectedMonthLabel}
     data-convert-prefill={convertPrefill ? JSON.stringify(convertPrefill) : undefined}
   >
-    <section class="rounded-3xl border border-edge bg-surface p-4 shadow-sm sm:p-5">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+    {/* Below md this is not a card: the strip inside the stats partial is the only box */}
+    <section class="md:rounded-3xl md:border md:border-edge md:bg-surface md:p-5 md:shadow-sm">
+      <div class="flex items-center justify-between gap-3 md:items-start">
+        <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-lg font-bold text-ink sm:text-xl">Recurring Payments</h1>
             <div>
@@ -222,23 +223,23 @@ const recurringActionClassName = accentGhostBtn
               </div>
             </div>
           </div>
-          <p class="mt-1 text-sm text-ink/60">
+          <p class="mt-1 hidden text-sm text-ink/60 md:block">
             Review and manage your recurring transactions across any schedule.
           </p>
         </div>
-        <a href="/recurring/forecast" class={`${accentGhostBtn} px-3`}>
+        <a href="/recurring/forecast" class={`${accentGhostBtn} shrink-0 px-3`}>
           <TrendingUp size={16} class="stroke-current" aria-hidden="true" />
           <span class="text-xs font-semibold">Forecast</span>
         </a>
       </div>
 
-      <div id="recurring-stats-container" class="mt-4">
+      <div id="recurring-stats-container" class="mt-2 md:mt-4">
         <RecurringStatsPartial summary={summary} />
       </div>
     </section>
 
     <div class="space-y-5">
-      <section class="rounded-3xl border border-edge bg-surface p-4 shadow-sm sm:p-5">
+      <section class="md:rounded-3xl md:border md:border-edge md:bg-surface md:p-5 md:shadow-sm">
         <div class="flex flex-col gap-3 border-b border-edge-subtle pb-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div class="flex items-center gap-1.5">

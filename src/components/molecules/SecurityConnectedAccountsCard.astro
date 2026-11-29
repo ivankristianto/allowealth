@@ -49,6 +49,7 @@ const { accounts } = Astro.props;
               type="button"
               variant="outline"
               size="sm"
+              className="max-lg:min-h-11"
               data-provider-id={account.id}
               data-account-id={account.accountId}
               data-unlink-provider
@@ -66,6 +67,7 @@ const { accounts } = Astro.props;
             type="button"
             variant="primary"
             size="sm"
+            className="max-lg:min-h-11"
             data-link-provider={account.id}
             data-testid="connect-google-btn"
           >

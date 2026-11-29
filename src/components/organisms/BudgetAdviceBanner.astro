@@ -104,7 +104,7 @@ import Button from '@/components/atoms/Button.astro';
   {ctaUrl ? (
     <a
       href={ctaUrl}
-      class="button button-accent gap-2 rounded-2xl whitespace-nowrap w-full sm:w-auto shrink-0"
+      class="button button-accent gap-2 rounded-2xl whitespace-nowrap w-full sm:w-auto shrink-0 max-lg:min-h-11"
     >
       {ctaText}
     </a>
@@ -126,7 +126,7 @@ import Button from '@/components/atoms/Button.astro';
       variant="ghost"
       size="sm"
       shape="square"
-      className="absolute top-3 right-3 rounded-lg border-0 text-ink/40 hover:bg-surface-raised/50 hover:text-ink/60"
+      className="absolute top-3 right-3 max-lg:top-1.5 max-lg:right-1.5 max-lg:size-11 rounded-lg border-0 text-ink/40 hover:bg-surface-raised/50 hover:text-ink/60"
       aria-label="Dismiss advice"
       data-dismiss-advice
     >
