@@ -36,6 +36,8 @@ describe('TransactionDrawer', () => {
   it('hides the Just Added section until the session has an entry', () => {
     expect(markup).toMatch(/class="[^"]*\bhidden\b[^"]*" data-recent-section/);
     expect(markup).not.toContain('empty-state-message');
-    expect(client).toContain("recentSection?.classList.toggle('hidden', sessionCount === 0)");
+    expect(client).toContain(
+      "recentSection?.classList.toggle('hidden', isEditMode || sessionCount === 0)"
+    );
   });
 });

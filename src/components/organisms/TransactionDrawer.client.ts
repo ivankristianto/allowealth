@@ -98,6 +98,7 @@ function initTransactionDrawer(): void {
   const incomeIconTemplate = document.getElementById('icon-income');
 
   let sessionCount = 0;
+  let isEditMode = false;
   const sessionTotals: Record<string, number> = {};
   let hasSubmittedInSession = false;
 
@@ -106,7 +107,7 @@ function initTransactionDrawer(): void {
   };
 
   const syncRecentSection = (): void => {
-    recentSection?.classList.toggle('hidden', sessionCount === 0);
+    recentSection?.classList.toggle('hidden', isEditMode || sessionCount === 0);
   };
 
   const updateSessionSummary = (): void => {
@@ -237,7 +238,8 @@ function initTransactionDrawer(): void {
       // Hide tabs and recent items for edit mode
       const tabContainer: HTMLElement | null = drawer.querySelector('[role="tablist"]');
       if (tabContainer) tabContainer.classList.add('hidden');
-      recentSection?.classList.add('hidden');
+      isEditMode = true;
+      syncRecentSection();
 
       // Get the active form
       const formContainer = type === 'expense' ? expenseForm : incomeForm;
@@ -361,6 +363,7 @@ function initTransactionDrawer(): void {
   function resetEditMode(): void {
     const tabContainer = drawer.querySelector('[role="tablist"]');
     if (tabContainer) (tabContainer as HTMLElement).classList.remove('hidden');
+    isEditMode = false;
     syncRecentSection();
 
     // Reset all forms back to create mode
