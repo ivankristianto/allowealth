@@ -26,6 +26,7 @@ import type { Currency } from '@/lib/constants/currency';
 // Internal aliases - components
 import Skeleton from '@components/atoms/Skeleton.astro';
 import AllocationBar from '@components/molecules/AllocationBar.astro';
+import KpiStrip, { type KpiStripItem } from '@components/molecules/KpiStrip.astro';
 
 export interface AllocationItem {
   type: string;
@@ -84,6 +85,22 @@ const netWorthTotals = currencyOrder
   );
 
 const hasDebt = visibleDebtTotals.length > 0;
+const netWorthDefinition =
+  'Total accounts minus total debt. Positive means accounts exceed liabilities.';
+
+const kpiItems: KpiStripItem[] = [
+  { key: 'accounts', label: 'Accounts', amounts: visibleAccountTotals, tone: 'text-success' },
+  ...(hasDebt
+    ? [{ key: 'debt', label: 'Debt', amounts: visibleDebtTotals, tone: 'text-danger' }]
+    : []),
+  {
+    key: 'net-worth',
+    label: 'Net worth',
+    amounts: netWorthTotals,
+    tone: netWorthTotals.some((row) => row.amount < 0) ? 'text-danger' : 'text-accent',
+    info: netWorthDefinition,
+  },
+];
 
 // Format the latest update date if provided
 const formattedLatestUpdate = latestUpdate
@@ -169,8 +186,10 @@ import Button from '@/components/atoms/Button.astro';
   </div>
 ) : (
   <div class={wrapperClasses} aria-label="Accounts overview summary" data-testid="portfolio-total">
-    {/* Metric Cards Grid */}
-    <div class={`grid grid-cols-1 ${gridCols} gap-4`}>
+    <KpiStrip items={kpiItems} ariaLabel="Accounts summary" testId="portfolio-kpi-strip" />
+
+    {/* Metric Cards Grid (the strip above stands in below md) */}
+    <div class={`hidden md:grid grid-cols-1 ${gridCols} gap-4`}>
       {/* Total Accounts */}
       <div
         class={`${metricCard} border-l-3 border-l-success`}
@@ -231,17 +250,13 @@ import Button from '@/components/atoms/Button.astro';
         <div class="flex items-center gap-2 mb-3">
           <TrendingUp size={16} class="stroke-current text-accent" aria-hidden="true" />
           <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">Net Worth</span>
-          <div
-            class="inline-block"
-            data-tip="Total accounts minus total debt. Positive means accounts exceed liabilities."
-            data-tip-side="bottom"
-          >
+          <div class="inline-block" data-tip={netWorthDefinition} data-tip-side="bottom">
             <Button
               type="button"
               variant="ghost"
               size="xs"
               shape="circle"
-              className="border-0 bg-transparent text-ink/30 hover:bg-transparent hover:text-ink/60"
+              className="-m-2.5 size-11 border-0 bg-transparent text-ink/30 hover:bg-transparent hover:text-ink/60"
               aria-label="What is net worth? Total accounts minus total debt."
             >
               <Info size={14} class="stroke-current" aria-hidden="true" />

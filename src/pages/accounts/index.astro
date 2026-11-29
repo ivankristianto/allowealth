@@ -304,8 +304,8 @@ const accountsWithDisplay = accounts.map((account) => ({
           baseUrl="/accounts"
         />
 
-        {/* Account Groups */}
-        <div data-view="card" class="hidden">
+        {/* Account Groups: below md the card view always shows and the table never does */}
+        <div data-view="card" class="hidden max-md:block!">
           <div class="space-y-6">
             {sortedGroups.map((group) => {
               const groupTotals = calculateGroupTotalsByCurrency(
@@ -348,7 +348,7 @@ const accountsWithDisplay = accounts.map((account) => ({
           </div>
         </div>
 
-        <div data-view="table">
+        <div data-view="table" class="max-md:hidden">
           <AccountTable
             accounts={accountsWithDisplay}
             primaryCurrency={

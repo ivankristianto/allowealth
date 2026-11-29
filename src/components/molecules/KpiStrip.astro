@@ -1,0 +1,93 @@
+---
+/**
+ * Phone summary below md: two or three figures side by side in one bordered strip.
+ * Amounts show in the locale's short form; the exact value is in title and for screen readers.
+ */
+
+import { Info } from '@lucide/astro';
+import { formatCurrency } from '@/lib/formatting';
+import type { Currency } from '@/lib/constants/currency';
+
+export interface KpiStripItem {
+  key: string;
+  label: string;
+  amounts: Array<{ amount: number; currency: Currency }>;
+  /** Text colour class for the amounts, e.g. `text-success` */
+  tone: string;
+  note?: string;
+  /** Definition shown from a 44px info button */
+  info?: string;
+}
+
+export interface Props {
+  items: KpiStripItem[];
+  ariaLabel: string;
+  className?: string;
+  testId?: string;
+}
+
+const { items, ariaLabel, className = '', testId } = Astro.props;
+const columns = items.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
+const uid = Math.random().toString(36).slice(2, 8);
+---
+
+<dl
+  class:list={[
+    'grid divide-x divide-edge rounded-xl border border-edge bg-surface shadow-sm md:hidden',
+    columns,
+    className,
+  ]}
+  aria-label={ariaLabel}
+  data-testid={testId}
+>
+  {items.map((item) => {
+    const infoId = `kpi-info-${item.key}-${uid}`;
+    return (
+      <div class="relative min-w-0 px-2.5 py-2" data-kpi={item.key}>
+        <dt class:list={['truncate text-xs font-semibold text-ink/70', item.info && 'pr-5']}>
+          {item.label}
+          {item.info && (
+            <>
+              <button
+                type="button"
+                class="absolute top-0 right-0 flex size-11 items-start justify-end p-2 text-ink/50 hover:text-ink"
+                popovertarget={infoId}
+                aria-label={`What is ${item.label.toLowerCase()}?`}
+              >
+                <Info size={14} class="stroke-current" aria-hidden="true" />
+              </button>
+              <div
+                id={infoId}
+                popover
+                data-placement="bottom-end"
+                role="tooltip"
+                class="popover-panel mt-1 w-60 rounded-xl border border-edge bg-surface p-3 text-xs text-ink/70 shadow-lg"
+              >
+                {item.info}
+              </div>
+            </>
+          )}
+        </dt>
+        {item.amounts.length > 0 ? (
+          item.amounts.map(({ amount, currency }) => {
+            const full = formatCurrency(amount, currency);
+            return (
+              <dd
+                class:list={['truncate text-sm font-bold leading-snug tabular-nums', item.tone]}
+                title={full}
+              >
+                <span aria-hidden="true">
+                  {formatCurrency(amount, currency, { compact: true })}
+                </span>
+                <span class="sr-only">{full}</span>
+              </dd>
+            );
+          })
+        ) : (
+          <dd class:list={['text-sm font-bold leading-snug tabular-nums', item.tone]}>0</dd>
+        )}
+        {item.note && <dd class="truncate text-xs text-ink/70">{item.note}</dd>}
+      </div>
+    );
+  })}
+</dl>

@@ -115,7 +115,7 @@ describe('AccountSearch client behavior', () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
 
-  it('filters rows inside the visible table view only', async () => {
+  it('filters rows in both views so a resize keeps the result', async () => {
     initAccountSearch();
 
     const input = document.querySelector('[data-account-search]') as HTMLInputElement | null;
@@ -150,7 +150,7 @@ describe('AccountSearch client behavior', () => {
     // non-matching rows get hidden added, matching rows keep existing state.
     expect(savingsHistory.classList.contains('hidden')).toBe(true);
     expect(brokerageHistory.classList.contains('hidden')).toBe(true);
-    expect(cardRow.classList.contains('hidden')).toBe(false);
+    expect(cardRow.classList.contains('hidden')).toBe(true);
   });
 
   it('shows no results when the visible table view has no matching rows', async () => {

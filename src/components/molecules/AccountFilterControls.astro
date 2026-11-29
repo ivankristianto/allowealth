@@ -23,7 +23,9 @@ const {
   defaultView = 'table',
 } = Astro.props;
 
-const viewToggleClass = 'flex h-11 items-center gap-1 rounded-xl border border-edge bg-surface p-1';
+// Below md the page always shows account cards, so the toggle hides
+const viewToggleClass =
+  'hidden h-11 items-center gap-1 rounded-xl border border-edge bg-surface p-1 md:flex';
 ---
 
 <div

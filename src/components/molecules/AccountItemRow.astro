@@ -97,7 +97,11 @@ const currencyValueClasses = isDebt
     ? 'text-success'
     : 'text-info';
 
-const rowClasses = ['p-4 lg:px-8 lg:py-5', 'hover:bg-surface/50 transition-all group', className]
+const rowClasses = [
+  'px-4 py-2 sm:p-4 lg:px-8 lg:py-5',
+  'hover:bg-surface/50 transition-all group',
+  className,
+]
   .filter(Boolean)
   .join(' ');
 const menuUid = Math.random().toString(36).slice(2, 7);
@@ -112,57 +116,81 @@ const menuUid = Math.random().toString(36).slice(2, 7);
 >
   {/* Mobile Layout - shown below sm breakpoint */}
   <div class="sm:hidden">
-    {/* Row 1: Name + Balance (with pencil) + Menu */}
+    {/* Row 1: name and balance, so the name keeps every pixel the balance leaves */}
     <div class="flex items-center gap-2">
       {!isHistoricalView && (
         <ChevronDown
           size={14}
-          class="stroke-current text-ink/30 shrink-0 transition-transform duration-200"
+          class="stroke-current text-ink/40 shrink-0 transition-transform duration-200"
           aria-hidden="true"
           data-expand-chevron={id}
         />
       )}
       <h4
-        class="flex-1 min-w-0 text-base font-bold text-ink leading-none tracking-tight truncate"
+        class="flex-1 min-w-0 text-base font-bold text-ink leading-tight tracking-tight"
         data-testid="account-name"
       >
         <a
           href={`/accounts/${id}`}
-          class="hover:text-accent transition-colors underline decoration-ink/20 underline-offset-2 hover:decoration-accent"
+          class="flex min-h-11 items-center hover:text-accent transition-colors underline decoration-ink/20 underline-offset-2 hover:decoration-accent"
         >
-          {name}
+          <span class="truncate">{name}</span>
         </a>
       </h4>
+      <p
+        class:list={[
+          'shrink-0 text-base font-bold tracking-tight leading-none tabular-nums',
+          currencyValueClasses,
+        ]}
+        data-testid="account-balance"
+      >
+        {formatCurrency(displayBalance, currency)}
+      </p>
+    </div>
 
-      <div class="flex items-center gap-0.5 shrink-0">
-        <p
-          class:list={['text-base font-bold tracking-tight leading-none', currencyValueClasses]}
-          data-testid="account-balance"
-        >
-          {formatCurrency(displayBalance, currency)}
-        </p>
-        {/* Update Balance pencil (primary action) */}
-        {!isHistoricalView && (
-          <Button
-            type="button"
-            variant="ghost"
-            shape="square"
-            className="min-h-[44px] min-w-[44px] rounded-md border-0 text-ink/40 hover:text-accent hover:bg-accent/10"
-            aria-label={`Update ${name} balance: ${formatCurrency(balance, currency)}`}
-            data-update-value-account={id}
-            data-account-name={name}
-            data-account-currency={currency}
-            data-account-balance={balance}
-            data-testid="account-update-value-btn"
-          >
-            <Pencil size={12} class="stroke-current" aria-hidden="true" />
-          </Button>
+    {/* Row 2: owner, last update and initial balance, then the update and manage buttons */}
+    <div class="flex items-center gap-1">
+      <p class="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-ink/70">
+        {ownerName && (
+          <span class="inline-flex shrink-0 items-center gap-1" data-testid="account-owner">
+            <User size={10} class="stroke-current shrink-0" aria-hidden="true" />
+            {ownerName}
+          </span>
         )}
-      </div>
-
+        {ownerName && (
+          <span class="text-ink/40" aria-hidden="true">
+            &middot;
+          </span>
+        )}
+        <span class="truncate" title={`Last balance input: ${formattedDate}`}>
+          Updated {relativeTime.toLowerCase()}
+          {initialBalance !== undefined && initialBalance !== balance && (
+            <span data-testid="account-initial-balance">
+              &middot; Initial: {formatCurrency(initialBalance, currency)}
+            </span>
+          )}
+        </span>
+      </p>
+      {/* Update Balance pencil (primary action) */}
+      {!isHistoricalView && (
+        <Button
+          type="button"
+          variant="ghost"
+          shape="square"
+          className="min-h-[44px] min-w-[44px] rounded-md border-0 text-ink/40 hover:text-accent hover:bg-accent/10"
+          aria-label={`Update ${name} balance: ${formatCurrency(balance, currency)}`}
+          data-update-value-account={id}
+          data-account-name={name}
+          data-account-currency={currency}
+          data-account-balance={balance}
+          data-testid="account-update-value-btn"
+        >
+          <Pencil size={14} class="stroke-current" aria-hidden="true" />
+        </Button>
+      )}
       {/* Mobile dropdown menu (manage actions) */}
       {!isHistoricalView && (
-        <div class="shrink-0 -mr-1.5" data-dropdown-menu>
+        <div class="shrink-0 -mr-2" data-dropdown-menu>
           <button
             type="button"
             popovertarget={`acct-actions-${id}-${menuUid}-m`}
@@ -183,7 +211,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
               <button
                 type="button"
                 role="menuitem"
-                class="flex items-center gap-2"
+                class="flex min-h-11 items-center gap-2"
                 aria-label={`View ${name} timeline`}
                 data-history-account={id}
                 data-account-name={name}
@@ -200,7 +228,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
               <button
                 type="button"
                 role="menuitem"
-                class="flex items-center gap-2"
+                class="flex min-h-11 items-center gap-2"
                 aria-label={`Edit ${name} details`}
                 data-edit-account={id}
                 data-account-name={name}
@@ -220,7 +248,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
               <button
                 type="button"
                 role="menuitem"
-                class="flex items-center gap-2 text-warning"
+                class="flex min-h-11 items-center gap-2 text-warning"
                 aria-label={`Deactivate ${name}`}
                 data-close-account={id}
                 data-account-name={name}
@@ -236,43 +264,6 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           </ul>
         </div>
       )}
-    </div>
-
-    {/* Row 2: owner + relative time + initial balance + view details */}
-    <div class="mt-2 flex items-center gap-2">
-      {ownerName && (
-        <span
-          class="inline-flex items-center gap-1 text-xs font-medium text-ink/40"
-          data-testid="account-owner"
-        >
-          <User size={10} class="stroke-current shrink-0" aria-hidden="true" />
-          {ownerName}
-        </span>
-      )}
-      {ownerName && (
-        <span class="text-ink/20 text-xs" aria-hidden="true">
-          &middot;
-        </span>
-      )}
-      <span
-        class="inline-flex items-center gap-1 text-xs font-medium text-ink/40"
-        title={`Last balance input: ${formattedDate}`}
-      >
-        Updated {relativeTime.toLowerCase()}
-      </span>
-      {initialBalance !== undefined && initialBalance !== balance && (
-        <span class="text-xs font-medium text-ink/40" data-testid="account-initial-balance">
-          Initial: {formatCurrency(initialBalance, currency)}
-        </span>
-      )}
-      <a
-        href={`/accounts/${id}`}
-        class="ml-auto flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-ink/40 hover:text-accent transition-all"
-        aria-label={`View ${name} details`}
-      >
-        <Eye size={12} class="stroke-current" aria-hidden="true" />
-        Details
-      </a>
     </div>
   </div>
 
