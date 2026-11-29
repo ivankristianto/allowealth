@@ -167,7 +167,7 @@ Use shared class presets from `@/lib/ui/action-button-classes` for ActionBar/too
 | `table`                     | `table-{zebra,sm,md}`                                                                                                            |
 | `link`                      | `link-{hover,primary,accent,info}`                                                                                               |
 | `menu`                      | `li.disabled`; `[aria-current]` marks the current choice                                                                         |
-| `modal`                     | `modal-box`, `modal-action`, `modal-blur`                                                                                        |
+| `modal`                     | `modal-box`, `modal-action`, `modal-blur`, `modal-sheet` (docked to the bottom edge, for phone menus and filters)                |
 | `popover-panel`             | placement via `data-placement` / `data-placement-sm`                                                                             |
 
 - ✅ **Button sizes work at breakpoints** (`btn-sm md:btn-md`): they are `@utility` rules that only set custom properties
@@ -229,6 +229,9 @@ Native controls and helpers:
 </ul>
 ```
 
+**Bottom sheet (phones)**: a dialog that is a phone menu or filter panel adds `modal-sheet` to `modal`; it slides up from the bottom edge and keeps the same `showModal()`, Escape and `data-backdrop-close` behaviour. A popover menu that should be a sheet below sm gets `data-sheet-sm` plus `max-sm:` classes for the docked look (`max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:rounded-t-3xl max-sm:backdrop:bg-black/40`); `popover.client` then skips placement below sm.
+
+- ❌ **Put a `modal-sheet` dialog inside a `space-y-*` parent** - the parent's margin overrides the sheet's `margin-top: auto` and the sheet opens at the top; wrap it with its sibling in one element
 - ✅ **Give every popover a unique id** - rows rendered by `?_render=html` partials repeat; add an entity id and a random suffix
 - ✅ **Keep `mt-2` / `mb-2` on the panel for the gap** - placement measures the margin box
 - ❌ **Open a `<dialog>` with `show()` or the `open` attribute** - only `showModal()` makes it modal

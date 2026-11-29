@@ -277,6 +277,11 @@ Use `.client.ts` files with `data-*` attributes to pass server values to client.
 - ✅ **Use TypeScript in separate `.ts` files** for client-side code
 - ✅ **Define component props with interfaces**
 
+## Slots
+
+- ❌ **Call `Astro.slots.render()` only to test whether a slot has content** - it renders the slot's components, and their `<script>` tags, into a string you discard; Astro then counts those scripts as emitted, so the real render ships without them (period navigators stopped responding)
+- ✅ **Forward a slot only when the page passed it** - `{Astro.slots.has('header') && <slot name="header" slot="header" />}`; an always-forwarded slot makes `has()` true downstream. An expression-forwarded slot still counts as present, so hide an empty wrapper with `empty:hidden`
+
 ## Component Props
 
 ```astro

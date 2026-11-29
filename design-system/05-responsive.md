@@ -116,7 +116,14 @@ sm: 640px   md: 768px   lg: 1024px   xl: 1280px   2xl: 1536px
 
 ## Page Container Standard
 
-MainLayout provides base padding and vertical offsets: `px-4 lg:px-6 pt-24 sm:pt-28 pb-24 lg:pb-6`.
+MainLayout provides base padding: `px-4 pt-4 pb-6 lg:px-6 lg:pt-6`. The header is sticky and in flow, so nothing offsets content for it, and the scroll container pads its bottom by `--app-bottom-nav-h` (the docked tab bar below lg, `0px` from lg).
+
+### Mobile Shell (below lg)
+
+- **Header:** one 56px row: page title, currency switcher, and the page's `header-actions` slot (e.g. the `/transactions` overflow menu). Subtitles and the greeting show from lg only.
+- **Header slot:** below lg, MainLayout renders the `header` slot (period navigators, page actions) at the top of `<main>`, where it scrolls away. A page that places its own copy passes `headerSlotOnMobile={false}` to ProtectedLayout.
+- **Tab bar:** docked to the bottom edge with five 48px slots: Home, Activity, add transaction, Accounts, More. More opens a `.modal.modal-sheet` dialog with every other page.
+- **Bottom-anchored bars** (bulk actions) sit at `bottom-(--app-bottom-nav-h)` so the tab bar never covers them. `scroll-padding` on `<html>` keeps focused content clear of the header and the tab bar.
 
 **Do NOT add extra horizontal padding on mobile** - use only MainLayout's padding.
 
