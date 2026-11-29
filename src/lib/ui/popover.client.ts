@@ -79,13 +79,6 @@ function place(panel: HTMLElement): void {
   if (!trigger) return;
 
   const isSm = window.matchMedia(SM_BREAKPOINT).matches;
-  // `data-sheet-sm` panels dock to the bottom edge below sm through their own classes.
-  if (panel.hasAttribute('data-sheet-sm') && !isSm) {
-    panel.style.top = '';
-    panel.style.left = '';
-    panel.style.transformOrigin = 'bottom';
-    return;
-  }
 
   // Margins (mt-2, mb-2) set the gap to the trigger, so position the margin box.
   const style = getComputedStyle(panel);

@@ -15,8 +15,11 @@ describe('rowTapTarget', () => {
           <div data-swipe-content>
             <label><input type="checkbox" data-bulk-select="t1" /></label>
             <p id="text">Milk</p>
-            <button id="menu" data-row-menu-trigger popovertarget="m">More</button>
-            <ul id="m" popover><li><button id="edit">Edit</button></li></ul>
+            <button id="menu" data-row-menu-trigger data-row-sheet-open="m">More</button>
+            <dialog id="m" data-row-sheet>
+              <p id="sheet-title">Milk</p>
+              <button id="edit" data-sheet-action>Edit</button>
+            </dialog>
           </div>
         </article>
       </div>`;
@@ -42,6 +45,7 @@ describe('rowTapTarget', () => {
     const { rowTapTarget } = await import('./TransactionRowTap.client');
     expect(rowTapTarget(el('menu'))).toBeNull();
     expect(rowTapTarget(el('edit'))).toBeNull();
+    expect(rowTapTarget(el('sheet-title'))).toBeNull();
     expect(rowTapTarget(document.querySelector('input') as unknown as Element)).toBeNull();
   });
 
@@ -58,5 +62,37 @@ describe('rowTapTarget', () => {
     (document.querySelector('[data-swipe-content]') as HTMLElement).style.transform =
       'translateX(-128px)';
     expect(rowTapTarget(el('text'))).toBeNull();
+  });
+
+  it('opens the sheet as a modal and focuses its trigger first, so focus returns there', async () => {
+    const { openRowSheet } = await import('./TransactionRowTap.client');
+    const sheet = el('m') as HTMLDialogElement;
+    let opened = 0;
+    sheet.showModal = () => {
+      opened += 1;
+      sheet.setAttribute('open', '');
+    };
+
+    openRowSheet(el('menu') as HTMLElement);
+    expect(opened).toBe(1);
+    expect(document.activeElement).toBe(el('menu'));
+
+    // A second open (the native command after the click handler) does nothing
+    openRowSheet(el('menu') as HTMLElement);
+    expect(opened).toBe(1);
+  });
+
+  it('closes the sheet when an action is chosen', async () => {
+    const { closeSheetForAction } = await import('./TransactionRowTap.client');
+    const sheet = el('m') as HTMLDialogElement;
+    let closed = 0;
+    sheet.close = () => {
+      closed += 1;
+    };
+
+    closeSheetForAction(el('sheet-title'));
+    expect(closed).toBe(0);
+    closeSheetForAction(el('edit'));
+    expect(closed).toBe(1);
   });
 });
