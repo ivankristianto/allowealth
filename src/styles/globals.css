@@ -5,39 +5,8 @@
 
 @plugin "@tailwindcss/typography";
 
-/* Light theme colors. @theme generates bg-base-100, text-accent and friends; dark mode
-   overrides the same variables below. `static` keeps variables only JS reads (chart-theme.ts). */
-@theme static {
-  /* Surfaces and text */
-  --color-base-100: #ffffff; /* white */
-  --color-base-200: #f8fafc; /* slate-50 */
-  --color-base-300: #e2e8f0; /* slate-200 */
-  --color-base-content: #0f172a; /* slate-900 - maximum contrast */
-
-  /* Slate primary (text/headings), forest accent (CTAs) */
-  --color-primary: #0f172a; /* slate-900 */
-  --color-primary-content: #ffffff;
-  --color-secondary: #0f172a; /* slate-900 */
-  --color-secondary-content: #ffffff;
-  --color-accent: #15803d; /* forest-700 - WCAG AA on all backgrounds */
-  --color-accent-content: #ffffff;
-  --color-neutral: #475569; /* slate-600 - WCAG AA on base-300 */
-  --color-neutral-content: #ffffff;
-
-  /* Semantic colors */
-  --color-info: #0284c7; /* sky-600 - WCAG AA 4.6:1 on white */
-  --color-info-content: #ffffff;
-  --color-success: #047857; /* emerald-700 - WCAG AA 5.5:1 on white */
-  --color-success-content: #ffffff;
-  --color-warning: #b45309; /* amber-700 - WCAG AA 5.0:1 on white */
-  --color-warning-content: #ffffff;
-  --color-error: #e11d48; /* rose-600 - WCAG AA 4.6:1 on white */
-  --color-error-content: #ffffff;
-}
-
+/* Layout measurements; colour tokens live in tokens.css */
 :root {
-  color-scheme: light;
-
   /* Height of the docked mobile tab bar (60px row plus its 1px top border) */
   --app-bottom-nav-h: calc(3.75rem + 1px + env(safe-area-inset-bottom));
 }
@@ -53,35 +22,6 @@
   [data-scroll-container] {
     scroll-padding-top: 7rem;
   }
-}
-
-/* Comfortable Dark v1.2.0: raised floor, lowered ceiling, widened surface steps.
-   Targets ~12:1 body text, ~14:1 headings, visible card elevation. */
-[data-theme='dark'] {
-  color-scheme: dark;
-
-  /* Base surfaces, visible 3-step elevation (gray-900, slate-800, slate-700) */
-  --color-base-100: #111827; /* gray-900, body and sidebar */
-  --color-base-200: #1e293b; /* slate-800, cards */
-  --color-base-300: #334155; /* slate-700, borders and hover */
-  --color-base-content: #cbd5e1; /* slate-300, ~12:1 on base-100 */
-  /* Headings and accent */
-  --color-primary: #e2e8f0; /* slate-200, ~14:1 on base-100 */
-  --color-primary-content: #111827;
-  --color-secondary: #e2e8f0;
-  --color-secondary-content: #111827;
-  --color-accent: #22c55e; /* green-500, less neon than green-400 */
-  --color-neutral: #94a3b8; /* slate-400, ~7:1 on base-100 */
-  --color-neutral-content: #111827;
-  /* Semantic colors, tuned for dark surfaces */
-  --color-info: #38bdf8; /* sky-400 */
-  --color-info-content: #111827;
-  --color-success: #34d399; /* emerald-400 */
-  --color-success-content: #111827;
-  --color-warning: #fbbf24; /* amber-400 */
-  --color-warning-content: #111827;
-  --color-error: #f87171; /* red-400, warmer than rose-400 */
-  --color-error-content: #111827;
 }
 
 /* ========================================

@@ -15,6 +15,7 @@ import {
 } from 'valibot';
 import { categoryTypeEnum } from '@/lib/enums';
 import { SUPPORTED_CATEGORY_ICONS } from '@/lib/utils/supportedCategoryIcons';
+import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
 
 /**
  * Validation schemas for Category operations
@@ -52,7 +53,10 @@ const iconValidation = optional(
   'tag'
 );
 
-const colorValidation = optional(pipe(string(), minLength(1, 'Color is required')), 'bg-neutral');
+const colorValidation = optional(
+  pipe(string(), minLength(1, 'Color is required')),
+  DEFAULT_CATEGORY_COLOR
+);
 
 const descriptionValidation = pipe(
   optional(

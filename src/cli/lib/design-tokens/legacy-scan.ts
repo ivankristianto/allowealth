@@ -6,8 +6,19 @@ import { BTN_CLASS, BTN_SELECTOR, rewriteSource } from './rewrite';
  */
 export const GUARDED_GLOBS = ['apps/site/src/**/*.{astro,ts,js,css,md}', 'apps/site/*.{md,json}'];
 
-/** The rename table and its tests have to spell the old names. */
-const EXCLUDED = /^src\/cli\/lib\/design-tokens\/|^src\/cli\/commands\/design-tokens/;
+/**
+ * Files that must keep the old names: the rename table and its tests, and the stored
+ * category colour keys (database schema, seed data and the module that maps them).
+ */
+const EXCLUDED = new RegExp(
+  [
+    '^src/cli/lib/design-tokens/',
+    '^src/cli/commands/design-tokens',
+    '^src/lib/category-colors(\\.test)?\\.ts$',
+    '^src/db/schema/',
+    '^src/db/seed/',
+  ].join('|')
+);
 
 export function isExcluded(path: string): boolean {
   return EXCLUDED.test(path);

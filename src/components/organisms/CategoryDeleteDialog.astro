@@ -51,6 +51,7 @@ const { id } = Astro.props;
 </div>
 
 <script>
+  import { categoryColorClasses } from '@/lib/category-colors';
   import { addToast } from '@/lib/stores/toastStore';
   import { getCsrfHeaders } from '@/lib/csrf-client';
   import { navigate } from 'astro:transitions/client';
@@ -147,11 +148,11 @@ const { id } = Astro.props;
         }
 
         if (categoryIconContainer instanceof HTMLElement) {
-          const colorClass = categoryColor.replace('bg-', '');
+          const { bg, fg } = categoryColorClasses(categoryColor);
           categoryIconContainer.textContent = '';
 
           const iconWrapper = document.createElement('div');
-          iconWrapper.className = `w-10 h-10 rounded-xl ${categoryColor} text-${colorClass}-content flex items-center justify-center`;
+          iconWrapper.className = `w-10 h-10 rounded-xl ${bg} ${fg} flex items-center justify-center`;
 
           const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
           svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');

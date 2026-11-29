@@ -2,6 +2,7 @@
 import { getCsrfHeaders } from '@/lib/csrf-client';
 import { addToast } from '@/lib/stores/toastStore';
 import { navigate } from 'astro:transitions/client';
+import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
 
 let listenersAttached = false;
 let controller: AbortController | null = null;
@@ -98,7 +99,7 @@ function initCategories() {
         const id = target.dataset.categoryId;
         const name = target.dataset.categoryName || '';
         const icon = target.dataset.categoryIcon || '';
-        const color = target.dataset.categoryColor || 'bg-neutral';
+        const color = target.dataset.categoryColor || DEFAULT_CATEGORY_COLOR;
 
         if (id) {
           // Use the global function exposed by CategoryDeleteDialog
@@ -202,7 +203,7 @@ function initCategories() {
       const colorSelect = categoryForm.querySelector('[name="color"]') as HTMLSelectElement;
 
       iconSelect.value = values.icon || 'tag';
-      colorSelect.value = values.color || 'bg-neutral';
+      colorSelect.value = values.color || DEFAULT_CATEGORY_COLOR;
 
       // Trigger change event to update icon preview
       colorSelect.dispatchEvent(new Event('change', { bubbles: true }));

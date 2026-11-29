@@ -40,6 +40,7 @@ import { validatePeriod } from '@/lib/utils/period-validation';
 import { BudgetServiceError, ServiceErrorCode } from './service-errors';
 import { isValidCurrency } from '@/lib/constants/currency';
 import { PAGINATION } from '@/lib/constants/pagination';
+import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
 
 /**
  * Summary metric for expense/income categories
@@ -80,7 +81,7 @@ export interface CategoryIntelligence {
   spent: string; // Decimal string
   budgetLimit: string | null; // null if not set
   icon: string;
-  color: string; // Semantic color class from the database (e.g. bg-neutral)
+  color: string; // Semantic color class from the database (e.g. bg-success)
 }
 
 /**
@@ -1233,7 +1234,7 @@ export class ReportService {
       spent: spendingByCategory.get(budget.category_id) || '0',
       budgetLimit: budget.budget_amount,
       icon: budget.category?.icon ?? 'CircleDollarSign',
-      color: budget.category?.color ?? 'bg-neutral',
+      color: budget.category?.color ?? DEFAULT_CATEGORY_COLOR,
     }));
 
     return intelligence;
@@ -1324,7 +1325,7 @@ export class ReportService {
       spent: spendingByCategory.get(category.id) || '0',
       budgetLimit: budgetMap.get(category.id) || null,
       icon: category.icon ?? 'CircleDollarSign',
-      color: category.color ?? 'bg-neutral',
+      color: category.color ?? DEFAULT_CATEGORY_COLOR,
     }));
 
     return intelligence;
@@ -1739,7 +1740,7 @@ export class ReportService {
             : String(row.transaction_date),
         category_name: row.category_name || 'Unknown',
         category_icon: row.category_icon || 'tag',
-        category_color: row.category_color || 'bg-neutral',
+        category_color: row.category_color || DEFAULT_CATEGORY_COLOR,
         income_source_type: row.income_source_type || 'other',
         created_by_name: row.created_by_name || 'Unknown',
       })),

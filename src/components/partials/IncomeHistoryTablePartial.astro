@@ -6,6 +6,7 @@
  * Each row: date, description, category (with icon), source type, amount, member.
  */
 
+import { categoryColorClasses } from '@/lib/category-colors';
 import { formatCurrency } from '@/lib/formatting';
 import type { Currency } from '@/lib/constants/currency';
 import type { IncomeHistoryData } from '@/services/report.service';
@@ -112,7 +113,7 @@ import Button from '@/components/atoms/Button.astro';
               <td>
                 <div class="flex items-center gap-2">
                   <div
-                    class={`w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 ${txn.category_color || 'bg-base-200'}`}
+                    class={`w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 ${categoryColorClasses(txn.category_color).bg || 'bg-base-200'}`}
                   >
                     <span class="text-xs">{txn.category_icon?.charAt(0) || '•'}</span>
                   </div>
