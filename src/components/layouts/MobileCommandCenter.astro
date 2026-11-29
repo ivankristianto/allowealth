@@ -122,7 +122,8 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
               <span class:list={[tabIconClass, active && 'bg-accent/15']}>
                 <tab.icon size={20} stroke-width={active ? 2.5 : 2} aria-hidden="true" />
               </span>
-              {tab.label}
+              {/* 64px slots at 320px: long admin labels such as Workspaces ellipsize */}
+              <span class="max-w-full truncate px-0.5">{tab.label}</span>
             </a>
           </li>
         );
