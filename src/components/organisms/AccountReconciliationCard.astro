@@ -131,11 +131,12 @@ import Button from '@/components/atoms/Button.astro';
                 {!row.isBalanced && (
                   <div
                     class="inline-block"
-                    title={
+                    data-tip={
                       row.variance > 0
                         ? 'Balances grew more than transactions explain. Check for unrecorded income or manual balance adjustments.'
                         : 'Balances dropped more than transactions explain. Check for missing expenses or manual balance adjustments.'
                     }
+                    data-tip-side="right"
                   >
                     <Button
                       type="button"
@@ -170,11 +171,12 @@ import Button from '@/components/atoms/Button.astro';
                     </span>
                     <div
                       class="inline-block"
-                      title={
+                      data-tip={
                         row.variance > 0
                           ? 'Add missing income transactions or adjust account balances to close this gap.'
                           : 'Record missing expense transactions or adjust account balances to close this gap.'
                       }
+                      data-tip-side="left"
                     >
                       <span class={`${badge} bg-warning/10 text-warning cursor-help`}>
                         <TriangleAlert size={11} class="stroke-current" aria-hidden="true" />

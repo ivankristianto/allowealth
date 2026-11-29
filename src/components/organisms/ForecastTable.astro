@@ -97,7 +97,8 @@ function formatNegativeAmount(amount: string, currency: string): string {
                             <div
                               id={`status-${row.templateId}`}
                               class="inline-block"
-                              title="Excluded from totals while paused"
+                              data-tip="Excluded from totals while paused"
+                              data-tip-side="right"
                             >
                               <span class="sr-only">Excluded from totals while paused</span>
                               <span

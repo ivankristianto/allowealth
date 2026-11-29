@@ -195,7 +195,7 @@ Native controls and helpers:
 - **Switch**: `switchClass` / `switchSmClass` from `@/lib/ui/switch` on a checkbox with `role="switch"`
 - **Spinner**: `spinnerClass(size)` from `@/lib/ui/spinner`; buttons use `setButtonLoading` from `@/lib/client-utils`
 - **Divider**: `divider` from `@/lib/ui/divider`, plus `gap-4` when it has a label
-- **Hint text**: `title` on the element, or a popover for anything the user must be able to read on touch
+- **Hint bubble**: `data-tip="…"` plus `data-tip-side="top|bottom|left|right"` on a wrapper; it shows on hover and on keyboard focus of a control inside. Touch users never see it, so use a popover for anything they must read
 
 ## Overlays
 

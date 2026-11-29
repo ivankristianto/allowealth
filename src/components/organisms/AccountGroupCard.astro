@@ -97,7 +97,7 @@ const cardClasses = [
           {displayTitle}
         </h3>
         {classDescription && (
-          <div class="inline-block" title={classDescription}>
+          <div class="inline-block" data-tip={classDescription} data-tip-side="right">
             <span
               class="inline-flex items-center justify-center rounded-full text-base-content/30 hover:text-base-content/60 transition-colors cursor-help"
               aria-label={`${displayTitle}: ${classDescription}`}

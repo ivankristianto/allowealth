@@ -348,6 +348,64 @@
     pointer-events: none;
   }
 
+  /* Hint bubble: shows on hover and while a control inside has keyboard focus */
+  [data-tip] {
+    position: relative;
+  }
+
+  [data-tip]::before {
+    content: attr(data-tip);
+    position: absolute;
+    z-index: 2;
+    width: max-content;
+    max-width: 20rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: normal;
+    text-align: center;
+    text-transform: none;
+    white-space: normal;
+    color: var(--color-neutral-content);
+    background-color: var(--color-neutral);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1) 75ms;
+  }
+
+  [data-tip]:is(:hover, :has(:focus-visible))::before {
+    opacity: 1;
+  }
+
+  [data-tip-side='top']::before,
+  [data-tip-side='bottom']::before {
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  [data-tip-side='top']::before {
+    bottom: calc(100% + 0.5rem);
+  }
+
+  [data-tip-side='bottom']::before {
+    top: calc(100% + 0.5rem);
+  }
+
+  [data-tip-side='left']::before,
+  [data-tip-side='right']::before {
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  [data-tip-side='left']::before {
+    right: calc(100% + 0.5rem);
+  }
+
+  [data-tip-side='right']::before {
+    left: calc(100% + 0.5rem);
+  }
+
   .card {
     position: relative;
     display: flex;

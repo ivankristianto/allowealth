@@ -372,7 +372,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
         <div class="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
           {/* Manage Menu (Timeline + Edit Details + Deactivate) */}
           <div data-dropdown-menu>
-            <div class="inline-block" title="More actions">
+            <div class="inline-block" data-tip="More actions" data-tip-side="bottom">
               <button
                 type="button"
                 popovertarget={`acct-actions-${id}-${menuUid}-d`}

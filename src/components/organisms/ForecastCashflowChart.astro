@@ -60,7 +60,8 @@ import Button from '@/components/atoms/Button.astro';
         <h2 class="font-bold text-base text-base-content tracking-tight">Cashflow Forecast</h2>
         <div
           class="inline-block"
-          title={`Shows your projected monthly income (green bars), expenses (red bars), and net cashflow (blue line) based on your ${tooltipQualifier} transactions.`}
+          data-tip={`Shows your projected monthly income (green bars), expenses (red bars), and net cashflow (blue line) based on your ${tooltipQualifier} transactions.`}
+          data-tip-side="right"
         >
           <Button
             type="button"

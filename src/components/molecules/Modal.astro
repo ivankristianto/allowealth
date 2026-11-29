@@ -14,7 +14,6 @@
  * @param {string} size - Modal size: sm, md, lg, xl
  * @param {boolean} closable - Show close button
  * @param {boolean} backdropClose - Close when clicking backdrop
- * @param {string} rounded - Corner radius: card (default) or 3xl
  * @param {string} className - Additional CSS classes
  */
 
@@ -27,7 +26,6 @@ interface Props {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   closable?: boolean;
   backdropClose?: boolean;
-  rounded?: 'card' | '3xl';
   className?: string;
 }
 
@@ -38,7 +36,6 @@ const {
   size = 'md',
   closable = true,
   backdropClose = true,
-  rounded = 'card',
   className = '',
 } = Astro.props;
 
@@ -59,8 +56,7 @@ const resolvedAriaLabel = titleId ? undefined : ariaLabel;
   aria-labelledby={titleId}
   aria-label={resolvedAriaLabel}
   class:list={[
-    'modal shadow-premium',
-    rounded === '3xl' ? 'rounded-3xl' : 'rounded-card',
+    'modal rounded-card shadow-premium',
     backdropClose && 'modal-blur',
     sizeClasses[size],
     className,

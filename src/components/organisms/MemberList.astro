@@ -94,7 +94,7 @@ function getInitials(name: string): string {
 
             {/* MFA status badge */}
             {member.mfaEnabled && (
-              <span class="inline-block" title="MFA enabled">
+              <span class="inline-block" data-tip="MFA enabled" data-tip-side="left">
                 <ShieldCheck size={14} class="stroke-success" aria-label="MFA enabled" />
               </span>
             )}

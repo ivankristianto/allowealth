@@ -404,7 +404,8 @@ const notificationSettings = [
                       </div>
                       <div
                         class={!isAdmin ? 'inline-block w-fit' : ''}
-                        title={!isAdmin ? 'Admin access required' : undefined}
+                        data-tip={!isAdmin ? 'Admin access required' : undefined}
+                        data-tip-side="top"
                       >
                         <Button
                           type="button"
@@ -433,7 +434,8 @@ const notificationSettings = [
                       </div>
                       <div
                         class={!isAdmin ? 'inline-block w-fit' : ''}
-                        title={!isAdmin ? 'Admin access required' : undefined}
+                        data-tip={!isAdmin ? 'Admin access required' : undefined}
+                        data-tip-side="top"
                       >
                         <Button
                           type="button"
