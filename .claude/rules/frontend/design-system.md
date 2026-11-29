@@ -228,8 +228,9 @@ Native controls and helpers:
 </ul>
 ```
 
-**Bottom sheet (phones)**: a dialog that is a phone menu or filter panel adds `modal-sheet` to `modal`; it slides up from the bottom edge and keeps the same `showModal()`, Escape and `data-backdrop-close` behaviour. A popover menu that should be a sheet below sm gets `data-sheet-sm` plus `max-sm:` classes for the docked look (`max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:rounded-t-3xl max-sm:backdrop:bg-black/40`); `popover.client` then skips placement below sm.
+**Bottom sheet (phones)**: a dialog that is a phone menu or filter panel adds `modal-sheet` to `modal`; it slides up from the bottom edge and keeps the same `showModal()`, Escape and `data-backdrop-close` behaviour. A phone row menu is a sheet, not a popover: the transaction row's trigger carries `command="show-modal"` and `commandfor`, plus `data-row-sheet-open` for the `TransactionRowTap.client` fallback, which focuses the trigger first so focus returns to it. Items that hand off to another overlay carry `data-sheet-action`, which closes the sheet before the next one opens.
 
+- ✅ **Exclude `dialog` from gestures on the content around it** - a sheet rendered inside a swipeable row still receives the row's touch events (`ignoreFrom` on `SwipeGesture`)
 - ❌ **Put a `modal-sheet` dialog inside a `space-y-*` parent** - the parent's margin overrides the sheet's `margin-top: auto` and the sheet opens at the top; wrap it with its sibling in one element
 - ✅ **Give every popover a unique id** - rows rendered by `?_render=html` partials repeat; add an entity id and a random suffix
 - ✅ **Keep `mt-2` / `mb-2` on the panel for the gap** - placement measures the margin box
