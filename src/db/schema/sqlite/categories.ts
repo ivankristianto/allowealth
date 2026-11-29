@@ -19,7 +19,7 @@ export const categories = sqliteTable(
       .notNull(),
     description: text('description'), // Optional description, max 200 chars (validated at API layer)
     icon: text('icon').default('tag').notNull(), // Lucide icon name
-    color: text('color').default('bg-neutral').notNull(), // DaisyUI semantic color class
+    color: text('color').default('bg-neutral').notNull(), // Semantic theme color class
     is_active: integer('is_active', { mode: 'boolean' }).default(true).notNull(),
     created_at: integer('created_at', { mode: 'timestamp' })
       .$defaultFn(() => new Date())

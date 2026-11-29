@@ -147,7 +147,7 @@ export const colors = {
   },
 
   /**
-   * Category colors - DaisyUI semantic classes for theme compatibility
+   * Category colors - semantic classes that follow the theme
    * Use these for category icons and visual indicators
    */
   category: {
@@ -164,7 +164,7 @@ export const colors = {
 
 /**
  * Category color map for chart/icon backgrounds
- * Returns DaisyUI semantic class for theme compatibility
+ * Returns a semantic class that follows the theme
  */
 export const categoryColors: Record<string, string> = {
   Utilities: colors.category.utilities,
@@ -177,9 +177,9 @@ export const categoryColors: Record<string, string> = {
 };
 
 /**
- * Get category color class (DaisyUI semantic)
+ * Get category color class (semantic)
  * @param categoryName - Category name
- * @returns DaisyUI background color class
+ * @returns Semantic background color class
  */
 export function getCategoryColor(categoryName: string): string {
   return categoryColors[categoryName] || colors.category.default;
@@ -305,7 +305,7 @@ export type ProgressBarStatus = 'ok' | 'warning' | 'danger';
  * Returns just the color classes (text + background) without typography.
  *
  * @param status - Progress bar status
- * @returns DaisyUI color classes for the status
+ * @returns Semantic color classes for the status
  * @example
  * getProgressBarStatusColors('ok') // 'text-success bg-success/10'
  */
@@ -320,7 +320,7 @@ export function getProgressBarStatusColors(status: ProgressBarStatus): string {
 
 /**
  * Get status badge classes for spending/usage badges
- * Returns DaisyUI semantic color classes for theme compatibility
+ * Returns semantic color classes that follow the theme
  *
  * @param status - The budget status class name
  * @returns A string of CSS classes for styling the status badge

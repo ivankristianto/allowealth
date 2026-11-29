@@ -46,7 +46,7 @@ BudgetWithCategory:
               description: Lucide icon name
             color:
               type: string
-              description: DaisyUI color class as stored (e.g. `bg-primary`), not a hex value
+              description: Theme color class as stored (e.g. `bg-primary`), not a hex value
             is_active:
               type: boolean
             created_at:

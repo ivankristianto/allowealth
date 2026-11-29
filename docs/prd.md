@@ -167,7 +167,7 @@ Dashboard (Home)
 
 ### UX-2: Design System Requirements
 
-#### Color Palette (using DaisyUI themes)
+#### Color Palette (Tailwind `@theme` tokens, light and dark)
 
 **Primary Actions:** Financial growth (green tones)
 **Warnings:** Budget alerts (yellow/orange)
@@ -1154,7 +1154,7 @@ Errors: 1 (invalid category)
 
 - Framework: Astro 7.x
 - UI Framework: React 18+ (for interactive islands)
-- Styling: Tailwind CSS v4 + DaisyUI
+- Styling: Tailwind CSS v4 (`@theme` tokens) with owned component classes; native `<dialog>` and Popover API for overlays
 - Component Library: Custom (documented in design system docs)
 - Charts: Chart.js or Recharts
 - Forms: React Hook Form + Valibot validation
@@ -1872,7 +1872,6 @@ The domain `users` table remains the app-owned source for workspace membership, 
 ### B. References
 
 - **Tailwind CSS:** https://tailwindcss.com
-- **DaisyUI:** https://daisyui.com
 - **Astro:** https://astro.build
 - **Drizzle ORM:** https://orm.drizzle.team
 - **Better Auth:** https://www.better-auth.com

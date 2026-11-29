@@ -28,7 +28,7 @@ CategoryIntelligence:
       example: "zap"
     color:
       type: string
-      description: DaisyUI color class for this category, `bg-neutral` when unset
+      description: Theme color class for this category, `bg-neutral` when unset
       example: "bg-warning"
   required:
     - id

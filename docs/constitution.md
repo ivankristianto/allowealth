@@ -79,7 +79,7 @@ grep -r "bun:" src/ --exclude-dir=node_modules
 Users build mental models. Don't break them.
 
 - **Tokens**: Import from `@/lib/tokens` — no hardcoded colors, spacing, or font sizes
-- **Components**: DaisyUI classes first, then Tailwind utilities
+- **Components**: Owned component classes (`src/styles/components.css`) first, then Tailwind utilities
 - **Accessibility**: WCAG AA — contrast ≥4.5:1 (text), ≥3:1 (UI), touch targets ≥44px
 - **Responsive**: Mobile-first (base styles for mobile, `md:` for desktop)
 - **Patterns**: Similar actions behave the same way across pages

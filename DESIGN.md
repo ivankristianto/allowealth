@@ -210,7 +210,7 @@ Components are **refined and restrained**: precise edges, soft transitions (200m
 
 ### Buttons
 
-- **Shape:** Softly rounded (`rounded-2xl`, 1rem / 16px) by default. Every button declares explicit rounding; the DaisyUI default is never relied upon.
+- **Shape:** Softly rounded (`rounded-2xl`, 1rem / 16px) by default. Every button declares explicit rounding; `.btn` has no radius of its own.
 - **Primary:** Forest Signal fill, white text, `0.625rem 1.25rem` padding, `2.5rem` height, plus the accent glow shadow. This is the only button that glows.
 - **Hover / Focus:** Background deepens (`#166534`); focus shows a 2px Forest Signal ring with 2px offset. `transition-all` 200ms.
 - **Outline:** Transparent fill, Forest Signal text and 1px border, hover fills to `accent/10`. For secondary actions that still want the accent's authority.

@@ -1,7 +1,7 @@
 /**
  * Category Data Templates
  *
- * Icon, color, and description mapping for categories (Lucide icons + DaisyUI semantic colors)
+ * Icon, color, and description mapping for categories (Lucide icons + semantic theme color classes)
  */
 
 export const CATEGORY_STYLES: Record<

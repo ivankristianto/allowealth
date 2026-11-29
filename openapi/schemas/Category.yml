@@ -41,7 +41,7 @@ Category:
       description: Lucide icon name for the category (default `tag`)
     color:
       type: string
-      description: DaisyUI semantic color class for the category (default `bg-neutral`)
+      description: Semantic theme color class for the category (default `bg-neutral`)
     is_active:
       type: boolean
       description: '`false` once the category is deleted (soft delete)'

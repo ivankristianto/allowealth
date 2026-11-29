@@ -1,16 +1,15 @@
 /**
  * Color Utilities
  *
- * Utilities for handling color conversions between Tailwind/DaisyUI
- * class names and hex values.
+ * Utilities for handling color conversions between semantic color
+ * class names (bg-primary, bg-success, ...) and hex values.
  */
 
 /**
- * DaisyUI semantic color to hex mapping
- * These values are based on DaisyUI's default theme
- * and should be updated if the theme changes.
+ * Semantic color class to hex mapping. These are DaisyUI's stock palette values, kept as they
+ * were when DaisyUI was removed; they do not follow the app theme in globals.css.
  */
-const DAISYUI_COLORS: Record<string, string> = {
+const SEMANTIC_COLOR_HEX: Record<string, string> = {
   // Semantic colors (with bg- prefix)
   'bg-primary': '#570df8',
   'bg-secondary': '#f000b8',
@@ -43,7 +42,7 @@ export function isValidHexColor(color: string): boolean {
  *
  * Supports:
  * - Hex colors (#fff, #ffffff, #ffffffff)
- * - DaisyUI class names (bg-primary, bg-secondary, etc.)
+ * - Semantic class names (bg-primary, bg-secondary, etc.)
  * - Tailwind class names (primary, secondary, etc.)
  *
  * @param color - Color value (hex or Tailwind class name)
@@ -60,9 +59,9 @@ export function toHexColor(color: string | null | undefined, fallback: string = 
     return color;
   }
 
-  // Try to convert from DaisyUI/Tailwind class name
+  // Try to convert from a semantic class name
   const normalized = color.toLowerCase().trim();
-  const mappedColor = DAISYUI_COLORS[normalized];
+  const mappedColor = SEMANTIC_COLOR_HEX[normalized];
 
   if (mappedColor) {
     return mappedColor;
@@ -73,7 +72,7 @@ export function toHexColor(color: string | null | undefined, fallback: string = 
 }
 
 /**
- * Get the DaisyUI semantic color name from a class or hex
+ * Get the semantic color name from a class or hex
  *
  * @param color - Color value
  * @returns Semantic color name (e.g., 'primary') or null if not found
@@ -86,18 +85,18 @@ export function getSemanticColorName(color: string): string | null {
   // Direct match with bg- prefix
   if (normalized.startsWith('bg-')) {
     const name = normalized.replace('bg-', '');
-    if (DAISYUI_COLORS[name]) {
+    if (SEMANTIC_COLOR_HEX[name]) {
       return name;
     }
   }
 
   // Direct match without prefix
-  if (DAISYUI_COLORS[normalized]) {
+  if (SEMANTIC_COLOR_HEX[normalized]) {
     return normalized;
   }
 
   // Reverse lookup from hex
-  for (const [name, hex] of Object.entries(DAISYUI_COLORS)) {
+  for (const [name, hex] of Object.entries(SEMANTIC_COLOR_HEX)) {
     if (!name.startsWith('bg-') && hex.toLowerCase() === normalized) {
       return name;
     }

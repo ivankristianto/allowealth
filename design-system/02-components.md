@@ -686,19 +686,10 @@ import { CirclePlus, Sparkles } from '@lucide/astro';
 
 #### Animation Details
 
-**Powered by Motion library** with automatic fallback for `prefers-reduced-motion`.
+CSS transitions in `src/styles/components.css` (`.modal`), skipped under `prefers-reduced-motion`.
 
-**Enter animation:**
-
-- Backdrop: Fade in (opacity 0 → 1, 200ms)
-- Content: Scale up + slide up (scale 0.95 → 1, y 20px → 0, 300ms)
-
-**Exit animation:**
-
-- Content: Scale down + slide down (scale 1 → 0.95, y 0 → 20px, 300ms)
-- Backdrop: Instant (no fade out for better UX)
-
-**Configuration:** `src/lib/animations/modal.ts`
+- Enter: box fades in (opacity 0 → 1, 200ms) and scales up (0.95 → 1, 300ms); `::backdrop` fades to 40% black
+- Exit: the reverse, using `transition-behavior: allow-discrete` (browsers without it close instantly)
 
 #### Best Practices
 
@@ -847,11 +838,15 @@ form?.addEventListener('submit', async (e) => {
 - Positioned top-right with slide animations
 - Cleaned up on page navigation to prevent memory leaks
 
-**DaisyUI Classes Used:**
+**Classes Used:**
 
 ```html
 <!-- Container -->
-<div class="toast toast-top toast-end z-50" role="region" aria-label="Notifications">
+<div
+  class="fixed top-4 right-4 z-[100] flex w-max max-w-[calc(100vw-2rem)] flex-col gap-2"
+  role="region"
+  aria-label="Notifications"
+>
   <!-- Individual toast -->
   <div class="alert alert-success" role="alert" aria-live="polite">
     <span>Message here</span>
@@ -902,19 +897,9 @@ const classes = ['base', variantClasses[variant] || variantClasses.primary]
 const { variant = 'primary', size = 'md', disabled = false, className = '' } = Astro.props;
 ```
 
-## DaisyUI Classes
+## Component Classes
 
-```html
-<button class="btn btn-primary">
-  <input class="input input-bordered" />
-  <div class="card card-bordered bg-base-100">
-    <span class="badge badge-primary">
-      <div class="alert alert-warning">
-        <dialog class="modal"></dialog></div
-    ></span>
-  </div>
-</button>
-```
+The shared classes (`btn`, `card`, `badge`, `alert`, `input`, `select`, `textarea`, `table`, `link`, `menu`, `modal`, `popover-panel`) live in `src/styles/components.css`. See `.claude/rules/frontend/design-system.md` for variants and the `<dialog>` and popover patterns.
 
 ## Component Checklist
 
@@ -922,7 +907,7 @@ const { variant = 'primary', size = 'md', disabled = false, className = '' } = A
 - [ ] Use design tokens (import from `@/lib/tokens`)
 - [ ] TypeScript Props interface
 - [ ] Sensible prop defaults
-- [ ] DaisyUI classes when available
+- [ ] Shared component classes when available
 - [ ] ARIA attributes where needed
 - [ ] Keyboard accessible
 - [ ] Responsive

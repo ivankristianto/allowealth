@@ -20,4 +20,4 @@ CreateCategoryRequest:
       description: Lucide icon name for the category
     color:
       type: string
-      description: DaisyUI semantic color class for the category
+      description: Semantic theme color class for the category

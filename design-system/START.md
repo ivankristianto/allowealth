@@ -1,6 +1,6 @@
 # Design System
 
-**Version:** 1.3.0 | **Framework:** Astro 7.x + Tailwind v4 + DaisyUI v5
+**Version:** 1.4.0 | **Framework:** Astro 7.x + Tailwind v4 (no component library)
 
 ## Quick Start
 
@@ -37,7 +37,7 @@ See `styles.json` for complete token definitions and theme configurations.
 
 1. **Use design tokens** - Import from `@/lib/tokens` (never hardcode)
 2. **Use token classes** - Use `tokenClasses` for spacing/typography utilities
-3. **DaisyUI first** - Use DaisyUI classes, then Tailwind. Use `design-system/daisyui-llm.md`
+3. **Component classes first** - Use the classes in `src/styles/components.css`, then Tailwind. See `.claude/rules/frontend/design-system.md`
 4. **Accessibility required** - Keyboard nav + ARIA + contrast
 5. **Mobile-first** - Base styles for mobile, enhance for desktop
 6. **Server-side** - Astro components are SSR by default
@@ -47,7 +47,7 @@ See `styles.json` for complete token definitions and theme configurations.
 10. **Animations** - Use `motion` for complex animations and transitions
 11. **Charts** - Use `@/lib/chart-setup` + `createChartLifecycle`
 
-**DaisyUI v5 Note:** Themes are configured using CSS `@plugin` syntax in `src/styles/globals.css`, not in `tailwind.config.ts`. See the DaisyUI theme configuration section for details.
+**Theme note:** Light colors live in the `@theme` block of `src/styles/globals.css`; `[data-theme='dark']` overrides the same variables. There is no `tailwind.config.ts`.
 
 ### Component Inventory
 
@@ -83,7 +83,7 @@ import { createChartLifecycle } from '@/lib/utils/chart-lifecycle';
 
 ### Colors
 
-**Use DaisyUI semantic classes for theme compatibility:**
+**Use semantic theme classes so colors follow light and dark:**
 
 ```typescript
 // Primary color (slate) - headings, primary text, secondary buttons
@@ -107,7 +107,7 @@ colors.status.warning; // #b45309 (amber-700, 80-99%)
 colors.status.danger; // #e11d48 (rose-600, ≥100%)
 ```
 
-**DaisyUI Semantic Classes (automatically switch with light/dark theme):**
+**Semantic Classes (switch with the light/dark theme):**
 
 ```typescript
 'text-primary'; // Primary brand color (slate-900 light / slate-200 dark)
@@ -129,7 +129,7 @@ colors.status.danger; // #e11d48 (rose-600, ≥100%)
 - Use `btn-accent` for primary CTAs (forest green interactive elements)
 - Use `text-primary` for headings and primary text (slate)
 - Use `focus:ring-accent` for focus states (forest green)
-- Use DaisyUI semantic colors (`bg-base-200`, `border-base-300`) for theme-friendly styling
+- Use semantic theme colors (`bg-base-200`, `border-base-300`) for theme-friendly styling
 
 **Avoid Tailwind color names** (`text-slate-500`, `bg-gray-100`) - they don't change with themes.
 
@@ -348,23 +348,19 @@ import Skeleton from '@/components/atoms/Skeleton.astro';
 <Skeleton variant="rectangular" width="33%" height="16px" />
 ```
 
-## DaisyUI Classes
+## Component Classes
+
+Defined in `src/styles/components.css` (inside `@layer components`, so utilities override them). The full list and the overlay patterns (`<dialog>`, Popover API) are in `.claude/rules/frontend/design-system.md`.
 
 ```html
-<!-- Buttons -->
-<button class="btn btn-accent">Primary CTA</button>
-<button class="btn btn-outline">Outline</button>
-
-<!-- Inputs -->
-<input class="input input-bordered" />
-
-<!-- Cards -->
-<div class="card card-bordered bg-base-100">
-  <!-- Badges -->
-  <span class="badge badge-primary">Badge</span>
-
-  <!-- Alerts -->
-  <div class="alert alert-warning">Warning</div>
+<button class="btn btn-accent rounded-lg">Primary CTA</button>
+<button class="btn btn-outline rounded-lg">Outline</button>
+<input class="input w-full" />
+<div class="card bg-base-100 border border-base-300">
+  <div class="card-body">
+    <span class="badge badge-primary">Badge</span>
+    <div class="alert alert-warning">Warning</div>
+  </div>
 </div>
 ```
 
