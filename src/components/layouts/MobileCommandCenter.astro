@@ -1,8 +1,8 @@
 ---
 /**
- * Mobile Command Center Navigation
- *
- * Accessible bottom sheet navigation for mobile with clear visual hierarchy.
+ * Mobile navigation below lg: a docked five-slot tab bar and a More bottom sheet.
+ * The sheet is a native <dialog> opened with showModal(), so the browser traps focus and
+ * handles Escape; data-backdrop-close closes it on a backdrop tap.
  */
 
 import {
@@ -28,9 +28,10 @@ import {
   Users,
   Activity,
   Plus,
+  ChevronRight,
 } from '@lucide/astro';
-import Button from '@/components/atoms/Button.astro';
 import type { AuthUser as UserType } from '@/lib/auth/types';
+import { isNavPathActive } from './mobile-nav';
 
 interface Props {
   currentPath?: string;
@@ -39,643 +40,223 @@ interface Props {
 
 const { currentPath = '/', user = null } = Astro.props;
 
-// Check if user is super admin
 const isSuperAdmin = user?.role === 'super_admin';
+const isActive = (href: string) => isNavPathActive(href, currentPath);
 
-const isActive = (href: string) => {
-  if (currentPath === href) return true;
-  if (href === '/dashboard' && (currentPath === '/' || currentPath === '/dashboard')) return true;
-  return currentPath.startsWith(href + '/');
-};
+// `null` is the centre slot: the add-transaction button.
+const tabs = isSuperAdmin
+  ? [
+      { href: '/admin', label: 'Admin', icon: ShieldCheck, exact: true },
+      { href: '/admin/workspaces', label: 'Workspaces', icon: BuildingComplex },
+      { href: '/admin/users', label: 'Users', icon: Users },
+      { href: '/admin/audit-logs', label: 'Logs', icon: ClipboardList },
+    ]
+  : [
+      { href: '/dashboard', label: 'Home', icon: LayoutGrid },
+      { href: '/transactions', label: 'Activity', icon: DollarSign },
+      null,
+      { href: '/accounts', label: 'Accounts', icon: Landmark },
+    ];
+
+const sheetLinks = isSuperAdmin
+  ? [{ href: '/admin/diagnostics', label: 'Diagnostics', icon: Activity }]
+  : [
+      { href: '/budget', label: 'Budget', icon: CircleGauge },
+      { href: '/recurring', label: 'Recurring', icon: Repeat },
+      { href: '/reports', label: 'Reports', icon: ChartColumn },
+      { href: '/forecast', label: 'Forecast', icon: TrendingUp },
+      { href: '/calculators', label: 'Calculators', icon: Calculator },
+    ];
+
+const accountLinks = [
+  { href: '/profile', label: 'Profile', icon: User },
+  { href: '/security', label: 'Security', icon: Shield },
+  { href: '/settings', label: 'Settings', icon: Settings2 },
+];
+
+const moreActive = sheetLinks.some((link) => isActive(link.href));
+
+const tabClass =
+  'flex h-full min-h-12 w-full flex-col items-center justify-center gap-1 rounded-xl text-xs leading-none transition-colors active:bg-base-200';
+const tabIconClass = 'flex h-7 w-14 items-center justify-center rounded-full transition-colors';
+const sheetTileClass =
+  'flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-2xl p-3 text-center text-xs font-semibold transition-colors active:scale-95';
+const sheetRowClass =
+  'flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium text-base-content hover:bg-base-200 active:bg-base-300';
+const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
 ---
 
-<div class="mobile-command-center lg:hidden">
-  <nav class="fixed inset-x-0 bottom-0 z-50" aria-label="Mobile navigation">
-    {/* Collapsed Bar */}
-    <div
-      class="command-bar absolute bottom-4 inset-x-4 bg-linear-to-b from-base-100 to-base-200/95 rounded-2xl shadow-xl border border-base-300/60 p-2 flex items-center justify-between"
-      data-command-bar
-    >
-      {/* Menu Button - More visible background */}
-      <Button
-        variant="ghost"
-        className="h-11 min-h-11 px-4 py-2.5 rounded-xl bg-base-300 text-base-content hover:bg-base-300/80 border-base-content/10"
-        aria-label="Open navigation"
-        aria-controls="command-sheet"
-        aria-expanded="false"
-        data-menu-toggle
-      >
-        <Menu size={20} aria-hidden="true" />
-        <span class="font-semibold text-sm">Menu</span>
-      </Button>
-
-      {/* Quick Actions - Increased spacing and touch targets */}
-      <div class="flex items-center gap-2">
-        {!isSuperAdmin ? (
-          <>
+<div class="lg:hidden" data-mobile-nav>
+  <nav
+    class="fixed inset-x-0 bottom-0 z-40 border-t border-base-300 bg-base-100 pb-[env(safe-area-inset-bottom)]"
+    aria-label="Mobile navigation"
+    data-bottom-nav
+  >
+    <ul class="mx-auto grid h-15 max-w-xl grid-cols-5 items-stretch px-1">
+      {tabs.map((tab) => {
+        if (!tab) {
+          return (
+            <li class="flex items-center justify-center">
+              <button
+                type="button"
+                class="btn btn-accent btn-circle size-12 min-h-12 shadow-md active:scale-95"
+                data-open-transaction-drawer
+                aria-label="Add transaction"
+              >
+                <Plus size={24} stroke-width={2.5} aria-hidden="true" />
+              </button>
+            </li>
+          );
+        }
+        const active = 'exact' in tab && tab.exact ? currentPath === tab.href : isActive(tab.href);
+        return (
+          <li class="flex items-stretch">
             <a
-              href="/transactions"
-              class={`flex items-center justify-center min-h-11 min-w-11 rounded-xl transition-all active:scale-95 ${isActive('/transactions') ? 'bg-accent/15 text-accent shadow-sm' : 'text-base-content/50 hover:text-base-content hover:bg-base-200'}`}
-              aria-label="Transactions"
-              aria-current={isActive('/transactions') ? 'page' : undefined}
+              href={tab.href}
+              class:list={[
+                tabClass,
+                active ? 'font-semibold text-accent' : 'font-medium text-base-content/70',
+              ]}
+              aria-current={active ? 'page' : undefined}
             >
-              <DollarSign size={20} aria-hidden="true" />
+              <span class:list={[tabIconClass, active && 'bg-accent/15']}>
+                <tab.icon size={20} stroke-width={active ? 2.5 : 2} aria-hidden="true" />
+              </span>
+              {tab.label}
             </a>
-            <a
-              href="/accounts"
-              class={`flex items-center justify-center min-h-11 min-w-11 rounded-xl transition-all active:scale-95 ${isActive('/accounts') ? 'bg-accent/15 text-accent shadow-sm' : 'text-base-content/50 hover:text-base-content hover:bg-base-200'}`}
-              aria-label="Accounts"
-              aria-current={isActive('/accounts') ? 'page' : undefined}
-            >
-              <Landmark size={20} aria-hidden="true" />
-            </a>
+          </li>
+        );
+      })}
 
-            <Button
-              variant="accent"
-              shape="circle"
-              className="ml-2 w-11 h-11 min-h-11 min-w-11 rounded-full"
-              data-open-transaction-drawer
-              aria-label="Add transaction"
-            >
-              <Plus size={22} stroke-width={2.5} aria-hidden="true" />
-            </Button>
-          </>
-        ) : (
-          <a
-            href="/admin"
-            class={`flex items-center justify-center min-h-11 min-w-11 rounded-xl transition-all active:scale-95 ${isActive('/admin') ? 'bg-accent/15 text-accent shadow-sm' : 'text-base-content/50 hover:text-base-content hover:bg-base-200'}`}
-            aria-label="Admin Dashboard"
-            aria-current={isActive('/admin') ? 'page' : undefined}
-          >
-            <ShieldCheck size={20} aria-hidden="true" />
-          </a>
-        )}
-      </div>
-    </div>
+      <li class="flex items-stretch">
+        <button
+          type="button"
+          class:list={[
+            tabClass,
+            moreActive ? 'font-semibold text-accent' : 'font-medium text-base-content/70',
+          ]}
+          aria-haspopup="dialog"
+          aria-controls="more-sheet"
+          data-more-open
+        >
+          <span class:list={[tabIconClass, moreActive && 'bg-accent/15']}>
+            <Menu size={20} stroke-width={moreActive ? 2.5 : 2} aria-hidden="true" />
+          </span>
+          More
+        </button>
+      </li>
+    </ul>
   </nav>
 
-  {/* Full Menu Sheet */}
-  <div
-    id="command-sheet"
-    class="command-sheet fixed left-0 right-0 bottom-0 max-h-[85vh] bg-base-100 rounded-t-4xl shadow-xl transform translate-y-full transition-transform duration-300 ease-out z-50 overflow-hidden pb-[env(safe-area-inset-bottom)] flex flex-col"
-    data-command-sheet
-    role="dialog"
-    aria-label="Navigation menu"
-    aria-modal="true"
-    aria-hidden="true"
-    inert
+  <dialog
+    id="more-sheet"
+    class="modal modal-sheet"
+    aria-labelledby="more-sheet-title"
+    data-backdrop-close
+    data-more-sheet
   >
-    {/* Drag handle — touch target for swipe-to-dismiss */}
-    <div
-      class="flex justify-center items-center py-3 touch-none"
-      data-drag-handle
-      aria-hidden="true"
-    >
-      <div class="w-9 h-1 rounded-full bg-base-content/30"></div>
-    </div>
-
-    {/* User Card Header */}
-    <div class="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-base-content/10">
-      <div class="flex items-center gap-3">
-        <div
-          class="w-11 h-11 rounded-full bg-accent/20 text-accent flex items-center justify-center font-bold text-sm ring-2 ring-accent/10 shrink-0"
-          aria-hidden="true"
-        >
-          {user?.name ? user.name.substring(0, 2).toUpperCase() : '--'}
+    <div class="modal-box flex flex-col gap-4 p-4 sm:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+          <div
+            class="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-bold text-accent"
+            aria-hidden="true"
+          >
+            {initials}
+          </div>
+          <div class="min-w-0">
+            <h2
+              id="more-sheet-title"
+              class="truncate font-semibold leading-tight text-base-content"
+            >
+              {user?.name || 'User'}
+            </h2>
+            <p class="truncate text-xs text-base-content/70">{user?.email || ''}</p>
+          </div>
         </div>
-        <div class="min-w-0">
-          <p class="font-semibold text-base-content truncate leading-tight">
-            {user?.name || 'User'}
-          </p>
-          <p class="text-xs text-base-content/50 truncate">{user?.email || ''}</p>
-        </div>
+        <form method="dialog">
+          <button
+            type="submit"
+            class="btn btn-ghost btn-square size-11 min-h-11 rounded-xl bg-base-200"
+            aria-label="Close menu"
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+        </form>
       </div>
-      <Button
-        variant="ghost"
-        className="p-3 rounded-xl border-0 bg-base-200 text-base-content/70 hover:text-base-content hover:bg-base-300"
-        data-menu-close
-        aria-label="Close navigation menu"
-      >
-        <X size={20} aria-hidden="true" />
-      </Button>
-    </div>
 
-    {/* Scrollable content */}
-    <div class="overflow-y-auto overscroll-contain flex-1">
-      {/* Main Navigation - grouped (user) */}
-      {!isSuperAdmin && (
-        <div class="px-3 py-3 sm:px-5 space-y-3">
-          {/* Dashboard */}
-          <div>
+      <nav aria-label="More pages">
+        <ul class="grid grid-cols-3 gap-2">
+          {sheetLinks.map((link) => {
+            const active = isActive(link.href);
+            return (
+              <li>
+                <a
+                  href={link.href}
+                  class:list={[
+                    sheetTileClass,
+                    active
+                      ? 'bg-accent text-accent-content'
+                      : 'bg-base-200 text-base-content hover:bg-base-300',
+                  ]}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <link.icon size={20} aria-hidden="true" />
+                  {link.label}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <ul class="border-t border-base-300 pt-2" aria-label="Account">
+        {accountLinks.map((link) => (
+          <li>
             <a
-              href="/dashboard"
-              class={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all active:scale-95 ${isActive('/dashboard') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-              aria-current={isActive('/dashboard') ? 'page' : undefined}
+              href={link.href}
+              class={sheetRowClass}
+              aria-current={isActive(link.href) ? 'page' : undefined}
             >
-              <LayoutGrid
-                size={20}
-                stroke-width={isActive('/dashboard') ? 2.5 : 2}
-                aria-hidden="true"
-              />
-              <span class="text-sm font-semibold">Dashboard</span>
+              <link.icon size={18} class="text-base-content/70" aria-hidden="true" />
+              <span class="flex-1">{link.label}</span>
+              <ChevronRight size={16} class="text-base-content/50" aria-hidden="true" />
             </a>
-          </div>
-
-          {/* Track */}
-          <div>
-            <p
-              class="pointer-events-none select-none px-1 mb-1.5 text-xs font-semibold uppercase tracking-widest text-base-content/60"
-              aria-hidden="true"
-            >
-              Track
-            </p>
-            <div class="grid grid-cols-3 gap-2">
-              <a
-                href="/transactions"
-                class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/transactions') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-                aria-current={isActive('/transactions') ? 'page' : undefined}
-              >
-                <DollarSign
-                  size={20}
-                  stroke-width={isActive('/transactions') ? 2.5 : 2}
-                  aria-hidden="true"
-                />
-                <span class="text-xs font-semibold leading-tight">Transactions</span>
-              </a>
-              <a
-                href="/recurring"
-                class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/recurring') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-                aria-current={isActive('/recurring') ? 'page' : undefined}
-              >
-                <Repeat
-                  size={20}
-                  stroke-width={isActive('/recurring') ? 2.5 : 2}
-                  aria-hidden="true"
-                />
-                <span class="text-xs font-semibold leading-tight">Recurring</span>
-              </a>
-              <a
-                href="/accounts"
-                class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/accounts') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-                aria-current={isActive('/accounts') ? 'page' : undefined}
-              >
-                <Landmark
-                  size={20}
-                  stroke-width={isActive('/accounts') ? 2.5 : 2}
-                  aria-hidden="true"
-                />
-                <span class="text-xs font-semibold leading-tight">Accounts</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Plan */}
-          <div>
-            <p
-              class="pointer-events-none select-none px-1 mb-1.5 text-xs font-semibold uppercase tracking-widest text-base-content/60"
-              aria-hidden="true"
-            >
-              Plan
-            </p>
-            <div class="grid grid-cols-2 gap-2">
-              <a
-                href="/budget"
-                class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/budget') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-                aria-current={isActive('/budget') ? 'page' : undefined}
-              >
-                <CircleGauge
-                  size={20}
-                  stroke-width={isActive('/budget') ? 2.5 : 2}
-                  aria-hidden="true"
-                />
-                <span class="text-xs font-semibold leading-tight">Budget</span>
-              </a>
-              <a
-                href="/forecast"
-                class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/forecast') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-                aria-current={isActive('/forecast') ? 'page' : undefined}
-              >
-                <TrendingUp
-                  size={20}
-                  stroke-width={isActive('/forecast') ? 2.5 : 2}
-                  aria-hidden="true"
-                />
-                <span class="text-xs font-semibold leading-tight">Forecast</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Analyze */}
-          <div>
-            <p
-              class="pointer-events-none select-none px-1 mb-1.5 text-xs font-semibold uppercase tracking-widest text-base-content/60"
-              aria-hidden="true"
-            >
-              Analyze
-            </p>
-            <div class="grid grid-cols-2 gap-2">
-              <a
-                href="/reports"
-                class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/reports') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-                aria-current={isActive('/reports') ? 'page' : undefined}
-              >
-                <ChartColumn
-                  size={20}
-                  stroke-width={isActive('/reports') ? 2.5 : 2}
-                  aria-hidden="true"
-                />
-                <span class="text-xs font-semibold leading-tight">Reports</span>
-              </a>
-              <a
-                href="/calculators"
-                class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/calculators') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-                aria-current={isActive('/calculators') ? 'page' : undefined}
-              >
-                <Calculator
-                  size={20}
-                  stroke-width={isActive('/calculators') ? 2.5 : 2}
-                  aria-hidden="true"
-                />
-                <span class="text-xs font-semibold leading-tight">Calculators</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Admin navigation - unchanged, just wrapped in its own container */}
-      {isSuperAdmin && (
-        <div class="px-3 py-3 sm:px-5 grid grid-cols-2 gap-2">
-          <a
-            href="/admin"
-            class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/admin') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-            aria-current={isActive('/admin') ? 'page' : undefined}
-          >
-            <ShieldCheck size={20} stroke-width={isActive('/admin') ? 2.5 : 2} aria-hidden="true" />
-            <span class="text-xs font-semibold leading-tight">Dashboard</span>
-          </a>
-          <a
-            href="/admin/workspaces"
-            class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/admin/workspaces') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-            aria-current={isActive('/admin/workspaces') ? 'page' : undefined}
-          >
-            <BuildingComplex
-              size={20}
-              stroke-width={isActive('/admin/workspaces') ? 2.5 : 2}
-              aria-hidden="true"
-            />
-            <span class="text-xs font-semibold leading-tight">Workspaces</span>
-          </a>
-          <a
-            href="/admin/users"
-            class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/admin/users') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-            aria-current={isActive('/admin/users') ? 'page' : undefined}
-          >
-            <Users size={20} stroke-width={isActive('/admin/users') ? 2.5 : 2} aria-hidden="true" />
-            <span class="text-xs font-semibold leading-tight">Users</span>
-          </a>
-          <a
-            href="/admin/audit-logs"
-            class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/admin/audit-logs') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-            aria-current={isActive('/admin/audit-logs') ? 'page' : undefined}
-          >
-            <ClipboardList
-              size={20}
-              stroke-width={isActive('/admin/audit-logs') ? 2.5 : 2}
-              aria-hidden="true"
-            />
-            <span class="text-xs font-semibold leading-tight">Audit Logs</span>
-          </a>
-          <a
-            href="/admin/diagnostics"
-            class={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-all active:scale-95 ${isActive('/admin/diagnostics') ? 'bg-accent text-accent-content shadow-md shadow-accent/20' : 'bg-base-200 text-base-content/70 hover:bg-base-300 hover:text-base-content'}`}
-            aria-current={isActive('/admin/diagnostics') ? 'page' : undefined}
-          >
-            <Activity
-              size={20}
-              stroke-width={isActive('/admin/diagnostics') ? 2.5 : 2}
-              aria-hidden="true"
-            />
-            <span class="text-xs font-semibold leading-tight">Diagnostics</span>
-          </a>
-        </div>
-      )}
-
-      {/* User links */}
-      {!isSuperAdmin && (
-        <div class="mx-3 sm:mx-5 mb-4 mt-1 border-t border-base-300 pt-3">
-          <div class="grid grid-cols-2 gap-2">
-            <a
-              href="/profile"
-              class="flex items-center gap-2 rounded-2xl bg-base-200 px-3 py-3 min-h-11 text-sm font-medium text-base-content/80 transition-all active:scale-95 hover:bg-base-300 hover:text-base-content"
-            >
-              <User size={16} aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate">Profile</span>
-            </a>
-            <a
-              href="/security"
-              class="flex items-center gap-2 rounded-2xl bg-base-200 px-3 py-3 min-h-11 text-sm font-medium text-base-content/80 transition-all active:scale-95 hover:bg-base-300 hover:text-base-content"
-            >
-              <Shield size={16} aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate">Security</span>
-            </a>
-            <a
-              href="/settings"
-              class="flex items-center gap-2 rounded-2xl bg-base-200 px-3 py-3 min-h-11 text-sm font-medium text-base-content/80 transition-all active:scale-95 hover:bg-base-300 hover:text-base-content"
-            >
-              <Settings2 size={16} aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate">Settings</span>
-            </a>
+          </li>
+        ))}
+        {!isSuperAdmin && (
+          <li>
             <a
               href="https://docs.allowealth.io"
               target="_blank"
               rel="noopener noreferrer"
-              class="flex items-center gap-2 rounded-2xl bg-base-200 px-3 py-3 min-h-11 text-sm font-medium text-base-content/65 transition-all active:scale-95 hover:bg-base-300 hover:text-base-content"
+              class={sheetRowClass}
               aria-label="Documentation (opens in new tab)"
             >
-              <FileText size={16} aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate">Documentation</span>
-              <ExternalLink size={12} aria-hidden="true" />
+              <FileText size={18} class="text-base-content/70" aria-hidden="true" />
+              <span class="flex-1">Documentation</span>
+              <ExternalLink size={16} class="text-base-content/50" aria-hidden="true" />
             </a>
-            <Button
-              variant="ghost"
-              className="col-span-2 w-full justify-start gap-2 rounded-2xl border-0 bg-error/10 px-3 py-3 min-h-11 text-sm font-medium text-error hover:bg-error/15"
-              data-logout-button
-            >
-              <LogOut size={16} aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate">Sign out</span>
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Admin user section - unchanged */}
-      {isSuperAdmin && (
-        <div class="mx-3 sm:mx-5 mb-4 p-3 bg-linear-to-br from-base-200 to-base-100 rounded-2xl border border-base-300/50">
-          <div class="flex items-center gap-3 mb-3">
-            <div
-              class="w-12 h-12 rounded-full bg-accent/20 text-accent flex items-center justify-center font-bold text-sm ring-2 ring-accent/10"
-              aria-hidden="true"
-            >
-              {user?.name ? user.name.substring(0, 2).toUpperCase() : '--'}
-            </div>
-            <div class="flex-1 min-w-0">
-              <p class="font-semibold text-base-content truncate">{user?.name || 'User'}</p>
-              <p class="text-xs text-base-content/50 truncate">{user?.email || ''}</p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <a
-              href="/profile"
-              class="flex items-center justify-center gap-2 rounded-2xl border border-base-300/50 bg-base-100 px-3 py-3 min-h-11 text-sm font-medium text-base-content/80 transition-all active:scale-95 hover:bg-base-300/50 hover:text-base-content"
-            >
-              <User size={16} aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate text-center">Profile</span>
-            </a>
-            <a
-              href="/security"
-              class="flex items-center justify-center gap-2 rounded-2xl border border-base-300/50 bg-base-100 px-3 py-3 min-h-11 text-sm font-medium text-base-content/80 transition-all active:scale-95 hover:bg-base-300/50 hover:text-base-content"
-            >
-              <Shield size={16} aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate text-center">Security</span>
-            </a>
-            <a
-              href="/settings"
-              class="flex items-center justify-center gap-2 rounded-2xl border border-base-300/50 bg-base-100 px-3 py-3 min-h-11 text-sm font-medium text-base-content/80 transition-all active:scale-95 hover:bg-base-300/50 hover:text-base-content"
-            >
-              <Settings2 size={16} aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate text-center">Settings</span>
-            </a>
-            <Button
-              variant="ghost"
-              className="col-span-2 w-full justify-start gap-2 rounded-2xl border-0 bg-error/10 px-3 py-3 min-h-11 text-sm font-medium text-error hover:bg-error/20"
-              data-logout-button
-            >
-              <LogOut size={16} aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate text-center">Sign out</span>
-            </Button>
-          </div>
-        </div>
-      )}
+          </li>
+        )}
+        <li>
+          <button
+            type="button"
+            class:list={[sheetRowClass, 'w-full text-error hover:bg-error/10']}
+            data-logout-button
+          >
+            <LogOut size={18} aria-hidden="true" />
+            <span class="flex-1 text-left">Sign out</span>
+          </button>
+        </li>
+      </ul>
     </div>
-    {/* end scrollable content */}
-  </div>
-
-  {/* Backdrop Overlay */}
-  <div
-    class="command-backdrop fixed inset-0 bg-black/50 opacity-0 pointer-events-none transition-opacity duration-300 z-40"
-    data-command-backdrop
-    aria-hidden="true"
-  ></div>
+  </dialog>
 </div>
 
 <script>
-  import { performLogout } from '@/lib/utils/client';
-  import { SwipeGesture } from '@/lib/gestures/swipe';
+  import { initMobileNav } from './MobileCommandCenter.client';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
 
-  // Store abort controllers for cleanup
-  const navControllers = new Map<HTMLElement, AbortController>();
-
-  function initMobileNav() {
-    const commandCenter = document.querySelector('.mobile-command-center');
-    if (!(commandCenter instanceof HTMLElement)) return;
-
-    // Cleanup existing listeners if re-initializing
-    const existingController = navControllers.get(commandCenter);
-    if (existingController) {
-      existingController.abort();
-    }
-
-    // Create new abort controller for this instance
-    const controller = new AbortController();
-    const { signal } = controller;
-    navControllers.set(commandCenter, controller);
-
-    const commandBar = commandCenter.querySelector('[data-command-bar]');
-    const menuToggle = commandCenter.querySelector('[data-menu-toggle]');
-    const menuClose = commandCenter.querySelector('[data-menu-close]');
-    const sheet = commandCenter.querySelector('[data-command-sheet]');
-    const backdrop = commandCenter.querySelector('[data-command-backdrop]');
-    const logoutBtn = commandCenter.querySelector<HTMLElement>('[data-logout-button]');
-    const dragHandle = commandCenter.querySelector('[data-drag-handle]');
-
-    if (!(sheet instanceof HTMLElement)) return;
-    if (!(backdrop instanceof HTMLElement)) return;
-    if (!(menuToggle instanceof HTMLElement)) return;
-
-    // Store last focused element to restore focus on close
-    let lastFocusedElement: HTMLElement | null = null;
-
-    // Swipe-to-dismiss via shared gesture controller
-    let gesture: SwipeGesture | null = null;
-    if (dragHandle instanceof HTMLElement) {
-      gesture = new SwipeGesture({
-        direction: 'down',
-        element: dragHandle,
-        target: sheet,
-        distanceThreshold: 0.25,
-        velocityThreshold: 0.4,
-        onMove: (progress) => {
-          const clampedProgress = Math.max(0, Math.min(1, progress));
-          backdrop.style.opacity = String(1 - clampedProgress);
-        },
-        onThreshold: () => closeSheet(),
-        onCancel: () => {
-          backdrop.style.opacity = '';
-        },
-      });
-    }
-
-    const getFocusableElements = () => {
-      return Array.from(
-        sheet.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
-      ).filter((el) => !el.hasAttribute('inert'));
-    };
-
-    const openSheet = () => {
-      // Clear any inline styles left by an interrupted swipe gesture
-      gesture?.reset();
-      backdrop.style.opacity = '';
-
-      // Store current focus
-      lastFocusedElement = document.activeElement as HTMLElement;
-
-      sheet.classList.remove('translate-y-full');
-      sheet.classList.add('translate-y-0');
-      sheet.removeAttribute('inert');
-      sheet.removeAttribute('aria-hidden');
-      commandBar?.setAttribute('inert', '');
-      backdrop.classList.remove('opacity-0', 'pointer-events-none');
-      backdrop.classList.add('opacity-100', 'pointer-events-auto');
-      document.body.style.overflow = 'hidden';
-
-      // Update aria-expanded on toggle
-      menuToggle.setAttribute('aria-expanded', 'true');
-
-      // Focus the close button after transition
-      setTimeout(() => {
-        const closeBtn = sheet.querySelector('[data-menu-close]') as HTMLElement | null;
-        closeBtn?.focus();
-      }, 100);
-    };
-
-    const closeSheet = () => {
-      // Clear any inline styles left by an in-progress swipe gesture
-      gesture?.reset();
-      backdrop.style.opacity = '';
-
-      sheet.classList.add('translate-y-full');
-      sheet.classList.remove('translate-y-0');
-      sheet.setAttribute('inert', '');
-      sheet.setAttribute('aria-hidden', 'true');
-      commandBar?.removeAttribute('inert');
-      backdrop.classList.add('opacity-0', 'pointer-events-none');
-      backdrop.classList.remove('opacity-100', 'pointer-events-auto');
-      document.body.style.overflow = '';
-
-      // Update aria-expanded on toggle
-      menuToggle.setAttribute('aria-expanded', 'false');
-
-      // Restore focus to the toggle button
-      setTimeout(() => {
-        lastFocusedElement?.focus();
-        lastFocusedElement = null;
-      }, 100);
-    };
-
-    menuToggle?.addEventListener('click', openSheet, { signal });
-    menuClose?.addEventListener('click', closeSheet, { signal });
-    backdrop?.addEventListener('click', closeSheet, { signal });
-
-    // Focus trap within the sheet
-    sheet.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key !== 'Tab') return;
-
-        const focusableElements = Array.from(getFocusableElements());
-        if (focusableElements.length === 0) return;
-
-        const firstElement = focusableElements[0];
-        const lastElement = focusableElements[focusableElements.length - 1];
-        const currentElement = document.activeElement as HTMLElement;
-
-        if (e.shiftKey) {
-          // Shift+Tab: moving backwards
-          if (currentElement === firstElement) {
-            e.preventDefault();
-            lastElement.focus();
-          }
-        } else {
-          // Tab: moving forwards
-          if (currentElement === lastElement) {
-            e.preventDefault();
-            firstElement.focus();
-          }
-        }
-      },
-      { signal }
-    );
-
-    // Close sheet when clicking any link inside it (including external links)
-    sheet.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', closeSheet, { signal });
-    });
-
-    // Logout handler
-    logoutBtn?.addEventListener(
-      'click',
-      async (e: MouseEvent) => {
-        e.preventDefault();
-        await performLogout();
-      },
-      { signal }
-    );
-
-    // Close on escape key
-    document.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key === 'Escape') closeSheet();
-      },
-      { signal }
-    );
-
-    // Cleanup when element is removed from DOM
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        mutation.removedNodes.forEach((node) => {
-          if (node === commandCenter || (node instanceof Element && node.contains(commandCenter))) {
-            gesture?.destroy();
-            controller.abort();
-            navControllers.delete(commandCenter);
-            observer.disconnect();
-          }
-        });
-      });
-    });
-
-    observer.observe(document.body, { childList: true, subtree: true });
-
-    // Also cleanup on view transition
-    document.addEventListener(
-      'astro:before-swap',
-      () => {
-        // Reset scroll lock and sheet state before view transition
-        document.body.style.overflow = '';
-        gesture?.destroy();
-        controller.abort();
-        navControllers.delete(commandCenter);
-        observer.disconnect();
-      },
-      { signal }
-    );
-  }
-
-  // Run on load and after view transitions
-  initMobileNav();
-  document.addEventListener('astro:page-load', initMobileNav);
+  onPageReady(initMobileNav);
 </script>

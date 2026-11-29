@@ -37,6 +37,15 @@
 
 :root {
   color-scheme: light;
+
+  /* Height of the docked mobile tab bar; content and bottom-anchored bars clear it */
+  --app-bottom-nav-h: calc(3.75rem + env(safe-area-inset-bottom));
+}
+
+@media (width >= 64rem) {
+  :root {
+    --app-bottom-nav-h: 0px;
+  }
 }
 
 /* Comfortable Dark v1.2.0: raised floor, lowered ceiling, widened surface steps.

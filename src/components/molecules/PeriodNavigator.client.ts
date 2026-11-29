@@ -253,6 +253,16 @@ export function initPeriodNavigator() {
       );
     }
 
+    // A page can render two navigators (header from lg, in-page below lg); keep them in step.
+    window.addEventListener(
+      PERIOD_CHANGE_EVENT,
+      (e: Event) => {
+        const { period } = (e as CustomEvent).detail || {};
+        if (period && period !== periodInput.value) setPeriod(period);
+      },
+      { signal }
+    );
+
     // Listen for filters reset to restore current month
     window.addEventListener(
       FILTERS_RESET_EVENT,

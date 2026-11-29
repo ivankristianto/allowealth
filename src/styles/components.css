@@ -238,6 +238,39 @@
     }
   }
 
+  /* A .modal docked to the bottom edge, for phone menus and filters */
+  .modal-sheet {
+    width: 100%;
+    max-width: 40rem;
+    max-height: 85dvh;
+    margin: auto auto 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .modal-sheet {
+      transition:
+        translate 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+        overlay 0.3s allow-discrete,
+        display 0.3s allow-discrete;
+    }
+
+    .modal-sheet:not([open]) {
+      translate: 0 100%;
+      opacity: 1;
+      scale: 1;
+    }
+
+    @starting-style {
+      .modal-sheet[open] {
+        translate: 0 100%;
+        opacity: 1;
+        scale: 1;
+      }
+    }
+  }
+
   .modal-box {
     padding: 1.5rem;
   }
