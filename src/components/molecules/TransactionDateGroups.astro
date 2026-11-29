@@ -12,7 +12,9 @@
  */
 
 import TransactionCard from './TransactionCard.astro';
-import type { DateGroup } from '@/lib/utils/transaction-grouping';
+import type { DailyTotal, DateGroup } from '@/lib/utils/transaction-grouping';
+import { formatCurrency } from '@/lib/formatting';
+import type { Currency } from '@/lib/constants/currency';
 
 export interface Props {
   groups: DateGroup[];
@@ -23,6 +25,9 @@ export interface Props {
   inCard?: boolean;
   /** Today (YYYY-MM-DD) in the workspace zone, for Today/Yesterday labels */
   todayIso?: string;
+  /** Whole-day totals by date key, from SQL; a page can end mid-day, so rendered rows can't give them */
+  dailyTotals?: Record<string, DailyTotal>;
+  currency?: Currency;
 }
 
 const {
@@ -33,6 +38,8 @@ const {
   variant = 'default',
   inCard = false,
   todayIso,
+  dailyTotals,
+  currency,
 } = Astro.props;
 
 const isCompact = variant === 'compact';
@@ -98,11 +105,29 @@ const isCompact = variant === 'compact';
               </span>
             )}
           </div>
-          {showCount && group.transactions.length > 0 && (
-            <span class:list={['shrink-0 whitespace-nowrap font-medium text-ink/40', 'text-xs']}>
-              {group.transactions.length}{' '}
-              {group.transactions.length === 1 ? 'transaction' : 'transactions'}
+          {dailyTotals?.[group.dateKey] && currency ? (
+            <span class="shrink-0 whitespace-nowrap text-xs" data-day-total>
+              {/* Below sm the count would push the date onto two lines; screen readers still get it */}
+              <span class="font-medium text-ink/60 max-sm:sr-only">
+                {dailyTotals[group.dateKey].count}{' '}
+                {dailyTotals[group.dateKey].count === 1 ? 'transaction' : 'transactions'}
+              </span>
+              <span class="text-ink/40 max-sm:hidden" aria-hidden="true">
+                {' · '}
+              </span>
+              <span class="font-bold tabular-nums text-ink">
+                <span class="sr-only">, total </span>
+                {formatCurrency(dailyTotals[group.dateKey].total, currency)}
+              </span>
             </span>
+          ) : (
+            showCount &&
+            group.transactions.length > 0 && (
+              <span class:list={['shrink-0 whitespace-nowrap font-medium text-ink/40', 'text-xs']}>
+                {group.transactions.length}{' '}
+                {group.transactions.length === 1 ? 'transaction' : 'transactions'}
+              </span>
+            )
           )}
         </div>
         {/* Transaction cards */}

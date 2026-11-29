@@ -14,6 +14,8 @@ import TransactionDateGroups from '../molecules/TransactionDateGroups.astro';
 import { RotateCcw } from '@lucide/astro';
 import { groupTransactionsByDate } from '@/lib/utils/transaction-grouping';
 import type { TransactionOutput } from '@/lib/types/transaction';
+import type { DailyTotal } from '@/lib/utils/transaction-grouping';
+import type { Currency } from '@/lib/constants/currency';
 
 export interface Props {
   transactions: TransactionOutput[];
@@ -22,6 +24,8 @@ export interface Props {
   currentMonth?: string;
   /** Today (YYYY-MM-DD) in the workspace zone, for Today/Yesterday labels */
   todayIso?: string;
+  dailyTotals?: Record<string, DailyTotal>;
+  currency?: Currency;
 }
 
 const {
@@ -30,6 +34,8 @@ const {
   showBulkSelection = showActions,
   currentMonth = '',
   todayIso,
+  dailyTotals,
+  currency,
 } = Astro.props;
 const dateGroups = groupTransactionsByDate(transactions, todayIso);
 ---
@@ -41,6 +47,8 @@ const dateGroups = groupTransactionsByDate(transactions, todayIso);
     showBulkSelection={showBulkSelection}
     inCard={true}
     todayIso={todayIso}
+    dailyTotals={dailyTotals}
+    currency={currency}
   />
 ) : (
   <div id="empty-state" class="py-24 text-center">

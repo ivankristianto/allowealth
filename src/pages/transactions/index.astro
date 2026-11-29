@@ -22,7 +22,7 @@ import { Receipt, RotateCcw } from '@lucide/astro';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import { tokenClasses } from '@/lib/tokens';
-import { groupTransactionsByDate } from '@/lib/utils/transaction-grouping';
+import { dailyTotalsByKey, groupTransactionsByDate } from '@/lib/utils/transaction-grouping';
 import {
   transactionService,
   categoryService,
@@ -114,6 +114,11 @@ const transactions: TransactionOutput[] = trackPhaseSync('transform', perf, () =
 // Get total count for pagination (without limit/offset)
 const { limit, offset: _, ...countFilters } = filters;
 const total = await transactionService.count(countFilters, perf);
+// Whole-day totals for the date headers; the page can end mid-day
+const dailyTotals =
+  transactions.length > 0
+    ? dailyTotalsByKey(await transactionService.getDailyTotals(countFilters, perf))
+    : undefined;
 
 // Fetch categories for filter dropdowns
 const categories = await trackPhase('categoryService.findAll', perf, () =>
@@ -410,6 +415,8 @@ perf?.recordMilestone('preRender.elapsed');
               showBulkSelection={true}
               inCard={true}
               todayIso={todayIso}
+              dailyTotals={dailyTotals}
+              currency={selectedCurrency}
             />
           ) : (
             <div id="empty-state" class="py-24 text-center">

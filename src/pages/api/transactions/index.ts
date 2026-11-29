@@ -22,6 +22,7 @@ import {
 
 // Import partial components for HTML rendering
 import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
+import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
 import TransactionSummaryPartial from '@/components/partials/TransactionSummaryPartial.astro';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import { isValidCurrency } from '@/lib/constants/currency';
@@ -187,12 +188,19 @@ export const GET: APIRoute = async (context) => {
 
       if (partial === 'all' || partial === 'list') {
         const timeZone = await workspaceMetaService.getTimezone(auth.workspaceId);
+        // Day totals only mean something for one type in one currency
+        const dailyTotals =
+          filters.type && filters.currency && transactions.length > 0
+            ? dailyTotalsByKey(await transactionService.getDailyTotals(filters, perf))
+            : undefined;
         const listHtml = await container.renderToString(TransactionListPartial, {
           props: {
             transactions,
             showActions: true,
             currentMonth: getCurrentMonthKey(timeZone),
             todayIso: getCurrentDateISO(timeZone),
+            dailyTotals,
+            currency: filters.currency,
           },
         });
         htmlParts.push(`<!-- PARTIAL:list -->\n${listHtml}`);
