@@ -316,15 +316,8 @@ const cardClasses = [
               )}
             </div>
 
-            {/* Row 2: Date · Category · Account · User */}
-            <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-base-content/40">
-              <time
-                datetime={date.toISOString()}
-                class="whitespace-nowrap font-medium text-base-content/60"
-              >
-                {formattedDate}
-              </time>
-              <span aria-hidden="true">&middot;</span>
+            {/* Row 2: Category · Account · User (the date group header already shows the date) */}
+            <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-base-content/70">
               {(transaction?.category?.name || transaction?.type === 'transfer') && (
                 <span
                   class="font-semibold text-base-content/80 px-1.5 py-0.5 rounded text-xs"
