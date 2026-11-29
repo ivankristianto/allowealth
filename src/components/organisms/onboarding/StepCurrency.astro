@@ -35,15 +35,18 @@ import Button from '@/components/atoms/Button.astro';
     data-saved-timezone={currentTimezone}
     novalidate
   >
-    <div class="form-control w-full gap-1.5">
-      <label class="label px-0" for="primary-currency">
-        <span class="label-text font-semibold text-base-content">Primary currency</span>
-        <span class="label-text-alt font-medium text-error">Required</span>
+    <div class="w-full gap-1.5">
+      <label
+        class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+        for="primary-currency"
+      >
+        <span class="font-semibold text-base-content">Primary currency</span>
+        <span class="font-medium text-error">Required</span>
       </label>
       <select
         id="primary-currency"
         name="currency"
-        class="select select-bordered w-full rounded-lg border border-base-300"
+        class="select w-full rounded-lg border border-base-300"
         required
       >
         {CURRENCY_OPTIONS.map((opt) => (
@@ -55,28 +58,34 @@ import Button from '@/components/atoms/Button.astro';
     </div>
 
     <div class="rounded-lg border border-base-300 bg-base-200/50 p-3 sm:p-4">
-      <label class="label cursor-pointer justify-start gap-3 p-0" for="use-secondary">
+      <label
+        class="inline-flex items-center whitespace-nowrap text-current/60 cursor-pointer justify-start gap-3 p-0"
+        for="use-secondary"
+      >
         <input
           type="checkbox"
           id="use-secondary"
-          class="checkbox checkbox-sm"
+          class="size-5 shrink-0 cursor-pointer accent-accent"
           checked={!!currentSecondaryCurrency}
           data-onboarding-secondary-toggle
         />
-        <span class="label-text text-sm text-base-content">I also use a second currency</span>
+        <span class="text-sm text-base-content">I also use a second currency</span>
       </label>
 
       <div
         id="secondary-currency-container"
-        class:list={['mt-4 form-control w-full gap-1.5', !currentSecondaryCurrency && 'hidden']}
+        class:list={['mt-4 w-full gap-1.5', !currentSecondaryCurrency && 'hidden']}
       >
-        <label class="label px-0" for="secondary-currency">
-          <span class="label-text font-medium text-base-content">Secondary currency</span>
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="secondary-currency"
+        >
+          <span class="font-medium text-base-content">Secondary currency</span>
         </label>
         <select
           id="secondary-currency"
           name="secondaryCurrency"
-          class="select select-bordered w-full rounded-lg border border-base-300"
+          class="select w-full rounded-lg border border-base-300"
         >
           <option value="">— None —</option>
           {CURRENCY_OPTIONS.map((opt) => (
@@ -88,14 +97,17 @@ import Button from '@/components/atoms/Button.astro';
       </div>
     </div>
 
-    <div class="form-control w-full gap-1.5">
-      <label class="label px-0" for="onboarding-timezone">
-        <span class="label-text font-semibold text-base-content">Timezone</span>
+    <div class="w-full gap-1.5">
+      <label
+        class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+        for="onboarding-timezone"
+      >
+        <span class="font-semibold text-base-content">Timezone</span>
       </label>
       <select
         id="onboarding-timezone"
         name="timezone"
-        class="select select-bordered w-full rounded-lg border border-base-300"
+        class="select w-full rounded-lg border border-base-300"
         aria-describedby="onboarding-timezone-help"
         data-onboarding-timezone
       >
@@ -133,6 +145,7 @@ import Button from '@/components/atoms/Button.astro';
 </div>
 
 <script>
+  import { setButtonLoading } from '@/lib/client-utils';
   import { csrfFetch } from '@/lib/csrf-client';
   import { getRuntimeTimeZone } from '@/lib/utils/date';
   import { selectTimeZoneOption } from '@/lib/utils/timezone-select.client';
@@ -178,7 +191,7 @@ import Button from '@/components/atoms/Button.astro';
 
       const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
       btn.disabled = true;
-      btn.classList.add('loading');
+      setButtonLoading(btn, true);
 
       try {
         const res = await csrfFetch('/api/workspace/settings', {
@@ -205,7 +218,7 @@ import Button from '@/components/atoms/Button.astro';
         }
       } finally {
         btn.disabled = false;
-        btn.classList.remove('loading');
+        setButtonLoading(btn, false);
       }
     });
   }

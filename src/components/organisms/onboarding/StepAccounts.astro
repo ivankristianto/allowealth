@@ -70,28 +70,34 @@ import Button from '@/components/atoms/Button.astro';
     <h3 class="text-sm font-semibold text-base-content/75">Add an account</h3>
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div class="form-control gap-1.5">
-        <label class="label px-0" for="account-name">
-          <span class="label-text font-medium text-base-content">Account name</span>
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="account-name"
+        >
+          <span class="font-medium text-base-content">Account name</span>
         </label>
         <input
           type="text"
           id="account-name"
           name="name"
-          class="input input-bordered w-full rounded-lg border border-base-300"
+          class="input w-full rounded-lg border border-base-300"
           placeholder="e.g., Main Checking"
           required
         />
       </div>
 
-      <div class="form-control gap-1.5">
-        <label class="label px-0" for="account-type">
-          <span class="label-text font-medium text-base-content">Type</span>
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="account-type"
+        >
+          <span class="font-medium text-base-content">Type</span>
         </label>
         <select
           id="account-type"
           name="type"
-          class="select select-bordered w-full rounded-lg border border-base-300"
+          class="select w-full rounded-lg border border-base-300"
           required
         >
           {onboardingAccountTypes.map((type) => (
@@ -101,16 +107,19 @@ import Button from '@/components/atoms/Button.astro';
       </div>
     </div>
 
-    <div class="form-control gap-1.5">
-      <label class="label px-0" for="account-balance">
-        <span class="label-text font-medium text-base-content">Current balance</span>
+    <div class="gap-1.5">
+      <label
+        class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+        for="account-balance"
+      >
+        <span class="font-medium text-base-content">Current balance</span>
       </label>
       <div class="join w-full">
         {currencies.length > 1 ? (
           <select
             id="account-currency"
             name="currency"
-            class="select select-bordered join-item w-24 rounded-l-lg rounded-r-none border border-base-300"
+            class="select join-item w-24 rounded-l-lg rounded-r-none border border-base-300"
           >
             {currencies.map((c) => (
               <option value={c} selected={c === primaryCurrency}>
@@ -129,7 +138,7 @@ import Button from '@/components/atoms/Button.astro';
           currency={primaryCurrency}
           required={true}
           placeholder="0"
-          className="join-item rounded-l-none rounded-r-lg border border-base-300 input-bordered"
+          className="join-item rounded-l-none rounded-r-lg border border-base-300 "
         />
       </div>
       {currencies.length === 1 && <input type="hidden" name="currency" value={primaryCurrency} />}

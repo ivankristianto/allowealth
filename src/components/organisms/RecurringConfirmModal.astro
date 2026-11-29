@@ -55,7 +55,7 @@ const { categories = [], accounts = [], defaultCurrency = DEFAULT_CURRENCY } = A
 
     {/* Form fields */}
     <div class="space-y-4">
-      <label class="form-control gap-1.5">
+      <label class="gap-1.5">
         <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">
           Amount
         </span>
@@ -65,31 +65,31 @@ const { categories = [], accounts = [], defaultCurrency = DEFAULT_CURRENCY } = A
           currency={defaultCurrency}
           required
           placeholder="0"
-          className="input-bordered h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          className=" h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           data-testid="recurring-confirm-amount"
         />
         <p class="text-xs text-base-content/60 hidden" data-original-amount></p>
       </label>
 
-      <label class="form-control gap-1.5">
+      <label class="gap-1.5">
         <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">
           Payment Date
         </span>
         <input
           type="date"
           name="transaction_date"
-          class="input input-bordered w-full h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          class="input w-full h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           required
         />
       </label>
 
-      <label class="form-control gap-1.5">
+      <label class="gap-1.5">
         <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">
           Category
         </span>
         <select
           name="category_id"
-          class="select select-bordered w-full h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          class="select w-full h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           required
         >
           <option value="">Select category</option>
@@ -101,13 +101,13 @@ const { categories = [], accounts = [], defaultCurrency = DEFAULT_CURRENCY } = A
         </select>
       </label>
 
-      <label class="form-control gap-1.5">
+      <label class="gap-1.5">
         <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">
           Account
         </span>
         <select
           name="account_id"
-          class="select select-bordered w-full h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          class="select w-full h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           required
         >
           <option value="">Select account</option>

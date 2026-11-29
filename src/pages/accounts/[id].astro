@@ -476,8 +476,11 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
         </div>
 
         <div class="flex flex-col sm:flex-row items-start sm:items-end gap-4">
-          <div class="form-control w-full sm:flex-1">
-            <label class="label py-1" for="transfer-owner-select">
+          <div class="w-full sm:flex-1">
+            <label
+              class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 py-1"
+              for="transfer-owner-select"
+            >
               <span class="text-xs text-base-content/50">
                 Current owner:{' '}
                 <strong>
@@ -488,7 +491,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
             </label>
             <select
               id="transfer-owner-select"
-              class="select select-bordered w-full rounded-xl text-sm"
+              class="select w-full rounded-xl text-sm"
               data-transfer-owner-select
               data-account-id={account.id}
               data-current-owner={account.created_by_user_id}

@@ -73,7 +73,7 @@ const ariaDescribeIds = [error && errorMessage && inputId ? `${inputId}-error` :
   .trim();
 ---
 
-<div class="form-control">
+<div>
   {label && (
     <Label htmlFor={inputId} required={required} helpText={helpText}>
       {label}
@@ -87,7 +87,7 @@ const ariaDescribeIds = [error && errorMessage && inputId ? `${inputId}-error` :
     disabled={disabled}
     class:list={[
       // Base select classes aligned with premium form styling
-      'select select-bordered w-full',
+      'select w-full',
       'h-14', // Height: 3.5rem (56px) - taller for premium feel
       'py-4 pl-6 pr-10', // Larger padding for premium look
       'text-base font-bold', // Larger, bolder text

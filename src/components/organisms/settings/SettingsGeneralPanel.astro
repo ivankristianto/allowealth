@@ -57,7 +57,7 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
           </div>
 
           {isAdmin && (
-            <div class="form-control">
+            <div>
               <Label htmlFor="workspace-name">Workspace Name</Label>
               <div class="flex gap-2">
                 <input
@@ -65,7 +65,7 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
                   id="workspace-name"
                   name="workspaceName"
                   value={workspaceName}
-                  class="input input-bordered flex-1 h-14 rounded-lg border border-base-300 bg-base-100 py-4 px-6 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                  class="input flex-1 h-14 rounded-lg border border-base-300 bg-base-100 py-4 px-6 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                   placeholder="My Workspace"
                 />
               </div>
@@ -76,7 +76,7 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
           )}
 
           {!isAdmin && (
-            <div class="form-control">
+            <div>
               <Label>Workspace Name</Label>
               <div class="flex h-14 items-center gap-3 rounded-lg border border-base-300 bg-base-100 py-4 px-6">
                 <BuildingComplex
@@ -105,13 +105,13 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
           </div>
 
           <div class="grid gap-4 md:grid-cols-2">
-            <div class="form-control">
+            <div>
               <Label htmlFor="primary-currency">Primary Currency</Label>
               <select
                 id="primary-currency"
                 name="currency"
                 class:list={[
-                  'select select-bordered h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+                  'select h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
                   !canChangeCurrency &&
                     'appearance-none cursor-not-allowed bg-none pr-6 opacity-70',
                 ]}
@@ -125,13 +125,13 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
               </select>
             </div>
 
-            <div class="form-control">
+            <div>
               <Label htmlFor="secondary-currency">Secondary Currency</Label>
               <select
                 id="secondary-currency"
                 name="secondaryCurrency"
                 class:list={[
-                  'select select-bordered h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+                  'select h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
                   !canChangeCurrency &&
                     'appearance-none cursor-not-allowed bg-none pr-6 opacity-70',
                 ]}
@@ -174,12 +174,12 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
             )}
           </div>
 
-          <div class="mt-4 form-control">
+          <div class="mt-4">
             <Label htmlFor="week-starts">Week Starts On</Label>
             <select
               id="week-starts"
               name="weekStart"
-              class="select select-bordered h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+              class="select h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
               {weekStartOptions.map((option) => (
                 <option value={option.value} selected={settings.weekStart === option.value}>
@@ -189,14 +189,14 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
             </select>
           </div>
 
-          <div class="mt-4 form-control">
+          <div class="mt-4">
             <Label htmlFor="workspace-timezone">Timezone</Label>
             <select
               id="workspace-timezone"
               name="timezone"
               data-saved-timezone={settings.timezone}
               aria-describedby="workspace-timezone-help"
-              class="select select-bordered h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+              class="select h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
               {timezoneOptions.map((zone) => (
                 <option value={zone} selected={settings.timezone === zone}>

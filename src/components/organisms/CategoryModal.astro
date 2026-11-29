@@ -97,7 +97,7 @@ import Button from '@/components/atoms/Button.astro';
               type="text"
               name="name"
               id="category-name"
-              class="input input-bordered w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="input w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               required
               placeholder="e.g., Food & Groceries"
               value={values.name || ''}
@@ -123,7 +123,7 @@ import Button from '@/components/atoms/Button.astro';
               type="text"
               name="description"
               id="category-description"
-              class="input input-bordered w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="input w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               placeholder="Brief description of this category"
               maxlength="200"
               value={values.description || ''}
@@ -141,7 +141,7 @@ import Button from '@/components/atoms/Button.astro';
             <select
               name="type"
               id="category-type"
-              class="select select-bordered w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="select w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               required
               data-testid="category-type-select"
             >
@@ -159,7 +159,7 @@ import Button from '@/components/atoms/Button.astro';
               <select
                 name="income_source_type"
                 id="category-income-source"
-                class="select select-bordered w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+                class="select w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               >
                 <option value="active" selected={values.income_source_type === 'active'}>
                   Active income
@@ -197,7 +197,7 @@ import Button from '@/components/atoms/Button.astro';
               <select
                 name="icon"
                 id="category-icon"
-                class="select select-bordered flex-1 h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+                class="select flex-1 h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
                 required
                 data-icon-select
               >
@@ -236,7 +236,7 @@ import Button from '@/components/atoms/Button.astro';
             <select
               name="color"
               id="category-color"
-              class="select select-bordered w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="select w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               required
               data-color-select
             >

@@ -38,8 +38,8 @@ const {
 const uniqueId = id || `checkbox-${Math.random().toString(36).substring(2, 9)}`;
 ---
 
-<div class={['form-control', className].filter(Boolean).join(' ')}>
-  <label class="label cursor-pointer justify-start gap-2">
+<div class={className || undefined}>
+  <label class="inline-flex items-center whitespace-nowrap text-current/60 cursor-pointer justify-start gap-2">
     <input
       type="checkbox"
       id={uniqueId}
@@ -47,10 +47,10 @@ const uniqueId = id || `checkbox-${Math.random().toString(36).substring(2, 9)}`;
       value={value}
       checked={checked}
       disabled={disabled}
-      class="checkbox checkbox-accent"
+      class="size-6 shrink-0 cursor-pointer accent-accent"
       data-testid={dataTestId || undefined}
     />
-    <span class="label-text">
+    <span>
       <slot />
     </span>
   </label>

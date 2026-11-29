@@ -172,7 +172,7 @@ const isSuperAdmin = user.role === 'super_admin';
           <div class="flex items-center gap-4">
             <Shield size={16} class="text-base-content/40" aria-hidden="true" />
             <select
-              class="select select-bordered select-sm rounded-xl"
+              class="select select-sm rounded-xl"
               data-role-select
               data-user-id={user.id}
               aria-label="User role"
@@ -199,8 +199,13 @@ const isSuperAdmin = user.role === 'super_admin';
   </div>
 
   <!-- Deactivate Confirmation Modal -->
-  <dialog id="deactivate-user-modal" class="modal" data-deactivate-modal>
-    <div class="modal-box max-w-md">
+  <dialog
+    id="deactivate-user-modal"
+    class="modal max-w-md"
+    data-deactivate-modal
+    data-backdrop-close
+  >
+    <div class="modal-box">
       <div class="flex items-start gap-4">
         <div class="flex-shrink-0 w-10 h-10 rounded-full bg-warning/10 flex items-center justify-center">
           <TriangleAlert size={20} class="text-warning" aria-hidden="true" />
@@ -222,13 +227,11 @@ const isSuperAdmin = user.role === 'super_admin';
         </Button>
       </div>
     </div>
-    <form method="dialog" class="modal-backdrop">
-      <button>close</button>
-    </form>
   </dialog>
 </AdminLayout>
 
 <script>
+  import { setButtonLoading } from '@/lib/client-utils';
   import { addToast } from '@/lib/stores/toastStore';
   import { getCsrfHeaders } from '@/lib/csrf-client';
 
@@ -255,7 +258,7 @@ const isSuperAdmin = user.role === 'super_admin';
       });
 
       confirmDeactivateBtn.addEventListener('click', async () => {
-        confirmDeactivateBtn.classList.add('loading');
+        setButtonLoading(confirmDeactivateBtn, true);
         try {
           const response = await fetch(`/api/admin/users/${userId}/deactivate`, {
             method: 'POST',
@@ -273,7 +276,7 @@ const isSuperAdmin = user.role === 'super_admin';
           addToast(message, 'error');
           deactivateModal.close();
         } finally {
-          confirmDeactivateBtn.classList.remove('loading');
+          setButtonLoading(confirmDeactivateBtn, false);
         }
       });
     }
@@ -287,7 +290,7 @@ const isSuperAdmin = user.role === 'super_admin';
         const userId = reactivateBtn.dataset.userId;
         if (!userId) return;
 
-        reactivateBtn.classList.add('loading');
+        setButtonLoading(reactivateBtn, true);
         try {
           const response = await fetch(`/api/admin/users/${userId}/reactivate`, {
             method: 'POST',
@@ -304,7 +307,7 @@ const isSuperAdmin = user.role === 'super_admin';
           const message = err instanceof Error ? err.message : 'Failed to reactivate user';
           addToast(message, 'error');
         } finally {
-          reactivateBtn.classList.remove('loading');
+          setButtonLoading(reactivateBtn, false);
         }
       });
     }
@@ -322,7 +325,7 @@ const isSuperAdmin = user.role === 'super_admin';
       });
 
       saveRoleBtn.addEventListener('click', async () => {
-        saveRoleBtn.classList.add('loading');
+        setButtonLoading(saveRoleBtn, true);
         try {
           const response = await fetch(`/api/admin/users/${userId}/role`, {
             method: 'PATCH',
@@ -343,7 +346,7 @@ const isSuperAdmin = user.role === 'super_admin';
           const message = err instanceof Error ? err.message : 'Failed to change role';
           addToast(message, 'error');
         } finally {
-          saveRoleBtn.classList.remove('loading');
+          setButtonLoading(saveRoleBtn, false);
         }
       });
     }

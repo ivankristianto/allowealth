@@ -6,8 +6,8 @@
  * Follows Allowealth v1.0.0 design system with slate-primary/indigo-accent color model.
  *
  * @param {string} variant - Button style variant: primary (accent/indigo CTAs), secondary, outline, ghost, danger, warning, success
- * @param {string} shape - Button shape: default, square, circle (DaisyUI btn shapes)
- * @param {string} size - Button size: xs, sm, md, lg, xl (DaisyUI btn sizes)
+ * @param {string} shape - Button shape: default, square, circle
+ * @param {string} size - Button size: xs, sm, md, lg, xl
  * @param {boolean} disabled - Whether the button is disabled
  * @param {boolean} loading - Show loading spinner
  * @param {string} type - Button type: button, submit, reset
@@ -16,6 +16,7 @@
  */
 
 import type { HTMLAttributes } from 'astro/types';
+import { spinnerClass } from '@/lib/ui/spinner';
 
 type ButtonAttributes = Omit<
   HTMLAttributes<'button'>,
@@ -62,9 +63,7 @@ const {
 const isDisabled = disabled || loading;
 
 // Base classes - focus ring uses accent color for theme-aware consistency.
-// NOTE: Do NOT use @apply with DaisyUI component classes in globals.css.
-// Tailwind v4 + DaisyUI v5 @apply expands btn styles at a late position in the CSS,
-// causing --btn-fg to override btn-accent's --btn-fg due to source order cascade.
+// .btn and its variants live in src/styles/components.css.
 const baseClasses =
   'btn inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent';
 
@@ -80,7 +79,7 @@ const variantClasses: Record<string, string> = {
   success: 'btn-success',
 };
 
-// Size classes - match DaisyUI btn sizes (btn-sm, btn-md, btn-lg, btn-xl)
+// Size classes (btn-xs to btn-xl)
 // sm: h-8 (2rem), text-xs
 // md: h-10 (2.5rem), text-sm
 // lg: h-12 (3rem), text-sm
@@ -130,7 +129,7 @@ const anchorClasses = joinClasses(
     data-astro-reload={dataAstroReload ? true : undefined}
     {...rest}
   >
-    {loading && <span class="loading loading-spinner loading-sm" aria-hidden="true" />}
+    {loading && <span class={`${spinnerClass('sm')}`} aria-hidden="true" />}
     <slot />
   </a>
 ) : (
@@ -143,7 +142,7 @@ const anchorClasses = joinClasses(
     data-testid={dataTestId || undefined}
     {...rest}
   >
-    {loading && <span class="loading loading-spinner loading-sm" aria-hidden="true" />}
+    {loading && <span class={`${spinnerClass('sm')}`} aria-hidden="true" />}
     <slot />
   </button>
 )}

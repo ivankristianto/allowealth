@@ -63,7 +63,7 @@ const tabs: Tab[] = [
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
               <!-- Principal Amount Input -->
-              <div class="form-control">
+              <div>
                 <Label
                   htmlFor="principal"
                   className="text-xs font-bold uppercase tracking-widest ml-1"
@@ -76,12 +76,12 @@ const tabs: Tab[] = [
                   currency={primaryCurrency}
                   placeholder="Enter amount"
                   required
-                  className="input-bordered h-10 rounded-lg border border-base-300 bg-base-200 pt-2 pb-2 pl-3 pr-10 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                  className=" h-10 rounded-lg border border-base-300 bg-base-200 pt-2 pb-2 pl-3 pr-10 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                 />
               </div>
 
               <!-- Annual Interest Rate Input -->
-              <div class="form-control">
+              <div>
                 <Label htmlFor="rate" className="text-xs font-bold uppercase tracking-widest ml-1">
                   Annual Interest Rate (%)
                 </Label>
@@ -98,7 +98,7 @@ const tabs: Tab[] = [
               </div>
 
               <!-- Time Period Input -->
-              <div class="form-control">
+              <div>
                 <Label htmlFor="years" className="text-xs font-bold uppercase tracking-widest ml-1">
                   Time Period (years)
                 </Label>

@@ -341,22 +341,19 @@ function initCsvImportForm() {
     mappingFields.innerHTML = '';
     TARGET_FIELDS.forEach((field) => {
       const fieldDiv = document.createElement('div');
-      fieldDiv.className = 'form-control';
 
       // Label
       const label = document.createElement('label');
-      label.className = 'label';
+      label.className = 'inline-flex items-center gap-1.5 whitespace-nowrap text-current/60';
       label.htmlFor = `map-${field.key}`;
 
       const labelSpan = document.createElement('span');
-      labelSpan.className = 'label-text';
       labelSpan.textContent = field.label;
       if (field.required) {
         labelSpan.textContent += ' *';
       }
 
       const labelHelp = document.createElement('span');
-      labelHelp.className = 'label-text-alt';
       labelHelp.textContent = field.helpText;
 
       label.appendChild(labelSpan);
@@ -367,7 +364,7 @@ function initCsvImportForm() {
       const select = document.createElement('select');
       select.id = `map-${field.key}`;
       select.name = `map_${field.key}`;
-      select.className = 'select select-bordered w-full';
+      select.className = 'select w-full';
       select.required = field.required;
       select.dataset.field = field.key;
 

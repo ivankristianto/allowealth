@@ -123,8 +123,13 @@ function getInitials(name: string): string {
 </div>
 
 {/* Remove Member Confirmation Modal */}
-<dialog id="remove-member-modal" class="modal" data-remove-member-modal>
-  <div class="modal-box max-w-md rounded-card shadow-premium">
+<dialog
+  id="remove-member-modal"
+  class="modal max-w-md rounded-card shadow-premium"
+  data-remove-member-modal
+  data-backdrop-close
+>
+  <div class="modal-box">
     <h3 class="font-bold text-lg text-error">Remove Member</h3>
     <p class="py-4 text-base-content/70">
       Are you sure you want to remove <span class="font-semibold" data-member-name-display></span>{' '}
@@ -139,9 +144,6 @@ function getInitials(name: string): string {
       </Button>
     </div>
   </div>
-  <form method="dialog" class="modal-backdrop">
-    <button>close</button>
-  </form>
 </dialog>
 
 <script>

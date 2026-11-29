@@ -39,6 +39,7 @@ import {
   Upload,
 } from '@lucide/astro';
 import Button from '@/components/atoms/Button.astro';
+import { spinnerClass } from '@/lib/ui/spinner';
 
 export interface Props {
   action: string;
@@ -82,7 +83,7 @@ const { action } = Astro.props;
 <div class="csv-import-container space-y-6">
   <!-- Step 1: File Upload Section -->
   <div id="step-upload" class="space-y-4">
-    <div class="form-control">
+    <div>
       <Label
         required
         htmlFor="csv-file-input"
@@ -116,7 +117,7 @@ const { action } = Astro.props;
   <!-- Loading State -->
   <div id="loading-state" class="hidden" role="status" aria-live="polite">
     <div class="flex items-center gap-3">
-      <span class="loading loading-spinner loading-primary"></span>
+      <span class={`${spinnerClass('md')} text-primary`}></span>
       <span class="text-base-content/70">Parsing CSV file...</span>
     </div>
   </div>
@@ -261,7 +262,7 @@ const { action } = Astro.props;
   <!-- Step 4: Import Progress (hidden initially) -->
   <div id="import-progress-section" class="hidden space-y-4">
     <div class="alert alert-info" role="status" aria-live="polite">
-      <span class="loading loading-spinner loading-primary"></span>
+      <span class={`${spinnerClass('md')} text-primary`}></span>
       <div>
         <h3 class="font-bold">Importing Transactions...</h3>
         <p class="text-sm">Please wait while we process your CSV file.</p>

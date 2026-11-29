@@ -74,7 +74,7 @@ import Button from '@/components/atoms/Button.astro';
             type="text"
             name="name"
             id={`${id}-name`}
-            class="input input-bordered w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+            class="input w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
             required
             maxlength="100"
             placeholder="e.g., Real Estate"
@@ -99,7 +99,7 @@ import Button from '@/components/atoms/Button.astro';
           <textarea
             name="description"
             id={`${id}-description`}
-            class="textarea textarea-bordered w-full text-xs bg-base-200 min-h-[96px] focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+            class="textarea w-full text-xs bg-base-200 min-h-[96px] focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
             maxlength="500"
             placeholder="Short note about this category"
             data-testid="account-category-description-input"
@@ -116,7 +116,7 @@ import Button from '@/components/atoms/Button.astro';
           <select
             name="type"
             id={`${id}-type`}
-            class="select select-bordered w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+            class="select w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
             required
             data-testid="account-category-type-select"
           >

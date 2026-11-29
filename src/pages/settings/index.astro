@@ -38,6 +38,7 @@ import {
 import { DiagnosticsService } from '@/services/diagnostics.service';
 import { loadSettingsDiagnostics } from '@/lib/settings/settings-diagnostics';
 import { workspaceService, workspaceMetaService, workspaceInvitationService } from '@/services';
+import { switchClass } from '@/lib/ui/switch';
 
 const currentPath = '/settings';
 
@@ -301,7 +302,8 @@ const notificationSettings = [
                       </div>
                       <input
                         type="checkbox"
-                        class="toggle toggle-accent"
+                        class={switchClass}
+                        role="switch"
                         name={`notification-${item.id}`}
                         aria-label={item.label}
                         checked={item.enabled}
@@ -568,7 +570,7 @@ const notificationSettings = [
       <input
         type="text"
         id="factory-reset-confirm-input"
-        class="input input-bordered w-full"
+        class="input w-full"
         placeholder="RESET"
         autocomplete="off"
         aria-label="Type RESET to confirm factory reset"

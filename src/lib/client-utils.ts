@@ -8,6 +8,8 @@
  * Do not use Node.js-specific APIs (like `bun:` imports) in this file.
  */
 
+import { spinnerClass } from '@/lib/ui/spinner';
+
 /**
  * Escapes HTML special characters to prevent XSS attacks.
  *
@@ -64,7 +66,7 @@ export function safeParseJsonArray(value: string | null | undefined): unknown[] 
  * Manages button loading state during async operations.
  *
  * This utility provides a consistent way to show loading state on buttons
- * during form submissions or other async operations using DaisyUI's spinner.
+ * during form submissions or other async operations.
  *
  * @param button - The button element
  * @param isLoading - Whether to show or hide loading state
@@ -89,7 +91,7 @@ export function setButtonLoading(
       button.dataset.originalContent = button.innerHTML;
     }
     button.disabled = true;
-    button.innerHTML = '<span class="loading loading-spinner loading-xs"></span>';
+    button.innerHTML = `<span class="${spinnerClass('xs')}"></span>`;
   } else {
     // Restore original content when done loading
     button.disabled = false;

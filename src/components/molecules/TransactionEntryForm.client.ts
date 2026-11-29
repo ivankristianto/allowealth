@@ -248,16 +248,16 @@ function initForm(form: HTMLFormElement) {
   let isResetting = false;
 
   function updateFieldErrorUI(fieldName: string, errorMessage: string | null) {
-    // For chip-based fields, look for the form-control container differently
+    // For chip-based fields, look for the field container differently
     let fieldContainer: Element | null = null;
 
     if (fieldName === 'category_id') {
       fieldContainer =
-        form.querySelector('[data-category-chips]')?.closest('.form-control') || null;
+        form.querySelector('[data-category-chips]')?.closest('[data-form-field]') || null;
     } else {
       const field = form.querySelector(`[name="${fieldName}"]`) as HTMLElement | null;
       if (!field) return;
-      fieldContainer = field.closest('.form-control');
+      fieldContainer = field.closest('[data-form-field]');
     }
 
     if (!fieldContainer) return;
@@ -351,10 +351,10 @@ function initForm(form: HTMLFormElement) {
     let fieldContainer: Element | null = null;
     if (fieldName === 'category_id') {
       fieldContainer =
-        form.querySelector('[data-category-chips]')?.closest('.form-control') || null;
+        form.querySelector('[data-category-chips]')?.closest('[data-form-field]') || null;
     } else {
       fieldContainer =
-        form.querySelector(`[name="${fieldName}"]`)?.closest('.form-control') || null;
+        form.querySelector(`[name="${fieldName}"]`)?.closest('[data-form-field]') || null;
     }
     if (!fieldContainer) return;
 

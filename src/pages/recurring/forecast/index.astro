@@ -14,6 +14,7 @@ import { getAccountTypeLabel } from '@/lib/types/account';
 import { buildForecastFilters } from '@/lib/utils/recurring-forecast-filters';
 import { accountService, recurringForecastService, workspaceMetaService } from '@/services';
 import { Wallet } from '@lucide/astro';
+import { switchSmClass } from '@/lib/ui/switch';
 
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) {
@@ -221,7 +222,7 @@ const typeOptions = [
             <input
               type="checkbox"
               id="show-paused-toggle"
-              class="toggle toggle-sm toggle-accent"
+              class={switchSmClass}
               role="switch"
               checked={showPaused}
               data-show-paused

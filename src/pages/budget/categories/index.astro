@@ -286,8 +286,13 @@ if (searchQuery) {
   <CategoryModal id="category-modal" />
 
   <!-- Bulk Add Modal -->
-  <dialog id="bulk-add-modal" class="modal" data-testid="bulk-add-modal">
-    <div class="modal-box max-w-lg rounded-card border border-base-300 shadow-xl p-0">
+  <dialog
+    id="bulk-add-modal"
+    class="modal max-w-lg rounded-card border border-base-300 shadow-xl"
+    data-testid="bulk-add-modal"
+    data-backdrop-close
+  >
+    <div class="modal-box p-0">
       <div class="p-6 flex flex-col gap-6">
         <!-- Header -->
         <div class="flex items-center gap-4">
@@ -306,15 +311,18 @@ if (searchQuery) {
         </div>
 
         <!-- Textarea -->
-        <div class="form-control">
-          <label class="label py-1" for="bulk-categories-input">
+        <div>
+          <label
+            class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 py-1"
+            for="bulk-categories-input"
+          >
             <span class="text-xs uppercase tracking-widest text-base-content/50 font-medium">
               Category Names (one per line)
             </span>
           </label>
           <textarea
             id="bulk-categories-input"
-            class="textarea textarea-bordered w-full h-40 text-sm bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2 rounded-xl"
+            class="textarea w-full h-40 text-sm bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2 rounded-xl"
             placeholder={
               'Food & Groceries\nTransportation\nUtilities\nEntertainment\nHealth & Fitness'
             }
@@ -358,9 +366,6 @@ if (searchQuery) {
         </div>
       </div>
     </div>
-    <form method="dialog" class="modal-backdrop">
-      <button>close</button>
-    </form>
   </dialog>
 
   <!-- Delete Confirmation Dialog -->

@@ -42,7 +42,7 @@ const {
 } = Astro.props;
 ---
 
-<div class="form-control">
+<div>
   <input
     type="date"
     name={name}
@@ -52,7 +52,7 @@ const {
     required={required}
     id={id}
     class:list={[
-      'input input-bordered w-full h-14 rounded-lg border border-base-300 bg-base-200 px-6 text-base font-bold',
+      'input w-full h-14 rounded-lg border border-base-300 bg-base-200 px-6 text-base font-bold',
       'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
       error && 'input-error',
       className,

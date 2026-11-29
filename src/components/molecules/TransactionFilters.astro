@@ -71,7 +71,7 @@ const normalizedCurrencyOptions = (currencyOptions || AVAILABLE_CURRENCIES).filt
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <!-- Type -->
     <FormField label="Type" htmlFor="type">
-      <select id="type" name="type" class="select select-bordered">
+      <select id="type" name="type" class="select">
         <option value="">All Types</option>
         <option value="expense" selected={values.type === 'expense'}>
           Expense
@@ -84,7 +84,7 @@ const normalizedCurrencyOptions = (currencyOptions || AVAILABLE_CURRENCIES).filt
 
     <!-- Currency -->
     <FormField label="Currency" htmlFor="currency">
-      <select id="currency" name="currency" class="select select-bordered">
+      <select id="currency" name="currency" class="select">
         <option value="">All Currencies</option>
         {normalizedCurrencyOptions.map((currencyCode) => (
           <option value={currencyCode} selected={values.currency === currencyCode}>

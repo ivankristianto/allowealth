@@ -1,4 +1,5 @@
 import { csrfFetch } from '@/lib/csrf-client';
+import { spinnerClass } from '@/lib/ui/spinner';
 
 let activeControl: HTMLElement | null = null;
 const initializedRows = new WeakSet<Element>();
@@ -73,8 +74,7 @@ async function toggleHistory(control: HTMLElement) {
   }
 
   // Show loading skeleton
-  container.innerHTML =
-    '<div class="flex justify-center py-4"><span class="loading loading-spinner loading-md"></span></div>';
+  container.innerHTML = `<div class="flex justify-center py-4"><span class="${spinnerClass('md')}"></span></div>`;
   wrapper.classList.remove('hidden');
   setExpandedState(control, true);
   activeControl = control;

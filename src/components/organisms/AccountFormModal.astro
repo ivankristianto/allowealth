@@ -212,14 +212,17 @@ import Button from '@/components/atoms/Button.astro';
 
         {/* Owner transfer (admin only, edit mode) */}
         {isAdmin && members.length > 1 && (
-          <div class="form-control w-full hidden" data-account-owner-field>
-            <label class="label" for={`${id}-owner`}>
-              <span class="label-text font-medium">Owner</span>
+          <div class="w-full hidden" data-account-owner-field>
+            <label
+              class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60"
+              for={`${id}-owner`}
+            >
+              <span class="font-medium">Owner</span>
             </label>
             <select
               id={`${id}-owner`}
               name="ownerId"
-              class="select select-bordered w-full rounded-xl"
+              class="select w-full rounded-xl"
               data-account-owner-select
             >
               {members.map((member) => (

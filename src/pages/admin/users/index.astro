@@ -104,7 +104,7 @@ function buildQueryString(pageNum: number): string {
             Filters
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-            <label class="input input-bordered lg:col-span-4 rounded-xl flex items-center gap-2">
+            <label class="input lg:col-span-4 rounded-xl flex items-center gap-2">
               <Search size={16} class="stroke-current opacity-50" aria-hidden="true" />
               <input
                 type="text"
@@ -115,11 +115,7 @@ function buildQueryString(pageNum: number): string {
                 aria-label="Search by name or email"
               />
             </label>
-            <select
-              name="role"
-              class="select select-bordered rounded-xl lg:col-span-2"
-              aria-label="Filter by role"
-            >
+            <select name="role" class="select rounded-xl lg:col-span-2" aria-label="Filter by role">
               <option value="">All Roles</option>
               <option value="admin" selected={role === 'admin'}>
                 Admin
@@ -133,7 +129,7 @@ function buildQueryString(pageNum: number): string {
             </select>
             <select
               name="status"
-              class="select select-bordered rounded-xl lg:col-span-2"
+              class="select rounded-xl lg:col-span-2"
               aria-label="Filter by status"
             >
               <option value="">All Status</option>
@@ -146,7 +142,7 @@ function buildQueryString(pageNum: number): string {
             </select>
             <select
               name="workspaceId"
-              class="select select-bordered rounded-xl lg:col-span-3"
+              class="select rounded-xl lg:col-span-3"
               aria-label="Filter by workspace"
             >
               <option value="">All Workspaces</option>

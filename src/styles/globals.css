@@ -1,11 +1,14 @@
 @import 'tailwindcss';
 @import './tokens.css';
 @import './animations.css';
+@import './components.css';
 
 @plugin "@tailwindcss/typography";
 
 @plugin "daisyui" {
-  exclude: properties;
+  exclude:
+    properties, button, card, badge, alert, input, select, textarea, table, link, modal, loading,
+    checkbox, radio, toggle, label;
   themes: false;
 }
 
@@ -97,10 +100,13 @@
 }
 
 html {
+  color: var(--color-base-content);
+  background-color: var(--color-base-100);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scrollbar-color: color-mix(in oklch, currentcolor 35%, #0000) #0000;
 }
 
 /* Theme transition animation - smooth color changes when toggling themes */
@@ -123,6 +129,11 @@ html {
       color 0.3s ease,
       border-color 0.3s ease;
   }
+}
+
+/* Keep the page still behind an open modal dialog */
+html:has(dialog:modal) {
+  overflow: hidden;
 }
 
 body {
