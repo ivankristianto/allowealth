@@ -38,8 +38,8 @@
 :root {
   color-scheme: light;
 
-  /* Height of the docked mobile tab bar; content and bottom-anchored bars clear it */
-  --app-bottom-nav-h: calc(3.75rem + env(safe-area-inset-bottom));
+  /* Height of the docked mobile tab bar (60px row plus its 1px top border) */
+  --app-bottom-nav-h: calc(3.75rem + 1px + env(safe-area-inset-bottom));
 }
 
 @media (width >= 64rem) {

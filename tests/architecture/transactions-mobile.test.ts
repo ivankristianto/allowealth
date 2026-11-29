@@ -27,7 +27,9 @@ describe('/transactions below lg', () => {
 
   it('keeps the bulk action bar above the tab bar', () => {
     expect(bulkBar).toContain('fixed bottom-(--app-bottom-nav-h)');
-    expect(globals).toContain('--app-bottom-nav-h: calc(3.75rem + env(safe-area-inset-bottom))');
+    expect(globals).toContain(
+      '--app-bottom-nav-h: calc(3.75rem + 1px + env(safe-area-inset-bottom))'
+    );
   });
 
   it('moves import, export and scan to the header menu and places its own period control', () => {

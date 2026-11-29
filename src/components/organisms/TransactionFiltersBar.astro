@@ -321,7 +321,7 @@ const categoryItems = categories.map((c) => ({ id: c.id, name: c.name, filterTyp
         <span class="sr-only">Filters</span>
         <span
           class:list={[
-            'absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-content',
+            'absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-base-content text-xs font-bold text-base-100',
             sheetFilterCount === 0 && 'hidden',
           ]}
           data-filter-count
@@ -467,7 +467,7 @@ const categoryItems = categories.map((c) => ({ id: c.id, name: c.name, filterTyp
           Clear filters
         </button>
         <form method="dialog" class="flex-1">
-          <button type="submit" class="btn btn-accent min-h-11 w-full rounded-xl">
+          <button type="submit" class="btn btn-primary min-h-11 w-full rounded-xl">
             Show results
           </button>
         </form>
