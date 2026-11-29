@@ -15,6 +15,18 @@ const numberFormatters = Object.fromEntries(
   ])
 ) as Record<Currency, Intl.NumberFormat>;
 
+const wholeNumberFormatters = Object.fromEntries(
+  Object.entries(CURRENCY_META).map(([code, meta]) => [
+    code,
+    new Intl.NumberFormat(meta.locale, { maximumFractionDigits: 0 }),
+  ])
+) as Record<Currency, Intl.NumberFormat>;
+
+export interface FormatCurrencyOptions {
+  /** Drop the fraction when it rounds to zero (Rp150.000 instead of Rp150.000,00) */
+  trimZeroFraction?: boolean;
+}
+
 function normalizeCurrency(code?: Currency | string): Currency {
   if (code && isValidCurrency(code)) {
     return code;
@@ -28,12 +40,20 @@ function normalizeAmount(amount: number): number {
 
 export function formatCurrency(
   amount: number,
-  currency: Currency | string = DEFAULT_CURRENCY
+  currency: Currency | string = DEFAULT_CURRENCY,
+  options: FormatCurrencyOptions = {}
 ): string {
   const safeAmount = normalizeAmount(amount);
   const normalizedCurrency = normalizeCurrency(currency);
   const meta = CURRENCY_META[normalizedCurrency];
+  const absolute = Math.abs(safeAmount);
+  const scale = 10 ** meta.decimals;
+  const hasZeroFraction = Math.round(absolute * scale) % scale === 0;
+  const formatter =
+    options.trimZeroFraction && hasZeroFraction
+      ? wholeNumberFormatters[normalizedCurrency]
+      : numberFormatters[normalizedCurrency];
+  const formatted = formatter.format(absolute);
   const sign = safeAmount < 0 ? '-' : '';
-  const formatted = numberFormatters[normalizedCurrency].format(Math.abs(safeAmount));
   return `${sign}${meta.symbol}${formatted}`;
 }

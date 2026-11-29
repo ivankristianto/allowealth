@@ -12,34 +12,42 @@ import { ShieldCheck, X } from '@lucide/astro';
 ---
 
 <div
-  class="p-6 rounded-card border bg-info/10 border-info/20"
+  class="px-3 md:p-6 rounded-card border bg-info/10 border-info/20"
   role="alert"
   aria-live="polite"
   data-mfa-enable-banner
   id="mfa-enable-banner"
 >
-  <div class="flex items-start gap-3">
-    <div class="text-info shrink-0 mt-0.5">
+  <div class="flex items-center md:items-start gap-3">
+    <div class="text-info shrink-0 md:mt-0.5">
       <ShieldCheck size={20} class="stroke-current" aria-hidden="true" />
     </div>
 
     <div class="flex-1 min-w-0">
-      <p class="text-sm font-bold tracking-wide text-info leading-none mb-1.5">
-        Secure your account with two-factor authentication
-      </p>
-      <p class="text-base font-medium leading-relaxed text-info/80">
-        Add extra protection.{' '}
-        <a href="/security" class="link link-info font-semibold ml-1">
-          Enable now
-        </a>
-      </p>
+      <a
+        href="/security"
+        class="md:hidden flex items-center min-h-11 text-sm font-semibold text-info"
+      >
+        <span class="truncate">Enable two-factor auth</span>
+      </a>
+      <div class="hidden md:block">
+        <p class="text-sm font-bold tracking-wide text-info leading-none mb-1.5">
+          Secure your account with two-factor authentication
+        </p>
+        <p class="text-base font-medium leading-relaxed text-info/80">
+          Add extra protection.{' '}
+          <a href="/security" class="link link-info font-semibold ml-1">
+            Enable now
+          </a>
+        </p>
+      </div>
     </div>
 
     <Button
       variant="ghost"
       size="xs"
       shape="circle"
-      className="rounded-lg h-11 min-h-11 w-11 min-w-11 -mr-2 -mt-2 shrink-0 border-0 text-base-content/60 hover:text-base-content"
+      className="rounded-lg h-11 min-h-11 w-11 min-w-11 -mr-2 md:-mt-2 shrink-0 border-0 text-base-content/60 hover:text-base-content"
       aria-label="Dismiss MFA banner"
       data-dismiss-mfa-banner
     >

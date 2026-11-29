@@ -22,6 +22,17 @@ describe('currency formatting', () => {
     expect(formatCurrency(Number.POSITIVE_INFINITY, 'USD')).toBe('$0.00');
   });
 
+  it('drops a zero fraction only when asked', () => {
+    expect(formatCurrency(48529101, 'IDR', { trimZeroFraction: true })).toBe('Rp48.529.101');
+    expect(formatCurrency(-2500, 'USD', { trimZeroFraction: true })).toBe('-$2,500');
+    expect(formatCurrency(0, 'IDR', { trimZeroFraction: true })).toBe('Rp0');
+  });
+
+  it('keeps a non-zero fraction when trimming', () => {
+    expect(formatCurrency(1500.5, 'IDR', { trimZeroFraction: true })).toBe('Rp1.500,50');
+    expect(formatCurrency('1234.56', 'USD', { trimZeroFraction: true })).toBe('$1,234.56');
+  });
+
   it('formats newly supported currencies', () => {
     expect(formatCurrency(1000, 'EUR')).toBe('€1.000,00');
   });
