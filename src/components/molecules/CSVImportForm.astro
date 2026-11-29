@@ -94,23 +94,23 @@ const { action } = Astro.props;
       </Label>
       <div
         id="csv-drop-zone"
-        class="border-2 border-dashed border-base-300 rounded-2xl p-8 text-center hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent transition-colors cursor-pointer"
+        class="border-2 border-dashed border-edge rounded-2xl p-8 text-center hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent transition-colors cursor-pointer"
         tabindex="0"
         role="button"
         aria-label="Upload CSV file. Drop a file or press Enter to browse"
         aria-describedby="file-error"
       >
-        <Upload size={32} class="stroke-base-content/40 mx-auto mb-3" aria-hidden="true" />
-        <p class="text-base-content/70 font-medium">
+        <Upload size={32} class="stroke-ink/40 mx-auto mb-3" aria-hidden="true" />
+        <p class="text-ink/70 font-medium">
           Drop CSV file here or <span class="text-accent underline">browse</span>
         </p>
-        <p class="text-xs text-base-content/40 mt-2">
+        <p class="text-xs text-ink/40 mt-2">
           Expected columns: date, type, amount, currency, category, account, description
         </p>
         <input id="csv-file-input" name="csv_file" type="file" accept=".csv" class="hidden" />
       </div>
       <!-- Error message container -->
-      <div id="file-error" class="text-error text-sm mt-2 hidden" role="alert"></div>
+      <div id="file-error" class="text-danger text-sm mt-2 hidden" role="alert"></div>
     </div>
   </div>
 
@@ -118,7 +118,7 @@ const { action } = Astro.props;
   <div id="loading-state" class="hidden" role="status" aria-live="polite">
     <div class="flex items-center gap-3">
       <span class={`${spinnerClass('md')} text-primary`}></span>
-      <span class="text-base-content/70">Parsing CSV file...</span>
+      <span class="text-ink/70">Parsing CSV file...</span>
     </div>
   </div>
 
@@ -137,7 +137,7 @@ const { action } = Astro.props;
     <div class="space-y-2">
       <h3 class="font-semibold text-base">Preview (First 10 rows)</h3>
       <div class="overflow-x-auto border rounded-lg">
-        <table class="table table-sm table-zebra" aria-label="CSV preview table">
+        <table class="table table-sm table-striped" aria-label="CSV preview table">
           <caption class="hidden">First 10 rows of CSV data</caption>
           <thead>
             <tr id="preview-header"></tr>
@@ -145,7 +145,7 @@ const { action } = Astro.props;
           <tbody id="preview-body"></tbody>
         </table>
       </div>
-      <p id="row-count" class="text-sm text-base-content/60" aria-live="polite"></p>
+      <p id="row-count" class="text-sm text-ink/60" aria-live="polite"></p>
     </div>
 
     <!-- Basic Validation Summary -->
@@ -161,7 +161,7 @@ const { action } = Astro.props;
     </div>
 
     <!-- Actions -->
-    <div class="card-actions justify-end gap-2 pt-4 border-t border-base-300">
+    <div class="card-footer justify-end gap-2 pt-4 border-t border-edge">
       <Button
         id="reset-button"
         type="button"
@@ -201,7 +201,7 @@ const { action } = Astro.props;
     <div class="space-y-2">
       <h3 class="font-semibold text-base">Your CSV Columns</h3>
       <div class="overflow-x-auto border rounded-lg">
-        <table class="table table-sm table-zebra" aria-label="CSV column reference">
+        <table class="table table-sm table-striped" aria-label="CSV column reference">
           <caption class="hidden">CSV column names from first row</caption>
           <thead>
             <tr id="mapping-header"></tr>
@@ -224,7 +224,7 @@ const { action } = Astro.props;
     </div>
 
     <!-- Mapping Actions -->
-    <div class="card-actions justify-end gap-2 pt-4 border-t border-base-300">
+    <div class="card-footer justify-end gap-2 pt-4 border-t border-edge">
       <Button
         id="back-to-preview-button"
         type="button"
@@ -276,52 +276,48 @@ const { action } = Astro.props;
     <div id="result-summary" class="alert" role="alert" aria-live="polite"></div>
 
     <!-- Detailed Results -->
-    <div class="card bg-base-100 shadow border border-base-300">
-      <div class="card-body">
-        <h3 class="card-title text-lg">Import Details</h3>
+    <div class="card bg-surface shadow border border-edge">
+      <div class="card-section">
+        <h3 class="card-heading text-lg">Import Details</h3>
 
         <!-- Stats Grid -->
         <div
           id="result-stats"
-          class="relative inline-grid grid-flow-row overflow-y-auto rounded-lg bg-base-200 w-full lg:grid-flow-col lg:overflow-x-auto divide-y divide-dashed divide-current/10 lg:divide-x lg:divide-y-0"
+          class="relative inline-grid grid-flow-row overflow-y-auto rounded-lg bg-surface-raised w-full lg:grid-flow-col lg:overflow-x-auto divide-y divide-dashed divide-current/10 lg:divide-x lg:divide-y-0"
         >
           <div class="inline-grid w-full grid-cols-1 gap-x-4 px-6 py-4">
-            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">Imported</div>
+            <div class="col-start-1 whitespace-nowrap text-xs text-ink/60">Imported</div>
             <div
               id="stat-imported"
               class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-success"
             >
               0
             </div>
-            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">
+            <div class="col-start-1 whitespace-nowrap text-xs text-ink/60">
               Transactions created
             </div>
           </div>
 
           <div class="inline-grid w-full grid-cols-1 gap-x-4 px-6 py-4">
-            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">Skipped</div>
+            <div class="col-start-1 whitespace-nowrap text-xs text-ink/60">Skipped</div>
             <div
               id="stat-skipped"
               class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-warning"
             >
               0
             </div>
-            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">
-              Duplicates/Invalid
-            </div>
+            <div class="col-start-1 whitespace-nowrap text-xs text-ink/60">Duplicates/Invalid</div>
           </div>
 
           <div class="inline-grid w-full grid-cols-1 gap-x-4 px-6 py-4">
-            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">Errors</div>
+            <div class="col-start-1 whitespace-nowrap text-xs text-ink/60">Errors</div>
             <div
               id="stat-errors"
-              class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-error"
+              class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-danger"
             >
               0
             </div>
-            <div class="col-start-1 whitespace-nowrap text-xs text-base-content/60">
-              Failed rows
-            </div>
+            <div class="col-start-1 whitespace-nowrap text-xs text-ink/60">Failed rows</div>
           </div>
         </div>
 
@@ -329,7 +325,7 @@ const { action } = Astro.props;
         <div id="error-details-section" class="hidden mt-4">
           <h3 class="font-semibold mb-2">Error Details</h3>
           <div class="overflow-x-auto border rounded-lg max-h-60">
-            <table class="table table-sm table-zebra" aria-label="Import error details">
+            <table class="table table-sm table-striped" aria-label="Import error details">
               <thead>
                 <tr>
                   <th>Row #</th>
@@ -342,7 +338,7 @@ const { action } = Astro.props;
         </div>
 
         <!-- Actions -->
-        <div class="card-actions justify-end mt-4 pt-4 border-t border-base-300">
+        <div class="card-footer justify-end mt-4 pt-4 border-t border-edge">
           <Button
             id="import-another-button"
             type="button"
@@ -352,7 +348,7 @@ const { action } = Astro.props;
             <Plus size={16} class="stroke-current" aria-hidden="true" />
             Import Another File
           </Button>
-          <a href="/transactions" class="btn btn-outline rounded-xl">
+          <a href="/transactions" class="button button-outline rounded-xl">
             <List size={16} class="stroke-current" aria-hidden="true" />
             View All Transactions
           </a>

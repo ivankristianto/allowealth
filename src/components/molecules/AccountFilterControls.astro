@@ -23,8 +23,7 @@ const {
   defaultView = 'table',
 } = Astro.props;
 
-const viewToggleClass =
-  'flex h-11 items-center gap-1 rounded-xl border border-base-300 bg-base-100 p-1';
+const viewToggleClass = 'flex h-11 items-center gap-1 rounded-xl border border-edge bg-surface p-1';
 ---
 
 <div
@@ -51,7 +50,7 @@ const viewToggleClass =
       size="sm"
       className={[
         'h-full min-h-0 min-w-11 flex-1 rounded-lg border-0',
-        defaultView === 'card' && 'btn-active',
+        defaultView === 'card' && 'button-active',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -68,7 +67,7 @@ const viewToggleClass =
       size="sm"
       className={[
         'h-full min-h-0 min-w-11 flex-1 rounded-lg border-0',
-        defaultView === 'table' && 'btn-active',
+        defaultView === 'table' && 'button-active',
       ]
         .filter(Boolean)
         .join(' ')}

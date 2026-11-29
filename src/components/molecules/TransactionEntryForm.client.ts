@@ -40,9 +40,9 @@ function initForm(form: HTMLFormElement) {
     categoryChips.forEach((chip) => {
       const isActive = chip.dataset.categoryChip === categoryId;
       chip.classList.toggle('bg-accent', isActive);
-      chip.classList.toggle('text-white', isActive);
-      chip.classList.toggle('bg-base-200', !isActive);
-      chip.classList.toggle('text-base-content/70', !isActive);
+      chip.classList.toggle('text-on-accent', isActive);
+      chip.classList.toggle('bg-surface-raised', !isActive);
+      chip.classList.toggle('text-ink/70', !isActive);
       chip.classList.toggle('hover:bg-accent/10', !isActive);
       chip.classList.toggle('hover:text-accent', !isActive);
       chip.setAttribute('aria-checked', isActive ? 'true' : 'false');
@@ -126,9 +126,9 @@ function initForm(form: HTMLFormElement) {
     datePickBtns.forEach((btn) => {
       const pick = btn.dataset.datePick || '';
       const isActive = pick === activePick;
-      btn.classList.toggle('btn-accent', isActive);
-      btn.classList.toggle('text-accent-content', isActive);
-      btn.classList.toggle('btn-ghost', !isActive);
+      btn.classList.toggle('button-accent', isActive);
+      btn.classList.toggle('text-on-accent', isActive);
+      btn.classList.toggle('button-ghost', !isActive);
       btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     });
 
@@ -270,13 +270,13 @@ function initForm(form: HTMLFormElement) {
     if (errorMessage) {
       const field = form.querySelector(`[name="${fieldName}"]`) as HTMLElement | null;
       if (field) {
-        field.classList.add('input-error', 'border-error');
+        field.classList.add('input-invalid', 'border-danger');
         field.setAttribute('aria-invalid', 'true');
         field.setAttribute('aria-describedby', errorDivId);
       }
 
       const errorDiv = document.createElement('div');
-      errorDiv.className = 'field-error text-error text-sm mt-1';
+      errorDiv.className = 'field-error text-danger text-sm mt-1';
       errorDiv.id = errorDivId;
       errorDiv.textContent = errorMessage;
       errorDiv.setAttribute('role', 'alert');
@@ -284,7 +284,7 @@ function initForm(form: HTMLFormElement) {
     } else {
       const field = form.querySelector(`[name="${fieldName}"]`) as HTMLElement | null;
       if (field) {
-        field.classList.remove('input-error', 'border-error');
+        field.classList.remove('input-invalid', 'border-danger');
         field.setAttribute('aria-invalid', 'false');
         field.removeAttribute('aria-describedby');
       }
@@ -338,8 +338,8 @@ function initForm(form: HTMLFormElement) {
 
   function clearFieldErrors() {
     form.querySelectorAll('.field-error').forEach((el) => el.remove());
-    form.querySelectorAll('.input-error, .border-error').forEach((el) => {
-      el.classList.remove('input-error', 'border-error');
+    form.querySelectorAll('.input-invalid, .border-danger').forEach((el) => {
+      el.classList.remove('input-invalid', 'border-danger');
     });
     if (formError) {
       formError.classList.add('hidden');
@@ -363,11 +363,11 @@ function initForm(form: HTMLFormElement) {
 
     const input = fieldContainer.querySelector('input, select, textarea');
     if (input) {
-      input.classList.add('input-error', 'border-error');
+      input.classList.add('input-invalid', 'border-danger');
     }
 
     const errorDiv = document.createElement('div');
-    errorDiv.className = 'field-error text-error text-sm mt-1';
+    errorDiv.className = 'field-error text-danger text-sm mt-1';
     errorDiv.textContent = message;
     fieldContainer.appendChild(errorDiv);
   }
@@ -466,7 +466,7 @@ function initForm(form: HTMLFormElement) {
             setFieldError(fieldName, issue.message);
           });
           const firstInvalidField = form.querySelector(
-            '.input-error, .select-error, .border-error'
+            '.input-invalid, .select-invalid, .border-danger'
           ) as HTMLElement | null;
           firstInvalidField?.focus();
         } else {

@@ -39,7 +39,7 @@ import { spinnerClass } from '@/lib/ui/spinner';
               Account Name
             </h2>
             <p
-              class="text-base-content/60 text-sm mt-2 font-medium uppercase tracking-widest"
+              class="text-ink/60 text-sm mt-2 font-medium uppercase tracking-widest"
               data-account-meta
             >
               TYPE • CURRENCY Accounts
@@ -48,10 +48,7 @@ import { spinnerClass } from '@/lib/ui/spinner';
         </div>
 
         <div class="flex flex-col items-start md:items-end">
-          <p
-            class="text-2xl md:text-3xl font-bold text-base-content tracking-tight"
-            data-current-balance
-          >
+          <p class="text-2xl md:text-3xl font-bold text-ink tracking-tight" data-current-balance>
             Rp 0
           </p>
           <div
@@ -70,18 +67,18 @@ import { spinnerClass } from '@/lib/ui/spinner';
       </div>
 
       {/* Chart section */}
-      <div class="bg-base-200/50 rounded-card p-6 md:p-8 border border-base-300/50">
+      <div class="bg-surface-raised/50 rounded-card p-6 md:p-8 border border-edge/50">
         {/* Chart header */}
         <div class="flex justify-between items-center mb-8">
-          <h3 class="text-sm font-bold text-neutral uppercase tracking-widest">
+          <h3 class="text-sm font-bold text-ink-muted uppercase tracking-widest">
             Performance History
           </h3>
-          <div class="flex bg-base-100 p-1 rounded-xl shadow-sm border border-base-300/50">
+          <div class="flex bg-surface p-1 rounded-xl shadow-sm border border-edge/50">
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="rounded-lg border-0 bg-transparent px-4 text-xs font-bold uppercase tracking-widest text-base-content/50 hover:bg-transparent"
+              className="rounded-lg border-0 bg-transparent px-4 text-xs font-bold uppercase tracking-widest text-ink/50 hover:bg-transparent"
               data-timeframe="weekly"
             >
               7 Days
@@ -90,7 +87,7 @@ import { spinnerClass } from '@/lib/ui/spinner';
               type="button"
               variant="ghost"
               size="sm"
-              className="rounded-lg border-0 bg-accent px-4 text-xs font-bold uppercase tracking-widest text-white shadow-sm hover:bg-accent"
+              className="rounded-lg border-0 bg-accent px-4 text-xs font-bold uppercase tracking-widest text-on-accent shadow-sm hover:bg-accent"
               data-timeframe="monthly"
             >
               30 Days
@@ -112,7 +109,7 @@ import { spinnerClass } from '@/lib/ui/spinner';
             role="status"
             aria-live="polite"
           >
-            <p class="text-base-content/50 text-sm">No history data available</p>
+            <p class="text-ink/50 text-sm">No history data available</p>
           </div>
 
           {/* SVG Chart */}
@@ -130,7 +127,7 @@ import { spinnerClass } from '@/lib/ui/spinner';
             </defs>
 
             {/* Grid lines */}
-            <g data-grid-lines class="text-base-300">
+            <g data-grid-lines class="text-edge">
               <line
                 x1="0"
                 y1="60"
@@ -188,19 +185,19 @@ import { spinnerClass } from '@/lib/ui/spinner';
 
           {/* X-axis labels */}
           <div
-            class="absolute bottom-0 left-0 right-0 flex justify-between px-2 text-xs font-bold text-base-content/40 uppercase tracking-wider hidden"
+            class="absolute bottom-0 left-0 right-0 flex justify-between px-2 text-xs font-bold text-ink/40 uppercase tracking-wider hidden"
             data-x-labels
           ></div>
 
           {/* Tooltip (absolute within chart container) */}
           <div
-            class="absolute z-10 px-3 py-2 bg-neutral text-base-content/60-content text-xs font-medium rounded-lg shadow-lg pointer-events-none opacity-0 transition-opacity"
+            class="absolute z-10 px-3 py-2 bg-ink-muted text-ink/60-content text-xs font-medium rounded-lg shadow-lg pointer-events-none opacity-0 transition-opacity"
             style="transform: translate(-50%, -100%); margin-top: -8px;"
             data-chart-tooltip
           >
             <div
               data-tooltip-date
-              class="text-xs text-base-content/60-content/60 uppercase tracking-wider mb-1"
+              class="text-xs text-ink/60-content/60 uppercase tracking-wider mb-1"
             ></div>
             <div data-tooltip-value class="font-bold"></div>
           </div>
@@ -212,7 +209,7 @@ import { spinnerClass } from '@/lib/ui/spinner';
         <form method="dialog">
           <button
             type="submit"
-            class="btn btn-outline btn-accent px-8 h-14 rounded-2xl font-bold text-base-content hover:bg-base-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent"
+            class="button button-outline button-accent px-8 h-14 rounded-2xl font-bold text-ink hover:bg-surface-raised focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent"
             data-close-history
           >
             Close
@@ -466,7 +463,7 @@ import { spinnerClass } from '@/lib/ui/spinner';
 
         if (changeBadge) {
           changeBadge.className = `flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest ${
-            isPositive ? 'bg-success/10 text-success' : 'bg-error/10 text-error'
+            isPositive ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'
           }`;
         }
         if (arrowUp) arrowUp.classList.toggle('hidden', !isPositive);
@@ -480,10 +477,9 @@ import { spinnerClass } from '@/lib/ui/spinner';
         // cannot use Astro components. If Button.astro base classes change, update here too.
         if (weeklyBtn && monthlyBtn) {
           const baseClasses =
-            'btn btn-sm inline-flex items-center justify-center gap-2 font-medium rounded-2xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent cursor-pointer rounded-lg border-0 px-4 text-xs font-bold uppercase tracking-widest';
-          const activeClasses = 'bg-accent text-white shadow-sm hover:bg-accent';
-          const inactiveClasses =
-            'btn-ghost bg-transparent text-base-content/50 hover:bg-transparent';
+            'button button-sm inline-flex items-center justify-center gap-2 font-medium rounded-2xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent cursor-pointer rounded-lg border-0 px-4 text-xs font-bold uppercase tracking-widest';
+          const activeClasses = 'bg-accent text-on-accent shadow-sm hover:bg-accent';
+          const inactiveClasses = 'button-ghost bg-transparent text-ink/50 hover:bg-transparent';
 
           weeklyBtn.className = `${baseClasses} ${
             timeframe === 'weekly' ? activeClasses : inactiveClasses

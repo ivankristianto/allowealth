@@ -86,7 +86,7 @@ const chartId = `resource-allocation-chart-${Math.random().toString(36).slice(2,
   <div class="flex flex-col gap-6 md:gap-8">
     {/* Header */}
     <div class="flex justify-between items-center">
-      <h2 class="font-bold text-base md:text-lg text-base-content tracking-tight">{title}</h2>
+      <h2 class="font-bold text-base md:text-lg text-ink tracking-tight">{title}</h2>
       <StatLabel size="sm" color="neutral">
         {subtitle}
       </StatLabel>
@@ -113,14 +113,14 @@ const chartId = `resource-allocation-chart-${Math.random().toString(36).slice(2,
     ) : error ? (
       /* Error State */
       <div class="p-12 text-center">
-        <p class="text-error font-medium" role="alert">
+        <p class="text-danger font-medium" role="alert">
           {error}
         </p>
       </div>
     ) : data.length === 0 ? (
       /* Empty State */
       <div class="p-12 text-center">
-        <p class="text-base-content/60 font-medium">{emptyText}</p>
+        <p class="text-ink/60 font-medium">{emptyText}</p>
       </div>
     ) : (
       /* Chart and Legend */
@@ -151,11 +151,9 @@ const chartId = `resource-allocation-chart-${Math.random().toString(36).slice(2,
                   style={`background-color: ${item.color}`}
                   aria-hidden="true"
                 />
-                <span class="text-base-content/60 uppercase tracking-tight text-xs">
-                  {item.name}
-                </span>
+                <span class="text-ink/60 uppercase tracking-tight text-xs">{item.name}</span>
               </div>
-              <span class="text-base-content text-xs">{item.percentage}%</span>
+              <span class="text-ink text-xs">{item.percentage}%</span>
             </div>
           ))}
         </div>

@@ -133,7 +133,7 @@ const typeOptions = [
   <div class="mx-auto max-w-7xl space-y-5 px-1 pb-10 sm:space-y-6 sm:px-2 lg:px-6">
     <Breadcrumb items={[{ label: 'Recurring', href: '/recurring' }, { label: 'Forecast' }]} />
 
-    <section class="sticky top-0 z-sticky rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5">
+    <section class="sticky top-0 z-sticky rounded-lg border border-edge bg-surface p-4 shadow-sm sm:p-5">
       <form
         id="forecast-filters"
         method="get"
@@ -145,7 +145,7 @@ const typeOptions = [
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Type filter pills */}
           <div
-            class="flex bg-base-200 p-1 rounded-xl sm:rounded-2xl shrink-0"
+            class="flex bg-surface-raised p-1 rounded-xl sm:rounded-2xl shrink-0"
             role="group"
             aria-label="Filter by type"
           >
@@ -157,8 +157,8 @@ const typeOptions = [
                 className={[
                   'min-h-[44px] min-w-[44px] rounded-lg border-0 px-3 py-2 text-xs font-bold transition-all sm:rounded-xl sm:px-5 sm:py-2.5',
                   typeFilter === opt.value
-                    ? 'bg-base-100 text-primary shadow'
-                    : 'text-base-content/50 hover:text-base-content/70',
+                    ? 'bg-surface text-primary shadow'
+                    : 'text-ink/50 hover:text-ink/70',
                 ]
                   .filter(Boolean)
                   .join(' ')}
@@ -181,17 +181,12 @@ const typeOptions = [
             searchPlaceholder="Search accounts..."
             filterEventType="accounts"
           >
-            <Wallet
-              size={16}
-              class="stroke-current text-base-content/40"
-              aria-hidden="true"
-              slot="icon"
-            />
+            <Wallet size={16} class="stroke-current text-ink/40" aria-hidden="true" slot="icon" />
           </MultiSelectDropdown>
 
           {/* Range pills */}
           <div
-            class="flex gap-0.5 rounded-xl bg-base-200 p-1 shrink-0"
+            class="flex gap-0.5 rounded-xl bg-surface-raised p-1 shrink-0"
             role="group"
             aria-label="Forecast range"
           >
@@ -203,8 +198,8 @@ const typeOptions = [
                 class:list={[
                   'flex min-h-11 items-center rounded-lg px-3 py-1.5 text-xs font-bold transition-all',
                   monthCount === opt.value
-                    ? 'bg-base-100 text-primary shadow'
-                    : 'text-base-content/50 hover:text-base-content/70',
+                    ? 'bg-surface text-primary shadow'
+                    : 'text-ink/50 hover:text-ink/70',
                 ]}
                 aria-current={monthCount === opt.value ? 'page' : undefined}
               >
@@ -218,7 +213,7 @@ const typeOptions = [
             class="flex cursor-pointer items-center gap-2 shrink-0 ml-auto"
             for="show-paused-toggle"
           >
-            <span class="text-xs font-bold text-base-content/50">Include Paused</span>
+            <span class="text-xs font-bold text-ink/50">Include Paused</span>
             <input
               type="checkbox"
               id="show-paused-toggle"
@@ -315,11 +310,11 @@ const typeOptions = [
           document.querySelectorAll<HTMLButtonElement>('[data-filter-type-btn]').forEach((b) => {
             const isActive = b.dataset.filterTypeBtn === newType;
             b.setAttribute('aria-pressed', String(isActive));
-            b.classList.toggle('bg-base-100', isActive);
+            b.classList.toggle('bg-surface', isActive);
             b.classList.toggle('shadow', isActive);
             b.classList.toggle('text-primary', isActive);
-            b.classList.toggle('text-base-content/50', !isActive);
-            b.classList.toggle('hover:text-base-content/70', !isActive);
+            b.classList.toggle('text-ink/50', !isActive);
+            b.classList.toggle('hover:text-ink/70', !isActive);
           });
 
           form.requestSubmit();

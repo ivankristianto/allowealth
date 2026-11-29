@@ -23,7 +23,7 @@ import Button from '@/components/atoms/Button.astro';
 ---
 
 <div class="space-y-6">
-  <p class="max-w-2xl text-base leading-relaxed text-base-content/70">
+  <p class="max-w-2xl text-base leading-relaxed text-ink/70">
     Everything in Allowealth is organized by currency. Pick the one you use most, then optionally
     add a secondary currency for cross-currency accounts.
   </p>
@@ -40,13 +40,13 @@ import Button from '@/components/atoms/Button.astro';
         class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
         for="primary-currency"
       >
-        <span class="font-semibold text-base-content">Primary currency</span>
-        <span class="font-medium text-error">Required</span>
+        <span class="font-semibold text-ink">Primary currency</span>
+        <span class="font-medium text-danger">Required</span>
       </label>
       <select
         id="primary-currency"
         name="currency"
-        class="select w-full rounded-lg border border-base-300"
+        class="select w-full rounded-lg border border-edge"
         required
       >
         {CURRENCY_OPTIONS.map((opt) => (
@@ -57,7 +57,7 @@ import Button from '@/components/atoms/Button.astro';
       </select>
     </div>
 
-    <div class="rounded-lg border border-base-300 bg-base-200/50 p-3 sm:p-4">
+    <div class="rounded-lg border border-edge bg-surface-raised/50 p-3 sm:p-4">
       <label
         class="inline-flex items-center whitespace-nowrap text-current/60 cursor-pointer justify-start gap-3 p-0"
         for="use-secondary"
@@ -69,7 +69,7 @@ import Button from '@/components/atoms/Button.astro';
           checked={!!currentSecondaryCurrency}
           data-onboarding-secondary-toggle
         />
-        <span class="text-sm text-base-content">I also use a second currency</span>
+        <span class="text-sm text-ink">I also use a second currency</span>
       </label>
 
       <div
@@ -80,12 +80,12 @@ import Button from '@/components/atoms/Button.astro';
           class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
           for="secondary-currency"
         >
-          <span class="font-medium text-base-content">Secondary currency</span>
+          <span class="font-medium text-ink">Secondary currency</span>
         </label>
         <select
           id="secondary-currency"
           name="secondaryCurrency"
-          class="select w-full rounded-lg border border-base-300"
+          class="select w-full rounded-lg border border-edge"
         >
           <option value="">— None —</option>
           {CURRENCY_OPTIONS.map((opt) => (
@@ -102,12 +102,12 @@ import Button from '@/components/atoms/Button.astro';
         class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
         for="onboarding-timezone"
       >
-        <span class="font-semibold text-base-content">Timezone</span>
+        <span class="font-semibold text-ink">Timezone</span>
       </label>
       <select
         id="onboarding-timezone"
         name="timezone"
-        class="select w-full rounded-lg border border-base-300"
+        class="select w-full rounded-lg border border-edge"
         aria-describedby="onboarding-timezone-help"
         data-onboarding-timezone
       >
@@ -117,7 +117,7 @@ import Button from '@/components/atoms/Button.astro';
           </option>
         ))}
       </select>
-      <p id="onboarding-timezone-help" class="text-sm text-base-content/60">
+      <p id="onboarding-timezone-help" class="text-sm text-ink/60">
         Decides which day counts as today for expenses and bills.{' '}
         <span class="hidden" data-onboarding-timezone-detected>
           Picked from this browser, so change it if it's wrong.
@@ -127,7 +127,7 @@ import Button from '@/components/atoms/Button.astro';
 
     <div
       id="currency-error"
-      class="alert alert-error hidden rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+      class="alert alert-danger hidden rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
       role="alert"
     ></div>
 

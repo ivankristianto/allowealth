@@ -35,7 +35,9 @@ const { members, invitations, currentUserId, isAdmin, demoMode } = Astro.props;
 
 const inviteMemberButtonClassName = accentGhostBtn
   .split(' ')
-  .filter((className) => !['btn', 'btn-ghost', 'btn-sm', 'md:btn-md'].includes(className))
+  .filter(
+    (className) => !['button', 'button-ghost', 'button-sm', 'md:button-md'].includes(className)
+  )
   .concat('border-0')
   .join(' ');
 ---
@@ -51,11 +53,11 @@ const inviteMemberButtonClassName = accentGhostBtn
   <div class="flex flex-col gap-6">
     <header class="space-y-2">
       <p class={sectionEyebrowClass}>Members</p>
-      <h2 class="text-xl font-semibold text-base-content">Workspace Members</h2>
-      <p class="text-sm text-base-content/60">Manage who has access to this workspace.</p>
-      <p class="text-xs text-base-content/50">
+      <h2 class="text-xl font-semibold text-ink">Workspace Members</h2>
+      <p class="text-sm text-ink/60">Manage who has access to this workspace.</p>
+      <p class="text-xs text-ink/50">
         Linked sign-in methods and two-factor setup are managed from{' '}
-        <a href="/security" class="link link-hover ml-1">
+        <a href="/security" class="link link-quiet ml-1">
           Security
         </a>
         .
@@ -68,7 +70,7 @@ const inviteMemberButtonClassName = accentGhostBtn
         <div class="space-y-1">
           <p class={sectionEyebrowClass}>Team Access</p>
           <h3 class={sectionTitleClass}>Active members and invitations</h3>
-          <p class="text-sm text-base-content/60">
+          <p class="text-sm text-ink/60">
             Keep your workspace roster current and invite collaborators when you are ready.
           </p>
         </div>
@@ -95,7 +97,7 @@ const inviteMemberButtonClassName = accentGhostBtn
             Current workspace roster
           </h3>
         </div>
-        <span class="badge badge-neutral badge-lg">
+        <span class="badge badge-muted badge-lg">
           {members.length} Active Member{members.length !== 1 ? 's' : ''}
         </span>
       </div>
@@ -117,7 +119,7 @@ const inviteMemberButtonClassName = accentGhostBtn
         </div>
 
         <ul
-          class="divide-y divide-base-200 rounded-lg border border-base-300 bg-base-100"
+          class="divide-y divide-edge-subtle rounded-lg border border-edge bg-surface"
           data-invitations-list
         >
           {invitations.map((invitation) => (
@@ -131,8 +133,8 @@ const inviteMemberButtonClassName = accentGhostBtn
                   <Mail size={20} class="stroke-current" aria-hidden="true" />
                 </div>
                 <div>
-                  <p class="font-semibold text-base-content">{invitation.email}</p>
-                  <div class="flex items-center gap-2 text-xs text-base-content/60">
+                  <p class="font-semibold text-ink">{invitation.email}</p>
+                  <div class="flex items-center gap-2 text-xs text-ink/60">
                     <Clock size={12} aria-hidden="true" />
                     <span>
                       Expires{' '}
@@ -151,7 +153,7 @@ const inviteMemberButtonClassName = accentGhostBtn
                   variant="ghost"
                   size="sm"
                   shape="square"
-                  className="rounded-xl border-0 text-error hover:bg-error/10 hover:text-error"
+                  className="rounded-xl border-0 text-danger hover:bg-danger/10 hover:text-danger"
                   aria-label={`Cancel invitation to ${invitation.email}`}
                   data-cancel-invitation
                   data-invitation-id={invitation.id}
@@ -169,7 +171,7 @@ const inviteMemberButtonClassName = accentGhostBtn
     {!demoMode && isAdmin && invitations.length === 0 && (
       <section class={groupedSectionClass}>
         <p class={sectionEyebrowClass}>Pending Invitations</p>
-        <p class="mt-2 text-sm text-base-content/60">
+        <p class="mt-2 text-sm text-ink/60">
           No pending invitations. Use the "Invite Member" button to add new members.
         </p>
       </section>
@@ -178,9 +180,7 @@ const inviteMemberButtonClassName = accentGhostBtn
     {isAdmin && demoMode && (
       <section class={groupedSectionClass}>
         <p class={sectionEyebrowClass}>Demo Mode</p>
-        <p class="mt-2 text-sm text-base-content/60">
-          Member invitations are disabled in demo mode.
-        </p>
+        <p class="mt-2 text-sm text-ink/60">Member invitations are disabled in demo mode.</p>
       </section>
     )}
   </div>

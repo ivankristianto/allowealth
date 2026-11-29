@@ -76,7 +76,7 @@ const gridClasses = [
 <div class="@container">
   {/* Error state */}
   {error && (
-    <div class="alert alert-error" role="alert">
+    <div class="alert alert-danger" role="alert">
       <CircleX size={24} class="stroke-current shrink-0" aria-hidden="true" />
       <span>{error}</span>
     </div>
@@ -96,11 +96,11 @@ const gridClasses = [
   {/* Empty state */}
   {!error && !loading && budgets.length === 0 && (
     <div class="flex flex-col items-center justify-center py-16 text-center">
-      <div class="w-16 h-16 rounded-2xl bg-base-200 flex items-center justify-center mb-4">
-        <Wallet size={32} class="stroke-base-content/40" aria-hidden="true" />
+      <div class="w-16 h-16 rounded-2xl bg-surface-raised flex items-center justify-center mb-4">
+        <Wallet size={32} class="stroke-ink/40" aria-hidden="true" />
       </div>
-      <h2 class="text-lg font-bold text-base-content mb-2">No budgets set</h2>
-      <p class="text-sm text-neutral max-w-sm">
+      <h2 class="text-lg font-bold text-ink mb-2">No budgets set</h2>
+      <p class="text-sm text-ink-muted max-w-sm">
         Set up spending limits for your expense categories to start tracking your budget progress.
       </p>
     </div>
@@ -162,7 +162,7 @@ const gridClasses = [
       {/* Hidden "no results" element for client-side filter - shown via JS when no cards match */}
       <div
         data-filter-no-results
-        class="hidden col-span-full text-center py-12 text-base-content/60"
+        class="hidden col-span-full text-center py-12 text-ink/60"
         aria-live="polite"
       >
         <p class="text-lg font-medium">No budgets match your filter</p>

@@ -10,7 +10,7 @@
  * - success = emerald-700 (#047857) → positive status, confirmations
  * - warning = amber-700 (#b45309) → budget alerts, caution states
  * - error = rose-600 (#e11d48) → over budget, destructive actions
- * - info = sky-600 (#0284c7) → informational messages (distinct from accent)
+ * - info = sky-700 (#0369a1) → informational messages (distinct from accent), 5.9:1 on white
  */
 
 /* ========================================
@@ -88,7 +88,7 @@ export const colors = {
   errorHover: '#be123c', // was '#e11d48' — rose-700
 
   success: '#047857', // was '#10b981' — emerald-700
-  info: '#0284c7', // was '#0ea5e9' — sky-600
+  info: '#0369a1', // sky-700, AA as text
 
   // Slate color scale
   slate: {
@@ -137,7 +137,7 @@ export const colors = {
 
   currency: {
     idr: '#047857', // emerald-700 — was '#10b981'
-    usd: '#0284c7', // sky-600 — was '#0ea5e9'
+    usd: '#0369a1', // sky-700, follows info
   },
 
   status: {
@@ -154,11 +154,11 @@ export const colors = {
     utilities: 'bg-info',
     dining: 'bg-warning',
     health: 'bg-accent',
-    transport: 'bg-secondary',
+    transport: 'bg-primary',
     entertainment: 'bg-primary',
     groceries: 'bg-success',
-    housing: 'bg-error',
-    default: 'bg-base-300',
+    housing: 'bg-danger',
+    default: 'bg-surface-strong',
   },
 } as const;
 
@@ -313,7 +313,7 @@ export function getProgressBarStatusColors(status: ProgressBarStatus): string {
   const statusColors: Record<ProgressBarStatus, string> = {
     ok: 'text-success bg-success/10',
     warning: 'text-warning bg-warning/10',
-    danger: 'text-error bg-error/10',
+    danger: 'text-danger bg-danger/10',
   };
   return statusColors[status];
 }
@@ -333,7 +333,7 @@ export function getStatusBadgeClasses(status: BudgetStatusClassName): string {
   const statusClasses: Record<BudgetStatusClassName, string> = {
     'status-ok': 'text-success bg-success/10',
     'status-warning': 'text-warning bg-warning/10',
-    'status-danger': 'text-error bg-error/10',
+    'status-danger': 'text-danger bg-danger/10',
   };
 
   // No fallback needed - TypeScript enforces valid status values at compile time

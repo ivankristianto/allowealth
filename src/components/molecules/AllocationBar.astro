@@ -37,7 +37,7 @@ const heightClasses: Record<string, string> = {
 };
 
 const barClasses = [
-  'w-full bg-base-300 rounded-full overflow-hidden flex shadow-inner',
+  'w-full bg-surface-strong rounded-full overflow-hidden flex shadow-inner',
   heightClasses[height],
   className,
 ]
@@ -67,11 +67,11 @@ const sanitizedSegments = segments.map((segment) => ({
 
   {showTooltip && (
     <div
-      class="absolute -top-10 left-1/2 -translate-x-1/2 px-3 py-1.5 bg-neutral text-base-content/60-content text-xs font-medium rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity z-50 whitespace-nowrap"
+      class="absolute -top-10 left-1/2 -translate-x-1/2 px-3 py-1.5 bg-ink-muted text-ink/60-content text-xs font-medium rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity z-50 whitespace-nowrap"
       data-allocation-tooltip
     >
       <span data-tooltip-text />
-      <div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-neutral rotate-45" />
+      <div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-ink-muted rotate-45" />
     </div>
   )}
 </div>

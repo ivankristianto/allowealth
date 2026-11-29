@@ -52,7 +52,7 @@ const hasLabelSlot = Astro.slots.has('label');
     </Label>
   )}
   <slot />
-  {helpText && <p class="text-xs text-base-content/50 mt-1">{helpText}</p>}
+  {helpText && <p class="text-xs text-ink/50 mt-1">{helpText}</p>}
   {shouldShowError && (
     <ErrorMessage
       id={errorId || undefined}

@@ -16,16 +16,16 @@ const isOverdue = occurrence.status === 'pending' && occurrence.due_date < today
 const canAct = occurrence.status === 'pending' && occurrence.due_date <= todayIso;
 const isExpense = occurrence.templateType === 'expense';
 const typeLabel = isExpense ? 'Expense' : 'Income';
-const borderClass = isExpense ? 'border-l-error' : 'border-l-success';
-const typeBadgeClass = isExpense ? 'badge-error' : 'badge-success';
-const typeIconWrapClass = isExpense ? 'bg-error/10' : 'bg-success/10';
-const amountClass = isExpense ? 'text-error' : 'text-success';
+const borderClass = isExpense ? 'border-l-danger' : 'border-l-success';
+const typeBadgeClass = isExpense ? 'badge-danger' : 'badge-success';
+const typeIconWrapClass = isExpense ? 'bg-danger/10' : 'bg-success/10';
+const amountClass = isExpense ? 'text-danger' : 'text-success';
 const dueDate = new Date(`${occurrence.due_date}T00:00:00`);
 const dueDateLabel = dueDate.toLocaleDateString('en-US', {
   month: 'short',
   day: 'numeric',
 });
-const dueBadgeClass = isOverdue ? 'badge-error' : canAct ? 'badge-warning' : 'badge-ghost';
+const dueBadgeClass = isOverdue ? 'badge-danger' : canAct ? 'badge-warning' : 'badge-ghost';
 const dueBadgeLabel = isOverdue
   ? `Overdue · ${dueDateLabel}`
   : isExpense
@@ -43,7 +43,7 @@ const installmentLabel =
 
 <article
   class:list={[
-    'rounded-2xl border border-base-300 bg-base-100 shadow-sm border-l-4 px-3 sm:px-4 py-3',
+    'rounded-2xl border border-edge bg-surface shadow-sm border-l-4 px-3 sm:px-4 py-3',
     borderClass,
   ]}
   data-testid="recurring-pending-card"
@@ -56,7 +56,7 @@ const installmentLabel =
         class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${typeIconWrapClass}`}
       >
         {isExpense ? (
-          <CircleMinus size={14} class="text-error" aria-hidden="true" />
+          <CircleMinus size={14} class="text-danger" aria-hidden="true" />
         ) : (
           <CirclePlus size={14} class="text-success" aria-hidden="true" />
         )}
@@ -64,14 +64,11 @@ const installmentLabel =
 
       <div class="min-w-0 flex-1 space-y-1.5">
         <div class="flex flex-wrap items-center gap-2">
-          <h3
-            class="truncate text-sm font-semibold text-base-content"
-            title={occurrence.templateName}
-          >
+          <h3 class="truncate text-sm font-semibold text-ink" title={occurrence.templateName}>
             {occurrence.templateName}
           </h3>
           <span class={`badge badge-sm font-bold ${typeBadgeClass}`}>{typeLabel}</span>
-          {isOverdue && <CircleAlert size={14} class="text-error shrink-0" aria-hidden="true" />}
+          {isOverdue && <CircleAlert size={14} class="text-danger shrink-0" aria-hidden="true" />}
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
@@ -99,7 +96,7 @@ const installmentLabel =
         <Button
           type="button"
           variant="warning"
-          className="btn-outline h-11 min-h-11 w-full rounded-lg font-semibold sm:h-10 sm:min-h-10 sm:rounded-xl"
+          className="button-outline h-11 min-h-11 w-full rounded-lg font-semibold sm:h-10 sm:min-h-10 sm:rounded-xl"
           data-open-skip-modal
           data-occurrence={occurrencePayload}
         >
@@ -108,7 +105,7 @@ const installmentLabel =
         </Button>
       </div>
     ) : (
-      <p class="text-xs text-base-content/70">
+      <p class="text-xs text-ink/70">
         {isExpense ? 'Due' : 'Expected'} {dueDateLabel}
       </p>
     )}

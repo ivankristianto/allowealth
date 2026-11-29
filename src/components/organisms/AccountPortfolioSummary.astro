@@ -123,10 +123,10 @@ const gridCols = hasDebt ? 'md:grid-cols-3' : 'md:grid-cols-2';
 
 // Individual metric card classes
 const metricCard =
-  'bg-base-100 border border-base-300 rounded-card shadow-sm px-5 py-4 relative overflow-hidden';
+  'bg-surface border border-edge rounded-card shadow-sm px-5 py-4 relative overflow-hidden';
 
 // Allocation card classes
-const allocationCard = 'bg-base-100 border border-base-300 rounded-card shadow-sm p-5 lg:p-6';
+const allocationCard = 'bg-surface border border-edge rounded-card shadow-sm p-5 lg:p-6';
 
 const wrapperClasses = ['space-y-4', className].filter(Boolean).join(' ');
 import Button from '@/components/atoms/Button.astro';
@@ -178,7 +178,7 @@ import Button from '@/components/atoms/Button.astro';
       >
         <div class="flex items-center gap-2 mb-3">
           <Wallet size={16} class="stroke-current text-success" aria-hidden="true" />
-          <span class="text-xs font-semibold uppercase tracking-widest text-base-content/50">
+          <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">
             Total Accounts
           </span>
         </div>
@@ -202,10 +202,10 @@ import Button from '@/components/atoms/Button.astro';
 
       {/* Total Debt */}
       {hasDebt && (
-        <div class={`${metricCard} border-l-3 border-l-error`} data-testid="portfolio-total-debt">
+        <div class={`${metricCard} border-l-3 border-l-danger`} data-testid="portfolio-total-debt">
           <div class="flex items-center gap-2 mb-3">
-            <CreditCard size={16} class="stroke-current text-error" aria-hidden="true" />
-            <span class="text-xs font-semibold uppercase tracking-widest text-base-content/50">
+            <CreditCard size={16} class="stroke-current text-danger" aria-hidden="true" />
+            <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">
               Total Debt
             </span>
           </div>
@@ -217,7 +217,7 @@ import Button from '@/components/atoms/Button.astro';
                 >
                   {row.currency}
                 </span>
-                <p class="text-lg font-bold text-error tracking-tight leading-none truncate">
+                <p class="text-lg font-bold text-danger tracking-tight leading-none truncate">
                   {formatCurrency(row.amount, row.currency)}
                 </p>
               </div>
@@ -230,9 +230,7 @@ import Button from '@/components/atoms/Button.astro';
       <div class={`${metricCard} border-l-3 border-l-accent`} data-testid="portfolio-net-worth">
         <div class="flex items-center gap-2 mb-3">
           <TrendingUp size={16} class="stroke-current text-accent" aria-hidden="true" />
-          <span class="text-xs font-semibold uppercase tracking-widest text-base-content/50">
-            Net Worth
-          </span>
+          <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">Net Worth</span>
           <div
             class="inline-block"
             data-tip="Total accounts minus total debt. Positive means accounts exceed liabilities."
@@ -243,7 +241,7 @@ import Button from '@/components/atoms/Button.astro';
               variant="ghost"
               size="xs"
               shape="circle"
-              className="border-0 bg-transparent text-base-content/30 hover:bg-transparent hover:text-base-content/60"
+              className="border-0 bg-transparent text-ink/30 hover:bg-transparent hover:text-ink/60"
               aria-label="What is net worth? Total accounts minus total debt."
             >
               <Info size={14} class="stroke-current" aria-hidden="true" />
@@ -259,7 +257,7 @@ import Button from '@/components/atoms/Button.astro';
                 {row.currency}
               </span>
               <p
-                class={`text-lg font-bold tracking-tight leading-none truncate ${row.amount >= 0 ? 'text-accent' : 'text-error'}`}
+                class={`text-lg font-bold tracking-tight leading-none truncate ${row.amount >= 0 ? 'text-accent' : 'text-danger'}`}
               >
                 {formatCurrency(row.amount, row.currency)}
               </p>
@@ -271,7 +269,7 @@ import Button from '@/components/atoms/Button.astro';
 
     {/* Latest Update — floating metadata between sections */}
     {formattedLatestUpdate && (
-      <div class="flex items-center gap-2 text-xs text-base-content/40 font-medium px-1">
+      <div class="flex items-center gap-2 text-xs text-ink/40 font-medium px-1">
         <Clock size={12} class="stroke-current shrink-0" aria-hidden="true" />
         <span>
           {isHistoricalView ? 'Latest update in this period' : 'Latest update'}:{' '}
@@ -283,9 +281,7 @@ import Button from '@/components/atoms/Button.astro';
     {/* Account Allocation Card */}
     {displayDistribution.length > 0 && (
       <div class={allocationCard}>
-        <h3 class="font-bold text-sm uppercase tracking-wider text-base-content mb-4">
-          Account Allocation
-        </h3>
+        <h3 class="font-bold text-sm uppercase tracking-wider text-ink mb-4">Account Allocation</h3>
 
         {/* Allocation Bar */}
         <AllocationBar
@@ -309,10 +305,8 @@ import Button from '@/components/atoms/Button.astro';
                   style={`background-color: ${safeColor};`}
                   aria-hidden="true"
                 />
-                <span class="text-xs text-base-content/60 font-medium truncate">{item.type}</span>
-                <span class="text-xs font-bold text-base-content ml-auto shrink-0">
-                  {item.percentage}%
-                </span>
+                <span class="text-xs text-ink/60 font-medium truncate">{item.type}</span>
+                <span class="text-xs font-bold text-ink ml-auto shrink-0">{item.percentage}%</span>
               </div>
             );
           })}

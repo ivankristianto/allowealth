@@ -59,8 +59,8 @@ const getPrimaryText = (description: string | null | undefined, categoryName: st
 // Replicate card styling logic from the component
 const getCardClasses = (type: 'expense' | 'income'): string => {
   const baseClasses =
-    'group p-4 transition-all border-l-4 border-transparent active:bg-base-200/40';
-  const borderClass = type === 'expense' ? 'active:border-error/30' : 'active:border-success/30';
+    'group p-4 transition-all border-l-4 border-transparent active:bg-surface-raised/40';
+  const borderClass = type === 'expense' ? 'active:border-danger/30' : 'active:border-success/30';
   return `${baseClasses} ${borderClass}`;
 };
 
@@ -130,7 +130,7 @@ describe('TransactionCard', () => {
   describe('Card Styling Logic', () => {
     it('should apply error border class for expense type', () => {
       const classes = getCardClasses('expense');
-      expect(classes).toContain('active:border-error/30');
+      expect(classes).toContain('active:border-danger/30');
     });
 
     it('should apply success border class for income type', () => {
@@ -146,7 +146,7 @@ describe('TransactionCard', () => {
 
     it('should include active state background', () => {
       const classes = getCardClasses('expense');
-      expect(classes).toContain('active:bg-base-200/40');
+      expect(classes).toContain('active:bg-surface-raised/40');
     });
   });
 

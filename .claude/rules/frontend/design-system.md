@@ -48,33 +48,30 @@ import { animate } from 'motion/mini';
 
 ## Colors
 
-**Semantic Color Classes (theme-aware, from the `@theme` block in `src/styles/globals.css`):**
+**Theme tokens** (from `src/styles/tokens.css`; `DESIGN.md` section 7 has every value and contrast ratio):
 
 ```typescript
-'text-primary'; // Primary brand color (slate-900 light / slate-200 dark)
-'text-accent'; // Accent color (forest-700 light / green-500 dark)
-'text-success'; // Success states (emerald-700 light / emerald-400 dark)
-'text-warning'; // Warning states (amber-700 light / amber-400 dark)
-'text-error'; // Error states (rose-600 light / red-400 dark)
-'text-info'; // Info states (sky-600 light / sky-400 dark)
-
-'bg-base-100'; // Base background (white light / gray-900 dark)
-'bg-base-200'; // Elevated background (slate-50 light / slate-800 dark)
-'bg-base-300'; // More elevated (slate-200 light / slate-700 dark)
-'text-base-content'; // Main text color (slate-900 light / slate-300 dark)
-'border-base-300'; // Border color (visible in both themes)
+'bg-surface'; // Page floor (white light / gray-900 dark)
+'bg-surface-raised'; // Cards, hover fills (slate-50 / slate-800)
+'bg-surface-strong'; // Pressed and selected fills (slate-200 / slate-700)
+'border-edge'; // Default border (slate-200 / slate-700)
+'border-edge-subtle'; // Dividers inside a card (slate-50 / slate-800)
+'text-ink'; // Body text (slate-900 / slate-300); fade with /70, /60
+'text-ink-muted'; // Secondary labels (slate-600 / slate-400)
+'text-primary'; // Headings (slate-900 / slate-200)
+'text-accent'; // Forest Signal (forest-700 / green-500)
+'text-success'; // emerald-700 / emerald-400
+'text-warning'; // amber-700 / amber-400
+'text-danger'; // rose-600 / red-400
+'text-info'; // sky-700 / sky-400
+'text-on-accent'; // Text on an accent fill; every fill has an on-* pair
 ```
 
-**Dark mode surface hierarchy (v1.2.0):**
-
-- `base-100` (`#111827`) → `base-200` (`#1e293b`) → `base-300` (`#334155`)
-- Each step is 6-10% luminance apart for visible card elevation and borders
-- Body text `base-content` (`#cbd5e1`) targets ~12:1 contrast (was ~15:1)
-
-**Dividers:**
-
-- ✅ **Use `divide-base-200` or `border-base-200` for visible dividers** - `base-200` provides subtle contrast against `base-100` background
-- ❌ **Use `divide-base-100` for row separators** - `base-100` is the same as the background color, making dividers invisible
+- ✅ **Pair a fill with its `on-*` text** (`bg-accent text-on-accent`, `bg-danger text-on-danger`)
+- ✅ **Pick fills by elevation and lines by weight**: `surface` → `surface-raised` → `surface-strong`; `edge`, then `edge-subtle`. Fills are never `edge-*`, lines never `surface-*`
+- ✅ **Use `divide-edge-subtle` or `border-edge-subtle` for dividers inside a card**
+- ❌ **Use `divide-surface` for row separators** - it matches the background, so the divider disappears
+- ❌ **Use the stored category colour as a class** - render it through `categoryColorClasses()` from `@/lib/category-colors`
 
 **Color Tokens (JavaScript):**
 
@@ -96,7 +93,7 @@ colors.status.danger; // #e11d48 (≥100%)
 
 **Color Semantics:**
 
-- Use `btn-accent` for primary CTAs (forest green)
+- Use `button-accent` for primary CTAs (forest green)
 - Use `text-primary` for headings (slate)
 - Use `focus:ring-accent` for focus states
 - **Avoid Tailwind color names** (`text-slate-500`, `bg-gray-100`) - they don't change with themes
@@ -129,20 +126,20 @@ sm: 640px   md: 768px   lg: 1024px   xl: 1280px   2xl: 1536px
 
 ## Button Rounding (HARD RULE)
 
-**ALL buttons MUST have explicit rounding.** `.btn` sets no radius of its own. Every button must include a `rounded-*` class.
+**ALL buttons MUST have explicit rounding.** `.button` sets no radius of its own. Every button must include a `rounded-*` class.
 
-| Context                      | Rounding                        |
-| ---------------------------- | ------------------------------- |
-| Action bar / toolbar buttons | `rounded-lg sm:rounded-xl`      |
-| Modal action buttons         | `rounded-2xl`                   |
-| Form buttons                 | `rounded-lg`                    |
-| Pagination buttons           | `rounded-2xl`                   |
-| Ghost/square icon buttons    | `rounded-lg` (via `btn-square`) |
-| Dropdown item buttons        | `rounded-xl`                    |
+| Context                      | Rounding                           |
+| ---------------------------- | ---------------------------------- |
+| Action bar / toolbar buttons | `rounded-lg sm:rounded-xl`         |
+| Modal action buttons         | `rounded-2xl`                      |
+| Form buttons                 | `rounded-lg`                       |
+| Pagination buttons           | `rounded-2xl`                      |
+| Ghost/square icon buttons    | `rounded-lg` (via `button-square`) |
+| Dropdown item buttons        | `rounded-xl`                       |
 
-- ✅ **Always add explicit `rounded-*` to every `btn`** — `.btn` has no default radius
+- ✅ **Always add explicit `rounded-*` to every `button`** — `.button` has no default radius
 - ✅ **Use responsive rounding** (`rounded-lg sm:rounded-xl`) for buttons that appear in toolbars
-- ❌ **Use bare `btn btn-outline` or `btn btn-sm` without a `rounded-*` class** — produces inconsistent rounding
+- ❌ **Use bare `button button-outline` or `button button-sm` without a `rounded-*` class** — produces inconsistent rounding
 
 ## ActionBar Button Classes
 
@@ -159,29 +156,29 @@ Use shared class presets from `@/lib/ui/action-button-classes` for ActionBar/too
 
 | Class                       | Variants                                                                                                                         |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `btn`                       | `btn-{primary,secondary,accent,success,warning,error,ghost,outline}`, `btn-{xs..xl}`, `btn-{square,circle,wide,active,disabled}` |
-| `card`                      | `card-body`, `card-title`, `card-actions`                                                                                        |
-| `badge`                     | `badge-{primary,secondary,accent,neutral,info,success,warning,error,ghost,outline}`, `badge-{xs,sm,lg}`                          |
-| `alert`                     | `alert-{info,success,warning,error,soft}`                                                                                        |
-| `input` `select` `textarea` | `input-{sm,lg,error}`, `select-{sm,lg,error}`, `textarea-lg`                                                                     |
-| `table`                     | `table-{zebra,sm,md}`                                                                                                            |
-| `link`                      | `link-{hover,primary,accent,info}`                                                                                               |
+| `button`                    | `button-{primary,accent,success,warning,danger,ghost,outline}`, `button-{xs..xl}`, `button-{square,circle,wide,active,disabled}` |
+| `card`                      | `card-section`, `card-heading`, `card-footer`                                                                                    |
+| `badge`                     | `badge-{primary,accent,muted,info,success,warning,danger,ghost,outline}`, `badge-{xs,sm,lg}`                                     |
+| `alert`                     | `alert-{info,success,warning,danger,subtle}`                                                                                     |
+| `input` `select` `textarea` | `input-{sm,lg,invalid}`, `select-{sm,lg,invalid}`, `textarea-lg`                                                                 |
+| `table`                     | `table-{striped,sm,md}`                                                                                                          |
+| `link`                      | `link-{quiet,primary,accent,info}`                                                                                               |
 | `menu`                      | `li.disabled`; `[aria-current]` marks the current choice                                                                         |
-| `modal`                     | `modal-box`, `modal-action`, `modal-blur`, `modal-sheet` (docked to the bottom edge, for phone menus and filters)                |
+| `modal`                     | `modal-body`, `modal-footer`, `modal-blur`, `modal-sheet` (docked to the bottom edge, for phone menus and filters)               |
 | `popover-panel`             | placement via `data-placement` / `data-placement-sm`                                                                             |
 
-- ✅ **Button sizes work at breakpoints** (`btn-sm md:btn-md`): they are `@utility` rules that only set custom properties
+- ✅ **Button sizes work at breakpoints** (`button-sm md:button-md`): they are `@utility` rules that only set custom properties
 - ❌ **Use a breakpoint prefix on any other component class** (`md:badge-lg`) - Tailwind v4 generates no variants for plain CSS classes; use utilities
 - ❌ **Add a one-off look to `components.css`** - a class belongs there only when several call sites share it and restyle it
 
 ```html
-<button class="btn btn-accent rounded-lg sm:rounded-xl">Primary CTA</button>
-<button class="btn btn-ghost btn-square rounded-lg" aria-label="Close">
+<button class="button button-accent rounded-lg sm:rounded-xl">Primary CTA</button>
+<button class="button button-ghost button-square rounded-lg" aria-label="Close">
   <X size="{24}" aria-hidden="true" />
 </button>
 <input class="input w-full" />
-<div class="card bg-base-100 border border-base-300">
-  <div class="card-body">Content</div>
+<div class="card bg-surface border border-edge">
+  <div class="card-section">Content</div>
 </div>
 <div class="alert alert-warning">
   <TriangleAlert size="{20}" aria-hidden="true" />
@@ -199,14 +196,16 @@ Native controls and helpers:
 
 ## Overlays
 
-**Modal**: a native `<dialog class="modal">` opened with `showModal()`. The browser traps focus, closes it on Escape and paints `::backdrop`. Put content in `.modal-box`; add `data-backdrop-close` to close on a backdrop click (handled once in `@/lib/ui/dialog-backdrop-close.client`). Prefer `Modal.astro`.
+**Modal**: a native `<dialog class="modal">` opened with `showModal()`. The browser traps focus, closes it on Escape and paints `::backdrop`. Put content in `.modal-body`; add `data-backdrop-close` to close on a backdrop click (handled once in `@/lib/ui/dialog-backdrop-close.client`). Prefer `Modal.astro`.
 
 ```html
 <dialog class="modal max-w-sm" data-backdrop-close>
-  <div class="modal-box">
+  <div class="modal-body">
     <h3 class="text-lg font-bold">Revoke session</h3>
-    <div class="modal-action">
-      <form method="dialog"><button class="btn btn-ghost btn-sm rounded-xl">Cancel</button></form>
+    <div class="modal-footer">
+      <form method="dialog">
+        <button class="button button-ghost button-sm rounded-xl">Cancel</button>
+      </form>
     </div>
   </div>
 </dialog>
@@ -223,7 +222,7 @@ Native controls and helpers:
   popover
   data-placement="bottom-end"
   role="menu"
-  class="popover-panel menu w-44 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
+  class="popover-panel menu w-44 rounded-xl border border-edge bg-surface p-2 shadow-lg"
 >
   <li role="none"><button type="button" role="menuitem">Edit</button></li>
 </ul>
@@ -256,13 +255,13 @@ Native controls and helpers:
 
 ```astro
 <!-- Button with icon -->
-<button class="btn btn-accent">
+<button class="button button-accent">
   <Plus size={20} class="stroke-current" aria-hidden="true" />
   <span>Add Transaction</span>
 </button>
 
 <!-- Icon-only button -->
-<button class="btn btn-ghost btn-square" aria-label="Close">
+<button class="button button-ghost button-square" aria-label="Close">
   <X size={24} aria-hidden="true" />
 </button>
 ```
@@ -325,15 +324,15 @@ Native controls and helpers:
 ✅ With label: `<Label htmlFor="name">Name</Label><Input id="name" />`
 
 ❌ Color only: `<span class="text-red-500">Error</span>`
-✅ Icon + text: `<TriangleAlert size={16} aria-hidden="true" /><span class="text-error">Error</span>`
+✅ Icon + text: `<TriangleAlert size={16} aria-hidden="true" /><span class="text-danger">Error</span>`
 
 ❌ Custom icons: `<svg>...</svg>` or emoji
 ✅ Lucide icons: `<Plus size={20} />`
 
-❌ **Use `btn btn-ghost` inside colored alerts** (`alert-error`, `alert-success`, `alert-info`) - ghost button has no visual boundary on colored backgrounds, failing WCAG SC 1.4.11 (Non-text Contrast ≥3:1 for interactive elements)
+❌ **Use `button button-ghost` inside colored alerts** (`alert-danger`, `alert-success`, `alert-info`) - ghost button has no visual boundary on colored backgrounds, failing WCAG SC 1.4.11 (Non-text Contrast ≥3:1 for interactive elements)
 ✅ **Use `underline font-bold` for secondary actions inside alerts** - underline is a universal interactive affordance that works on any alert color variant; keep underline on hover for discoverability
 
-✅ **Use component classes directly**: `<button class="btn btn-accent">`
+✅ **Use component classes directly**: `<button class="button button-accent">`
 
 ❌ **Hardcode sizes like `text-[10px]`** - breaks design system consistency
 ✅ **Use semantic classes**: `text-xs`, `text-sm`, `text-base`
@@ -401,7 +400,7 @@ iOS Safari uses **software rendering** for large CSS blur radii instead of GPU a
 ### Replacement Patterns
 
 - Replace blur blobs with `radial-gradient` on a solid/transparent layer
-- Replace `bg-base-100/80 backdrop-blur-xl` with `bg-base-100/95` on fixed headers and navbars
+- Replace `bg-surface/80 backdrop-blur-xl` with `bg-surface/95` on fixed headers and navbars
 - Replace persistent blur backdrops outside the allowed transient overlays with solid or near-opaque backgrounds
 
 ### Verification
@@ -415,7 +414,7 @@ grep -r "backdrop-blur\|blur-" src/ --exclude-dir=node_modules
 ### Rules
 
 - ✅ **Use `radial-gradient` instead of blur blobs** — `blur-[100px]` on a solid-color div = soft gradient; replace with `radial-gradient(ellipse ..., color-mix(in srgb, var(--color-accent) 10%, transparent) 0%, transparent 70%)` — zero GPU cost, same visual
-- ✅ **Use solid/near-opaque backgrounds on fixed elements** — replace `bg-base-100/80 backdrop-blur-xl` with `bg-base-100/95` on fixed headers/navbars; the visual difference is invisible, the performance gain is massive
+- ✅ **Use solid/near-opaque backgrounds on fixed elements** — replace `bg-surface/80 backdrop-blur-xl` with `bg-surface/95` on fixed headers/navbars; the visual difference is invisible, the performance gain is massive
 - ✅ **`backdrop-blur-sm`/`backdrop-blur-md` on transient overlays is acceptable** — modal/drawer backdrops that are only shown momentarily are fine; the 8-12px radius doesn't trigger the iOS software fallback
 - ❌ **`backdrop-blur-xl` or larger on `fixed` elements** — any element that is always visible (header, mobile nav, navbar) must not use backdrop-blur; this is the worst case: large radius + persistent layer + fixed position
 - ❌ **`blur-[100px]` or larger on decorative blobs** — replace with `radial-gradient`; never use CSS `blur()` filter for ambient glow effects
@@ -448,8 +447,8 @@ grep -r "backdrop-blur\|blur-" src/ --exclude-dir=node_modules
 
 ```html
 <!-- BEFORE: backdrop-blur on fixed element -->
-<header class="fixed ... bg-base-100/80 backdrop-blur-xl">
+<header class="fixed ... bg-surface/80 backdrop-blur-xl">
   <!-- AFTER: solid near-opaque background -->
-  <header class="fixed ... bg-base-100/95"></header>
+  <header class="fixed ... bg-surface/95"></header>
 </header>
 ```

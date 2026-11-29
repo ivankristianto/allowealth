@@ -214,7 +214,7 @@ export const mockRecentTransactions: TransactionOutput[] = [
       name: 'Reina Expenses',
       type: 'expense',
       icon: 'user',
-      color: 'bg-secondary',
+      color: 'bg-primary',
     },
     account: {
       id: 'pm2',
@@ -264,7 +264,7 @@ export const mockRecentTransactions: TransactionOutput[] = [
       name: 'Transportation',
       type: 'expense',
       icon: 'car',
-      color: 'bg-secondary',
+      color: 'bg-primary',
     },
     account: {
       id: 'pm4',

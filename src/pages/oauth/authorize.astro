@@ -77,17 +77,15 @@ if (clientId) {
 
 <ProtectedLayout title="Authorize Access" currentPath="/oauth/authorize">
   <div class="flex min-h-screen items-center justify-center p-4">
-    <div class="card bg-base-100 shadow-xl w-full max-w-md">
-      <div class="card-body gap-6" data-oauth-consent>
+    <div class="card bg-surface shadow-xl w-full max-w-md">
+      <div class="card-section gap-6" data-oauth-consent>
         {isValidRequest ? (
           <>
             <div class="text-center">
               <h1 class="text-xl font-bold">{clientName}</h1>
-              <p class="text-base-content/60 text-sm mt-1">
-                wants access to your Allowealth account
-              </p>
+              <p class="text-ink/60 text-sm mt-1">wants access to your Allowealth account</p>
               {redirectTarget && (
-                <p class="text-base-content/70 text-sm mt-2" data-testid="oauth-redirect-target">
+                <p class="text-ink/70 text-sm mt-2" data-testid="oauth-redirect-target">
                   Approving sends access to{' '}
                   <span class="font-mono font-medium break-all">{redirectTarget}</span>
                 </p>
@@ -111,7 +109,7 @@ if (clientId) {
                       <span class="text-sm">
                         <span class="font-medium">{describeScope(scope).label}</span>
                         {describeScope(scope).description && (
-                          <span class="block text-xs text-base-content/60">
+                          <span class="block text-xs text-ink/60">
                             {describeScope(scope).description}
                           </span>
                         )}
@@ -136,7 +134,7 @@ if (clientId) {
                       <span class="text-sm">
                         <span class="font-medium">{describeScope(scope).label}</span>
                         {describeScope(scope).description && (
-                          <span class="block text-xs text-base-content/60">
+                          <span class="block text-xs text-ink/60">
                             {describeScope(scope).description}
                           </span>
                         )}
@@ -148,20 +146,18 @@ if (clientId) {
 
               {scopeChoices.permissionGroups.length > 0 && (
                 <fieldset
-                  class="space-y-4 rounded-2xl border border-base-300 bg-base-200/40 p-3 sm:p-4"
+                  class="space-y-4 rounded-2xl border border-edge bg-surface-raised/40 p-3 sm:p-4"
                   aria-describedby="oauth-permissions-hint"
                   data-oauth-permissions
                 >
                   <legend class="px-1 text-sm font-medium">Permissions</legend>
-                  <p id="oauth-permissions-hint" class="text-xs text-base-content/60">
+                  <p id="oauth-permissions-hint" class="text-xs text-ink/60">
                     Untick anything you do not want {clientName} to do. Connect again to change this
                     later.
                   </p>
                   {scopeChoices.permissionGroups.map((group) => (
                     <fieldset class="space-y-2">
-                      <legend class="mb-1 text-xs font-semibold text-base-content/70">
-                        {group.label}
-                      </legend>
+                      <legend class="mb-1 text-xs font-semibold text-ink/70">{group.label}</legend>
                       {group.permissions.map((permission) => (
                         <label class="flex items-start gap-3 cursor-pointer">
                           <input
@@ -174,9 +170,7 @@ if (clientId) {
                           />
                           <span class="text-sm">
                             <span class="font-medium">{permission.label}</span>
-                            <span class="block text-xs text-base-content/60">
-                              {permission.description}
-                            </span>
+                            <span class="block text-xs text-ink/60">{permission.description}</span>
                           </span>
                         </label>
                       ))}
@@ -206,7 +200,7 @@ if (clientId) {
               )}
 
               {consentError && (
-                <div class="alert alert-error" role="alert">
+                <div class="alert alert-danger" role="alert">
                   <span>{consentError}</span>
                 </div>
               )}
@@ -236,7 +230,7 @@ if (clientId) {
         ) : (
           <div class="text-center space-y-2">
             <h1 class="text-xl font-bold">Authorization Link Expired</h1>
-            <p class="text-base-content/60 text-sm">
+            <p class="text-ink/60 text-sm">
               This authorization request is invalid or has expired. Start again from Security →
               Connected Apps.
             </p>

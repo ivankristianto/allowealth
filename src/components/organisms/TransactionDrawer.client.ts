@@ -31,8 +31,8 @@ interface EditDrawerDetail {
   transaction_date?: string;
 }
 
-const ACTIVE_TAB_CLASSES = ['bg-base-100', 'shadow-sm', 'text-base-content', 'font-bold'] as const;
-const INACTIVE_TAB_CLASSES = ['bg-transparent', 'text-base-content/70', 'font-medium'] as const;
+const ACTIVE_TAB_CLASSES = ['bg-surface', 'shadow-sm', 'text-ink', 'font-bold'] as const;
+const INACTIVE_TAB_CLASSES = ['bg-transparent', 'text-ink/70', 'font-medium'] as const;
 let controller: AbortController | null = null;
 
 function initTransactionDrawer(): void {
@@ -54,7 +54,7 @@ function initTransactionDrawer(): void {
 
   const setActiveTab = (type: TransactionType): void => {
     if (type === 'expense') {
-      expenseBtn.classList.remove(...INACTIVE_TAB_CLASSES, 'bg-base-300');
+      expenseBtn.classList.remove(...INACTIVE_TAB_CLASSES, 'bg-surface-strong');
       expenseBtn.classList.add(...ACTIVE_TAB_CLASSES);
       expenseBtn.setAttribute('aria-selected', 'true');
       expenseBtn.setAttribute('tabindex', '0');
@@ -71,7 +71,7 @@ function initTransactionDrawer(): void {
       return;
     }
 
-    incomeBtn.classList.remove(...INACTIVE_TAB_CLASSES, 'bg-base-300');
+    incomeBtn.classList.remove(...INACTIVE_TAB_CLASSES, 'bg-surface-strong');
     incomeBtn.classList.add(...ACTIVE_TAB_CLASSES);
     incomeBtn.setAttribute('aria-selected', 'true');
     incomeBtn.setAttribute('tabindex', '0');
@@ -146,7 +146,7 @@ function initTransactionDrawer(): void {
 
       const li = document.createElement('li');
       li.className =
-        'bg-base-100 rounded-lg border border-base-200 p-2 flex items-center justify-between gap-2 overflow-hidden';
+        'bg-surface rounded-lg border border-edge-subtle p-2 flex items-center justify-between gap-2 overflow-hidden';
 
       const contentDiv = document.createElement('div');
       contentDiv.className = 'flex items-center gap-2 min-w-0 flex-1';
@@ -163,7 +163,7 @@ function initTransactionDrawer(): void {
       titleDiv.textContent = data.description || data.title || '';
 
       const metaDiv = document.createElement('div');
-      metaDiv.className = 'text-xs text-neutral/60 font-medium';
+      metaDiv.className = 'text-xs text-ink-muted/60 font-medium';
 
       const apiCategory = (data as unknown as Record<string, unknown>).category as
         { id: string; name: string } | null | undefined;
@@ -194,7 +194,7 @@ function initTransactionDrawer(): void {
       li.appendChild(contentDiv);
 
       const amountDiv = document.createElement('div');
-      amountDiv.className = `font-bold text-xs whitespace-nowrap ${data.type === 'expense' ? 'text-error' : 'text-success'}`;
+      amountDiv.className = `font-bold text-xs whitespace-nowrap ${data.type === 'expense' ? 'text-danger' : 'text-success'}`;
       amountDiv.innerText = `${data.type === 'expense' ? '-' : '+'} ${formatMoney(data.amount, data.currency)}`;
       li.appendChild(amountDiv);
 
@@ -290,9 +290,9 @@ function initTransactionDrawer(): void {
         chips.forEach((chip) => {
           const isActive = chip.dataset.categoryChip === detail.category_id;
           chip.classList.toggle('bg-accent', isActive);
-          chip.classList.toggle('text-white', isActive);
-          chip.classList.toggle('bg-base-200', !isActive);
-          chip.classList.toggle('text-base-content/70', !isActive);
+          chip.classList.toggle('text-on-accent', isActive);
+          chip.classList.toggle('bg-surface-raised', !isActive);
+          chip.classList.toggle('text-ink/70', !isActive);
           chip.classList.toggle('hover:bg-accent/10', !isActive);
           chip.classList.toggle('hover:text-accent', !isActive);
           chip.setAttribute('aria-checked', isActive ? 'true' : 'false');
@@ -314,9 +314,9 @@ function initTransactionDrawer(): void {
         datePickBtns.forEach((btn) => {
           const pick = btn.dataset.datePick || '';
           const isActive = pick === activePick;
-          btn.classList.toggle('btn-accent', isActive);
-          btn.classList.toggle('text-accent-content', isActive);
-          btn.classList.toggle('btn-ghost', !isActive);
+          btn.classList.toggle('button-accent', isActive);
+          btn.classList.toggle('text-on-accent', isActive);
+          btn.classList.toggle('button-ghost', !isActive);
           btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
 
@@ -381,10 +381,10 @@ function initTransactionDrawer(): void {
       // Reset category chips
       const chips = f.querySelectorAll<HTMLButtonElement>('[data-category-chip]');
       chips.forEach((chip) => {
-        chip.classList.remove('bg-accent', 'text-white');
+        chip.classList.remove('bg-accent', 'text-on-accent');
         chip.classList.add(
-          'bg-base-200',
-          'text-base-content/70',
+          'bg-surface-raised',
+          'text-ink/70',
           'hover:bg-accent/10',
           'hover:text-accent'
         );
@@ -410,9 +410,9 @@ function initTransactionDrawer(): void {
         chips.forEach((chip) => {
           const isActive = chip.dataset.categoryChip === singleCatId;
           chip.classList.toggle('bg-accent', isActive);
-          chip.classList.toggle('text-white', isActive);
-          chip.classList.toggle('bg-base-200', !isActive);
-          chip.classList.toggle('text-base-content/70', !isActive);
+          chip.classList.toggle('text-on-accent', isActive);
+          chip.classList.toggle('bg-surface-raised', !isActive);
+          chip.classList.toggle('text-ink/70', !isActive);
           chip.classList.toggle('hover:bg-accent/10', !isActive);
           chip.classList.toggle('hover:text-accent', !isActive);
           chip.setAttribute('aria-checked', isActive ? 'true' : 'false');
@@ -436,9 +436,9 @@ function initTransactionDrawer(): void {
       datePickBtns.forEach((btn) => {
         const pick = btn.dataset.datePick || '';
         const isToday = pick === 'today';
-        btn.classList.toggle('btn-accent', isToday);
-        btn.classList.toggle('text-accent-content', isToday);
-        btn.classList.toggle('btn-ghost', !isToday);
+        btn.classList.toggle('button-accent', isToday);
+        btn.classList.toggle('text-on-accent', isToday);
+        btn.classList.toggle('button-ghost', !isToday);
         btn.setAttribute('aria-pressed', isToday ? 'true' : 'false');
       });
 

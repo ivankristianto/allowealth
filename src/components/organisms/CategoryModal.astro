@@ -17,6 +17,7 @@ import FormField from '../molecules/FormField.astro';
 import Label from '../atoms/Label.astro';
 import { Plus, Pencil } from '@lucide/astro';
 import CategoryIcon from '../atoms/CategoryIcon.astro';
+import { CATEGORY_COLORS, CATEGORY_COLOR_OPTIONS } from '@/lib/category-colors';
 import {
   SUPPORTED_CATEGORY_ICONS,
   getDefaultIconForType,
@@ -74,7 +75,7 @@ import Button from '@/components/atoms/Button.astro';
           <h2 class="text-2xl font-bold tracking-tight text-primary leading-none" data-modal-title>
             {title}
           </h2>
-          <p class="text-base-content/60 text-sm mt-2 font-medium" data-modal-subtitle>
+          <p class="text-ink/60 text-sm mt-2 font-medium" data-modal-subtitle>
             {subtitle}
           </p>
         </div>
@@ -97,7 +98,7 @@ import Button from '@/components/atoms/Button.astro';
               type="text"
               name="name"
               id="category-name"
-              class="input w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="input w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               required
               placeholder="e.g., Food & Groceries"
               value={values.name || ''}
@@ -123,7 +124,7 @@ import Button from '@/components/atoms/Button.astro';
               type="text"
               name="description"
               id="category-description"
-              class="input w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="input w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               placeholder="Brief description of this category"
               maxlength="200"
               value={values.description || ''}
@@ -141,7 +142,7 @@ import Button from '@/components/atoms/Button.astro';
             <select
               name="type"
               id="category-type"
-              class="select w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="select w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               required
               data-testid="category-type-select"
             >
@@ -159,7 +160,7 @@ import Button from '@/components/atoms/Button.astro';
               <select
                 name="income_source_type"
                 id="category-income-source"
-                class="select w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+                class="select w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               >
                 <option value="active" selected={values.income_source_type === 'active'}>
                   Active income
@@ -189,7 +190,7 @@ import Button from '@/components/atoms/Button.astro';
               <div id="icon-preview" class="shrink-0">
                 <CategoryIcon
                   icon={values.icon || getDefaultIconForType(values.type || 'expense')}
-                  color={values.color || 'bg-primary'}
+                  color={values.color || CATEGORY_COLORS.slateDark}
                   size="md"
                 />
               </div>
@@ -197,7 +198,7 @@ import Button from '@/components/atoms/Button.astro';
               <select
                 name="icon"
                 id="category-icon"
-                class="select flex-1 h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+                class="select flex-1 h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
                 required
                 data-icon-select
               >
@@ -236,40 +237,24 @@ import Button from '@/components/atoms/Button.astro';
             <select
               name="color"
               id="category-color"
-              class="select w-full h-10 text-xs bg-base-200 focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              class="select w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
               required
               data-color-select
             >
-              <option value="bg-primary" selected={values.color === 'bg-primary' || !values.color}>
-                Slate Dark
-              </option>
-              <option value="bg-secondary" selected={values.color === 'bg-secondary'}>
-                Slate
-              </option>
-              <option value="bg-accent" selected={values.color === 'bg-accent'}>
-                Forest Green
-              </option>
-              <option value="bg-neutral" selected={values.color === 'bg-neutral'}>
-                Gray
-              </option>
-              <option value="bg-success" selected={values.color === 'bg-success'}>
-                Emerald
-              </option>
-              <option value="bg-warning" selected={values.color === 'bg-warning'}>
-                Amber
-              </option>
-              <option value="bg-error" selected={values.color === 'bg-error'}>
-                Rose
-              </option>
-              <option value="bg-info" selected={values.color === 'bg-info'}>
-                Sky Blue
-              </option>
+              {CATEGORY_COLOR_OPTIONS.map((option) => (
+                <option
+                  value={option.key}
+                  selected={(values.color || CATEGORY_COLORS.slateDark) === option.key}
+                >
+                  {option.label}
+                </option>
+              ))}
             </select>
           </FormField>
         </div>
 
         <!-- Global error message -->
-        <div id="form-error" class="hidden alert alert-error text-sm" role="alert"></div>
+        <div id="form-error" class="hidden alert alert-danger text-sm" role="alert"></div>
 
         <!-- Actions -->
         <div class="grid grid-cols-3 gap-4 pt-4">
@@ -296,6 +281,12 @@ import Button from '@/components/atoms/Button.astro';
 </div>
 
 <script>
+  import {
+    CATEGORY_BG_CLASSES,
+    CATEGORY_COLORS,
+    categoryColorClasses,
+    categoryColorLabel,
+  } from '@/lib/category-colors';
   import { addToast } from '@/lib/stores/toastStore';
   import { getCsrfHeaders } from '@/lib/csrf-client';
 
@@ -484,19 +475,8 @@ import Button from '@/components/atoms/Button.astro';
         // Using a simple approach: update the background color and re-render
         const iconContainer = iconPreview.querySelector('div');
         if (iconContainer) {
-          // Update color class
-          const colorClasses = [
-            'bg-primary',
-            'bg-secondary',
-            'bg-accent',
-            'bg-neutral',
-            'bg-success',
-            'bg-warning',
-            'bg-error',
-            'bg-info',
-          ];
-          colorClasses.forEach((c) => iconContainer.classList.remove(c));
-          iconContainer.classList.add(selectedColor);
+          CATEGORY_BG_CLASSES.forEach((c) => iconContainer.classList.remove(c));
+          iconContainer.classList.add(categoryColorClasses(selectedColor).bg);
         }
 
         // For icon changes, we need to re-fetch the HTML
@@ -514,28 +494,16 @@ import Button from '@/components/atoms/Button.astro';
       }
 
       iconSelect?.addEventListener('change', updateIconPreview);
-      const colorNameMap: Record<string, string> = {
-        'bg-primary': 'Slate Dark',
-        'bg-secondary': 'Slate',
-        'bg-accent': 'Forest Green',
-        'bg-neutral': 'Gray',
-        'bg-success': 'Emerald',
-        'bg-warning': 'Amber',
-        'bg-error': 'Rose',
-        'bg-info': 'Sky Blue',
-      };
-      const colorClasses = Object.keys(colorNameMap);
-
       function syncColorPreview() {
         const swatch = container.querySelector('[data-color-swatch]') as HTMLElement;
         const nameLabel = container.querySelector('[data-color-name-label]');
-        const currentColor = colorSelect?.value || 'bg-primary';
+        const currentColor = colorSelect?.value || CATEGORY_COLORS.slateDark;
         if (swatch) {
-          colorClasses.forEach((c) => swatch.classList.remove(c));
-          swatch.classList.add(currentColor);
+          CATEGORY_BG_CLASSES.forEach((c) => swatch.classList.remove(c));
+          swatch.classList.add(categoryColorClasses(currentColor).bg);
         }
         if (nameLabel) {
-          nameLabel.textContent = colorNameMap[currentColor] || currentColor;
+          nameLabel.textContent = categoryColorLabel(currentColor);
         }
       }
 

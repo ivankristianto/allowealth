@@ -34,18 +34,18 @@ const isSuperAdmin = user?.role === 'super_admin';
 // - Icon size: 22px (md size from design system)
 // - Icon-text gap: gap-4 (1rem) - matches PoC
 // - Active state: solid bg-accent/10, rounded-xl, text-accent, no left border
-// - Inactive state: text-base-content/60, transparent bg
+// - Inactive state: text-ink/60, transparent bg
 ---
 
 <nav
-  class="bg-base-100 w-64 min-w-64 h-full border-r border-base-300 flex flex-col transition-[width,min-width] duration-300 ease-out lg:group-data-[sidebar-collapsed=true]:w-20 lg:group-data-[sidebar-collapsed=true]:min-w-20 relative lg:pb-0"
+  class="bg-surface w-64 min-w-64 h-full border-r border-edge flex flex-col transition-[width,min-width] duration-300 ease-out lg:group-data-[sidebar-collapsed=true]:w-20 lg:group-data-[sidebar-collapsed=true]:min-w-20 relative lg:pb-0"
   aria-label="Main navigation"
   transition:persist="main-nav"
 >
   <!-- Skip link for keyboard users -->
   <a
     href="#main-content"
-    class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-accent focus:text-accent-content focus:rounded font-medium"
+    class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-accent focus:text-on-accent focus:rounded font-medium"
   >
     Skip to main content
   </a>
@@ -54,7 +54,7 @@ const isSuperAdmin = user?.role === 'super_admin';
   <Button
     variant="ghost"
     shape="circle"
-    className="hidden lg:flex absolute -right-5 top-[55px] w-10 h-10 rounded-full bg-base-100 border-base-300 shadow-xl text-base-content/60 hover:text-accent hover:scale-110 z-50"
+    className="hidden lg:flex absolute -right-5 top-[55px] w-10 h-10 rounded-full bg-surface border-edge shadow-xl text-ink/60 hover:text-accent hover:scale-110 z-50"
     data-sidebar-toggle
     aria-expanded="true"
     aria-label="Collapse sidebar"
@@ -80,7 +80,7 @@ const isSuperAdmin = user?.role === 'super_admin';
         class="w-8 h-8 transition-transform duration-200 group-hover:scale-105"
         aria-hidden="true"
       />
-      <span class="text-xl font-bold tracking-tight text-base-content group-data-[sidebar-collapsed=true]:hidden">
+      <span class="text-xl font-bold tracking-tight text-ink group-data-[sidebar-collapsed=true]:hidden">
         allowealth
       </span>
     </a>
@@ -88,9 +88,9 @@ const isSuperAdmin = user?.role === 'super_admin';
 
   <!-- Version Divider -->
   <div class="flex items-center gap-2 px-4 pb-4 group-data-[sidebar-collapsed=true]:hidden">
-    <div class="flex-1 h-px bg-base-300"></div>
-    <span class="text-xs text-base-content/40">v{APP_VERSION}</span>
-    <div class="flex-1 h-px bg-base-300"></div>
+    <div class="flex-1 h-px bg-surface-strong"></div>
+    <span class="text-xs text-ink/40">v{APP_VERSION}</span>
+    <div class="flex-1 h-px bg-surface-strong"></div>
   </div>
 
   <!-- Navigation -->

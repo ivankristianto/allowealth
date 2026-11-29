@@ -11,15 +11,15 @@ describe('TransactionDrawer', () => {
       expect(source).not.toContain("'text-primary'");
     }
     expect(client).toContain(
-      "ACTIVE_TAB_CLASSES = ['bg-base-100', 'shadow-sm', 'text-base-content', 'font-bold']"
+      "ACTIVE_TAB_CLASSES = ['bg-surface', 'shadow-sm', 'text-ink', 'font-bold']"
     );
   });
 
   it('keeps the inactive tab classes in the markup and the script in sync', () => {
     expect(client).toContain(
-      "INACTIVE_TAB_CLASSES = ['bg-transparent', 'text-base-content/70', 'font-medium']"
+      "INACTIVE_TAB_CLASSES = ['bg-transparent', 'text-ink/70', 'font-medium']"
     );
-    expect(markup).toContain('bg-transparent text-base-content/70 font-medium');
+    expect(markup).toContain('bg-transparent text-ink/70 font-medium');
   });
 
   it('gives both tabs a 44px touch target', () => {

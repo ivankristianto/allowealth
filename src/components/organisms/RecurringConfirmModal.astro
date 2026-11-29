@@ -40,14 +40,14 @@ const { categories = [], accounts = [], defaultCurrency = DEFAULT_CURRENCY } = A
         <h2 class="text-2xl font-bold tracking-tight text-primary leading-none" data-modal-title>
           Confirm occurrence
         </h2>
-        <p class="text-base-content/60 text-sm mt-2 font-medium" data-modal-subtitle></p>
+        <p class="text-ink/60 text-sm mt-2 font-medium" data-modal-subtitle></p>
       </div>
     </div>
 
     {/* Error alert */}
     <div
       id="recurring-confirm-modal-error"
-      class="hidden alert alert-error text-sm rounded-2xl"
+      class="hidden alert alert-danger text-sm rounded-2xl"
       role="alert"
       aria-live="polite"
       data-confirm-error
@@ -56,40 +56,34 @@ const { categories = [], accounts = [], defaultCurrency = DEFAULT_CURRENCY } = A
     {/* Form fields */}
     <div class="space-y-4">
       <label class="gap-1.5">
-        <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">
-          Amount
-        </span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">Amount</span>
         <AmountInput
           id="recurring-confirm-amount"
           name="amount"
           currency={defaultCurrency}
           required
           placeholder="0"
-          className=" h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          className=" h-11 rounded-lg border border-edge bg-surface text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           data-testid="recurring-confirm-amount"
         />
-        <p class="text-xs text-base-content/60 hidden" data-original-amount></p>
+        <p class="text-xs text-ink/60 hidden" data-original-amount></p>
       </label>
 
       <label class="gap-1.5">
-        <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">
-          Payment Date
-        </span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">Payment Date</span>
         <input
           type="date"
           name="transaction_date"
-          class="input w-full h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          class="input w-full h-11 rounded-lg border border-edge bg-surface text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           required
         />
       </label>
 
       <label class="gap-1.5">
-        <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">
-          Category
-        </span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">Category</span>
         <select
           name="category_id"
-          class="select w-full h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          class="select w-full h-11 rounded-lg border border-edge bg-surface text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           required
         >
           <option value="">Select category</option>
@@ -102,12 +96,10 @@ const { categories = [], accounts = [], defaultCurrency = DEFAULT_CURRENCY } = A
       </label>
 
       <label class="gap-1.5">
-        <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">
-          Account
-        </span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-ink/50">Account</span>
         <select
           name="account_id"
-          class="select w-full h-11 rounded-lg border border-base-300 bg-base-100 text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          class="select w-full h-11 rounded-lg border border-edge bg-surface text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           required
         >
           <option value="">Select account</option>

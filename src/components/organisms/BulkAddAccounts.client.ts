@@ -93,9 +93,9 @@ export function initBulkAddAccounts() {
   let isSubmitting = false;
   let rowCounter = 0;
   const inputBaseClass =
-    'input w-full min-h-[44px] rounded-xl border-base-300 bg-base-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:ring-offset-2';
+    'input w-full min-h-[44px] rounded-xl border-edge bg-surface-raised text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:ring-offset-2';
   const selectBaseClass =
-    'select w-full min-h-[44px] rounded-xl border-base-300 bg-base-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:ring-offset-2';
+    'select w-full min-h-[44px] rounded-xl border-edge bg-surface-raised text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:ring-offset-2';
 
   function createRow(): HTMLTableRowElement {
     const id = ++rowCounter;
@@ -176,7 +176,7 @@ export function initBulkAddAccounts() {
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className =
-      'btn btn-ghost btn-sm btn-square rounded-lg min-h-[44px] min-w-[44px] text-error';
+      'button button-ghost button-sm button-square rounded-lg min-h-[44px] min-w-[44px] text-danger';
     removeBtn.innerHTML =
       '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
     removeBtn.title = 'Remove row';
@@ -198,10 +198,10 @@ export function initBulkAddAccounts() {
   }
 
   function clearFieldError(el: HTMLElement) {
-    el.classList.remove('input-error', 'select-error');
+    el.classList.remove('input-invalid', 'select-invalid');
     // Remove tooltip if present
     const parent = el.parentElement;
-    const tooltip = parent?.querySelector('.text-error');
+    const tooltip = parent?.querySelector('.text-danger');
     if (tooltip) tooltip.remove();
   }
 
@@ -220,11 +220,11 @@ export function initBulkAddAccounts() {
   function showFieldError(tr: HTMLTableRowElement, field: string, message: string) {
     const el = tr.querySelector(`[data-field="${field}"]`) as HTMLElement;
     if (!el) return;
-    const errorClass = el.tagName === 'SELECT' ? 'select-error' : 'input-error';
+    const errorClass = el.tagName === 'SELECT' ? 'select-invalid' : 'input-invalid';
     el.classList.add(errorClass);
     // Add tooltip text below
     const span = document.createElement('span');
-    span.className = 'text-error text-xs';
+    span.className = 'text-danger text-xs';
     span.textContent = message;
     el.parentElement?.appendChild(span);
   }
@@ -291,10 +291,10 @@ export function initBulkAddAccounts() {
 
     // Clear previous errors
     for (const tr of rows) {
-      tr.querySelectorAll('.input-error, .select-error').forEach((el) => {
-        el.classList.remove('input-error', 'select-error');
+      tr.querySelectorAll('.input-invalid, .select-invalid').forEach((el) => {
+        el.classList.remove('input-invalid', 'select-invalid');
       });
-      tr.querySelectorAll('td > .text-error').forEach((el) => {
+      tr.querySelectorAll('td > .text-danger').forEach((el) => {
         el.remove();
       });
     }

@@ -168,7 +168,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
     {/* Back Link */}
     <a
       href="/accounts"
-      class="inline-flex items-center gap-2 text-sm font-medium text-base-content/60 transition-colors hover:text-accent"
+      class="inline-flex items-center gap-2 text-sm font-medium text-ink/60 transition-colors hover:text-accent"
     >
       <ArrowLeft size={16} class="stroke-current" />
       Back to All Accounts
@@ -178,21 +178,19 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
     {!isCurrentMonth && (
       <div class="flex items-center gap-3 rounded-card border border-info/30 bg-info/5 px-4 py-3">
         <CalendarClock size={16} class="stroke-current text-info shrink-0" aria-hidden="true" />
-        <p class="text-sm text-base-content/70">
+        <p class="text-sm text-ink/70">
           Showing balance and transactions for <strong>{selectedMonthLabel}</strong>.
         </p>
       </div>
     )}
 
     {/* Account Header + Balance (combined) */}
-    <div class="rounded-card border border-base-300 bg-base-100 p-6 shadow-sm">
+    <div class="rounded-card border border-edge bg-surface p-6 shadow-sm">
       <div class="flex items-start justify-between gap-4">
         <div class="min-w-0">
-          <h2 class="text-xl font-bold tracking-tight text-base-content lg:text-2xl">
-            {account.name}
-          </h2>
+          <h2 class="text-xl font-bold tracking-tight text-ink lg:text-2xl">{account.name}</h2>
           <div class="mt-2 flex flex-wrap items-center gap-2">
-            <span class="rounded-md bg-base-200 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-base-content/60">
+            <span class="rounded-md bg-surface-raised px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-ink/60">
               {typeLabel}
             </span>
             <span class="rounded-md bg-accent/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-accent">
@@ -223,7 +221,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="min-h-[44px] min-w-[44px] rounded-md border-0 text-base-content/40 hover:bg-accent/10 hover:text-accent"
+                className="min-h-[44px] min-w-[44px] rounded-md border-0 text-ink/40 hover:bg-accent/10 hover:text-accent"
                 aria-label={`Update ${account.name} balance`}
                 data-update-value-account={account.id}
                 data-account-name={account.name}
@@ -237,7 +235,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
           </div>
           {showCalculatedHint && (
             <div class="mt-1 flex items-center gap-1.5 justify-end">
-              <span class="text-xs text-base-content/60">
+              <span class="text-xs text-ink/60">
                 Calculated: {formatCurrency(calcBalanceNum, account.currency as Currency)}
               </span>
               <div
@@ -247,7 +245,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
               >
                 <Info
                   size={12}
-                  class="stroke-current text-base-content/50 shrink-0 cursor-help"
+                  class="stroke-current text-ink/50 shrink-0 cursor-help"
                   aria-hidden="true"
                 />
               </div>
@@ -259,7 +257,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
 
     {/* Monthly Summary */}
     <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-      <div class="rounded-card border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div class="rounded-card border border-edge bg-surface p-4 shadow-sm">
         <StatLabel size="sm" className="uppercase tracking-widest">
           Income
         </StatLabel>
@@ -267,15 +265,15 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
           {formatCurrency(parseFloat(summary.totalIncome), account.currency)}
         </p>
       </div>
-      <div class="rounded-card border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div class="rounded-card border border-edge bg-surface p-4 shadow-sm">
         <StatLabel size="sm" className="uppercase tracking-widest">
           Expenses
         </StatLabel>
-        <p class="mt-1 text-lg font-bold tracking-tight text-error">
+        <p class="mt-1 text-lg font-bold tracking-tight text-danger">
           {formatCurrency(parseFloat(summary.totalExpenses), account.currency)}
         </p>
       </div>
-      <div class="rounded-card border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div class="rounded-card border border-edge bg-surface p-4 shadow-sm">
         <StatLabel size="sm" className="uppercase tracking-widest">
           Transfers In
         </StatLabel>
@@ -283,7 +281,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
           {formatCurrency(parseFloat(summary.totalTransfersIn), account.currency)}
         </p>
       </div>
-      <div class="rounded-card border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div class="rounded-card border border-edge bg-surface p-4 shadow-sm">
         <StatLabel size="sm" className="uppercase tracking-widest">
           Transfers Out
         </StatLabel>
@@ -294,9 +292,13 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
     </div>
 
     {/* Tabbed History: Transactions | Balance History */}
-    <div class="rounded-card border border-base-300 bg-base-100 shadow-sm" data-account-tabs>
+    <div class="rounded-card border border-edge bg-surface shadow-sm" data-account-tabs>
       {/* Tab bar */}
-      <div class="flex border-b border-base-200" role="tablist" aria-label="Account history tabs">
+      <div
+        class="flex border-b border-edge-subtle"
+        role="tablist"
+        aria-label="Account history tabs"
+      >
         <button
           type="button"
           role="tab"
@@ -315,7 +317,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
           aria-selected="false"
           aria-controls="panel-balance-history"
           id="tab-balance-history"
-          class="flex flex-1 items-center justify-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-base-content/50 transition-colors hover:text-base-content/70"
+          class="flex flex-1 items-center justify-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-ink/50 transition-colors hover:text-ink/70"
           data-tab-btn="balance-history"
         >
           <RotateCcwClock size={16} class="stroke-current" aria-hidden="true" />
@@ -331,7 +333,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
         data-tab-panel="transactions"
       >
         {transactions.length > 0 ? (
-          <div class="divide-y divide-base-200">
+          <div class="divide-y divide-edge-subtle">
             {transactions.map((tx: any) => {
               const amount = parseFloat(tx.amount || '0');
               const isIncome =
@@ -349,7 +351,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
                     <div
                       class:list={[
                         'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                        isIncome ? 'bg-success/10 text-success' : 'bg-error/10 text-error',
+                        isIncome ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger',
                       ]}
                     >
                       {isIncome ? (
@@ -359,10 +361,10 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
                       )}
                     </div>
                     <div class="min-w-0">
-                      <p class="truncate text-sm font-bold text-base-content">
+                      <p class="truncate text-sm font-bold text-ink">
                         {tx.description || (isTransfer ? 'Transfer' : tx.type)}
                       </p>
-                      <p class="mt-0.5 text-xs text-base-content/50">
+                      <p class="mt-0.5 text-xs text-ink/50">
                         {formattedDate}{' '}
                         {isTransfer && <span class="ml-1 text-info">(Transfer)</span>}
                       </p>
@@ -371,7 +373,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
                   <p
                     class:list={[
                       'whitespace-nowrap text-sm font-bold tracking-tight',
-                      isIncome ? 'text-success' : 'text-error',
+                      isIncome ? 'text-success' : 'text-danger',
                     ]}
                   >
                     {isIncome ? '+' : '-'}
@@ -382,9 +384,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
             })}
           </div>
         ) : (
-          <div class="p-8 text-center text-sm text-base-content/50">
-            No transactions for this period.
-          </div>
+          <div class="p-8 text-center text-sm text-ink/50">No transactions for this period.</div>
         )}
       </div>
 
@@ -400,19 +400,19 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
           <div class="overflow-x-auto">
             <table class="w-full">
               <thead>
-                <tr class="border-b border-base-200">
-                  <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-base-content/50 lg:px-6">
+                <tr class="border-b border-edge-subtle">
+                  <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink/50 lg:px-6">
                     Date
                   </th>
-                  <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-base-content/50 lg:px-6">
+                  <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-ink/50 lg:px-6">
                     Balance
                   </th>
-                  <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-base-content/50 lg:px-6">
+                  <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink/50 lg:px-6">
                     Notes
                   </th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-base-200">
+              <tbody class="divide-y divide-edge-subtle">
                 {balanceHistory.map((entry: any) => {
                   const entryBalance = parseFloat(entry.balance || '0');
                   const entryDate = new Date(entry.recorded_at);
@@ -429,8 +429,8 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
                   return (
                     <tr>
                       <td class="whitespace-nowrap px-4 py-3 lg:px-6">
-                        <p class="text-sm font-medium text-base-content">{formattedDate}</p>
-                        <p class="text-xs text-base-content/40">{formattedTime}</p>
+                        <p class="text-sm font-medium text-ink">{formattedDate}</p>
+                        <p class="text-xs text-ink/40">{formattedTime}</p>
                       </td>
                       <td class="px-4 py-3 text-right lg:px-6">
                         <span
@@ -444,9 +444,9 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
                       </td>
                       <td class="px-4 py-3 lg:px-6">
                         {entry.notes ? (
-                          <span class="text-xs text-base-content/60">{entry.notes}</span>
+                          <span class="text-xs text-ink/60">{entry.notes}</span>
                         ) : (
-                          <span class="text-xs text-base-content/40">&mdash;</span>
+                          <span class="text-xs text-ink/40">&mdash;</span>
                         )}
                       </td>
                     </tr>
@@ -456,9 +456,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
             </table>
           </div>
         ) : (
-          <div class="p-8 text-center text-sm text-base-content/50">
-            No balance history recorded yet.
-          </div>
+          <div class="p-8 text-center text-sm text-ink/50">No balance history recorded yet.</div>
         )}
       </div>
     </div>
@@ -466,14 +464,12 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
     {/* Transfer Ownership - Admin only */}
     {isAdmin && workspaceMembers.length > 1 && (
       <div
-        class="rounded-card border border-base-300 bg-base-100 p-6 shadow-sm"
+        class="rounded-card border border-edge bg-surface p-6 shadow-sm"
         data-transfer-ownership-section
       >
         <div class="flex items-center gap-3 mb-4">
-          <UserRoundCog size={20} class="stroke-current text-base-content/60" aria-hidden="true" />
-          <h3 class="text-sm font-bold uppercase tracking-wider text-base-content/60">
-            Transfer Ownership
-          </h3>
+          <UserRoundCog size={20} class="stroke-current text-ink/60" aria-hidden="true" />
+          <h3 class="text-sm font-bold uppercase tracking-wider text-ink/60">Transfer Ownership</h3>
         </div>
 
         <div class="flex flex-col sm:flex-row items-start sm:items-end gap-4">
@@ -482,7 +478,7 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
               class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 py-1"
               for="transfer-owner-select"
             >
-              <span class="text-xs text-base-content/50">
+              <span class="text-xs text-ink/50">
                 Current owner:{' '}
                 <strong>
                   {workspaceMembers.find((m) => m.id === account.created_by_user_id)?.name ||
@@ -649,18 +645,10 @@ const showCalculatedHint = calcBalanceNum !== null && displayBalance !== calcBal
             b.setAttribute('aria-selected', isActive ? 'true' : 'false');
             if (isActive) {
               b.classList.add('border-accent', 'text-accent');
-              b.classList.remove(
-                'border-transparent',
-                'text-base-content/50',
-                'hover:text-base-content/70'
-              );
+              b.classList.remove('border-transparent', 'text-ink/50', 'hover:text-ink/70');
             } else {
               b.classList.remove('border-accent', 'text-accent');
-              b.classList.add(
-                'border-transparent',
-                'text-base-content/50',
-                'hover:text-base-content/70'
-              );
+              b.classList.add('border-transparent', 'text-ink/50', 'hover:text-ink/70');
             }
           });
 

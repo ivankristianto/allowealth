@@ -102,7 +102,7 @@ const cardClasses = [
       </div>
     </div>
 
-    <div class="border-t border-base-300 pt-5 mt-5">
+    <div class="border-t border-edge pt-5 mt-5">
       <div class="flex items-center gap-2 mb-3">
         <Skeleton variant="circular" width="16px" height="16px" />
         <Skeleton variant="text" width="5rem" />
@@ -156,14 +156,14 @@ const cardClasses = [
             </p>
           </div>
         ))}
-        {hasNoAccounts && <p class="text-sm text-base-content/40">No accounts</p>}
+        {hasNoAccounts && <p class="text-sm text-ink/40">No accounts</p>}
       </div>
     </div>
 
     {hasDebt && (
-      <div class="border-t border-base-300 pt-5 mt-5">
+      <div class="border-t border-edge pt-5 mt-5">
         <div class="flex items-center gap-2 mb-3">
-          <CreditCard size={16} class="stroke-current text-error" aria-hidden="true" />
+          <CreditCard size={16} class="stroke-current text-danger" aria-hidden="true" />
           <StatLabel size="sm" color="neutral">
             Total Debt
           </StatLabel>
@@ -176,7 +176,7 @@ const cardClasses = [
               >
                 {row.currency}
               </span>
-              <p class="text-lg font-bold text-error tracking-tight leading-none truncate">
+              <p class="text-lg font-bold text-danger tracking-tight leading-none truncate">
                 {formatCurrency(row.amount, row.currency)}
               </p>
             </div>

@@ -8,11 +8,12 @@
  * Aligned with Allowealth v1.0.0 design system specifications.
  *
  * @param {string} icon - Lucide icon name
- * @param {string} color - Semantic background class (e.g., 'bg-error', 'bg-accent', 'bg-base-300')
+ * @param {string} color - Stored category colour key, or a background class
  * @param {string} size - Icon size: sm, md, lg
  * @param {string} className - Additional CSS classes
  */
 
+import { categoryColorClasses } from '@/lib/category-colors';
 import { resolveCategoryIconComponent } from '@/lib/utils/categoryIconRegistry';
 
 export interface Props {
@@ -22,7 +23,7 @@ export interface Props {
   className?: string;
 }
 
-const { icon, color = 'bg-base-300', size = 'md', className = '' } = Astro.props;
+const { icon, color = 'bg-surface-strong', size = 'md', className = '' } = Astro.props;
 
 const IconComponent = resolveCategoryIconComponent(icon);
 
@@ -42,33 +43,7 @@ const iconSizeMap: Record<string, number> = {
 
 const iconSize = iconSizeMap[size];
 
-const semanticContentClassByBackground: Record<string, string> = {
-  'bg-primary': 'text-primary-content',
-  'bg-secondary': 'text-secondary-content',
-  'bg-accent': 'text-accent-content',
-  'bg-neutral': 'text-neutral-content',
-  'bg-info': 'text-info-content',
-  'bg-success': 'text-success-content',
-  'bg-warning': 'text-warning-content',
-  'bg-error': 'text-error-content',
-};
-
-function getForegroundClass(backgroundClass: string): string {
-  const normalizedBgClass = backgroundClass
-    .split(/\s+/)
-    .find((className) => className.startsWith('bg-'))
-    ?.split('/')[0];
-
-  if (!normalizedBgClass) {
-    return 'text-base-content';
-  }
-
-  if (normalizedBgClass.startsWith('bg-base-')) {
-    return 'text-base-content';
-  }
-
-  return semanticContentClassByBackground[normalizedBgClass] || 'text-base-content';
-}
+const { bg: backgroundClass, fg: foregroundClass } = categoryColorClasses(color);
 
 const containerClasses = [
   // Size
@@ -77,11 +52,10 @@ const containerClasses = [
   // Shape
   'rounded-xl',
   // Background color
-  color,
+  backgroundClass,
   // Layout
   'flex items-center justify-center',
-  // Foreground color from semantic bg token
-  getForegroundClass(color),
+  foregroundClass,
   // Shadow for depth
   'shadow-lg',
   // Transition for hover effects

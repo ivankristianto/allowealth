@@ -110,7 +110,7 @@ function initCsvImportForm() {
     if (!fileError || !dropZone) return;
     fileError.textContent = message;
     fileError.classList.remove('hidden');
-    dropZone.classList.add('border-error');
+    dropZone.classList.add('border-danger');
   }
 
   // Hide error message
@@ -118,7 +118,7 @@ function initCsvImportForm() {
     if (!fileError || !dropZone) return;
     fileError.textContent = '';
     fileError.classList.add('hidden');
-    dropZone.classList.remove('border-error');
+    dropZone.classList.remove('border-danger');
   }
 
   // CSV Parser
@@ -260,7 +260,7 @@ function initCsvImportForm() {
     // Errors
     if (issues.errors.length > 0) {
       const errorDiv = document.createElement('div');
-      errorDiv.className = 'alert alert-error';
+      errorDiv.className = 'alert alert-danger';
       errorDiv.setAttribute('role', 'alert');
 
       const icon = cloneIconTemplate('icon-error-template');
@@ -460,7 +460,7 @@ function initCsvImportForm() {
   // Show mapping validation message
   function showMappingValidation(message: string, isError: boolean) {
     if (!mappingValidation) return;
-    mappingValidation.className = isError ? 'alert alert-error' : 'alert alert-success';
+    mappingValidation.className = isError ? 'alert alert-danger' : 'alert alert-success';
     mappingValidation.innerHTML = '';
 
     const templateId = isError ? 'icon-error-template' : 'icon-check-template';
@@ -731,7 +731,7 @@ function initCsvImportForm() {
     } else if (hasSuccess) {
       resultSummary.classList.add('alert-success');
     } else {
-      resultSummary.classList.add('alert-error');
+      resultSummary.classList.add('alert-danger');
     }
 
     // Create summary content with Lucide icon templates

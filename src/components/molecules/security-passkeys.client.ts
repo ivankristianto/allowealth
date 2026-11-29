@@ -35,7 +35,7 @@ function renderPasskeyItem(passkey: {
   item.dataset.passkeyId = passkey.id;
   item.innerHTML = `
     <div class="flex items-center gap-4">
-      <div class="rounded-xl bg-base-200 p-2 text-base-content/60">
+      <div class="rounded-xl bg-surface-raised p-2 text-ink/60">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12.4 2.7a2.5 2.5 0 0 1 3.4 0l5.5 5.5a2.5 2.5 0 0 1 0 3.4l-3.7 3.7a2.5 2.5 0 0 1-3.4 0L8.7 9.8a2.5 2.5 0 0 1 0-3.4z"/>
           <path d="m14 7 3 3"/>
@@ -44,12 +44,12 @@ function renderPasskeyItem(passkey: {
       </div>
       <div>
         <p class="text-sm font-semibold">${escapeHtml(getPasskeyLabel(passkey))}</p>
-        <p class="text-xs text-base-content/60">Added on ${escapeHtml(formattedDate)}</p>
+        <p class="text-xs text-ink/60">Added on ${escapeHtml(formattedDate)}</p>
       </div>
     </div>
     <button
       type="button"
-      class="btn btn-ghost btn-sm rounded-xl text-error"
+      class="button button-ghost button-sm rounded-xl text-danger"
       aria-label="Remove passkey"
       data-action="delete-passkey"
       data-passkey-id="${escapeHtml(passkey.id)}"
@@ -96,7 +96,7 @@ async function refreshPasskeyList(signal?: AbortSignal) {
     if (passkeys.length === 0) {
       const empty = document.createElement('p');
       empty.id = 'passkeys-empty';
-      empty.className = 'p-4 text-sm text-base-content/50 text-center';
+      empty.className = 'p-4 text-sm text-ink/50 text-center';
       empty.textContent = 'No passkeys registered yet.';
       list.appendChild(empty);
     } else {

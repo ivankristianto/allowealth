@@ -30,7 +30,7 @@ const categories = await accountCategoryService.findAll(user.workspaceId);
 
 const actionAccentGhostClassName = accentGhostBtn
   .split(' ')
-  .filter((className) => !['btn', 'btn-ghost', 'btn-sm'].includes(className))
+  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
   .concat('border-0')
   .join(' ');
 const accounts = await accountService.findAll(user.workspaceId);
@@ -75,10 +75,8 @@ if (searchQuery) {
     <!-- Page Intro -->
     <div>
       <div>
-        <h2 class="text-2xl font-bold text-base-content tracking-tight leading-none">
-          Manage Categories
-        </h2>
-        <p class="text-sm text-base-content/60 mt-2 font-medium">
+        <h2 class="text-2xl font-bold text-ink tracking-tight leading-none">Manage Categories</h2>
+        <p class="text-sm text-ink/60 mt-2 font-medium">
           Organizing {allCategories.length} categories across your portfolio
         </p>
       </div>
@@ -122,10 +120,7 @@ if (searchQuery) {
         <label class="sr-only" for="account-category-search">
           Search categories
         </label>
-        <span
-          class="absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40"
-          aria-hidden="true"
-        >
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden="true">
           <Search size={20} />
         </span>
         <input
@@ -134,7 +129,7 @@ if (searchQuery) {
           name="search"
           placeholder="Search categories..."
           value={searchQuery}
-          class="w-full pl-12 pr-6 py-3.5 bg-base-100 border border-base-300 focus:border-primary focus:ring-0 rounded-2xl text-base font-medium text-base-content shadow-sm"
+          class="w-full pl-12 pr-6 py-3.5 bg-surface border border-edge focus:border-primary focus:ring-0 rounded-2xl text-base font-medium text-ink shadow-sm"
           data-testid="account-category-search-input"
         />
         <input type="hidden" name="type" value={typeFilter} />
@@ -142,7 +137,7 @@ if (searchQuery) {
     </div>
 
     <!-- Categories Table -->
-    <div class="bg-base-100 rounded-card border border-base-300 shadow-sm overflow-hidden">
+    <div class="bg-surface rounded-card border border-edge shadow-sm overflow-hidden">
       <div class="table-scroll-hint">
         <div class="overflow-x-auto">
           <table
@@ -154,34 +149,34 @@ if (searchQuery) {
               {`Account categories list with ${filteredCategories.length} entries`}
             </caption>
             <thead>
-              <tr class="border-b border-base-200 bg-base-200/50">
+              <tr class="border-b border-edge-subtle bg-surface-raised/50">
                 <th
                   scope="col"
-                  class="px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest"
+                  class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest"
                 >
                   Category Name
                 </th>
                 <th
                   scope="col"
-                  class="px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest hidden md:table-cell"
+                  class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest hidden md:table-cell"
                 >
                   Description
                 </th>
                 <th
                   scope="col"
-                  class="px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest"
+                  class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest"
                 >
                   Type
                 </th>
                 <th
                   scope="col"
-                  class="px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest"
+                  class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest"
                 >
                   Accounts
                 </th>
                 <th
                   scope="col"
-                  class="px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right"
+                  class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right"
                 >
                   Actions
                 </th>

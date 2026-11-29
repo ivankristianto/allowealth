@@ -312,11 +312,11 @@ function updateTypeFilterUI(activeType: string): void {
     btn.setAttribute('aria-pressed', String(isActive));
 
     // Update classes
-    btn.classList.toggle('bg-base-100', isActive);
+    btn.classList.toggle('bg-surface', isActive);
     btn.classList.toggle('shadow', isActive);
     btn.classList.toggle('text-primary', isActive);
-    btn.classList.toggle('text-base-content/50', !isActive);
-    btn.classList.toggle('hover:text-base-content/70', !isActive);
+    btn.classList.toggle('text-ink/50', !isActive);
+    btn.classList.toggle('hover:text-ink/70', !isActive);
   });
 }
 
@@ -471,7 +471,7 @@ async function handleDelete(transactionId: string, transactionDetails: string): 
 
       items.forEach(({ label, value }) => {
         const dt = document.createElement('dt');
-        dt.className = 'font-semibold text-base-content/60';
+        dt.className = 'font-semibold text-ink/60';
         dt.textContent = label;
         const dd = document.createElement('dd');
         dd.className = 'font-medium';

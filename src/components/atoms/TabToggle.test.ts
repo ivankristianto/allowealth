@@ -14,11 +14,11 @@ describe('TabToggle Component', () => {
   describe('Rendering', () => {
     it('should render with two button options', () => {
       const html = `
-        <div class="flex bg-base-200 p-1.5 rounded-2xl w-full md:w-auto" data-tab-toggle data-name="category-type">
-          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all bg-base-100 shadow-md text-primary" data-tab-value="expense" data-active="true">
+        <div class="flex bg-surface-raised p-1.5 rounded-2xl w-full md:w-auto" data-tab-toggle data-name="category-type">
+          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all bg-surface shadow-md text-primary" data-tab-value="expense" data-active="true">
             Expense
           </button>
-          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all text-base-content/60 hover:text-base-content/80" data-tab-value="income" data-active="false">
+          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all text-ink/60 hover:text-ink/80" data-tab-value="income" data-active="false">
             Income
           </button>
         </div>
@@ -26,7 +26,7 @@ describe('TabToggle Component', () => {
 
       // Test container structure
       expect(html).toContain('data-tab-toggle');
-      expect(html).toContain('bg-base-200'); // background
+      expect(html).toContain('bg-surface-raised'); // background
       expect(html).toContain('rounded-2xl'); // pill shape
       expect(html).toContain('p-1.5'); // padding
 
@@ -38,27 +38,27 @@ describe('TabToggle Component', () => {
 
     it('should render first option as active by default', () => {
       const html = `
-        <div class="flex bg-base-200 p-1.5 rounded-2xl w-full md:w-auto" data-tab-toggle data-name="category-type">
-          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all bg-base-100 shadow-md text-primary" data-tab-value="expense" data-active="true">
+        <div class="flex bg-surface-raised p-1.5 rounded-2xl w-full md:w-auto" data-tab-toggle data-name="category-type">
+          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all bg-surface shadow-md text-primary" data-tab-value="expense" data-active="true">
             Expense
           </button>
-          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all text-base-content/60 hover:text-base-content/80" data-tab-value="income" data-active="false">
+          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all text-ink/60 hover:text-ink/80" data-tab-value="income" data-active="false">
             Income
           </button>
         </div>
       `;
 
       expect(html).toContain('data-active="true"');
-      expect(html).toContain('bg-base-100 shadow-md text-primary');
+      expect(html).toContain('bg-surface shadow-md text-primary');
     });
 
     it('should render second option as active when specified', () => {
       const html = `
-        <div class="flex bg-base-200 p-1.5 rounded-2xl w-full md:w-auto" data-tab-toggle data-name="category-type">
-          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all text-base-content/60 hover:text-base-content/80" data-tab-value="expense" data-active="false">
+        <div class="flex bg-surface-raised p-1.5 rounded-2xl w-full md:w-auto" data-tab-toggle data-name="category-type">
+          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all text-ink/60 hover:text-ink/80" data-tab-value="expense" data-active="false">
             Expense
           </button>
-          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all bg-base-100 shadow-md text-primary" data-tab-value="income" data-active="true">
+          <button type="button" class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all bg-surface shadow-md text-primary" data-tab-value="income" data-active="true">
             Income
           </button>
         </div>
@@ -69,7 +69,7 @@ describe('TabToggle Component', () => {
       // Verify expense button is marked as inactive
       expect(html).toContain('data-tab-value="expense" data-active="false"');
       // Verify active styling classes are present
-      expect(html).toContain('bg-base-100');
+      expect(html).toContain('bg-surface');
       expect(html).toContain('shadow-md');
       expect(html).toContain('text-primary');
     });
@@ -78,7 +78,7 @@ describe('TabToggle Component', () => {
   describe('Responsive Behavior', () => {
     it('should have full width on mobile', () => {
       const html = `
-        <div class="flex bg-base-200 p-1.5 rounded-2xl w-full md:w-auto" data-tab-toggle>
+        <div class="flex bg-surface-raised p-1.5 rounded-2xl w-full md:w-auto" data-tab-toggle>
           <button class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl">Expense</button>
           <button class="flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl">Income</button>
         </div>
@@ -93,20 +93,20 @@ describe('TabToggle Component', () => {
 
   describe('Active State Styling', () => {
     it('should apply active styles to active button', () => {
-      const activeClasses = 'bg-base-100 shadow-md text-primary';
+      const activeClasses = 'bg-surface shadow-md text-primary';
       const html = `<button class="flex-1 py-2.5 text-sm font-bold rounded-xl transition-all ${activeClasses}">Active</button>`;
 
-      expect(html).toContain('bg-base-100'); // white background
+      expect(html).toContain('bg-surface'); // white background
       expect(html).toContain('shadow-md'); // shadow for elevation
       expect(html).toContain('text-primary'); // primary color text
     });
 
     it('should apply inactive styles to inactive button', () => {
-      const inactiveClasses = 'text-base-content/60 hover:text-base-content/80';
+      const inactiveClasses = 'text-ink/60 hover:text-ink/80';
       const html = `<button class="flex-1 py-2.5 text-sm font-bold rounded-xl transition-all ${inactiveClasses}">Inactive</button>`;
 
-      expect(html).toContain('text-base-content/60'); // muted text
-      expect(html).toContain('hover:text-base-content/80'); // hover effect
+      expect(html).toContain('text-ink/60'); // muted text
+      expect(html).toContain('hover:text-ink/80'); // hover effect
     });
   });
 

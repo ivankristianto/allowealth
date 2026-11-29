@@ -65,12 +65,8 @@ const chartId = `financial-velocity-chart-${Math.random().toString(36).slice(2, 
     {/* Header */}
     <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
       <div class="space-y-2">
-        <h2 class="font-bold text-base md:text-lg text-base-content tracking-tight">
-          Income vs. Expenses
-        </h2>
-        {description && (
-          <p class="max-w-2xl text-sm leading-6 text-base-content/70">{description}</p>
-        )}
+        <h2 class="font-bold text-base md:text-lg text-ink tracking-tight">Income vs. Expenses</h2>
+        {description && <p class="max-w-2xl text-sm leading-6 text-ink/70">{description}</p>}
       </div>
       <StatLabel size="sm" color="neutral">
         {subtitle}
@@ -85,14 +81,14 @@ const chartId = `financial-velocity-chart-${Math.random().toString(36).slice(2, 
     ) : error ? (
       /* Error State */
       <div class="p-12 text-center">
-        <p class="text-error font-medium" role="alert">
+        <p class="text-danger font-medium" role="alert">
           {error}
         </p>
       </div>
     ) : data.length === 0 ? (
       /* Empty State */
       <div class="p-12 text-center">
-        <p class="text-base-content/60 font-medium">No trend data available.</p>
+        <p class="text-ink/60 font-medium">No trend data available.</p>
       </div>
     ) : (
       /* Chart Container */
@@ -169,7 +165,7 @@ const chartId = `financial-velocity-chart-${Math.random().toString(36).slice(2, 
   function updateChartThemeColors(): void {
     const theme = getChartThemeColors();
     const incomeColor = readThemeColor('--color-success', colors.success);
-    const expenseColor = readThemeColor('--color-error', colors.error);
+    const expenseColor = readThemeColor('--color-danger', colors.error);
 
     Object.values(charts).forEach(({ chart }) => {
       const incomeDataset = chart.data.datasets[0];
@@ -226,7 +222,7 @@ const chartId = `financial-velocity-chart-${Math.random().toString(36).slice(2, 
 
     const theme = getChartThemeColors();
     const incomeColor = readThemeColor('--color-success', colors.success);
-    const expenseColor = readThemeColor('--color-error', colors.error);
+    const expenseColor = readThemeColor('--color-danger', colors.error);
     const gridColor = theme.gridLine;
     const textColor = theme.tickText;
 

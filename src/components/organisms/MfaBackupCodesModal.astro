@@ -25,16 +25,16 @@ import Button from '@/components/atoms/Button.astro';
           <ShieldAlert size={24} class="stroke-current" aria-hidden="true" />
         </div>
         <div>
-          <h2 class="text-xl font-bold tracking-tight text-base-content leading-none">
+          <h2 class="text-xl font-bold tracking-tight text-ink leading-none">
             Save your backup codes
           </h2>
-          <p class="text-base-content/60 text-sm mt-2 font-medium">
+          <p class="text-ink/60 text-sm mt-2 font-medium">
             Store these codes securely. Each code can only be used once.
           </p>
         </div>
       </div>
 
-      <div class="rounded-2xl border border-base-300 bg-base-200 p-4">
+      <div class="rounded-2xl border border-edge bg-surface-raised p-4">
         <div class="grid grid-cols-2 gap-2" data-backup-codes-list></div>
       </div>
 
@@ -42,7 +42,7 @@ import Button from '@/components/atoms/Button.astro';
         <Button
           type="button"
           variant="outline"
-          className="gap-2 rounded-xl border-base-300 text-base-content hover:border-base-300 hover:bg-base-200 hover:text-base-content"
+          className="gap-2 rounded-xl border-edge text-ink hover:border-edge hover:bg-surface-raised hover:text-ink"
           data-copy-backup-codes
         >
           <Copy size={16} class="stroke-current" aria-hidden="true" />
@@ -51,7 +51,7 @@ import Button from '@/components/atoms/Button.astro';
         <Button
           type="button"
           variant="outline"
-          className="gap-2 rounded-xl border-base-300 text-base-content hover:border-base-300 hover:bg-base-200 hover:text-base-content"
+          className="gap-2 rounded-xl border-edge text-ink hover:border-edge hover:bg-surface-raised hover:text-ink"
           data-download-backup-codes
         >
           <Download size={16} class="stroke-current" aria-hidden="true" />
@@ -119,7 +119,7 @@ import Button from '@/components/atoms/Button.astro';
           for (const code of codes) {
             const codeItem = document.createElement('div');
             codeItem.className =
-              'rounded-xl border border-base-300 bg-base-100 px-3 py-2 text-center font-mono text-sm font-semibold';
+              'rounded-xl border border-edge bg-surface px-3 py-2 text-center font-mono text-sm font-semibold';
             codeItem.textContent = code;
             codesList.appendChild(codeItem);
           }

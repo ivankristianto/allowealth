@@ -106,7 +106,7 @@ const ssrData = {
     <div class="flex flex-col @sm:flex-row items-start @sm:items-center justify-between gap-4">
       {/* View Mode Tabs */}
       <div
-        class="flex bg-base-200 p-1 rounded-xl shrink-0"
+        class="flex bg-surface-raised p-1 rounded-xl shrink-0"
         role="tablist"
         aria-label="History view mode"
         data-view-tabs
@@ -118,8 +118,8 @@ const ssrData = {
           class:list={[
             'px-4 py-2.5 min-h-11 text-xs font-bold rounded-lg transition-all',
             initialViewMode === 'monthly'
-              ? 'bg-base-100 shadow text-primary'
-              : 'text-base-content/50 hover:text-base-content/70',
+              ? 'bg-surface shadow text-primary'
+              : 'text-ink/50 hover:text-ink/70',
           ]}
           data-view-tab="monthly"
         >
@@ -132,8 +132,8 @@ const ssrData = {
           class:list={[
             'px-4 py-2.5 min-h-11 text-xs font-bold rounded-lg transition-all',
             initialViewMode === 'trends'
-              ? 'bg-base-100 shadow text-primary'
-              : 'text-base-content/50 hover:text-base-content/70',
+              ? 'bg-surface shadow text-primary'
+              : 'text-ink/50 hover:text-ink/70',
           ]}
           data-view-tab="trends"
         >
@@ -159,7 +159,7 @@ const ssrData = {
           role="group"
           aria-label="Month range"
         >
-          <div class="flex bg-base-200 p-1 rounded-xl shrink-0">
+          <div class="flex bg-surface-raised p-1 rounded-xl shrink-0">
             {[3, 6, 12].map((range) => (
               <Button
                 type="button"
@@ -167,9 +167,7 @@ const ssrData = {
                 size="sm"
                 className={[
                   'min-h-11 rounded-lg border-0 px-3 py-2.5 text-xs font-bold transition-all',
-                  range === 6
-                    ? 'bg-base-100 text-primary shadow'
-                    : 'text-base-content/50 hover:text-base-content/70',
+                  range === 6 ? 'bg-surface text-primary shadow' : 'text-ink/50 hover:text-ink/70',
                 ]
                   .filter(Boolean)
                   .join(' ')}
@@ -186,35 +184,35 @@ const ssrData = {
 
     {/* Error State */}
     {error ? (
-      <div class="alert alert-error" role="alert">
+      <div class="alert alert-danger" role="alert">
         <CircleX size={24} class="shrink-0" aria-hidden="true" />
         <span>{error}</span>
       </div>
     ) : (
       /* Table Card */
-      <div class="@container bg-base-100 rounded-card border border-base-300 shadow-sm">
+      <div class="@container bg-surface rounded-card border border-edge shadow-sm">
         {/* Desktop Header Row (monthly view only) */}
         <div data-monthly-header>
-          <div class="hidden @3xl:grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_0.8fr_0.6fr] border-b border-base-200">
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest">
+          <div class="hidden @3xl:grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_0.8fr_0.6fr] border-b border-edge-subtle">
+            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest">
               Month
             </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right">
+            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
               Budget
             </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right">
+            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
               Spent
             </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right">
+            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
               Balance
             </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-center">
+            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-center">
               Status
             </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right">
+            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
               Change
             </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-center">
+            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-center">
               Actions
             </div>
           </div>

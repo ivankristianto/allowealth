@@ -56,7 +56,7 @@ const yearlyOptions = yearlyPeriods.map((period) => ({
 >
   <!-- Range Toggle (Monthly/Yearly) -->
   <div
-    class="flex bg-base-200 p-0.5 sm:p-1 rounded-xl sm:rounded-2xl shrink-0"
+    class="flex bg-surface-raised p-0.5 sm:p-1 rounded-xl sm:rounded-2xl shrink-0"
     role="group"
     aria-label="Select report range"
     data-range-toggle-group
@@ -66,8 +66,8 @@ const yearlyOptions = yearlyPeriods.map((period) => ({
       variant="ghost"
       className={`px-3 sm:px-4 py-2 sm:py-2.5 min-h-11 rounded-lg sm:rounded-xl border-0 text-xs sm:text-xs font-bold ${
         selectedRange === 'monthly'
-          ? 'bg-base-100 shadow text-primary'
-          : 'text-base-content/50 hover:text-base-content/70'
+          ? 'bg-surface shadow text-primary'
+          : 'text-ink/50 hover:text-ink/70'
       }`}
       data-range="monthly"
       aria-pressed={selectedRange === 'monthly'}
@@ -79,8 +79,8 @@ const yearlyOptions = yearlyPeriods.map((period) => ({
       variant="ghost"
       className={`px-3 sm:px-4 py-2 sm:py-2.5 min-h-11 rounded-lg sm:rounded-xl border-0 text-xs sm:text-xs font-bold ${
         selectedRange === 'yearly'
-          ? 'bg-base-100 shadow text-primary'
-          : 'text-base-content/50 hover:text-base-content/70'
+          ? 'bg-surface shadow text-primary'
+          : 'text-ink/50 hover:text-ink/70'
       }`}
       data-range="yearly"
       aria-pressed={selectedRange === 'yearly'}
@@ -149,10 +149,10 @@ const yearlyOptions = yearlyPeriods.map((period) => ({
 
           // Update visual styles
           const isActive = b.getAttribute('data-range') === range;
-          b.classList.toggle('bg-base-100', isActive);
+          b.classList.toggle('bg-surface', isActive);
           b.classList.toggle('shadow', isActive);
           b.classList.toggle('text-primary', isActive);
-          b.classList.toggle('text-base-content/50', !isActive);
+          b.classList.toggle('text-ink/50', !isActive);
         });
 
         // Dispatch custom event for range change

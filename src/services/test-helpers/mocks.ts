@@ -11,6 +11,7 @@ import type { Category, Transaction } from '@/lib/types';
 import type { Account } from '@/lib/types/account';
 import type { Budget, BudgetWithCategory } from '@/lib/types/budget';
 import type { RecurringTemplate, RecurringOccurrence } from '@/lib/types/recurring';
+import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
 
 const SYNC_TERMINALS = new Set<PropertyKey>(['run', 'all', 'get', 'sync']);
 
@@ -268,7 +269,7 @@ export function createMockBudgetWithCategory(
       name: category.name,
       type: category.type,
       icon: categoryOverrides.icon ?? 'tag',
-      color: categoryOverrides.color ?? 'bg-neutral',
+      color: categoryOverrides.color ?? DEFAULT_CATEGORY_COLOR,
       is_active: category.is_active,
     },
   };

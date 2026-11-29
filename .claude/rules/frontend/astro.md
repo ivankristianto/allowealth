@@ -426,7 +426,7 @@ const fs = require('node:fs'); // "require is not defined"
 
 ```astro
 <dialog class="modal" data-modal data-backdrop-close>
-  <div class="modal-box">
+  <div class="modal-body">
     <slot />
   </div>
 </dialog>

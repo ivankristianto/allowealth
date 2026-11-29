@@ -68,7 +68,7 @@ const groupedItems = items.reduce<
 
 {isInline ? (
   <details
-    class:list={['group rounded-xl border border-base-300 bg-base-100', className]}
+    class:list={['group rounded-xl border border-edge bg-surface', className]}
     data-multiselect-id={id}
     data-multiselect-group={group}
     data-ms-mirror
@@ -81,23 +81,20 @@ const groupedItems = items.reduce<
       data-ms-default-label={label}
       data-ms-filter-event-type={filterEventType}
     />
-    <summary class="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-4 text-sm font-semibold text-base-content [&::-webkit-details-marker]:hidden">
+    <summary class="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
       <slot name="icon" />
       <span class="shrink-0">{heading}</span>
-      <span
-        class="min-w-0 flex-1 truncate text-right font-medium text-base-content/70"
-        data-ms-label
-      >
+      <span class="min-w-0 flex-1 truncate text-right font-medium text-ink/70" data-ms-label>
         {label}
       </span>
       <ChevronDown
         size={16}
-        class="shrink-0 stroke-current text-base-content/50 transition-transform group-open:rotate-180"
+        class="shrink-0 stroke-current text-ink/50 transition-transform group-open:rotate-180"
         aria-hidden="true"
       />
     </summary>
 
-    <div class="border-t border-base-200 px-3 pb-3 pt-3">
+    <div class="border-t border-edge-subtle px-3 pb-3 pt-3">
       {searchable && (
         <div class="relative mb-2">
           <label for={`${id}-search`} class="sr-only">
@@ -105,7 +102,7 @@ const groupedItems = items.reduce<
           </label>
           <Search
             size={16}
-            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 stroke-current text-base-content/50"
+            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 stroke-current text-ink/50"
             aria-hidden="true"
           />
           <input
@@ -113,14 +110,14 @@ const groupedItems = items.reduce<
             type="text"
             enterkeyhint="search"
             placeholder={searchPlaceholder}
-            class="input min-h-11 w-full rounded-lg border border-base-300 bg-base-100 pl-9 pr-3 text-sm focus:border-accent focus:outline-none"
+            class="input min-h-11 w-full rounded-lg border border-edge bg-surface pl-9 pr-3 text-sm focus:border-accent focus:outline-none"
             data-ms-search
           />
         </div>
       )}
 
       <div class="mb-1 flex items-center justify-between">
-        <span class="text-xs text-base-content/70" data-ms-count>
+        <span class="text-xs text-ink/70" data-ms-count>
           {selectedIds.length} selected
         </span>
         <button
@@ -136,10 +133,7 @@ const groupedItems = items.reduce<
         {groupedItems.map((itemGroup) => (
           <div role="group" aria-label={itemGroup.label ?? undefined} data-ms-group={itemGroup.key}>
             {itemGroup.label && (
-              <div
-                class="px-3 pb-1 pt-2 text-xs font-semibold text-base-content/60"
-                aria-hidden="true"
-              >
+              <div class="px-3 pb-1 pt-2 text-xs font-semibold text-ink/60" aria-hidden="true">
                 {itemGroup.label}
               </div>
             )}
@@ -150,13 +144,13 @@ const groupedItems = items.reduce<
                   type="button"
                   role="option"
                   aria-selected={isSelected ? 'true' : 'false'}
-                  class={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left transition-colors hover:bg-base-200 ${isSelected ? 'bg-accent/10' : ''}`}
+                  class={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left transition-colors hover:bg-surface-raised ${isSelected ? 'bg-accent/10' : ''}`}
                   data-ms-item={item.id}
                   data-ms-name={item.name.toLowerCase()}
                   data-ms-filter-type={item.filterType}
                 >
                   <span
-                    class={`flex size-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${isSelected ? 'bg-accent border-accent' : 'border-base-300'}`}
+                    class={`flex size-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${isSelected ? 'bg-accent border-accent' : 'border-edge'}`}
                     data-ms-checkbox={item.id}
                   >
                     <Check
@@ -165,7 +159,7 @@ const groupedItems = items.reduce<
                       aria-hidden="true"
                     />
                   </span>
-                  <span class="truncate text-sm font-medium text-base-content">{item.name}</span>
+                  <span class="truncate text-sm font-medium text-ink">{item.name}</span>
                 </button>
               );
             })}
@@ -190,7 +184,7 @@ const groupedItems = items.reduce<
       type="button"
       variant="ghost"
       popovertarget={`${id}-panel`}
-      className="min-w-[160px] gap-2 rounded-2xl border border-base-300 bg-base-100 px-4 py-3 text-xs font-bold text-base-content shadow-sm hover:border-base-content/30 hover:bg-base-100"
+      className="min-w-[160px] gap-2 rounded-2xl border border-edge bg-surface px-4 py-3 text-xs font-bold text-ink shadow-sm hover:border-ink/30 hover:bg-surface"
       aria-label={`Filter by ${label.toLowerCase()}`}
       aria-haspopup="listbox"
       data-ms-trigger
@@ -199,45 +193,41 @@ const groupedItems = items.reduce<
       <span class="flex-1 text-left truncate" data-ms-label>
         {label}
       </span>
-      <ChevronDown
-        size={14}
-        class="stroke-current text-base-content/40 shrink-0"
-        aria-hidden="true"
-      />
+      <ChevronDown size={14} class="stroke-current text-ink/40 shrink-0" aria-hidden="true" />
     </Button>
 
     <div
       id={`${id}-panel`}
       popover
       data-keep-open
-      class="popover-panel p-3 shadow-lg bg-base-100 rounded-2xl w-72 border border-base-300 mt-2"
+      class="popover-panel p-3 shadow-lg bg-surface rounded-2xl w-72 border border-edge mt-2"
       role="listbox"
       aria-multiselectable="true"
       aria-label={label}
     >
       {searchable && (
         <div class="mb-2">
-          <label for={`${id}-search`} class="mb-1 block text-base-content/70 text-xs">
+          <label for={`${id}-search`} class="mb-1 block text-ink/70 text-xs">
             Search
           </label>
           <div class="relative">
             <Search
               size={14}
-              class="absolute left-3 top-1/2 -translate-y-1/2 text-base-content/40 stroke-current pointer-events-none"
+              class="absolute left-3 top-1/2 -translate-y-1/2 text-ink/40 stroke-current pointer-events-none"
               aria-hidden="true"
             />
             <input
               id={`${id}-search`}
               type="text"
               placeholder={searchPlaceholder}
-              class="input w-full rounded-lg border border-base-300 bg-base-100 focus:border-accent focus:outline-none pl-9 pr-3 py-2 text-xs placeholder:text-base-content/40"
+              class="input w-full rounded-lg border border-edge bg-surface focus:border-accent focus:outline-none pl-9 pr-3 py-2 text-xs placeholder:text-ink/40"
               data-ms-search
             />
           </div>
         </div>
       )}
 
-      <div class="flex items-center justify-between pb-2 mb-2 border-b border-base-200">
+      <div class="flex items-center justify-between pb-2 mb-2 border-b border-edge-subtle">
         <Button
           type="button"
           variant="ghost"
@@ -246,7 +236,7 @@ const groupedItems = items.reduce<
         >
           Clear all
         </Button>
-        <span class="text-xs text-base-content/50" data-ms-count>
+        <span class="text-xs text-ink/50" data-ms-count>
           {selectedIds.length} selected
         </span>
       </div>
@@ -255,7 +245,7 @@ const groupedItems = items.reduce<
         {groupedItems.map((group) => (
           <div class="space-y-1" data-ms-group={group.key}>
             {group.label && (
-              <div class="px-3 py-1.5 text-xs font-semibold text-base-content/40 tracking-wider">
+              <div class="px-3 py-1.5 text-xs font-semibold text-ink/40 tracking-wider">
                 {group.label}
               </div>
             )}
@@ -263,13 +253,13 @@ const groupedItems = items.reduce<
               const isSelected = selectedIds.includes(item.id);
               return (
                 <label
-                  class={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors hover:bg-base-200 ${isSelected ? 'bg-accent/10' : ''}`}
+                  class={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors hover:bg-surface-raised ${isSelected ? 'bg-accent/10' : ''}`}
                   data-ms-item={item.id}
                   data-ms-name={item.name.toLowerCase()}
                   data-ms-filter-type={item.filterType}
                 >
                   <div
-                    class={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${isSelected ? 'bg-accent border-accent' : 'border-base-300'}`}
+                    class={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${isSelected ? 'bg-accent border-accent' : 'border-edge'}`}
                     data-ms-checkbox={item.id}
                   >
                     <Check
@@ -278,7 +268,7 @@ const groupedItems = items.reduce<
                       aria-hidden="true"
                     />
                   </div>
-                  <span class="text-sm font-medium text-base-content truncate">{item.name}</span>
+                  <span class="text-sm font-medium text-ink truncate">{item.name}</span>
                 </label>
               );
             })}
@@ -410,7 +400,7 @@ const groupedItems = items.reduce<
           const checkIcon = checkbox?.querySelector('svg');
           checkbox?.classList.toggle('bg-accent', isSelected);
           checkbox?.classList.toggle('border-accent', isSelected);
-          checkbox?.classList.toggle('border-base-300', !isSelected);
+          checkbox?.classList.toggle('border-edge', !isSelected);
           checkIcon?.classList.toggle('hidden', !isSelected);
           if (itemEl.hasAttribute('aria-selected')) {
             itemEl.setAttribute('aria-selected', String(isSelected));

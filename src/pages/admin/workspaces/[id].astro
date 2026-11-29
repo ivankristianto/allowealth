@@ -52,7 +52,7 @@ try {
             >
               {workspace.status}
             </span>
-            <span class="text-sm text-base-content/60">
+            <span class="text-sm text-ink/60">
               Created {new Date(workspace.createdAt).toLocaleDateString()}
             </span>
           </div>
@@ -126,14 +126,14 @@ try {
 
   <!-- Delete Confirmation Modal -->
   <dialog id="delete-workspace-modal" class="modal max-w-md" data-delete-modal data-backdrop-close>
-    <div class="modal-box">
+    <div class="modal-body">
       <div class="flex items-start gap-4">
-        <div class="flex-shrink-0 w-10 h-10 rounded-full bg-error/10 flex items-center justify-center">
-          <TriangleAlert size={20} class="text-error" aria-hidden="true" />
+        <div class="flex-shrink-0 w-10 h-10 rounded-full bg-danger/10 flex items-center justify-center">
+          <TriangleAlert size={20} class="text-danger" aria-hidden="true" />
         </div>
         <div class="flex-1">
           <h3 class="font-bold text-lg">Delete Workspace</h3>
-          <p class="py-2 text-base-content/70">
+          <p class="py-2 text-ink/70">
             This action will permanently delete the workspace and all its data including members,
             transactions, accounts, budgets, and categories. This cannot be undone.
           </p>
@@ -142,12 +142,12 @@ try {
       <div class="mt-4">
         <p class="font-semibold mb-2">
           Type{' '}
-          <span class="text-error" data-workspace-name-display>
+          <span class="text-danger" data-workspace-name-display>
             {workspace.name}
           </span>{' '}
           to confirm:
         </p>
-        <label for="confirm-workspace-name" class="text-sm font-medium text-base-content/80">
+        <label for="confirm-workspace-name" class="text-sm font-medium text-ink/80">
           Type workspace name to confirm
         </label>
         <input
@@ -158,9 +158,9 @@ try {
           placeholder="Type workspace name..."
         />
       </div>
-      <div class="modal-action">
+      <div class="modal-footer">
         <form method="dialog">
-          <button class="btn btn-ghost rounded-2xl">Cancel</button>
+          <button class="button button-ghost rounded-2xl">Cancel</button>
         </form>
         <Button variant="danger" data-confirm-delete disabled>
           {' '}

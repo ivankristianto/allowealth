@@ -6,14 +6,14 @@ Form controls, validation, and submission patterns.
 
 ```astro
 <form id="form-id" class="space-y-4" novalidate>
-  <div id="form-error" class="hidden alert alert-error" role="alert"></div>
+  <div id="form-error" class="hidden alert alert-danger" role="alert"></div>
 
   <FormField label="Name" htmlFor="name" required>
     <Input id="name" name="name" error={!!errors.name} errorMessage={errors.name} required />
   </FormField>
 
-  <div class="card-actions justify-end gap-2 mt-6">
-    <a href="/cancel" class="btn btn-ghost">
+  <div class="card-footer justify-end gap-2 mt-6">
+    <a href="/cancel" class="button button-ghost">
       Cancel
     </a>
     <Button type="submit" variant="primary">
@@ -28,7 +28,7 @@ Form controls, validation, and submission patterns.
 ### Control Standards
 
 - Form controls use `rounded-lg` by default (`input`, `select`, `textarea`).
-- Keep visible borders on interactive controls: `border border-base-300` (never `border-0`).
+- Keep visible borders on interactive controls: `border border-edge` (never `border-0`).
 - Use visible focus states: `focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2`.
 - Joined controls (currency prefix/suffix) use `rounded-l-lg` and `rounded-r-lg`.
 - `rounded-full` is reserved for non-control indicators (avatars, status dots, progress markers).
@@ -47,7 +47,7 @@ Form controls, validation, and submission patterns.
 <DatePicker id="date" name="date" max={today} />
 
 <!-- Select -->
-<select id="category" name="category_id" class="select w-full rounded-lg border border-base-300">
+<select id="category" name="category_id" class="select w-full rounded-lg border border-edge">
   <option value="">Select...</option>
   {categories.map((cat) => (
     <option value={cat.id}>{cat.name}</option>
@@ -58,7 +58,7 @@ Form controls, validation, and submission patterns.
 <textarea
   id="description"
   name="description"
-  class="textarea w-full rounded-lg border border-base-300"
+  class="textarea w-full rounded-lg border border-edge"
   rows="3"
 ></textarea>
 
@@ -72,9 +72,9 @@ Form controls, validation, and submission patterns.
     name="type"
     value="expense"
     id="type-expense"
-    class="join-item btn btn-sm flex-1"
+    class="join-item button button-sm flex-1"
   />
-  <label for="type-expense" class="join-item btn btn-sm flex-1">
+  <label for="type-expense" class="join-item button button-sm flex-1">
     Expense
   </label>
   <input
@@ -82,9 +82,9 @@ Form controls, validation, and submission patterns.
     name="type"
     value="income"
     id="type-income"
-    class="join-item btn btn-sm flex-1"
+    class="join-item button button-sm flex-1"
   />
-  <label for="type-income" class="join-item btn btn-sm flex-1">
+  <label for="type-income" class="join-item button button-sm flex-1">
     Income
   </label>
 </div>
@@ -138,7 +138,7 @@ if (!result.success) {
 </FormField>
 
 <!-- Form error -->
-<div id="form-error" class="hidden alert alert-error" role="alert"></div>
+<div id="form-error" class="hidden alert alert-danger" role="alert"></div>
 ```
 
 ## Form Submission
@@ -191,7 +191,7 @@ form?.addEventListener('submit', async (e) => {
   aria-invalid="{!!errors.email}"
   aria-describedby="email-error"
 />
-<span id="email-error" class="text-error" role="alert">{errors.email}</span>
+<span id="email-error" class="text-danger" role="alert">{errors.email}</span>
 ```
 
 ## Form Checklist

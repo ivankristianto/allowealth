@@ -152,9 +152,9 @@ export function updateYearToggleState(selectedYear: number): void {
     btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
 
     // Update visual styles
-    btn.classList.toggle('bg-base-100', isActive);
+    btn.classList.toggle('bg-surface', isActive);
     btn.classList.toggle('shadow', isActive);
     btn.classList.toggle('text-primary', isActive);
-    btn.classList.toggle('text-base-content/50', !isActive);
+    btn.classList.toggle('text-ink/50', !isActive);
   });
 }

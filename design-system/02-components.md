@@ -160,18 +160,18 @@ import {
 <Check size={16} class="text-success" />
 
 <!-- In button -->
-<button class="btn btn-primary">
+<button class="button button-primary">
   <Plus size={20} />
   <span>Add New</span>
 </button>
 
 <!-- Icon-only button (needs aria-label) -->
-<button class="btn btn-ghost btn-square" aria-label="Close">
+<button class="button button-ghost button-square" aria-label="Close">
   <X size={24} />
 </button>
 
 <!-- With status -->
-<div class="flex items-center gap-2 text-error">
+<div class="flex items-center gap-2 text-danger">
   <TriangleAlert size={16} />
   <span>Error occurred</span>
 </div>
@@ -216,13 +216,13 @@ import {
 <Search size={16} class="stroke-current" aria-hidden="true" />
 
 <!-- Icon with adjacent text (no aria-label needed) -->
-<button class="btn btn-primary">
+<button class="button button-primary">
   <Plus size={20} class="stroke-current" aria-hidden="true" />
   <span>Add New</span>
 </button>
 
 <!-- Icon-only button (aria-label required) -->
-<button class="btn btn-ghost btn-circle" aria-label="Close dialog">
+<button class="button button-ghost button-circle" aria-label="Close dialog">
   <X size={16} class="stroke-current" aria-hidden="true" />
 </button>
 
@@ -303,7 +303,7 @@ Lucide icons use a default stroke-width of 2, which provides good visual clarity
 **Button Standards**
 
 - Actionable buttons use `rounded-2xl` by default.
-- Outline/ghost buttons must keep accessible borders (`border-accent` or `border-base-300` variants), not low-opacity-only borders like `border-accent/10`.
+- Outline/ghost buttons must keep accessible borders (`border-accent` or `border-edge` variants), not low-opacity-only borders like `border-accent/10`.
 - `rounded-full` is only for intentional circular non-action UI (status dots, avatars, progress markers), not action buttons.
 - ActionBar/toolbar buttons should reuse `ghostBtn` / `accentGhostBtn` from `@/lib/ui/action-button-classes`.
 - Keep `min-h-11 min-w-11` (44x44px) on ActionBar buttons to preserve tap-safe target size on mobile.
@@ -442,12 +442,12 @@ import { Trash } from '@lucide/astro';
   <div class="flex flex-col gap-6">
     <!-- Header with icon -->
     <div class="flex items-center gap-4">
-      <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-error/10">
-        <Trash size={24} class="stroke-current text-error" aria-hidden="true" />
+      <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-danger/10">
+        <Trash size={24} class="stroke-current text-danger" aria-hidden="true" />
       </div>
       <div class="flex-1">
         <h2 class="text-2xl font-bold tracking-tight text-primary leading-none">Delete Item</h2>
-        <p class="text-neutral text-sm mt-2 font-medium">This action cannot be undone.</p>
+        <p class="text-ink-muted text-sm mt-2 font-medium">This action cannot be undone.</p>
       </div>
     </div>
 
@@ -455,14 +455,14 @@ import { Trash } from '@lucide/astro';
     <div class="flex gap-4">
       <button
         type="button"
-        class="btn btn-ghost flex-1 h-14 rounded-full font-bold"
+        class="button button-ghost flex-1 h-14 rounded-full font-bold"
         data-close-modal
       >
         Cancel
       </button>
       <button
         type="button"
-        class="btn btn-error flex-1 h-14 rounded-full font-bold"
+        class="button button-danger flex-1 h-14 rounded-full font-bold"
         data-confirm-delete
       >
         Delete
@@ -511,7 +511,9 @@ import { CirclePlus, Sparkles } from '@lucide/astro';
           <h2 class="text-2xl font-bold tracking-tight text-primary leading-none">
             Add Transaction
           </h2>
-          <p class="text-neutral text-sm mt-2 font-medium">Log a new transaction to your ledger.</p>
+          <p class="text-ink-muted text-sm mt-2 font-medium">
+            Log a new transaction to your ledger.
+          </p>
         </div>
 
         <!-- Optional action button -->
@@ -530,18 +532,18 @@ import { CirclePlus, Sparkles } from '@lucide/astro';
         <!-- Form fields go here -->
 
         <!-- Global error message -->
-        <div id="form-error" class="hidden alert alert-error text-sm" role="alert"></div>
+        <div id="form-error" class="hidden alert alert-danger text-sm" role="alert"></div>
 
         <!-- Actions -->
         <div class="flex gap-4 pt-4">
           <button
             type="button"
-            class="flex-1 btn btn-ghost h-14 rounded-full font-bold"
+            class="flex-1 button button-ghost h-14 rounded-full font-bold"
             data-cancel
           >
             Cancel
           </button>
-          <button type="submit" class="flex-[2] btn btn-accent h-14 rounded-full font-bold">
+          <button type="submit" class="flex-[2] button button-accent h-14 rounded-full font-bold">
             Save Transaction
           </button>
         </div>
@@ -628,8 +630,8 @@ import { CirclePlus, Sparkles } from '@lucide/astro';
     <!-- Progress indicator -->
     <div class="flex gap-2">
       <div class="flex-1 h-1 bg-accent rounded"></div>
-      <div class="flex-1 h-1 bg-base-300 rounded"></div>
-      <div class="flex-1 h-1 bg-base-300 rounded"></div>
+      <div class="flex-1 h-1 bg-surface-strong rounded"></div>
+      <div class="flex-1 h-1 bg-surface-strong rounded"></div>
     </div>
 
     <!-- Step content (dynamically rendered) -->
@@ -637,10 +639,10 @@ import { CirclePlus, Sparkles } from '@lucide/astro';
 
     <!-- Actions -->
     <div class="flex justify-between gap-4">
-      <button class="btn btn-ghost" data-prev>
+      <button class="button button-ghost" data-prev>
         Back
       </button>
-      <button class="btn btn-accent" data-next>
+      <button class="button button-accent" data-next>
         Next
       </button>
     </div>
@@ -850,7 +852,7 @@ form?.addEventListener('submit', async (e) => {
   <!-- Individual toast -->
   <div class="alert alert-success" role="alert" aria-live="polite">
     <span>Message here</span>
-    <button class="btn btn-ghost btn-xs" aria-label="Dismiss">✕</button>
+    <button class="button button-ghost button-xs" aria-label="Dismiss">✕</button>
   </div>
 </div>
 ```
@@ -870,7 +872,7 @@ form?.addEventListener('submit', async (e) => {
 ```typescript
 const classes = [
   'base',
-  variant === 'primary' && 'btn-primary',
+  variant === 'primary' && 'button-primary',
   disabled && 'opacity-50',
   className,
 ]
@@ -882,7 +884,7 @@ const classes = [
 
 ```typescript
 const variantClasses: Record<string, string> = {
-  primary: 'btn-primary',
+  primary: 'button-primary',
   secondary: 'bg-neutral-200',
 };
 
@@ -899,7 +901,7 @@ const { variant = 'primary', size = 'md', disabled = false, className = '' } = A
 
 ## Component Classes
 
-The shared classes (`btn`, `card`, `badge`, `alert`, `input`, `select`, `textarea`, `table`, `link`, `menu`, `modal`, `popover-panel`) live in `src/styles/components.css`. See `.claude/rules/frontend/design-system.md` for variants and the `<dialog>` and popover patterns.
+The shared classes (`button`, `card`, `badge`, `alert`, `input`, `select`, `textarea`, `table`, `link`, `menu`, `modal`, `popover-panel`) live in `src/styles/components.css`. See `.claude/rules/frontend/design-system.md` for variants and the `<dialog>` and popover patterns.
 
 ## Component Checklist
 

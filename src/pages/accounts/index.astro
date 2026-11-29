@@ -232,7 +232,7 @@ const accountsWithDisplay = accounts.map((account) => ({
     {!isViewingCurrentMonth && (
       <a
         href={currentMonthHref}
-        class="btn btn-sm bg-base-100 border border-base-300 hover:border-accent/30 hover:text-accent rounded-xl transition-all gap-1 absolute right-0 lg:static lg:ml-1"
+        class="button button-sm bg-surface border border-edge hover:border-accent/30 hover:text-accent rounded-xl transition-all gap-1 absolute right-0 lg:static lg:ml-1"
         aria-label="Go to current month"
         data-testid="account-current-month-btn"
       >
@@ -362,14 +362,14 @@ const accountsWithDisplay = accounts.map((account) => ({
         {/* No results message (hidden by default, shown by client script) */}
         <div
           data-account-search-no-results
-          class="text-center py-8 text-base-content/50 text-sm font-medium hidden"
+          class="text-center py-8 text-ink/50 text-sm font-medium hidden"
         >
           No accounts match your search.
         </div>
       </>
     ) : (
-      <div class="card bg-base-100 shadow border border-base-300 rounded-card">
-        <div class="card-body">
+      <div class="card bg-surface shadow border border-edge rounded-card">
+        <div class="card-section">
           <EmptyState
             title={
               hasActiveAccountFilters
@@ -384,7 +384,7 @@ const accountsWithDisplay = accounts.map((account) => ({
           />
           {hasActiveAccountFilters ? (
             <div class="flex justify-center mt-4">
-              <a href={allAccountsHref} class="btn btn-outline gap-2 rounded-2xl">
+              <a href={allAccountsHref} class="button button-outline gap-2 rounded-2xl">
                 View all accounts
               </a>
             </div>
@@ -435,11 +435,11 @@ const accountsWithDisplay = accounts.map((account) => ({
   {/* Bulk Add Accounts Modal */}
   <dialog
     id="bulk-add-accounts-modal"
-    class="modal max-w-4xl rounded-card border border-base-300 shadow-xl"
+    class="modal max-w-4xl rounded-card border border-edge shadow-xl"
     data-testid="bulk-add-accounts-modal"
     data-backdrop-close
   >
-    <div class="modal-box p-0">
+    <div class="modal-body p-0">
       <div class="p-6 flex flex-col gap-5">
         {/* Header */}
         <div class="flex items-center gap-4">
@@ -450,18 +450,18 @@ const accountsWithDisplay = accounts.map((account) => ({
             <h2 class="text-2xl font-bold tracking-tight text-primary leading-none">
               Bulk Add Accounts
             </h2>
-            <p class="text-neutral text-sm mt-2 font-medium">
+            <p class="text-ink-muted text-sm mt-2 font-medium">
               Add accounts row by row. Balance defaults to 0.
             </p>
           </div>
         </div>
 
         {/* Table */}
-        <div class="overflow-hidden rounded-2xl border border-base-300 bg-base-100">
+        <div class="overflow-hidden rounded-2xl border border-edge bg-surface">
           <div class="overflow-x-auto max-h-[50vh] overflow-y-auto">
             <table class="table table-sm table-fixed w-full">
               <thead>
-                <tr class="text-xs uppercase tracking-widest text-base-content/50">
+                <tr class="text-xs uppercase tracking-widest text-ink/50">
                   <th class="w-[34%]">Name</th>
                   <th class="w-[26%]">Type</th>
                   <th class="w-[18%]">Currency</th>
@@ -500,7 +500,7 @@ const accountsWithDisplay = accounts.map((account) => ({
         {/* Error */}
         <div
           id="bulk-accounts-error"
-          class="hidden alert alert-error text-sm rounded-xl"
+          class="hidden alert alert-danger text-sm rounded-xl"
           role="alert"
         ></div>
 

@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext, type Page } from '@playwright/tes
 import { execFileSync } from 'child_process';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { DEFAULT_CATEGORY_COLOR } from '../../src/lib/category-colors';
 
 const DEFAULT_PASSWORD = 'TestPassword123!';
 const E2E_BASE_URL = 'http://localhost:4320';
@@ -179,7 +180,7 @@ function ensureOnboardingCompleteForUser(email: string): void {
     if (!category?.id) {
       category = { id: 'e2e-expense-category-' + workspaceId };
       db.prepare(
-        "INSERT INTO budget_categories (id, workspace_id, created_by_user_id, name, type, income_source_type, icon, color, is_active, created_at, updated_at) VALUES (?, ?, ?, 'E2E Expenses', 'expense', 'other', 'tag', 'bg-neutral', 1, ?, ?)"
+        "INSERT INTO budget_categories (id, workspace_id, created_by_user_id, name, type, income_source_type, icon, color, is_active, created_at, updated_at) VALUES (?, ?, ?, 'E2E Expenses', 'expense', 'other', 'tag', '${DEFAULT_CATEGORY_COLOR}', 1, ?, ?)"
       ).run(category.id, workspaceId, userId, now, now);
     }
 

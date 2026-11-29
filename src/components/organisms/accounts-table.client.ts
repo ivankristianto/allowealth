@@ -88,7 +88,7 @@ function applyViewMode(toggle: HTMLElement, mode: ViewMode): void {
   toggle.querySelectorAll<HTMLButtonElement>('[data-view-mode]').forEach((button) => {
     const isActive = button.dataset.viewMode === mode;
     button.setAttribute('aria-pressed', String(isActive));
-    button.classList.toggle('btn-active', isActive);
+    button.classList.toggle('button-active', isActive);
   });
 
   writeStoredViewMode(mode);
@@ -141,8 +141,8 @@ function updateSortIndicators(table: HTMLElement, sort: SortState): void {
       if (icon) icon.classList.toggle('hidden', iconType !== activeIcon);
     }
 
-    indicator.classList.toggle('text-base-content/20', !isActive);
-    indicator.classList.toggle('text-base-content/60', isActive);
+    indicator.classList.toggle('text-ink/20', !isActive);
+    indicator.classList.toggle('text-ink/60', isActive);
   });
 
   table.querySelectorAll<HTMLElement>('[data-sort-key]').forEach((header) => {

@@ -84,7 +84,7 @@ import Button from '@/components/atoms/Button.astro';
           <h2 class="text-2xl font-bold tracking-tight text-primary leading-none" data-modal-title>
             {title}
           </h2>
-          <p class="text-base-content/60 text-sm mt-2 font-medium" data-modal-subtitle>
+          <p class="text-ink/60 text-sm mt-2 font-medium" data-modal-subtitle>
             {subtitle}
           </p>
         </div>
@@ -105,7 +105,7 @@ import Button from '@/components/atoms/Button.astro';
         <div class="space-y-2">
           <label
             for={`${id}-name`}
-            class="text-xs font-bold text-base-content/40 uppercase tracking-widest ml-1"
+            class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
           >
             Account Name
           </label>
@@ -115,7 +115,7 @@ import Button from '@/components/atoms/Button.astro';
             type="text"
             required
             placeholder="e.g. Mandiri Savings / AAPL Stock"
-            class="input input-lg w-full bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-base-content/30 placeholder:font-normal"
+            class="input input-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
             data-testid="account-name-input"
           />
         </div>
@@ -125,7 +125,7 @@ import Button from '@/components/atoms/Button.astro';
           <div class="flex justify-between items-center">
             <label
               for={`${id}-categoryId`}
-              class="text-xs font-bold text-base-content/40 uppercase tracking-widest ml-1"
+              class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
             >
               Account Category
             </label>
@@ -146,7 +146,7 @@ import Button from '@/components/atoms/Button.astro';
             id={`${id}-categoryId`}
             name="categoryId"
             required
-            class="select select-lg w-full bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
+            class="select select-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
             data-category-select
             data-testid="account-category-select"
           >
@@ -161,7 +161,7 @@ import Button from '@/components/atoms/Button.astro';
             name="custom_type"
             type="text"
             placeholder="Enter new category name..."
-            class="hidden input input-lg w-full bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-base-content/30 placeholder:font-normal"
+            class="hidden input input-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
             data-custom-type-input
           />
         </div>
@@ -172,7 +172,7 @@ import Button from '@/components/atoms/Button.astro';
           <div class="space-y-2">
             <label
               for={`${id}-currency`}
-              class="text-xs font-bold text-base-content/40 uppercase tracking-widest ml-1"
+              class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
             >
               Currency
             </label>
@@ -180,7 +180,7 @@ import Button from '@/components/atoms/Button.astro';
               id={`${id}-currency`}
               name="currency"
               required
-              class="select select-lg w-full bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
+              class="select select-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
               data-testid="account-currency-select"
             >
               {resolvedCurrencies.map((currencyCode) => (
@@ -195,7 +195,7 @@ import Button from '@/components/atoms/Button.astro';
           <div class="space-y-2">
             <label
               for={`${id}-balance`}
-              class="text-xs font-bold text-base-content/40 uppercase tracking-widest ml-1"
+              class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
             >
               {isEditMode ? 'Current Balance' : 'Initial Balance'}
             </label>
@@ -205,7 +205,7 @@ import Button from '@/components/atoms/Button.astro';
               currency={defaultSelectedCurrency}
               required
               placeholder="0"
-              className="input-lg bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-base-content/30 placeholder:font-normal"
+              className="input-lg bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
             />
           </div>
         </div>
@@ -235,7 +235,7 @@ import Button from '@/components/atoms/Button.astro';
         {/* Error message container */}
         <div
           id={`${id}-error`}
-          class="hidden alert alert-error text-sm rounded-xl"
+          class="hidden alert alert-danger text-sm rounded-xl"
           role="alert"
           aria-live="polite"
         ></div>

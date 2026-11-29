@@ -39,10 +39,10 @@ import Button from '@/components/atoms/Button.astro';
           <ArrowRightLeft size={24} class="stroke-current" aria-hidden="true" />
         </div>
         <div>
-          <h2 class="text-xl font-bold tracking-tight text-base-content leading-none">
+          <h2 class="text-xl font-bold tracking-tight text-ink leading-none">
             Transfer Between Accounts
           </h2>
-          <p class="text-base-content/60 text-sm mt-2 font-medium">
+          <p class="text-ink/60 text-sm mt-2 font-medium">
             Move balance from one account to another.
           </p>
         </div>
@@ -56,7 +56,7 @@ import Button from '@/components/atoms/Button.astro';
             id={`${id}-from`}
             name="fromAccountId"
             required
-            class="select select-lg w-full bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
+            class="select select-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
             data-from-select
           >
             <option value="" disabled selected>
@@ -80,7 +80,7 @@ import Button from '@/components/atoms/Button.astro';
             id={`${id}-to`}
             name="toAccountId"
             required
-            class="select select-lg w-full bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
+            class="select select-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
             data-to-select
           >
             <option value="" disabled selected>
@@ -96,7 +96,7 @@ import Button from '@/components/atoms/Button.astro';
               </option>
             ))}
           </select>
-          <p class="text-xs text-base-content/50 mt-1 ml-1" data-currency-rule>
+          <p class="text-xs text-ink/50 mt-1 ml-1" data-currency-rule>
             Both accounts must use the same currency.
           </p>
         </FormField>
@@ -109,9 +109,9 @@ import Button from '@/components/atoms/Button.astro';
             currency="IDR"
             required
             placeholder="Enter transfer amount"
-            className="input-lg bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-base-content/30 placeholder:font-normal"
+            className="input-lg bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
           />
-          <p class="text-xs text-base-content/40 ml-1 mt-1" data-balance-hint></p>
+          <p class="text-xs text-ink/40 ml-1 mt-1" data-balance-hint></p>
         </FormField>
 
         {/* Notes */}
@@ -122,14 +122,14 @@ import Button from '@/components/atoms/Button.astro';
             type="text"
             maxlength="500"
             placeholder="e.g. Monthly savings transfer"
-            class="input input-lg w-full bg-base-200 border border-base-300 rounded-2xl font-bold text-base-content focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-base-content/30 placeholder:font-normal"
+            class="input input-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
           />
         </FormField>
 
         {/* Error message */}
         <div
           data-form-error
-          class="hidden alert alert-error text-sm rounded-xl"
+          class="hidden alert alert-danger text-sm rounded-xl"
           role="alert"
           aria-live="polite"
         ></div>
@@ -139,7 +139,7 @@ import Button from '@/components/atoms/Button.astro';
           <Button
             type="button"
             variant="ghost"
-            className="flex-1 h-auto border-0 py-4 font-bold text-base-content/60 transition-colors hover:bg-base-200"
+            className="flex-1 h-auto border-0 py-4 font-bold text-ink/60 transition-colors hover:bg-surface-raised"
             data-cancel-transfer
           >
             Cancel

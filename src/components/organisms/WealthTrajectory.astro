@@ -92,10 +92,10 @@ const serializedChartPayload = JSON.stringify({
   <div class="space-y-6 md:space-y-8">
     {/* Header */}
     <div class="flex-shrink-0">
-      <h2 class="text-xl md:text-2xl font-bold text-base-content leading-none tracking-tight">
+      <h2 class="text-xl md:text-2xl font-bold text-ink leading-none tracking-tight">
         Wealth Growth
       </h2>
-      <p class="text-sm text-base-content/60 mt-2 font-medium">
+      <p class="text-sm text-ink/60 mt-2 font-medium">
         Planned growth, actual balances, and current trajectory — last 12 months and next 24.
       </p>
     </div>
@@ -114,7 +114,7 @@ const serializedChartPayload = JSON.stringify({
         {/* Summary cards skeletons */}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
           {Array.from({ length: 3 }).map(() => (
-            <div class="p-5 md:p-6 bg-base-200/40 rounded-2xl md:rounded-xl border border-base-300/50 space-y-2">
+            <div class="p-5 md:p-6 bg-surface-raised/40 rounded-2xl md:rounded-xl border border-edge/50 space-y-2">
               <Skeleton variant="text" width="40%" height="12px" />
               <Skeleton variant="heading" width="75%" height="28px" />
             </div>
@@ -124,14 +124,14 @@ const serializedChartPayload = JSON.stringify({
     ) : error ? (
       /* Error State */
       <div class="p-12 text-center">
-        <p class="text-error font-medium" role="alert">
+        <p class="text-danger font-medium" role="alert">
           {error}
         </p>
       </div>
     ) : timeline.length === 0 ? (
       /* Empty State */
       <div class="p-12 text-center">
-        <p class="text-base-content/60 font-medium">
+        <p class="text-ink/60 font-medium">
           Add account balance history to see your plan versus reality.
         </p>
       </div>
@@ -141,7 +141,7 @@ const serializedChartPayload = JSON.stringify({
         {/* Chart Container */}
         <div
           id={`${chartId}-container`}
-          class="h-[300px] md:h-[400px] w-full bg-base-200/20 rounded-card p-4 md:p-8 border border-base-300/50"
+          class="h-[300px] md:h-[400px] w-full bg-surface-raised/20 rounded-card p-4 md:p-8 border border-edge/50"
           data-chart-data={serializedChartPayload}
           data-chart-id={chartId}
           data-currency={currency}
@@ -175,7 +175,7 @@ const serializedChartPayload = JSON.stringify({
         </table>
 
         {/* Current Trajectory Info */}
-        <div role="note" class="alert alert-soft alert-info text-sm">
+        <div role="note" class="alert alert-subtle alert-info text-sm">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             class="h-4 w-4 shrink-0 stroke-current"
@@ -200,17 +200,17 @@ const serializedChartPayload = JSON.stringify({
         {/* Summary Statistics Cards */}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
           {/* Latest Actual Balance */}
-          <div class="p-5 md:p-6 bg-base-200/40 rounded-2xl md:rounded-xl border border-base-300/50">
+          <div class="p-5 md:p-6 bg-surface-raised/40 rounded-2xl md:rounded-xl border border-edge/50">
             <StatLabel size="sm" color="neutral" className="mb-2">
               LATEST ACTUAL BALANCE
             </StatLabel>
-            <h3 class="text-xl md:text-2xl font-bold text-base-content">
+            <h3 class="text-xl md:text-2xl font-bold text-ink">
               {formatCurrency(summary.latestActualBalance, currency)}
             </h3>
           </div>
 
           {/* Planned Ending Balance */}
-          <div class="p-5 md:p-6 bg-base-200/40 rounded-2xl md:rounded-xl border border-base-300/50">
+          <div class="p-5 md:p-6 bg-surface-raised/40 rounded-2xl md:rounded-xl border border-edge/50">
             <StatLabel size="sm" color="neutral" className="mb-2">
               PLANNED ENDING BALANCE
             </StatLabel>
@@ -220,7 +220,7 @@ const serializedChartPayload = JSON.stringify({
           </div>
 
           {/* Current Trajectory Ending Balance */}
-          <div class="p-5 md:p-6 bg-base-200/40 rounded-2xl md:rounded-xl border border-base-300/50">
+          <div class="p-5 md:p-6 bg-surface-raised/40 rounded-2xl md:rounded-xl border border-edge/50">
             <StatLabel size="sm" color="neutral" className="mb-2">
               CURRENT TRAJECTORY ENDING BALANCE
             </StatLabel>

@@ -43,7 +43,7 @@ function initStepAllocate() {
     if (barFill) barFill.style.width = `${percent}%`;
     if (remainingEl) {
       remainingEl.textContent = remaining.toLocaleString();
-      remainingEl.classList.toggle('text-error', remaining < 0);
+      remainingEl.classList.toggle('text-danger', remaining < 0);
     }
     if (allocatedEl) allocatedEl.textContent = allocated.toLocaleString();
   }

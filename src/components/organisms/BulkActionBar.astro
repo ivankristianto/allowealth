@@ -27,7 +27,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
   role="toolbar"
   aria-label="Bulk transaction actions"
 >
-  <div class="bg-base-100 border-t border-base-300 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
+  <div class="bg-surface border-t border-edge shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3 flex-wrap">
       <Button
         type="button"
@@ -41,7 +41,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
         <X size={18} class="stroke-current" aria-hidden="true" />
       </Button>
 
-      <span class="text-sm font-bold text-base-content" data-bulk-selected-count>
+      <span class="text-sm font-bold text-ink" data-bulk-selected-count>
         0 selected
       </span>
 
@@ -64,21 +64,21 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           id={`bulk-category-menu-${menuUid}`}
           popover
           data-placement="top-end"
-          class="popover-panel p-3 shadow-lg bg-base-100 rounded-2xl w-72 border border-base-300 mb-2"
+          class="popover-panel p-3 shadow-lg bg-surface rounded-2xl w-72 border border-edge mb-2"
           role="listbox"
           data-bulk-category-list
         >
           <div class="space-y-2 max-h-72 overflow-y-auto">
             {expenseCategories.length > 0 && (
               <div class="space-y-1">
-                <div class="px-3 py-1.5 text-xs font-semibold text-base-content/40 uppercase tracking-wider">
+                <div class="px-3 py-1.5 text-xs font-semibold text-ink/40 uppercase tracking-wider">
                   Expense
                 </div>
                 {expenseCategories.map((category) => (
                   <button
                     type="button"
                     role="option"
-                    class="w-full text-left text-sm px-3 py-2 rounded-xl hover:bg-base-200 transition-colors max-lg:min-h-11"
+                    class="w-full text-left text-sm px-3 py-2 rounded-xl hover:bg-surface-raised transition-colors max-lg:min-h-11"
                     data-bulk-action="update_category"
                     data-bulk-value={category.id}
                   >
@@ -89,14 +89,14 @@ const menuUid = Math.random().toString(36).slice(2, 7);
             )}
             {incomeCategories.length > 0 && (
               <div class="space-y-1">
-                <div class="px-3 py-1.5 text-xs font-semibold text-base-content/40 uppercase tracking-wider">
+                <div class="px-3 py-1.5 text-xs font-semibold text-ink/40 uppercase tracking-wider">
                   Income
                 </div>
                 {incomeCategories.map((category) => (
                   <button
                     type="button"
                     role="option"
-                    class="w-full text-left text-sm px-3 py-2 rounded-xl hover:bg-base-200 transition-colors max-lg:min-h-11"
+                    class="w-full text-left text-sm px-3 py-2 rounded-xl hover:bg-surface-raised transition-colors max-lg:min-h-11"
                     data-bulk-action="update_category"
                     data-bulk-value={category.id}
                   >
@@ -126,7 +126,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           id={`bulk-account-menu-${menuUid}`}
           popover
           data-placement="top-end"
-          class="popover-panel p-3 shadow-lg bg-base-100 rounded-2xl w-72 border border-base-300 mb-2"
+          class="popover-panel p-3 shadow-lg bg-surface rounded-2xl w-72 border border-edge mb-2"
           role="listbox"
           data-bulk-account-list
         >
@@ -135,7 +135,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
               <button
                 type="button"
                 role="option"
-                class="w-full text-left text-sm px-3 py-2 rounded-xl hover:bg-base-200 transition-colors max-lg:min-h-11"
+                class="w-full text-left text-sm px-3 py-2 rounded-xl hover:bg-surface-raised transition-colors max-lg:min-h-11"
                 data-bulk-action="update_account"
                 data-bulk-value={account.id}
               >
@@ -150,7 +150,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
         type="button"
         variant="danger"
         size="sm"
-        className="btn-outline gap-2 rounded-lg sm:rounded-xl max-lg:min-h-11 max-lg:min-w-11"
+        className="button-outline gap-2 rounded-lg sm:rounded-xl max-lg:min-h-11 max-lg:min-w-11"
         data-bulk-action="delete"
         aria-label="Delete selected transactions"
       >

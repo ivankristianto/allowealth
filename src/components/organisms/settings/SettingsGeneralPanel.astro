@@ -39,8 +39,8 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
   <div class="flex flex-col gap-6">
     <header class="space-y-2">
       <p class={sectionEyebrowClass}>General</p>
-      <h2 class="text-xl font-semibold text-base-content">Workspace Settings</h2>
-      <p class="text-sm text-base-content/60">Manage your workspace name and preferences.</p>
+      <h2 class="text-xl font-semibold text-ink">Workspace Settings</h2>
+      <p class="text-sm text-ink/60">Manage your workspace name and preferences.</p>
     </header>
     <div class={`${divider} my-0`}></div>
 
@@ -52,7 +52,7 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
             <h3 id="settings-general-identity" class={sectionTitleClass}>
               How your workspace appears
             </h3>
-            <p class="text-sm text-base-content/60">
+            <p class="text-sm text-ink/60">
               Name the space your members see in navigation, onboarding, and shared settings.
             </p>
           </div>
@@ -66,11 +66,11 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
                   id="workspace-name"
                   name="workspaceName"
                   value={workspaceName}
-                  class="input flex-1 h-14 rounded-lg border border-base-300 bg-base-100 py-4 px-6 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                  class="input flex-1 h-14 rounded-lg border border-edge bg-surface py-4 px-6 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                   placeholder="My Workspace"
                 />
               </div>
-              <p class="mt-2 ml-4 text-xs text-base-content/50">
+              <p class="mt-2 ml-4 text-xs text-ink/50">
                 This name is visible to all workspace members.
               </p>
             </div>
@@ -79,15 +79,11 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
           {!isAdmin && (
             <div>
               <Label>Workspace Name</Label>
-              <div class="flex h-14 items-center gap-3 rounded-lg border border-base-300 bg-base-100 py-4 px-6">
-                <BuildingComplex
-                  size={20}
-                  class="stroke-current text-base-content/50"
-                  aria-hidden="true"
-                />
+              <div class="flex h-14 items-center gap-3 rounded-lg border border-edge bg-surface py-4 px-6">
+                <BuildingComplex size={20} class="stroke-current text-ink/50" aria-hidden="true" />
                 <span class="text-base font-bold">{workspaceName}</span>
               </div>
-              <p class="mt-2 ml-4 text-xs text-base-content/50">
+              <p class="mt-2 ml-4 text-xs text-ink/50">
                 Only admins can change the workspace name.
               </p>
             </div>
@@ -100,7 +96,7 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
             <h3 id="settings-general-preferences" class={sectionTitleClass}>
               Regional and reporting defaults
             </h3>
-            <p class="text-sm text-base-content/60">
+            <p class="text-sm text-ink/60">
               Set the currencies and calendar rules used across your workspace.
             </p>
           </div>
@@ -112,7 +108,7 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
                 id="primary-currency"
                 name="currency"
                 class:list={[
-                  'select h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+                  'select h-14 w-full rounded-lg border border-edge bg-surface py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
                   !canChangeCurrency &&
                     'appearance-none cursor-not-allowed bg-none pr-6 opacity-70',
                 ]}
@@ -132,7 +128,7 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
                 id="secondary-currency"
                 name="secondaryCurrency"
                 class:list={[
-                  'select h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+                  'select h-14 w-full rounded-lg border border-edge bg-surface py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
                   !canChangeCurrency &&
                     'appearance-none cursor-not-allowed bg-none pr-6 opacity-70',
                 ]}
@@ -180,7 +176,7 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
             <select
               id="week-starts"
               name="weekStart"
-              class="select h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+              class="select h-14 w-full rounded-lg border border-edge bg-surface py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
               {weekStartOptions.map((option) => (
                 <option value={option.value} selected={settings.weekStart === option.value}>
@@ -197,7 +193,7 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
               name="timezone"
               data-saved-timezone={settings.timezone}
               aria-describedby="workspace-timezone-help"
-              class="select h-14 w-full rounded-lg border border-base-300 bg-base-100 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+              class="select h-14 w-full rounded-lg border border-edge bg-surface py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
               {timezoneOptions.map((zone) => (
                 <option value={zone} selected={settings.timezone === zone}>
@@ -205,10 +201,10 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
                 </option>
               ))}
             </select>
-            <p id="workspace-timezone-help" class="mt-2 text-sm text-base-content/60">
+            <p id="workspace-timezone-help" class="mt-2 text-sm text-ink/60">
               Decides which day counts as today for new transactions, due bills and reports.
             </p>
-            <p class="mt-2 hidden text-sm text-base-content/70" data-timezone-suggestion>
+            <p class="mt-2 hidden text-sm text-ink/70" data-timezone-suggestion>
               This browser is on <span class="font-semibold" data-timezone-suggestion-zone></span>.
               <button
                 type="button"
@@ -223,11 +219,11 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
       </div>
     </form>
 
-    <div class="rounded-3xl border border-base-300 bg-base-100 px-5 py-4 sm:px-6">
+    <div class="rounded-3xl border border-edge bg-surface px-5 py-4 sm:px-6">
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="space-y-1">
           <p class={sectionEyebrowClass}>Save</p>
-          <p class="text-sm text-base-content/60">
+          <p class="text-sm text-ink/60">
             Review your changes, then save them explicitly for this tab.
           </p>
         </div>

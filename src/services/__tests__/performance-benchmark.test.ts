@@ -34,6 +34,7 @@ import { CategoryService } from '@/services/category.service';
 import { AccountCategoryService } from '@/services/account-category.service';
 import { WorkspaceService } from '@/services/workspace.service';
 import { UserService } from '@/services/user.service';
+import { CATEGORY_COLORS } from '@/lib/category-colors';
 
 const DB_PATH = join(import.meta.dir, `bench-${nanoid(8)}.sqlite`);
 const RESULTS_PATH = join(process.cwd(), 'perf-results.json');
@@ -297,7 +298,7 @@ function seedDatabase(db: ReturnType<typeof drizzle>) {
         name: `Expense Cat ${i + 1}`,
         type: 'expense',
         icon: 'tag',
-        color: 'bg-neutral',
+        color: CATEGORY_COLORS.gray,
         is_active: true,
         created_at: now,
         updated_at: now,

@@ -90,7 +90,7 @@ async function toggleHistory(control: HTMLElement) {
     container.innerHTML = html;
   } catch {
     container.innerHTML =
-      '<p class="text-sm text-error text-center py-2">Failed to load history.</p>';
+      '<p class="text-sm text-danger text-center py-2">Failed to load history.</p>';
   }
 }
 

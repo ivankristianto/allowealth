@@ -43,8 +43,8 @@ function bindSettingsTabs(container: HTMLElement, signal: AbortSignal) {
       const isActive = tab.dataset.tab === tabId;
       const activeClasses = ['bg-accent/10', 'text-accent', 'font-bold', 'border-accent/20'];
       const inactiveClasses = [
-        'text-base-content/60',
-        'hover:text-base-content',
+        'text-ink/60',
+        'hover:text-ink',
         'font-medium',
         'border-transparent',
       ];

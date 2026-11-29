@@ -13,7 +13,7 @@ function showError(message: string): void {
   if (!errorContainer) return;
   errorContainer.textContent = '';
   const alert = document.createElement('div');
-  alert.className = 'alert alert-error mb-4';
+  alert.className = 'alert alert-danger mb-4';
   const span = document.createElement('span');
   span.textContent = message;
   alert.appendChild(span);

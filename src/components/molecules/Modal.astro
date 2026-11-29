@@ -56,7 +56,7 @@ const resolvedAriaLabel = titleId ? undefined : ariaLabel;
   aria-labelledby={titleId}
   aria-label={resolvedAriaLabel}
   class:list={[
-    'modal rounded-card shadow-premium',
+    'modal rounded-card shadow-card',
     backdropClose && 'modal-blur',
     sizeClasses[size],
     className,
@@ -64,7 +64,7 @@ const resolvedAriaLabel = titleId ? undefined : ariaLabel;
   data-modal
   data-backdrop-close={backdropClose ? '' : undefined}
 >
-  <div class="modal-box" data-modal-content>
+  <div class="modal-body" data-modal-content>
     {/* Header */}
     {(title || closable) && (
       <div class="flex items-center justify-between mb-4">
@@ -76,7 +76,7 @@ const resolvedAriaLabel = titleId ? undefined : ariaLabel;
         {closable && (
           <form method="dialog">
             <button
-              class="btn btn-sm btn-circle btn-ghost hover:bg-accent/10 hover:text-accent"
+              class="button button-sm button-circle button-ghost hover:bg-accent/10 hover:text-accent"
               aria-label="Close modal"
             >
               <X size={16} class="stroke-current" aria-hidden="true" />

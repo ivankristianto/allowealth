@@ -230,8 +230,8 @@ describe('initBulkAddAccounts', () => {
     submitBtn.click();
 
     const nameInput = row.querySelector('[data-field="name"]') as HTMLInputElement;
-    expect(nameInput.classList.contains('input-error')).toBe(true);
-    expect(nameInput.parentElement?.querySelector('.text-error')?.textContent).toBe(
+    expect(nameInput.classList.contains('input-invalid')).toBe(true);
+    expect(nameInput.parentElement?.querySelector('.text-danger')?.textContent).toBe(
       'Min 2 characters'
     );
   });

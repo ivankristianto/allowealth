@@ -47,7 +47,7 @@ const {
 ---
 
 <div
-  class={`flex bg-base-200 p-1.5 rounded-2xl w-full md:w-auto ${className}`}
+  class={`flex bg-surface-raised p-1.5 rounded-2xl w-full md:w-auto ${className}`}
   role="tablist"
   data-tab-toggle
   data-name={name}
@@ -57,8 +57,8 @@ const {
     type="button"
     class={`flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all ${
       activeTab === option1Value
-        ? 'bg-base-100 shadow-md text-primary'
-        : 'text-base-content/60 hover:text-base-content/80'
+        ? 'bg-surface shadow-md text-primary'
+        : 'text-ink/60 hover:text-ink/80'
     }`}
     data-tab-value={option1Value}
     role="tab"
@@ -74,8 +74,8 @@ const {
     type="button"
     class={`flex-1 md:w-40 py-2.5 text-sm font-bold rounded-xl transition-all ${
       activeTab === option2Value
-        ? 'bg-base-100 shadow-md text-primary'
-        : 'text-base-content/60 hover:text-base-content/80'
+        ? 'bg-surface shadow-md text-primary'
+        : 'text-ink/60 hover:text-ink/80'
     }`}
     data-tab-value={option2Value}
     role="tab"
@@ -92,8 +92,8 @@ const {
 <script>
   import { navigate } from 'astro:transitions/client';
 
-  const ACTIVE_CLASS = 'bg-base-100 shadow-md text-primary';
-  const INACTIVE_CLASS = 'text-base-content/60 hover:text-base-content/80';
+  const ACTIVE_CLASS = 'bg-surface shadow-md text-primary';
+  const INACTIVE_CLASS = 'text-ink/60 hover:text-ink/80';
   const ACTIVE_CLASSES = ACTIVE_CLASS.split(' ');
   const INACTIVE_CLASSES = INACTIVE_CLASS.split(' ');
 

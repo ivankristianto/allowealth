@@ -13,10 +13,10 @@
  * off-screen, providing a visual scroll affordance.
  *
  * Slots:
- * - default: Secondary action buttons (left-aligned, btn-ghost style)
+ * - default: Secondary action buttons (left-aligned, button-ghost style)
  * - secondary-visible: Explicit secondary zone (preferred over default)
  * - overflow: Overflow menu zone (rendered after secondary)
- * - primary: Primary action button (right-aligned with ml-auto, btn-accent style)
+ * - primary: Primary action button (right-aligned with ml-auto, button-accent style)
  *
  * @param {string} className - Additional CSS classes
  * @param {string} ariaLabel - Accessible label for the action bar
@@ -37,10 +37,10 @@ const hasOverflow = Astro.slots.has('overflow');
 const hasSecondary = hasSecondaryVisible;
 
 const containerClasses = [
-  'bg-base-100',
+  'bg-surface',
   edgeBleed
-    ? '-mx-4 px-4 py-2 border-y border-base-300 md:mx-0 md:rounded-xl md:border md:shadow-sm md:p-4 lg:p-6'
-    : 'rounded-card border border-base-300 shadow-sm p-2 md:p-4 lg:p-6',
+    ? '-mx-4 px-4 py-2 border-y border-edge md:mx-0 md:rounded-xl md:border md:shadow-sm md:p-4 lg:p-6'
+    : 'rounded-card border border-edge shadow-sm p-2 md:p-4 lg:p-6',
   className,
 ]
   .filter(Boolean)
@@ -64,10 +64,7 @@ const containerClasses = [
     {hasPrimary && (
       <div class="order-first md:order-last md:ml-auto shrink-0 flex items-center gap-2 md:gap-3">
         {hasSecondary && (
-          <div
-            class="hidden md:block border-l border-base-300 h-6 self-center"
-            aria-hidden="true"
-          />
+          <div class="hidden md:block border-l border-edge h-6 self-center" aria-hidden="true" />
         )}
         <slot name="primary" />
       </div>
@@ -91,7 +88,7 @@ const containerClasses = [
   {/* Scroll fade indicator — visible on mobile when content overflows right */}
   {edgeBleed && (
     <div
-      class="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-base-100 pointer-events-none hidden md:!hidden"
+      class="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-surface pointer-events-none hidden md:!hidden"
       data-action-bar-fade
       aria-hidden="true"
     />

@@ -18,9 +18,9 @@ const { workspaces } = Astro.props;
 ---
 
 <Card padding="sm">
-  <div class="overflow-x-auto rounded-2xl border border-base-300/80 bg-base-100">
+  <div class="overflow-x-auto rounded-2xl border border-edge/80 bg-surface">
     <table class="table table-sm">
-      <thead class="bg-base-200/70 text-xs uppercase tracking-wide text-base-content/70">
+      <thead class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink/70">
         <tr>
           <th>Name</th>
           <th>Status</th>
@@ -33,7 +33,7 @@ const { workspaces } = Astro.props;
       <tbody>
         {workspaces.length === 0 ? (
           <tr>
-            <td colspan="6" class="text-center py-10 text-base-content/60">
+            <td colspan="6" class="text-center py-10 text-ink/60">
               <BuildingComplex
                 size={28}
                 class="stroke-current mx-auto mb-2 opacity-50"
@@ -45,13 +45,13 @@ const { workspaces } = Astro.props;
         ) : (
           workspaces.map((ws) => (
             <tr
-              class="hover:bg-base-200/50 cursor-pointer border-b border-base-200/80 last:border-b-0 transition-colors touch-manipulation"
+              class="hover:bg-surface-raised/50 cursor-pointer border-b border-edge-subtle/80 last:border-b-0 transition-colors touch-manipulation"
               data-href={`/admin/workspaces/${ws.id}`}
             >
-              <td class="font-semibold text-base-content">
+              <td class="font-semibold text-ink">
                 <a
                   href={`/admin/workspaces/${ws.id}`}
-                  class="link link-hover link-primary text-base"
+                  class="link link-quiet link-primary text-base"
                 >
                   {ws.name}
                 </a>
@@ -66,7 +66,7 @@ const { workspaces } = Astro.props;
               <td class="font-medium">{ws.memberCount}</td>
               <td class="font-medium">{ws.transactionCount}</td>
               <td class="font-medium">{ws.accountCount}</td>
-              <td class="text-base-content/70">{new Date(ws.createdAt).toLocaleDateString()}</td>
+              <td class="text-ink/70">{new Date(ws.createdAt).toLocaleDateString()}</td>
             </tr>
           ))
         )}

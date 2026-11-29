@@ -54,8 +54,8 @@ function maintenancePage(): Response {
         align-items: center;
         justify-content: center;
         font-family: Inter, system-ui, sans-serif;
-        background: var(--color-base-100, #f8fafc);
-        color: var(--color-base-content, #1e293b);
+        background: var(--color-surface, #f8fafc);
+        color: var(--color-ink, #1e293b);
       }
       .card {
         text-align: center;

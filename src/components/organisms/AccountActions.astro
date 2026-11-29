@@ -34,13 +34,13 @@ const hasExpandableActions = !isHistoricalView || closedCount > 0;
 
 const actionGhostClassName = ghostBtn
   .split(' ')
-  .filter((className) => !['btn', 'btn-ghost', 'btn-sm'].includes(className))
+  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
   .concat('border-0')
   .join(' ');
 
 const actionAccentGhostClassName = accentGhostBtn
   .split(' ')
-  .filter((className) => !['btn', 'btn-ghost', 'btn-sm'].includes(className))
+  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
   .concat('border-0')
   .join(' ');
 ---

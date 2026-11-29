@@ -77,18 +77,18 @@ const accountLinks = [
 const moreActive = sheetLinks.some((link) => isActive(link.href));
 
 const tabClass =
-  'flex h-full min-h-12 w-full flex-col items-center justify-center gap-1 rounded-xl text-xs leading-none transition-colors active:bg-base-200';
+  'flex h-full min-h-12 w-full flex-col items-center justify-center gap-1 rounded-xl text-xs leading-none transition-colors active:bg-surface-raised';
 const tabIconClass = 'flex h-7 w-14 items-center justify-center rounded-full transition-colors';
 const sheetTileClass =
   'flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-2xl p-3 text-center text-xs font-semibold transition-colors active:scale-95';
 const sheetRowClass =
-  'flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium text-base-content hover:bg-base-200 active:bg-base-300';
+  'flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface-raised active:bg-surface-strong';
 const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
 ---
 
 <div class="lg:hidden" data-mobile-nav>
   <nav
-    class="fixed inset-x-0 bottom-0 z-40 border-t border-base-300 bg-base-100 pb-[env(safe-area-inset-bottom)]"
+    class="fixed inset-x-0 bottom-0 z-40 border-t border-edge bg-surface pb-[env(safe-area-inset-bottom)]"
     aria-label="Mobile navigation"
     data-bottom-nav
   >
@@ -99,7 +99,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
             <li class="flex items-center justify-center">
               <button
                 type="button"
-                class="btn btn-accent btn-circle size-12 min-h-12 shadow-md active:scale-95"
+                class="button button-accent button-circle size-12 min-h-12 shadow-md active:scale-95"
                 data-open-transaction-drawer
                 aria-label="Add transaction"
               >
@@ -115,7 +115,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
               href={tab.href}
               class:list={[
                 tabClass,
-                active ? 'font-semibold text-accent' : 'font-medium text-base-content/70',
+                active ? 'font-semibold text-accent' : 'font-medium text-ink/70',
               ]}
               aria-current={active ? 'page' : undefined}
             >
@@ -134,7 +134,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
           type="button"
           class:list={[
             tabClass,
-            moreActive ? 'font-semibold text-accent' : 'font-medium text-base-content/70',
+            moreActive ? 'font-semibold text-accent' : 'font-medium text-ink/70',
           ]}
           aria-haspopup="dialog"
           aria-controls="more-sheet"
@@ -156,7 +156,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
     data-backdrop-close
     data-more-sheet
   >
-    <div class="modal-box flex flex-col gap-4 p-4 sm:p-6">
+    <div class="modal-body flex flex-col gap-4 p-4 sm:p-6">
       <div class="flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
           <div
@@ -166,19 +166,16 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
             {initials}
           </div>
           <div class="min-w-0">
-            <h2
-              id="more-sheet-title"
-              class="truncate font-semibold leading-tight text-base-content"
-            >
+            <h2 id="more-sheet-title" class="truncate font-semibold leading-tight text-ink">
               {user?.name || 'User'}
             </h2>
-            <p class="truncate text-xs text-base-content/70">{user?.email || ''}</p>
+            <p class="truncate text-xs text-ink/70">{user?.email || ''}</p>
           </div>
         </div>
         <form method="dialog">
           <button
             type="submit"
-            class="btn btn-ghost btn-square size-11 min-h-11 rounded-xl bg-base-200"
+            class="button button-ghost button-square size-11 min-h-11 rounded-xl bg-surface-raised"
             aria-label="Close menu"
           >
             <X size={20} aria-hidden="true" />
@@ -198,7 +195,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
                     sheetTileClass,
                     active
                       ? 'bg-accent/15 text-accent'
-                      : 'bg-base-200 text-base-content hover:bg-base-300',
+                      : 'bg-surface-raised text-ink hover:bg-surface-strong',
                   ]}
                   aria-current={active ? 'page' : undefined}
                 >
@@ -211,7 +208,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
         </ul>
       </nav>
 
-      <ul class="border-t border-base-300 pt-2" aria-label="Account">
+      <ul class="border-t border-edge pt-2" aria-label="Account">
         {accountLinks.map((link) => (
           <li>
             <a
@@ -219,9 +216,9 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
               class={sheetRowClass}
               aria-current={isActive(link.href) ? 'page' : undefined}
             >
-              <link.icon size={18} class="text-base-content/70" aria-hidden="true" />
+              <link.icon size={18} class="text-ink/70" aria-hidden="true" />
               <span class="flex-1">{link.label}</span>
-              <ChevronRight size={16} class="text-base-content/50" aria-hidden="true" />
+              <ChevronRight size={16} class="text-ink/50" aria-hidden="true" />
             </a>
           </li>
         ))}
@@ -234,16 +231,16 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
               class={sheetRowClass}
               aria-label="Documentation (opens in new tab)"
             >
-              <FileText size={18} class="text-base-content/70" aria-hidden="true" />
+              <FileText size={18} class="text-ink/70" aria-hidden="true" />
               <span class="flex-1">Documentation</span>
-              <ExternalLink size={16} class="text-base-content/50" aria-hidden="true" />
+              <ExternalLink size={16} class="text-ink/50" aria-hidden="true" />
             </a>
           </li>
         )}
         <li>
           <button
             type="button"
-            class:list={[sheetRowClass, 'w-full text-error hover:bg-error/10']}
+            class:list={[sheetRowClass, 'w-full text-danger hover:bg-danger/10']}
             data-logout-button
           >
             <LogOut size={18} aria-hidden="true" />

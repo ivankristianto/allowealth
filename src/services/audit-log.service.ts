@@ -157,7 +157,7 @@ export const toneDotClasses: Record<SecurityEventTone, string> = {
   success: 'bg-success',
   info: 'bg-info',
   warning: 'bg-warning',
-  error: 'bg-error',
+  error: 'bg-danger',
 };
 
 export interface SecurityEvent {

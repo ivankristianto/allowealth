@@ -55,7 +55,7 @@ export const GET: APIRoute = async (context) => {
     const range = url.searchParams.get('range') as 'monthly' | 'yearly' | null;
     const categoryName = url.searchParams.get('categoryName');
     const categoryIcon = url.searchParams.get('categoryIcon') || 'tag';
-    const categoryColor = url.searchParams.get('categoryColor') || 'bg-base-300';
+    const categoryColor = url.searchParams.get('categoryColor') || 'bg-surface-strong';
     const categoryType = url.searchParams.get('categoryType') as 'expense' | 'income' | null;
     const spent = parseFloat(url.searchParams.get('spent') || '0');
     const budgetLimitParam = url.searchParams.get('budgetLimit');

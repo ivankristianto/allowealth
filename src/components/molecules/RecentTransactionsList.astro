@@ -48,7 +48,7 @@ const dateGroups = groupTransactionsByDate(displayTransactions, todayIso);
       {!loading && transactions.length > 0 && (
         <a
           href={viewAllUrl}
-          class="btn btn-outline btn-sm max-lg:min-h-11 max-lg:px-4 text-accent border-accent/20 hover:bg-accent/5 rounded-xl tracking-wide"
+          class="button button-outline button-sm max-lg:min-h-11 max-lg:px-4 text-accent border-accent/20 hover:bg-accent/5 rounded-xl tracking-wide"
           aria-label="View all transactions"
         >
           View all
@@ -59,7 +59,7 @@ const dateGroups = groupTransactionsByDate(displayTransactions, todayIso);
     {loading ? (
       // Loading skeleton
       <div
-        class="divide-y divide-base-200"
+        class="divide-y divide-edge-subtle"
         role="status"
         aria-live="polite"
         aria-label="Loading recent transactions"

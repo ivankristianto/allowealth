@@ -19,8 +19,8 @@ const hasLowBackupCodes = backupCodesRemaining <= 2 && backupCodesRemaining > 0;
 const hasNoBackupCodes = backupCodesRemaining === 0;
 ---
 
-<section class="card bg-base-100 shadow border border-base-300" data-mfa-card>
-  <div class="card-body p-6 space-y-6">
+<section class="card bg-surface shadow border border-edge" data-mfa-card>
+  <div class="card-section p-6 space-y-6">
     <div class="flex items-center justify-between gap-4">
       <div class="flex items-center gap-4">
         <IconBadge variant={enabled ? 'success' : 'warning'} size="sm">
@@ -32,7 +32,7 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
         </IconBadge>
         <div>
           <h3 class="text-lg font-bold">Multi-Factor Authentication</h3>
-          <p class="text-xs uppercase tracking-widest text-base-content/50">
+          <p class="text-xs uppercase tracking-widest text-ink/50">
             {enabled ? 'Enabled' : 'Not configured'}
           </p>
         </div>
@@ -54,11 +54,11 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
 
     {enabled ? (
       <div class="space-y-4">
-        <div class="rounded-2xl border border-base-300 bg-base-200/60 p-4">
+        <div class="rounded-2xl border border-edge bg-surface-raised/60 p-4">
           <div class="flex items-center justify-between gap-4">
             <div>
               <p class="text-sm font-semibold">Authenticator App</p>
-              <p class="text-xs text-base-content/60">
+              <p class="text-xs text-ink/60">
                 {backupCodesRemaining} backup {backupCodesRemaining === 1 ? 'code' : 'codes'}{' '}
                 remaining
               </p>
@@ -77,7 +77,7 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
                 type="button"
                 variant="danger"
                 size="sm"
-                className="btn-outline"
+                className="button-outline"
                 data-action="disable-mfa"
                 data-testid="disable-mfa-btn"
               >
@@ -94,7 +94,7 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
         )}
 
         {hasNoBackupCodes && (
-          <div class="alert alert-error text-sm">
+          <div class="alert alert-danger text-sm">
             <span>
               No backup codes remaining. Regenerate codes to maintain account recovery access.
             </span>
@@ -102,8 +102,8 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
         )}
       </div>
     ) : (
-      <div class="rounded-2xl border border-base-300 bg-base-200/60 p-4">
-        <p class="text-sm text-base-content/70">
+      <div class="rounded-2xl border border-edge bg-surface-raised/60 p-4">
+        <p class="text-sm text-ink/70">
           Add an extra layer of security by requiring a verification code from your authenticator
           app when signing in. You will confirm your account password before setup starts.
         </p>

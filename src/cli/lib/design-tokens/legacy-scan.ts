@@ -1,13 +1,31 @@
 import { BTN_CLASS, BTN_SELECTOR, rewriteSource } from './rewrite';
 
-/**
- * Folders already on the Allowealth names: the guard fails on legacy names here and
- * `migrate` defaults to them. The app joins once its rename lands.
- */
-export const GUARDED_GLOBS = ['apps/site/src/**/*.{astro,ts,js,css,md}', 'apps/site/*.{md,json}'];
+/** Everywhere token names live: the guard fails on a legacy name here and `migrate` defaults to it. */
+export const GUARDED_GLOBS = [
+  'src/**/*.{astro,ts,tsx,js,mjs,css,md,html,json}',
+  'tests/**/*.ts',
+  'e2e/**/*.ts',
+  'apps/site/src/**/*.{astro,ts,js,css,md}',
+  'apps/site/*.{md,json}',
+  'design-system/**/*.{md,json}',
+  '.claude/rules/**/*.md',
+  '.claude/CLAUDE.md',
+  '.claude/memory/MEMORY.md',
+];
 
-/** The rename table and its tests have to spell the old names. */
-const EXCLUDED = /^src\/cli\/lib\/design-tokens\/|^src\/cli\/commands\/design-tokens/;
+/**
+ * Files that must keep the old names: the rename table and its tests, and the stored
+ * category colour keys (database schema, seed data and the module that maps them).
+ */
+const EXCLUDED = new RegExp(
+  [
+    '^src/cli/lib/design-tokens/',
+    '^src/cli/commands/design-tokens',
+    '^src/lib/category-colors(\\.test)?\\.ts$',
+    '^src/db/schema/',
+    '^src/db/seed/',
+  ].join('|')
+);
 
 export function isExcluded(path: string): boolean {
   return EXCLUDED.test(path);
@@ -21,6 +39,8 @@ const LEGACY_PATTERNS: ReadonlyArray<readonly [label: string, pattern: RegExp]> 
     /\b(?:primary|secondary|accent|neutral|info|success|warning|error)-content\b/g,
   ],
   ['interpolated *-content colour', /\}-content\b/g],
+  // A colour variable built from a stored category key skips the rename; map the key first
+  ['interpolated colour variable', /--color-\$\{/g],
   [
     'DaisyUI colour variant',
     /\b(?:badge|alert|input|select|textarea|link|button)-(?:error|neutral|secondary)\b/g,

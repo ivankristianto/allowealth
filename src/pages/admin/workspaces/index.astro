@@ -80,7 +80,7 @@ function buildQueryString(pageNum: number): string {
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p class="text-xs font-bold uppercase tracking-wider text-accent">Tenancy</p>
-            <h2 class="text-lg sm:text-xl font-semibold text-base-content">Workspace Directory</h2>
+            <h2 class="text-lg sm:text-xl font-semibold text-ink">Workspace Directory</h2>
           </div>
           <span class="badge badge-outline">{result.total} total</span>
         </div>
@@ -91,7 +91,7 @@ function buildQueryString(pageNum: number): string {
     <section aria-label="Search and filters">
       <Card compact padding="sm">
         <form method="GET" class="space-y-4">
-          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-base-content/60">
+          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink/60">
             <SlidersHorizontal size={14} aria-hidden="true" />
             Filters
           </div>
@@ -129,7 +129,7 @@ function buildQueryString(pageNum: number): string {
             </Button>
           </div>
           {hasActiveFilters && (
-            <a href="/admin/workspaces" class="btn btn-ghost rounded-lg min-h-11">
+            <a href="/admin/workspaces" class="button button-ghost rounded-lg min-h-11">
               <X size={14} aria-hidden="true" />
               Clear filters
             </a>
@@ -139,7 +139,7 @@ function buildQueryString(pageNum: number): string {
     </section>
 
     <!-- Results count -->
-    <p class="text-sm text-base-content/60">
+    <p class="text-sm text-ink/60">
       Showing {(page - 1) * limit + (result.workspaces.length > 0 ? 1 : 0)}-
       {(page - 1) * limit + result.workspaces.length} of {result.total} workspaces
     </p>
@@ -156,7 +156,7 @@ function buildQueryString(pageNum: number): string {
           {isFirstPage ? (
             <Button
               variant="ghost"
-              className="rounded-lg sm:rounded-xl min-h-11 border-base-300 bg-base-100 text-base-content"
+              className="rounded-lg sm:rounded-xl min-h-11 border-edge bg-surface text-ink"
               type="button"
               disabled
             >
@@ -165,7 +165,7 @@ function buildQueryString(pageNum: number): string {
           ) : (
             <a
               href={buildQueryString(Math.max(1, page - 1))}
-              class="btn rounded-lg sm:rounded-xl min-h-11"
+              class="button rounded-lg sm:rounded-xl min-h-11"
             >
               Previous
             </a>
@@ -175,7 +175,7 @@ function buildQueryString(pageNum: number): string {
               {pageNumbers.map((p) => (
                 <a
                   href={buildQueryString(p)}
-                  class:list={['btn rounded-lg min-h-11', { 'btn-active': p === page }]}
+                  class:list={['button rounded-lg min-h-11', { 'button-active': p === page }]}
                   aria-current={p === page ? 'page' : undefined}
                 >
                   {p}
@@ -183,13 +183,13 @@ function buildQueryString(pageNum: number): string {
               ))}
             </div>
           </div>
-          <div class="sm:hidden text-sm text-base-content/70 px-2">
+          <div class="sm:hidden text-sm text-ink/70 px-2">
             Page {page} of {totalPages}
           </div>
           {isLastPage ? (
             <Button
               variant="ghost"
-              className="rounded-lg sm:rounded-xl min-h-11 border-base-300 bg-base-100 text-base-content"
+              className="rounded-lg sm:rounded-xl min-h-11 border-edge bg-surface text-ink"
               type="button"
               disabled
             >
@@ -198,7 +198,7 @@ function buildQueryString(pageNum: number): string {
           ) : (
             <a
               href={buildQueryString(Math.min(totalPages, page + 1))}
-              class="btn rounded-lg sm:rounded-xl min-h-11"
+              class="button rounded-lg sm:rounded-xl min-h-11"
             >
               Next
             </a>

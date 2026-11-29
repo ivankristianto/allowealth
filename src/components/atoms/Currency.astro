@@ -42,8 +42,8 @@ const sizeClasses: Record<string, string> = {
 const variantClasses: Record<string, string> = {
   default: currency === 'IDR' ? 'text-success' : currency === 'USD' ? 'text-info' : '',
   positive: 'text-success',
-  negative: 'text-error',
-  neutral: 'text-neutral',
+  negative: 'text-danger',
+  neutral: 'text-ink-muted',
 };
 
 let formattedAmount = formatCurrency(amount, currency);

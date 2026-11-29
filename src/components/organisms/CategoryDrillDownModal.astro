@@ -31,7 +31,7 @@ const { id } = Astro.props;
       <div data-drilldown-content class="hidden"></div>
 
       <div
-        class="sticky bottom-0 z-10 -mx-6 -mb-6 hidden border-t border-base-300 bg-base-100/90 px-6 pb-4 pt-3 backdrop-blur-sm"
+        class="sticky bottom-0 z-10 -mx-6 -mb-6 hidden border-t border-edge bg-surface/90 px-6 pb-4 pt-3 backdrop-blur-sm"
         data-modal-nav
       >
         <div class="flex items-center justify-between">
@@ -44,7 +44,7 @@ const { id } = Astro.props;
           >
             ← Prev
           </Button>
-          <span class="text-xs font-bold text-base-content/40" data-nav-counter></span>
+          <span class="text-xs font-bold text-ink/40" data-nav-counter></span>
           <Button
             type="button"
             variant="ghost"
@@ -116,7 +116,7 @@ const { id } = Astro.props;
           categoryId: data.categoryId,
           categoryName: data.categoryName,
           categoryIcon: data.categoryIcon || 'tag',
-          categoryColor: data.categoryColor || 'bg-base-300',
+          categoryColor: data.categoryColor || 'bg-surface-strong',
           spent: String(data.spent),
           period: data.period,
           range,
@@ -172,7 +172,7 @@ const { id } = Astro.props;
               categoryId: target.categoryId,
               categoryName: target.categoryName,
               categoryIcon: target.categoryIcon,
-              categoryColor: '', // Drilldown API defaults to bg-base-300; hex from cards is not compatible
+              categoryColor: '', // Drilldown API defaults to bg-surface-strong; hex from cards is not compatible
               spent: target.spent,
               budgetLimit: target.budgetLimit ?? null,
               period: target.period,
@@ -245,10 +245,10 @@ const { id } = Astro.props;
           if (contentContainer) {
             contentContainer.innerHTML = `
               <div class="flex flex-col items-center justify-center py-12 text-center">
-                <p class="text-error text-base font-semibold mb-2">Failed to load category details</p>
-                <p class="text-base-content/60 text-sm mb-4">Please try again later</p>
+                <p class="text-danger text-base font-semibold mb-2">Failed to load category details</p>
+                <p class="text-ink/60 text-sm mb-4">Please try again later</p>
                 <form method="dialog">
-                  <button type="submit" class="btn btn-outline btn-accent rounded-2xl">Close</button>
+                  <button type="submit" class="button button-outline button-accent rounded-2xl">Close</button>
                 </form>
               </div>
             `;
@@ -340,7 +340,7 @@ const { id } = Astro.props;
         if (contentContainer) {
           contentContainer.innerHTML = '';
         }
-        // Clean up nav from modal-box (it's injected outside contentContainer)
+        // Clean up nav from modal-body (it's injected outside contentContainer)
         modal.querySelector('[data-modal-nav]')?.remove();
       });
     });

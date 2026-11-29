@@ -20,9 +20,9 @@ const overview = await superAdminService.getPlatformOverview();
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-accent/20 bg-gradient-to-r from-accent/10 via-accent/5 to-transparent px-4 py-4">
           <div>
             <p class="text-xs font-bold uppercase tracking-wider text-accent">System Overview</p>
-            <h2 class="text-lg sm:text-xl font-semibold text-base-content">Control Plane</h2>
+            <h2 class="text-lg sm:text-xl font-semibold text-ink">Control Plane</h2>
           </div>
-          <p class="text-sm text-base-content/70">
+          <p class="text-sm text-ink/70">
             Monitor workspaces, users, and security-sensitive actions from one view.
           </p>
         </div>
@@ -68,7 +68,7 @@ const overview = await superAdminService.getPlatformOverview();
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <a
             href="/admin/workspaces"
-            class="btn btn-outline rounded-lg sm:rounded-xl justify-between min-h-11"
+            class="button button-outline rounded-lg sm:rounded-xl justify-between min-h-11"
           >
             <span class="inline-flex items-center gap-2">
               <BuildingComplex size={16} aria-hidden="true" />
@@ -78,7 +78,7 @@ const overview = await superAdminService.getPlatformOverview();
           </a>
           <a
             href="/admin/users"
-            class="btn btn-outline rounded-lg sm:rounded-xl justify-between min-h-11"
+            class="button button-outline rounded-lg sm:rounded-xl justify-between min-h-11"
           >
             <span class="inline-flex items-center gap-2">
               <Users size={16} aria-hidden="true" />
@@ -88,7 +88,7 @@ const overview = await superAdminService.getPlatformOverview();
           </a>
           <a
             href="/admin/audit-logs"
-            class="btn btn-outline rounded-lg sm:rounded-xl justify-between min-h-11"
+            class="button button-outline rounded-lg sm:rounded-xl justify-between min-h-11"
           >
             <span class="inline-flex items-center gap-2">
               <ClipboardList size={16} aria-hidden="true" />
@@ -98,7 +98,7 @@ const overview = await superAdminService.getPlatformOverview();
           </a>
           <a
             href="/admin/diagnostics"
-            class="btn btn-outline rounded-lg sm:rounded-xl justify-between min-h-11"
+            class="button button-outline rounded-lg sm:rounded-xl justify-between min-h-11"
           >
             <span class="inline-flex items-center gap-2">
               <Activity size={16} aria-hidden="true" />

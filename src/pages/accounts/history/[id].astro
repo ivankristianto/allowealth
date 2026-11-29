@@ -53,29 +53,33 @@ const historyEntries: AccountHistoryOutput[] = history.map((entry) => ({
   <div class="space-y-6">
     {/* Header */}
     <div class="flex items-center gap-4">
-      <a href="/accounts" class="btn btn-ghost btn-circle btn-sm" aria-label="Back to accounts">
+      <a
+        href="/accounts"
+        class="button button-ghost button-circle button-sm"
+        aria-label="Back to accounts"
+      >
         <ArrowLeft size={18} class="stroke-current" aria-hidden="true" />
       </a>
       <div>
         <h2 class="text-2xl font-bold">{account.name} - History</h2>
-        <p class="text-base-content/70">
+        <p class="text-ink/70">
           {formatAccountType(account.type)} • {account.currency}
         </p>
       </div>
     </div>
 
     {/* Current Balance Card */}
-    <div class="card bg-base-100 shadow border border-base-300">
-      <div class="card-body py-4">
+    <div class="card bg-surface shadow border border-edge">
+      <div class="card-section py-4">
         <div class="flex items-center justify-between">
-          <span class="text-base-content/70">Current Balance</span>
+          <span class="text-ink/70">Current Balance</span>
           <span
             class={`text-3xl font-bold ${account.currency === 'IDR' ? 'text-success' : 'text-info'}`}
           >
             {formatCurrency(account.balance, account.currency)}
           </span>
         </div>
-        <div class="text-sm text-base-content/60 mt-2">
+        <div class="text-sm text-ink/60 mt-2">
           Last updated: {new Date(account.last_updated).toLocaleString()}
         </div>
       </div>
@@ -83,9 +87,9 @@ const historyEntries: AccountHistoryOutput[] = history.map((entry) => ({
 
     {/* History Table */}
     {historyEntries.length > 0 ? (
-      <div class="card bg-base-100 shadow border border-base-300">
-        <div class="card-body p-0">
-          <div class="px-6 py-4 bg-base-200 border-b border-base-300">
+      <div class="card bg-surface shadow border border-edge">
+        <div class="card-section p-0">
+          <div class="px-6 py-4 bg-surface-raised border-b border-edge">
             <h3 class="font-semibold flex items-center gap-2">
               <TrendingUp size={18} class="stroke-current" aria-hidden="true" />
               Balance History ({historyEntries.length} entries)
@@ -93,13 +97,11 @@ const historyEntries: AccountHistoryOutput[] = history.map((entry) => ({
           </div>
 
           {/* Mobile View - Card Layout */}
-          <div class="divide-y divide-base-200 lg:hidden">
+          <div class="divide-y divide-edge-subtle lg:hidden">
             {historyEntries.map((entry, index) => (
               <div class="px-6 py-4 space-y-2">
                 <div class="flex items-center justify-between">
-                  <span class="text-sm text-base-content/60">
-                    Entry #{historyEntries.length - index}
-                  </span>
+                  <span class="text-sm text-ink/60">Entry #{historyEntries.length - index}</span>
                   <span
                     class={`font-semibold ${account.currency === 'IDR' ? 'text-success' : 'text-info'}`}
                   >
@@ -107,13 +109,12 @@ const historyEntries: AccountHistoryOutput[] = history.map((entry) => ({
                   </span>
                 </div>
                 <div class="flex items-center justify-between text-sm">
-                  <span class="text-base-content/70">Date</span>
+                  <span class="text-ink/70">Date</span>
                   <span>{new Date(entry.recorded_at).toLocaleString()}</span>
                 </div>
                 {entry.notes && (
                   <div class="text-sm">
-                    <span class="text-base-content/70">Notes:</span>{' '}
-                    <span class="ml-2">{entry.notes}</span>
+                    <span class="text-ink/70">Notes:</span> <span class="ml-2">{entry.notes}</span>
                   </div>
                 )}
               </div>
@@ -122,9 +123,9 @@ const historyEntries: AccountHistoryOutput[] = history.map((entry) => ({
 
           {/* Desktop View - Table Layout */}
           <div class="hidden lg:table">
-            <table class="table table-zebra w-full">
+            <table class="table table-striped w-full">
               <thead>
-                <tr class="bg-base-200">
+                <tr class="bg-surface-raised">
                   <th class="w-20">#</th>
                   <th>Date & Time</th>
                   <th>Balance</th>
@@ -134,14 +135,14 @@ const historyEntries: AccountHistoryOutput[] = history.map((entry) => ({
               <tbody>
                 {historyEntries.map((entry, index) => (
                   <tr>
-                    <td class="text-base-content/60">{historyEntries.length - index}</td>
+                    <td class="text-ink/60">{historyEntries.length - index}</td>
                     <td>{new Date(entry.recorded_at).toLocaleString()}</td>
                     <td
                       class={`font-semibold ${account.currency === 'IDR' ? 'text-success' : 'text-info'}`}
                     >
                       {formatCurrency(entry.balance, account.currency)}
                     </td>
-                    <td class="text-base-content/70">{entry.notes || '-'}</td>
+                    <td class="text-ink/70">{entry.notes || '-'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -151,8 +152,8 @@ const historyEntries: AccountHistoryOutput[] = history.map((entry) => ({
       </div>
     ) : (
       // Empty state
-      <div class="card bg-base-100 shadow border border-base-300">
-        <div class="card-body">
+      <div class="card bg-surface shadow border border-edge">
+        <div class="card-section">
           <EmptyState
             title="No history available"
             message="Balance updates will be tracked here. Update the account balance to start tracking history."

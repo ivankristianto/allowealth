@@ -10,7 +10,7 @@
  *   title-extra  — optional. Extra content in the title row (e.g. help button).
  *   header-action — optional. Button/link pinned to header right.
  *                   When present, header switches to sm:justify-between layout.
- *   after        — optional. Rendered after card-body (use for inline dialogs).
+ *   after        — optional. Rendered after card-section (use for inline dialogs).
  *   default      — required. Card body content.
  */
 import IconBadge from '@/components/atoms/IconBadge.astro';
@@ -38,8 +38,8 @@ const {
 const hasHeaderAction = Astro.slots.has('header-action');
 ---
 
-<section class:list={['card bg-base-100 shadow border border-base-300', className]} {...rest}>
-  <div class="card-body p-6 space-y-6">
+<section class:list={['card bg-surface shadow border border-edge', className]} {...rest}>
+  <div class="card-section p-6 space-y-6">
     <div
       class:list={[
         hasHeaderAction
@@ -55,13 +55,13 @@ const hasHeaderAction = Astro.slots.has('header-action');
           <div class="flex flex-wrap items-center gap-2">
             <h3 class="text-lg font-bold">{title}</h3>
             {badge && (
-              <span class="badge badge-outline badge-sm text-base-content/50 whitespace-nowrap">
+              <span class="badge badge-outline badge-sm text-ink/50 whitespace-nowrap">
                 {badge}
               </span>
             )}
             <slot name="title-extra" />
           </div>
-          <p class="text-xs uppercase tracking-widest text-base-content/50">{subtitle}</p>
+          <p class="text-xs uppercase tracking-widest text-ink/50">{subtitle}</p>
         </div>
       </div>
       {hasHeaderAction && (

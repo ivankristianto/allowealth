@@ -238,7 +238,7 @@ const buildBaseUrl = () => {
 const baseUrl = buildBaseUrl();
 const dateGroups = groupTransactionsByDate(transactions, todayIso);
 const paginationCurrentClass =
-  'inline-flex items-center justify-center min-h-[44px] rounded-2xl border border-base-300 bg-base-200 px-3 font-medium text-base-content';
+  'inline-flex items-center justify-center min-h-[44px] rounded-2xl border border-edge bg-surface-raised px-3 font-medium text-ink';
 
 const periodOptions = availableMonthsWithLabels.map((month) => {
   const [monthNumber, year] = month.key.split('-');
@@ -321,13 +321,13 @@ perf?.recordMilestone('preRender.elapsed');
     <!-- Summary Cards Skeleton (shown during client-side loading) -->
     <div id="summary-cards-skeleton" class="hidden" aria-hidden="true">
       {/* Same height as the phone strip, so a reload does not move the list */}
-      <div class="h-14 rounded-xl border border-base-300 bg-base-100 shadow-sm md:hidden">
+      <div class="h-14 rounded-xl border border-edge bg-surface shadow-sm md:hidden">
         <Skeleton height="100%" width="100%" className="rounded-xl" />
       </div>
       <div class="hidden md:grid md:grid-cols-3 gap-6">
         {Array.from({ length: 3 }).map(() => (
-          <div class="card bg-base-100 border border-base-300 rounded-card shadow-sm relative overflow-hidden">
-            <div class:list={['card-body', tokenClasses.cardPaddingLg, tokenClasses.stackSm]}>
+          <div class="card bg-surface border border-edge rounded-card shadow-sm relative overflow-hidden">
+            <div class:list={['card-section', tokenClasses.cardPaddingLg, tokenClasses.stackSm]}>
               <Skeleton variant="text" width="50%" />
               <Skeleton variant="heading" width="80%" />
               <Skeleton variant="text" width="40%" />
@@ -375,10 +375,10 @@ perf?.recordMilestone('preRender.elapsed');
       <!-- Transaction List Card -->
       <div
         id="transaction-list-card"
-        class="card bg-base-100 border border-base-300 rounded-card shadow-sm max-lg:overflow-hidden lg:overflow-visible"
+        class="card bg-surface border border-edge rounded-card shadow-sm max-lg:overflow-hidden lg:overflow-visible"
       >
         <!-- Loading Skeleton (hidden by default, shown during fetch) -->
-        <div id="transaction-list-skeleton" class="divide-y divide-base-200 hidden">
+        <div id="transaction-list-skeleton" class="divide-y divide-edge-subtle hidden">
           {Array.from({ length: 5 }).map(() => (
             <div class:list={['flex items-center', tokenClasses.gapLg, tokenClasses.paddingMd]}>
               <div class="shrink-0 w-24">
@@ -413,16 +413,16 @@ perf?.recordMilestone('preRender.elapsed');
             />
           ) : (
             <div id="empty-state" class="py-24 text-center">
-              <div class="w-20 h-20 bg-base-200 mx-auto rounded-3xl flex items-center justify-center text-base-content/30 mb-6 shadow-inner">
+              <div class="w-20 h-20 bg-surface-raised mx-auto rounded-3xl flex items-center justify-center text-ink/30 mb-6 shadow-inner">
                 <Receipt size={40} class="stroke-current" aria-hidden="true" />
               </div>
-              <h2 class="text-lg font-bold text-base-content mb-2">No matching transactions</h2>
-              <p class="text-neutral font-medium max-w-xs mx-auto mb-6">
+              <h2 class="text-lg font-bold text-ink mb-2">No matching transactions</h2>
+              <p class="text-ink-muted font-medium max-w-xs mx-auto mb-6">
                 Try adjusting your filters or search terms to find what you're looking for.
               </p>
               <a
                 href="/transactions"
-                class="btn btn-outline btn-sm max-lg:min-h-11 rounded-xl gap-2"
+                class="button button-outline button-sm max-lg:min-h-11 rounded-xl gap-2"
                 data-reset-filters
                 data-current-month={currentMonthKey}
               >
@@ -436,14 +436,14 @@ perf?.recordMilestone('preRender.elapsed');
         <!-- Pagination -->
         <div
           id="pagination-container"
-          class={`flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 border-t border-base-200 ${total <= pageSize ? 'hidden' : ''}`}
+          class={`flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 border-t border-edge-subtle ${total <= pageSize ? 'hidden' : ''}`}
           data-pagination
           data-total={total}
           data-page-size={pageSize}
           data-current-page={page}
         >
           <div
-            class:list={['hidden sm:block text-base-content/60', tokenClasses.textSm]}
+            class:list={['hidden sm:block text-ink/60', tokenClasses.textSm]}
             data-pagination-info
           >
             Showing {(page - 1) * pageSize + 1} to {Math.min(page * pageSize, total)} of {total}{' '}
@@ -453,7 +453,7 @@ perf?.recordMilestone('preRender.elapsed');
             <Button
               variant="ghost"
               size="sm"
-              className="min-h-11 min-w-11 rounded-2xl bg-base-100 hover:border-accent sm:min-w-0"
+              className="min-h-11 min-w-11 rounded-2xl bg-surface hover:border-accent sm:min-w-0"
               disabled={page <= 1}
               data-pagination-prev
               aria-label="Previous page"
@@ -471,7 +471,7 @@ perf?.recordMilestone('preRender.elapsed');
             <Button
               variant="ghost"
               size="sm"
-              className="min-h-11 min-w-11 rounded-2xl bg-base-100 hover:border-accent sm:min-w-0"
+              className="min-h-11 min-w-11 rounded-2xl bg-surface hover:border-accent sm:min-w-0"
               disabled={page >= Math.ceil(total / pageSize)}
               data-pagination-next
               aria-label="Next page"
@@ -499,7 +499,11 @@ perf?.recordMilestone('preRender.elapsed');
     <div
       slot="details"
       id="delete-dialog-details"
-      class:list={['bg-base-200 rounded-2xl hidden', tokenClasses.paddingSm, tokenClasses.textSm]}
+      class:list={[
+        'bg-surface-raised rounded-2xl hidden',
+        tokenClasses.paddingSm,
+        tokenClasses.textSm,
+      ]}
       data-confirm-details
     ></div>
   </ConfirmationModal>
@@ -528,7 +532,7 @@ perf?.recordMilestone('preRender.elapsed');
     <p
       slot="details"
       id="bulk-delete-dialog-details"
-      class:list={['text-base-content/70 font-medium', tokenClasses.textSm]}
+      class:list={['text-ink/70 font-medium', tokenClasses.textSm]}
       data-confirm-details
     ></p>
   </ConfirmationModal>

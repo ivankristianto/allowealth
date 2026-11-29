@@ -163,8 +163,8 @@ Every colour is a token with a light and a dark value; the token table in sectio
 - **Success** (`success`: `#047857` / `#34d399`): Positive status, confirmations. Distinct from the accent so "this happened" reads apart from "do this".
 - **Warning** (`warning`: `#b45309` / `#fbbf24`): Budget caution (80–99% spent).
 - **Danger** (`danger`: `#e11d48` / `#f87171`): Over budget (≥100%), destructive actions, invalid fields.
-- **Info** (`info`: `#0284c7` / `#38bdf8`): Neutral information, USD currency. Kept visually distinct from Forest Signal.
-- **Currency:** IDR renders in emerald (`#047857`), USD in sky (`#0284c7`), so currency is legible at a glance without reading the symbol.
+- **Info** (`info`: `#0369a1` / `#38bdf8`): Neutral information, USD currency. Kept visually distinct from Forest Signal.
+- **Currency:** IDR renders in emerald (`#047857`), USD in sky (`#0369a1`), so currency is legible at a glance without reading the symbol.
 
 ### Named Rules
 
@@ -275,8 +275,6 @@ Components are **refined and restrained**: precise edges, soft transitions (200m
 
 ## 7. Token Reference
 
-**Status:** `apps/site` uses these names. The app still uses the DaisyUI-era names in section 8 until its rename lands, so app code keeps using them until then.
-
 Tokens are CSS custom properties registered in Tailwind's `@theme`, so each colour token also works as a utility on any colour prefix: `bg-surface`, `text-ink/70`, `border-edge`, `ring-accent`, `fill-danger`. The light values are the `@theme` defaults; `[data-theme='dark']` overrides them. The app defines them in `src/styles/tokens.css`. The marketing site (`apps/site`) uses the same names with its own copy in `apps/site/src/styles/globals.css`; the only value that differs is `danger` (`#be123c` on the site).
 
 ### Colour
@@ -301,10 +299,10 @@ Contrast is WCAG 2.1 against the background named in the last column.
 | `success`                                       | `#047857` | `#34d399` | Done, on track, income                                | 5.5 / 9.2 on `surface`                                          |
 | `warning`                                       | `#b45309` | `#fbbf24` | Budget at 80–99%, caution                             | 5.0 / 10.6 on `surface`                                         |
 | `danger`                                        | `#e11d48` | `#f87171` | Over budget, destructive actions, invalid fields      | 4.7 / 6.4 on `surface`                                          |
-| `info`                                          | `#0284c7` | `#38bdf8` | Neutral notices, USD amounts                          | 4.1 / 8.3 on `surface` (light fails AA text)                    |
+| `info`                                          | `#0369a1` | `#38bdf8` | Neutral notices, USD amounts                          | 5.9 / 8.3 on `surface`                                          |
 | `on-success` `on-warning` `on-danger` `on-info` | `#ffffff` | `#111827` | Text on the matching fill                             | same ratios as the row above                                    |
 
-Status tokens keep their hover and tint companions: `danger-hover`, `danger-light`, `warning-hover`, `warning-light`, `success-hover`, `info-hover`. Currency and budget-status colours (`currency-idr`, `currency-usd`, `status-ok`, `status-warning`, `status-danger`) back the `.currency-*` and `.status-*` helpers.
+`accent-hover`, `danger-hover` and `danger-light` are the only hover and tint companions; other states mix the base colour (`hover:bg-accent/90`, `bg-danger/10`). Currency and budget-status colours (`currency-idr`, `currency-usd`, `status-ok`, `status-warning`, `status-danger`) back the `.currency-*` and `.status-*` helpers.
 
 Rules of thumb:
 
@@ -338,7 +336,7 @@ Tailwind's `shadow-sm` to `shadow-2xl` remain for transient layers (dropdowns, p
 
 ### Motion
 
-`--transition-fast` 150ms, `--transition-base` 200ms, `--transition-slow` 300ms, all on `cubic-bezier(0.4, 0, 0.2, 1)`. Ease-out only, no bounce. Every animation sits behind `prefers-reduced-motion: no-preference`.
+`--anim-duration-fast` 150ms, `--anim-duration-normal` 300ms, `--anim-duration-slow` 500ms and `--anim-duration-slower` 1s, on `--anim-easing-default` (`cubic-bezier(0.4, 0, 0.2, 1)`) or `--anim-easing-out`. Components such as `.button` use 200ms. Ease-out only, no bounce. Every animation sits behind `prefers-reduced-motion: no-preference`.
 
 ### Component classes
 
@@ -358,7 +356,7 @@ Tailwind's `shadow-sm` to `shadow-2xl` remain for transient layers (dropdowns, p
 
 ## 8. Migrating From the DaisyUI Names
 
-Allowealth started on DaisyUI and kept its token vocabulary after the package was removed. These are the replacements. `bun run aw design-tokens migrate` applies them to the folders already on the new names (`apps/site` today); pass globs to run it elsewhere. It is idempotent, so it is safe to run again after a rebase. Do not point it at `src` yet: category colours are stored in the database as class names (`bg-secondary`, `bg-neutral`, `bg-error`), and those values need their own decision before the app is renamed. `bun run aw design-tokens migrate --check` lists what would change and exits 1, and `bun run aw design-tokens audit` also reports DaisyUI names the codemod cannot map (interpolated classes such as `` `btn-${variant}` ``, theme variables such as `--radius-selector`). `tests/architecture/design-token-names.test.ts` fails the build when one comes back.
+Allowealth started on DaisyUI and kept its token vocabulary after the package was removed. These are the replacements. `bun run aw design-tokens migrate` applies them to every folder the guard covers; pass globs to narrow it. It is idempotent, so it is safe to run again after a rebase. `bun run aw design-tokens migrate --check` lists what would change and exits 1, and `bun run aw design-tokens audit` also reports DaisyUI names the codemod cannot map (interpolated classes such as `` `btn-${variant}` ``, theme variables such as `--radius-selector`). `tests/architecture/design-token-names.test.ts` fails the build when one comes back.
 
 ### Colours
 
@@ -419,6 +417,24 @@ Opacity modifiers and variants carry over unchanged: `hover:bg-base-200/50` beco
 
 `card`, `badge`, `alert`, `input`, `select`, `textarea`, `table`, `link`, `menu` and `modal` keep their names.
 
-### The one value that changes
+### Stored category colours
 
-Dark-mode `on-accent` is `#052e16`. The marketing site already used it; in the app it replaces white, which measured 2.3:1 on `#22c55e`. Measured in Chrome, the new pair is 6.5:1 at rest, 5.4:1 on the hover fill, 5.7:1 pressed and 4.5:1 on `accent-hover`.
+Category colours were saved to the database, and accepted by the API, as the DaisyUI class names of the day. Those values stay as they are: they are data keys now, not classes. `src/lib/category-colors.ts` owns the list (`CATEGORY_COLORS`) and turns a stored key into classes with `categoryColorClasses()` and into a colour variable with `categoryColorVar()`. Never put a stored colour straight into `class` or `var(--color-...)`. The codemod and the guard skip that module, the schema and the seed data.
+
+| Stored key     | Label        | Renders as                       |
+| -------------- | ------------ | -------------------------------- |
+| `bg-primary`   | Slate Dark   | `bg-primary text-on-primary`     |
+| `bg-secondary` | Slate        | `bg-primary text-on-primary`     |
+| `bg-accent`    | Forest Green | `bg-accent text-on-accent`       |
+| `bg-neutral`   | Gray         | `bg-ink-muted text-on-ink-muted` |
+| `bg-success`   | Emerald      | `bg-success text-on-success`     |
+| `bg-warning`   | Amber        | `bg-warning text-on-warning`     |
+| `bg-error`     | Rose         | `bg-danger text-on-danger`       |
+| `bg-info`      | Sky Blue     | `bg-info text-on-info`           |
+
+### Values that changed
+
+The rename keeps every value but two, both contrast fixes:
+
+- Dark-mode `on-accent` is `#052e16`. The marketing site already used it; in the app it replaces white (including text hardcoded `text-white` on accent fills), which measured 2.3:1 on `#22c55e`. Measured in Chrome, the new pair is 6.5:1 at rest, 5.4:1 on the hover fill, 5.7:1 pressed and 4.5:1 on `accent-hover`.
+- Light-mode `info` and `currency-usd` are sky-700 `#0369a1` instead of sky-600 `#0284c7`: 5.9:1 on white instead of 4.1:1, as text and under white `on-info` text.

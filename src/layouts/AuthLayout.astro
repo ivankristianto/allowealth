@@ -17,7 +17,7 @@ const { title = 'allowealth - Login' } = Astro.props;
 ---
 
 <BaseLayout title={title}>
-  <div class="flex min-h-screen flex-col bg-base-200">
+  <div class="flex min-h-screen flex-col bg-surface-raised">
     <DemoBanner />
 
     <div class="flex flex-1 items-center justify-center p-4">
@@ -35,18 +35,16 @@ const { title = 'allowealth - Login' } = Astro.props;
               class="w-10 h-10 transition-transform duration-200 group-hover:scale-105"
               aria-hidden="true"
             />
-            <h1 class="text-2xl font-bold tracking-tight text-base-content">allowealth</h1>
+            <h1 class="text-2xl font-bold tracking-tight text-ink">allowealth</h1>
           </a>
-          <p class="text-sm text-base-content/60 mt-2 font-medium">
-            Manage your finances in one place
-          </p>
+          <p class="text-sm text-ink/60 mt-2 font-medium">Manage your finances in one place</p>
         </div>
 
         <!-- Main Content -->
         <slot />
 
         <!-- Footer -->
-        <p class="text-center text-xs text-base-content/60 mt-8">
+        <p class="text-center text-xs text-ink/60 mt-8">
           &copy; {new Date().getFullYear()} allowealth. All rights reserved.
         </p>
       </div>

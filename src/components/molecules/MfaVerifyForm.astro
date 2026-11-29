@@ -18,8 +18,8 @@ export interface Props {
 const { redirectTo = '' } = Astro.props;
 ---
 
-<div class="card bg-base-100 shadow-2xl border border-base-300" data-mfa-verify-card>
-  <div class="card-body p-8">
+<div class="card bg-surface shadow-2xl border border-edge" data-mfa-verify-card>
+  <div class="card-section p-8">
     <div class="text-center mb-6">
       <div class="flex justify-center mb-4">
         <div class="rounded-full bg-accent/10 p-4">
@@ -27,9 +27,7 @@ const { redirectTo = '' } = Astro.props;
         </div>
       </div>
       <h2 class="text-2xl font-bold">Two-Factor Authentication</h2>
-      <p class="text-sm text-base-content/60 mt-2">
-        Enter the 6-digit code from your authenticator app
-      </p>
+      <p class="text-sm text-ink/60 mt-2">Enter the 6-digit code from your authenticator app</p>
     </div>
 
     <div id="mfa-messages" aria-live="polite" aria-atomic="true"></div>
@@ -42,7 +40,7 @@ const { redirectTo = '' } = Astro.props;
             id="mfa-code"
             name="code"
             placeholder="000000"
-            class="input w-full rounded-lg py-4 px-6 h-14 text-center text-2xl font-bold tracking-[0.5em] border border-base-300"
+            class="input w-full rounded-lg py-4 px-6 h-14 text-center text-2xl font-bold tracking-[0.5em] border border-edge"
             inputmode="numeric"
             autocomplete="one-time-code"
             maxlength="6"
@@ -58,7 +56,7 @@ const { redirectTo = '' } = Astro.props;
             id="backup-code"
             name="backup-code"
             placeholder="XXXX-XXXX"
-            class="input w-full rounded-lg py-4 px-6 h-14 text-center text-lg font-bold tracking-widest border border-base-300"
+            class="input w-full rounded-lg py-4 px-6 h-14 text-center text-lg font-bold tracking-widest border border-edge"
             autocomplete="off"
             maxlength="9"
             data-testid="backup-code-input"
@@ -82,7 +80,7 @@ const { redirectTo = '' } = Astro.props;
       </div>
     </form>
 
-    <div class={`${divider} gap-4 my-4 text-xs text-base-content/40 uppercase`}>or</div>
+    <div class={`${divider} gap-4 my-4 text-xs text-ink/40 uppercase`}>or</div>
 
     <Button
       id="toggle-backup-code"
@@ -96,7 +94,7 @@ const { redirectTo = '' } = Astro.props;
       <span data-toggle-text>Use a backup code instead</span>
     </Button>
 
-    <div class="text-center text-sm pt-4 border-t border-base-300">
+    <div class="text-center text-sm pt-4 border-t border-edge">
       <a
         href="/login"
         class="link link-primary font-semibold"
@@ -154,7 +152,7 @@ const { redirectTo = '' } = Astro.props;
         messagesContainer.innerHTML = '';
         const alertDiv = document.createElement('div');
         alertDiv.setAttribute('role', 'alert');
-        alertDiv.className = 'alert alert-error';
+        alertDiv.className = 'alert alert-danger';
 
         const icon = getErrorIcon();
         if (icon) {

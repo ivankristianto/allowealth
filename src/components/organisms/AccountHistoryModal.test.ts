@@ -299,7 +299,7 @@ describe('AccountHistoryModal - Display Formatting', () => {
       const changePercent = -5;
       const isPositive = changePercent >= 0;
       expect(isPositive).toBe(false);
-      // Would apply 'bg-error/10 text-error' classes
+      // Would apply 'bg-danger/10 text-danger' classes
     });
 
     it('should show up arrow for positive', () => {

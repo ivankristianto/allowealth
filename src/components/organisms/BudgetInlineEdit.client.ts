@@ -185,12 +185,12 @@ function openEditPopover(trigger: HTMLElement, categoryId: string): void {
   popover.setAttribute('popover', 'auto');
   popover.setAttribute('role', 'dialog');
   popover.setAttribute('aria-label', 'Edit budget amount');
-  popover.className = 'bg-base-100 border border-base-300 rounded-xl shadow-xl p-3 m-0 w-56';
+  popover.className = 'bg-surface border border-edge rounded-xl shadow-xl p-3 m-0 w-56';
   popover.dataset.budgetPopover = 'true';
 
   // Popover content
   const label = document.createElement('label');
-  label.className = 'text-xs font-bold text-base-content/40 uppercase tracking-widest mb-1.5 block';
+  label.className = 'text-xs font-bold text-ink/40 uppercase tracking-widest mb-1.5 block';
   label.textContent = 'Budget Amount';
   label.htmlFor = inputId;
 
@@ -212,13 +212,13 @@ function openEditPopover(trigger: HTMLElement, categoryId: string): void {
 
   const saveBtn = document.createElement('button');
   saveBtn.type = 'button';
-  saveBtn.className = 'btn btn-xs btn-accent rounded-lg font-bold flex-1';
+  saveBtn.className = 'button button-xs button-accent rounded-lg font-bold flex-1';
   saveBtn.textContent = 'Save';
   saveBtn.dataset.inlineEditSave = 'true';
 
   const cancelBtn = document.createElement('button');
   cancelBtn.type = 'button';
-  cancelBtn.className = 'btn btn-xs btn-ghost rounded-lg font-bold flex-1';
+  cancelBtn.className = 'button button-xs button-ghost rounded-lg font-bold flex-1';
   cancelBtn.textContent = 'Cancel';
   cancelBtn.dataset.inlineEditCancel = 'true';
 

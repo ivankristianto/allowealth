@@ -43,7 +43,7 @@ describe('calculator error messages', () => {
 
   it('reads the text of the route HTML alert', () => {
     const html =
-      '<div class="alert alert-error" role="alert"><svg></svg><span>Years must be at most 50</span></div>';
+      '<div class="alert alert-danger" role="alert"><svg></svg><span>Years must be at most 50</span></div>';
 
     expect(readErrorMessage(html, 'text/html; charset=utf-8')).toBe('Years must be at most 50');
   });

@@ -13,29 +13,29 @@ Astro.response.headers.set('Expires', '0');
 
 <ProtectedLayout title="Access Token" currentPath="/oauth/display-token">
   <div class="flex min-h-screen items-center justify-center p-4">
-    <div class="card bg-base-100 shadow-xl w-full max-w-lg">
+    <div class="card bg-surface shadow-xl w-full max-w-lg">
       <div
         id="oauth-token-page"
-        class="card-body gap-6"
+        class="card-section gap-6"
         data-code={code ?? ''}
         data-state={state ?? ''}
         data-error={error ?? ''}
       >
         <div id="oauth-token-loading" class="text-center space-y-2">
           <h1 class="text-xl font-bold">Preparing Your Access Token</h1>
-          <p class="text-base-content/60 text-sm">
+          <p class="text-ink/60 text-sm">
             Exchanging your authorization code for a one-time MCP access token...
           </p>
         </div>
 
-        <div id="oauth-token-error" class="alert alert-error hidden">
+        <div id="oauth-token-error" class="alert alert-danger hidden">
           <span id="oauth-token-error-message"></span>
         </div>
 
         <div id="oauth-token-success" class="hidden space-y-6">
           <div class="text-center">
             <h1 class="text-xl font-bold">Your Access Token</h1>
-            <p class="text-base-content/60 text-sm mt-1">
+            <p class="text-ink/60 text-sm mt-1">
               Copy this token and paste it into your MCP client config as{' '}
               <code class="font-mono">ALLOWEALTH_ACCESS_TOKEN</code>. It will not be shown again.
             </p>
@@ -54,7 +54,7 @@ Astro.response.headers.set('Expires', '0');
             </Button>
           </div>
 
-          <p class="text-base-content/50 text-xs text-center">
+          <p class="text-ink/50 text-xs text-center">
             Token expires in 24 hours, or when you sign out of Allowealth. Return here to get a new
             one.
           </p>

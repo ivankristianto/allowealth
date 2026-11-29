@@ -25,7 +25,7 @@ const hasActivity = reconciliation.some(
   (row) => row.income !== 0 || row.expenses !== 0 || row.balanceChange !== 0
 );
 
-const card = 'bg-base-100 border border-base-300 rounded-card shadow-sm p-5 lg:p-6';
+const card = 'bg-surface border border-edge rounded-card shadow-sm p-5 lg:p-6';
 const badge =
   'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider';
 const varianceAmount = 'tabular-nums text-xs font-bold';
@@ -44,8 +44,8 @@ import Button from '@/components/atoms/Button.astro';
   <section data-testid="reconciliation-card">
     {/* Section heading */}
     <div class="mb-4 flex items-center gap-2">
-      <ArrowUpDown size={16} class="stroke-current text-base-content/50" aria-hidden="true" />
-      <h3 class="text-sm font-bold uppercase tracking-wider text-base-content">
+      <ArrowUpDown size={16} class="stroke-current text-ink/50" aria-hidden="true" />
+      <h3 class="text-sm font-bold uppercase tracking-wider text-ink">
         Transaction Reconciliation
       </h3>
     </div>
@@ -57,16 +57,16 @@ import Button from '@/components/atoms/Button.astro';
         <div class={card}>
           {/* Card sub-header */}
           <div class="mb-5 flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-widest text-base-content/40">
+            <span class="text-xs font-bold uppercase tracking-widest text-ink/40">
               {reconciliation.length > 1 ? row.currency : 'Transaction Flow'}
             </span>
-            <span class="text-xs font-medium text-base-content/40">{periodLabel}</span>
+            <span class="text-xs font-medium text-ink/40">{periodLabel}</span>
           </div>
 
           <div class="space-y-2 text-sm">
             {/* Income */}
             <div class="flex items-center justify-between">
-              <span class="text-base-content/60">Income</span>
+              <span class="text-ink/60">Income</span>
               <span class="tabular-nums font-semibold text-success">
                 {formatCurrency(row.income, row.currency)}
               </span>
@@ -74,50 +74,50 @@ import Button from '@/components/atoms/Button.astro';
 
             {/* Expenses */}
             <div class="flex items-center justify-between">
-              <span class="text-base-content/60">Expenses</span>
-              <span class="tabular-nums font-semibold text-error">
+              <span class="text-ink/60">Expenses</span>
+              <span class="tabular-nums font-semibold text-danger">
                 - {formatCurrency(row.expenses, row.currency)}
               </span>
             </div>
 
             {/* Net Flow */}
-            <div class="flex items-center justify-between border-t border-base-300 pt-1">
-              <span class="font-medium text-base-content/60">Net Flow</span>
+            <div class="flex items-center justify-between border-t border-edge pt-1">
+              <span class="font-medium text-ink/60">Net Flow</span>
               <span
-                class={`tabular-nums font-bold ${row.netFlow >= 0 ? 'text-base-content' : 'text-error'}`}
+                class={`tabular-nums font-bold ${row.netFlow >= 0 ? 'text-ink' : 'text-danger'}`}
               >
                 {formatCurrency(row.netFlow, row.currency)}
               </span>
             </div>
 
             {/* Dashed divider */}
-            <div class="mt-2 border-t border-dashed border-base-300 pt-2" />
+            <div class="mt-2 border-t border-dashed border-edge pt-2" />
 
             {/* Initial Balance */}
             <div class="flex items-center justify-between">
-              <span class="text-base-content/60">
-                Initial Balance <span class="text-base-content/40 text-xs">({startLabel})</span>
+              <span class="text-ink/60">
+                Initial Balance <span class="text-ink/40 text-xs">({startLabel})</span>
               </span>
-              <span class="tabular-nums font-semibold text-base-content/80">
+              <span class="tabular-nums font-semibold text-ink/80">
                 {formatCurrency(row.startBalance, row.currency)}
               </span>
             </div>
 
             {/* Latest Balance */}
             <div class="flex items-center justify-between">
-              <span class="text-base-content/60">
-                Latest Balance <span class="text-base-content/40 text-xs">({endLabel})</span>
+              <span class="text-ink/60">
+                Latest Balance <span class="text-ink/40 text-xs">({endLabel})</span>
               </span>
-              <span class="tabular-nums font-semibold text-base-content/80">
+              <span class="tabular-nums font-semibold text-ink/80">
                 {formatCurrency(row.endBalance, row.currency)}
               </span>
             </div>
 
             {/* Balance Change */}
-            <div class="flex items-center justify-between border-t border-base-300 pt-1">
-              <span class="font-medium text-base-content/60">Balance Change</span>
+            <div class="flex items-center justify-between border-t border-edge pt-1">
+              <span class="font-medium text-ink/60">Balance Change</span>
               <span
-                class={`tabular-nums font-bold ${row.balanceChange >= 0 ? 'text-base-content' : 'text-error'}`}
+                class={`tabular-nums font-bold ${row.balanceChange >= 0 ? 'text-ink' : 'text-danger'}`}
               >
                 {formatCurrency(row.balanceChange, row.currency)}
               </span>
@@ -126,7 +126,7 @@ import Button from '@/components/atoms/Button.astro';
             {/* Variance */}
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1.5">
-                <span class="text-base-content/60">Variance</span>
+                <span class="text-ink/60">Variance</span>
                 {/* Tooltip only shown when !isBalanced, which requires |variance| >= 0.01 — so variance is never 0 here */}
                 {!row.isBalanced && (
                   <div
@@ -143,7 +143,7 @@ import Button from '@/components/atoms/Button.astro';
                       variant="ghost"
                       size="xs"
                       shape="circle"
-                      className="border-0 bg-transparent text-base-content/30 hover:bg-transparent hover:text-base-content/60"
+                      className="border-0 bg-transparent text-ink/30 hover:bg-transparent hover:text-ink/60"
                       aria-label="What does this variance mean?"
                     >
                       <Info size={13} class="stroke-current" aria-hidden="true" />
@@ -193,7 +193,7 @@ import Button from '@/components/atoms/Button.astro';
     </div>
 
     {/* Consolidated calculation notes — once for all currencies */}
-    <div class="mt-4 text-xs leading-relaxed text-base-content/70">
+    <div class="mt-4 text-xs leading-relaxed text-ink/70">
       <p>
         Variance = Balance Change − Net Flow. Excludes debt accounts (credit cards, loans) — debt
         repayments reduce both assets and liabilities, which would mask real variances.

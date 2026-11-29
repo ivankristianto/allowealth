@@ -67,10 +67,10 @@ const usageStatus = getBudgetStatus(overallUsage);
 const remainingMetric = getRemainingBudgetMetric(totalAllocated, totalSpent);
 const spentAmountColorClass =
   remainingMetric.tone === 'error'
-    ? 'text-error'
+    ? 'text-danger'
     : usageStatus.status === 'warning'
       ? 'text-warning'
-      : 'text-base-content';
+      : 'text-ink';
 
 // Sort distribution by weight (largest first)
 const sortedDistribution = [...distribution].sort((a, b) => b.weight - a.weight);
@@ -93,7 +93,7 @@ const allocationDescription = sortedDistribution
 
 const cardClasses = [
   // Base card styling
-  'bg-base-100 rounded-card border border-base-300',
+  'bg-surface rounded-card border border-edge',
   // Premium shadow
   'shadow-sm',
   // Padding - responsive
@@ -165,7 +165,7 @@ import Button from '@/components/atoms/Button.astro';
               <StatLabel size="sm" className="uppercase tracking-widest">
                 Allocated Budget
               </StatLabel>
-              <p class="text-2xl @3xl:text-3xl font-bold mt-2 @3xl:mt-3 text-base-content tracking-tight leading-none">
+              <p class="text-2xl @3xl:text-3xl font-bold mt-2 @3xl:mt-3 text-ink tracking-tight leading-none">
                 {formatCurrency(totalAllocated, currency)}
               </p>
             </div>
@@ -184,9 +184,7 @@ import Button from '@/components/atoms/Button.astro';
                 >
                   {formatCurrency(totalSpent, currency)}
                 </p>
-                <span class="text-xs font-bold text-base-content/40">
-                  / {overallUsage.toFixed(1)}%
-                </span>
+                <span class="text-xs font-bold text-ink/40">/ {overallUsage.toFixed(1)}%</span>
               </div>
             </div>
 
@@ -198,7 +196,7 @@ import Button from '@/components/atoms/Button.astro';
               <p
                 class:list={[
                   'text-2xl @3xl:text-3xl font-bold mt-2 @3xl:mt-3 tracking-tight leading-none',
-                  remainingMetric.tone === 'error' ? 'text-error' : 'text-success',
+                  remainingMetric.tone === 'error' ? 'text-danger' : 'text-success',
                 ]}
               >
                 {formatCurrency(remainingMetric.value, currency)}
@@ -212,20 +210,20 @@ import Button from '@/components/atoms/Button.astro';
               class:list={[
                 'p-3 @3xl:p-4 rounded-xl @3xl:rounded-2xl border',
                 overBudgetCount > 0
-                  ? 'bg-error/5 border-error/10'
+                  ? 'bg-danger/5 border-danger/10'
                   : 'bg-success/5 border-success/10',
               ]}
               data-triage-strip
             >
               {overBudgetCount > 0 ? (
                 <div class="space-y-2">
-                  <p class="text-xs font-bold text-base-content leading-tight">
-                    <span class="text-error">{overBudgetCount}</span>
-                    <span class="text-base-content/60"> of {totalCategories} over budget</span>
+                  <p class="text-xs font-bold text-ink leading-tight">
+                    <span class="text-danger">{overBudgetCount}</span>
+                    <span class="text-ink/60"> of {totalCategories} over budget</span>
                     {criticalCount > 0 && (
-                      <span class="text-base-content/60">
+                      <span class="text-ink/60">
                         {' · '}
-                        <span class="text-error">{criticalCount}</span> critical
+                        <span class="text-danger">{criticalCount}</span> critical
                       </span>
                     )}
                   </p>
@@ -252,10 +250,10 @@ import Button from '@/components/atoms/Button.astro';
         {/* Right: Budget Allocations — collapsed on mobile/tablet, open on wide desktop */}
         <details class="@5xl:col-span-8" data-budget-allocations>
           <summary class="flex justify-between items-center cursor-pointer list-none @5xl:pointer-events-none select-none mb-6 @5xl:mb-8 [&::-webkit-details-marker]:hidden">
-            <h2 class="font-bold text-base-content tracking-tight text-base @5xl:text-lg leading-none">
+            <h2 class="font-bold text-ink tracking-tight text-base @5xl:text-lg leading-none">
               Budget Allocations
             </h2>
-            <span class="text-neutral text-xs font-bold uppercase tracking-widest @5xl:hidden">
+            <span class="text-ink-muted text-xs font-bold uppercase tracking-widest @5xl:hidden">
               Tap to expand
             </span>
             <StatLabel size="sm" className="uppercase tracking-widest hidden @5xl:block">
@@ -287,11 +285,11 @@ import Button from '@/components/atoms/Button.astro';
                         style={`background-color: ${sanitizeColor(item.color)};`}
                         aria-hidden="true"
                       />
-                      <span class="text-xs font-bold text-base-content/60 uppercase tracking-tight truncate">
+                      <span class="text-xs font-bold text-ink/60 uppercase tracking-tight truncate">
                         {item.name}
                       </span>
                     </div>
-                    <p class="text-xs font-bold text-base-content leading-none ml-4">
+                    <p class="text-xs font-bold text-ink leading-none ml-4">
                       {item.weight.toFixed(1)}%
                     </p>
                   </div>

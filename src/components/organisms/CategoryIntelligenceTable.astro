@@ -68,16 +68,14 @@ import Button from '@/components/atoms/Button.astro';
 ---
 
 <div
-  class={`bg-base-100 rounded-card border border-base-300 shadow-sm ${className}`}
+  class={`bg-surface rounded-card border border-edge shadow-sm ${className}`}
   role="region"
   aria-label="Spending per category table"
 >
   <div class="overflow-hidden">
     {/* Header */}
-    <div class="p-6 md:p-8 border-b border-base-300">
-      <h2 class="font-bold text-base md:text-lg text-base-content tracking-tight">
-        Spending per Category
-      </h2>
+    <div class="p-6 md:p-8 border-b border-edge">
+      <h2 class="font-bold text-base md:text-lg text-ink tracking-tight">Spending per Category</h2>
       <StatLabel size="sm" color="neutral" className="mt-1">
         {subtitle}
       </StatLabel>
@@ -101,14 +99,14 @@ import Button from '@/components/atoms/Button.astro';
     ) : error ? (
       /* Error State */
       <div class="p-12 text-center">
-        <p class="text-error font-medium" role="alert">
+        <p class="text-danger font-medium" role="alert">
           {error}
         </p>
       </div>
     ) : categories.length === 0 ? (
       /* Empty State */
       <div class="p-12 text-center">
-        <p class="text-base-content/60 font-medium">No category data available.</p>
+        <p class="text-ink/60 font-medium">No category data available.</p>
       </div>
     ) : (
       /* Table */
@@ -116,47 +114,47 @@ import Button from '@/components/atoms/Button.astro';
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-base-200/50 border-b border-base-300">
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest">
+              <tr class="bg-surface-raised/50 border-b border-edge">
+                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest">
                   Category
                 </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right">
+                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
                   Total Spent
                 </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right">
+                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
                   Allocated Budget
                 </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-center">
+                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-center">
                   Status
                 </th>
                 {range === 'monthly' && (
-                  <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right">
+                  <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
                     Action
                   </th>
                 )}
               </tr>
             </thead>
-            <tbody class="divide-y divide-base-300">
+            <tbody class="divide-y divide-edge">
               {categoriesWithPercentage.map((cat) => (
-                <tr class="group hover:bg-base-200/30 transition-colors">
+                <tr class="group hover:bg-surface-raised/30 transition-colors">
                   {/* Category with Icon */}
                   <td class="px-6 md:px-8 py-5 md:py-6">
                     <div class="flex items-center gap-3 md:gap-4">
                       <CategoryIcon icon={cat.iconName} color={cat.color} size="md" />
-                      <span class="text-sm font-bold text-base-content">{cat.name}</span>
+                      <span class="text-sm font-bold text-ink">{cat.name}</span>
                     </div>
                   </td>
 
                   {/* Total Spent */}
                   <td class="px-6 md:px-8 py-5 md:py-6 text-right">
-                    <span class="text-sm font-bold text-base-content">
+                    <span class="text-sm font-bold text-ink">
                       {formatCurrency(cat.spent, currency)}
                     </span>
                   </td>
 
                   {/* Budget Quota */}
                   <td class="px-6 md:px-8 py-5 md:py-6 text-right">
-                    <span class="text-sm font-medium text-base-content/60">
+                    <span class="text-sm font-medium text-ink/60">
                       {cat.budgetLimit && cat.budgetLimit > 0
                         ? formatCurrency(cat.budgetLimit, currency)
                         : 'Not Set'}
@@ -168,9 +166,9 @@ import Button from '@/components/atoms/Button.astro';
                     <div class="inline-flex items-center gap-2">
                       {cat.percentage !== null ? (
                         <>
-                          <div class="w-16 h-1.5 bg-base-200 rounded-full overflow-hidden">
+                          <div class="w-16 h-1.5 bg-surface-raised rounded-full overflow-hidden">
                             <div
-                              class={`h-full ${cat.percentage > 100 ? 'bg-error' : 'bg-accent'} transition-all duration-300`}
+                              class={`h-full ${cat.percentage > 100 ? 'bg-danger' : 'bg-accent'} transition-all duration-300`}
                               style={`width: ${Math.min(cat.percentage, 100)}%`}
                               role="progressbar"
                               aria-valuenow={Math.round(cat.percentage)}
@@ -180,15 +178,13 @@ import Button from '@/components/atoms/Button.astro';
                             />
                           </div>
                           <span
-                            class={`text-xs font-bold ${cat.percentage > 100 ? 'text-error' : 'text-base-content/60'}`}
+                            class={`text-xs font-bold ${cat.percentage > 100 ? 'text-danger' : 'text-ink/60'}`}
                           >
                             {Math.round(cat.percentage)}%
                           </span>
                         </>
                       ) : (
-                        <span class="text-xs font-bold text-base-content/30 uppercase">
-                          Untracked
-                        </span>
+                        <span class="text-xs font-bold text-ink/30 uppercase">Untracked</span>
                       )}
                     </div>
                   </td>
@@ -207,7 +203,7 @@ import Button from '@/components/atoms/Button.astro';
                         data-category-color={cat.color}
                         data-spent={cat.spent}
                         data-budget-limit={cat.budgetLimit}
-                        className="gap-1.5 rounded-xl border-0 px-3 py-2 text-xs font-bold uppercase tracking-widest text-base-content/40 hover:bg-base-200/50 hover:text-base-content md:px-4 md:py-2"
+                        className="gap-1.5 rounded-xl border-0 px-3 py-2 text-xs font-bold uppercase tracking-widest text-ink/40 hover:bg-surface-raised/50 hover:text-ink md:px-4 md:py-2"
                         aria-label={`View detailed breakdown for ${cat.name}`}
                       >
                         <Eye size={12} class="stroke-current" aria-hidden="true" />

@@ -35,7 +35,7 @@ const { id } = Astro.props;
           >
             Invite Member
           </h2>
-          <p class="text-base-content/60 text-sm mt-2 font-medium">
+          <p class="text-ink/60 text-sm mt-2 font-medium">
             Send an invitation to join your workspace.
           </p>
         </div>
@@ -52,7 +52,7 @@ const { id } = Astro.props;
             type="email"
             required
             placeholder="colleague@example.com"
-            className="rounded-lg py-4 px-6 h-14 text-base font-bold border border-base-300"
+            className="rounded-lg py-4 px-6 h-14 text-base font-bold border border-edge"
           />
         </div>
 
@@ -63,13 +63,13 @@ const { id } = Astro.props;
           <select
             name="role"
             id={`${id}-role`}
-            class="select w-full h-14 rounded-lg border border-base-300 bg-base-200 py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            class="select w-full h-14 rounded-lg border border-edge bg-surface-raised py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             required
           >
             <option value="member">Member - Can view and add transactions</option>
             <option value="admin">Admin - Full access including settings</option>
           </select>
-          <p class="text-xs text-base-content/50 mt-2 ml-4">
+          <p class="text-xs text-ink/50 mt-2 ml-4">
             Members can view and manage transactions. Admins can also manage workspace settings and
             members.
           </p>
@@ -77,7 +77,7 @@ const { id } = Astro.props;
 
         <div
           id={`${id}-error`}
-          class="hidden alert alert-error text-sm rounded-2xl"
+          class="hidden alert alert-danger text-sm rounded-2xl"
           role="alert"
           aria-live="polite"
           data-form-error

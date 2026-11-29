@@ -121,7 +121,7 @@ setup('authenticate', async ({ page }) => {
       if (!(await tryLogin(page, fallbackEmail, password))) {
         const errorAlert = page
           .locator('[data-testid="login-error"]')
-          .or(page.locator('.alert.alert-error[role="alert"]'));
+          .or(page.locator('.alert.alert-danger[role="alert"]'));
         if (await errorAlert.first().isVisible()) {
           const errorText = await errorAlert.first().textContent();
           throw new Error(`Login failed with error: ${errorText}`);

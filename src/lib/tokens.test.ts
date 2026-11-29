@@ -55,8 +55,8 @@ describe('toBudgetStatusClassName', () => {
     const classes = getStatusBadgeClasses(status);
 
     expect(status).toBe('status-danger');
-    expect(classes).toContain('text-error');
-    expect(classes).toContain('bg-error/10');
+    expect(classes).toContain('text-danger');
+    expect(classes).toContain('bg-danger/10');
   });
 });
 
@@ -70,7 +70,7 @@ describe('getProgressBarStatusColors', () => {
   });
 
   it('should return correct colors for danger status', () => {
-    expect(getProgressBarStatusColors('danger')).toBe('text-error bg-error/10');
+    expect(getProgressBarStatusColors('danger')).toBe('text-danger bg-danger/10');
   });
 
   it('should work with all ProgressBarStatus values', () => {
@@ -120,8 +120,8 @@ describe('getStatusBadgeClasses', () => {
 
   it('should return correct classes for status-danger', () => {
     const result = getStatusBadgeClasses('status-danger');
-    expect(result).toContain('text-error');
-    expect(result).toContain('bg-error/10');
+    expect(result).toContain('text-danger');
+    expect(result).toContain('bg-danger/10');
     expect(result).toContain('text-xs');
     expect(result).toContain('font-bold');
     expect(result).toContain('tracking-wider');
@@ -143,7 +143,7 @@ describe('getStatusBadgeClasses', () => {
     expect(warningResult).toContain('text-warning');
     expect(warningResult).not.toContain('text-amber');
 
-    expect(dangerResult).toContain('text-error');
+    expect(dangerResult).toContain('text-danger');
     expect(dangerResult).not.toContain('text-rose');
   });
 
@@ -236,7 +236,7 @@ describe('getStatusBadgeClasses integration with getBudgetStatusClass', () => {
       } else if (expectedStatus === 'status-warning') {
         expect(badgeClasses).toContain('text-warning');
       } else {
-        expect(badgeClasses).toContain('text-error');
+        expect(badgeClasses).toContain('text-danger');
       }
     });
   });

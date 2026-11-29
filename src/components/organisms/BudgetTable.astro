@@ -32,43 +32,43 @@ import Button from '@/components/atoms/Button.astro';
 
 {budgets.length === 0 ? (
   <div class="flex flex-col items-center justify-center py-16 text-center">
-    <div class="w-16 h-16 rounded-2xl bg-base-200 flex items-center justify-center mb-4">
-      <Wallet size={32} class="stroke-base-content/40" aria-hidden="true" />
+    <div class="w-16 h-16 rounded-2xl bg-surface-raised flex items-center justify-center mb-4">
+      <Wallet size={32} class="stroke-ink/40" aria-hidden="true" />
     </div>
-    <h2 class="text-lg font-bold text-base-content mb-2">No budgets set</h2>
-    <p class="text-sm text-neutral max-w-sm">
+    <h2 class="text-lg font-bold text-ink mb-2">No budgets set</h2>
+    <p class="text-sm text-ink-muted max-w-sm">
       Set up spending limits for your expense categories to start tracking your budget progress.
     </p>
   </div>
 ) : (
-  <div class="bg-base-100 rounded-card border border-base-300 shadow-sm" data-budget-table>
+  <div class="bg-surface rounded-card border border-edge shadow-sm" data-budget-table>
     <div class="overflow-hidden">
       <div class="table-scroll-hint">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-base-200/50 border-b border-base-300">
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest">
+              <tr class="bg-surface-raised/50 border-b border-edge">
+                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest">
                   Category
                 </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right">
+                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
                   Budget
                 </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right">
+                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
                   Spent
                 </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right">
+                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
                   Remaining
                 </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-center">
+                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-center">
                   Status
                 </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-base-content/40 uppercase tracking-widest text-right">
+                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
                   Action
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-base-300">
+            <tbody class="divide-y divide-edge">
               {sortedBudgets.map((budget) => {
                 const budgetAmt =
                   typeof budget.budget_amount === 'string'
@@ -86,7 +86,7 @@ import Button from '@/components/atoms/Button.astro';
 
                 return (
                   <tr
-                    class="group hover:bg-base-200/30 transition-colors"
+                    class="group hover:bg-surface-raised/30 transition-colors"
                     data-budget-table-row
                     data-category-name={budget.category_name}
                     data-category-id={budget.category_id}
@@ -97,16 +97,11 @@ import Button from '@/components/atoms/Button.astro';
                     data-budget-status={budget.status}
                   >
                     <td class="px-6 md:px-8 py-5 md:py-6">
-                      <span class="text-sm font-bold text-base-content">
-                        {budget.category_name}
-                      </span>
+                      <span class="text-sm font-bold text-ink">{budget.category_name}</span>
                     </td>
                     <td class="px-6 md:px-8 py-5 md:py-6 text-right">
                       <div class="inline-flex items-center gap-1.5">
-                        <span
-                          class="text-sm font-bold text-base-content"
-                          data-testid="budget-table-amount"
-                        >
+                        <span class="text-sm font-bold text-ink" data-testid="budget-table-amount">
                           {formatCurrency(budgetAmt, currency)}
                         </span>
                         <Button
@@ -114,7 +109,7 @@ import Button from '@/components/atoms/Button.astro';
                           variant="ghost"
                           size="sm"
                           shape="square"
-                          className="min-h-[44px] min-w-[44px] rounded-md border-0 text-base-content/40 hover:bg-accent/10 hover:text-accent"
+                          className="min-h-[44px] min-w-[44px] rounded-md border-0 text-ink/40 hover:bg-accent/10 hover:text-accent"
                           data-budget-editable={budget.category_id}
                           data-budget-raw={budgetAmt}
                           data-testid="budget-table-edit-btn"
@@ -125,7 +120,7 @@ import Button from '@/components/atoms/Button.astro';
                       </div>
                     </td>
                     <td class="px-6 md:px-8 py-5 md:py-6 text-right">
-                      <span class="text-sm font-bold text-base-content">
+                      <span class="text-sm font-bold text-ink">
                         {formatCurrency(spentAmt, currency)}
                       </span>
                     </td>
@@ -133,7 +128,7 @@ import Button from '@/components/atoms/Button.astro';
                       <span
                         class:list={[
                           'text-sm font-bold',
-                          remaining < 0 ? 'text-error' : 'text-base-content/60',
+                          remaining < 0 ? 'text-danger' : 'text-ink/60',
                         ]}
                       >
                         {formatCurrency(remaining, currency)}
@@ -141,9 +136,9 @@ import Button from '@/components/atoms/Button.astro';
                     </td>
                     <td class="px-6 md:px-8 py-5 md:py-6 text-center">
                       <div class="inline-flex flex-col items-center gap-2">
-                        <div class="w-16 h-1.5 bg-base-200 rounded-full overflow-hidden">
+                        <div class="w-16 h-1.5 bg-surface-raised rounded-full overflow-hidden">
                           <div
-                            class={`h-full ${percentage > 100 ? 'bg-error' : percentage > 80 ? 'bg-warning' : 'bg-accent'} transition-all duration-300`}
+                            class={`h-full ${percentage > 100 ? 'bg-danger' : percentage > 80 ? 'bg-warning' : 'bg-accent'} transition-all duration-300`}
                             style={`width: ${Math.min(percentage, 100)}%`}
                             role="progressbar"
                             aria-valuenow={Math.round(percentage)}
@@ -153,7 +148,7 @@ import Button from '@/components/atoms/Button.astro';
                           />
                         </div>
                         <span
-                          class={`text-xs font-bold ${percentage > 100 ? 'text-error' : 'text-base-content/60'}`}
+                          class={`text-xs font-bold ${percentage > 100 ? 'text-danger' : 'text-ink/60'}`}
                         >
                           {Math.round(percentage)}%
                         </span>
@@ -168,7 +163,7 @@ import Button from '@/components/atoms/Button.astro';
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="gap-1.5 rounded-xl border-0 px-3 py-2 text-xs font-bold uppercase tracking-widest text-base-content/40 hover:bg-base-200/50 hover:text-base-content"
+                          className="gap-1.5 rounded-xl border-0 px-3 py-2 text-xs font-bold uppercase tracking-widest text-ink/40 hover:bg-surface-raised/50 hover:text-ink"
                           aria-label={`View transactions for ${budget.category_name}`}
                           data-view-details
                           data-category-id={budget.category_id}
@@ -195,7 +190,7 @@ import Button from '@/components/atoms/Button.astro';
       {/* Hidden "no results" element for client-side filter */}
       <div
         data-table-filter-no-results
-        class="hidden text-center py-12 text-base-content/60"
+        class="hidden text-center py-12 text-ink/60"
         aria-live="polite"
       >
         <p class="text-lg font-medium">No budgets match your filter</p>

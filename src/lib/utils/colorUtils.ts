@@ -5,30 +5,15 @@
  * class names (bg-primary, bg-success, ...) and hex values.
  */
 
-/**
- * Semantic color class to hex mapping. These are DaisyUI's stock palette values, kept as they
- * were when DaisyUI was removed; they do not follow the app theme in globals.css.
- */
-const SEMANTIC_COLOR_HEX: Record<string, string> = {
-  // Semantic colors (with bg- prefix)
-  'bg-primary': '#570df8',
-  'bg-secondary': '#f000b8',
-  'bg-accent': '#37cdbe',
-  'bg-neutral': '#3d4451',
-  'bg-success': '#36d399',
-  'bg-warning': '#fbbd23',
-  'bg-error': '#f87272',
-  'bg-info': '#3abff8',
-  // Without prefix (for flexibility)
-  primary: '#570df8',
-  secondary: '#f000b8',
-  accent: '#37cdbe',
-  neutral: '#3d4451',
-  success: '#36d399',
-  warning: '#fbbd23',
-  error: '#f87272',
-  info: '#3abff8',
-};
+import { CATEGORY_COLOR_OPTIONS } from '@/lib/category-colors';
+
+// Fixed chart colours for the stored category keys and their bare names; they do not follow the theme
+const SEMANTIC_COLOR_HEX: Record<string, string> = Object.fromEntries(
+  CATEGORY_COLOR_OPTIONS.flatMap(({ key, hex }) => [
+    [key, hex],
+    [key.slice('bg-'.length), hex],
+  ])
+);
 
 /**
  * Check if a string is a valid hex color
@@ -42,7 +27,7 @@ export function isValidHexColor(color: string): boolean {
  *
  * Supports:
  * - Hex colors (#fff, #ffffff, #ffffffff)
- * - Semantic class names (bg-primary, bg-secondary, etc.)
+ * - Semantic class names (bg-primary, bg-primary, etc.)
  * - Tailwind class names (primary, secondary, etc.)
  *
  * @param color - Color value (hex or Tailwind class name)

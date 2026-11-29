@@ -28,13 +28,13 @@ const { id } = Astro.props;
     iconVariant="warning"
     confirmTestId="confirm-delete-btn"
   >
-    <div slot="details" class="bg-base-200 rounded-2xl p-4" data-account-details>
+    <div slot="details" class="bg-surface-raised rounded-2xl p-4" data-account-details>
       <div class="flex items-center justify-between">
         <div>
-          <p class="font-bold text-base-content" data-account-name>
+          <p class="font-bold text-ink" data-account-name>
             Account Name
           </p>
-          <p class="text-xs text-base-content/50 mt-1" data-account-type>
+          <p class="text-xs text-ink/50 mt-1" data-account-type>
             Type
           </p>
         </div>
@@ -43,7 +43,7 @@ const { id } = Astro.props;
             Balance
           </p>
           <span
-            class="inline-block px-2 py-0.5 rounded-md text-xs font-bold tracking-wider uppercase bg-base-300 text-base-content/60"
+            class="inline-block px-2 py-0.5 rounded-md text-xs font-bold tracking-wider uppercase bg-surface-strong text-ink/60"
             data-account-currency
           >
             Currency
@@ -52,7 +52,7 @@ const { id } = Astro.props;
       </div>
     </div>
 
-    <div slot="details" class="text-sm text-base-content/60 bg-base-200 p-3 rounded-xl">
+    <div slot="details" class="text-sm text-ink/60 bg-surface-raised p-3 rounded-xl">
       Once deactivated: hidden from active accounts, transaction history preserved, can be
       reactivated later by admin.
     </div>

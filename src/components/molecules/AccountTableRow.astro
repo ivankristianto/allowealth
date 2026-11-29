@@ -67,7 +67,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
 
 <tr
   class:list={[
-    'group border-b border-base-300 transition-colors hover:border-base-content/20 hover:bg-base-200/30',
+    'group border-b border-edge transition-colors hover:border-ink/20 hover:bg-surface-raised/30',
     !isHistoricalView && 'cursor-pointer',
     isDimmed && 'opacity-50',
   ]}
@@ -82,12 +82,12 @@ const menuUid = Math.random().toString(36).slice(2, 7);
   data-sort-owner={(ownerName || '').toLowerCase()}
   data-sort-updated={lastUpdatedDate.getTime()}
 >
-  <td class="px-2 py-2.5 pl-3 text-sm font-semibold text-base-content md:px-3 md:pl-5">
+  <td class="px-2 py-2.5 pl-3 text-sm font-semibold text-ink md:px-3 md:pl-5">
     <div class="flex items-start gap-1.5">
       {!isHistoricalView && (
         <button
           type="button"
-          class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-transparent text-base-content/60 hover:bg-base-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-base-100"
+          class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-transparent text-ink/60 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           data-inline-history-toggle
           data-account-id={id}
           aria-controls={historyContainerId}
@@ -96,7 +96,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
         >
           <ChevronDown
             size={14}
-            class="stroke-base-content/30 transition-transform duration-200"
+            class="stroke-ink/30 transition-transform duration-200"
             aria-hidden="true"
             data-expand-chevron={id}
           />
@@ -105,48 +105,42 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       <div class="min-w-0 flex-1">
         <a
           href={`/accounts/${id}`}
-          class="block truncate transition-colors hover:text-accent underline decoration-base-content/20 underline-offset-2 hover:decoration-accent"
+          class="block truncate transition-colors hover:text-accent underline decoration-ink/20 underline-offset-2 hover:decoration-accent"
         >
           {name}
         </a>
         {mobileSecondaryMeta && (
-          <div class="mt-1 truncate text-xs text-base-content/50 md:hidden">
-            {mobileSecondaryMeta}
-          </div>
+          <div class="mt-1 truncate text-xs text-ink/50 md:hidden">{mobileSecondaryMeta}</div>
         )}
       </div>
     </div>
   </td>
 
-  <td class="hidden px-2 py-2.5 text-sm text-base-content/70 md:table-cell md:px-3">
+  <td class="hidden px-2 py-2.5 text-sm text-ink/70 md:table-cell md:px-3">
     <span class="block truncate">{typeLabel}</span>
   </td>
 
-  <td class="hidden px-2 py-2.5 text-sm text-base-content/70 md:table-cell md:px-3">
+  <td class="hidden px-2 py-2.5 text-sm text-ink/70 md:table-cell md:px-3">
     <span class="block truncate">{categoryName || '—'}</span>
   </td>
 
-  <td class="hidden px-2 py-2.5 text-sm text-base-content/70 md:table-cell md:px-3">
+  <td class="hidden px-2 py-2.5 text-sm text-ink/70 md:table-cell md:px-3">
     <span class="block truncate">{ownerName || '—'}</span>
   </td>
 
   <td
     class:list={[
       'px-2 py-2.5 text-right text-sm font-semibold tabular-nums md:px-3',
-      isDebt ? 'text-error' : 'text-base-content',
+      isDebt ? 'text-danger' : 'text-ink',
     ]}
     data-testid="account-balance"
   >
     <span class="block truncate">{formattedBalance}</span>
   </td>
 
-  <td class="hidden px-2 py-2.5 text-sm text-base-content/70 md:table-cell md:px-3">
-    {formattedDate}
-  </td>
+  <td class="hidden px-2 py-2.5 text-sm text-ink/70 md:table-cell md:px-3">{formattedDate}</td>
 
-  <td class="px-2 py-2.5 text-right text-xs text-base-content/50 md:hidden">
-    Updated {formattedDate}
-  </td>
+  <td class="px-2 py-2.5 text-right text-xs text-ink/50 md:hidden">Updated {formattedDate}</td>
 
   {!isHistoricalView && (
     <td class="px-2 py-2.5 text-right md:px-3">
@@ -156,7 +150,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           variant="ghost"
           size="sm"
           shape="square"
-          className="min-h-11 min-w-11 rounded-lg border-0 text-base-content/50 hover:bg-accent/10 hover:text-accent"
+          className="min-h-11 min-w-11 rounded-lg border-0 text-ink/50 hover:bg-accent/10 hover:text-accent"
           aria-label={`Update ${name} balance: ${formatCurrency(balance, currency)}`}
           data-update-value-account={id}
           data-account-name={name}
@@ -172,7 +166,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           variant="ghost"
           size="sm"
           shape="square"
-          className="min-h-11 min-w-11 rounded-lg border-0 text-base-content/50 hover:bg-base-200 hover:text-base-content"
+          className="min-h-11 min-w-11 rounded-lg border-0 text-ink/50 hover:bg-surface-raised hover:text-ink"
           aria-label={`Edit ${name} details`}
           data-edit-account={id}
           data-account-name={name}
@@ -193,7 +187,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
             variant="ghost"
             size="sm"
             shape="square"
-            className="min-h-11 min-w-11 rounded-lg border-0 text-base-content/50 hover:bg-base-200 hover:text-base-content"
+            className="min-h-11 min-w-11 rounded-lg border-0 text-ink/50 hover:bg-surface-raised hover:text-ink"
             popovertarget={`acct-row-actions-${id}-${menuUid}`}
             aria-label={`More actions for ${name}`}
             aria-haspopup="menu"
@@ -205,7 +199,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
             id={`acct-row-actions-${id}-${menuUid}`}
             popover
             data-placement="bottom-end"
-            class="popover-panel menu w-48 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg"
+            class="popover-panel menu w-48 rounded-xl border border-edge bg-surface p-2 shadow-lg"
             role="menu"
           >
             <li role="none">
@@ -252,13 +246,13 @@ const menuUid = Math.random().toString(36).slice(2, 7);
 {!isHistoricalView && (
   <tr
     id={historyContainerId}
-    class="hidden bg-base-200/40"
+    class="hidden bg-surface-raised/40"
     data-history-wrapper
     data-account-id={id}
   >
     <td colspan={totalColumns} class="p-0">
       <div
-        class="border-l-2 border-base-300 bg-base-200/30"
+        class="border-l-2 border-edge bg-surface-raised/30"
         data-history-container
         data-account-id={id}
         role="region"

@@ -81,12 +81,12 @@ const isActive = (href: string) => {
   <>
     {groupIndex > 0 && (
       <li class="relative flex shrink-0 flex-col" role="presentation" aria-hidden="true">
-        <hr class="my-1 py-1.5 border-base-content/10 mx-2 group-data-[sidebar-collapsed=true]:mx-1" />
+        <hr class="my-1 py-1.5 border-ink/10 mx-2 group-data-[sidebar-collapsed=true]:mx-1" />
       </li>
     )}
     {group.label && (
       <li class="relative flex shrink-0 flex-col" role="presentation" aria-hidden="true">
-        <span class="pointer-events-none block select-none px-5 pt-3 pb-1 text-xs font-semibold uppercase tracking-widest text-base-content/60 group-data-[sidebar-collapsed=true]:hidden">
+        <span class="pointer-events-none block select-none px-5 pt-3 pb-1 text-xs font-semibold uppercase tracking-widest text-ink/60 group-data-[sidebar-collapsed=true]:hidden">
           {group.label}
         </span>
       </li>
@@ -104,8 +104,8 @@ const isActive = (href: string) => {
             aria-label={item.external ? `${item.label} (opens in new tab)` : item.label}
             class={`relative flex items-center gap-4 py-4 px-5 text-base rounded-xl transition-all duration-200 group border group-data-[sidebar-collapsed=true]:justify-center group-data-[sidebar-collapsed=true]:px-0 group-data-[sidebar-collapsed=true]:gap-0 ${
               active
-                ? 'bg-accent/10 text-accent font-bold border-accent/20 shadow-[0_2px_3px_-2px_var(--color-neutral)]'
-                : 'text-base-content/60 hover:text-base-content hover:bg-base-content/10 active:bg-neutral active:text-neutral-content font-medium border-transparent'
+                ? 'bg-accent/10 text-accent font-bold border-accent/20 shadow-[0_2px_3px_-2px_var(--color-ink-muted)]'
+                : 'text-ink/60 hover:text-ink hover:bg-ink/10 active:bg-ink-muted active:text-on-ink-muted font-medium border-transparent'
             } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2`}
             aria-current={!item.external && active ? 'page' : undefined}
           >
@@ -129,7 +129,7 @@ const isActive = (href: string) => {
 
 {/* Utility zone: Settings + Docs */}
 <li class="relative flex shrink-0 flex-col" role="presentation" aria-hidden="true">
-  <hr class="my-1 py-1.5 border-base-content/10 mx-2 group-data-[sidebar-collapsed=true]:mx-1" />
+  <hr class="my-1 py-1.5 border-ink/10 mx-2 group-data-[sidebar-collapsed=true]:mx-1" />
 </li>
 {utilityItems.map((item) => {
   const active = isActive(item.href);
@@ -145,10 +145,10 @@ const isActive = (href: string) => {
         aria-label={item.external ? `${item.label} (opens in new tab)` : item.label}
         class={`relative flex items-center gap-4 py-4 px-5 text-base rounded-xl transition-all duration-200 group border group-data-[sidebar-collapsed=true]:justify-center group-data-[sidebar-collapsed=true]:px-0 group-data-[sidebar-collapsed=true]:gap-0 ${
           isDocs
-            ? 'text-base-content/40 hover:text-base-content/80 hover:bg-base-content/10 active:bg-neutral active:text-neutral-content font-medium border-transparent'
+            ? 'text-ink/40 hover:text-ink/80 hover:bg-ink/10 active:bg-ink-muted active:text-on-ink-muted font-medium border-transparent'
             : active
-              ? 'bg-accent/10 text-accent font-bold border-accent/20 shadow-[0_2px_3px_-2px_var(--color-neutral)]'
-              : 'text-base-content/60 hover:text-base-content hover:bg-base-content/10 active:bg-neutral active:text-neutral-content font-medium border-transparent'
+              ? 'bg-accent/10 text-accent font-bold border-accent/20 shadow-[0_2px_3px_-2px_var(--color-ink-muted)]'
+              : 'text-ink/60 hover:text-ink hover:bg-ink/10 active:bg-ink-muted active:text-on-ink-muted font-medium border-transparent'
         } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2`}
         aria-current={!item.external && active ? 'page' : undefined}
       >

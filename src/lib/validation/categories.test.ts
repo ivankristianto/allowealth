@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { parse } from 'valibot';
+import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
 import { createCategoryAPISchema, createCategorySchema, updateCategorySchema } from './categories';
 
 describe('category validation', () => {
@@ -15,7 +16,7 @@ describe('category validation', () => {
       income_source_type: 'other',
       description: null,
       icon: 'tag',
-      color: 'bg-neutral',
+      color: DEFAULT_CATEGORY_COLOR,
     });
   });
 

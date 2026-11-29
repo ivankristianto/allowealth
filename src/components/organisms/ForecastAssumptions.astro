@@ -32,10 +32,10 @@ const errorId = `${assumptionsId}-error`;
   >
     <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
       <div class="space-y-2">
-        <h2 class="text-xl md:text-2xl font-bold text-base-content leading-none tracking-tight">
+        <h2 class="text-xl md:text-2xl font-bold text-ink leading-none tracking-tight">
           Forecast Assumptions
         </h2>
-        <p class="text-sm md:text-base text-base-content/60">
+        <p class="text-sm md:text-base text-ink/60">
           Changes save automatically to workspace settings.
         </p>
       </div>
@@ -45,7 +45,7 @@ const errorId = `${assumptionsId}-error`;
         data-forecast-assumptions-status
         role="status"
         aria-live="polite"
-        class="text-sm font-medium text-base-content/60"
+        class="text-sm font-medium text-ink/60"
         data-idle-label="Auto-saved"
         data-saving-label="Saving…"
         data-saved-label="Saved"
@@ -66,7 +66,7 @@ const errorId = `${assumptionsId}-error`;
           id={`${assumptionsId}-topup`}
           name="forecastMonthlyTopup"
           currency={currency}
-          className=" bg-base-200 focus:ring-2 focus:ring-accent font-bold text-base-content"
+          className=" bg-surface-raised focus:ring-2 focus:ring-accent font-bold text-ink"
           value={monthlyTopup}
           ariaLabel={`Monthly top-up amount in ${currency}`}
           ariaDescribedBy={`${statusId} ${errorId}`}
@@ -83,7 +83,7 @@ const errorId = `${assumptionsId}-error`;
           type="number"
           id={`${assumptionsId}-apy`}
           name="forecastAnnualRate"
-          class="input w-full bg-base-200 focus:ring-2 focus:ring-accent font-bold text-base-content"
+          class="input w-full bg-surface-raised focus:ring-2 focus:ring-accent font-bold text-ink"
           value={annualRate}
           step="0.1"
           min="0"
@@ -98,7 +98,7 @@ const errorId = `${assumptionsId}-error`;
     <p
       id={errorId}
       data-forecast-assumptions-error
-      class="hidden text-sm font-medium text-error"
+      class="hidden text-sm font-medium text-danger"
       role="alert"
     ></p>
   </div>

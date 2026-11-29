@@ -26,29 +26,29 @@ function getAuthorizeUrl(clientId: string): string {
 }
 ---
 
-<div class="card bg-base-100 shadow-sm border border-base-200" data-connected-apps-card>
-  <div class="card-body gap-4">
+<div class="card bg-surface shadow-sm border border-edge-subtle" data-connected-apps-card>
+  <div class="card-section gap-4">
     <div>
-      <h2 class="card-title text-base">Connected Apps</h2>
-      <p class="text-sm text-base-content/60">
+      <h2 class="card-heading text-base">Connected Apps</h2>
+      <p class="text-sm text-ink/60">
         AI assistants authorized through OAuth to access your financial data. Signing out of
         Allowealth disconnects them. App passwords below are separate and stay active until you
         revoke them.
       </p>
-      <p class="mt-2 text-sm text-base-content/60">
+      <p class="mt-2 text-sm text-ink/60">
         You choose an app's permissions when you connect it. Connect again to change them. An app
         with no permissions can connect but cannot read or change anything.
       </p>
     </div>
 
     {apps.length === 0 ? (
-      <div class="text-sm text-base-content/50 py-4 text-center">
+      <div class="text-sm text-ink/50 py-4 text-center">
         No apps connected yet.
         <br />
         Visit Security → Connected Apps and click Connect to authorize an AI assistant.
       </div>
     ) : (
-      <ul class="divide-y divide-base-200">
+      <ul class="divide-y divide-edge-subtle">
         {apps.map((app) => (
           <li class="flex items-center justify-between py-3 gap-4">
             <div class="min-w-0">
@@ -68,7 +68,7 @@ function getAuthorizeUrl(clientId: string): string {
                   )
                 )}
               </ul>
-              <p class="text-xs text-base-content/50">
+              <p class="text-xs text-ink/50">
                 Authorized {app.createdAt.toLocaleDateString()} · Expires{' '}
                 {app.accessTokenExpiresAt.toLocaleDateString()}
               </p>
@@ -88,7 +88,7 @@ function getAuthorizeUrl(clientId: string): string {
                   type="submit"
                   variant="ghost"
                   size="sm"
-                  className="text-error shrink-0"
+                  className="text-danger shrink-0"
                   data-revoke-token-button
                 >
                   Revoke
@@ -100,8 +100,8 @@ function getAuthorizeUrl(clientId: string): string {
       </ul>
     )}
 
-    <div class="pt-2 border-t border-base-200">
-      <p class="text-xs text-base-content/50 mb-3">Connect an AI assistant:</p>
+    <div class="pt-2 border-t border-edge-subtle">
+      <p class="text-xs text-ink/50 mb-3">Connect an AI assistant:</p>
       <div class="flex flex-wrap gap-2">
         {MCP_OAUTH_CLIENTS.map((client) => (
           <Button

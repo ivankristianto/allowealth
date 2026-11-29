@@ -18,14 +18,14 @@ const progressPercent = Math.round((currentStep / totalSteps) * 100);
 
 <div class="space-y-4">
   <div class="flex items-center justify-between">
-    <span class="text-sm font-semibold text-base-content/65">
+    <span class="text-sm font-semibold text-ink/65">
       Step {currentStep} of {totalSteps}
     </span>
-    <span class="text-sm font-semibold text-base-content/65">{progressPercent}%</span>
+    <span class="text-sm font-semibold text-ink/65">{progressPercent}%</span>
   </div>
 
   <div
-    class="h-2 w-full overflow-hidden rounded-full bg-base-200"
+    class="h-2 w-full overflow-hidden rounded-full bg-surface-raised"
     role="progressbar"
     aria-valuemin="0"
     aria-valuemax="100"

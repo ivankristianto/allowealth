@@ -10,8 +10,8 @@
  * @param {string} [value] - Main value to display (e.g., "Rp 9.750.000"). Omit when using details slot.
  * @param {string} subtitle - Subtitle text (e.g., "PERIOD TOTAL")
  * @param {string} subtitleIcon - Lucide icon name for subtitle (e.g., "trending-up")
- * @param {string} valueColor - Text color class for value (default: "text-base-content")
- * @param {string} subtitleColor - Text color class for subtitle (default: "text-base-content/60")
+ * @param {string} valueColor - Text color class for value (default: "text-ink")
+ * @param {string} subtitleColor - Text color class for subtitle (default: "text-ink/60")
  * @param {number} progress - Progress percentage (0-100) - only show progress bar if provided
  * @param {string} progressColor - Progress bar color class (default: "bg-success")
  * @param {string} iconVariant - Icon overlay color variant
@@ -44,8 +44,8 @@ const {
   value,
   subtitle,
   subtitleIcon,
-  valueColor = 'text-base-content',
-  subtitleColor = 'text-base-content/60',
+  valueColor = 'text-ink',
+  subtitleColor = 'text-ink/60',
   progress,
   progressColor = 'bg-success',
   iconVariant,
@@ -57,17 +57,17 @@ const IconComponent = subtitleIcon ? ICON_MAP[subtitleIcon] : null;
 
 const iconVariantClasses: Record<NonNullable<Props['iconVariant']>, string> = {
   success: 'text-success',
-  error: 'text-error',
+  error: 'text-danger',
   accent: 'text-accent',
   info: 'text-info',
   warning: 'text-warning',
 };
 
-const iconClass = iconVariant ? iconVariantClasses[iconVariant] : 'text-base-content';
+const iconClass = iconVariant ? iconVariantClasses[iconVariant] : 'text-ink';
 ---
 
 <div
-  class={`bg-base-100 p-5 md:p-6 rounded-2xl md:rounded-3xl border border-base-300 shadow-sm relative overflow-hidden group ${className}`}
+  class={`bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-edge shadow-sm relative overflow-hidden group ${className}`}
   role="region"
   aria-label={title}
   data-stat-card
@@ -81,7 +81,7 @@ const iconClass = iconVariant ? iconVariantClasses[iconVariant] : 'text-base-con
     </div>
   )}
   <!-- Title -->
-  <p class="text-xs font-bold text-base-content/40 uppercase tracking-widest">{title}</p>
+  <p class="text-xs font-bold text-ink/40 uppercase tracking-widest">{title}</p>
 
   <!-- Value -->
   {value && (
@@ -109,7 +109,7 @@ const iconClass = iconVariant ? iconVariantClasses[iconVariant] : 'text-base-con
 
   <!-- Progress Bar (optional) -->
   {progress !== undefined && progress !== null && (
-    <div class="w-full bg-base-200 h-1.5 rounded-full mt-3 overflow-hidden">
+    <div class="w-full bg-surface-raised h-1.5 rounded-full mt-3 overflow-hidden">
       <div
         class={`h-full ${progressColor} transition-all duration-300`}
         style={`width: ${Math.min(Math.max(progress, 0), 100)}%`}

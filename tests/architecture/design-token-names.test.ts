@@ -4,7 +4,7 @@ import { GUARDED_GLOBS, findLegacyTokens, isExcluded } from '@/cli/lib/design-to
 
 // DESIGN.md lists the Allowealth token names; `bun run aw design-tokens migrate` fixes most hits
 describe('design token names', () => {
-  test('guarded sources use Allowealth token names, not DaisyUI ones', () => {
+  test('guarded sources use Allowealth token names, not the retired ones', () => {
     const root = process.cwd();
     const files = new Set(
       GUARDED_GLOBS.flatMap((pattern) => [...new Bun.Glob(pattern).scanSync({ cwd: root })])

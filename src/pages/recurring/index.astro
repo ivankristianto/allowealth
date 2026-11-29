@@ -142,28 +142,30 @@ const convertPrefill = parseRecurringTemplatePrefill(url);
 
 const currencies = Array.from(new Set(accounts.map((account) => account.currency))).filter(Boolean);
 const viewButtonClass =
-  'btn btn-sm btn-ghost h-10 min-h-11 gap-1.5 px-3 rounded-lg sm:rounded-xl text-sm font-semibold';
+  'button button-sm button-ghost h-10 min-h-11 gap-1.5 px-3 rounded-lg sm:rounded-xl text-sm font-semibold';
 const infoButtonClass =
-  'btn btn-ghost btn-sm btn-square h-11 min-h-11 w-11 min-w-11 rounded-lg text-base-content/60 hover:text-base-content';
+  'button button-ghost button-sm button-square h-11 min-h-11 w-11 min-w-11 rounded-lg text-ink/60 hover:text-ink';
 const commandCenterHelpId = 'recurring-command-center-help';
 const actionInboxHelpId = 'recurring-action-inbox-help';
 const templatesHelpId = 'recurring-templates-help';
 
 const recurringViewButtonClassName = viewButtonClass
   .split(' ')
-  .filter((className) => !['btn', 'btn-ghost', 'btn-sm'].includes(className))
+  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
   .concat('border-0')
   .join(' ');
 
 const recurringInfoButtonClassName = infoButtonClass
   .split(' ')
-  .filter((className) => !['btn', 'btn-ghost', 'btn-sm', 'btn-square'].includes(className))
+  .filter(
+    (className) => !['button', 'button-ghost', 'button-sm', 'button-square'].includes(className)
+  )
   .concat('border-0')
   .join(' ');
 
 const recurringActionClassName = accentGhostBtn
   .split(' ')
-  .filter((className) => !['btn', 'btn-ghost', 'btn-sm'].includes(className))
+  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
   .concat('border-0')
   .join(' ');
 ---
@@ -188,11 +190,11 @@ const recurringActionClassName = accentGhostBtn
     data-initial-month-label={selectedMonthLabel}
     data-convert-prefill={convertPrefill ? JSON.stringify(convertPrefill) : undefined}
   >
-    <section class="rounded-3xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5">
+    <section class="rounded-3xl border border-edge bg-surface p-4 shadow-sm sm:p-5">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div class="flex items-center gap-1.5">
-            <h1 class="text-lg font-bold text-base-content sm:text-xl">Recurring Payments</h1>
+            <h1 class="text-lg font-bold text-ink sm:text-xl">Recurring Payments</h1>
             <div>
               <Button
                 type="button"
@@ -212,7 +214,7 @@ const recurringActionClassName = accentGhostBtn
                 data-placement="bottom-start"
                 role="tooltip"
                 class:list={[
-                  'popover-panel w-64 rounded-xl border border-base-300 bg-base-100 p-3 text-base-content/70 shadow-lg',
+                  'popover-panel w-64 rounded-xl border border-edge bg-surface p-3 text-ink/70 shadow-lg',
                   tokenClasses.textXs,
                 ]}
               >
@@ -220,7 +222,7 @@ const recurringActionClassName = accentGhostBtn
               </div>
             </div>
           </div>
-          <p class="mt-1 text-sm text-base-content/60">
+          <p class="mt-1 text-sm text-ink/60">
             Review and manage your recurring transactions across any schedule.
           </p>
         </div>
@@ -236,12 +238,12 @@ const recurringActionClassName = accentGhostBtn
     </section>
 
     <div class="space-y-5">
-      <section class="rounded-3xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5">
-        <div class="flex flex-col gap-3 border-b border-base-200 pb-4 sm:flex-row sm:items-start sm:justify-between">
+      <section class="rounded-3xl border border-edge bg-surface p-4 shadow-sm sm:p-5">
+        <div class="flex flex-col gap-3 border-b border-edge-subtle pb-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div class="flex items-center gap-1.5">
               <h2
-                class="text-sm font-bold uppercase tracking-wide text-base-content/70"
+                class="text-sm font-bold uppercase tracking-wide text-ink/70"
                 data-action-inbox-title
               >
                 {actionInboxTitle}
@@ -265,7 +267,7 @@ const recurringActionClassName = accentGhostBtn
                   data-placement="bottom-start"
                   role="tooltip"
                   class:list={[
-                    'popover-panel w-64 rounded-xl border border-base-300 bg-base-100 p-3 text-base-content/70 shadow-lg',
+                    'popover-panel w-64 rounded-xl border border-edge bg-surface p-3 text-ink/70 shadow-lg',
                     tokenClasses.textXs,
                   ]}
                 >
@@ -273,12 +275,10 @@ const recurringActionClassName = accentGhostBtn
                 </div>
               </div>
             </div>
-            <p class="mt-1 text-sm text-base-content/60">
-              Confirm occurrences or view them on calendar.
-            </p>
+            <p class="mt-1 text-sm text-ink/60">Confirm occurrences or view them on calendar.</p>
           </div>
           <div
-            class="inline-flex items-center gap-1 rounded-xl border border-base-300 bg-base-100 p-1"
+            class="inline-flex items-center gap-1 rounded-xl border border-edge bg-surface p-1"
             role="group"
             aria-label="Action inbox mode"
           >
@@ -286,7 +286,7 @@ const recurringActionClassName = accentGhostBtn
               type="button"
               variant="ghost"
               size="sm"
-              className={[recurringViewButtonClassName, view === 'list' && 'btn-active']
+              className={[recurringViewButtonClassName, view === 'list' && 'button-active']
                 .filter(Boolean)
                 .join(' ')}
               data-recurring-view="list"
@@ -300,7 +300,7 @@ const recurringActionClassName = accentGhostBtn
               type="button"
               variant="ghost"
               size="sm"
-              className={[recurringViewButtonClassName, view === 'calendar' && 'btn-active']
+              className={[recurringViewButtonClassName, view === 'calendar' && 'button-active']
                 .filter(Boolean)
                 .join(' ')}
               data-recurring-view="calendar"
@@ -351,11 +351,11 @@ const recurringActionClassName = accentGhostBtn
         </div>
       </section>
 
-      <section class="rounded-3xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5">
+      <section class="rounded-3xl border border-edge bg-surface p-4 shadow-sm sm:p-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div class="flex items-center gap-1.5">
-              <h2 class="text-sm font-bold uppercase tracking-wide text-base-content/70">
+              <h2 class="text-sm font-bold uppercase tracking-wide text-ink/70">
                 Your Recurring Transactions
               </h2>
               <div>
@@ -377,7 +377,7 @@ const recurringActionClassName = accentGhostBtn
                   data-placement="bottom-end"
                   role="tooltip"
                   class:list={[
-                    'popover-panel w-64 rounded-xl border border-base-300 bg-base-100 p-3 text-base-content/70 shadow-lg',
+                    'popover-panel w-64 rounded-xl border border-edge bg-surface p-3 text-ink/70 shadow-lg',
                     tokenClasses.textXs,
                   ]}
                 >
@@ -385,9 +385,7 @@ const recurringActionClassName = accentGhostBtn
                 </div>
               </div>
             </div>
-            <p class="mt-1 text-sm text-base-content/60">
-              View and manage all your recurring payments.
-            </p>
+            <p class="mt-1 text-sm text-ink/60">View and manage all your recurring payments.</p>
           </div>
           <Button
             type="button"

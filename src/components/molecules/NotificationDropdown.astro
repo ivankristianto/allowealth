@@ -18,26 +18,26 @@ import Button from '@/components/atoms/Button.astro';
   <button
     type="button"
     data-notification-button
-    class="p-3 rounded-full transition-all relative text-base-content/60 hover:bg-base-100 shadow-sm border border-base-300"
+    class="p-3 rounded-full transition-all relative text-ink/60 hover:bg-surface shadow-sm border border-edge"
     aria-label="Notifications"
     aria-expanded="false"
     aria-haspopup="true"
   >
     <Bell size={20} class="stroke-current" aria-hidden="true" />
     <span
-      class="absolute top-2 right-2 w-2.5 h-2.5 bg-error rounded-full border-2 border-base-100 animate-pulse"
+      class="absolute top-2 right-2 w-2.5 h-2.5 bg-danger rounded-full border-2 border-surface animate-pulse"
       aria-hidden="true"
     ></span>
   </button>
 
   <div
     data-notification-panel
-    class="absolute right-0 mt-4 w-[calc(100vw-3rem)] sm:w-80 max-w-80 bg-base-100 rounded-2xl sm:rounded-card border border-base-300 shadow-premium z-50 overflow-hidden hidden"
+    class="absolute right-0 mt-4 w-[calc(100vw-3rem)] sm:w-80 max-w-80 bg-surface rounded-2xl sm:rounded-card border border-edge shadow-card z-50 overflow-hidden hidden"
     role="menu"
     aria-label="Notifications menu"
   >
-    <div class="p-5 border-b border-base-300 flex justify-between items-center bg-base-200/50">
-      <span class="font-bold text-base text-base-content/60">Notifications</span>
+    <div class="p-5 border-b border-edge flex justify-between items-center bg-surface-raised/50">
+      <span class="font-bold text-base text-ink/60">Notifications</span>
       <Button
         type="button"
         variant="ghost"
@@ -49,40 +49,34 @@ import Button from '@/components/atoms/Button.astro';
       </Button>
     </div>
 
-    <div class="max-h-96 overflow-y-auto divide-y divide-base-300">
+    <div class="max-h-96 overflow-y-auto divide-y divide-edge">
       <!-- Mock notification: Budget Alert -->
-      <div class="p-5 hover:bg-base-200/50 transition-colors cursor-pointer flex gap-5">
+      <div class="p-5 hover:bg-surface-raised/50 transition-colors cursor-pointer flex gap-5">
         <div class="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center bg-warning/10 text-warning shadow-sm">
           <Bell size={20} class="shrink-0" aria-hidden="true" />
         </div>
         <div class="flex-1 min-w-0">
           <div class="flex justify-between items-start mb-1.5 leading-none">
-            <p class="text-base font-bold text-base-content tracking-tight">Budget Alert</p>
-            <span class="text-xs font-bold text-base-content/60 uppercase tracking-widest">
-              2m ago
-            </span>
+            <p class="text-base font-bold text-ink tracking-tight">Budget Alert</p>
+            <span class="text-xs font-bold text-ink/60 uppercase tracking-widest">2m ago</span>
           </div>
-          <p class="text-sm text-base-content/60 leading-relaxed">
+          <p class="text-sm text-ink/60 leading-relaxed">
             Dining has reached 95% of its monthly limit.
           </p>
         </div>
       </div>
 
       <!-- Mock notification: Salary Received -->
-      <div class="p-5 hover:bg-base-200/50 transition-colors cursor-pointer flex gap-5">
+      <div class="p-5 hover:bg-surface-raised/50 transition-colors cursor-pointer flex gap-5">
         <div class="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center bg-success/10 text-success shadow-sm">
           <Plus size={20} class="shrink-0" aria-hidden="true" />
         </div>
         <div class="flex-1 min-w-0">
           <div class="flex justify-between items-start mb-1.5 leading-none">
-            <p class="text-base font-bold text-base-content tracking-tight">Salary Received</p>
-            <span class="text-xs font-bold text-base-content/60 uppercase tracking-widest">
-              4h ago
-            </span>
+            <p class="text-base font-bold text-ink tracking-tight">Salary Received</p>
+            <span class="text-xs font-bold text-ink/60 uppercase tracking-widest">4h ago</span>
           </div>
-          <p class="text-sm text-base-content/60 leading-relaxed">
-            Acme Corp deposited Rp51.025.000.
-          </p>
+          <p class="text-sm text-ink/60 leading-relaxed">Acme Corp deposited Rp51.025.000.</p>
         </div>
       </div>
     </div>
@@ -90,7 +84,7 @@ import Button from '@/components/atoms/Button.astro';
     <Button
       type="button"
       variant="ghost"
-      className="w-full border-0 py-4 text-sm font-bold tracking-wide text-base-content/60 hover:bg-base-200"
+      className="w-full border-0 py-4 text-sm font-bold tracking-wide text-ink/60 hover:bg-surface-raised"
       aria-label="View all notification history"
     >
       View all history

@@ -206,7 +206,7 @@ function truncateId(value: string | null): string {
 }
 
 function actionBadgeClass(action: string): string {
-  if (action.includes('delete') || action === 'admin_deactivate') return 'badge-error';
+  if (action.includes('delete') || action === 'admin_deactivate') return 'badge-danger';
   if (action.includes('create') || action === 'login' || action === 'admin_reactivate')
     return 'badge-success';
   if (
@@ -354,9 +354,7 @@ const pageNumbers = Array.from(
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p class="text-xs font-bold uppercase tracking-wider text-accent">Compliance</p>
-            <h2 class="text-lg sm:text-xl font-semibold text-base-content">
-              Platform Activity Feed
-            </h2>
+            <h2 class="text-lg sm:text-xl font-semibold text-ink">Platform Activity Feed</h2>
           </div>
           <span class="badge badge-outline">{total} matching events</span>
         </div>
@@ -366,7 +364,7 @@ const pageNumbers = Array.from(
     <section aria-label="Audit filters">
       <Card compact padding="sm">
         <form method="GET" class="space-y-4">
-          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-base-content/60">
+          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink/60">
             <SlidersHorizontal size={14} aria-hidden="true" />
             Filters
           </div>
@@ -432,7 +430,7 @@ const pageNumbers = Array.from(
           </div>
 
           {hasActiveFilters && (
-            <a href="/admin/audit-logs" class="btn btn-ghost rounded-lg min-h-11">
+            <a href="/admin/audit-logs" class="button button-ghost rounded-lg min-h-11">
               <X size={14} aria-hidden="true" />
               Clear filters
             </a>
@@ -441,16 +439,16 @@ const pageNumbers = Array.from(
       </Card>
     </section>
 
-    <p class="text-sm text-base-content/60">
+    <p class="text-sm text-ink/60">
       Showing {total === 0 ? 0 : offset + 1}-{Math.min(offset + displayLogs.length, total)} of{' '}
       {total} events
     </p>
 
     <section aria-label="Audit log entries">
       <Card padding="sm">
-        <div class="overflow-x-auto rounded-2xl border border-base-300/80 bg-base-100">
+        <div class="overflow-x-auto rounded-2xl border border-edge/80 bg-surface">
           <table class="table table-sm">
-            <thead class="bg-base-200/70 text-xs uppercase tracking-wide text-base-content/70">
+            <thead class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink/70">
               <tr>
                 <th>When</th>
                 <th>Actor</th>
@@ -463,7 +461,7 @@ const pageNumbers = Array.from(
             <tbody>
               {displayLogs.length === 0 ? (
                 <tr>
-                  <td colspan="6" class="text-center py-10 text-base-content/60">
+                  <td colspan="6" class="text-center py-10 text-ink/60">
                     <ClipboardList
                       size={32}
                       class="stroke-current mx-auto mb-2 opacity-50"
@@ -474,14 +472,14 @@ const pageNumbers = Array.from(
                 </tr>
               ) : (
                 displayLogs.map((log) => (
-                  <tr class="border-b border-base-200/80 last:border-b-0 align-top">
-                    <td class="whitespace-nowrap text-sm text-base-content/80">
+                  <tr class="border-b border-edge-subtle/80 last:border-b-0 align-top">
+                    <td class="whitespace-nowrap text-sm text-ink/80">
                       {formatDateTime(log.createdAt)}
                     </td>
                     <td>
-                      <div class="font-medium text-base-content">{log.actorPrimary}</div>
+                      <div class="font-medium text-ink">{log.actorPrimary}</div>
                       {log.actorSecondary && (
-                        <div class="text-xs text-base-content/60">{log.actorSecondary}</div>
+                        <div class="text-xs text-ink/60">{log.actorSecondary}</div>
                       )}
                     </td>
                     <td>
@@ -490,22 +488,19 @@ const pageNumbers = Array.from(
                       </span>
                     </td>
                     <td>
-                      <div class="font-medium text-base-content">{log.entityLabel}</div>
-                      <div
-                        class="text-xs font-mono text-base-content/60"
-                        title={log.entityId ?? '-'}
-                      >
+                      <div class="font-medium text-ink">{log.entityLabel}</div>
+                      <div class="text-xs font-mono text-ink/60" title={log.entityId ?? '-'}>
                         {truncateId(log.entityId)}
                       </div>
                     </td>
                     <td>
-                      <div class="text-sm text-base-content">{log.workspaceLabel}</div>
-                      <div class="text-xs font-mono text-base-content/60" title={log.workspaceId}>
+                      <div class="text-sm text-ink">{log.workspaceLabel}</div>
+                      <div class="text-xs font-mono text-ink/60" title={log.workspaceId}>
                         {truncateId(log.workspaceId)}
                       </div>
                     </td>
                     <td>
-                      <div class="text-sm text-base-content/80">{log.summary}</div>
+                      <div class="text-sm text-ink/80">{log.summary}</div>
                       {log.changedFields.length > 0 && (
                         <div class="flex flex-wrap gap-1.5 mt-2">
                           {log.changedFields.map((field) => (
@@ -529,7 +524,7 @@ const pageNumbers = Array.from(
           {isFirstPage ? (
             <Button
               variant="ghost"
-              className="rounded-lg sm:rounded-xl min-h-11 border-base-300 bg-base-100 text-base-content"
+              className="rounded-lg sm:rounded-xl min-h-11 border-edge bg-surface text-ink"
               type="button"
               disabled
             >
@@ -538,7 +533,7 @@ const pageNumbers = Array.from(
           ) : (
             <a
               href={buildQueryString(Math.max(1, page - 1))}
-              class="btn rounded-lg sm:rounded-xl min-h-11"
+              class="button rounded-lg sm:rounded-xl min-h-11"
             >
               Previous
             </a>
@@ -549,7 +544,7 @@ const pageNumbers = Array.from(
               {pageNumbers.map((pageNum) => (
                 <a
                   href={buildQueryString(pageNum)}
-                  class:list={['btn rounded-lg min-h-11', { 'btn-active': pageNum === page }]}
+                  class:list={['button rounded-lg min-h-11', { 'button-active': pageNum === page }]}
                   aria-current={pageNum === page ? 'page' : undefined}
                 >
                   {pageNum}
@@ -557,14 +552,14 @@ const pageNumbers = Array.from(
               ))}
             </div>
           </div>
-          <div class="sm:hidden text-sm text-base-content/70 px-2">
+          <div class="sm:hidden text-sm text-ink/70 px-2">
             Page {page} of {totalPages}
           </div>
 
           {isLastPage ? (
             <Button
               variant="ghost"
-              className="rounded-lg sm:rounded-xl min-h-11 border-base-300 bg-base-100 text-base-content"
+              className="rounded-lg sm:rounded-xl min-h-11 border-edge bg-surface text-ink"
               type="button"
               disabled
             >
@@ -573,7 +568,7 @@ const pageNumbers = Array.from(
           ) : (
             <a
               href={buildQueryString(Math.min(totalPages, page + 1))}
-              class="btn rounded-lg sm:rounded-xl min-h-11"
+              class="button rounded-lg sm:rounded-xl min-h-11"
             >
               Next
             </a>

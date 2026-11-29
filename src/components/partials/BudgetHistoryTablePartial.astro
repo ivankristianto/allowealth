@@ -36,7 +36,7 @@ const getChangeIndicator = (
   previous: number | null
 ): { value: string; class: string } => {
   if (previous === null || previous === 0) {
-    return { value: 'N/A', class: 'text-base-content/30 font-bold' };
+    return { value: 'N/A', class: 'text-ink/30 font-bold' };
   }
 
   const change = ((current - previous) / previous) * 100;
@@ -45,7 +45,7 @@ const getChangeIndicator = (
   if (change > 0) {
     return {
       value: `+${absChange}%`,
-      class: 'text-error font-bold', // Spending increased (bad)
+      class: 'text-danger font-bold', // Spending increased (bad)
     };
   } else if (change < 0) {
     return {
@@ -54,7 +54,7 @@ const getChangeIndicator = (
     };
   }
 
-  return { value: '0%', class: 'text-base-content/60 font-bold' };
+  return { value: '0%', class: 'text-ink/60 font-bold' };
 };
 
 // Build URL for budget details
@@ -71,7 +71,7 @@ const sortedHistory = [...history].sort((a, b) => {
 
 <div class="@container">
   {sortedHistory.length > 0 ? (
-    <div class="divide-y divide-base-200">
+    <div class="divide-y divide-edge-subtle">
       {sortedHistory.map((monthData, index) => {
         const budgetAmount = parseFloat(monthData.total_budget);
         const spentAmount = parseFloat(monthData.total_spent);
@@ -92,15 +92,15 @@ const sortedHistory = [...history].sort((a, b) => {
         const budgetUrl = buildBudgetUrl(monthData.year, monthData.month);
 
         return (
-          <div class="group hover:bg-base-200/30 transition-colors" data-history-row>
+          <div class="group hover:bg-surface-raised/30 transition-colors" data-history-row>
             {/* Mobile View - Card Layout */}
             <div class="@3xl:hidden p-6 space-y-4">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                   <span class="text-base font-bold">{monthData.month_name}</span>
-                  <span class="text-xs font-medium text-base-content/40">{monthData.year}</span>
+                  <span class="text-xs font-medium text-ink/40">{monthData.year}</span>
                   {isCurrentMonth && (
-                    <span class="bg-primary text-primary-content text-xs px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                    <span class="bg-primary text-on-primary text-xs px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
                       Current
                     </span>
                   )}
@@ -114,7 +114,7 @@ const sortedHistory = [...history].sort((a, b) => {
                     {percentageUsed.toFixed(2)}%
                   </Badge>
                 ) : (
-                  <span class="text-xs font-bold text-base-content/30">No data</span>
+                  <span class="text-xs font-bold text-ink/30">No data</span>
                 )}
               </div>
 
@@ -122,27 +122,27 @@ const sortedHistory = [...history].sort((a, b) => {
                 <>
                   <div class="grid grid-cols-2 gap-4 text-sm">
                     <div>
-                      <div class="text-xs font-bold text-base-content/40 uppercase tracking-widest mb-1">
+                      <div class="text-xs font-bold text-ink/40 uppercase tracking-widest mb-1">
                         Budget
                       </div>
                       <div class="font-bold">{formatCurrency(budgetAmount, currency)}</div>
                     </div>
                     <div>
-                      <div class="text-xs font-bold text-base-content/40 uppercase tracking-widest mb-1">
+                      <div class="text-xs font-bold text-ink/40 uppercase tracking-widest mb-1">
                         Spent
                       </div>
                       <div class="font-bold">{formatCurrency(spentAmount, currency)}</div>
                     </div>
                     <div>
-                      <div class="text-xs font-bold text-base-content/40 uppercase tracking-widest mb-1">
+                      <div class="text-xs font-bold text-ink/40 uppercase tracking-widest mb-1">
                         Balance
                       </div>
-                      <div class={`font-bold ${balance >= 0 ? 'text-success' : 'text-error'}`}>
+                      <div class={`font-bold ${balance >= 0 ? 'text-success' : 'text-danger'}`}>
                         {formatCurrency(balance, currency)}
                       </div>
                     </div>
                     <div>
-                      <div class="text-xs font-bold text-base-content/40 uppercase tracking-widest mb-1">
+                      <div class="text-xs font-bold text-ink/40 uppercase tracking-widest mb-1">
                         Change
                       </div>
                       <div class={changeIndicator.class}>{changeIndicator.value}</div>
@@ -163,7 +163,7 @@ const sortedHistory = [...history].sort((a, b) => {
                   {(monthData.categories_exceeded > 0 || monthData.categories_warning > 0) && (
                     <div class="flex items-center gap-3">
                       {monthData.categories_exceeded > 0 && (
-                        <span class="text-xs font-bold text-error uppercase tracking-wide">
+                        <span class="text-xs font-bold text-danger uppercase tracking-wide">
                           {monthData.categories_exceeded} exceeded
                         </span>
                       )}
@@ -176,7 +176,7 @@ const sortedHistory = [...history].sort((a, b) => {
                   )}
                 </>
               ) : (
-                <div class="text-center py-4 text-base-content/40 text-sm">
+                <div class="text-center py-4 text-ink/40 text-sm">
                   No budget data for this month
                 </div>
               )}
@@ -184,7 +184,7 @@ const sortedHistory = [...history].sort((a, b) => {
               {/* View button for mobile */}
               <a
                 href={budgetUrl}
-                class="btn btn-outline btn-accent btn-sm w-full gap-2 rounded-lg"
+                class="button button-outline button-accent button-sm w-full gap-2 rounded-lg"
                 aria-label={`View budget details for ${monthData.month_name} ${monthData.year}`}
               >
                 <Eye size={16} class="stroke-current" aria-hidden="true" />
@@ -197,9 +197,9 @@ const sortedHistory = [...history].sort((a, b) => {
               <div class="px-4 @4xl:px-8 py-5 @4xl:py-6">
                 <div class="flex items-center gap-2 @4xl:gap-3">
                   <span class="text-sm @4xl:text-base font-bold">{monthData.month_name}</span>
-                  <span class="text-xs font-medium text-base-content/40">{monthData.year}</span>
+                  <span class="text-xs font-medium text-ink/40">{monthData.year}</span>
                   {isCurrentMonth && (
-                    <span class="bg-primary text-primary-content text-xs px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider shrink-0">
+                    <span class="bg-primary text-on-primary text-xs px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider shrink-0">
                       Now
                     </span>
                   )}
@@ -210,7 +210,7 @@ const sortedHistory = [...history].sort((a, b) => {
                 {monthHasData ? (
                   <span class="text-sm font-bold">{formatCurrency(budgetAmount, currency)}</span>
                 ) : (
-                  <span class="text-sm font-bold text-base-content/30">No data</span>
+                  <span class="text-sm font-bold text-ink/30">No data</span>
                 )}
               </div>
 
@@ -218,17 +218,19 @@ const sortedHistory = [...history].sort((a, b) => {
                 {monthHasData ? (
                   <span class="text-sm font-bold">{formatCurrency(spentAmount, currency)}</span>
                 ) : (
-                  <span class="text-sm font-bold text-base-content/30">No data</span>
+                  <span class="text-sm font-bold text-ink/30">No data</span>
                 )}
               </div>
 
               <div class="px-4 @4xl:px-8 py-5 @4xl:py-6 text-right">
                 {monthHasData ? (
-                  <span class={`text-sm font-bold ${balance >= 0 ? 'text-success' : 'text-error'}`}>
+                  <span
+                    class={`text-sm font-bold ${balance >= 0 ? 'text-success' : 'text-danger'}`}
+                  >
                     {formatCurrency(balance, currency)}
                   </span>
                 ) : (
-                  <span class="text-sm font-bold text-base-content/30">No data</span>
+                  <span class="text-sm font-bold text-ink/30">No data</span>
                 )}
               </div>
 
@@ -245,7 +247,7 @@ const sortedHistory = [...history].sort((a, b) => {
                     {(monthData.categories_exceeded > 0 || monthData.categories_warning > 0) && (
                       <div class="mt-2 flex gap-2 justify-center">
                         {monthData.categories_exceeded > 0 && (
-                          <span class="text-xs font-bold text-error uppercase leading-none whitespace-nowrap">
+                          <span class="text-xs font-bold text-danger uppercase leading-none whitespace-nowrap">
                             {monthData.categories_exceeded} exceeded
                           </span>
                         )}
@@ -258,7 +260,7 @@ const sortedHistory = [...history].sort((a, b) => {
                     )}
                   </div>
                 ) : (
-                  <span class="text-sm font-bold text-base-content/30">—</span>
+                  <span class="text-sm font-bold text-ink/30">—</span>
                 )}
               </div>
 
@@ -266,14 +268,14 @@ const sortedHistory = [...history].sort((a, b) => {
                 {monthHasData ? (
                   <span class={`text-sm ${changeIndicator.class}`}>{changeIndicator.value}</span>
                 ) : (
-                  <span class="text-sm font-bold text-base-content/30">—</span>
+                  <span class="text-sm font-bold text-ink/30">—</span>
                 )}
               </div>
 
               <div class="px-4 @4xl:px-8 py-5 @4xl:py-6 text-center">
                 <a
                   href={budgetUrl}
-                  class="btn btn-ghost btn-sm btn-square hover:bg-base-200 rounded-xl"
+                  class="button button-ghost button-sm button-square hover:bg-surface-raised rounded-xl"
                   aria-label={`View budget details for ${monthData.month_name} ${monthData.year}`}
                   title="View budget details"
                 >
@@ -296,7 +298,7 @@ const sortedHistory = [...history].sort((a, b) => {
       />
       <a
         href="/transactions/add"
-        class={`btn btn-outline btn-sm rounded-xl gap-2 ${tokenClasses.marginTopLg}`}
+        class={`button button-outline button-sm rounded-xl gap-2 ${tokenClasses.marginTopLg}`}
       >
         <RotateCcw size={16} class="stroke-current" aria-hidden="true" />
         Start Tracking

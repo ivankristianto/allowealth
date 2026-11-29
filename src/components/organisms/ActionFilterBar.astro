@@ -54,26 +54,22 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       type="button"
       variant="ghost"
       popovertarget={`owner-filter-menu-${menuUid}`}
-      className="min-w-40 h-auto justify-between rounded-xl bg-base-100 px-4 py-3 text-sm font-semibold shadow-sm hover:border-base-content/30 hover:bg-base-100"
+      className="min-w-40 h-auto justify-between rounded-xl bg-surface px-4 py-3 text-sm font-semibold shadow-sm hover:border-ink/30 hover:bg-surface"
       aria-label="Filter by account owner"
       aria-haspopup="menu"
     >
       <span class="flex items-center gap-2">
-        <Users size={16} class="stroke-current text-base-content/40" aria-hidden="true" />
+        <Users size={16} class="stroke-current text-ink/40" aria-hidden="true" />
         <span class="truncate">{currentOwnerName}</span>
       </span>
-      <ChevronDown
-        size={14}
-        class="stroke-current text-base-content/40 shrink-0"
-        aria-hidden="true"
-      />
+      <ChevronDown size={14} class="stroke-current text-ink/40 shrink-0" aria-hidden="true" />
     </Button>
     <ul
       id={`owner-filter-menu-${menuUid}`}
       popover
       data-placement="bottom-start"
       data-placement-sm="bottom-end"
-      class="popover-panel menu p-2 shadow-lg bg-base-100 rounded-xl w-56 border border-base-300 mt-2"
+      class="popover-panel menu p-2 shadow-lg bg-surface rounded-xl w-56 border border-edge mt-2"
       role="menu"
       aria-label="Account owner options"
     >
@@ -119,7 +115,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
   <div class="relative flex-1">
     <Search
       size={18}
-      class="absolute left-3 top-1/2 -translate-y-1/2 stroke-current text-base-content/40 pointer-events-none"
+      class="absolute left-3 top-1/2 -translate-y-1/2 stroke-current text-ink/40 pointer-events-none"
       aria-hidden="true"
     />
     <input
@@ -127,7 +123,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       data-account-search
       placeholder="Search accounts by name..."
       value={searchValue}
-      class="input w-full pl-10 pr-10 rounded-xl bg-base-100 text-sm focus:ring-2 focus:ring-accent focus:outline-none"
+      class="input w-full pl-10 pr-10 rounded-xl bg-surface text-sm focus:ring-2 focus:ring-accent focus:outline-none"
       aria-label="Search accounts by name"
     />
     {searchValue && (
@@ -140,7 +136,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
         aria-label="Clear search"
         data-clear-search
       >
-        <X size={14} class="stroke-current text-base-content/40" aria-hidden="true" />
+        <X size={14} class="stroke-current text-ink/40" aria-hidden="true" />
       </Button>
     )}
   </div>

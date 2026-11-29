@@ -232,7 +232,8 @@ No extra padding needed - container is already narrow.
 Minimum **44x44px** on mobile.
 
 ```html
-<button class="btn min-h-[44px]">Tap me</button> <button class="btn-square w-11 h-11">X</button>
+<button class="button min-h-[44px]">Tap me</button>
+<button class="button-square w-11 h-11">X</button>
 ```
 
 ## Testing Checklist

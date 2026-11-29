@@ -40,19 +40,19 @@ import Button from '@/components/atoms/Button.astro';
 ---
 
 <div class="space-y-6">
-  <p class="max-w-2xl text-base leading-relaxed text-base-content/70">
+  <p class="max-w-2xl text-base leading-relaxed text-ink/70">
     Record one real expense to close the loop. Any amount works, even a coffee, as long as it
     reflects what you spent today.
   </p>
 
   <form method="post" id="onboarding-expense-form" class="space-y-4" novalidate>
-    <div class="rounded-xl border border-base-300 bg-base-200/50 p-4 sm:p-5">
+    <div class="rounded-xl border border-edge bg-surface-raised/50 p-4 sm:p-5">
       <div class="gap-1.5">
         <label
           class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
           for="expense-amount"
         >
-          <span class="font-semibold text-base-content">Amount</span>
+          <span class="font-semibold text-ink">Amount</span>
         </label>
         <AmountInput
           id="expense-amount"
@@ -60,7 +60,7 @@ import Button from '@/components/atoms/Button.astro';
           currency={defaultAccount?.currency || primaryCurrency}
           required={true}
           placeholder="0"
-          className="rounded-lg border border-base-300 "
+          className="rounded-lg border border-edge "
         />
       </div>
     </div>
@@ -71,12 +71,12 @@ import Button from '@/components/atoms/Button.astro';
           class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
           for="expense-category"
         >
-          <span class="font-medium text-base-content">Category</span>
+          <span class="font-medium text-ink">Category</span>
         </label>
         <select
           id="expense-category"
           name="categoryId"
-          class="select w-full rounded-lg border border-base-300"
+          class="select w-full rounded-lg border border-edge"
           required
         >
           <option value="" disabled selected>
@@ -93,12 +93,12 @@ import Button from '@/components/atoms/Button.astro';
           class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
           for="expense-account"
         >
-          <span class="font-medium text-base-content">Account</span>
+          <span class="font-medium text-ink">Account</span>
         </label>
         <select
           id="expense-account"
           name="accountId"
-          class="select w-full rounded-lg border border-base-300"
+          class="select w-full rounded-lg border border-edge"
           required
         >
           {accounts.map((acc) => (
@@ -116,14 +116,14 @@ import Button from '@/components/atoms/Button.astro';
           class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
           for="expense-description"
         >
-          <span class="font-medium text-base-content">Description</span>
-          <span class="text-base-content/50">Optional</span>
+          <span class="font-medium text-ink">Description</span>
+          <span class="text-ink/50">Optional</span>
         </label>
         <input
           type="text"
           id="expense-description"
           name="description"
-          class="input w-full rounded-lg border border-base-300"
+          class="input w-full rounded-lg border border-edge"
           placeholder="e.g., Morning coffee"
         />
       </div>
@@ -133,13 +133,13 @@ import Button from '@/components/atoms/Button.astro';
           class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
           for="expense-date"
         >
-          <span class="font-medium text-base-content">Date</span>
+          <span class="font-medium text-ink">Date</span>
         </label>
         <input
           type="date"
           id="expense-date"
           name="transactionDate"
-          class="input w-full rounded-lg border border-base-300"
+          class="input w-full rounded-lg border border-edge"
           value={today}
           required
         />
@@ -148,14 +148,14 @@ import Button from '@/components/atoms/Button.astro';
 
     <div
       id="expense-error"
-      class="alert alert-error hidden rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+      class="alert alert-danger hidden rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
       role="alert"
     ></div>
 
     <div class="flex justify-between gap-3 pt-2">
       <a
         href="/onboarding?reset=allocation"
-        class="btn btn-ghost min-h-[44px] gap-2 rounded-lg sm:rounded-xl"
+        class="button button-ghost min-h-[44px] gap-2 rounded-lg sm:rounded-xl"
       >
         <ArrowLeft size={16} class="stroke-current" aria-hidden="true" />
         Back
@@ -165,7 +165,7 @@ import Button from '@/components/atoms/Button.astro';
           type="button"
           id="onboarding-skip-expense"
           variant="outline"
-          className="min-h-[44px] rounded-lg border-base-300 px-4 text-base-content hover:border-base-300 hover:bg-base-200 hover:text-base-content sm:rounded-xl"
+          className="min-h-[44px] rounded-lg border-edge px-4 text-ink hover:border-edge hover:bg-surface-raised hover:text-ink sm:rounded-xl"
         >
           Skip for now
         </Button>

@@ -198,11 +198,11 @@ function updateViewMode(mode: 'monthly' | 'trends'): void {
   document.querySelectorAll('[data-view-tab]').forEach((tab) => {
     const isActive = tab.getAttribute('data-view-tab') === mode;
     tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
-    tab.classList.toggle('bg-base-100', isActive);
+    tab.classList.toggle('bg-surface', isActive);
     tab.classList.toggle('shadow', isActive);
     tab.classList.toggle('text-primary', isActive);
-    tab.classList.toggle('text-base-content/50', !isActive);
-    tab.classList.toggle('hover:text-base-content/70', !isActive);
+    tab.classList.toggle('text-ink/50', !isActive);
+    tab.classList.toggle('hover:text-ink/70', !isActive);
   });
 
   // Toggle year toggle vs month range visibility
@@ -276,11 +276,11 @@ async function fetchAndRenderTrends(months: 3 | 6 | 12, currencyCode: Currency):
       const range = parseInt(btn.getAttribute('data-month-range') || '0', 10);
       const isActive = range === months;
       btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-      btn.classList.toggle('bg-base-100', isActive);
+      btn.classList.toggle('bg-surface', isActive);
       btn.classList.toggle('shadow', isActive);
       btn.classList.toggle('text-primary', isActive);
-      btn.classList.toggle('text-base-content/50', !isActive);
-      btn.classList.toggle('hover:text-base-content/70', !isActive);
+      btn.classList.toggle('text-ink/50', !isActive);
+      btn.classList.toggle('hover:text-ink/70', !isActive);
     });
   } catch (error) {
     if (viewMode.get() === 'trends' && monthRange.get() === months) {
