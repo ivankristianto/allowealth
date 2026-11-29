@@ -66,15 +66,15 @@ const currentLabel =
 
 const rootGapClass = compactMobile ? 'gap-0.5 sm:gap-1' : 'gap-1';
 const triggerClass = compactMobile
-  ? 'flex items-center gap-1.5 px-2.5 py-2 text-xs font-bold border border-base-300 bg-base-100 text-base-content rounded-xl shadow-sm hover:border-base-content/30 transition-colors min-w-[96px] sm:gap-2 sm:px-4 sm:py-3 sm:text-xs sm:min-w-[120px] sm:rounded-2xl'
-  : 'flex items-center gap-2 px-4 py-3 text-xs font-bold border border-base-300 bg-base-100 text-base-content rounded-2xl shadow-sm hover:border-base-content/30 transition-colors min-w-[120px]';
+  ? 'flex items-center gap-1.5 min-h-11 px-2.5 py-2 text-xs font-bold border border-base-300 bg-base-100 text-base-content rounded-xl shadow-sm hover:border-base-content/30 transition-colors min-w-[96px] sm:gap-2 sm:px-4 sm:py-3 sm:text-xs sm:min-w-[120px] sm:rounded-2xl'
+  : 'flex items-center gap-2 min-h-11 px-4 py-3 text-xs font-bold border border-base-300 bg-base-100 text-base-content rounded-2xl shadow-sm hover:border-base-content/30 transition-colors min-w-[120px]';
 const navIconSize = compactMobile ? 16 : 18;
 const calendarIconSize = compactMobile ? 14 : 16;
 const chevronDownSize = compactMobile ? 12 : 14;
 const dropdownWidthClass = compactMobile ? 'w-56 sm:w-60' : 'w-56';
 const navButtonClass = compactMobile
-  ? 'min-h-9 min-w-9 rounded-xl sm:min-h-[44px] sm:min-w-[44px] sm:rounded-2xl sm:btn-md'
-  : 'rounded-2xl';
+  ? 'min-h-11 min-w-11 rounded-xl sm:rounded-2xl sm:btn-md'
+  : 'min-h-11 min-w-11 rounded-2xl';
 ---
 
 {options.length > 0 && (

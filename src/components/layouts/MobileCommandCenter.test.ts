@@ -41,6 +41,16 @@ describe('MobileCommandCenter', () => {
       expect(source).toContain('aria-label="Documentation (opens in new tab)"');
     });
 
+    it('uses a labelled plus icon for the add transaction button', () => {
+      expect(source).not.toContain('favicon.svg');
+      expect(source).toContain('aria-label="Add transaction"');
+      expect(source).toContain('<Plus ');
+    });
+
+    it('gives the menu button a 44px touch target', () => {
+      expect(source).toMatch(/className="h-11 min-h-11[^"]*"\s+aria-label="Open navigation"/);
+    });
+
     it('includes a drag handle for swipe gesture', () => {
       expect(source).toContain('data-drag-handle');
       expect(source).toContain('touch-none');
