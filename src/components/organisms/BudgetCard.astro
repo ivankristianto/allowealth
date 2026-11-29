@@ -272,6 +272,7 @@ const cardClasses = [
         <Button
           variant="ghost"
           size="sm"
+          className="max-lg:min-h-11"
           aria-label={`View ${categoryName} transactions`}
           data-view-details
           data-category-id={categoryId}
@@ -290,7 +291,8 @@ const cardClasses = [
 
     {/* Body: Budget/Spent amounts and Progress bar */}
     <div class="space-y-2 @xs:space-y-3 flex-grow flex flex-col">
-      <div class="flex justify-between items-end">
+      {/* Wraps at 320, where two full IDR amounts and the edit button don't fit one row */}
+      <div class="flex flex-wrap justify-between items-end gap-x-3 gap-y-1">
         <div>
           <StatLabel size="sm" className="text-xs md:text-xs">
             {' '}

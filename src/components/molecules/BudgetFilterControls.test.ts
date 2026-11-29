@@ -6,8 +6,8 @@ import {
 } from './budget-filter-controls.config';
 
 describe('BudgetFilterControls layout config', () => {
-  it('uses a 70:30 split for mobile sort/view row', () => {
-    expect(BUDGET_FILTER_MOBILE_SECOND_ROW_CLASS).toContain('grid-cols-[7fr_3fr]');
+  it('gives the mobile view toggle its own width next to the sort select', () => {
+    expect(BUDGET_FILTER_MOBILE_SECOND_ROW_CLASS).toContain('grid-cols-[1fr_auto]');
   });
 
   it('keeps control heights consistent in the combined control', () => {
