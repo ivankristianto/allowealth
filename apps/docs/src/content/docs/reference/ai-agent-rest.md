@@ -17,7 +17,7 @@ App passwords only reach the routes listed below. Everything else answers `403`.
 
 ## Create an app password
 
-1. Open **Security** and find **App Passwords**
+1. Open **Settings → Apps & API access** and find **App Passwords**
 2. Click **Create**, give it a name you will recognize, and pick the access:
    - **Read only** for an agent that only reports
    - **Read and write** for an agent that also adds expenses, adds scheduled items or marks bills paid
@@ -84,7 +84,7 @@ The app password API reports each token's `permissions` as stored and a `preset`
 
 ## Limits
 
-Permissions say what kind of change a token may make. Optional limits narrow where it may make it. Set them in the token's **Limits** section on the Security page, or send `limits` when creating or editing it:
+Permissions say what kind of change a token may make. Optional limits narrow where it may make it. Set them in the token's **Limits** section under **Settings → Apps & API access**, or send `limits` when creating or editing it:
 
 | Limit                     | Stored as                                | Effect                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -269,5 +269,5 @@ curl -s -X POST "$ALLOWEALTH_URL/api/recurring/occurrences/OCCURRENCE_ID/confirm
 - Give the agent a read-only token unless it needs to write. If it writes, limit it to the categories it works in and to its own transactions
 - Set an expiry, and revoke the token when you stop using the agent
 - Keep the token in the agent machine's secret store, never in a repository
-- **Last used** on the Security page shows when the token last made a request
-- Every change the token makes appears in the Security page's Recent Activity as "via" its name, and **Activity** on the token's row lists only its events. Refused requests (`403 APP_PASSWORD_PERMISSION_MISSING`, `APP_PASSWORD_ROUTE_NOT_ALLOWED` or `APP_PASSWORD_LIMIT`) are recorded there too, each kind at most once, and at most five in all, per token every 10 minutes
+- **Last used** under **Settings → Apps & API access** shows when the token last made a request
+- Every change the token makes appears in **Settings → Security activity** as "via" its name, and **Activity** on the token's row lists only its events. Refused requests (`403 APP_PASSWORD_PERMISSION_MISSING`, `APP_PASSWORD_ROUTE_NOT_ALLOWED` or `APP_PASSWORD_LIMIT`) are recorded there too, each kind at most once, and at most five in all, per token every 10 minutes

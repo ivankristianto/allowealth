@@ -2,7 +2,7 @@ import { isNavPathActive } from '@/components/layouts/mobile-nav';
 import { isSettingsSectionPath } from '@/lib/settings/sections';
 
 const ACTIVE_CLASSES = [
-  'bg-accent/10',
+  'bg-accent/5',
   'text-accent',
   'font-bold',
   'border-accent/20',
