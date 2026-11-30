@@ -87,8 +87,14 @@ type ViewBackupCodes = (input: { body: { userId: string } }) => Promise<{ backup
 // instance is typed from BetterAuthOptions, which drops plugin endpoints, hence the cast.
 async function getBackupCodeCount(userId: string): Promise<number> {
   const { viewBackupCodes } = auth.api as unknown as { viewBackupCodes: ViewBackupCodes };
-  const { backupCodes } = await viewBackupCodes({ body: { userId } });
-  return backupCodes.length;
+  try {
+    const { backupCodes } = await viewBackupCodes({ body: { userId } });
+    return backupCodes.length;
+  } catch (err) {
+    // A row the plugin cannot decrypt should cost the count, not the whole security page.
+    logError('Failed to read backup codes', err);
+    return 0;
+  }
 }
 
 /** Google link state and two-factor status for the signed-in user. */

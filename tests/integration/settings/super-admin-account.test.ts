@@ -34,6 +34,7 @@ const { db } = testDb;
 
 const superAdminId = `usr-${nanoid(8)}`;
 const memberId = `usr-${nanoid(8)}`;
+const unreadableCodesUserId = `usr-${nanoid(8)}`;
 const workspaceId = `ws-${nanoid(8)}`;
 
 function seedAuthUser(id: string, email: string): void {
@@ -85,6 +86,15 @@ beforeAll(() => {
     })
     .run();
   backupCodesByUser.set(memberId, ['a', 'b', 'c']);
+  seedAuthUser(unreadableCodesUserId, `${unreadableCodesUserId}@example.test`);
+  db.insert(schema.twoFactor)
+    .values({
+      id: `2fa-${unreadableCodesUserId}`,
+      secret: 'secret',
+      backupCodes: 'not-decryptable',
+      userId: unreadableCodesUserId,
+    })
+    .run();
   setTestEnv({ DATABASE_URL: DB_PATH });
   resetDb();
 });
@@ -121,6 +131,17 @@ describe('super admin account sections', () => {
     const member = await loadSignInMethods({ id: memberId, workspaceId }, new Headers());
     expect(member.connectedAccounts[0]).toMatchObject({ connected: true });
     expect(member.mfaStatus.backupCodesRemaining).toBe(3);
+  });
+
+  it('still renders two-step as on when the backup codes cannot be read', async () => {
+    const { loadSignInMethods } = await import('@/lib/settings/security-data');
+
+    const { mfaStatus } = await loadSignInMethods(
+      { id: unreadableCodesUserId, workspaceId: null },
+      new Headers()
+    );
+
+    expect(mfaStatus).toEqual({ enabled: true, backupCodesRemaining: 0, hasBackupCodes: false });
   });
 
   it('lists none of another user app passwords', async () => {

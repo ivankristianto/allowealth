@@ -129,7 +129,7 @@ await authClient.twoFactor.enable();
 - **CSRF protection**: Built into Better Auth
 - **Rate limiting**: Per-endpoint rules via `secondaryStorage`
 - **2FA**: TOTP with backup codes, asked after every sign-in that creates a session (see below)
-- **Passkeys**: WebAuthn; user verification is requested, and a sign-in without it gets the 2FA step
+- **Passkeys**: WebAuthn; user verification is requested, and for a user with 2FA on, a passkey sign-in without it gets the 2FA step
 - **OAuth**: State parameter validation, PKCE where supported
 
 ### Two-factor on every sign-in
