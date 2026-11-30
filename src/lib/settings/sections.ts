@@ -8,6 +8,8 @@ export interface SettingsSection {
   label: string;
   description: string;
   group: SettingsGroupId;
+  /** Opens for a super admin. Only sections about their own sign-in, since they have no workspace. */
+  superAdmin?: true;
 }
 
 export const SETTINGS_INDEX_PATH = '/settings';
@@ -24,6 +26,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     label: 'Profile',
     description: 'Name, email, phone and theme',
     group: 'you',
+    superAdmin: true,
   },
   {
     id: 'security',
@@ -31,6 +34,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     label: 'Sign-in & security',
     description: 'Two-step, passkeys, password, Google, devices',
     group: 'you',
+    superAdmin: true,
   },
   {
     id: 'apps',
@@ -77,12 +81,42 @@ export function settingsSection(id: string): SettingsSection {
   return section;
 }
 
-export function sectionsInGroup(group: SettingsGroupId): SettingsSection[] {
-  return SETTINGS_SECTIONS.filter((section) => section.group === group);
+export interface SectionAudience {
+  superAdmin: boolean;
+}
+
+const EVERYONE: SectionAudience = { superAdmin: false };
+
+export function sectionsInGroup(
+  group: SettingsGroupId,
+  audience: SectionAudience = EVERYONE
+): SettingsSection[] {
+  return SETTINGS_SECTIONS.filter(
+    (section) => section.group === group && (!audience.superAdmin || section.superAdmin)
+  );
+}
+
+export function groupsFor(
+  audience: SectionAudience = EVERYONE
+): Array<{ id: SettingsGroupId; label: string }> {
+  return SETTINGS_GROUPS.filter((group) => sectionsInGroup(group.id, audience).length > 0);
 }
 
 function withoutTrailingSlash(path: string): string {
   return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+}
+
+/** Retired URLs that 301 into a super admin section, so the guard must let them through. */
+const SUPER_ADMIN_LEGACY_PATHS = ['/profile', '/security'];
+
+/** Exact paths a super admin may open under the workspace routes: the index and their own sections. */
+export function isSuperAdminSettingsPath(path: string): boolean {
+  const normalized = withoutTrailingSlash(path);
+  return (
+    normalized === SETTINGS_INDEX_PATH ||
+    SUPER_ADMIN_LEGACY_PATHS.includes(normalized) ||
+    SETTINGS_SECTIONS.some((section) => section.superAdmin && section.href === normalized)
+  );
 }
 
 /** True inside a section page, where the sidebar lists the settings sections instead of the app. */

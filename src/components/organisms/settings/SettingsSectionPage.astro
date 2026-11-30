@@ -1,6 +1,6 @@
 ---
 /** Shell for one settings section: header title, phone back link to the index, one content column. */
-import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import SettingsLayout from './SettingsLayout.astro';
 import { SETTINGS_INDEX_PATH, settingsSection } from '@/lib/settings/sections';
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
 const section = settingsSection(Astro.props.sectionId);
 ---
 
-<ProtectedLayout
+<SettingsLayout
   title={section.label}
   subtitle={section.description}
   currentPath={section.href}
@@ -20,4 +20,4 @@ const section = settingsSection(Astro.props.sectionId);
     <slot />
   </div>
   <slot name="after" />
-</ProtectedLayout>
+</SettingsLayout>

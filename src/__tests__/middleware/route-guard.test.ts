@@ -188,3 +188,61 @@ describe('routeGuard upgrade and admin restrictions', () => {
     expect(response.headers.get('Location')).toContain('/login?redirect=');
   });
 });
+
+describe('routeGuard settings for super admins', () => {
+  const passthrough = async () => new Response(null, { status: 204 });
+
+  const guard = async (pathname: string, user: MockUser) =>
+    expectResponse(await routeGuard(createMockContext(pathname, user), passthrough));
+
+  const ownSections = ['/settings', '/settings/', '/settings/profile', '/settings/security/'];
+  for (const pathname of ownSections) {
+    test(`lets a super admin open their own ${pathname}`, async () => {
+      expect((await guard(pathname, superAdminUser)).status).toBe(204);
+    });
+  }
+
+  for (const pathname of ['/profile', '/security']) {
+    test(`lets a super admin follow the retired ${pathname} link to its redirect`, async () => {
+      expect((await guard(pathname, superAdminUser)).status).toBe(204);
+    });
+  }
+
+  const workspaceRoutes = [
+    '/settings/apps',
+    '/settings/activity',
+    '/settings/workspace',
+    '/settings/members',
+    '/settings/data',
+    '/settings/profile/extra',
+    '/settings/securityx',
+    '/settings/security-old',
+    '/dashboard',
+    '/transactions',
+    '/oauth/consent',
+  ];
+  for (const pathname of workspaceRoutes) {
+    test(`sends a super admin from ${pathname} to the admin panel`, async () => {
+      const response = await guard(pathname, superAdminUser);
+      expect(response.status).toBe(302);
+      expect(response.headers.get('Location')).toBe('/admin');
+    });
+  }
+
+  const everySection = [
+    '/settings',
+    '/settings/profile',
+    '/settings/security',
+    '/settings/apps',
+    '/settings/activity',
+    '/settings/workspace',
+    '/settings/members',
+    '/settings/data',
+  ];
+  for (const pathname of everySection) {
+    test(`still lets a workspace admin and a member open ${pathname}`, async () => {
+      expect((await guard(pathname, adminUser)).status).toBe(204);
+      expect((await guard(pathname, memberUser)).status).toBe(204);
+    });
+  }
+});

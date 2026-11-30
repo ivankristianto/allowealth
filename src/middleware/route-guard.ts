@@ -9,6 +9,7 @@
  */
 
 import type { MiddlewareHandler } from 'astro';
+import { isSuperAdminSettingsPath } from '@/lib/settings/sections';
 
 const PROTECTED_PREFIXES = [
   '/admin',
@@ -68,12 +69,14 @@ export const routeGuard: MiddlewareHandler = async (context, next) => {
     return context.redirect('/dashboard', 302);
   }
 
-  // Redirect super_admin users away from workspace-scoped routes to admin panel
+  // Super admins have no workspace, so workspace routes send them to the admin panel.
+  // Their own profile and sign-in settings are the exception.
   if (
     isProtected &&
     !isAdminRoute &&
     context.locals.user &&
-    context.locals.user.role === 'super_admin'
+    context.locals.user.role === 'super_admin' &&
+    !isSuperAdminSettingsPath(pathname)
   ) {
     return context.redirect('/admin', 302);
   }

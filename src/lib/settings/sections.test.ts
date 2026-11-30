@@ -2,7 +2,9 @@ import { describe, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
 import {
   SETTINGS_SECTIONS,
+  groupsFor,
   isSettingsSectionPath,
+  isSuperAdminSettingsPath,
   legacyProfileTarget,
   legacySecurityAnchorTarget,
   legacySecurityTarget,
@@ -39,6 +41,47 @@ describe('settings sections', () => {
     expect(isSettingsSectionPath('/settings/security/')).toBe(true);
     expect(isSettingsSectionPath('/settings/securityx')).toBe(false);
     expect(isSettingsSectionPath('/dashboard')).toBe(false);
+  });
+});
+
+describe('settings for a super admin', () => {
+  const superAdmin = { superAdmin: true };
+
+  it('offers only their own profile and sign-in sections', () => {
+    expect(sectionsInGroup('you', superAdmin).map((s) => s.id)).toEqual(['profile', 'security']);
+    expect(sectionsInGroup('workspace', superAdmin)).toEqual([]);
+    expect(groupsFor(superAdmin).map((g) => g.id)).toEqual(['you']);
+  });
+
+  it('keeps every section and both groups for workspace users', () => {
+    expect(groupsFor().map((g) => g.id)).toEqual(['you', 'workspace']);
+    expect(groupsFor({ superAdmin: false }).map((g) => g.id)).toEqual(['you', 'workspace']);
+  });
+
+  it('matches only the exact paths a super admin may open', () => {
+    for (const path of [
+      '/settings',
+      '/settings/',
+      '/settings/profile',
+      '/settings/security/',
+      '/profile',
+      '/security',
+    ]) {
+      expect(isSuperAdminSettingsPath(path)).toBe(true);
+    }
+    for (const path of [
+      '/settings/apps',
+      '/settings/activity',
+      '/settings/workspace',
+      '/settings/members',
+      '/settings/data',
+      '/settings/profile/x',
+      '/settings/securityx',
+      '/settingsx',
+      '/dashboard',
+    ]) {
+      expect(isSuperAdminSettingsPath(path)).toBe(false);
+    }
   });
 });
 

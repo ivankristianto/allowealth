@@ -14,9 +14,12 @@ interface Props {
   title?: string;
   currentPath?: string;
   subtitle?: string;
+  ssrTheme?: string;
+  /** Below lg, a back link before the title. */
+  backHref?: string;
 }
 
-const { title = 'Admin', currentPath = '/admin', subtitle } = Astro.props;
+const { title = 'Admin', currentPath = '/admin', subtitle, ssrTheme, backHref } = Astro.props;
 
 // Require super admin access
 const authResult = requireSuperAdmin(Astro);
@@ -25,6 +28,13 @@ if (authResult) return authResult;
 const user = Astro.locals.user!;
 ---
 
-<MainLayout title={title} currentPath={currentPath} user={user} subtitle={subtitle}>
+<MainLayout
+  title={title}
+  currentPath={currentPath}
+  user={user}
+  subtitle={subtitle}
+  ssrTheme={ssrTheme}
+  backHref={backHref}
+>
   <slot />
 </MainLayout>

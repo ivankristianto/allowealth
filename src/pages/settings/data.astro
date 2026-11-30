@@ -5,6 +5,9 @@ import { Download, Upload, ChevronRight } from '@lucide/astro';
 import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
 import SettingsPlannedList from '@/components/organisms/settings/SettingsPlannedList.astro';
 
+// Super admins have no workspace; the route guard keeps them out and this is the fallback.
+if (!Astro.locals.user?.workspaceId) return Astro.redirect('/admin');
+
 const links = [
   {
     href: '/transactions/import',

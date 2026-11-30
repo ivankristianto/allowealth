@@ -7,6 +7,9 @@ import { parseTokenActivityFilter } from '@/lib/token-activity-filter';
 import { loadSecurityEvents } from '@/lib/settings/security-data';
 import type { SecurityEvent } from '@/services/audit-log.service';
 
+// Super admins have no workspace; the route guard keeps them out and this is the fallback.
+if (!Astro.locals.user?.workspaceId) return Astro.redirect('/admin');
+
 const user = Astro.locals.user;
 
 let events: SecurityEvent[] = [];

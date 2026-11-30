@@ -396,3 +396,118 @@ test.describe('security auth', () => {
     await expect(page.locator('[data-mfa-enable-banner]')).toBeVisible();
   });
 });
+
+/** The real promotion path: the CLI sets the role and removes the workspace. */
+function promoteToSuperAdmin(email: string): void {
+  execFileSync('bun', ['run', 'aw', 'admin', 'create-super-admin', '--email', email], {
+    cwd: PROJECT_ROOT,
+    env: { ...process.env, DATABASE_URL: 'db/.e2e.db' },
+    stdio: 'pipe',
+  });
+}
+
+async function loginAsSuperAdmin(page: Page, email: string, password: string) {
+  await page.goto('/login');
+  await submitLoginForm(page, email, password);
+  await expect.poll(() => new URL(page.url()).pathname, { timeout: 15000 }).toBe('/admin');
+}
+
+test.describe('super admin account settings', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('super admin changes their password and turns two-step on and off from settings', async ({
+    page,
+    request,
+  }) => {
+    const { email, password } = await registerUser(request, { name: 'E2E Super Admin' });
+    promoteToSuperAdmin(email);
+    await loginAsSuperAdmin(page, email, password);
+
+    await page.goto('/settings');
+    await expect(page.locator('[data-settings-row]')).toHaveCount(2);
+    await expect(page.locator('[data-settings-row="profile"]')).toBeVisible();
+    await expect(page.locator('[data-settings-row="security"]')).toBeVisible();
+
+    for (const section of ['apps', 'activity', 'workspace', 'members', 'data']) {
+      await page.goto(`/settings/${section}`);
+      await expect(page).toHaveURL(/\/admin$/);
+    }
+
+    await page.goto('/settings/profile');
+    await expect(page.locator('#email')).toHaveValue(email.toLowerCase());
+    await page.locator('#full-name').fill('E2E Root Admin');
+    await page.locator('#phone').fill('+628123456789');
+    const profileSaved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/user/profile') && response.request().method() === 'PUT'
+    );
+    await page.locator('#profile-form button[type="submit"]').click();
+    expect((await profileSaved).ok()).toBe(true);
+
+    const themeSaved = page.waitForResponse((response) =>
+      response.url().endsWith('/api/user/theme')
+    );
+    await page.locator('#appearances-form input[value="dark"]').check({ force: true });
+    expect((await themeSaved).ok()).toBe(true);
+
+    await page.reload();
+    await expect(page.locator('#full-name')).toHaveValue('E2E Root Admin');
+    await expect(page.locator('#phone')).toHaveValue('+628123456789');
+    await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'dark');
+
+    const adminResponse = await page.goto('/admin');
+    expect(adminResponse?.ok()).toBe(true);
+
+    await page.goto('/settings/security');
+    await page.locator('[data-settings-back]').click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.locator('[data-nav-list="app"]')).toBeVisible();
+    await expect(page.locator('[data-nav-list="settings"]')).toBeHidden();
+
+    await page.goto('/settings/security');
+    const settingsNav = page.locator('[data-nav-list="settings"]');
+    await expect(settingsNav.getByRole('link')).toHaveText([
+      'Back to admin',
+      'Profile',
+      'Sign-in & security',
+    ]);
+
+    const newPassword = 'NewPassword456!';
+    await page.locator('[data-password-change] summary').click();
+    await page.locator('#old-password').fill(password);
+    await page.locator('#new-password').fill(newPassword);
+    await page.locator('#confirm-password').fill(newPassword);
+    const passwordChanged = page.waitForResponse((response) =>
+      response.url().endsWith('/api/user/password')
+    );
+    await page.locator('#password-change-form button[type="submit"]').click();
+    expect((await passwordChanged).ok()).toBe(true);
+
+    await page.context().clearCookies();
+    await loginAsSuperAdmin(page, email, newPassword);
+
+    await page.goto('/settings/security');
+    await page.getByTestId('enable-mfa-btn').click();
+    await page.getByTestId('mfa-password-input').fill(newPassword);
+    await page.getByTestId('mfa-start-btn').click();
+    await expect(page.locator('[data-manual-code]')).toBeVisible();
+    await page.getByRole('button', { name: 'I have scanned this code' }).click();
+    await page.getByTestId('mfa-verification-input').fill(generateCurrentMfaCode(email));
+    await page.getByTestId('mfa-verify-btn').click();
+
+    const backupCodeItems = page.locator('[data-backup-codes-list] > div');
+    await expect.poll(async () => await backupCodeItems.count()).toBeGreaterThan(0);
+    await page.locator('[data-backup-codes-saved]').check();
+    await page.locator('[data-close-backup-codes]').click();
+    await expect(page.getByTestId('disable-mfa-btn')).toBeVisible();
+
+    await page.goto('/settings');
+    await expect(page.locator('[data-two-step-off]')).toHaveCount(0);
+
+    await page.goto('/settings/security');
+    await page.getByTestId('disable-mfa-btn').click();
+    await page.getByTestId('mfa-password-confirm-input').fill(newPassword);
+    await page.getByTestId('mfa-confirm-submit').click();
+    await expect(page.getByTestId('enable-mfa-btn')).toBeVisible();
+  });
+});
