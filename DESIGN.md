@@ -288,7 +288,7 @@ Contrast is WCAG 2.1 against the background named in the last column.
 | `surface-strong`                                | `#e2e8f0` | `#334155` | Pressed or selected fills, skeletons, progress tracks |                                                                 |
 | `edge`                                          | `#e2e8f0` | `#334155` | Default border and divider                            |                                                                 |
 | `edge-subtle`                                   | `#f8fafc` | `#1e293b` | Dividers between rows inside a card                   |                                                                 |
-| `ink`                                           | `#0f172a` | `#cbd5e1` | Body text and icons; fade with `/70`, `/60`, `/50`    | 17.9 / 11.9 on `surface`                                        |
+| `ink`                                           | `#0f172a` | `#cbd5e1` | Body text and icons; fade with `/70` or `/60`         | 17.9 / 11.9 on `surface`                                        |
 | `ink-muted`                                     | `#475569` | `#94a3b8` | Secondary labels; the tooltip and selected-menu fill  | 7.6 / 6.9 on `surface`                                          |
 | `on-ink-muted`                                  | `#ffffff` | `#111827` | Text on an `ink-muted` fill                           | 7.6 / 6.9                                                       |
 | `primary`                                       | `#0f172a` | `#e2e8f0` | Headings, the solid slate button                      | 17.9 / 14.4 on `surface`                                        |
@@ -308,7 +308,8 @@ Rules of thumb:
 
 - Pair every `on-*` token with its fill. Never put `ink` on an `accent` fill or white text on a dark-mode fill.
 - Pick a fill by elevation (`surface` → `surface-raised` → `surface-strong`) and a line by weight (`edge`, then `edge-subtle`). A border is never `surface-*`, a fill is never `edge-*`.
-- Fade `ink` with an opacity step for secondary text. In dark mode `text-ink/30` and `/40` are lifted to 50% so they stay AA.
+- Fade `ink` with `/70` or `/60` for secondary text (`/60` is 4.7 / 5.0 on `surface`). `/50` and fainter fall under AA (`/50` is 3.4 / 3.9), so keep them for icons, placeholders and disabled controls. In dark mode `/30` and `/40` are lifted to 50%, which is still not AA for text.
+- An unselected option in a toggle or menu reads as `text-ink-muted`, never a faded `ink`: the tinted track behind it costs another step of contrast.
 - Do not use Tailwind palette steps (`text-slate-500`, `bg-green-600`). They do not follow the theme.
 
 ### Type

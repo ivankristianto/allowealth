@@ -41,7 +41,7 @@ const getUserInitials = () => {
     aria-label="Open user menu"
   >
     <div class="relative inline-flex self-center align-middle">
-      <div class="aspect-square overflow-hidden bg-accent/20 text-accent rounded-full w-9 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
+      <div class="aspect-square overflow-hidden bg-surface-strong text-ink rounded-full w-9 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
         <span class="text-xs font-bold">{getUserInitials()}</span>
       </div>
     </div>
@@ -86,7 +86,9 @@ const getUserInitials = () => {
         <span class="text-sm font-bold text-ink">Security</span>
       </a>
       <div class="px-2 pt-1 pb-2" data-theme-switcher>
-        <p class="px-2 mb-1.5 text-xs font-semibold uppercase tracking-widest text-ink/40">Theme</p>
+        <p class="px-2 mb-1.5 text-xs font-semibold uppercase tracking-widest text-ink-muted">
+          Theme
+        </p>
         <div class="grid grid-cols-2 gap-1.5">
           {(
             [
@@ -100,7 +102,7 @@ const getUserInitials = () => {
           ).map(({ value, Icon, label }) => (
             <button
               type="button"
-              class="flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-ink/50 transition-all hover:bg-surface-raised hover:text-ink hover:scale-[1.02] active:scale-[0.98]"
+              class="flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-ink-muted transition-all hover:bg-surface-raised hover:text-ink hover:scale-[1.02] active:scale-[0.98]"
               data-theme-option={value}
               aria-label={`Switch to ${label} theme`}
               title={label}
@@ -307,9 +309,9 @@ const getUserInitials = () => {
   function highlightActiveTheme(switcher: HTMLElement, activeTheme: Theme) {
     switcher.querySelectorAll<HTMLButtonElement>('[data-theme-option]').forEach((btn) => {
       const isActive = btn.dataset.themeOption === activeTheme;
-      btn.classList.toggle('bg-accent/10', isActive);
+      btn.classList.toggle('bg-accent/5', isActive);
       btn.classList.toggle('text-accent', isActive);
-      btn.classList.toggle('text-ink/50', !isActive);
+      btn.classList.toggle('text-ink-muted', !isActive);
     });
   }
 

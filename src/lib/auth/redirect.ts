@@ -1,3 +1,14 @@
+function isRootRelativePath(path: string): boolean {
+  const lower = path.toLowerCase();
+  return (
+    path.startsWith('/') &&
+    !path.startsWith('//') &&
+    !path.startsWith('/\\') &&
+    !lower.startsWith('/%2f') &&
+    !lower.startsWith('/%5c')
+  );
+}
+
 /**
  * Normalize post-auth redirect targets to same-origin relative paths.
  *
@@ -10,17 +21,7 @@ export function sanitizePostAuthRedirect(value: string | null | undefined): stri
   }
 
   const trimmed = value.trim();
-  if (!trimmed.startsWith('/')) {
-    return '';
-  }
-
-  const lower = trimmed.toLowerCase();
-  if (
-    trimmed.startsWith('//') ||
-    trimmed.startsWith('/\\') ||
-    lower.startsWith('/%2f') ||
-    lower.startsWith('/%5c')
-  ) {
+  if (!isRootRelativePath(trimmed)) {
     return '';
   }
 
@@ -31,10 +32,17 @@ export function sanitizePostAuthRedirect(value: string | null | undefined): stri
       return '';
     }
 
-    return `${normalized.pathname}${normalized.search}${normalized.hash}`;
+    const path = `${normalized.pathname}${normalized.search}${normalized.hash}`;
+    // Dot segments collapse during parsing, so "/.//evil.example" comes out as "//evil.example".
+    return isRootRelativePath(path) ? path : '';
   } catch {
     return '';
   }
+}
+
+/** Where to land after sign-in: the validated return path, or the dashboard. */
+export function postAuthDestination(value: string | null | undefined): string {
+  return sanitizePostAuthRedirect(value) || '/dashboard';
 }
 
 export const GOOGLE_AUTH_ALLOWED_ORIGINS = ['https://accounts.google.com'] as const;

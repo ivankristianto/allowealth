@@ -136,7 +136,7 @@ const isActive = (href: string) => isNavPathActive(href, currentPath);
         aria-label={item.external ? `${item.label} (opens in new tab)` : item.label}
         class={`relative flex items-center gap-4 py-4 px-5 text-base rounded-xl transition-all duration-200 group border group-data-[sidebar-collapsed=true]:justify-center group-data-[sidebar-collapsed=true]:px-0 group-data-[sidebar-collapsed=true]:gap-0 ${
           isDocs
-            ? 'text-ink/40 hover:text-ink/80 hover:bg-ink/10 active:bg-ink-muted active:text-on-ink-muted font-medium border-transparent'
+            ? 'text-ink/60 hover:text-ink hover:bg-ink/10 active:bg-ink-muted active:text-on-ink-muted font-medium border-transparent'
             : active
               ? 'bg-accent/5 text-accent font-bold border-accent/20 shadow-[0_2px_3px_-2px_var(--color-ink-muted)]'
               : 'text-ink/60 hover:text-ink hover:bg-ink/10 active:bg-ink-muted active:text-on-ink-muted font-medium border-transparent'

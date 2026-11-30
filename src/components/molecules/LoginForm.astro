@@ -182,7 +182,7 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
         </svg>
         <span>Sign in with Passkey</span>
       </Button>
-      <GoogleButton action="Sign in" />
+      <GoogleButton action="Sign in" redirectTo={redirectTo} />
     </div>
   </div>
 </div>

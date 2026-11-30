@@ -50,7 +50,7 @@ const inactiveCurrency = activeCurrency === primaryCurrency ? secondaryCurrency 
         'rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition-all duration-150 cursor-pointer leading-none',
         activeCurrency === primaryCurrency
           ? 'bg-accent text-on-accent shadow-sm'
-          : 'text-ink/50 hover:text-ink/80',
+          : 'text-ink-muted hover:text-ink',
       ]}
       data-currency-value={primaryCurrency}
       role="radio"
@@ -65,7 +65,7 @@ const inactiveCurrency = activeCurrency === primaryCurrency ? secondaryCurrency 
         'rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition-all duration-150 cursor-pointer leading-none',
         activeCurrency === secondaryCurrency
           ? 'bg-accent text-on-accent shadow-sm'
-          : 'text-ink/50 hover:text-ink/80',
+          : 'text-ink-muted hover:text-ink',
       ]}
       data-currency-value={secondaryCurrency}
       role="radio"
