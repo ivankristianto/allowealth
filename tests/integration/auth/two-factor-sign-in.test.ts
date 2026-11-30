@@ -94,11 +94,15 @@ async function createUserWithGoogle(): Promise<TestUser> {
 }
 
 /** Start Google sign-in from this browser, then return from Google to the callback. */
-async function signInWithGoogle(testUser: TestUser, jar = new CookieJar()) {
+async function signInWithGoogle(
+  testUser: TestUser,
+  jar = new CookieJar(),
+  callbackURL = '/dashboard'
+) {
   googleProfile = { sub: `google-sub-${testUser.id}`, email: testUser.email };
   const start = await post('/sign-in/social', jar, {
     provider: 'google',
-    callbackURL: '/dashboard',
+    callbackURL,
     errorCallbackURL: '/login',
   });
   expect(start.status).toBe(200);
@@ -136,6 +140,8 @@ afterAll(async () => {
   realAuthModule.resetAuthInstance();
   setTestEnv(null);
 });
+
+const RETURN_PATH = '/transactions?month=2026-05';
 
 describe('two-factor on every sign-in path', () => {
   it('signs a Google user without two-factor straight in', async () => {
@@ -177,6 +183,55 @@ describe('two-factor on every sign-in path', () => {
     expect(verify.status).toBe(200);
     expect(await access(jar)).toEqual(SIGNED_IN);
   });
+
+  it('returns a Google user without two-factor to the page they came from', async () => {
+    const testUser = await createUserWithGoogle();
+
+    const { jar, callback } = await signInWithGoogle(testUser, new CookieJar(), RETURN_PATH);
+
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get('location')).toBe(RETURN_PATH);
+    expect(await access(jar)).toEqual(SIGNED_IN);
+  });
+
+  it('carries the return path through the second step after Google', async () => {
+    const testUser = await createUserWithGoogle();
+    await enableTwoFactor(testUser);
+
+    const { jar, callback } = await signInWithGoogle(testUser, new CookieJar(), RETURN_PATH);
+
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get('location')).toBe(
+      `/login/verify-mfa?redirect=${encodeURIComponent(RETURN_PATH)}`
+    );
+    expect(await access(jar)).toEqual(SIGNED_OUT);
+
+    const verify = await post('/two-factor/verify-totp', jar, {
+      code: await currentTotp(testUser),
+    });
+    expect(verify.status).toBe(200);
+    expect(await access(jar)).toEqual(SIGNED_IN);
+  });
+
+  it('drops a return path that collapses to another host at the second step', async () => {
+    const testUser = await createUserWithGoogle();
+    await enableTwoFactor(testUser);
+
+    const { callback } = await signInWithGoogle(testUser, new CookieJar(), '/.//evil.example');
+
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get('location')).toBe('/login/verify-mfa');
+  });
+
+  // Better Auth skips its callbackURL check under NODE_ENV=test, so ask the check it runs in production.
+  it.each(['https://evil.example/steal', '//evil.example/steal', '/\\evil.example'])(
+    'treats %s as an untrusted Google callback',
+    async (callbackURL) => {
+      const context = await auth.$context;
+      expect(context.isTrustedOrigin(RETURN_PATH, { allowRelativePaths: true })).toBe(true);
+      expect(context.isTrustedOrigin(callbackURL, { allowRelativePaths: true })).toBe(false);
+    }
+  );
 
   it('accepts a backup code as the second step after Google', async () => {
     const testUser = await createUserWithGoogle();

@@ -274,6 +274,32 @@ async function resetMfaBannerDismissal(page: Page): Promise<void> {
 test.describe('security auth', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
+  test('Google sign-in returns to the page the user was sent to sign in from', async ({ page }) => {
+    const callbackURLs: string[] = [];
+    // Stand in for Google: record what the button asked for and send the browser back to /login.
+    await page.route('**/api/auth/sign-in/social', async (route) => {
+      callbackURLs.push(route.request().postDataJSON().callbackURL);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ url: '/login?google-started=true', redirect: true }),
+      });
+    });
+
+    const cases = [
+      { redirect: '/transactions?month=2026-05', expected: '/transactions?month=2026-05' },
+      { redirect: '//evil.example/steal', expected: '/dashboard' },
+      { redirect: '/.//evil.example', expected: '/dashboard' },
+    ];
+    for (const { redirect, expected } of cases) {
+      await page.goto(`/login?redirect=${encodeURIComponent(redirect)}`);
+      await page.getByRole('button', { name: 'Sign in with Google' }).click();
+      await expect(page).toHaveURL(/google-started=true/);
+      expect(callbackURLs.at(-1)).toBe(expected);
+    }
+    expect(callbackURLs).toHaveLength(cases.length);
+  });
+
   test('authenticated user can start Google linking and only sees unlink when it is safe', async ({
     page,
     request,

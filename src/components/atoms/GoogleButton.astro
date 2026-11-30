@@ -5,12 +5,16 @@
  * Branded Google SSO button following Google's brand guidelines.
  */
 
+import { postAuthDestination } from '@/lib/auth/redirect';
+
 interface Props {
   action?: 'Sign in' | 'Sign up';
   class?: string;
+  /** Path to return to after sign-in; anything but a same-origin path falls back to /dashboard. */
+  redirectTo?: string;
 }
 
-const { action = 'Sign in', class: className = '' } = Astro.props;
+const { action = 'Sign in', class: className = '', redirectTo = '' } = Astro.props;
 const label = `${action} with Google`;
 const redirectPath = action === 'Sign up' ? '/signup' : '/login';
 ---
@@ -25,6 +29,7 @@ const redirectPath = action === 'Sign up' ? '/signup' : '/login';
   aria-label={label}
   data-google-auth-button
   data-error-callback={redirectPath}
+  data-callback={postAuthDestination(redirectTo)}
 >
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" class="shrink-0">
     <path
@@ -50,6 +55,7 @@ const redirectPath = action === 'Sign up' ? '/signup' : '/login';
 <script>
   import {
     GOOGLE_AUTH_ALLOWED_ORIGINS,
+    postAuthDestination,
     sanitizeClientAuthNavigationTarget,
     sanitizePostAuthRedirect,
   } from '@/lib/auth/redirect';
@@ -64,6 +70,7 @@ const redirectPath = action === 'Sign up' ? '/signup' : '/login';
       initializedButtons.add(button);
 
       const errorCallbackPath = sanitizePostAuthRedirect(button.dataset.errorCallback) || '/login';
+      const callbackPath = postAuthDestination(button.dataset.callback);
 
       button.addEventListener('click', async (event) => {
         event.preventDefault();
@@ -76,7 +83,7 @@ const redirectPath = action === 'Sign up' ? '/signup' : '/login';
           credentials: 'include',
           body: JSON.stringify({
             provider: 'google',
-            callbackURL: '/dashboard',
+            callbackURL: callbackPath,
             errorCallbackURL: errorCallbackPath,
             disableRedirect: true,
           }),

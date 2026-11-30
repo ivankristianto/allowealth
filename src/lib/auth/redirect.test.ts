@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   GOOGLE_AUTH_ALLOWED_ORIGINS,
+  postAuthDestination,
   sanitizeClientAuthNavigationTarget,
   sanitizePostAuthRedirect,
 } from './redirect';
@@ -21,6 +22,60 @@ describe('sanitizePostAuthRedirect', () => {
   test('rejects absolute external URLs', () => {
     expect(sanitizePostAuthRedirect('https://evil.example/steal')).toBe('');
   });
+
+  test('keeps same-origin paths with their query and fragment', () => {
+    expect(sanitizePostAuthRedirect('/transactions')).toBe('/transactions');
+    expect(sanitizePostAuthRedirect('/settings/security?tab=sessions#passkeys')).toBe(
+      '/settings/security?tab=sessions#passkeys'
+    );
+    expect(sanitizePostAuthRedirect('/budget/../reports')).toBe('/reports');
+  });
+
+  const rejected: Array<[string, string | null]> = [
+    ['empty', ''],
+    ['missing', null],
+    ['relative without a leading slash', 'dashboard'],
+    ['absolute http', 'http://evil.example'],
+    ['javascript scheme', 'javascript:alert(1)'],
+    ['data scheme', 'data:text/html,hi'],
+    ['protocol-relative', '//evil.example/path'],
+    ['protocol-relative after whitespace', '  //evil.example'],
+    ['leading backslash', '\\evil.example'],
+    ['slash then backslash', '/\\evil.example'],
+    ['tab inside the leading slashes', '/\t/evil.example'],
+    ['encoded slash', '/%2F%2Fevil.example'],
+    ['encoded backslash', '/%5cevil.example'],
+    ['dot segment before the double slash', '/.//evil.example'],
+    ['parent segment before the double slash', '/..//evil.example'],
+    ['encoded dot segment', '/%2e//evil.example'],
+    ['encoded parent segment', '/%2E%2E//evil.example'],
+    ['dot segment before a backslash', '/./\\evil.example'],
+    ['path that climbs back to a double slash', '/a/..//evil.example'],
+    ['dot segment before an encoded slash', '/./%2fevil.example'],
+  ];
+  for (const [label, value] of rejected) {
+    test(`rejects ${label}`, () => {
+      expect(sanitizePostAuthRedirect(value)).toBe('');
+    });
+  }
+});
+
+describe('postAuthDestination', () => {
+  test('returns a valid path unchanged', () => {
+    expect(postAuthDestination('/transactions?month=2026-05')).toBe('/transactions?month=2026-05');
+  });
+
+  for (const value of [
+    undefined,
+    '',
+    '//evil.example',
+    'https://evil.example',
+    '/.//evil.example',
+  ]) {
+    test(`falls back to the dashboard for ${JSON.stringify(value)}`, () => {
+      expect(postAuthDestination(value)).toBe('/dashboard');
+    });
+  }
 });
 
 describe('sanitizeClientAuthNavigationTarget', () => {
