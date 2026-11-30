@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { CATEGORY_COLOR_KEYS, DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
+import { CATEGORY_ICON_KEYS } from '@/lib/utils/supportedCategoryIcons';
 import { categoryService } from '@/services';
 
 let POST: any;
@@ -159,6 +160,77 @@ describe('/api/categories color validation', () => {
   });
 
   it('rejects a non-string colour', async () => {
+    await expectRejected(42);
+  });
+});
+
+describe('/api/categories icon validation', () => {
+  beforeAll(async () => {
+    ({ POST } = await import('@/pages/api/categories/index'));
+  });
+
+  afterEach(() => {
+    categoryService.create = originalCreate;
+    categoryService.existsByName = originalExistsByName;
+  });
+
+  function mockCreate() {
+    categoryService.existsByName = mock(async () => false) as any;
+    categoryService.create = mock(async (input: any) => ({
+      id: 'cat-new',
+      ...input,
+      is_active: true,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })) as any;
+  }
+
+  async function expectRejected(icon: unknown, message?: string) {
+    mockCreate();
+
+    const response = await POST(createApiContext('POST', { name: 'Food', type: 'expense', icon }));
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.success).toBe(false);
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(body.error.details).toHaveLength(1);
+    expect(body.error.details[0].path).toEqual(['icon']);
+    if (message) expect(body.error.details[0].message).toBe(message);
+    expect((categoryService.create as any).mock.calls).toHaveLength(0);
+  }
+
+  for (const icon of CATEGORY_ICON_KEYS) {
+    it(`creates a category with ${icon}`, async () => {
+      mockCreate();
+
+      const response = await POST(
+        createApiContext('POST', { name: 'Food', type: 'expense', icon })
+      );
+
+      expect(response.status).toBe(201);
+      expect((categoryService.create as any).mock.calls[0][0].icon).toBe(icon);
+    });
+  }
+
+  it('uses the default icon when the body omits it', async () => {
+    mockCreate();
+
+    const response = await POST(createApiContext('POST', { name: 'Food', type: 'expense' }));
+
+    expect(response.status).toBe(201);
+    expect((categoryService.create as any).mock.calls[0][0].icon).toBe('tag');
+  });
+
+  it('rejects an unknown icon', async () => {
+    await expectRejected('badge-percent', `Icon must be one of: ${CATEGORY_ICON_KEYS.join(', ')}`);
+  });
+
+  it('rejects an empty icon', async () => {
+    await expectRejected('', 'Icon is required');
+  });
+
+  it('rejects a non-string icon', async () => {
     await expectRejected(42);
   });
 });

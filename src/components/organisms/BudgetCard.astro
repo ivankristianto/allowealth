@@ -18,42 +18,13 @@
  */
 
 // External packages
-import {
-  Eye,
-  Pencil,
-  House,
-  ShoppingCart,
-  Utensils,
-  Car,
-  Film,
-  Zap,
-  Briefcase,
-  Heart,
-  GraduationCap,
-  Shirt,
-  Gift,
-  Plane,
-  CircleDollarSign,
-  // Additional icons used by categories
-  ShoppingBasket,
-  Wallet,
-  User,
-  Users,
-  Package,
-  FaceSlightlySmiling,
-  Hammer,
-  Shield,
-  Repeat,
-  Banknote,
-  TrendingUp,
-  CircleDot,
-  Tag,
-} from '@lucide/astro';
+import { Eye, Pencil, CircleDollarSign, Repeat } from '@lucide/astro';
 
 // Internal aliases - lib
 import { formatCurrency } from '@/lib/formatting';
 import { getBudgetStatus } from '@/lib/utils/budget';
 import { getIconForCategory } from '@/lib/utils/categoryIcons';
+import { resolveCategoryIconComponent } from '@/lib/utils/categoryIconRegistry';
 
 // Internal aliases - components
 import Badge from '@components/atoms/Badge.astro';
@@ -117,67 +88,8 @@ const iconBadgeVariant: 'success' | 'warning' | 'error' | 'neutral' = 'neutral';
 // Resolve icon name from category name if not explicitly provided
 const iconName = icon || getIconForCategory(categoryName, 'CircleDollarSign');
 
-// Category icon component mapping (supports both PascalCase and kebab-case)
-// IMPORTANT: Keep this map in sync with:
-// - src/lib/utils/categoryIcons.ts (PascalCase names returned by getIconForCategory)
-// - src/db/seed.ts CATEGORY_STYLES (kebab-case names stored in database)
-// When adding new icons, update all three locations.
-const iconMap: Record<string, typeof House> = {
-  // PascalCase names (from categoryIcons utility)
-  House,
-  ShoppingCart,
-  Utensils,
-  Car,
-  Film,
-  Zap,
-  Briefcase,
-  Heart,
-  GraduationCap,
-  Shirt,
-  Gift,
-  Plane,
-  CircleDollarSign,
-  // Additional icons
-  ShoppingBasket,
-  Wallet,
-  User,
-  Users,
-  Package,
-  Smile: FaceSlightlySmiling,
-  Hammer,
-  Shield,
-  Repeat,
-  Banknote,
-  TrendingUp,
-  CircleDot,
-  Tag,
-  // kebab-case aliases (from database seed data)
-  'shopping-basket': ShoppingBasket,
-  'shopping-cart': ShoppingCart,
-  'trending-up': TrendingUp,
-  'circle-dot': CircleDot,
-  home: House,
-  plane: Plane,
-  utensils: Utensils,
-  briefcase: Briefcase,
-  wallet: Wallet,
-  heart: Heart,
-  user: User,
-  zap: Zap,
-  package: Package,
-  smile: FaceSlightlySmiling,
-  users: Users,
-  car: Car,
-  hammer: Hammer,
-  shield: Shield,
-  repeat: Repeat,
-  banknote: Banknote,
-  tag: Tag,
-};
-
-// Get the icon component, fallback to CircleDollarSign
-// P3 TODO: Consider logging missing icons in dev mode for easier debugging
-const IconComponent = iconMap[iconName] || iconMap[iconName.toLowerCase()] || CircleDollarSign;
+// Unknown names (stored before validation, or unmatched by getIconForCategory) keep the card's fallback
+const IconComponent = resolveCategoryIconComponent(iconName, CircleDollarSign);
 
 const cardClasses = [
   // Base card styling

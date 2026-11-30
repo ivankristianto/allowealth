@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { CATEGORY_COLOR_KEYS } from '@/lib/category-colors';
+import { CATEGORY_ICON_KEYS } from '@/lib/utils/supportedCategoryIcons';
 import { categoryService } from '@/services';
 
 let PUT: any;
@@ -147,5 +148,77 @@ describe('/api/categories/[id] color validation', () => {
     const input = (categoryService.update as any).mock.calls[0][2];
     expect(input.name).toBe('Groceries');
     expect('color' in input).toBe(false);
+  });
+});
+
+describe('/api/categories/[id] icon validation', () => {
+  beforeAll(async () => {
+    ({ PUT } = await import('@/pages/api/categories/[id]'));
+  });
+
+  afterEach(() => {
+    categoryService.update = originalUpdate;
+    categoryService.existsByName = originalExistsByName;
+  });
+
+  function mockUpdate() {
+    categoryService.update = mock(async (_id: string, _ws: string, input: any) => ({
+      id: 'cat-1',
+      name: 'Groceries',
+      type: 'expense',
+      icon: 'tag',
+      ...input,
+      is_active: true,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })) as any;
+  }
+
+  async function expectRejected(icon: unknown, message?: string) {
+    mockUpdate();
+
+    const response = await PUT(createApiContext('PUT', { icon }));
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.success).toBe(false);
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(body.error.details).toHaveLength(1);
+    expect(body.error.details[0].path).toEqual(['icon']);
+    if (message) expect(body.error.details[0].message).toBe(message);
+    expect((categoryService.update as any).mock.calls).toHaveLength(0);
+  }
+
+  for (const icon of CATEGORY_ICON_KEYS) {
+    it(`passes ${icon} through to the service`, async () => {
+      mockUpdate();
+
+      const response = await PUT(createApiContext('PUT', { icon }));
+
+      expect(response.status).toBe(200);
+      expect((categoryService.update as any).mock.calls[0][2].icon).toBe(icon);
+    });
+  }
+
+  it('rejects an unknown icon', async () => {
+    await expectRejected('chart-column', `Icon must be one of: ${CATEGORY_ICON_KEYS.join(', ')}`);
+  });
+
+  it('rejects an empty icon', async () => {
+    await expectRejected('', 'Icon is required');
+  });
+
+  it('rejects a non-string icon', async () => {
+    await expectRejected(42);
+  });
+
+  it('leaves icon out of the update when the body omits it', async () => {
+    mockUpdate();
+    categoryService.existsByName = mock(async () => false) as any;
+
+    const response = await PUT(createApiContext('PUT', { name: 'Groceries' }));
+
+    expect(response.status).toBe(200);
+    expect('icon' in (categoryService.update as any).mock.calls[0][2]).toBe(false);
   });
 });

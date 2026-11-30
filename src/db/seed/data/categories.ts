@@ -5,10 +5,11 @@
  */
 
 import type { CategoryColorKey } from '@/lib/category-colors';
+import type { CategoryIconKey } from '@/lib/utils/supportedCategoryIcons';
 
 export const CATEGORY_STYLES: Record<
   string,
-  { icon: string; color: CategoryColorKey; description?: string }
+  { icon: CategoryIconKey; color: CategoryColorKey; description?: string }
 > = {
   // Expense categories
   Holiday: {
@@ -86,7 +87,7 @@ export const CATEGORY_STYLES: Record<
   'Dad Salary': { icon: 'banknote', color: 'bg-success', description: 'Monthly salary income' },
   'Mom Salary': { icon: 'banknote', color: 'bg-success', description: 'Monthly salary income' },
   Bonds: {
-    icon: 'badge-percent',
+    icon: 'circle-dollar-sign',
     color: 'bg-success',
     description: 'Bond coupons',
   },
@@ -96,7 +97,7 @@ export const CATEGORY_STYLES: Record<
     description: 'Time deposit interest',
   },
   Dividends: {
-    icon: 'chart-column',
+    icon: 'trending-up',
     color: 'bg-success',
     description: 'Equity dividends',
   },

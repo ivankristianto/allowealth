@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { parse, safeParse } from 'valibot';
 import { CATEGORY_COLOR_KEYS, DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
+import { CATEGORY_ICON_KEYS } from '@/lib/utils/supportedCategoryIcons';
 import { createCategoryAPISchema, createCategorySchema, updateCategorySchema } from './categories';
 
 describe('category validation', () => {
@@ -129,6 +130,65 @@ describe('category validation', () => {
 
       expect(result.success).toBe(false);
       expect(result.issues?.[0]?.path?.[0]?.key).toBe('color');
+    });
+  });
+
+  describe('icon allowlist', () => {
+    const base = { name: 'Groceries', type: 'expense' as const };
+    const iconMessage = `Icon must be one of: ${CATEGORY_ICON_KEYS.join(', ')}`;
+
+    for (const icon of CATEGORY_ICON_KEYS) {
+      it(`accepts ${icon} on create and update`, () => {
+        expect(parse(createCategoryAPISchema, { ...base, icon }).icon).toBe(icon);
+        expect(
+          parse(createCategorySchema, {
+            ...base,
+            workspace_id: 'workspace-1',
+            created_by_user_id: 'user-1',
+            icon,
+          }).icon
+        ).toBe(icon);
+        expect(parse(updateCategorySchema, { icon }).icon).toBe(icon);
+      });
+    }
+
+    for (const icon of ['badge-percent', 'chart-column', 'Tag', ' tag', '<svg>']) {
+      it(`rejects ${icon} on create and update with one issue`, () => {
+        for (const result of [
+          safeParse(createCategoryAPISchema, { ...base, icon }),
+          safeParse(updateCategorySchema, { icon }),
+        ]) {
+          expect(result.success).toBe(false);
+          expect(result.issues).toHaveLength(1);
+          expect(result.issues?.[0]?.path?.[0]?.key).toBe('icon');
+          expect(result.issues?.[0]?.message).toBe(iconMessage);
+        }
+      });
+    }
+
+    it('reports an empty icon once, as required', () => {
+      for (const result of [
+        safeParse(createCategoryAPISchema, { ...base, icon: '' }),
+        safeParse(updateCategorySchema, { icon: '' }),
+      ]) {
+        expect(result.issues).toHaveLength(1);
+        expect(result.issues?.[0]?.message).toBe('Icon is required');
+      }
+    });
+
+    it('rejects a non-string icon on create and update', () => {
+      for (const result of [
+        safeParse(createCategoryAPISchema, { ...base, icon: 42 }),
+        safeParse(updateCategorySchema, { icon: 42 }),
+      ]) {
+        expect(result.success).toBe(false);
+        expect(result.issues?.[0]?.path?.[0]?.key).toBe('icon');
+      }
+    });
+
+    it('defaults the icon on create and leaves it unset on update', () => {
+      expect(parse(createCategoryAPISchema, base).icon).toBe('tag');
+      expect('icon' in parse(updateCategorySchema, { name: 'Groceries' })).toBe(false);
     });
   });
 });

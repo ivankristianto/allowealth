@@ -25,6 +25,7 @@ import {
 import {
   SUPPORTED_CATEGORY_ICONS,
   getDefaultIconForType,
+  resolveCategoryIcon,
 } from '@/lib/utils/supportedCategoryIcons';
 
 export interface Props {
@@ -46,6 +47,7 @@ const { id, mode = 'create', values = {}, errors = {} } = Astro.props;
 
 const isEditMode = mode === 'edit';
 const selectedColor = values.color ? resolveCategoryColor(values.color) : CATEGORY_COLORS.slateDark;
+const selectedIcon = values.icon ? resolveCategoryIcon(values.icon) : undefined;
 const title = isEditMode ? 'Edit Category' : 'Add Category';
 const subtitle = isEditMode
   ? 'Update the category details.'
@@ -194,7 +196,7 @@ import Button from '@/components/atoms/Button.astro';
               {/* Icon preview */}
               <div id="icon-preview" class="shrink-0">
                 <CategoryIcon
-                  icon={values.icon || getDefaultIconForType(values.type || 'expense')}
+                  icon={selectedIcon ?? getDefaultIconForType(values.type || 'expense')}
                   color={selectedColor}
                   size="md"
                 />
@@ -209,21 +211,21 @@ import Button from '@/components/atoms/Button.astro';
               >
                 <optgroup label="Expense Icons">
                   {SUPPORTED_CATEGORY_ICONS.filter((i) => i.group === 'expense').map((icon) => (
-                    <option value={icon.value} selected={values.icon === icon.value}>
+                    <option value={icon.value} selected={selectedIcon === icon.value}>
                       {icon.label}
                     </option>
                   ))}
                 </optgroup>
                 <optgroup label="Income Icons">
                   {SUPPORTED_CATEGORY_ICONS.filter((i) => i.group === 'income').map((icon) => (
-                    <option value={icon.value} selected={values.icon === icon.value}>
+                    <option value={icon.value} selected={selectedIcon === icon.value}>
                       {icon.label}
                     </option>
                   ))}
                 </optgroup>
                 <optgroup label="General Icons">
                   {SUPPORTED_CATEGORY_ICONS.filter((i) => i.group === 'general').map((icon) => (
-                    <option value={icon.value} selected={values.icon === icon.value}>
+                    <option value={icon.value} selected={selectedIcon === icon.value}>
                       {icon.label}
                     </option>
                   ))}

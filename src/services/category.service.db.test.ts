@@ -7,6 +7,11 @@ import {
   categoryColorLabel,
   categoryColorVar,
 } from '@/lib/category-colors';
+import {
+  CATEGORY_ICON_KEYS,
+  DEFAULT_CATEGORY_ICON,
+  resolveCategoryIcon,
+} from '@/lib/utils/supportedCategoryIcons';
 import { createMemoryDb, seedWorkspaceOwner } from '@/db/test-helpers/memory-db';
 import type { MemoryDb } from '@/db/test-helpers/memory-db';
 import { CategoryService } from './category.service';
@@ -14,6 +19,12 @@ import { CategoryService } from './category.service';
 const WORKSPACE = 'ws-colours';
 const USER = 'user-colours';
 const LEGACY_COLOR = 'bg-slate-500';
+const LEGACY_ICON = 'badge-percent';
+
+function storedIcon(raw: MemoryDb['raw'], id: string): string {
+  return (raw.query('SELECT icon FROM budget_categories WHERE id = ?').get(id) as { icon: string })
+    .icon;
+}
 
 function storedColor(raw: MemoryDb['raw'], id: string): string {
   return (
@@ -31,9 +42,9 @@ describe('CategoryService colours on a real database', () => {
     seedWorkspaceOwner(memory.raw, WORKSPACE, USER);
     // A row saved before create and update checked the colour against the list
     memory.raw.run(
-      `INSERT INTO budget_categories (id, workspace_id, created_by_user_id, name, type, color)
-       VALUES ('legacy', ?, ?, 'Legacy Colour', 'expense', ?)`,
-      [WORKSPACE, USER, LEGACY_COLOR]
+      `INSERT INTO budget_categories (id, workspace_id, created_by_user_id, name, type, color, icon)
+       VALUES ('legacy', ?, ?, 'Legacy Colour', 'expense', ?, ?)`,
+      [WORKSPACE, USER, LEGACY_COLOR, LEGACY_ICON]
     );
     service = new CategoryService(memory.db);
   });
@@ -51,11 +62,54 @@ describe('CategoryService colours on a real database', () => {
     expect(categoryColorLabel(category?.color)).toBe('Gray');
   });
 
-  test('keeps the unknown colour on an update that leaves colour out', async () => {
+  test('reads a category holding an unknown icon and resolves it to the default', async () => {
+    const category = await service.findById('legacy', WORKSPACE);
+
+    expect(category?.icon).toBe(LEGACY_ICON);
+    expect(resolveCategoryIcon(category?.icon)).toBe(DEFAULT_CATEGORY_ICON);
+  });
+
+  test('keeps the unknown colour and icon on an update that leaves both out', async () => {
     const updated = await service.update('legacy', WORKSPACE, { name: 'Renamed Legacy' });
 
     expect(updated?.name).toBe('Renamed Legacy');
     expect(storedColor(memory.raw, 'legacy')).toBe(LEGACY_COLOR);
+    expect(storedIcon(memory.raw, 'legacy')).toBe(LEGACY_ICON);
+  });
+
+  test('rejects an unknown icon on update and leaves the row as it was', async () => {
+    await expect(service.update('legacy', WORKSPACE, { icon: 'chart-column' })).rejects.toThrow(
+      'Icon must be one of:'
+    );
+
+    expect(storedIcon(memory.raw, 'legacy')).toBe(LEGACY_ICON);
+  });
+
+  test('stores every allowed icon on create', async () => {
+    for (const icon of CATEGORY_ICON_KEYS) {
+      const created = await service.create({
+        workspace_id: WORKSPACE,
+        created_by_user_id: USER,
+        name: `Icon ${icon}`,
+        type: 'expense',
+        icon,
+      });
+
+      expect(storedIcon(memory.raw, created.id)).toBe(icon);
+    }
+  });
+
+  test('seeds onboarding categories with listed icons', async () => {
+    memory.raw.run(`DELETE FROM budget_categories`);
+    await service.seedDefaultExpenseCategories(WORKSPACE, USER);
+
+    const icons = (
+      memory.raw.query('SELECT icon FROM budget_categories').all() as { icon: string }[]
+    ).map((row) => row.icon);
+    expect(icons.length).toBeGreaterThan(0);
+    expect(icons.every((icon) => (CATEGORY_ICON_KEYS as readonly string[]).includes(icon))).toBe(
+      true
+    );
   });
 
   test('rejects an unknown colour on update and leaves the row as it was', async () => {

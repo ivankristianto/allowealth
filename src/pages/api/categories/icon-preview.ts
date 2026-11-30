@@ -11,14 +11,13 @@ import type { APIContext } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import CategoryIcon from '@/components/atoms/CategoryIcon.astro';
 import { CATEGORY_COLORS, isCategoryColorKey } from '@/lib/category-colors';
-import { isIconSupported } from '@/lib/utils/supportedCategoryIcons';
+import { resolveCategoryIcon } from '@/lib/utils/supportedCategoryIcons';
 
 export async function GET(context: APIContext): Promise<Response> {
   const url = new URL(context.request.url);
-  const icon = url.searchParams.get('icon') || 'tag';
   const color = url.searchParams.get('color') ?? '';
 
-  const safeIcon = isIconSupported(icon) ? icon : 'tag';
+  const safeIcon = resolveCategoryIcon(url.searchParams.get('icon'));
   const safeColor = isCategoryColorKey(color) ? color : CATEGORY_COLORS.slateDark;
 
   // Same component and size as the modal's initial render, so the preview can't drift from the saved icon.

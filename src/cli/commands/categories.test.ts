@@ -230,6 +230,35 @@ describe('categories command mapping', () => {
     ).rejects.toThrow('Color must be one of:');
   });
 
+  it('rejects an icon outside the list in the service, before any write', async () => {
+    const noDb = new Proxy(
+      {},
+      {
+        get: () => {
+          throw new Error('database touched');
+        },
+      }
+    );
+    const service = new CategoryService(noDb as never);
+    const deps: CategoriesDeps = { ...createDeps(), createService: async () => service };
+
+    await expect(
+      runCreate(
+        {
+          'workspace-id': 'ws-1',
+          'user-id': 'user-1',
+          name: 'Food',
+          type: 'expense',
+          icon: 'bogus',
+        },
+        deps
+      )
+    ).rejects.toThrow('Icon must be one of:');
+    await expect(
+      runUpdate({ id: 'cat-1', 'workspace-id': 'ws-1', icon: 'bogus' }, deps)
+    ).rejects.toThrow('Icon must be one of:');
+  });
+
   it('rejects update with empty payload', async () => {
     let called = false;
     const deps = createDeps({

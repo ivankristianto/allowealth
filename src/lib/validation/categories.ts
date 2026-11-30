@@ -14,7 +14,11 @@ import {
   type InferOutput,
 } from 'valibot';
 import { categoryTypeEnum } from '@/lib/enums';
-import { SUPPORTED_CATEGORY_ICONS } from '@/lib/utils/supportedCategoryIcons';
+import {
+  CATEGORY_ICON_KEYS,
+  DEFAULT_CATEGORY_ICON,
+  isCategoryIconKey,
+} from '@/lib/utils/supportedCategoryIcons';
 import {
   CATEGORY_COLOR_KEYS,
   DEFAULT_CATEGORY_COLOR,
@@ -42,20 +46,17 @@ const nameValidation = pipe(
   maxLength(100, 'Category name must not exceed 100 characters')
 );
 
-// Derive allowed icons from the single source of truth
-const ALLOWED_ICONS = SUPPORTED_CATEGORY_ICONS.map((icon) => icon.value);
-
-const iconValidation = optional(
-  pipe(
-    string(),
-    minLength(1, 'Icon is required'),
-    check(
-      (value) => ALLOWED_ICONS.includes(value),
-      `Icon must be one of: ${ALLOWED_ICONS.join(', ')}`
-    )
-  ),
-  'tag'
+const iconRule = pipe(
+  string(),
+  minLength(1, 'Icon is required'),
+  // An empty value already failed above; one issue per field keeps the error shape unchanged
+  check(
+    (value) => value === '' || isCategoryIconKey(value),
+    `Icon must be one of: ${CATEGORY_ICON_KEYS.join(', ')}`
+  )
 );
+
+const iconValidation = optional(iconRule, DEFAULT_CATEGORY_ICON);
 
 const colorRule = pipe(
   string(),
@@ -106,8 +107,8 @@ export const updateCategorySchema = object({
   type: optional(categoryTypeEnum),
   income_source_type: optional(incomeSourceTypeEnum),
   description: descriptionUpdateValidation,
-  icon: optional(string()),
-  // No default here: an update that leaves color out must keep the stored colour.
+  // No defaults for icon or color: an update that leaves either out keeps the stored value
+  icon: optional(iconRule),
   color: optional(colorRule),
   is_active: optional(boolean()),
 });

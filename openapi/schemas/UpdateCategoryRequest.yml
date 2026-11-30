@@ -16,7 +16,38 @@ UpdateCategoryRequest:
       description: Optional description of the category
     icon:
       type: string
-      description: Lucide icon name for the category
+      enum:
+        - house
+        - home
+        - hammer
+        - shopping-cart
+        - shopping-basket
+        - utensils
+        - car
+        - plane
+        - film
+        - smile
+        - tv
+        - zap
+        - shield
+        - briefcase
+        - user
+        - users
+        - heart
+        - heart-pulse
+        - graduation-cap
+        - shirt
+        - gift
+        - package
+        - wallet
+        - repeat
+        - banknote
+        - trending-up
+        - circle-dollar-sign
+        - tag
+        - circle-dot
+        - piggy-bank
+      description: Lucide icon name for the category. Any other value, including an empty string, is rejected. Omit it to keep the stored icon.
     color:
       type: string
       enum:
