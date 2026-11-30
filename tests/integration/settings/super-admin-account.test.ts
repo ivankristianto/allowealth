@@ -7,8 +7,15 @@ import { join } from 'node:path';
 import { nanoid } from 'nanoid';
 import { resetDb } from '@/db';
 import * as schema from '@/db/schema/sqlite';
+import * as realAuthServer from '@/lib/auth/server';
 import { setTestEnv } from '@/lib/env';
+import { mockModuleForFile } from '@/lib/test-helpers/mock-module';
 import { createSetupSqlDatabase, seedWorkspaceUser } from '../../helpers/setup-sql-db';
+
+// No signed-in session here; the loaders' own table reads are what this file checks.
+mockModuleForFile('@/lib/auth/server', realAuthServer, () => ({
+  auth: { api: { getSession: async () => null } },
+}));
 
 const DB_PATH = join(import.meta.dir, `super-admin-account-${nanoid(8)}.test.sqlite`);
 const testDb = createSetupSqlDatabase(DB_PATH);
