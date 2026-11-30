@@ -57,6 +57,14 @@ export function getMonthName(month: number, format: 'long' | 'short' = 'long'): 
   return names[month - 1] ?? `Month ${month}`;
 }
 
+/** Abbreviate a leading full month name ("November 2026" to "Nov 2026"); other labels pass through. */
+export function shortPeriodLabel(label: string): string {
+  const monthIndex = MONTH_NAMES.findIndex((name) => label.startsWith(`${name} `));
+  return monthIndex === -1
+    ? label
+    : `${MONTH_NAMES_SHORT[monthIndex]}${label.slice(MONTH_NAMES[monthIndex].length)}`;
+}
+
 /**
  * Format a date for display
  * @param date - Date to format

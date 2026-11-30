@@ -53,10 +53,9 @@ const iconValidation = optional(
   'tag'
 );
 
-const colorValidation = optional(
-  pipe(string(), minLength(1, 'Color is required')),
-  DEFAULT_CATEGORY_COLOR
-);
+const colorRule = pipe(string(), minLength(1, 'Color is required'));
+
+const colorValidation = optional(colorRule, DEFAULT_CATEGORY_COLOR);
 
 const descriptionValidation = pipe(
   optional(
@@ -96,7 +95,8 @@ export const updateCategorySchema = object({
   income_source_type: optional(incomeSourceTypeEnum),
   description: descriptionUpdateValidation,
   icon: optional(string()),
-  color: optional(string()),
+  // No default here: an update that leaves color out must keep the stored colour.
+  color: optional(colorRule),
   is_active: optional(boolean()),
 });
 

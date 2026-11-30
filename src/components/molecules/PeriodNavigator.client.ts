@@ -10,7 +10,7 @@ import { PERIOD_CHANGE_EVENT, FILTERS_RESET_EVENT } from '@/lib/constants/events
 interface PeriodOption {
   value: string;
   label: string;
-  shortLabel?: string;
+  shortLabel: string;
 }
 
 // Track initialized navigators to avoid duplicate handlers
@@ -32,15 +32,17 @@ export function initPeriodNavigator() {
     initializedNavigators.add(navigator);
 
     const periodInput = navigator.querySelector('[data-period-input]') as HTMLInputElement;
-    const periodLabelEl = navigator.querySelector('[data-period-label]');
+    const currentLabelEl = navigator.querySelector('[data-period-current-label]');
+    const shortLabelEl = navigator.querySelector('[data-period-short-label]');
     const prevBtn = navigator.querySelector('[data-period-nav="prev"]') as HTMLButtonElement;
     const nextBtn = navigator.querySelector('[data-period-nav="next"]') as HTMLButtonElement;
     const trigger = navigator.querySelector('[data-period-trigger]') as HTMLButtonElement | null;
     const optionsList = navigator.querySelector('[data-period-options-list]') as HTMLElement | null;
 
-    if (!periodInput || !periodLabelEl) return;
-    // Typed binding so hoisted helpers like setPeriod see a non-null label.
-    const periodLabel: Element = periodLabelEl;
+    if (!periodInput || !currentLabelEl || !shortLabelEl) return;
+    // Typed bindings so hoisted helpers like setPeriod see non-null labels.
+    const currentLabel: Element = currentLabelEl;
+    const shortLabel: Element = shortLabelEl;
 
     const navigatorController = new AbortController();
     navigatorControllers.add(navigatorController);
@@ -84,8 +86,6 @@ export function initPeriodNavigator() {
     // Get available periods from data attribute
     const optionsData = navigator.getAttribute('data-period-options');
     const availableOptions: PeriodOption[] = optionsData ? JSON.parse(optionsData) : [];
-    const isDense = (navigator as HTMLElement).dataset.dense === 'true';
-    const shownLabel = (option: PeriodOption) => (isDense && option.shortLabel) || option.label;
     const newestFirst = navigator.getAttribute('data-newest-first') === 'true';
 
     const hasPrevAt = (index: number): boolean =>
@@ -142,13 +142,17 @@ export function initPeriodNavigator() {
       updateDropdownHighlight();
     }
 
+    function showOption(option: PeriodOption) {
+      periodInput.value = option.value;
+      currentLabel.textContent = option.label;
+      shortLabel.textContent = option.shortLabel;
+      updateNavButtons();
+    }
+
     // Set period programmatically (used by filtersReset)
     function setPeriod(value: string) {
       const option = availableOptions.find((o) => o.value === value);
-      if (!option) return;
-      periodInput.value = option.value;
-      periodLabel.textContent = shownLabel(option);
-      updateNavButtons();
+      if (option) showOption(option);
     }
 
     // Handle period dropdown selection
@@ -165,24 +169,17 @@ export function initPeriodNavigator() {
           e.preventDefault();
           e.stopPropagation();
 
-          const el = btn as HTMLElement;
-          const value = el.dataset.periodOption || '';
-          const displayLabel = el.dataset.periodLabel || value;
-
-          periodInput.value = value;
+          const value = (btn as HTMLElement).dataset.periodOption || '';
           const chosen = availableOptions.find((option) => option.value === value);
-          periodLabel.textContent = chosen ? shownLabel(chosen) : displayLabel;
+          if (!chosen) return;
 
+          showOption(chosen);
           optionsList?.hidePopover();
           trigger?.focus();
 
-          // Update nav button states
-          updateNavButtons();
-
-          // Dispatch custom event
           window.dispatchEvent(
             new CustomEvent(PERIOD_CHANGE_EVENT, {
-              detail: { period: value, label: displayLabel },
+              detail: { period: chosen.value, label: chosen.label },
             })
           );
         },
@@ -206,11 +203,7 @@ export function initPeriodNavigator() {
 
           if (prevIndex >= 0 && prevIndex < availableOptions.length) {
             const prevOption = availableOptions[prevIndex];
-            periodInput.value = prevOption.value;
-            periodLabel.textContent = shownLabel(prevOption);
-
-            // Update nav button states
-            updateNavButtons();
+            showOption(prevOption);
 
             // Dispatch custom event
             window.dispatchEvent(
@@ -239,11 +232,7 @@ export function initPeriodNavigator() {
 
           if (nextIndex >= 0 && nextIndex < availableOptions.length) {
             const nextOption = availableOptions[nextIndex];
-            periodInput.value = nextOption.value;
-            periodLabel.textContent = shownLabel(nextOption);
-
-            // Update nav button states
-            updateNavButtons();
+            showOption(nextOption);
 
             // Dispatch custom event
             window.dispatchEvent(

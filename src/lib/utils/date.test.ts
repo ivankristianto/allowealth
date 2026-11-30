@@ -8,6 +8,7 @@ import {
   MONTH_NAMES,
   MONTH_NAMES_SHORT,
   getMonthName,
+  shortPeriodLabel,
   formatDate,
   formatMonthYear,
   formatPeriodLabel,
@@ -59,6 +60,20 @@ describe('month name constants', () => {
         'December',
       ];
       expect([...MONTH_NAMES]).toEqual(expected);
+    });
+  });
+
+  describe('shortPeriodLabel', () => {
+    test('abbreviates a leading month name', () => {
+      expect(shortPeriodLabel('November 2026')).toBe('Nov 2026');
+      expect(shortPeriodLabel('May 2026')).toBe('May 2026');
+      expect(shortPeriodLabel('September 2025')).toBe('Sep 2025');
+    });
+
+    test('leaves year and other labels unchanged', () => {
+      expect(shortPeriodLabel('2026')).toBe('2026');
+      expect(shortPeriodLabel('Q1 2026')).toBe('Q1 2026');
+      expect(shortPeriodLabel('Mayfair')).toBe('Mayfair');
     });
   });
 

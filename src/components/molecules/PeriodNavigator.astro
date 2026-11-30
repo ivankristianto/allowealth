@@ -8,18 +8,17 @@
  * @param {Array} options - Array of period options with value and label
  * @param {string} selected - Currently selected period value (e.g., "2024-02" or "2024")
  * @param {string} inputName - Name for hidden input (default: "period")
- * @param {string} ariaLabel - Aria label for the selector button
+ * @param {string} ariaLabel - Start of the trigger's accessible name, followed by the full label
  * @param {string} className - Additional CSS classes
  */
 
 import { ChevronLeft, ChevronRight, Calendar, ChevronDown } from '@lucide/astro';
 import Button from '@/components/atoms/Button.astro';
+import { shortPeriodLabel } from '@/lib/utils/date';
 
 export interface PeriodOption {
   value: string;
   label: string;
-  /** Shown instead of `label` by a dense navigator (e.g. "Nov 2026") */
-  shortLabel?: string;
 }
 
 export interface Props {
@@ -34,7 +33,7 @@ export interface Props {
   className?: string;
   compactMobile?: boolean;
   newestFirst?: boolean;
-  /** One bordered pill with no icons and short labels, for the phone control bar */
+  /** One bordered pill with no icons, for the phone control bar */
   dense?: boolean;
 }
 
@@ -66,9 +65,14 @@ const isPrevDisabled = prevDisabled ?? !hasPrevOption;
 const isNextDisabled = nextDisabled ?? !hasNextOption;
 
 const currentLabel =
-  (dense ? selectedOption?.shortLabel : undefined) ||
   selectedOption?.label ||
   new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+// Below sm every navigator shows the short label; the full one stays in the accessible name.
+const currentShortLabel = shortPeriodLabel(currentLabel);
+const clientOptions = options.map((option) => ({
+  ...option,
+  shortLabel: shortPeriodLabel(option.label),
+}));
 
 const rootGapClass = dense
   ? 'rounded-xl border border-edge bg-surface shadow-sm'
@@ -78,7 +82,7 @@ const rootGapClass = dense
 const triggerClass = dense
   ? 'flex min-h-11 items-center justify-center rounded-lg border-0! px-2 text-sm font-bold text-ink tabular-nums hover:bg-surface-raised'
   : compactMobile
-    ? 'flex items-center gap-1.5 min-h-11 px-2.5 py-2 text-xs font-bold border border-edge bg-surface text-ink rounded-xl shadow-sm hover:border-ink/30 transition-colors min-w-[96px] sm:gap-2 sm:px-4 sm:py-3 sm:text-xs sm:min-w-[120px] sm:rounded-2xl'
+    ? 'flex items-center gap-1.5 min-h-11 px-2 py-2 text-xs font-bold border border-edge bg-surface text-ink rounded-xl shadow-sm hover:border-ink/30 transition-colors sm:gap-2 sm:px-4 sm:py-3 sm:text-xs sm:min-w-[120px] sm:rounded-2xl'
     : 'flex items-center gap-2 min-h-11 px-4 py-3 text-xs font-bold border border-edge bg-surface text-ink rounded-2xl shadow-sm hover:border-ink/30 transition-colors min-w-[120px]';
 const navIconSize = compactMobile ? 16 : 18;
 const calendarIconSize = compactMobile ? 14 : 16;
@@ -98,11 +102,10 @@ const navButtonClass = dense
   <div
     class={`flex items-center ${rootGapClass} ${className}`}
     data-period-navigator
-    data-period-options={JSON.stringify(options)}
+    data-period-options={JSON.stringify(clientOptions)}
     data-prev-href={prevHref}
     data-next-href={nextHref}
     data-newest-first={newestFirst ? 'true' : 'false'}
-    data-dense={dense ? 'true' : undefined}
   >
     <Button
       type="button"
@@ -129,7 +132,6 @@ const navButtonClass = dense
         type="button"
         variant="ghost"
         className={`${triggerClass} hover:bg-surface`}
-        aria-label={ariaLabel}
         popovertarget={optionsListId}
         data-period-trigger
       >
@@ -140,13 +142,19 @@ const navButtonClass = dense
             aria-hidden="true"
           />
         )}
-        <span class:list={['whitespace-nowrap', !dense && 'flex-1 text-left']} data-period-label>
-          {currentLabel}
+        <span class="sr-only">{ariaLabel}, </span>
+        <span class:list={['whitespace-nowrap', !dense && 'flex-1 text-left']}>
+          <span class="sm:hidden" aria-hidden="true" data-period-short-label>
+            {currentShortLabel}
+          </span>
+          <span class="max-sm:sr-only" data-period-current-label>
+            {currentLabel}
+          </span>
         </span>
         {!dense && (
           <ChevronDown
             size={chevronDownSize}
-            class="stroke-current text-ink/40"
+            class:list={['stroke-current text-ink/40', compactMobile && 'max-sm:hidden']}
             aria-hidden="true"
           />
         )}
@@ -163,7 +171,6 @@ const navButtonClass = dense
               type="button"
               class={`w-full text-left whitespace-nowrap text-xs font-medium max-lg:min-h-11 ${option.value === selected ? 'bg-primary/10 text-primary' : ''}`}
               data-period-option={option.value}
-              data-period-label={option.label}
             >
               {option.label}
             </button>

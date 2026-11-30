@@ -30,7 +30,7 @@ import {
   accountService,
 } from '@/services';
 import { parseMonthKey, formatMonthKey, transformTransaction } from '@/lib/utils';
-import { getCurrentDateISO, getCurrentMonthKey, MONTH_NAMES_SHORT } from '@/lib/utils/date';
+import { getCurrentDateISO, getCurrentMonthKey } from '@/lib/utils/date';
 import { trackPhase, trackPhaseSync } from '@/lib/perf';
 import { PAGINATION } from '@/lib/constants/pagination';
 import { isValidCurrency } from '@/lib/constants/currency';
@@ -245,14 +245,10 @@ const dateGroups = groupTransactionsByDate(transactions, todayIso);
 const paginationCurrentClass =
   'inline-flex items-center justify-center min-h-[44px] rounded-2xl border border-edge bg-surface-raised px-3 font-medium text-ink';
 
-const periodOptions = availableMonthsWithLabels.map((month) => {
-  const [monthNumber, year] = month.key.split('-');
-  return {
-    value: month.key,
-    label: month.label,
-    shortLabel: `${MONTH_NAMES_SHORT[Number(monthNumber) - 1] ?? monthNumber} ${year}`,
-  };
-});
+const periodOptions = availableMonthsWithLabels.map((month) => ({
+  value: month.key,
+  label: month.label,
+}));
 
 // Serialize SSR data for client-side hydration
 const ssrData = trackPhaseSync('buildSsrData', perf, () => ({

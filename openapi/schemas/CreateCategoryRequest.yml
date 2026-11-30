@@ -20,4 +20,5 @@ CreateCategoryRequest:
       description: Lucide icon name for the category
     color:
       type: string
-      description: Semantic theme color class for the category
+      minLength: 1
+      description: Stored colour key for the category (an empty string is rejected)

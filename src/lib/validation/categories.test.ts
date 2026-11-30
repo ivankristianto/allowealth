@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { parse } from 'valibot';
+import { parse, safeParse } from 'valibot';
 import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
 import { createCategoryAPISchema, createCategorySchema, updateCategorySchema } from './categories';
 
@@ -48,5 +48,34 @@ describe('category validation', () => {
 
     expect(parsed.description).toBeNull();
     expect(parsed.is_active).toBe(false);
+  });
+
+  it('accepts a colour on update', () => {
+    const parsed = parse(updateCategorySchema, { color: 'bg-success' });
+
+    expect(parsed.color).toBe('bg-success');
+  });
+
+  it('rejects an empty colour on update with the same message as create', () => {
+    const createIssue = safeParse(createCategoryAPISchema, {
+      name: 'Salary',
+      type: 'income',
+      color: '',
+    }).issues?.[0];
+    const updateIssue = safeParse(updateCategorySchema, { color: '' }).issues?.[0];
+
+    expect(updateIssue?.message).toBe('Color is required');
+    expect(updateIssue?.message).toBe(createIssue?.message);
+    expect(updateIssue?.path?.[0]?.key).toBe('color');
+  });
+
+  it('rejects a non-string colour on update', () => {
+    expect(safeParse(updateCategorySchema, { color: 42 }).success).toBe(false);
+  });
+
+  it('leaves colour unset when an update omits it', () => {
+    const parsed = parse(updateCategorySchema, { name: 'Groceries' });
+
+    expect('color' in parsed).toBe(false);
   });
 });
