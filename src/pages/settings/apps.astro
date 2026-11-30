@@ -11,6 +11,9 @@ import type { LimitCategory } from '@/lib/app-password-limits';
 import type { AppPasswordSummary } from '@/services/mcp-app-password.service';
 import { loadAppPasswords, loadConnectedApps } from '@/lib/settings/security-data';
 
+// Super admins have no workspace; the route guard keeps them out and this is the fallback.
+if (!Astro.locals.user?.workspaceId) return Astro.redirect('/admin');
+
 const user = Astro.locals.user;
 const demoMode = isDemoMode();
 const redirectUri = getMcpOAuthRedirectUri();

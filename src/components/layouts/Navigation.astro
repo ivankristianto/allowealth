@@ -28,7 +28,7 @@ const { currentPath = '/', user = null } = Astro.props;
 
 // Check if user is super admin
 const isSuperAdmin = user?.role === 'super_admin';
-const settingsMode = !isSuperAdmin && isSettingsSectionPath(currentPath);
+const settingsMode = isSettingsSectionPath(currentPath);
 const listClass =
   'w-full flex-1 px-4 pt-2 text-sm space-y-1 overflow-y-auto flex flex-col flex-nowrap min-h-0 pb-24 lg:pb-4 group-data-[sidebar-collapsed=true]:px-2';
 
@@ -102,16 +102,14 @@ const listClass =
   <ul class={listClass} data-nav-list="app" hidden={settingsMode}>
     {isSuperAdmin ? <AdminNav currentPath={currentPath} /> : <UserNav currentPath={currentPath} />}
   </ul>
-  {!isSuperAdmin && (
-    <ul
-      class={listClass}
-      data-nav-list="settings"
-      aria-label="Settings sections"
-      hidden={!settingsMode}
-    >
-      <SettingsNav currentPath={currentPath} />
-    </ul>
-  )}
+  <ul
+    class={listClass}
+    data-nav-list="settings"
+    aria-label="Settings sections"
+    hidden={!settingsMode}
+  >
+    <SettingsNav currentPath={currentPath} superAdmin={isSuperAdmin} />
+  </ul>
 
   <!-- Desktop User Profile -->
   <div class="hidden lg:block mt-auto">

@@ -1,0 +1,18 @@
+---
+/** Settings pages sit in the app layout, or in the admin layout for a super admin, who has no workspace. */
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+
+interface Props {
+  title: string;
+  currentPath: string;
+  subtitle?: string;
+  backHref?: string;
+}
+
+const Layout = Astro.locals.user?.role === 'super_admin' ? AdminLayout : ProtectedLayout;
+---
+
+<Layout {...Astro.props}>
+  <slot />
+</Layout>
