@@ -20,5 +20,7 @@ CreateCategoryRequest:
       description: Lucide icon name for the category
     color:
       type: string
-      minLength: 1
-      description: Stored colour key for the category (an empty string is rejected)
+      enum:
+        [bg-primary, bg-secondary, bg-accent, bg-neutral, bg-success, bg-warning, bg-error, bg-info]
+      default: bg-neutral
+      description: Stored colour key for the category. Any other value, including an empty string, is rejected.

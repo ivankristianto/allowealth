@@ -15,7 +15,11 @@ import {
 } from 'valibot';
 import { categoryTypeEnum } from '@/lib/enums';
 import { SUPPORTED_CATEGORY_ICONS } from '@/lib/utils/supportedCategoryIcons';
-import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
+import {
+  CATEGORY_COLOR_KEYS,
+  DEFAULT_CATEGORY_COLOR,
+  isCategoryColorKey,
+} from '@/lib/category-colors';
 
 /**
  * Validation schemas for Category operations
@@ -53,7 +57,15 @@ const iconValidation = optional(
   'tag'
 );
 
-const colorRule = pipe(string(), minLength(1, 'Color is required'));
+const colorRule = pipe(
+  string(),
+  minLength(1, 'Color is required'),
+  // An empty value already failed above; one issue per field keeps the error shape unchanged
+  check(
+    (value) => value === '' || isCategoryColorKey(value),
+    `Color must be one of: ${CATEGORY_COLOR_KEYS.join(', ')}`
+  )
+);
 
 const colorValidation = optional(colorRule, DEFAULT_CATEGORY_COLOR);
 

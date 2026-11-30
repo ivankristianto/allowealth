@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { CATEGORY_COLORS } from '@/lib/category-colors';
+import { CategoryService } from '@/services/category.service';
 import categoriesCommand, {
   runCreate,
   runDelete,
@@ -94,7 +96,7 @@ describe('categories command mapping', () => {
         type: 'expense',
         description: 'Meals and groceries',
         icon: 'utensils',
-        color: 'bg-red-500',
+        color: CATEGORY_COLORS.rose,
       },
       deps
     );
@@ -106,7 +108,7 @@ describe('categories command mapping', () => {
       type: 'expense',
       description: 'Meals and groceries',
       icon: 'utensils',
-      color: 'bg-red-500',
+      color: CATEGORY_COLORS.rose,
     });
   });
 
@@ -154,7 +156,7 @@ describe('categories command mapping', () => {
         type: 'income',
         description: 'new',
         icon: 'tag',
-        color: 'bg-blue-500',
+        color: CATEGORY_COLORS.sky,
         'is-active': true,
       },
       deps
@@ -168,7 +170,7 @@ describe('categories command mapping', () => {
         type: 'income',
         description: 'new',
         icon: 'tag',
-        color: 'bg-blue-500',
+        color: CATEGORY_COLORS.sky,
         is_active: true,
       },
     ]);
@@ -196,6 +198,36 @@ describe('categories command mapping', () => {
     ).rejects.toThrow('Invalid type: other.');
 
     expect(called).toBe(false);
+  });
+
+  it('rejects a colour outside the list in the service, before any write', async () => {
+    // The parse runs before the first query, so a database that throws on use proves no write
+    const noDb = new Proxy(
+      {},
+      {
+        get: () => {
+          throw new Error('database touched');
+        },
+      }
+    );
+    const service = new CategoryService(noDb as never);
+    const deps: CategoriesDeps = { ...createDeps(), createService: async () => service };
+
+    await expect(
+      runCreate(
+        {
+          'workspace-id': 'ws-1',
+          'user-id': 'user-1',
+          name: 'Food',
+          type: 'expense',
+          color: 'bogus',
+        },
+        deps
+      )
+    ).rejects.toThrow('Color must be one of:');
+    await expect(
+      runUpdate({ id: 'cat-1', 'workspace-id': 'ws-1', color: 'bogus' }, deps)
+    ).rejects.toThrow('Color must be one of:');
   });
 
   it('rejects update with empty payload', async () => {

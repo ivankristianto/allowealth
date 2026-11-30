@@ -113,7 +113,7 @@ import Button from '@/components/atoms/Button.astro';
               <td>
                 <div class="flex items-center gap-2">
                   <div
-                    class={`w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 ${categoryColorClasses(txn.category_color).bg || 'bg-surface-raised'}`}
+                    class={`w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 ${categoryColorClasses(txn.category_color).bg}`}
                   >
                     <span class="text-xs">{txn.category_icon?.charAt(0) || '•'}</span>
                   </div>

@@ -41,7 +41,7 @@ Category:
       description: Lucide icon name for the category (default `tag`)
     color:
       type: string
-      description: Semantic theme color class for the category (default `bg-neutral`)
+      description: Stored colour key for the category (default `bg-neutral`). Create and update accept only the keys listed in CreateCategoryRequest; a row saved before that check may still return another value, which the app renders as `bg-neutral`.
     is_active:
       type: boolean
       description: '`false` once the category is deleted (soft delete)'

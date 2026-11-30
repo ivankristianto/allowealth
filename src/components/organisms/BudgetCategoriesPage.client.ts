@@ -2,7 +2,7 @@
 import { getCsrfHeaders } from '@/lib/csrf-client';
 import { addToast } from '@/lib/stores/toastStore';
 import { navigate } from 'astro:transitions/client';
-import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
+import { DEFAULT_CATEGORY_COLOR, resolveCategoryColor } from '@/lib/category-colors';
 
 let listenersAttached = false;
 let controller: AbortController | null = null;
@@ -203,7 +203,8 @@ function initCategories() {
       const colorSelect = categoryForm.querySelector('[name="color"]') as HTMLSelectElement;
 
       iconSelect.value = values.icon || 'tag';
-      colorSelect.value = values.color || DEFAULT_CATEGORY_COLOR;
+      // A colour stored before validation has no option; select the default so the form still submits
+      colorSelect.value = resolveCategoryColor(values.color);
 
       // Trigger change event to update icon preview
       colorSelect.dispatchEvent(new Event('change', { bubbles: true }));

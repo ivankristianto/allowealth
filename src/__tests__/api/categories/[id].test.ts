@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
+import { CATEGORY_COLOR_KEYS } from '@/lib/category-colors';
 import { categoryService } from '@/services';
 
 let PUT: any;
@@ -81,15 +82,33 @@ describe('/api/categories/[id] color validation', () => {
     })) as any;
   }
 
-  it('passes a valid color through to the service', async () => {
+  for (const color of CATEGORY_COLOR_KEYS) {
+    it(`passes ${color} through to the service`, async () => {
+      mockUpdate();
+
+      const response = await PUT(createApiContext('PUT', { color }));
+
+      expect(response.status).toBe(200);
+      expect((categoryService.update as any).mock.calls[0][2].color).toBe(color);
+      const body = await response.json();
+      expect(body.data.color).toBe(color);
+    });
+  }
+
+  it('rejects an unknown color with a validation error and skips the update', async () => {
     mockUpdate();
 
-    const response = await PUT(createApiContext('PUT', { color: 'bg-success' }));
+    const response = await PUT(createApiContext('PUT', { color: '#15803d' }));
 
-    expect(response.status).toBe(200);
-    expect((categoryService.update as any).mock.calls[0][2].color).toBe('bg-success');
+    expect(response.status).toBe(400);
     const body = await response.json();
-    expect(body.data.color).toBe('bg-success');
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(body.error.details).toHaveLength(1);
+    expect(body.error.details[0]).toMatchObject({
+      path: ['color'],
+      message: `Color must be one of: ${CATEGORY_COLOR_KEYS.join(', ')}`,
+    });
+    expect((categoryService.update as any).mock.calls).toHaveLength(0);
   });
 
   it('rejects an empty color with a validation error and skips the update', async () => {

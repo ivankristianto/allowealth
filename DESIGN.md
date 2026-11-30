@@ -432,6 +432,8 @@ Category colours were saved to the database, and accepted by the API, as the Dai
 | `bg-error`     | Rose         | `bg-danger text-on-danger`       |
 | `bg-info`      | Sky Blue     | `bg-info text-on-info`           |
 
+Create and update accept only these eight keys (`CATEGORY_COLOR_KEYS`). A row saved before that check may hold another value; it stays in the database and renders as the default, `bg-neutral`. The one non-key value the mapping takes is `bg-surface-strong`, the placeholder for a transaction without a category.
+
 ### Values that changed
 
 The rename keeps every value but two, both contrast fixes:
