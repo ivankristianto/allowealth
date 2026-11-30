@@ -33,7 +33,7 @@ async function refreshList(container: HTMLElement): Promise<void> {
 async function signInAgain(): Promise<void> {
   const { authClient } = await import('@/lib/auth/client');
   await authClient.signOut({});
-  window.location.href = `/login?redirect=${encodeURIComponent('/security')}`;
+  window.location.href = `/login?redirect=${encodeURIComponent('/settings/apps')}`;
 }
 
 function initAppPasswordsCard(signal: AbortSignal): void {

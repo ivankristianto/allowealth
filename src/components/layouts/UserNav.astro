@@ -12,6 +12,7 @@ import {
   FileText,
   ExternalLink,
 } from '@lucide/astro';
+import { isNavPathActive } from './mobile-nav';
 
 interface Props {
   currentPath?: string;
@@ -64,17 +65,7 @@ const utilityItems: NavItem[] = [
   { href: 'https://docs.allowealth.io', label: 'Docs', icon: FileText, external: true },
 ];
 
-const isActive = (href: string) => {
-  if (href === '/settings') {
-    return (
-      currentPath === '/profile' ||
-      currentPath === '/security' ||
-      currentPath.startsWith('/settings')
-    );
-  }
-  if (currentPath === href) return true;
-  return currentPath.startsWith(href + '/');
-};
+const isActive = (href: string) => isNavPathActive(href, currentPath);
 ---
 
 {navGroups.map((group, groupIndex) => (

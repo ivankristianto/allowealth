@@ -1,0 +1,23 @@
+---
+/** Shell for one settings section: header title, phone back link to the index, one content column. */
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import { SETTINGS_INDEX_PATH, settingsSection } from '@/lib/settings/sections';
+
+interface Props {
+  sectionId: string;
+}
+
+const section = settingsSection(Astro.props.sectionId);
+---
+
+<ProtectedLayout
+  title={section.label}
+  subtitle={section.description}
+  currentPath={section.href}
+  backHref={SETTINGS_INDEX_PATH}
+>
+  <div class="mx-auto w-full max-w-3xl space-y-5 lg:space-y-6" data-settings-section={section.id}>
+    <slot />
+  </div>
+  <slot name="after" />
+</ProtectedLayout>

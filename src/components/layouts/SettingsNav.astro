@@ -1,0 +1,62 @@
+---
+/** Sidebar list shown inside a settings section: a way back to the app, then every section. */
+import { ArrowLeft } from '@lucide/astro';
+import {
+  SETTINGS_SECTION_ICONS,
+  type SettingsIconKey,
+} from '@/components/organisms/settings/settings-icons';
+import { SETTINGS_GROUPS, sectionsInGroup } from '@/lib/settings/sections';
+import { isNavPathActive } from './mobile-nav';
+
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = '/' } = Astro.props;
+
+const itemClass =
+  'relative flex items-center gap-4 py-3 px-5 text-base rounded-xl transition-colors duration-200 border group-data-[sidebar-collapsed=true]:justify-center group-data-[sidebar-collapsed=true]:px-0 group-data-[sidebar-collapsed=true]:gap-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+const activeClass =
+  'bg-accent/10 text-accent font-bold border-accent/20 shadow-[0_2px_3px_-2px_var(--color-ink-muted)]';
+const inactiveClass =
+  'text-ink/60 hover:text-ink hover:bg-ink/10 active:bg-ink-muted active:text-on-ink-muted font-medium border-transparent';
+---
+
+<li class="relative flex shrink-0 flex-col">
+  <a
+    href="/dashboard"
+    title="Back to app"
+    class={`${itemClass} ${inactiveClass}`}
+    data-settings-back
+  >
+    <ArrowLeft size={22} class="shrink-0" aria-hidden="true" />
+    <span class="group-data-[sidebar-collapsed=true]:sr-only">Back to app</span>
+  </a>
+</li>
+{SETTINGS_GROUPS.map((group) => (
+  <>
+    <li class="relative flex shrink-0 flex-col" role="presentation" aria-hidden="true">
+      <span class="pointer-events-none block select-none px-5 pt-3 pb-1 text-xs font-semibold uppercase tracking-widest text-ink/60 group-data-[sidebar-collapsed=true]:hidden">
+        {group.label}
+      </span>
+    </li>
+    {sectionsInGroup(group.id).map((section) => {
+      const active = isNavPathActive(section.href, currentPath);
+      const Icon = SETTINGS_SECTION_ICONS[section.id as SettingsIconKey];
+      return (
+        <li class="relative flex shrink-0 flex-col">
+          <a
+            href={section.href}
+            data-nav-href={section.href}
+            title={section.label}
+            class={`${itemClass} ${active ? activeClass : inactiveClass}`}
+            aria-current={active ? 'page' : undefined}
+          >
+            <Icon size={22} class={`shrink-0 ${active ? 'text-accent' : ''}`} aria-hidden="true" />
+            <span class="group-data-[sidebar-collapsed=true]:sr-only">{section.label}</span>
+          </a>
+        </li>
+      );
+    })}
+  </>
+))}

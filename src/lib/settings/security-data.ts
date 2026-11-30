@@ -1,0 +1,211 @@
+/** Server loaders for the sign-in, apps and activity settings sections, keyed on the user id. */
+
+import { auth } from '@/lib/auth/server';
+import { isTwoFactorEnabled } from '@/lib/auth/two-factor-status';
+import type { NormalizedSession } from '@/lib/auth/types';
+import { getMcpOAuthClientName, type ConnectedApp } from '@/lib/mcp-oauth';
+import { parseStoredScopes, permissionLabelsFromScopes } from '@/lib/mcp-oauth-scopes';
+import type { LimitCategory } from '@/lib/app-password-limits';
+import { logError } from '@/lib/utils';
+import { db, getActiveSchema } from '@/db';
+import { account as authAccount, twoFactor, passkey as passkeyTable } from '@/db/schema/sqlite';
+import { and, eq, gt, isNull } from 'drizzle-orm';
+import { SessionManagementService } from '@/services/session-management.service';
+import { auditLogService, categoryService } from '@/services';
+import { UNNAMED_TOKEN_LABEL, type SecurityEvent } from '@/services/audit-log.service';
+import {
+  mcpAppPasswordService,
+  type AppPasswordSummary,
+} from '@/services/mcp-app-password.service';
+
+export interface ConnectedAccount {
+  id: string;
+  provider: string;
+  email?: string;
+  accountId?: string;
+  connected: boolean;
+  canUnlink: boolean;
+}
+
+export interface MfaStatus {
+  enabled: boolean;
+  hasBackupCodes: boolean;
+  backupCodesRemaining: number;
+}
+
+export interface PasskeySummary {
+  id: string;
+  name: string | null;
+  deviceType: string;
+  createdAt: Date;
+}
+
+interface SecurityUser {
+  id: string;
+  email: string;
+  workspaceId?: string | null;
+}
+
+export async function loadConnectedApps(userId: string): Promise<ConnectedApp[]> {
+  const schema = getActiveSchema();
+  const tokens = await db
+    .select({
+      id: schema.oauthAccessToken.id,
+      clientId: schema.oauthAccessToken.clientId,
+      createdAt: schema.oauthAccessToken.createdAt,
+      expiresAt: schema.oauthAccessToken.expiresAt,
+      scopes: schema.oauthAccessToken.scopes,
+    })
+    .from(schema.oauthAccessToken)
+    .where(
+      and(
+        eq(schema.oauthAccessToken.userId, userId),
+        isNull(schema.oauthAccessToken.revoked),
+        gt(schema.oauthAccessToken.expiresAt, new Date())
+      )
+    );
+
+  return tokens.flatMap((token) =>
+    token.expiresAt
+      ? [
+          {
+            tokenId: token.id,
+            clientName: getMcpOAuthClientName(token.clientId),
+            clientId: token.clientId,
+            createdAt: token.createdAt,
+            accessTokenExpiresAt: token.expiresAt,
+            permissionLabels: permissionLabelsFromScopes(parseStoredScopes(token.scopes)),
+          },
+        ]
+      : []
+  );
+}
+
+function getBackupCodeCount(serializedBackupCodes: string | null | undefined): number {
+  if (!serializedBackupCodes) {
+    return 0;
+  }
+
+  try {
+    const parsed = JSON.parse(serializedBackupCodes);
+    return Array.isArray(parsed) ? parsed.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Google link state and two-factor status for the signed-in user. */
+export async function loadSignInMethods(
+  user: SecurityUser,
+  headers: Headers
+): Promise<{ connectedAccounts: ConnectedAccount[]; mfaStatus: MfaStatus }> {
+  const [authAccounts, authSession, twoFactorState] = await Promise.all([
+    db.query.account.findMany({
+      where: eq(authAccount.userId, user.id),
+    }),
+    auth.api.getSession({ headers }).catch(() => null),
+    db.query.twoFactor.findFirst({
+      where: eq(twoFactor.userId, user.id),
+    }),
+  ]);
+
+  const googleAccount = authAccounts.find((authProvider) => authProvider.providerId === 'google');
+  const canUnlinkGoogleAccount = Boolean(googleAccount) && authAccounts.length > 1;
+
+  const connectedAccounts: ConnectedAccount[] = [
+    {
+      id: 'google',
+      provider: 'Google',
+      email: user.email,
+      // Better Auth 1.7 account selectors take the local `account.id`, not the provider's ID.
+      accountId: googleAccount?.id,
+      connected: !!googleAccount,
+      canUnlink: canUnlinkGoogleAccount,
+    },
+  ];
+
+  const enabled = isTwoFactorEnabled(authSession?.user);
+  const backupCodesRemaining = enabled ? getBackupCodeCount(twoFactorState?.backupCodes) : 0;
+
+  return {
+    connectedAccounts,
+    mfaStatus: { enabled, backupCodesRemaining, hasBackupCodes: backupCodesRemaining > 0 },
+  };
+}
+
+export async function loadAppPasswords(
+  user: SecurityUser
+): Promise<{ appPasswords: AppPasswordSummary[]; limitCategories: LimitCategory[] }> {
+  try {
+    const appPasswords = await mcpAppPasswordService.listForUser(user.id);
+    const limitCategories = user.workspaceId ? await categoryService.findAll(user.workspaceId) : [];
+    return { appPasswords, limitCategories };
+  } catch (err) {
+    logError('Failed to fetch app passwords', err);
+    return { appPasswords: [], limitCategories: [] };
+  }
+}
+
+export async function loadSessions(
+  headers: Headers,
+  currentToken: string
+): Promise<NormalizedSession[]> {
+  try {
+    const rawSessions = await auth.api.listSessions({ headers });
+    return SessionManagementService.listForUser(rawSessions, currentToken);
+  } catch (err) {
+    logError('Failed to list sessions', err);
+    return [];
+  }
+}
+
+export async function loadPasskeys(userId: string): Promise<PasskeySummary[]> {
+  try {
+    return await db.query.passkey.findMany({
+      where: eq(passkeyTable.userId, userId),
+      columns: { id: true, name: true, deviceType: true, createdAt: true },
+    });
+  } catch (err) {
+    logError('Failed to fetch passkeys', err);
+    return [];
+  }
+}
+
+/** Recent security events, optionally only those one app password or OAuth token caused. */
+export async function loadSecurityEvents(
+  user: SecurityUser & { workspaceId: string },
+  activityTokenId: string | null
+): Promise<{ events: SecurityEvent[]; tokenFilter: { name: string } | null }> {
+  let events: SecurityEvent[] = [];
+  try {
+    events = await auditLogService.listForUser(user.id, user.workspaceId, {
+      actorTokenId: activityTokenId ?? undefined,
+    });
+  } catch (err) {
+    logError('Failed to fetch security events', err);
+  }
+
+  if (!activityTokenId) return { events, tokenFilter: null };
+
+  try {
+    // The filter is named after the live token when one exists, so load both kinds here.
+    const [{ appPasswords }, connectedApps] = await Promise.all([
+      loadAppPasswords(user),
+      loadConnectedApps(user.id),
+    ]);
+    const liveTokens = [
+      ...appPasswords,
+      ...connectedApps.map((app) => ({ id: app.tokenId, name: app.clientName })),
+    ];
+    const name = await auditLogService.tokenActivityName(
+      user.id,
+      user.workspaceId,
+      activityTokenId,
+      liveTokens
+    );
+    return { events, tokenFilter: { name } };
+  } catch (err) {
+    logError('Failed to name the token activity filter', err);
+    return { events, tokenFilter: { name: UNNAMED_TOKEN_LABEL } };
+  }
+}

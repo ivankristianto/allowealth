@@ -1,20 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { isNavPathActive } from './mobile-nav';
 
 const readSource = () => readFileSync('src/components/layouts/UserNav.astro', 'utf8');
 
-const isActive = (href: string, currentPath: string): boolean => {
-  if (href === '/settings') {
-    return (
-      currentPath === '/profile' ||
-      currentPath === '/security' ||
-      currentPath.startsWith('/settings')
-    );
-  }
-
-  if (currentPath === href) return true;
-  return currentPath.startsWith(href + '/');
-};
+const isActive = isNavPathActive;
 
 describe('UserNav', () => {
   describe('isActive', () => {
@@ -25,11 +15,10 @@ describe('UserNav', () => {
       expect(isActive('/reports', '/reports/custom')).toBe(true);
     });
 
-    it('keeps settings active for profile and security routes', () => {
+    it('keeps settings active on every settings section', () => {
       expect(isActive('/settings', '/settings')).toBe(true);
       expect(isActive('/settings', '/settings/security')).toBe(true);
-      expect(isActive('/settings', '/profile')).toBe(true);
-      expect(isActive('/settings', '/security')).toBe(true);
+      expect(isActive('/settings', '/settings/profile')).toBe(true);
     });
 
     it('does not match unrelated routes', () => {
@@ -41,6 +30,10 @@ describe('UserNav', () => {
 
   describe('structure', () => {
     const source = readSource();
+
+    it('uses the shared active rule', () => {
+      expect(source).toContain('isNavPathActive(href, currentPath)');
+    });
 
     it('keeps docs marked as an external link', () => {
       expect(source).toContain("href: 'https://docs.allowealth.io'");

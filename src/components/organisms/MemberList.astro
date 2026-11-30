@@ -45,7 +45,7 @@ function getInitials(name: string): string {
 
 <div data-member-list class="flex flex-col gap-4">
   {members.length === 0 ? (
-    <div class="text-center py-8 text-ink/60">
+    <div class="text-center py-8 text-ink-muted">
       <User size={48} class="stroke-current mx-auto mb-4 opacity-50" aria-hidden="true" />
       <p class="text-sm font-medium">No members found</p>
     </div>
@@ -53,7 +53,7 @@ function getInitials(name: string): string {
     <ul class="divide-y divide-edge-subtle rounded-lg border border-edge bg-surface">
       {members.map((member) => (
         <li
-          class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between transition-colors hover:bg-accent/5"
+          class="flex flex-wrap items-center justify-between gap-3 p-4"
           data-member-item
           data-member-id={member.id}
         >
@@ -69,7 +69,7 @@ function getInitials(name: string): string {
                 <p class="font-semibold text-ink truncate">{member.name}</p>
                 {member.id === currentUserId && <span class="badge badge-ghost badge-sm">You</span>}
               </div>
-              <p class="text-xs text-ink/60 truncate">{member.email}</p>
+              <p class="text-xs text-ink-muted truncate">{member.email}</p>
             </div>
           </div>
 
@@ -106,7 +106,7 @@ function getInitials(name: string): string {
                 variant="ghost"
                 size="sm"
                 shape="square"
-                className="rounded-xl border-0 text-danger hover:bg-danger/10 hover:text-danger"
+                className="size-11 min-h-11 rounded-xl border-0 text-danger hover:bg-danger/10 hover:text-danger"
                 aria-label={`Remove ${member.name} from workspace`}
                 data-remove-member
                 data-member-id={member.id}
@@ -131,15 +131,21 @@ function getInitials(name: string): string {
 >
   <div class="modal-body">
     <h3 class="font-bold text-lg text-danger">Remove Member</h3>
-    <p class="py-4 text-ink/70">
+    <p class="py-4 text-ink">
       Are you sure you want to remove <span class="font-semibold" data-member-name-display></span>{' '}
       from this workspace? They will lose access to all workspace data.
     </p>
     <div class="modal-footer">
       <form method="dialog">
-        <button class="button button-ghost rounded-2xl">Cancel</button>
+        <button class="button button-ghost min-h-11 rounded-2xl">Cancel</button>
       </form>
-      <Button type="button" variant="danger" data-confirm-remove data-removing-member-id="">
+      <Button
+        type="button"
+        variant="danger"
+        className="min-h-11 rounded-2xl"
+        data-confirm-remove
+        data-removing-member-id=""
+      >
         Remove Member
       </Button>
     </div>

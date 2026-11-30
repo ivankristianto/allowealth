@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 describe('settings page demo mode restrictions', () => {
   it('reads demo mode in frontmatter', () => {
-    const source = readFileSync('src/pages/settings/index.astro', 'utf8');
+    const source = readFileSync('src/pages/settings/members.astro', 'utf8');
 
     expect(source).toContain("import { isDemoMode } from '@/lib/demo-mode';");
     expect(source).toContain('const demoMode = isDemoMode();');

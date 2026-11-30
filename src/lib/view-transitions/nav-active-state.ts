@@ -1,3 +1,6 @@
+import { isNavPathActive } from '@/components/layouts/mobile-nav';
+import { isSettingsSectionPath } from '@/lib/settings/sections';
+
 const ACTIVE_CLASSES = [
   'bg-accent/10',
   'text-accent',
@@ -15,21 +18,21 @@ const INACTIVE_CLASSES = [
   'border-transparent',
 ];
 
-function isActivePath(href: string, currentPath: string): boolean {
-  if (href === '/settings') {
-    return (
-      currentPath === '/profile' ||
-      currentPath === '/security' ||
-      currentPath.startsWith('/settings')
-    );
-  }
+const isActivePath = isNavPathActive;
 
-  if (currentPath === href) return true;
-  return currentPath.startsWith(href + '/');
+/** Inside a settings section the sidebar shows the settings list; everywhere else the app list. */
+function updateNavListMode(currentPath: string): void {
+  const settingsList = document.querySelector<HTMLElement>('[data-nav-list="settings"]');
+  const appList = document.querySelector<HTMLElement>('[data-nav-list="app"]');
+  if (!settingsList || !appList) return;
+  const settingsMode = isSettingsSectionPath(currentPath);
+  settingsList.hidden = !settingsMode;
+  appList.hidden = settingsMode;
 }
 
 function updateNavActiveState(): void {
   const currentPath = window.location.pathname;
+  updateNavListMode(currentPath);
 
   document.querySelectorAll<HTMLAnchorElement>('[data-nav-href]').forEach((link) => {
     const href = link.getAttribute('data-nav-href');

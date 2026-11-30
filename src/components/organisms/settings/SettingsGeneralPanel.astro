@@ -4,8 +4,6 @@ import Button from '@/components/atoms/Button.astro';
 import { BuildingComplex, Info, Save } from '@lucide/astro';
 import { CURRENCY_META, CURRENCY_OPTIONS } from '@/lib/constants/currency';
 import { getTimeZoneOptions } from '@/lib/utils/date';
-import { groupedSectionClass, sectionEyebrowClass, sectionTitleClass } from './settings-classes';
-import { divider } from '@/lib/ui/divider';
 
 export interface Props {
   isAdmin: boolean;
@@ -21,6 +19,11 @@ const currencyOptions = CURRENCY_OPTIONS.map((opt) => ({
   label: `${CURRENCY_META[opt.value].flagEmoji} ${opt.value} — ${CURRENCY_META[opt.value].name}`,
 }));
 
+const fieldClass =
+  'select h-12 w-full rounded-lg border border-edge bg-surface py-3 pl-4 pr-10 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+const lockedClass = 'cursor-not-allowed bg-surface-raised text-ink';
+const cardClass = 'card border border-edge bg-surface';
+
 const weekStartOptions = [
   { value: 'monday', label: 'Monday' },
   { value: 'sunday', label: 'Sunday' },
@@ -29,215 +32,160 @@ const weekStartOptions = [
 const timezoneOptions = getTimeZoneOptions(settings.timezone);
 ---
 
-<section
-  id="settings-panel-general"
-  data-settings-panel
-  data-tab="general"
-  role="tabpanel"
-  aria-labelledby="settings-tab-general"
->
-  <div class="flex flex-col gap-6">
-    <header class="space-y-2">
-      <p class={sectionEyebrowClass}>General</p>
-      <h2 class="text-xl font-semibold text-ink">Workspace Settings</h2>
-      <p class="text-sm text-ink/60">Manage your workspace name and preferences.</p>
-    </header>
-    <div class={`${divider} my-0`}></div>
-
-    <form method="post" id="workspace-settings-form" class="flex flex-col gap-5">
-      <div class="grid gap-5 xl:grid-cols-2">
-        <section class={groupedSectionClass} aria-labelledby="settings-general-identity">
-          <div class="mb-5 space-y-1">
-            <p class={sectionEyebrowClass}>Workspace Identity</p>
-            <h3 id="settings-general-identity" class={sectionTitleClass}>
-              How your workspace appears
-            </h3>
-            <p class="text-sm text-ink/60">
-              Name the space your members see in navigation, onboarding, and shared settings.
-            </p>
-          </div>
-
-          {isAdmin && (
-            <div>
-              <Label htmlFor="workspace-name">Workspace Name</Label>
-              <div class="flex gap-2">
-                <input
-                  type="text"
-                  id="workspace-name"
-                  name="workspaceName"
-                  value={workspaceName}
-                  class="input flex-1 h-14 rounded-lg border border-edge bg-surface py-4 px-6 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-                  placeholder="My Workspace"
-                />
-              </div>
-              <p class="mt-2 ml-4 text-xs text-ink/50">
-                This name is visible to all workspace members.
-              </p>
-            </div>
-          )}
-
-          {!isAdmin && (
-            <div>
-              <Label>Workspace Name</Label>
-              <div class="flex h-14 items-center gap-3 rounded-lg border border-edge bg-surface py-4 px-6">
-                <BuildingComplex size={20} class="stroke-current text-ink/50" aria-hidden="true" />
-                <span class="text-base font-bold">{workspaceName}</span>
-              </div>
-              <p class="mt-2 ml-4 text-xs text-ink/50">
-                Only admins can change the workspace name.
-              </p>
-            </div>
-          )}
-        </section>
-
-        <section class={groupedSectionClass} aria-labelledby="settings-general-preferences">
-          <div class="mb-5 space-y-1">
-            <p class={sectionEyebrowClass}>Preferences</p>
-            <h3 id="settings-general-preferences" class={sectionTitleClass}>
-              Regional and reporting defaults
-            </h3>
-            <p class="text-sm text-ink/60">
-              Set the currencies and calendar rules used across your workspace.
-            </p>
-          </div>
-
-          <div class="grid gap-4 md:grid-cols-2">
-            <div>
-              <Label htmlFor="primary-currency">Primary Currency</Label>
-              <select
-                id="primary-currency"
-                name="currency"
-                class:list={[
-                  'select h-14 w-full rounded-lg border border-edge bg-surface py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
-                  !canChangeCurrency &&
-                    'appearance-none cursor-not-allowed bg-none pr-6 opacity-70',
-                ]}
-                disabled={!canChangeCurrency}
-              >
-                {currencyOptions.map((currency) => (
-                  <option value={currency.value} selected={settings.currency === currency.value}>
-                    {currency.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <Label htmlFor="secondary-currency">Secondary Currency</Label>
-              <select
-                id="secondary-currency"
-                name="secondaryCurrency"
-                class:list={[
-                  'select h-14 w-full rounded-lg border border-edge bg-surface py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
-                  !canChangeCurrency &&
-                    'appearance-none cursor-not-allowed bg-none pr-6 opacity-70',
-                ]}
-                disabled={!canChangeCurrency}
-              >
-                <option value="" selected={!settings.secondaryCurrency}>
-                  None
-                </option>
-                {currencyOptions
-                  .filter((currency) => currency.value !== settings.currency)
-                  .map((currency) => (
-                    <option
-                      value={currency.value}
-                      selected={settings.secondaryCurrency === currency.value}
-                    >
-                      {currency.label}
-                    </option>
-                  ))}
-              </select>
-            </div>
-          </div>
-
-          <div class="mt-4">
-            {!canChangeCurrency && (
-              <div class="alert alert-info text-sm">
-                <Info class="size-5 shrink-0" />
-                <span>
-                  Currency settings are locked after creating accounts, budgets, or transactions.
-                </span>
-              </div>
-            )}
-            {canChangeCurrency && (
-              <div class="alert alert-warning text-sm">
-                <Info class="size-5 shrink-0" />
-                <span>
-                  Choose carefully. Currency settings cannot be changed after you add accounts or
-                  transactions.
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div class="mt-4">
-            <Label htmlFor="week-starts">Week Starts On</Label>
-            <select
-              id="week-starts"
-              name="weekStart"
-              class="select h-14 w-full rounded-lg border border-edge bg-surface py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-            >
-              {weekStartOptions.map((option) => (
-                <option value={option.value} selected={settings.weekStart === option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div class="mt-4">
-            <Label htmlFor="workspace-timezone">Timezone</Label>
-            <select
-              id="workspace-timezone"
-              name="timezone"
-              data-saved-timezone={settings.timezone}
-              aria-describedby="workspace-timezone-help"
-              class="select h-14 w-full rounded-lg border border-edge bg-surface py-4 pl-6 pr-10 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-            >
-              {timezoneOptions.map((zone) => (
-                <option value={zone} selected={settings.timezone === zone}>
-                  {zone.replaceAll('_', ' ')}
-                </option>
-              ))}
-            </select>
-            <p id="workspace-timezone-help" class="mt-2 text-sm text-ink/60">
-              Decides which day counts as today for new transactions, due bills and reports.
-            </p>
-            <p class="mt-2 hidden text-sm text-ink/70" data-timezone-suggestion>
-              This browser is on <span class="font-semibold" data-timezone-suggestion-zone></span>.
-              <button
-                type="button"
-                class="font-bold underline underline-offset-2"
-                data-timezone-suggestion-apply
-              >
-                Use it
-              </button>
-            </p>
-          </div>
-        </section>
+<form method="post" id="workspace-settings-form" class="space-y-5 lg:space-y-6">
+  <section class={cardClass} aria-labelledby="settings-workspace-name">
+    <div class="card-section space-y-4 p-5 sm:p-6">
+      <div>
+        <h2 id="settings-workspace-name" class="text-lg font-bold text-primary">
+          Name
+        </h2>
+        <p class="text-sm text-ink-muted">Every member sees this name in the app.</p>
       </div>
-    </form>
-
-    <div class="rounded-3xl border border-edge bg-surface px-5 py-4 sm:px-6">
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="space-y-1">
-          <p class={sectionEyebrowClass}>Save</p>
-          <p class="text-sm text-ink/60">
-            Review your changes, then save them explicitly for this tab.
-          </p>
+      {isAdmin ? (
+        <div>
+          <Label htmlFor="workspace-name">Workspace Name</Label>
+          <input
+            type="text"
+            id="workspace-name"
+            name="workspaceName"
+            value={workspaceName}
+            class="input h-12 w-full rounded-lg border border-edge bg-surface px-4 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            placeholder="My Workspace"
+          />
         </div>
-        <Button
-          type="button"
-          variant="primary"
-          size="lg"
-          className="w-full gap-2 font-bold shadow-sm sm:w-auto"
-          id="save-settings-btn"
-        >
-          <Save size={18} class="stroke-current" aria-hidden="true" />
-          Save Changes
-        </Button>
-      </div>
+      ) : (
+        <div>
+          <p class="flex h-12 items-center gap-3 rounded-lg border border-edge bg-surface-raised px-4">
+            <BuildingComplex size={20} class="stroke-current text-ink-muted" aria-hidden="true" />
+            <span class="text-base font-semibold">{workspaceName}</span>
+          </p>
+          <p class="mt-2 text-sm text-ink-muted">Only admins can change the workspace name.</p>
+        </div>
+      )}
     </div>
+  </section>
+
+  <section class={cardClass} aria-labelledby="settings-workspace-money">
+    <div class="card-section space-y-4 p-5 sm:p-6">
+      <div>
+        <h2 id="settings-workspace-money" class="text-lg font-bold text-primary">
+          Currencies and calendar
+        </h2>
+        <p class="text-sm text-ink-muted">Used by every account, budget and report here.</p>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="min-w-0">
+          <Label htmlFor="primary-currency">Primary Currency</Label>
+          <select
+            id="primary-currency"
+            name="currency"
+            class:list={[fieldClass, !canChangeCurrency && lockedClass]}
+            disabled={!canChangeCurrency}
+          >
+            {currencyOptions.map((currency) => (
+              <option value={currency.value} selected={settings.currency === currency.value}>
+                {currency.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div class="min-w-0">
+          <Label htmlFor="secondary-currency">Secondary Currency</Label>
+          <select
+            id="secondary-currency"
+            name="secondaryCurrency"
+            class:list={[fieldClass, !canChangeCurrency && lockedClass]}
+            disabled={!canChangeCurrency}
+          >
+            <option value="" selected={!settings.secondaryCurrency}>
+              None
+            </option>
+            {currencyOptions
+              .filter((currency) => currency.value !== settings.currency)
+              .map((currency) => (
+                <option
+                  value={currency.value}
+                  selected={settings.secondaryCurrency === currency.value}
+                >
+                  {currency.label}
+                </option>
+              ))}
+          </select>
+        </div>
+      </div>
+
+      {canChangeCurrency ? (
+        <div class="alert alert-warning text-sm">
+          <Info class="size-5 shrink-0" aria-hidden="true" />
+          <span>
+            Choose carefully. Currency settings cannot be changed after you add accounts or
+            transactions.
+          </span>
+        </div>
+      ) : (
+        <p class="flex items-start gap-2 text-sm text-ink-muted">
+          <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>Currencies are locked once accounts, budgets or transactions exist.</span>
+        </p>
+      )}
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="min-w-0">
+          <Label htmlFor="week-starts">Week Starts On</Label>
+          <select id="week-starts" name="weekStart" class={fieldClass}>
+            {weekStartOptions.map((option) => (
+              <option value={option.value} selected={settings.weekStart === option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div class="min-w-0">
+          <Label htmlFor="workspace-timezone">Timezone</Label>
+          <select
+            id="workspace-timezone"
+            name="timezone"
+            data-saved-timezone={settings.timezone}
+            aria-describedby="workspace-timezone-help"
+            class={fieldClass}
+          >
+            {timezoneOptions.map((zone) => (
+              <option value={zone} selected={settings.timezone === zone}>
+                {zone.replaceAll('_', ' ')}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <p id="workspace-timezone-help" class="text-sm text-ink-muted">
+        The timezone decides which day counts as today for new transactions, due bills and reports.
+      </p>
+      <p class="hidden text-sm text-ink" data-timezone-suggestion>
+        This browser is on <span class="font-semibold" data-timezone-suggestion-zone></span>.
+        <button
+          type="button"
+          class="inline-flex min-h-11 items-center font-bold underline underline-offset-2"
+          data-timezone-suggestion-apply
+        >
+          Use it
+        </button>
+      </p>
+    </div>
+  </section>
+
+  <div class="flex justify-end">
+    <Button
+      type="button"
+      variant="accent"
+      size="lg"
+      className="min-h-11 w-full gap-2 rounded-lg sm:w-auto sm:rounded-xl"
+      id="save-settings-btn"
+    >
+      <Save size={18} class="stroke-current" aria-hidden="true" />
+      Save Changes
+    </Button>
   </div>
-</section>
+</form>

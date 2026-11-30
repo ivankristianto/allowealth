@@ -294,13 +294,13 @@ test.describe('security auth', () => {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          url: '/security?google-link-started=true',
+          url: '/settings/security?google-link-started=true',
           redirect: true,
         }),
       });
     });
 
-    await page.goto('/security');
+    await page.goto('/settings/security');
     await page.getByTestId('connect-google-btn').click();
 
     await expect.poll(() => linkRequests.length).toBe(1);
@@ -312,7 +312,7 @@ test.describe('security auth', () => {
       twoFactorEnabled: false,
     });
 
-    await page.goto('/security');
+    await page.goto('/settings/security');
     await expect(page.getByTestId('disconnect-google-btn')).toBeVisible();
 
     configureAuthState(email, {
@@ -321,7 +321,7 @@ test.describe('security auth', () => {
       twoFactorEnabled: false,
     });
 
-    await page.goto('/security');
+    await page.goto('/settings/security');
     await expect(page.getByTestId('disconnect-google-btn')).toHaveCount(0);
   });
 
@@ -339,7 +339,7 @@ test.describe('security auth', () => {
     await page.reload();
     await expect(page.locator('[data-mfa-enable-banner]')).toBeVisible();
 
-    await page.goto('/security');
+    await page.goto('/settings/security');
     await page.getByTestId('enable-mfa-btn').click();
     await page.getByTestId('mfa-password-input').fill(password);
     await page.getByTestId('mfa-start-btn').click();
@@ -362,8 +362,7 @@ test.describe('security auth', () => {
 
     await expect(page.getByTestId('disable-mfa-btn')).toBeVisible();
 
-    await page.goto('/settings');
-    await page.getByRole('tab', { name: 'Members' }).click();
+    await page.goto('/settings/members');
     const currentUserId = await page.locator('[data-settings-page]').getAttribute('data-user-id');
     expect(currentUserId).toBeTruthy();
     await expect(
@@ -377,15 +376,14 @@ test.describe('security auth', () => {
     await page.reload();
     await expect(page.locator('[data-mfa-enable-banner]')).toHaveCount(0);
 
-    await page.goto('/security');
+    await page.goto('/settings/security');
     await page.getByTestId('disable-mfa-btn').click();
     await page.getByTestId('mfa-password-confirm-input').fill(password);
     await page.getByTestId('mfa-confirm-submit').click();
 
     await expect(page.getByTestId('enable-mfa-btn')).toBeVisible();
 
-    await page.goto('/settings');
-    await page.getByRole('tab', { name: 'Members' }).click();
+    await page.goto('/settings/members');
     await expect(
       page.locator(
         `[data-member-item][data-member-id="${currentUserId}"] [aria-label="MFA enabled"]`

@@ -1,0 +1,70 @@
+---
+/** Data: import and export transactions, and the data tools that are planned. */
+
+import { Download, Upload, ChevronRight } from '@lucide/astro';
+import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
+import SettingsPlannedList from '@/components/organisms/settings/SettingsPlannedList.astro';
+
+const links = [
+  {
+    href: '/transactions/import',
+    label: 'Import transactions',
+    description: 'Bring in a CSV file from your bank or another app.',
+    icon: Upload,
+  },
+  {
+    href: '/transactions/export',
+    label: 'Export transactions',
+    description: 'Download your transactions as a CSV file.',
+    icon: Download,
+  },
+];
+---
+
+<SettingsSectionPage sectionId="data">
+  <section class="card border border-edge bg-surface" aria-labelledby="settings-data-transfer">
+    <div class="card-section p-5 sm:p-6">
+      <h2 id="settings-data-transfer" class="text-lg font-bold text-primary">
+        Import and export
+      </h2>
+      <ul class="mt-4 divide-y divide-edge rounded-xl border border-edge">
+        {links.map((link) => (
+          <li>
+            <a
+              href={link.href}
+              class="flex min-h-15 items-center gap-3 px-4 py-3 hover:bg-surface-raised active:bg-surface-strong"
+            >
+              <link.icon size={20} class="shrink-0 text-ink-muted" aria-hidden="true" />
+              <span class="min-w-0 flex-1">
+                <span class="block font-semibold text-ink">{link.label}</span>
+                <span class="block text-sm text-ink-muted">{link.description}</span>
+              </span>
+              <ChevronRight size={18} class="shrink-0 text-ink-muted" aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <SettingsPlannedList
+    items={[
+      {
+        title: 'Backup and restore',
+        description: 'Save the whole workspace to a file and load it back later.',
+      },
+      {
+        title: 'Clear transaction history',
+        description: 'Delete every transaction and keep accounts, budgets and categories.',
+      },
+      {
+        title: 'Factory reset',
+        description: 'Delete all workspace data and settings. Members stay.',
+      },
+      {
+        title: 'Server stats',
+        description: 'Database and cache health, for the person who runs this server.',
+      },
+    ]}
+  />
+</SettingsSectionPage>

@@ -1,0 +1,25 @@
+---
+/** Security activity: recent sign-ins and changes, optionally for one app password or OAuth token. */
+
+import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
+import SecurityRecentUserActivitiesCard from '@/components/molecules/SecurityRecentUserActivitiesCard.astro';
+import { parseTokenActivityFilter } from '@/lib/token-activity-filter';
+import { loadSecurityEvents } from '@/lib/settings/security-data';
+import type { SecurityEvent } from '@/services/audit-log.service';
+
+const user = Astro.locals.user;
+
+let events: SecurityEvent[] = [];
+let tokenFilter: { name: string } | null = null;
+
+if (user?.id && user.workspaceId) {
+  ({ events, tokenFilter } = await loadSecurityEvents(
+    { ...user, workspaceId: user.workspaceId },
+    parseTokenActivityFilter(Astro.url)
+  ));
+}
+---
+
+<SettingsSectionPage sectionId="activity">
+  <SecurityRecentUserActivitiesCard events={events} tokenFilter={tokenFilter} />
+</SettingsSectionPage>

@@ -15,6 +15,8 @@ import type { AuthUser as User } from '@/lib/auth/types';
 import UserProfile from './UserProfile.astro';
 import UserNav from './UserNav.astro';
 import AdminNav from './AdminNav.astro';
+import SettingsNav from './SettingsNav.astro';
+import { isSettingsSectionPath } from '@/lib/settings/sections';
 import { APP_VERSION } from '@/lib/version';
 
 interface Props {
@@ -26,6 +28,9 @@ const { currentPath = '/', user = null } = Astro.props;
 
 // Check if user is super admin
 const isSuperAdmin = user?.role === 'super_admin';
+const settingsMode = !isSuperAdmin && isSettingsSectionPath(currentPath);
+const listClass =
+  'w-full flex-1 px-4 pt-2 text-sm space-y-1 overflow-y-auto flex flex-col flex-nowrap min-h-0 pb-24 lg:pb-4 group-data-[sidebar-collapsed=true]:px-2';
 
 // Allowealth v1.0.0 Design System - Sidebar specifications:
 // - Width: 16rem (256px)
@@ -93,10 +98,20 @@ const isSuperAdmin = user?.role === 'super_admin';
     <div class="flex-1 h-px bg-surface-strong"></div>
   </div>
 
-  <!-- Navigation -->
-  <ul class="w-full flex-1 px-4 pt-2 text-sm space-y-1 overflow-y-auto flex flex-col flex-nowrap min-h-0 pb-24 lg:pb-4 group-data-[sidebar-collapsed=true]:px-2">
+  <!-- Navigation: inside a settings section the settings list replaces the app list -->
+  <ul class={listClass} data-nav-list="app" hidden={settingsMode}>
     {isSuperAdmin ? <AdminNav currentPath={currentPath} /> : <UserNav currentPath={currentPath} />}
   </ul>
+  {!isSuperAdmin && (
+    <ul
+      class={listClass}
+      data-nav-list="settings"
+      aria-label="Settings sections"
+      hidden={!settingsMode}
+    >
+      <SettingsNav currentPath={currentPath} />
+    </ul>
+  )}
 
   <!-- Desktop User Profile -->
   <div class="hidden lg:block mt-auto">

@@ -122,7 +122,7 @@ export class EmailVerificationService {
         to: user.email,
         userName: user.name,
         newEmail: normalizedEmail,
-        securityUrl: `${baseUrl}/security`,
+        securityUrl: `${baseUrl}/settings/security`,
       });
     }
 

@@ -29,7 +29,7 @@ const { htmlFor = '', required = false, helpText = '', className = '', id = '' }
     .filter(Boolean)
     .join(' ')}
 >
-  <span class="text-xs uppercase tracking-widest text-ink/50 font-medium">
+  <span class="text-xs uppercase tracking-widest text-ink-muted font-medium">
     <slot />
     {required && <span class="sr-only"> (required)</span>}
   </span>
