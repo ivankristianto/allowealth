@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { parse, safeParse } from 'valibot';
-import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
+import { CATEGORY_COLOR_KEYS, DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
 import { createCategoryAPISchema, createCategorySchema, updateCategorySchema } from './categories';
 
 describe('category validation', () => {
@@ -77,5 +77,58 @@ describe('category validation', () => {
     const parsed = parse(updateCategorySchema, { name: 'Groceries' });
 
     expect('color' in parsed).toBe(false);
+  });
+
+  describe('colour allowlist', () => {
+    const base = { name: 'Groceries', type: 'expense' as const };
+    const unknownKeys = ['bg-slate-500', '#15803d', 'bg-danger', ' bg-info', 'BG-INFO'];
+
+    for (const key of CATEGORY_COLOR_KEYS) {
+      it(`accepts ${key} on create and update`, () => {
+        expect(parse(createCategoryAPISchema, { ...base, color: key }).color).toBe(key);
+        expect(
+          parse(createCategorySchema, {
+            ...base,
+            workspace_id: 'workspace-1',
+            created_by_user_id: 'user-1',
+            color: key,
+          }).color
+        ).toBe(key);
+        expect(parse(updateCategorySchema, { color: key }).color).toBe(key);
+      });
+    }
+
+    for (const color of unknownKeys) {
+      it(`rejects ${color} on create and update with one issue`, () => {
+        for (const result of [
+          safeParse(createCategoryAPISchema, { ...base, color }),
+          safeParse(updateCategorySchema, { color }),
+        ]) {
+          expect(result.success).toBe(false);
+          expect(result.issues).toHaveLength(1);
+          expect(result.issues?.[0]?.path?.[0]?.key).toBe('color');
+          expect(result.issues?.[0]?.message).toBe(
+            `Color must be one of: ${CATEGORY_COLOR_KEYS.join(', ')}`
+          );
+        }
+      });
+    }
+
+    it('reports an empty colour once, as required', () => {
+      for (const result of [
+        safeParse(createCategoryAPISchema, { ...base, color: '' }),
+        safeParse(updateCategorySchema, { color: '' }),
+      ]) {
+        expect(result.issues).toHaveLength(1);
+        expect(result.issues?.[0]?.message).toBe('Color is required');
+      }
+    });
+
+    it('rejects a non-string colour on create', () => {
+      const result = safeParse(createCategoryAPISchema, { ...base, color: 42 });
+
+      expect(result.success).toBe(false);
+      expect(result.issues?.[0]?.path?.[0]?.key).toBe('color');
+    });
   });
 });

@@ -17,7 +17,11 @@ import FormField from '../molecules/FormField.astro';
 import Label from '../atoms/Label.astro';
 import { Plus, Pencil } from '@lucide/astro';
 import CategoryIcon from '../atoms/CategoryIcon.astro';
-import { CATEGORY_COLORS, CATEGORY_COLOR_OPTIONS } from '@/lib/category-colors';
+import {
+  CATEGORY_COLORS,
+  CATEGORY_COLOR_OPTIONS,
+  resolveCategoryColor,
+} from '@/lib/category-colors';
 import {
   SUPPORTED_CATEGORY_ICONS,
   getDefaultIconForType,
@@ -41,6 +45,7 @@ export interface Props {
 const { id, mode = 'create', values = {}, errors = {} } = Astro.props;
 
 const isEditMode = mode === 'edit';
+const selectedColor = values.color ? resolveCategoryColor(values.color) : CATEGORY_COLORS.slateDark;
 const title = isEditMode ? 'Edit Category' : 'Add Category';
 const subtitle = isEditMode
   ? 'Update the category details.'
@@ -190,7 +195,7 @@ import Button from '@/components/atoms/Button.astro';
               <div id="icon-preview" class="shrink-0">
                 <CategoryIcon
                   icon={values.icon || getDefaultIconForType(values.type || 'expense')}
-                  color={values.color || CATEGORY_COLORS.slateDark}
+                  color={selectedColor}
                   size="md"
                 />
               </div>
@@ -242,10 +247,7 @@ import Button from '@/components/atoms/Button.astro';
               data-color-select
             >
               {CATEGORY_COLOR_OPTIONS.map((option) => (
-                <option
-                  value={option.key}
-                  selected={(values.color || CATEGORY_COLORS.slateDark) === option.key}
-                >
+                <option value={option.key} selected={selectedColor === option.key}>
                   {option.label}
                 </option>
               ))}

@@ -4,9 +4,11 @@
  * Icon, color, and description mapping for categories (Lucide icons + semantic theme color classes)
  */
 
+import type { CategoryColorKey } from '@/lib/category-colors';
+
 export const CATEGORY_STYLES: Record<
   string,
-  { icon: string; color: string; description?: string }
+  { icon: string; color: CategoryColorKey; description?: string }
 > = {
   // Expense categories
   Holiday: {

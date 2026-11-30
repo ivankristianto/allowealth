@@ -11,6 +11,7 @@ import { eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { getSeedMonths, specificDate, SEED_TIME_HOUR } from '../lib/dates';
 import { amt, randomAmount } from '../lib/amounts';
+import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
 import { CATEGORY_STYLES } from '../data/categories';
 import { CURRENT_ACCOUNT_NAME } from '../data/accounts';
 import {
@@ -97,7 +98,7 @@ async function ensureIncomeCategory(
   const newId = nanoid();
   const style = CATEGORY_STYLES[categoryName] || {
     icon: 'circle-dot',
-    color: 'bg-slate-500',
+    color: DEFAULT_CATEGORY_COLOR,
   };
 
   await db.insert(categories).values({

@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
+import { CATEGORY_COLOR_KEYS, DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
 import { categoryService } from '@/services';
 
 let POST: any;
@@ -88,5 +89,76 @@ describe('/api/categories income_source_type contract', () => {
 
     expect(response.status).toBe(201);
     expect(payload.data.income_source_type).toBe('other');
+  });
+});
+
+describe('/api/categories color validation', () => {
+  beforeAll(async () => {
+    ({ POST } = await import('@/pages/api/categories/index'));
+  });
+
+  afterEach(() => {
+    categoryService.create = originalCreate;
+    categoryService.existsByName = originalExistsByName;
+  });
+
+  function mockCreate() {
+    categoryService.existsByName = mock(async () => false) as any;
+    categoryService.create = mock(async (input: any) => ({
+      id: 'cat-new',
+      ...input,
+      is_active: true,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })) as any;
+  }
+
+  async function expectRejected(color: unknown, message?: string) {
+    mockCreate();
+
+    const response = await POST(createApiContext('POST', { name: 'Food', type: 'expense', color }));
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.success).toBe(false);
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(body.error.details).toHaveLength(1);
+    expect(body.error.details[0].path).toEqual(['color']);
+    if (message) expect(body.error.details[0].message).toBe(message);
+    expect((categoryService.create as any).mock.calls).toHaveLength(0);
+  }
+
+  for (const color of CATEGORY_COLOR_KEYS) {
+    it(`creates a category with ${color}`, async () => {
+      mockCreate();
+
+      const response = await POST(
+        createApiContext('POST', { name: 'Food', type: 'expense', color })
+      );
+
+      expect(response.status).toBe(201);
+      expect((categoryService.create as any).mock.calls[0][0].color).toBe(color);
+    });
+  }
+
+  it('uses the default colour when the body omits it', async () => {
+    mockCreate();
+
+    const response = await POST(createApiContext('POST', { name: 'Food', type: 'expense' }));
+
+    expect(response.status).toBe(201);
+    expect((categoryService.create as any).mock.calls[0][0].color).toBe(DEFAULT_CATEGORY_COLOR);
+  });
+
+  it('rejects an unknown colour', async () => {
+    await expectRejected('bg-slate-500', `Color must be one of: ${CATEGORY_COLOR_KEYS.join(', ')}`);
+  });
+
+  it('rejects an empty colour', async () => {
+    await expectRejected('', 'Color is required');
+  });
+
+  it('rejects a non-string colour', async () => {
+    await expectRejected(42);
   });
 });

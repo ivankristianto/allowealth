@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'bun:test';
 import {
   CATEGORY_COLORS,
+  CATEGORY_COLOR_KEYS,
+  CATEGORY_COLOR_OPTIONS,
   DEFAULT_CATEGORY_COLOR,
+  UNCATEGORIZED_BG,
   categoryColorClasses,
   categoryColorLabel,
   categoryColorVar,
   isCategoryColorKey,
+  resolveCategoryColor,
 } from './category-colors';
+
+const DEFAULT_CLASSES = { bg: 'bg-ink-muted', fg: 'text-on-ink-muted' };
 
 describe('category colours', () => {
   it('maps every stored key to Allowealth classes', () => {
@@ -38,29 +44,44 @@ describe('category colours', () => {
     expect(DEFAULT_CATEGORY_COLOR).toBe('bg-neutral');
   });
 
-  it('passes other classes through with matching text', () => {
-    expect(categoryColorClasses('bg-danger/20')).toEqual({
-      bg: 'bg-danger/20',
-      fg: 'text-on-danger',
-    });
-    expect(categoryColorClasses('bg-surface-strong')).toEqual({
+  it('validates against the same keys the picker offers', () => {
+    expect(CATEGORY_COLOR_KEYS).toEqual(Object.values(CATEGORY_COLORS));
+    expect(CATEGORY_COLOR_OPTIONS.map((option) => option.key)).toEqual([...CATEGORY_COLOR_KEYS]);
+  });
+
+  it('renders an unknown stored value with the default colour', () => {
+    for (const stored of ['bg-slate-500', '#123456', 'bg-danger', 'bg-x);background:url(//evil)']) {
+      expect(categoryColorClasses(stored)).toEqual(DEFAULT_CLASSES);
+      expect(categoryColorVar(stored)).toBe('var(--color-ink-muted)');
+      expect(categoryColorLabel(stored)).toBe('Gray');
+      expect(resolveCategoryColor(stored)).toBe(DEFAULT_CATEGORY_COLOR);
+    }
+  });
+
+  it('renders an empty or missing value with the default colour', () => {
+    for (const stored of ['', '  ', null, undefined]) {
+      expect(categoryColorClasses(stored)).toEqual(DEFAULT_CLASSES);
+    }
+  });
+
+  it('keeps the uncategorized placeholder', () => {
+    expect(categoryColorClasses(UNCATEGORIZED_BG)).toEqual({
       bg: 'bg-surface-strong',
       fg: 'text-ink',
     });
-    expect(categoryColorClasses(undefined)).toEqual({ bg: '', fg: 'text-ink' });
+    expect(categoryColorVar(UNCATEGORIZED_BG)).toBe('var(--color-surface-strong)');
   });
 
   it('labels and recognises keys', () => {
     expect(categoryColorLabel('bg-accent')).toBe('Forest Green');
-    expect(categoryColorLabel('#123456')).toBe('#123456');
     expect(isCategoryColorKey('bg-info')).toBe(true);
     expect(isCategoryColorKey('bg-danger')).toBe(false);
+    expect(isCategoryColorKey('constructor')).toBe(false);
+    expect(isCategoryColorKey(42)).toBe(false);
   });
 
-  it('names the colour variable behind a key or class', () => {
+  it('names the colour variable behind every key', () => {
     expect(categoryColorVar(CATEGORY_COLORS.gray)).toBe('var(--color-ink-muted)');
-    expect(categoryColorVar('bg-surface-strong')).toBe('var(--color-surface-strong)');
-    expect(categoryColorVar('#123456')).toBe('transparent');
-    expect(categoryColorVar('bg-x);background:url(//evil)')).toBe('transparent');
+    expect(categoryColorVar(CATEGORY_COLORS.rose)).toBe('var(--color-danger)');
   });
 });

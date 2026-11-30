@@ -1,6 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { DEFAULT_CATEGORY_COLOR } from '../../src/lib/category-colors';
 
 /**
  * API helper functions for E2E test setup and teardown.
@@ -139,7 +140,7 @@ export async function createCategoryViaAPI(
       name: data.name,
       type: data.type,
       icon: data.icon || 'tag',
-      color: data.color || '#15803d',
+      color: data.color || DEFAULT_CATEGORY_COLOR,
     },
   });
 

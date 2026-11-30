@@ -1,5 +1,6 @@
 // Category colours are stored in the database and the API as the DaisyUI-era class names
-// below. They stay as opaque keys; this module is the one place that turns them into classes.
+// below. They stay as opaque keys; this module is the one place that turns them into classes,
+// and its key list is the one create and update validate against.
 // The design-token codemod and guard skip this file (see DESIGN.md section 8).
 
 export const CATEGORY_COLORS = {
@@ -49,35 +50,35 @@ export const CATEGORY_COLOR_OPTIONS: readonly CategoryColorOption[] = [
   { key: 'bg-info', label: 'Sky Blue', bg: 'bg-info', fg: 'text-on-info', hex: '#3abff8' },
 ];
 
-const OPTION_BY_KEY = new Map<string, CategoryColorOption>(
+const OPTION_BY_KEY = Object.fromEntries(
   CATEGORY_COLOR_OPTIONS.map((option) => [option.key, option])
+) as Record<CategoryColorKey, CategoryColorOption>;
+
+/** Every value create and update accept, in picker order. */
+export const CATEGORY_COLOR_KEYS: readonly CategoryColorKey[] = CATEGORY_COLOR_OPTIONS.map(
+  (option) => option.key
 );
 
-export function isCategoryColorKey(value: string): value is CategoryColorKey {
-  return OPTION_BY_KEY.has(value);
+export function isCategoryColorKey(value: unknown): value is CategoryColorKey {
+  return typeof value === 'string' && Object.hasOwn(OPTION_BY_KEY, value);
 }
 
-const FG_BY_BG = new Map<string, string>(
-  CATEGORY_COLOR_OPTIONS.map((option) => [option.bg, option.fg])
-);
+/** The stored key to render: a value outside the list (left from before validation) gets the default. */
+export function resolveCategoryColor(stored: string | null | undefined): CategoryColorKey {
+  return isCategoryColorKey(stored) ? stored : DEFAULT_CATEGORY_COLOR;
+}
 
-/**
- * Background and text classes for a stored key. Any other value is used as the background
- * as given, with the matching on-colour text when its first bg- class is a theme colour.
- */
+/** Placeholder background for a transaction without a category. Never stored. */
+export const UNCATEGORIZED_BG = 'bg-surface-strong';
+
+/** Background and text classes for a stored key, or for the uncategorized placeholder. */
 export function categoryColorClasses(stored: string | null | undefined): {
   bg: string;
   fg: string;
 } {
-  const value = stored?.trim() ?? '';
-  const option = OPTION_BY_KEY.get(value);
-  if (option) return { bg: option.bg, fg: option.fg };
-
-  const firstBg = value
-    .split(/\s+/)
-    .find((className) => className.startsWith('bg-'))
-    ?.split('/')[0];
-  return { bg: value, fg: (firstBg && FG_BY_BG.get(firstBg)) || 'text-ink' };
+  if (stored === UNCATEGORIZED_BG) return { bg: UNCATEGORIZED_BG, fg: 'text-ink' };
+  const { bg, fg } = OPTION_BY_KEY[resolveCategoryColor(stored)];
+  return { bg, fg };
 }
 
 /** Every background class a stored colour can map to, for swapping one for another. */
@@ -85,13 +86,11 @@ export const CATEGORY_BG_CLASSES: readonly string[] = [
   ...new Set(CATEGORY_COLOR_OPTIONS.map((option) => option.bg)),
 ];
 
-export function categoryColorLabel(stored: string): string {
-  return OPTION_BY_KEY.get(stored)?.label ?? stored;
+export function categoryColorLabel(stored: string | null | undefined): string {
+  return OPTION_BY_KEY[resolveCategoryColor(stored)].label;
 }
 
-/** The CSS colour variable behind a stored key or a theme bg- class, for tints built with color-mix(). */
+/** The CSS colour variable behind a stored key, for tints built with color-mix(). */
 export function categoryColorVar(stored: string | null | undefined): string {
-  const bg = categoryColorClasses(stored).bg.split(/\s+/)[0]?.split('/')[0] ?? '';
-  // Stored colours are free text and this lands in a style attribute: allow only plain bg- names
-  return /^bg-[a-z0-9-]+$/.test(bg) ? `var(--color-${bg.slice('bg-'.length)})` : 'transparent';
+  return `var(--color-${categoryColorClasses(stored).bg.slice('bg-'.length)})`;
 }

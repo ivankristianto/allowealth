@@ -7,6 +7,7 @@
 import { db } from '@/db';
 import { categories, accountCategories } from '@/db/schema';
 import { DEFAULT_ACCOUNT_CATEGORIES } from '@/lib/constants';
+import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
 import { nanoid } from 'nanoid';
 import { CATEGORY_STYLES, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/categories';
 
@@ -25,7 +26,10 @@ export async function seedCategories(
   // Income categories
   for (const cat of INCOME_CATEGORIES) {
     const id = nanoid();
-    const style = CATEGORY_STYLES[cat.name] || { icon: 'circle-dot', color: 'bg-slate-500' };
+    const style = CATEGORY_STYLES[cat.name] || {
+      icon: 'circle-dot',
+      color: DEFAULT_CATEGORY_COLOR,
+    };
     await db.insert(categories).values({
       id,
       workspace_id: workspaceId,
@@ -46,7 +50,7 @@ export async function seedCategories(
   // Expense categories
   for (const cat of EXPENSE_CATEGORIES) {
     const id = nanoid();
-    const style = CATEGORY_STYLES[cat.name] || { icon: 'tag', color: 'bg-slate-500' };
+    const style = CATEGORY_STYLES[cat.name] || { icon: 'tag', color: DEFAULT_CATEGORY_COLOR };
     await db.insert(categories).values({
       id,
       workspace_id: workspaceId,
