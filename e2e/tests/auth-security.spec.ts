@@ -435,6 +435,34 @@ test.describe('super admin account settings', () => {
 
     await page.goto('/settings/profile');
     await expect(page.locator('#email')).toHaveValue(email.toLowerCase());
+    await page.locator('#full-name').fill('E2E Root Admin');
+    await page.locator('#phone').fill('+628123456789');
+    const profileSaved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/user/profile') && response.request().method() === 'PUT'
+    );
+    await page.locator('#profile-form button[type="submit"]').click();
+    expect((await profileSaved).ok()).toBe(true);
+
+    const themeSaved = page.waitForResponse((response) =>
+      response.url().endsWith('/api/user/theme')
+    );
+    await page.locator('#appearances-form input[value="dark"]').check({ force: true });
+    expect((await themeSaved).ok()).toBe(true);
+
+    await page.reload();
+    await expect(page.locator('#full-name')).toHaveValue('E2E Root Admin');
+    await expect(page.locator('#phone')).toHaveValue('+628123456789');
+    await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'dark');
+
+    const adminResponse = await page.goto('/admin');
+    expect(adminResponse?.ok()).toBe(true);
+
+    await page.goto('/settings/security');
+    await page.locator('[data-settings-back]').click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.locator('[data-nav-list="app"]')).toBeVisible();
+    await expect(page.locator('[data-nav-list="settings"]')).toBeHidden();
 
     await page.goto('/settings/security');
     const settingsNav = page.locator('[data-nav-list="settings"]');

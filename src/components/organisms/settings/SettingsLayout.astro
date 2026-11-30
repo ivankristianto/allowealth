@@ -2,6 +2,9 @@
 /** Settings pages sit in the app layout, or in the admin layout for a super admin, who has no workspace. */
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import { DEFAULT_USER_SETTINGS, type UserSettings } from '@/lib/constants/user-meta-keys';
+import { logError } from '@/lib/logger';
+import { userMetaService } from '@/services';
 
 interface Props {
   title: string;
@@ -10,9 +13,29 @@ interface Props {
   backHref?: string;
 }
 
-const Layout = Astro.locals.user?.role === 'super_admin' ? AdminLayout : ProtectedLayout;
+const user = Astro.locals.user;
+const superAdmin = user?.role === 'super_admin';
+
+let ssrTheme: string | undefined;
+if (superAdmin) {
+  // ProtectedLayout sets these for everyone else; the profile form reads the phone number here.
+  let userSettings: UserSettings = { ...DEFAULT_USER_SETTINGS };
+  try {
+    userSettings = await userMetaService.getUserSettings(user.id);
+  } catch (error) {
+    logError('Failed to load super admin settings', error);
+  }
+  Astro.locals.userSettings = Object.freeze({ ...userSettings });
+  ssrTheme = userSettings.theme || 'system';
+}
 ---
 
-<Layout {...Astro.props}>
-  <slot />
-</Layout>
+{superAdmin ? (
+  <AdminLayout {...Astro.props} ssrTheme={ssrTheme}>
+    <slot />
+  </AdminLayout>
+) : (
+  <ProtectedLayout {...Astro.props}>
+    <slot />
+  </ProtectedLayout>
+)}

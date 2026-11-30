@@ -9,27 +9,23 @@
 
 import MainLayout from './MainLayout.astro';
 import { requireSuperAdmin } from '@/lib/auth/requireAuth';
-import { userMetaService } from '@/services';
 
 interface Props {
   title?: string;
   currentPath?: string;
   subtitle?: string;
+  ssrTheme?: string;
   /** Below lg, a back link before the title. */
   backHref?: string;
 }
 
-const { title = 'Admin', currentPath = '/admin', subtitle, backHref } = Astro.props;
+const { title = 'Admin', currentPath = '/admin', subtitle, ssrTheme, backHref } = Astro.props;
 
 // Require super admin access
 const authResult = requireSuperAdmin(Astro);
 if (authResult) return authResult;
 
 const user = Astro.locals.user!;
-
-// The profile form reads the phone number from here, as it does under ProtectedLayout.
-const userSettings = await userMetaService.getUserSettings(user.id);
-Astro.locals.userSettings = Object.freeze({ ...userSettings });
 ---
 
 <MainLayout
@@ -37,7 +33,7 @@ Astro.locals.userSettings = Object.freeze({ ...userSettings });
   currentPath={currentPath}
   user={user}
   subtitle={subtitle}
-  ssrTheme={userSettings.theme || 'system'}
+  ssrTheme={ssrTheme}
   backHref={backHref}
 >
   <slot />

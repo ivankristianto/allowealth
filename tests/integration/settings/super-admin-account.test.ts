@@ -50,6 +50,22 @@ beforeAll(() => {
     .run();
   seedAuthUser(superAdminId, `${superAdminId}@example.test`);
   seedAuthUser(memberId, `${memberId}@example.test`);
+  db.insert(schema.account)
+    .values({
+      id: `google-${memberId}`,
+      accountId: 'google-member',
+      providerId: 'google',
+      userId: memberId,
+    })
+    .run();
+  db.insert(schema.twoFactor)
+    .values({
+      id: `2fa-${memberId}`,
+      secret: 'secret',
+      backupCodes: '["a","b","c"]',
+      userId: memberId,
+    })
+    .run();
   setTestEnv({ DATABASE_URL: DB_PATH });
   resetDb();
 });
@@ -67,6 +83,24 @@ describe('super admin account sections', () => {
     const passkeys = await loadPasskeys(superAdminId);
 
     expect(passkeys.map((passkey) => passkey.id)).toEqual([`pk-${superAdminId}`]);
+  });
+
+  it('shows none of another user Google link or two-step state', async () => {
+    const { loadSignInMethods } = await import('@/lib/settings/security-data');
+
+    const { connectedAccounts, mfaStatus } = await loadSignInMethods(
+      { id: superAdminId, workspaceId: null },
+      new Headers()
+    );
+
+    expect(connectedAccounts).toEqual([
+      expect.objectContaining({ provider: 'Google', connected: false, accountId: undefined }),
+    ]);
+    expect(mfaStatus).toEqual({ enabled: false, hasBackupCodes: false, backupCodesRemaining: 0 });
+
+    // The same loader does find the member's link, so the empty result above is scoping.
+    const member = await loadSignInMethods({ id: memberId, workspaceId }, new Headers());
+    expect(member.connectedAccounts[0]).toMatchObject({ connected: true });
   });
 
   it('lists none of another user app passwords', async () => {
