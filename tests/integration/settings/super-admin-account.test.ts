@@ -12,9 +12,20 @@ import { setTestEnv } from '@/lib/env';
 import { mockModuleForFile } from '@/lib/test-helpers/mock-module';
 import { createSetupSqlDatabase, seedWorkspaceUser } from '../../helpers/setup-sql-db';
 
-// The session says two-step is on, so the backup-code count shows whose twoFactor row was read.
+// The session says two-step is on, so the backup-code count shows whose codes were read.
+// The plugin keeps the codes encrypted and the loader reads them through its API, keyed on user id.
+const backupCodesByUser = new Map<string, string[]>();
 mockModuleForFile('@/lib/auth/server', realAuthServer, () => ({
-  auth: { api: { getSession: async () => ({ user: { twoFactorEnabled: true } }) } },
+  auth: {
+    api: {
+      getSession: async () => ({ user: { twoFactorEnabled: true } }),
+      viewBackupCodes: async ({ body }: { body: { userId: string } }) => {
+        const backupCodes = backupCodesByUser.get(body.userId);
+        if (!backupCodes) throw new Error('Backup codes not enabled');
+        return { status: true, backupCodes };
+      },
+    },
+  },
 }));
 
 const DB_PATH = join(import.meta.dir, `super-admin-account-${nanoid(8)}.test.sqlite`);
@@ -69,10 +80,11 @@ beforeAll(() => {
     .values({
       id: `2fa-${memberId}`,
       secret: 'secret',
-      backupCodes: '["a","b","c"]',
+      backupCodes: 'encrypted-by-the-plugin',
       userId: memberId,
     })
     .run();
+  backupCodesByUser.set(memberId, ['a', 'b', 'c']);
   setTestEnv({ DATABASE_URL: DB_PATH });
   resetDb();
 });

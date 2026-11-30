@@ -19,6 +19,7 @@ import { getOAuthProviderOptions } from './oauth-provider-options';
 import { hashPassword, verifyPassword } from './password';
 import { createAuthRequestGuard, type AuthAccountState } from './request-guard';
 import { createAuthSecondaryStorage } from './secondary-storage';
+import { challengeTwoFactorOnEverySignIn, twoFactorCallbackRedirect } from './two-factor-sign-in';
 
 export const AUTH_PATH_PREFIX = '/api/auth';
 const AUTH_SESSION_COOKIE_BASE = 'allowealth.session_token';
@@ -134,8 +135,10 @@ function createAuthInstance() {
     | ReturnType<typeof captcha>
     | ReturnType<typeof passkey>
     | ReturnType<typeof oauthProvider>
+    | ReturnType<typeof twoFactorCallbackRedirect>
   > = [
-    twoFactor(),
+    challengeTwoFactorOnEverySignIn(twoFactor()),
+    twoFactorCallbackRedirect(),
     passkey({
       rpID: getEnv('RP_ID') ?? new URL(getAuthBaseURL()).hostname,
       rpName: getEnv('RP_NAME') ?? 'Allowealth',

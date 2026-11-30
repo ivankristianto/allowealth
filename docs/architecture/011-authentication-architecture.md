@@ -128,9 +128,27 @@ await authClient.twoFactor.enable();
 - **Session security**: HTTP-only cookies with secure flag
 - **CSRF protection**: Built into Better Auth
 - **Rate limiting**: Per-endpoint rules via `secondaryStorage`
-- **2FA**: TOTP with backup codes
-- **Passkeys**: WebAuthn with user verification required
+- **2FA**: TOTP with backup codes, asked after every sign-in that creates a session (see below)
+- **Passkeys**: WebAuthn; user verification is requested, and a sign-in without it gets the 2FA step
 - **OAuth**: State parameter validation, PKCE where supported
+
+### Two-factor on every sign-in
+
+Better Auth's `twoFactor` plugin only challenges email, username and phone sign-in.
+`src/lib/auth/two-factor-sign-in.ts` widens the plugin's own after-hook so a user with 2FA on
+gets the same challenge (no session, a short-lived `two_factor` cookie) after:
+
+| Sign-in                                         | Path                             | Second step                                                      |
+| ----------------------------------------------- | -------------------------------- | ---------------------------------------------------------------- |
+| Email and password                              | `/sign-in/email`                 | TOTP or backup code (library)                                    |
+| Google redirect                                 | `/callback/:id`                  | TOTP or backup code, via redirect                                |
+| Google ID token                                 | `/sign-in/social` with `idToken` | TOTP or backup code                                              |
+| Passkey without user verification               | `/passkey/verify-authentication` | TOTP or backup code                                              |
+| Passkey with user verification (PIN, biometric) | `/passkey/verify-authentication` | None: device plus PIN or biometric already counts as two factors |
+
+The Google callback is a browser redirect, so `twoFactorCallbackRedirect()` sends it to
+`/login/verify-mfa` instead of returning JSON. It must stay after `twoFactor()` in the plugin list.
+Linking Google from settings creates no session and is not challenged.
 
 ## Passkeys (WebAuthn)
 
