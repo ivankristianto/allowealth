@@ -8,11 +8,10 @@
  * - CategoryModal component (icon picker dropdown)
  *
  * Icon names are in kebab-case (lowercase with dashes) as stored in the database.
- * The CategoryIcon component automatically converts to PascalCase for Lucide lookup.
+ * Create and update accept only these values; categoryIconRegistry.ts maps each to its
+ * Lucide component and fails typecheck when the two lists differ.
  *
- * When adding new icons:
- * 1. Add to this list
- * 2. Add to BudgetCard.astro iconMap (if used in budget display)
+ * When adding an icon, add it here and to the registry.
  *
  * @see https://lucide.dev/icons for available icons
  */
@@ -29,7 +28,7 @@ export interface CategoryIconOption {
 /**
  * Supported icons organized by category type
  */
-export const SUPPORTED_CATEGORY_ICONS: CategoryIconOption[] = [
+export const SUPPORTED_CATEGORY_ICONS = [
   // Expense - Housing & Home
   { value: 'house', label: 'House', group: 'expense' },
   { value: 'home', label: 'Home', group: 'expense' },
@@ -47,6 +46,7 @@ export const SUPPORTED_CATEGORY_ICONS: CategoryIconOption[] = [
   // Expense - Entertainment
   { value: 'film', label: 'Film (Entertainment)', group: 'expense' },
   { value: 'smile', label: 'Smile (Entertainment)', group: 'expense' },
+  { value: 'tv', label: 'TV (Entertainment)', group: 'expense' },
 
   // Expense - Utilities & Bills
   { value: 'zap', label: 'Zap (Utilities)', group: 'expense' },
@@ -59,6 +59,7 @@ export const SUPPORTED_CATEGORY_ICONS: CategoryIconOption[] = [
 
   // Expense - Health & Education
   { value: 'heart', label: 'Heart (Health/Family)', group: 'expense' },
+  { value: 'heart-pulse', label: 'Heart Pulse (Health)', group: 'expense' },
   { value: 'graduation-cap', label: 'Graduation Cap (Education)', group: 'expense' },
 
   // Expense - Shopping & Gifts
@@ -78,7 +79,38 @@ export const SUPPORTED_CATEGORY_ICONS: CategoryIconOption[] = [
   // General/Default
   { value: 'tag', label: 'Tag (Default)', group: 'general' },
   { value: 'circle-dot', label: 'Circle Dot', group: 'general' },
-];
+  { value: 'piggy-bank', label: 'Piggy Bank (Savings)', group: 'general' },
+] as const satisfies readonly CategoryIconOption[];
+
+export type CategoryIconKey = (typeof SUPPORTED_CATEGORY_ICONS)[number]['value'];
+
+export const DEFAULT_CATEGORY_ICON: CategoryIconKey = 'tag';
+
+/** Every value create and update accept, in picker order. */
+export const CATEGORY_ICON_KEYS: readonly CategoryIconKey[] = SUPPORTED_CATEGORY_ICONS.map(
+  (icon) => icon.value
+);
+
+const ICON_KEYS = new Set<string>(CATEGORY_ICON_KEYS);
+
+export function isCategoryIconKey(value: unknown): value is CategoryIconKey {
+  return typeof value === 'string' && ICON_KEYS.has(value);
+}
+
+/** Lowercase kebab-case form of an icon name, so 'TrendingUp' and 'shopping_basket' match keys. */
+export function normalizeCategoryIconName(iconName: string): string {
+  return iconName
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/[\s_]+/g, '-')
+    .toLowerCase();
+}
+
+/** The icon key to render and preselect: a value outside the list (left from before validation) gets the default. */
+export function resolveCategoryIcon(stored: string | null | undefined): CategoryIconKey {
+  const key = stored ? normalizeCategoryIconName(stored) : '';
+  return isCategoryIconKey(key) ? key : DEFAULT_CATEGORY_ICON;
+}
 
 /**
  * Get icon options filtered by category type
@@ -91,20 +123,13 @@ export function getIconOptionsForType(type: 'expense' | 'income'): CategoryIconO
 /**
  * Get all icon options (for when type is not known)
  */
-export function getAllIconOptions(): CategoryIconOption[] {
+export function getAllIconOptions(): readonly CategoryIconOption[] {
   return SUPPORTED_CATEGORY_ICONS;
-}
-
-/**
- * Check if an icon is supported
- */
-export function isIconSupported(iconName: string): boolean {
-  return SUPPORTED_CATEGORY_ICONS.some((icon) => icon.value === iconName.toLowerCase());
 }
 
 /**
  * Get default icon for a category type
  */
-export function getDefaultIconForType(type: 'expense' | 'income'): string {
+export function getDefaultIconForType(type: 'expense' | 'income'): CategoryIconKey {
   return type === 'expense' ? 'tag' : 'banknote';
 }

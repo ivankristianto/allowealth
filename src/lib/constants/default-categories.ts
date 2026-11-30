@@ -3,7 +3,8 @@
  * Created automatically when a new user goes through the onboarding wizard
  * and has no expense categories yet.
  */
-import { CATEGORY_COLORS } from '@/lib/category-colors';
+import { CATEGORY_COLORS, type CategoryColorKey } from '@/lib/category-colors';
+import type { CategoryIconKey } from '@/lib/utils/supportedCategoryIcons';
 
 export const DEFAULT_EXPENSE_CATEGORIES = [
   { name: 'Food & Groceries', icon: 'utensils', color: CATEGORY_COLORS.amber, budgetPercent: 20 },
@@ -14,6 +15,11 @@ export const DEFAULT_EXPENSE_CATEGORIES = [
   { name: 'Savings', icon: 'piggy-bank', color: CATEGORY_COLORS.emerald, budgetPercent: 15 },
   { name: 'Health', icon: 'heart-pulse', color: CATEGORY_COLORS.rose, budgetPercent: 5 },
   { name: 'Personal', icon: 'user', color: CATEGORY_COLORS.gray, budgetPercent: 10 },
-] as const;
+] as const satisfies readonly {
+  name: string;
+  icon: CategoryIconKey;
+  color: CategoryColorKey;
+  budgetPercent: number;
+}[];
 
 export type DefaultExpenseCategory = (typeof DEFAULT_EXPENSE_CATEGORIES)[number];

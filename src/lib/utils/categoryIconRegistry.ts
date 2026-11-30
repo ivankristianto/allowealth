@@ -29,10 +29,15 @@ import {
   Wallet,
   Zap,
 } from '@lucide/astro';
+import {
+  isCategoryIconKey,
+  normalizeCategoryIconName,
+  type CategoryIconKey,
+} from '@/lib/utils/supportedCategoryIcons';
 
 export type CategoryIconComponent = typeof Tag;
 
-const CATEGORY_ICON_COMPONENTS: Record<string, CategoryIconComponent> = {
+const CATEGORY_ICON_COMPONENTS: Record<CategoryIconKey, CategoryIconComponent> = {
   // Housing
   house: House,
   home: House,
@@ -75,21 +80,10 @@ const CATEGORY_ICON_COMPONENTS: Record<string, CategoryIconComponent> = {
   tag: Tag,
 };
 
-function normalizeIconKey(iconName: string): string {
-  return iconName
-    .trim()
-    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    .replace(/[\s_]+/g, '-')
-    .toLowerCase();
-}
-
 export function resolveCategoryIconComponent(
   iconName: string | null | undefined,
   fallback: CategoryIconComponent = Tag
 ): CategoryIconComponent {
-  if (!iconName) {
-    return fallback;
-  }
-
-  return CATEGORY_ICON_COMPONENTS[normalizeIconKey(iconName)] || fallback;
+  const key = iconName ? normalizeCategoryIconName(iconName) : '';
+  return isCategoryIconKey(key) ? CATEGORY_ICON_COMPONENTS[key] : fallback;
 }

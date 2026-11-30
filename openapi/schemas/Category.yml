@@ -38,7 +38,7 @@ Category:
       description: Optional description of the category
     icon:
       type: string
-      description: Lucide icon name for the category (default `tag`)
+      description: Lucide icon name for the category (default `tag`). Create and update accept only the icons listed in CreateCategoryRequest; a row saved before that check may still return another value, which the app renders with a default icon.
     color:
       type: string
       description: Stored colour key for the category (default `bg-neutral`). Create and update accept only the keys listed in CreateCategoryRequest; a row saved before that check may still return another value, which the app renders as `bg-neutral`.
