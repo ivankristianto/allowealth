@@ -12,9 +12,9 @@ import { setTestEnv } from '@/lib/env';
 import { mockModuleForFile } from '@/lib/test-helpers/mock-module';
 import { createSetupSqlDatabase, seedWorkspaceUser } from '../../helpers/setup-sql-db';
 
-// No signed-in session here; the loaders' own table reads are what this file checks.
+// The session says two-step is on, so the backup-code count shows whose twoFactor row was read.
 mockModuleForFile('@/lib/auth/server', realAuthServer, () => ({
-  auth: { api: { getSession: async () => null } },
+  auth: { api: { getSession: async () => ({ user: { twoFactorEnabled: true } }) } },
 }));
 
 const DB_PATH = join(import.meta.dir, `super-admin-account-${nanoid(8)}.test.sqlite`);
@@ -103,11 +103,12 @@ describe('super admin account sections', () => {
     expect(connectedAccounts).toEqual([
       expect.objectContaining({ provider: 'Google', connected: false, accountId: undefined }),
     ]);
-    expect(mfaStatus).toEqual({ enabled: false, hasBackupCodes: false, backupCodesRemaining: 0 });
+    expect(mfaStatus.backupCodesRemaining).toBe(0);
 
-    // The same loader does find the member's link, so the empty result above is scoping.
+    // The same loader finds the member's link and codes, so the empty result above is scoping.
     const member = await loadSignInMethods({ id: memberId, workspaceId }, new Headers());
     expect(member.connectedAccounts[0]).toMatchObject({ connected: true });
+    expect(member.mfaStatus.backupCodesRemaining).toBe(3);
   });
 
   it('lists none of another user app passwords', async () => {
