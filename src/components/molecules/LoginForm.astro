@@ -216,6 +216,12 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
     const loginForm = document.getElementById('login-form');
     if (!loginForm) return; // This page does not render the form
     const redirectTo = sanitizePostAuthRedirect(loginForm?.dataset.redirect);
+    const twoFactorUrl = `/login/verify-mfa${redirectTo ? `?redirect=${encodeURIComponent(redirectTo)}` : ''}`;
+    // A passkey without on-device verification still needs the second step.
+    const passkeyDestination = (data: unknown) =>
+      (data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect === true
+        ? twoFactorUrl
+        : redirectTo || '/dashboard';
 
     // Helper function to clone icon from template
     const getIcon = (type: 'error' | 'info') => {
@@ -300,7 +306,7 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
                 .passkey({ autoFill: true })
                 .then((result) => {
                   if (!result?.error) {
-                    window.location.href = redirectTo || '/dashboard';
+                    window.location.href = passkeyDestination(result?.data);
                   }
                 })
                 .catch(() => {
@@ -369,8 +375,7 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
           }
 
           if (shouldRedirectToTwoFactor) {
-            const mfaUrl = `/login/verify-mfa${redirectTo ? `?redirect=${encodeURIComponent(redirectTo)}` : ''}`;
-            window.location.href = mfaUrl;
+            window.location.href = twoFactorUrl;
             return;
           }
 
@@ -457,7 +462,7 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
             return;
           }
 
-          window.location.href = redirectTo || '/dashboard';
+          window.location.href = passkeyDestination(result.data);
         } catch (err) {
           if (isPasskeyCancellation(err)) {
             showInfoAlert('Passkey sign-in was cancelled.');

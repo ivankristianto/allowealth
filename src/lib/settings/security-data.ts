@@ -81,15 +81,18 @@ export async function loadConnectedApps(userId: string): Promise<ConnectedApp[]>
   );
 }
 
-function getBackupCodeCount(serializedBackupCodes: string | null | undefined): number {
-  if (!serializedBackupCodes) {
-    return 0;
-  }
+type ViewBackupCodes = (input: { body: { userId: string } }) => Promise<{ backupCodes: string[] }>;
 
+// The plugin stores backup codes encrypted, so only its own API can read them. The auth
+// instance is typed from BetterAuthOptions, which drops plugin endpoints, hence the cast.
+async function getBackupCodeCount(userId: string): Promise<number> {
+  const { viewBackupCodes } = auth.api as unknown as { viewBackupCodes: ViewBackupCodes };
   try {
-    const parsed = JSON.parse(serializedBackupCodes);
-    return Array.isArray(parsed) ? parsed.length : 0;
-  } catch {
+    const { backupCodes } = await viewBackupCodes({ body: { userId } });
+    return backupCodes.length;
+  } catch (err) {
+    // A row the plugin cannot decrypt should cost the count, not the whole security page.
+    logError('Failed to read backup codes', err);
     return 0;
   }
 }
@@ -125,7 +128,7 @@ export async function loadSignInMethods(
   ];
 
   const enabled = isTwoFactorEnabled(authSession?.user);
-  const backupCodesRemaining = enabled ? getBackupCodeCount(twoFactorState?.backupCodes) : 0;
+  const backupCodesRemaining = enabled && twoFactorState ? await getBackupCodeCount(user.id) : 0;
 
   return {
     connectedAccounts,

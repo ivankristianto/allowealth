@@ -19,10 +19,16 @@ import { getOAuthProviderOptions } from './oauth-provider-options';
 import { hashPassword, verifyPassword } from './password';
 import { createAuthRequestGuard, type AuthAccountState } from './request-guard';
 import { createAuthSecondaryStorage } from './secondary-storage';
+import {
+  challengeTwoFactorOnEverySignIn,
+  logCompletedSignIn,
+  passkeyAuthenticationOptions,
+  refuseTrustedDevices,
+  twoFactorCallbackRedirect,
+} from './two-factor-sign-in';
 
 export const AUTH_PATH_PREFIX = '/api/auth';
 const AUTH_SESSION_COOKIE_BASE = 'allowealth.session_token';
-const AUTH_LOGIN_PATHS = new Set(['/passkey/verify-authentication']);
 
 export function getSessionCookieName(): string {
   const baseURL = getAuthBaseURL();
@@ -134,12 +140,19 @@ function createAuthInstance() {
     | ReturnType<typeof captcha>
     | ReturnType<typeof passkey>
     | ReturnType<typeof oauthProvider>
+    | ReturnType<typeof refuseTrustedDevices>
+    | ReturnType<typeof twoFactorCallbackRedirect>
+    | ReturnType<typeof logCompletedSignIn>
   > = [
-    twoFactor(),
+    challengeTwoFactorOnEverySignIn(twoFactor()),
+    refuseTrustedDevices(),
+    twoFactorCallbackRedirect(),
+    logCompletedSignIn((userId) => securityActivityService.logEvent({ type: 'login', userId })),
     passkey({
       rpID: getEnv('RP_ID') ?? new URL(getAuthBaseURL()).hostname,
       rpName: getEnv('RP_NAME') ?? 'Allowealth',
       origin: getAuthBaseURL(),
+      authentication: passkeyAuthenticationOptions,
     }),
     oauthProvider(getOAuthProviderOptions()),
   ];
@@ -179,16 +192,6 @@ function createAuthInstance() {
         },
       },
       session: {
-        create: {
-          after: async (session, context) => {
-            if (
-              context?.path?.startsWith('/sign-in/') ||
-              (context?.path ? AUTH_LOGIN_PATHS.has(context.path) : false)
-            ) {
-              await securityActivityService.logEvent({ type: 'login', userId: session.userId });
-            }
-          },
-        },
         delete: {
           after: async (session, context) => {
             if (context?.path === '/sign-out') {
