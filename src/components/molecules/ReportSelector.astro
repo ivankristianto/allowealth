@@ -67,7 +67,7 @@ const yearlyOptions = yearlyPeriods.map((period) => ({
       className={`px-2 sm:px-4 py-2 sm:py-2.5 min-h-11 min-w-11 rounded-lg sm:rounded-xl border-0 text-xs sm:text-xs font-bold ${
         selectedRange === 'monthly'
           ? 'bg-surface shadow text-primary'
-          : 'text-ink/50 hover:text-ink/70'
+          : 'text-ink-muted hover:text-ink'
       }`}
       data-range="monthly"
       aria-pressed={selectedRange === 'monthly'}
@@ -83,7 +83,7 @@ const yearlyOptions = yearlyPeriods.map((period) => ({
       className={`px-2 sm:px-4 py-2 sm:py-2.5 min-h-11 min-w-11 rounded-lg sm:rounded-xl border-0 text-xs sm:text-xs font-bold ${
         selectedRange === 'yearly'
           ? 'bg-surface shadow text-primary'
-          : 'text-ink/50 hover:text-ink/70'
+          : 'text-ink-muted hover:text-ink'
       }`}
       data-range="yearly"
       aria-pressed={selectedRange === 'yearly'}
@@ -158,7 +158,8 @@ const yearlyOptions = yearlyPeriods.map((period) => ({
           b.classList.toggle('bg-surface', isActive);
           b.classList.toggle('shadow', isActive);
           b.classList.toggle('text-primary', isActive);
-          b.classList.toggle('text-ink/50', !isActive);
+          b.classList.toggle('text-ink-muted', !isActive);
+          b.classList.toggle('hover:text-ink', !isActive);
         });
 
         // Dispatch custom event for range change
