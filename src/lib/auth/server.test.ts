@@ -43,7 +43,7 @@ describe('better-auth server config', () => {
     expect(mod.auth).toBeDefined();
   });
 
-  it('logs sign-in and sign-out through Better Auth session hooks', async () => {
+  it('logs sign-out through the session delete hook and leaves login to the sign-in plugin', async () => {
     setTestEnv({
       NODE_ENV: 'test',
       BETTER_AUTH_SECRET: 'test-better-auth-secret',
@@ -53,17 +53,19 @@ describe('better-auth server config', () => {
 
     const mod = await importFreshServer();
     const sessionHooks = mod.auth.options.databaseHooks?.session;
+    const pluginIds = mod.auth.options.plugins.map((plugin: { id: string }) => plugin.id);
 
-    expect(sessionHooks?.create?.after).toBeDefined();
-    expect(sessionHooks?.delete?.after).toBeDefined();
+    // A provisional session is inserted before the two-factor challenge, so inserts log nothing.
+    expect(sessionHooks?.create?.after).toBeUndefined();
+    expect(pluginIds.indexOf('log-completed-sign-in')).toBeGreaterThan(
+      pluginIds.indexOf('two-factor')
+    );
 
-    await sessionHooks?.create?.after?.({ userId: 'user-1' }, { path: '/sign-in/email' } as any);
     await sessionHooks?.delete?.after?.({ userId: 'user-1' }, { path: '/sign-out' } as any);
     await sessionHooks?.delete?.after?.({ userId: 'user-1' }, { path: '/revoke-session' } as any);
 
-    expect(logEventMock).toHaveBeenNthCalledWith(1, { type: 'login', userId: 'user-1' });
-    expect(logEventMock).toHaveBeenNthCalledWith(2, { type: 'logout', userId: 'user-1' });
-    expect(logEventMock).toHaveBeenCalledTimes(2);
+    expect(logEventMock).toHaveBeenCalledWith({ type: 'logout', userId: 'user-1' });
+    expect(logEventMock).toHaveBeenCalledTimes(1);
   });
 
   it('enables the captcha plugin when TURNSTILE_SECRET_KEY is configured', async () => {

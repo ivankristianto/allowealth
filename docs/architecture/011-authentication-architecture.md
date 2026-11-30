@@ -150,6 +150,19 @@ The Google callback is a browser redirect, so `twoFactorCallbackRedirect()` send
 `/login/verify-mfa` instead of returning JSON. It must stay after `twoFactor()` in the plugin list.
 Linking Google from settings creates no session and is not challenged.
 
+Passkey user verification comes from the passkey plugin's `authentication.afterVerification`
+(`verification.authenticationInfo.userVerified`), which the challenge's matcher reads for the same
+request.
+
+**Trusted devices are off.** The verify form never offers them, so `refuseTrustedDevices()` rejects
+`trustDevice: true` on the verify endpoints (`TRUST_DEVICE_DISABLED`) and drops any `trust_device`
+cookie a browser sends, so no sign-in path can skip the challenge.
+
+**Login activity** is written by `logCompletedSignIn()`, an after-hook behind the challenge: a sign-in
+whose session survives the challenge, or a code verification that completes a pending challenge.
+Inserting the provisional session logs nothing, and verifying a code during two-factor setup is not
+a login.
+
 ## Passkeys (WebAuthn)
 
 ### Registration Flow

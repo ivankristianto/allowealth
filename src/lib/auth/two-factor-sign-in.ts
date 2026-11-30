@@ -1,5 +1,5 @@
 import type { BetterAuthPlugin } from 'better-auth';
-import { createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import type { twoFactor } from 'better-auth/plugins';
 import { sanitizePostAuthRedirect } from './redirect';
 
@@ -10,25 +10,33 @@ export const OAUTH_CALLBACK_PATH = '/callback/:id';
 export const ID_TOKEN_SIGN_IN_PATH = '/sign-in/social';
 export const PASSKEY_SIGN_IN_PATH = '/passkey/verify-authentication';
 export const TWO_FACTOR_VERIFY_PAGE = '/login/verify-mfa';
+export const TWO_FACTOR_COMPLETION_PATHS: ReadonlySet<string> = new Set([
+  '/two-factor/verify-totp',
+  '/two-factor/verify-backup-code',
+  '/two-factor/verify-otp',
+]);
+const TRUST_DEVICE_COOKIE = 'trust_device';
 
-// Authenticator data is a 32-byte RP ID hash followed by a flags byte; bit 2 is User Verified.
-const AUTHENTICATOR_FLAGS_OFFSET = 32;
-const USER_VERIFIED_FLAG = 0x04;
+// Keyed on the per-request auth context, which the passkey endpoint and the after-hooks share.
+const userVerifiedPasskeySignIns = new WeakSet<object>();
 
-/** Whether a passkey assertion carries the User Verified flag (PIN or biometric on the device). */
-export function isUserVerifiedPasskeyAssertion(body: unknown): boolean {
-  const authenticatorData = (body as { response?: { response?: { authenticatorData?: unknown } } })
-    ?.response?.response?.authenticatorData;
-  if (typeof authenticatorData !== 'string') return false;
-  const bytes = Buffer.from(authenticatorData, 'base64url');
-  const flags = bytes[AUTHENTICATOR_FLAGS_OFFSET];
-  return flags !== undefined && (flags & USER_VERIFIED_FLAG) !== 0;
-}
+/** Passkey `authentication` options: remembers sign-ins where the device checked a PIN or biometric. */
+export const passkeyAuthenticationOptions = {
+  afterVerification({
+    ctx,
+    verification,
+  }: {
+    ctx: { context: object };
+    verification: { authenticationInfo: { userVerified: boolean } };
+  }) {
+    if (verification.authenticationInfo.userVerified) userVerifiedPasskeySignIns.add(ctx.context);
+  },
+};
 
 // The plugin's own challenge only matches email, username and phone sign-in.
 function signInSkipsTwoFactor(ctx: SignInHookContext): boolean {
   if (ctx.path === OAUTH_CALLBACK_PATH || ctx.path === ID_TOKEN_SIGN_IN_PATH) return true;
-  return ctx.path === PASSKEY_SIGN_IN_PATH && !isUserVerifiedPasskeyAssertion(ctx.body);
+  return ctx.path === PASSKEY_SIGN_IN_PATH && !userVerifiedPasskeySignIns.has(ctx.context);
 }
 
 /** Runs the two-factor plugin's sign-in challenge after Google and unverified passkey sign-ins too. */
@@ -49,6 +57,48 @@ export function challengeTwoFactorOnEverySignIn(plugin: TwoFactorPlugin): TwoFac
       ],
     },
   };
+}
+
+function withoutCookie(cookieHeader: string, name: string): string {
+  return cookieHeader
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => part && !part.startsWith(`${name}=`))
+    .join('; ');
+}
+
+/**
+ * The verify form never offers "trust this device", so the server refuses it too, and ignores any
+ * trust cookie a browser already holds: the challenge would otherwise skip every widened path.
+ */
+export function refuseTrustedDevices() {
+  return {
+    id: 'two-factor-refuse-trusted-devices',
+    hooks: {
+      before: [
+        {
+          matcher: (ctx) =>
+            TWO_FACTOR_COMPLETION_PATHS.has(ctx.path ?? '') && !!ctx.body?.trustDevice,
+          handler: createAuthMiddleware(async () => {
+            throw new APIError('BAD_REQUEST', {
+              message: 'Trusted devices are not available',
+              code: 'TRUST_DEVICE_DISABLED',
+            });
+          }),
+        },
+        {
+          matcher: (ctx) => ctx.headers?.get('cookie')?.includes(TRUST_DEVICE_COOKIE) ?? false,
+          handler: createAuthMiddleware(async (ctx) => {
+            const name = ctx.context.createAuthCookie(TRUST_DEVICE_COOKIE).name;
+            const headers = new Headers({
+              cookie: withoutCookie(ctx.headers?.get('cookie') ?? '', name),
+            });
+            return { context: { headers } };
+          }),
+        },
+      ],
+    },
+  } satisfies BetterAuthPlugin;
 }
 
 function isTwoFactorChallenge(value: unknown): boolean {
@@ -87,6 +137,37 @@ export function twoFactorCallbackRedirect() {
             if (!isTwoFactorChallenge(ctx.context.returned)) return;
             const callbackLocation = ctx.context.responseHeaders?.get('location');
             throw ctx.redirect(verifyPageFor(callbackLocation, ctx.context.baseURL));
+          }),
+        },
+      ],
+    },
+  } satisfies BetterAuthPlugin;
+}
+
+function isSignInPath(path: string): boolean {
+  return (
+    path.startsWith('/sign-in/') || path === PASSKEY_SIGN_IN_PATH || path === OAUTH_CALLBACK_PATH
+  );
+}
+
+/**
+ * Logs a login once a session survives the challenge, or when a pending challenge is completed.
+ * Must sit after twoFactor(): the challenge clears `newSession` for a provisional session.
+ */
+export function logCompletedSignIn(logLogin: (userId: string) => Promise<void>) {
+  return {
+    id: 'log-completed-sign-in',
+    hooks: {
+      after: [
+        {
+          matcher: (ctx) =>
+            isSignInPath(ctx.path ?? '') || TWO_FACTOR_COMPLETION_PATHS.has(ctx.path ?? ''),
+          handler: createAuthMiddleware(async (ctx) => {
+            const created = ctx.context.newSession;
+            if (!created) return;
+            // Verifying a code with a session already open is two-factor setup, not a login.
+            if (TWO_FACTOR_COMPLETION_PATHS.has(ctx.path ?? '') && ctx.context.session) return;
+            await logLogin(created.user.id);
           }),
         },
       ],
