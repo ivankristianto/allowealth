@@ -1,594 +1,136 @@
 ---
-/**
- * System Settings Page
- *
- * Workspace settings page with general configuration and member management.
- * Admin users can manage workspace settings and invite/remove members.
- */
+/** Settings index: every section in two groups, each row showing the state behind it. */
 
+import { Bell, ChevronRight, CircleDashed, ShieldCheck, TriangleAlert } from '@lucide/astro';
+import {
+  SETTINGS_SECTION_ICONS,
+  type SettingsIconKey,
+} from '@/components/organisms/settings/settings-icons';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
-import Card from '@/components/atoms/Card.astro';
-import Button from '@/components/atoms/Button.astro';
-import Modal from '@/components/molecules/Modal.astro';
-import DiagnosticsDisplay from '@/components/organisms/DiagnosticsDisplay.astro';
-import InviteMemberModal from '@/components/organisms/InviteMemberModal.astro';
-import { db } from '@/db';
-import { isDemoMode } from '@/lib/demo-mode';
-import SettingsGeneralPanel from '@/components/organisms/settings/SettingsGeneralPanel.astro';
-import SettingsMembersPanel, {
-  type SettingsInvitation,
-  type SettingsMember,
-} from '@/components/organisms/settings/SettingsMembersPanel.astro';
-import {
-  groupedSectionClass,
-  sectionEyebrowClass,
-  sectionTitleClass,
-} from '@/components/organisms/settings/settings-classes';
-import {
-  Bell,
-  CircleAlert,
-  Database,
-  Info,
-  RotateCcw,
-  Server,
-  Settings,
-  Trash,
-  Users,
-} from '@lucide/astro';
-import { DiagnosticsService } from '@/services/diagnostics.service';
-import { loadSettingsDiagnostics } from '@/lib/settings/settings-diagnostics';
-import { workspaceService, workspaceMetaService, workspaceInvitationService } from '@/services';
-import { switchClass } from '@/lib/ui/switch';
-import { divider } from '@/lib/ui/divider';
+import { auth } from '@/lib/auth/server';
+import { isTwoFactorEnabled } from '@/lib/auth/two-factor-status';
+import { SETTINGS_GROUPS, SETTINGS_INDEX_PATH, sectionsInGroup } from '@/lib/settings/sections';
+import { loadAppPasswords, loadConnectedApps } from '@/lib/settings/security-data';
+import { loadMembers, loadWorkspaceSettings } from '@/lib/settings/workspace-data';
 
-const currentPath = '/settings';
-
-// Get user from locals
 const user = Astro.locals.user;
-if (!user) {
-  return Astro.redirect('/login?error=unauthorized');
-}
+if (!user) return Astro.redirect('/login?error=unauthorized');
+// Super admins have no workspace; their area is /admin.
+if (!user.workspaceId) return Astro.redirect('/admin');
 
-const isAdmin = user.role === 'admin';
-const workspaceId = user.workspaceId;
+const [authSession, connectedApps, { appPasswords }, { members }, { workspace }] =
+  await Promise.all([
+    auth.api.getSession({ headers: Astro.request.headers }).catch(() => null),
+    loadConnectedApps(user.id),
+    loadAppPasswords(user),
+    loadMembers(user.workspaceId, false),
+    loadWorkspaceSettings(user.workspaceId),
+  ]);
 
-// Settings page requires a workspace context (super_admin has no workspace)
-if (!workspaceId) {
-  return Astro.redirect('/admin');
-}
+const twoStepOn = isTwoFactorEnabled(authSession?.user);
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const currencies = [workspace.settings.currency, workspace.settings.secondaryCurrency]
+  .filter(Boolean)
+  .join(' + ');
 
-// Initialize workspace data with defaults
-let workspaceData = {
-  id: '',
-  name: 'My Workspace',
-  createdAt: new Date().toISOString(),
-  settings: {
-    currency: 'IDR',
-    secondaryCurrency: '',
-    weekStart: 'monday',
-    timezone: 'UTC',
-  },
+const details: Record<string, string> = {
+  profile: [user.name, user.email].filter(Boolean).join(' · '),
+  apps:
+    connectedApps.length + appPasswords.length === 0
+      ? 'Nothing connected'
+      : `${plural(connectedApps.length, 'connected app')} · ${plural(appPasswords.length, 'app password')}`,
+  workspace: `${workspace.name} · ${currencies} · ${workspace.settings.timezone.replaceAll('_', ' ')}`,
+  members: plural(members.length, 'member'),
 };
-let canChangeCurrency = true;
 
-let members: SettingsMember[] = [];
-
-let invitations: SettingsInvitation[] = [];
-
-try {
-  // Fetch workspace settings directly from services
-  const workspace = await workspaceService.findById(workspaceId);
-  if (workspace) {
-    const settings = await workspaceMetaService.getSettings(workspaceId);
-    workspaceData = {
-      id: workspace.id,
-      name: workspace.name,
-      createdAt:
-        workspace.created_at instanceof Date
-          ? workspace.created_at.toISOString()
-          : String(workspace.created_at),
-      settings: {
-        currency: settings.currency,
-        secondaryCurrency: settings.secondaryCurrency,
-        weekStart: settings.weekStart,
-        timezone: settings.timezone,
-      },
-    };
-
-    canChangeCurrency = await workspaceMetaService.canChangeCurrencySettings(workspaceId);
-  }
-
-  // Fetch workspace members
-  const workspaceMembers = await workspaceService.getMembers(workspaceId);
-  members = workspaceMembers.map((member) => ({
-    id: member.id,
-    name: member.name,
-    email: member.email,
-    role: member.role,
-    createdAt:
-      member.created_at instanceof Date
-        ? member.created_at.toISOString()
-        : String(member.created_at),
-    mfaEnabled: member.mfaEnabled,
-  }));
-
-  // Fetch pending invitations (admin only)
-  if (isAdmin) {
-    const pendingInvitations = await workspaceInvitationService.findPendingByWorkspace(workspaceId);
-    invitations = pendingInvitations.map((inv) => ({
-      id: inv.id,
-      email: inv.email,
-      role: inv.role,
-      expiresAt:
-        inv.expires_at instanceof Date ? inv.expires_at.toISOString() : String(inv.expires_at),
-      createdAt:
-        inv.created_at instanceof Date ? inv.created_at.toISOString() : String(inv.created_at),
-    }));
-  }
-} catch (error) {
-  console.error('Failed to fetch workspace data:', error);
-}
-
-const diagnostics = await loadSettingsDiagnostics(user.role, () =>
-  new DiagnosticsService(db).getDiagnostics()
-);
-
-const navItems: Array<{ id: string; label: string; icon: typeof Settings }> = [
-  { id: 'general', label: 'General', icon: Settings },
-  { id: 'members', label: 'Members', icon: Users },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'data', label: 'Data', icon: Database },
-];
-
-if (diagnostics.canView) {
-  navItems.push({ id: 'server-stats', label: 'Server Stats', icon: Server });
-}
-
-const activeSection = 'general';
-const demoMode = isDemoMode();
-
-const notificationSettings = [
-  {
-    id: 'budget-alerts',
-    label: 'Budget Threshold Alerts',
-    description: 'Notify when categories hit 80% usage.',
-    enabled: true,
-  },
-  {
-    id: 'large-expense',
-    label: 'Large Expense Monitoring',
-    description: 'Alert for any transaction over defined threshold.',
-    enabled: true,
-  },
-  {
-    id: 'bill-reminders',
-    label: 'Bill Due Reminders',
-    description: 'Get notified 48 hours before scheduled bills.',
-    enabled: true,
-  },
-  {
-    id: 'daily-digest',
-    label: 'Daily Financial Summary',
-    description: "Evening summary of today's total spending.",
-    enabled: false,
-  },
-];
+const rowClass =
+  'flex min-h-15 items-center gap-3 px-4 py-2.5 hover:bg-surface-raised active:bg-surface-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
+const iconTileClass =
+  'flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-raised text-ink-muted';
 ---
 
-<ProtectedLayout title="Settings" currentPath={currentPath} subtitle="Manage your preferences">
-  <main
-    class="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8"
-    data-settings-page
-    data-active-tab={activeSection}
-    data-is-admin={isAdmin ? 'true' : 'false'}
-    data-user-id={user.id}
-  >
-    <section class="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <nav class="w-full lg:sticky lg:top-24 lg:w-72 lg:self-start" aria-label="Settings sections">
-        <div class="rounded-3xl border border-edge bg-surface/80 p-2 shadow-sm">
-          <div class="px-3 pb-2 pt-3">
-            <p class={sectionEyebrowClass}>Workspace Settings</p>
-            <p class="mt-1 text-sm text-ink/60">
-              Switch between workspace preferences, members, notifications, and data.
-            </p>
-          </div>
-          <ul class="flex flex-col gap-1.5" role="tablist" aria-orientation="vertical">
-            {navItems.map((item) => (
+<ProtectedLayout
+  title="Settings"
+  currentPath={SETTINGS_INDEX_PATH}
+  subtitle="Your account and this workspace"
+>
+  <div class="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-2 lg:gap-6" data-settings-index>
+    {SETTINGS_GROUPS.map((group) => (
+      <section aria-labelledby={`settings-group-${group.id}`} class="min-w-0">
+        <h2
+          id={`settings-group-${group.id}`}
+          class="mb-2 px-1 text-sm font-semibold text-ink-muted"
+        >
+          {group.id === 'workspace' ? `${group.label} · ${workspace.name}` : group.label}
+        </h2>
+        <ul class="divide-y divide-edge overflow-hidden rounded-xl border border-edge bg-surface">
+          {sectionsInGroup(group.id).map((section) => {
+            const Icon = SETTINGS_SECTION_ICONS[section.id as SettingsIconKey];
+            return (
               <li>
-                <button
-                  type="button"
-                  id={`settings-tab-${item.id}`}
-                  class:list={[
-                    'group flex min-h-11 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm transition-colors duration-200',
-                    item.id === activeSection
-                      ? 'bg-accent/10 font-semibold text-accent shadow-sm'
-                      : 'text-ink/65 hover:bg-surface-raised hover:text-ink',
-                  ]}
-                  data-settings-tab
-                  data-tab={item.id}
-                  role="tab"
-                  aria-controls={`settings-panel-${item.id}`}
-                  aria-selected={item.id === activeSection ? 'true' : 'false'}
-                >
-                  <span
-                    class:list={[
-                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors',
-                      item.id === activeSection
-                        ? 'bg-accent/15 text-accent'
-                        : 'bg-surface-raised text-ink/50 group-hover:bg-surface-strong group-hover:text-ink/70',
-                    ]}
-                  >
-                    <item.icon size={18} class="stroke-current" aria-hidden="true" />
+                <a href={section.href} class={rowClass} data-settings-row={section.id}>
+                  <span class={iconTileClass}>
+                    <Icon size={20} aria-hidden="true" />
                   </span>
-                  <span class="min-w-0 flex-1">{item.label}</span>
-                  <span
-                    class:list={[
-                      'rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-widest',
-                      item.id === activeSection
-                        ? 'bg-accent/15 text-accent'
-                        : 'bg-surface-raised text-ink/40',
-                    ]}
-                    data-active-dot
-                    aria-hidden="true"
-                  >
-                    {item.id === activeSection ? 'Live' : 'Tab'}
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-semibold text-ink">{section.label}</span>
+                    {section.id === 'security' ? (
+                      twoStepOn ? (
+                        <span class="flex items-center gap-1 text-sm text-ink-muted">
+                          <ShieldCheck size={16} class="shrink-0 text-success" aria-hidden="true" />
+                          Two-step verification on
+                        </span>
+                      ) : (
+                        <span
+                          class="flex items-center gap-1 text-sm font-semibold text-warning"
+                          data-two-step-off
+                        >
+                          <TriangleAlert size={16} class="shrink-0" aria-hidden="true" />
+                          Two-step verification off
+                        </span>
+                      )
+                    ) : (
+                      <span class="block truncate text-sm text-ink-muted">
+                        {details[section.id] ?? section.description}
+                      </span>
+                    )}
                   </span>
-                </button>
+                  <ChevronRight size={18} class="shrink-0 text-ink-muted" aria-hidden="true" />
+                </a>
               </li>
-            ))}
-          </ul>
-        </div>
-      </nav>
-
-      <article class="flex-1">
-        <Card padding="lg" rounded="card-lg" className="w-full">
-          <div class="flex flex-col gap-8">
-            <SettingsGeneralPanel
-              isAdmin={isAdmin}
-              workspaceName={workspaceData.name}
-              settings={workspaceData.settings}
-              canChangeCurrency={canChangeCurrency}
-            />
-
-            <SettingsMembersPanel
-              members={members}
-              invitations={invitations}
-              currentUserId={user.id}
-              isAdmin={isAdmin}
-              demoMode={demoMode}
-            />
-
-            {/* Notifications Panel */}
-            <section
-              id="settings-panel-notifications"
-              data-settings-panel
-              data-tab="notifications"
-              role="tabpanel"
-              aria-labelledby="settings-tab-notifications"
-              class="hidden"
-            >
-              <div class="flex flex-col gap-6">
-                <header class="space-y-2">
-                  <p class={sectionEyebrowClass}>Notifications</p>
-                  <h2 class="text-xl font-semibold text-ink">Notifications Configuration</h2>
-                  <p class="text-sm text-ink/60">Choose how and when we should notify you.</p>
-                </header>
-                <div class={`${divider} my-0`}></div>
-
-                <div class={groupedSectionClass}>
-                  <p class={sectionEyebrowClass}>Roadmap</p>
-                  <h3 class={`mt-2 ${sectionTitleClass}`}>Delivery preferences are planned</h3>
-                  <p class="mt-2 text-sm text-ink/60">
-                    These controls show the notification categories that will become configurable as
-                    email, digest, and alert delivery ships.
-                  </p>
-                  <div class="mt-4 alert alert-info text-sm">
-                    <Info class="size-5 shrink-0" />
-                    <span>
-                      Preview only for now. The toggles stay disabled until delivery is live.
-                    </span>
-                  </div>
-                </div>
-
-                <div class="flex flex-col gap-4">
-                  {notificationSettings.map((item) => (
-                    <div class="flex flex-col gap-4 rounded-3xl border border-edge bg-surface-raised/40 p-6 sm:flex-row sm:items-center sm:justify-between">
-                      <div class="space-y-1">
-                        <p class="font-semibold text-ink">{item.label}</p>
-                        <p class="text-sm text-ink/60">{item.description}</p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        class={switchClass}
-                        role="switch"
-                        name={`notification-${item.id}`}
-                        aria-label={item.label}
-                        checked={item.enabled}
-                        disabled
-                      />
-                    </div>
-                  ))}
-                </div>
-                <p class="text-center text-xs text-ink/50">
-                  Notification settings are coming soon.
-                </p>
-              </div>
-            </section>
-
-            {/* Data Panel */}
-            <section
-              id="settings-panel-data"
-              data-settings-panel
-              data-tab="data"
-              role="tabpanel"
-              aria-labelledby="settings-tab-data"
-              class="hidden"
-            >
-              <div class="flex flex-col gap-8">
-                <header class="space-y-2">
-                  <p class={sectionEyebrowClass}>Data</p>
-                  <h2 class="text-xl font-semibold text-ink">Data Management</h2>
-                  <p class="text-sm text-ink/60">
-                    Manage workspace data. Destructive actions require admin access.
-                  </p>
-                </header>
-                <div class={`${divider} my-0`}></div>
-
-                <section class={groupedSectionClass} aria-labelledby="settings-data-backup">
-                  <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div class="space-y-1">
-                      <p class={sectionEyebrowClass}>Backup & Restore</p>
-                      <h3 id="settings-data-backup" class={sectionTitleClass}>
-                        Recovery tools on the roadmap
-                      </h3>
-                    </div>
-                    <span class="badge badge-muted badge-lg">Coming soon</span>
-                  </div>
-                  <div class="flex flex-col gap-3 rounded-3xl border border-edge bg-surface/60 p-6 opacity-60">
-                    <p class="text-sm text-ink/60">
-                      Backup and restore stay intentionally inactive until export and restore flows
-                      are implemented end to end.
-                    </p>
-                    <div class="flex flex-col gap-3 sm:flex-row">
-                      <Button type="button" variant="outline" size="sm" disabled className="flex-1">
-                        <Database size={14} class="stroke-current" aria-hidden="true" />
-                        Download Backup
-                      </Button>
-                      <Button type="button" variant="outline" size="sm" disabled className="flex-1">
-                        <RotateCcw size={14} class="stroke-current" aria-hidden="true" />
-                        Restore from Backup
-                      </Button>
-                    </div>
-                    <p class="text-xs text-ink/50">
-                      Backup & restore is tracked in{' '}
-                      <a
-                        href="https://github.com/ivankristianto/allowealth/issues/351"
-                        class="link link-quiet"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        issue #351
-                      </a>
-                      .
-                    </p>
-                  </div>
-                </section>
-
-                <section class={groupedSectionClass} aria-labelledby="settings-data-danger">
-                  <div class="mb-5 space-y-1">
-                    <p class={sectionEyebrowClass}>Danger Zone</p>
-                    <h3 id="settings-data-danger" class={sectionTitleClass}>
-                      High-risk workspace actions
-                    </h3>
-                    <p class="text-sm text-ink/60">
-                      These actions affect permanent workspace data and stay restricted to admins.
-                    </p>
-                  </div>
-
-                  <div class="grid gap-4 xl:grid-cols-2">
-                    <div class="flex flex-col gap-4 rounded-3xl border border-warning/30 bg-surface p-6">
-                      <div class="space-y-1">
-                        <p class="font-semibold text-ink">Clear Transaction History</p>
-                        <p class="text-sm text-ink/60">
-                          Permanently deletes all transactions. Accounts, budgets, and categories
-                          are kept.
-                        </p>
-                      </div>
-                      <div class="alert border border-accent/20 bg-accent/10 py-3 text-sm text-ink">
-                        <Info size={16} class="shrink-0 text-accent" aria-hidden="true" />
-                        <span>This cannot be undone.</span>
-                      </div>
-                      <div
-                        class={!isAdmin ? 'inline-block w-fit' : ''}
-                        data-tip={!isAdmin ? 'Admin access required' : undefined}
-                        data-tip-side="top"
-                      >
-                        <Button
-                          type="button"
-                          variant="danger"
-                          size="sm"
-                          disabled={!isAdmin}
-                          data-open-modal="clear-history-modal"
-                        >
-                          <Trash size={14} class="stroke-current" aria-hidden="true" />
-                          Clear History
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div class="flex flex-col gap-4 rounded-3xl border border-danger/30 bg-surface p-6">
-                      <div class="space-y-1">
-                        <p class="font-semibold text-ink">Factory Reset</p>
-                        <p class="text-sm text-ink/60">
-                          Deletes everything — transactions, accounts, budgets, categories, and
-                          workspace settings. Members are kept.
-                        </p>
-                      </div>
-                      <div class="alert alert-danger py-3 text-sm">
-                        <Info size={16} class="shrink-0" aria-hidden="true" />
-                        <span>This is irreversible.</span>
-                      </div>
-                      <div
-                        class={!isAdmin ? 'inline-block w-fit' : ''}
-                        data-tip={!isAdmin ? 'Admin access required' : undefined}
-                        data-tip-side="top"
-                      >
-                        <Button
-                          type="button"
-                          variant="danger"
-                          size="sm"
-                          disabled={!isAdmin}
-                          data-open-modal="factory-reset-modal"
-                        >
-                          <RotateCcw size={14} class="stroke-current" aria-hidden="true" />
-                          Factory Reset
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-              </div>
-            </section>
-
-            {diagnostics.canView && (
-              <section
-                id="settings-panel-server-stats"
-                data-settings-panel
-                data-tab="server-stats"
-                role="tabpanel"
-                aria-labelledby="settings-tab-server-stats"
-                class="hidden"
-              >
-                <div class="flex flex-col gap-6">
-                  <header class="space-y-1">
-                    <h2 class="text-xl font-semibold text-ink">Server Stats</h2>
-                    <p class="text-sm text-ink/60">
-                      Runtime configuration, database, and cache health.
-                    </p>
-                  </header>
-                  <div class={`${divider} my-0`} />
-
-                  {diagnostics.error && (
-                    <div class="alert alert-danger rounded-xl" role="alert">
-                      <CircleAlert size={20} class="shrink-0" aria-hidden="true" />
-                      <div>
-                        <h3 class="font-bold">Error Loading Stats</h3>
-                        <p class="text-sm">{diagnostics.error}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {diagnostics.data && <DiagnosticsDisplay data={diagnostics.data} />}
-                </div>
-              </section>
-            )}
-          </div>
-        </Card>
-      </article>
-    </section>
-  </main>
-
-  {/* Invite Member Modal */}
-  <InviteMemberModal id="invite-member-modal" />
-
-  {/* Cancel Invitation Confirmation Modal */}
-  <Modal
-    id="cancel-invitation-modal"
-    size="sm"
-    closable={true}
-    backdropClose={true}
-    ariaLabel="Cancel invitation"
-  >
-    <div data-cancel-invitation-modal>
-      <h3 class="font-bold text-lg text-warning mb-2">Cancel Invitation</h3>
-      <p class="text-ink/70">
-        Are you sure you want to cancel the invitation to{' '}
-        <span class="font-semibold" data-invitation-email-display></span>? They will no longer be
-        able to join this workspace using the invitation link.
-      </p>
-    </div>
-    <div slot="actions" class="modal-footer">
-      <form method="dialog">
-        <Button type="submit" variant="ghost" className="rounded-2xl">
-          Keep Invitation
-        </Button>
-      </form>
-      <Button
-        type="button"
-        variant="warning"
-        data-confirm-cancel-invitation
-        data-canceling-invitation-id=""
-      >
-        Cancel Invitation
-      </Button>
-    </div>
-  </Modal>
-
-  <Modal
-    id="clear-history-modal"
-    size="sm"
-    closable={false}
-    backdropClose={true}
-    ariaLabel="Clear transaction history"
-  >
-    <div>
-      <h3 class="font-bold text-lg text-warning mb-2">Clear Transaction History</h3>
-      <p class="text-ink/70">
-        Are you sure? All transactions will be permanently deleted. Accounts, budgets, and
-        categories are kept. This cannot be undone.
-      </p>
-    </div>
-    <div slot="actions" class="modal-footer">
-      <form method="dialog">
-        <Button type="submit" variant="ghost" className="rounded-2xl">
-          Cancel
-        </Button>
-      </form>
-      <Button type="button" variant="danger" data-confirm-clear-history>
-        Clear History
-      </Button>
-    </div>
-  </Modal>
-
-  <Modal
-    id="factory-reset-modal"
-    size="sm"
-    closable={false}
-    backdropClose={false}
-    ariaLabel="Factory reset"
-  >
-    <div>
-      <h3 class="font-bold text-lg text-danger mb-2">Factory Reset</h3>
-      <p class="text-ink/70 mb-4">
-        This will delete all transactions, accounts, budgets, categories, and workspace settings.
-        Members are kept. This is irreversible.
-      </p>
-      <label for="factory-reset-confirm-input" class="text-sm font-semibold mb-2 block">
-        Type <code class="bg-surface-strong px-1 rounded">RESET</code> to confirm:
-      </label>
-      <input
-        type="text"
-        id="factory-reset-confirm-input"
-        class="input w-full"
-        placeholder="RESET"
-        autocomplete="off"
-        aria-label="Type RESET to confirm factory reset"
-        data-reset-confirm-input
-      />
-    </div>
-    <div slot="actions" class="modal-footer">
-      <form method="dialog">
-        <Button type="submit" variant="ghost" className="rounded-2xl">
-          Cancel
-        </Button>
-      </form>
-      <Button type="button" variant="danger" disabled data-confirm-factory-reset>
-        Factory Reset
-      </Button>
-    </div>
-  </Modal>
+            );
+          })}
+          {group.id === 'workspace' && (
+            <li class="flex min-h-15 items-center gap-3 px-4 py-2.5" data-planned-setting>
+              <span class={iconTileClass}>
+                <Bell size={20} aria-hidden="true" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block font-semibold text-ink">Notifications</span>
+                <span class="block text-sm text-ink-muted">
+                  Budget alerts, large expenses, bill reminders
+                </span>
+              </span>
+              <span class="badge badge-outline shrink-0 gap-1 text-ink-muted">
+                <CircleDashed size={14} aria-hidden="true" />
+                Planned
+              </span>
+            </li>
+          )}
+        </ul>
+      </section>
+    ))}
+  </div>
 </ProtectedLayout>
 
 <script>
-  import '@/components/organisms/settings/settings-page.client';
+  import { legacySettingsTabTarget } from '@/lib/settings/sections';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+
+  // Bookmarks from before the sections had their own URLs point at /settings#<tab>.
+  onPageReady(() => {
+    if (window.location.pathname.replace(/\/$/, '') !== '/settings') return;
+    const target = legacySettingsTabTarget(window.location.hash);
+    if (target && target !== '/settings') window.location.replace(target);
+  });
 </script>

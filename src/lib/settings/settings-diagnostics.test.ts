@@ -1,5 +1,5 @@
 import { describe, expect, it, mock } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import type { DiagnosticsData } from '@/types/diagnostics';
 import { canViewServerDiagnostics, loadSettingsDiagnostics } from './settings-diagnostics';
 
@@ -36,11 +36,14 @@ describe('settings diagnostics gate', () => {
   });
 });
 
-describe('settings page', () => {
-  const frontmatter = readFileSync('src/pages/settings/index.astro', 'utf8').split('---')[1];
-
-  it('loads diagnostics only through the super_admin gate', () => {
-    expect(frontmatter).toContain('loadSettingsDiagnostics(user.role');
-    expect(frontmatter).not.toMatch(/if \(isAdmin\) \{\s*try \{\s*const diagnosticsService/);
+describe('settings area', () => {
+  it('never loads server diagnostics; Server Stats is a planned row there', () => {
+    for (const file of readdirSync('src/pages/settings')) {
+      const source = readFileSync(`src/pages/settings/${file}`, 'utf8');
+      expect(source).not.toContain('DiagnosticsService');
+    }
+    expect(readFileSync('src/pages/settings/data.astro', 'utf8')).toContain(
+      "title: 'Server stats'"
+    );
   });
 });

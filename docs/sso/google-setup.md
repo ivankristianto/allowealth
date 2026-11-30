@@ -59,13 +59,13 @@ Notes:
 3. Click **Continue with Google**.
 4. Confirm the expected result:
 
-| Scenario                                     | Expected behavior                                                                                          |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| New Google user                              | Google consent, account creation, workspace bootstrap, redirect to `/dashboard`                            |
-| Existing linked Google account               | Google consent, normal sign-in, redirect to `/dashboard`                                                   |
-| Existing local account without Google linked | Sign-in is blocked and the user is told to sign in first, then connect Google from **Settings > Security** |
+| Scenario                                     | Expected behavior                                                                                                    |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| New Google user                              | Google consent, account creation, workspace bootstrap, redirect to `/dashboard`                                      |
+| Existing linked Google account               | Google consent, normal sign-in, redirect to `/dashboard`                                                             |
+| Existing local account without Google linked | Sign-in is blocked and the user is told to sign in first, then connect Google from **Settings > Sign-in & security** |
 
-5. While signed in, open `/security` and confirm the **Connected Accounts** card can start Google linking from the authenticated settings flow.
+5. While signed in, open `/settings/security` and confirm the **Connected Accounts** card can start Google linking from the authenticated settings flow.
 
 ## Troubleshooting
 
@@ -85,7 +85,7 @@ This is expected for an existing email/password account that has not linked Goog
 Fix:
 
 1. Sign in with your existing method.
-2. Open **Settings > Security**.
+2. Open **Settings > Sign-in & security**.
 3. Use **Connect Account** for Google.
 4. Retry Google sign-in after linking completes.
 

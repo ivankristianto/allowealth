@@ -34,6 +34,7 @@ interface Props {
   workspaceName?: string;
   timeZone?: string;
   headerSlotOnMobile?: boolean;
+  backHref?: string;
 }
 
 const {
@@ -49,6 +50,7 @@ const {
   workspaceName,
   timeZone,
   headerSlotOnMobile = true,
+  backHref,
 } = Astro.props;
 const hasHeaderSlot = Astro.slots.has('header');
 const demoMode = isDemoMode();
@@ -78,6 +80,7 @@ const demoMode = isDemoMode();
         userName={userName}
         currentDate={currentDate}
         timeZone={timeZone}
+        backHref={backHref}
       >
         {hasHeaderSlot && <slot name="header" slot="header" />}
         {Astro.slots.has('header-actions') && <slot name="header-actions" slot="header-actions" />}

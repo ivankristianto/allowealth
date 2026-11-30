@@ -1,0 +1,41 @@
+---
+/** Apps and API access: AI apps connected through OAuth, and app passwords. */
+
+import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
+import SecurityConnectedAppsCard from '@/components/molecules/SecurityConnectedAppsCard.astro';
+import SecurityAppPasswordsCard from '@/components/molecules/SecurityAppPasswordsCard.astro';
+import { isDemoMode } from '@/lib/demo-mode';
+import { getMcpOAuthRedirectUri, type ConnectedApp } from '@/lib/mcp-oauth';
+import { isRecentSignIn } from '@/lib/mcp-app-password';
+import type { LimitCategory } from '@/lib/app-password-limits';
+import type { AppPasswordSummary } from '@/services/mcp-app-password.service';
+import { loadAppPasswords, loadConnectedApps } from '@/lib/settings/security-data';
+
+const user = Astro.locals.user;
+const demoMode = isDemoMode();
+const redirectUri = getMcpOAuthRedirectUri();
+
+let connectedApps: ConnectedApp[] = [];
+let appPasswords: AppPasswordSummary[] = [];
+let limitCategories: LimitCategory[] = [];
+
+if (user?.id) {
+  [connectedApps, { appPasswords, limitCategories }] = await Promise.all([
+    loadConnectedApps(user.id),
+    loadAppPasswords(user),
+  ]);
+}
+
+const recentSignIn = Astro.locals.session ? isRecentSignIn(Astro.locals.session.createdAt) : false;
+---
+
+<SettingsSectionPage sectionId="apps">
+  <SecurityConnectedAppsCard apps={connectedApps} redirectUri={redirectUri} />
+  {!demoMode && (
+    <SecurityAppPasswordsCard
+      appPasswords={appPasswords}
+      recentSignIn={recentSignIn}
+      categories={limitCategories}
+    />
+  )}
+</SettingsSectionPage>

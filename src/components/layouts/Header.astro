@@ -10,7 +10,7 @@
  * @param user - Authenticated user object
  */
 
-import { Plus } from '@lucide/astro';
+import { ChevronLeft, Plus } from '@lucide/astro';
 // TODO: Re-enable when notification system is implemented
 // import NotificationDropdown from '../molecules/NotificationDropdown.astro';
 import Button from '../atoms/Button.astro';
@@ -38,6 +38,8 @@ interface Props {
   currentDate?: Date;
   /** Workspace IANA zone for the greeting's hour and date */
   timeZone?: string;
+  /** Below lg, a back link before the title; the desktop sidebar covers it from lg */
+  backHref?: string;
 }
 
 const {
@@ -49,6 +51,7 @@ const {
   userName,
   currentDate,
   timeZone,
+  backHref,
 } = Astro.props;
 const hasHeaderSlot = Astro.slots.has('header');
 const showNewTransactionButton = user != null && user.role !== 'super_admin';
@@ -57,7 +60,17 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
 <header class="sticky top-0 z-30 bg-surface/95 border-b border-edge/50" data-app-header>
   <!-- Below lg: one 56px row (title, currency, page actions). From lg: the full desktop bar. -->
   <div class="flex items-center justify-between gap-3 px-4 h-14 sm:px-6 lg:h-auto lg:min-h-20 lg:gap-4 lg:px-10 lg:py-5">
-    <div class="flex min-w-0 items-center gap-3">
+    <div class="flex min-w-0 items-center gap-1">
+      {backHref && (
+        <a
+          href={backHref}
+          class="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-xl text-ink hover:bg-surface-raised active:bg-surface-strong lg:hidden"
+          aria-label="Back to settings"
+          data-header-back
+        >
+          <ChevronLeft size={24} aria-hidden="true" />
+        </a>
+      )}
       <div class="min-w-0">
         {userName ? (
           <>

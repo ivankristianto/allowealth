@@ -69,10 +69,16 @@ describe('MobileCommandCenter', () => {
       for (const href of ['/budget', '/recurring', '/reports', '/forecast', '/calculators']) {
         expect(source).toContain(`href: '${href}'`);
       }
-      for (const href of ['/profile', '/security', '/settings']) {
+      for (const href of ['/settings', '/settings/security']) {
         expect(source).toContain(`href: '${href}'`);
       }
+      expect(source).not.toContain("href: '/profile'");
       expect(source).toContain('data-logout-button');
+    });
+
+    it('opens the profile from the name at the top of the sheet', () => {
+      expect(source).toContain('href="/settings/profile"');
+      expect(source).toContain('data-more-profile-link');
     });
 
     it('keeps docs opened in a new tab', () => {

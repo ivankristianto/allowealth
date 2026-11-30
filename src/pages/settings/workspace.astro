@@ -1,0 +1,30 @@
+---
+/** Workspace settings: name, currencies, week start and timezone. */
+
+import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
+import SettingsGeneralPanel from '@/components/organisms/settings/SettingsGeneralPanel.astro';
+import { loadWorkspaceSettings } from '@/lib/settings/workspace-data';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/login?error=unauthorized');
+// Super admins have no workspace; their area is /admin.
+if (!user.workspaceId) return Astro.redirect('/admin');
+
+const isAdmin = user.role === 'admin';
+const { workspace, canChangeCurrency } = await loadWorkspaceSettings(user.workspaceId);
+---
+
+<SettingsSectionPage sectionId="workspace">
+  <div data-settings-page data-is-admin={isAdmin ? 'true' : 'false'}>
+    <SettingsGeneralPanel
+      isAdmin={isAdmin}
+      workspaceName={workspace.name}
+      settings={workspace.settings}
+      canChangeCurrency={canChangeCurrency}
+    />
+  </div>
+</SettingsSectionPage>
+
+<script>
+  import '@/components/organisms/settings/settings-page.client';
+</script>

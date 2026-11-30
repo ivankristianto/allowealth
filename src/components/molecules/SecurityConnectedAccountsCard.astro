@@ -31,12 +31,12 @@ const { accounts } = Astro.props;
     {accounts.map((account) => (
       <div class="flex flex-col gap-4 rounded-2xl border border-edge bg-surface-raised/60 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-4">
-          <div class="rounded-xl bg-surface p-3 text-ink/60">
+          <div class="rounded-xl bg-surface p-3 text-ink-muted">
             <Globe size={20} class="stroke-current" aria-hidden="true" />
           </div>
           <div>
             <p class="text-sm font-semibold">{account.provider} SSO</p>
-            <p class="text-xs text-ink/60">
+            <p class="text-xs text-ink-muted">
               {account.connected
                 ? `Connected as ${account.email || 'primary account'}`
                 : `Sign in using your ${account.provider} account`}
@@ -58,16 +58,16 @@ const { accounts } = Astro.props;
               Disconnect
             </Button>
           ) : (
-            <div class="text-right text-xs text-ink/60">
+            <div class="text-right text-xs text-ink-muted">
               Google is currently your only linked sign-in method.
             </div>
           )
         ) : (
           <Button
             type="button"
-            variant="primary"
+            variant="outline"
             size="sm"
-            className="max-lg:min-h-11"
+            className="min-h-11 rounded-lg sm:rounded-xl"
             data-link-provider={account.id}
             data-testid="connect-google-btn"
           >
@@ -130,7 +130,7 @@ const { accounts } = Astro.props;
             if (button.dataset.linkProvider) {
               const result = await authClient.linkSocial({
                 provider: providerId,
-                callbackURL: '/security',
+                callbackURL: '/settings/security',
               });
 
               if (result.error) {

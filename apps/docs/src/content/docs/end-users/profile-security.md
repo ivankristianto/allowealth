@@ -10,7 +10,7 @@ audience:
   - user
 ---
 
-Manage your personal information and secure your account. Access these features from the user menu at the bottom of the sidebar.
+Manage your personal information and secure your account. Open **Settings** from the sidebar (or **More → Settings** on a phone). Profile, sign-in, apps and activity sit in the **You** group.
 
 ## Profile
 
@@ -18,7 +18,7 @@ Update your personal information and manage your email address.
 
 ### Update Your Name
 
-1. Navigate to **Profile**
+1. Open **Settings → Profile**
 2. Edit the **Full Name** field
 3. Click **Save Changes**
 
@@ -26,7 +26,7 @@ Your name appears in transaction records and member lists.
 
 ### Change Your Email
 
-1. Navigate to **Profile**
+1. Open **Settings → Profile**
 2. Edit the **Email** field
 3. Click **Save Changes**
 4. Check your new email for a verification link
@@ -38,7 +38,7 @@ Your name appears in transaction records and member lists.
 
 If you change your mind before verifying:
 
-1. Look for the pending change banner on your Profile page
+1. Look for the pending change banner on **Settings → Profile**
 2. Click **Cancel Change**
 3. Your email reverts to the previous address
 
@@ -61,7 +61,7 @@ MFA requires a second verification step when logging in. Even if someone obtains
 
 #### Enable MFA
 
-1. Navigate to **Security**
+1. Open **Settings → Sign-in & security**
 2. Find the **Multi-Factor Authentication** section
 3. Click **Enable MFA**
 4. Enter your password to confirm
@@ -81,7 +81,7 @@ After enabling MFA, you receive backup codes:
 
 #### Disable MFA
 
-1. Navigate to **Security**
+1. Open **Settings → Sign-in & security**
 2. Click **Disable MFA**
 3. Enter your password
 4. Confirm the action
@@ -90,7 +90,7 @@ Disabling MFA reduces account security. Keep MFA enabled unless absolutely neces
 
 #### Regenerate Backup Codes
 
-1. Navigate to **Security**
+1. Open **Settings → Sign-in & security**
 2. Click **Regenerate Codes**
 3. Enter your password
 4. Save the new codes
@@ -113,13 +113,13 @@ View accounts linked to your Allowealth login:
 To connect Google:
 
 1. Sign in with your current account method
-2. Open **Security**
+2. Open **Settings → Sign-in & security**
 3. In **Connected Accounts**, click **Connect Account**
 4. Complete the Google confirmation flow
 
 To disconnect Google:
 
-1. Open **Security**
+1. Open **Settings → Sign-in & security**
 2. In **Connected Accounts**, click **Disconnect**
 3. Confirm the change
 
@@ -135,7 +135,7 @@ Passkeys provide passwordless login using biometric authentication (fingerprint,
 
 Connected Apps lists AI assistants you authorized through OAuth, such as Claude Desktop or ChatGPT.
 
-1. Open **Security**
+1. Open **Settings → Apps & API access**
 2. In **Connected Apps**, click the assistant you want to connect
 3. On the consent screen, untick any permission you don't want the assistant to have, then click **Authorize**
 4. Copy the one-time access token from the confirmation page
@@ -152,7 +152,7 @@ App passwords are long-lived tokens for scripts, scheduled jobs and AI agents th
 
 Creating one needs a sign-in from the last 15 minutes. If your sign-in is older, the dialog offers **Sign in again**. Signing out also disconnects your connected apps.
 
-1. Open **Security**
+1. Open **Settings → Apps & API access**
 2. In **App Passwords**, click **Create**
 3. Enter a name you will recognize later (for example, "Nightly import script")
 4. Choose the access:
@@ -207,11 +207,11 @@ Anything using it loses access on its next request. App passwords are **not** re
 - **Hint**: the first characters of the token, so you can tell tokens apart
 - **Created**, **Last used** and **Expires** dates
 
-Creating, editing and revoking app passwords appears in **Recent Activity**. Click **Activity** on a token to see only what that token did, including requests it was refused.
+Creating, editing and revoking app passwords appears in **Settings → Security activity**. Click **Activity** on a token to see only what that token did, including requests it was refused.
 
 ### Security Events
 
-Recent security activity appears in the **Security Events** section:
+Recent security activity appears in **Settings → Security activity**:
 
 - Logins from new devices or locations
 - Password changes
@@ -258,7 +258,7 @@ Review this log periodically for unauthorized activity.
 ### Lost Authenticator App
 
 1. Use a backup code to log in
-2. Navigate to Security settings
+2. Open **Settings → Sign-in & security**
 3. Disable MFA
 4. Re-enable MFA with your new device
 5. Generate new backup codes
@@ -283,6 +283,5 @@ If you have no backup codes and no verified session, you may need help from your
 
 ## Related Features
 
-- **Settings** - Manage workspace preferences and members
-- **Profile** - Update personal information
+- **Settings** - Your profile, sign-in, apps and activity, plus workspace preferences, members and data
 - **API Overview** - Technical reference for the MCP endpoint

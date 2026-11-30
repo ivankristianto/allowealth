@@ -51,7 +51,7 @@ const { id = 'mfa-setup-modal' } = Astro.props;
             type="password"
             autocomplete="current-password"
             placeholder="Enter your password"
-            class="input w-full"
+            class="input min-h-11 w-full"
             data-testid="mfa-password-input"
           />
         </div>
@@ -62,7 +62,7 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           <Button
             type="button"
             variant="ghost"
-            className="flex-1 border-0 font-semibold"
+            className="min-h-11 flex-1 border-0 font-semibold"
             data-mfa-cancel-setup
           >
             Cancel
@@ -70,7 +70,7 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           <Button
             type="submit"
             variant="primary"
-            className="flex-[2]"
+            className="min-h-11 flex-[2]"
             data-mfa-start
             data-testid="mfa-start-btn"
           >
@@ -125,7 +125,7 @@ const { id = 'mfa-setup-modal' } = Astro.props;
             autocomplete="one-time-code"
             placeholder="000000"
             maxlength="6"
-            class="input w-full text-center text-2xl tracking-[0.5em] font-bold"
+            class="input min-h-11 w-full text-center text-2xl tracking-[0.5em] font-bold"
             data-testid="mfa-verification-input"
           />
         </div>
@@ -136,7 +136,7 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           <Button
             type="button"
             variant="ghost"
-            className="flex-1 border-0 font-semibold"
+            className="min-h-11 flex-1 border-0 font-semibold"
             data-mfa-cancel
           >
             Cancel
@@ -144,7 +144,7 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           <Button
             type="submit"
             variant="primary"
-            className="flex-[2]"
+            className="min-h-11 flex-[2]"
             data-mfa-verify-btn
             data-testid="mfa-verify-btn"
           >

@@ -62,6 +62,8 @@ interface Props {
   userName?: string;
   currentDate?: Date;
   headerSlotOnMobile?: boolean;
+  /** Below lg, a back link before the title (settings sections point at the settings index). */
+  backHref?: string;
 }
 
 const {
@@ -71,6 +73,7 @@ const {
   userName,
   currentDate,
   headerSlotOnMobile,
+  backHref,
 } = Astro.props;
 
 // routeGuard sends signed-out users and super admins elsewhere before this layout renders.
@@ -215,6 +218,7 @@ if (
   workspaceName={workspaceName}
   timeZone={workspaceTimezone}
   headerSlotOnMobile={headerSlotOnMobile}
+  backHref={backHref}
 >
   {/* Forward only what the page passed, so MainLayout's Astro.slots.has() stays accurate */}
   {Astro.slots.has('header') && <slot name="header" slot="header" />}

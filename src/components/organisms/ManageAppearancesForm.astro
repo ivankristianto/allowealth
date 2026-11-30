@@ -39,8 +39,8 @@ const themes = [
         <Palette size={20} class="stroke-current" aria-hidden="true" />
       </IconBadge>
       <div>
-        <h3 class="text-lg font-bold">Theme</h3>
-        <p class="text-xs uppercase tracking-widest text-ink/50">Display preference</p>
+        <h2 class="text-lg font-bold text-primary">Theme</h2>
+        <p class="text-sm text-ink-muted">Display preference</p>
       </div>
     </div>
 
@@ -63,7 +63,7 @@ const themes = [
             </span>
             <span class="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-edge px-3 py-4 text-center transition-colors duration-150 hover:border-accent/50 peer-checked:border-accent peer-checked:bg-accent/10">
               <span class="text-sm font-semibold text-ink">{theme.label}</span>
-              <span class="text-xs leading-relaxed text-ink/60">{theme.description}</span>
+              <span class="text-xs leading-relaxed text-ink-muted">{theme.description}</span>
             </span>
           </label>
         ))}

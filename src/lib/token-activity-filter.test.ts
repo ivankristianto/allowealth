@@ -3,7 +3,7 @@ import { parseTokenActivityFilter, tokenActivityHref } from './token-activity-fi
 
 describe('token activity filter', () => {
   test('links to the security page filtered to one token', () => {
-    expect(tokenActivityHref('pat_a b')).toBe('/security?activity_token=pat_a%20b#recent-activity');
+    expect(tokenActivityHref('pat_a b')).toBe('/settings/activity?activity_token=pat_a%20b');
   });
 
   test('reads the token id back from the URL', () => {

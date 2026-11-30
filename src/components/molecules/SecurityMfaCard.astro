@@ -19,8 +19,8 @@ const hasLowBackupCodes = backupCodesRemaining <= 2 && backupCodesRemaining > 0;
 const hasNoBackupCodes = backupCodesRemaining === 0;
 ---
 
-<section class="card bg-surface shadow border border-edge" data-mfa-card>
-  <div class="card-section p-6 space-y-6">
+<section class="card bg-surface border border-edge" data-mfa-card>
+  <div class="card-section p-5 space-y-5 sm:p-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex min-w-0 items-center gap-4">
         <IconBadge variant={enabled ? 'success' : 'warning'} size="sm">
@@ -31,10 +31,8 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
           )}
         </IconBadge>
         <div>
-          <h3 class="text-lg font-bold">Multi-Factor Authentication</h3>
-          <p class="text-xs uppercase tracking-widest text-ink/50">
-            {enabled ? 'Enabled' : 'Not configured'}
-          </p>
+          <h2 class="text-lg font-bold text-primary">Multi-Factor Authentication</h2>
+          <p class="text-sm text-ink-muted">{enabled ? 'Enabled' : 'Not configured'}</p>
         </div>
       </div>
       {enabled ? (
@@ -43,7 +41,7 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
         <Button
           variant="accent"
           size="sm"
-          className="max-lg:min-h-11 rounded-lg sm:rounded-xl shrink-0"
+          className="min-h-11 rounded-lg sm:rounded-xl shrink-0"
           data-action="enable-mfa"
           data-testid="enable-mfa-btn"
         >
@@ -58,7 +56,7 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
           <div class="flex items-center justify-between gap-4">
             <div>
               <p class="text-sm font-semibold">Authenticator App</p>
-              <p class="text-xs text-ink/60">
+              <p class="text-xs text-ink-muted">
                 {backupCodesRemaining} backup {backupCodesRemaining === 1 ? 'code' : 'codes'}{' '}
                 remaining
               </p>
@@ -103,12 +101,10 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
         )}
       </div>
     ) : (
-      <div class="rounded-2xl border border-edge bg-surface-raised/60 p-4">
-        <p class="text-sm text-ink/70">
-          Add an extra layer of security by requiring a verification code from your authenticator
-          app when signing in. You will confirm your account password before setup starts.
-        </p>
-      </div>
+      <p class="text-sm text-ink">
+        Add an extra layer of security by requiring a verification code from your authenticator app
+        when signing in. You will confirm your account password before setup starts.
+      </p>
     )}
   </div>
 </section>

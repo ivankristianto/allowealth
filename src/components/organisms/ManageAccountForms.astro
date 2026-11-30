@@ -2,15 +2,13 @@
 /**
  * ManageAccountForms Component
  *
- * Aggregates profile, preferences, and password update forms
- * for the Manage Account page.
+ * The profile form (name, email, phone) for the profile settings section.
  */
 
 import Label from '@/components/atoms/Label.astro';
 import Input from '@/components/atoms/Input.astro';
 import Button from '@/components/atoms/Button.astro';
 import IconBadge from '@/components/atoms/IconBadge.astro';
-import PasswordChangeForm from '@/components/molecules/PasswordChangeForm.astro';
 import PasswordField from '@/components/atoms/PasswordField.astro';
 import { User, Mail } from '@lucide/astro';
 import type { AuthUser as UserType } from '@/lib/auth/types';
@@ -42,19 +40,19 @@ const profileDetails = {
   {demoMode ? (
     <div class="card border border-edge bg-surface-raised/60 shadow">
       <div class="card-section p-6">
-        <p class="text-center text-sm text-ink/60">Profile editing is disabled in demo mode.</p>
+        <p class="text-center text-sm text-ink-muted">Profile editing is disabled in demo mode.</p>
       </div>
     </div>
   ) : (
-    <section class="card bg-surface shadow border border-edge">
+    <section class="card bg-surface border border-edge">
       <div class="card-section p-6 space-y-6">
         <div class="flex items-center gap-4">
           <IconBadge variant="accent" size="sm">
             <User size={20} class="stroke-current" aria-hidden="true" />
           </IconBadge>
           <div>
-            <h3 class="text-lg font-bold">Public Profile</h3>
-            <p class="text-xs uppercase tracking-widest text-ink/50">General Information</p>
+            <h2 class="text-lg font-bold text-primary">Public Profile</h2>
+            <p class="text-sm text-ink-muted">Your name, email and phone</p>
           </div>
         </div>
 
@@ -72,13 +70,6 @@ const profileDetails = {
                   <span class="text-2xl font-bold">{profileInitial}</span>
                 </div>
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                className="min-h-0 border-0 bg-transparent px-0 py-0 text-xs font-semibold text-accent hover:bg-transparent hover:text-accent"
-              >
-                Change Photo
-              </Button>
             </div>
 
             <div class="grid grid-cols-1 gap-4">
@@ -113,7 +104,7 @@ const profileDetails = {
                   data-current-email={displayEmail}
                   className="rounded-full py-4 px-6 h-14 text-base font-bold border border-edge"
                 />
-                <p class="mt-1.5 text-xs text-ink/40">
+                <p class="mt-1.5 text-xs text-ink-muted">
                   Changing your email requires verification and re-login. Make sure the new address
                   is correct.
                 </p>
@@ -130,7 +121,7 @@ const profileDetails = {
                     data-testid="email-change-password"
                     inputClassName="rounded-full py-4 px-6 h-14 text-base font-bold border border-edge"
                   />
-                  <p id="email-change-password-help" class="mt-1.5 text-xs text-ink/40">
+                  <p id="email-change-password-help" class="mt-1.5 text-xs text-ink-muted">
                     We'll also let your current address know about the change.
                   </p>
                 </div>
@@ -147,7 +138,7 @@ const profileDetails = {
                       </div>
                       <div class="flex-1 min-w-0">
                         <p class="text-sm font-semibold text-ink">Email change pending</p>
-                        <p class="mt-0.5 text-xs text-ink/60">
+                        <p class="mt-0.5 text-xs text-ink-muted">
                           Confirmation requested for{' '}
                           <strong class="text-ink/80">{pendingEmail}</strong>
                         </p>
@@ -165,7 +156,7 @@ const profileDetails = {
                             type="button"
                             id="cancel-email-change-btn"
                             variant="ghost"
-                            className="min-h-[44px] min-w-[44px] border-0 bg-transparent px-2 text-xs font-bold text-ink/40 underline underline-offset-2 hover:bg-transparent hover:text-danger/70"
+                            className="min-h-[44px] min-w-[44px] border-0 bg-transparent px-2 text-xs font-bold text-ink-muted underline underline-offset-2 hover:bg-transparent hover:text-danger/70"
                           >
                             Cancel change
                           </Button>
@@ -186,7 +177,7 @@ const profileDetails = {
                   value={profileDetails.phone}
                   className="rounded-full py-4 px-6 h-14 text-base font-bold border border-edge"
                 />
-                <p class="mt-1.5 text-xs text-ink/40">
+                <p class="mt-1.5 text-xs text-ink-muted">
                   Include country code, e.g. +62 812 3456 7890
                 </p>
               </div>
@@ -201,15 +192,5 @@ const profileDetails = {
         </form>
       </div>
     </section>
-  )}
-
-  {demoMode ? (
-    <div class="card border border-edge bg-surface-raised/60 shadow">
-      <div class="card-section p-6">
-        <p class="text-center text-sm text-ink/60">Password changes are disabled in demo mode.</p>
-      </div>
-    </div>
-  ) : (
-    <PasswordChangeForm formId="password-change-form" />
   )}
 </div>

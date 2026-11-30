@@ -30,22 +30,20 @@ function getAuthorizeUrl(clientId: string): string {
   <div class="card-section gap-4">
     <div>
       <h2 class="card-heading text-base">Connected Apps</h2>
-      <p class="text-sm text-ink/60">
+      <p class="text-sm text-ink-muted">
         AI assistants authorized through OAuth to access your financial data. Signing out of
         Allowealth disconnects them. App passwords below are separate and stay active until you
         revoke them.
       </p>
-      <p class="mt-2 text-sm text-ink/60">
+      <p class="mt-2 text-sm text-ink-muted">
         You choose an app's permissions when you connect it. Connect again to change them. An app
         with no permissions can connect but cannot read or change anything.
       </p>
     </div>
 
     {apps.length === 0 ? (
-      <div class="text-sm text-ink/50 py-4 text-center">
-        No apps connected yet.
-        <br />
-        Visit Security → Connected Apps and click Connect to authorize an AI assistant.
+      <div class="text-sm text-ink-muted py-4 text-center">
+        No apps connected yet. Pick an assistant below to connect one.
       </div>
     ) : (
       <ul class="divide-y divide-edge-subtle">
@@ -68,7 +66,7 @@ function getAuthorizeUrl(clientId: string): string {
                   )
                 )}
               </ul>
-              <p class="text-xs text-ink/50">
+              <p class="text-xs text-ink-muted">
                 Authorized {app.createdAt.toLocaleDateString()} · Expires{' '}
                 {app.accessTokenExpiresAt.toLocaleDateString()}
               </p>
@@ -102,7 +100,7 @@ function getAuthorizeUrl(clientId: string): string {
     )}
 
     <div class="pt-2 border-t border-edge-subtle">
-      <p class="text-xs text-ink/50 mb-3">Connect an AI assistant:</p>
+      <p class="text-xs text-ink-muted mb-3">Connect an AI assistant:</p>
       <div class="flex flex-wrap gap-2">
         {MCP_OAUTH_CLIENTS.map((client) => (
           <Button

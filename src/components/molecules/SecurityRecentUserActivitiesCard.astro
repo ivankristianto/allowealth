@@ -13,56 +13,57 @@ const { events, tokenFilter = null } = Astro.props;
 
 <section
   id="recent-activity"
-  class="card bg-surface-raised/60 border border-edge shadow scroll-mt-24"
+  class="card bg-surface border border-edge scroll-mt-24"
   data-testid="recent-activity-card"
 >
-  <div class="card-section p-6 space-y-5">
-    <div class="flex items-center gap-2 text-ink/70">
-      <RotateCcwClock size={18} class="stroke-current" aria-hidden="true" />
-      <h3 class="text-sm font-semibold">Recent User Activities</h3>
+  <div class="card-section p-5 space-y-5 sm:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <RotateCcwClock size={20} class="stroke-current text-ink-muted" aria-hidden="true" />
+        <h2 class="text-lg font-bold text-primary">Recent activity</h2>
+      </div>
+      <a
+        href="/api/security/audit-logs"
+        class="button button-outline button-sm min-h-11 rounded-lg sm:rounded-xl"
+        data-download-audit
+      >
+        Download security audit
+      </a>
     </div>
+    <p class="text-sm text-ink-muted">The last 50 sign-ins and changes on your account.</p>
 
     {tokenFilter && (
-      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-sm">
-        <span class="text-ink/70">
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-raised px-3 py-2 text-sm">
+        <span class="text-ink">
           Only activity via <strong class="text-ink">{tokenFilter.name}</strong>
         </span>
-        <a href="/security#recent-activity" class="link link-quiet text-xs">
+        <a href="/settings/activity" class="link link-quiet inline-flex min-h-11 items-center">
           Show all activity
         </a>
       </div>
     )}
 
-    <div class="space-y-4">
+    <ul class="divide-y divide-edge">
       {events.length === 0 ? (
-        <p class="text-sm text-ink/50 text-center py-2">
+        <li class="text-sm text-ink-muted text-center py-2">
           {tokenFilter ? 'No activity from this token yet.' : 'No recent security activity found.'}
-        </p>
+        </li>
       ) : (
         events.map((event) => (
-          <div class="flex items-center justify-between gap-4 text-sm" data-security-event>
+          <li class="flex items-center justify-between gap-4 py-3 text-sm" data-security-event>
             <div class="flex items-center gap-3 min-w-0">
               <span class={`w-2 h-2 rounded-full shrink-0 ${toneDotClasses[event.tone]}`} />
               <span class="min-w-0">
-                <span class="text-ink/70">{event.label}</span>
+                <span class="text-ink">{event.label}</span>
                 {event.via && (
-                  <span class="block text-xs text-ink/50 truncate">via {event.via}</span>
+                  <span class="block text-xs text-ink-muted truncate">via {event.via}</span>
                 )}
               </span>
             </div>
-            <span class="text-xs text-ink/50 uppercase tracking-wide shrink-0">
-              {event.timestamp}
-            </span>
-          </div>
+            <span class="text-xs text-ink-muted shrink-0 tabular-nums">{event.timestamp}</span>
+          </li>
         ))
       )}
-    </div>
-
-    <a
-      href="/api/security/audit-logs"
-      class="button button-outline button-sm max-lg:min-h-11 rounded-lg w-full text-xs uppercase tracking-widest"
-    >
-      Download Security Audit
-    </a>
+    </ul>
   </div>
 </section>

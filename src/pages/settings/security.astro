@@ -1,0 +1,91 @@
+---
+/** Sign-in and security: two-step, passkeys, password, Google sign-in and signed-in devices. */
+
+import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
+import SecurityConnectedAccountsCard from '@/components/molecules/SecurityConnectedAccountsCard.astro';
+import SecurityMfaCard from '@/components/molecules/SecurityMfaCard.astro';
+import SecurityPasskeysCard from '@/components/molecules/SecurityPasskeysCard.astro';
+import SecuritySessionsCard from '@/components/molecules/SecuritySessionsCard.astro';
+import PasswordChangeForm from '@/components/molecules/PasswordChangeForm.astro';
+import MfaSetupModal from '@/components/organisms/MfaSetupModal.astro';
+import MfaConfirmModal from '@/components/organisms/MfaConfirmModal.astro';
+import MfaBackupCodesModal from '@/components/organisms/MfaBackupCodesModal.astro';
+import { isDemoMode } from '@/lib/demo-mode';
+import {
+  loadPasskeys,
+  loadSessions,
+  loadSignInMethods,
+  type ConnectedAccount,
+  type MfaStatus,
+  type PasskeySummary,
+} from '@/lib/settings/security-data';
+import type { NormalizedSession } from '@/lib/auth/types';
+
+const user = Astro.locals.user;
+const demoMode = isDemoMode();
+
+let connectedAccounts: ConnectedAccount[] = [];
+let mfaStatus: MfaStatus = { enabled: false, hasBackupCodes: false, backupCodesRemaining: 0 };
+let activeSessions: NormalizedSession[] = [];
+let passkeys: PasskeySummary[] = [];
+
+if (user?.id) {
+  const headers = Astro.request.headers;
+  [{ connectedAccounts, mfaStatus }, activeSessions, passkeys] = await Promise.all([
+    loadSignInMethods(user, headers),
+    loadSessions(headers, Astro.locals.session?.token ?? ''),
+    loadPasskeys(user.id),
+  ]);
+}
+
+const demoNotice = (what: string) => `${what} are disabled in demo mode.`;
+---
+
+<SettingsSectionPage sectionId="security">
+  {demoMode ? (
+    <p
+      class="card border border-edge bg-surface p-5 text-center text-sm text-ink-muted"
+      data-demo-notice
+    >
+      {demoNotice('Two-step verification and session controls')}
+    </p>
+  ) : (
+    <SecurityMfaCard
+      enabled={mfaStatus.enabled}
+      backupCodesRemaining={mfaStatus.backupCodesRemaining}
+    />
+  )}
+  <SecurityPasskeysCard passkeys={passkeys} demoMode={demoMode} />
+  {demoMode ? (
+    <p
+      class="card border border-edge bg-surface p-5 text-center text-sm text-ink-muted"
+      data-demo-notice
+    >
+      {demoNotice('Password changes')}
+    </p>
+  ) : (
+    <PasswordChangeForm formId="password-change-form" />
+  )}
+  <SecurityConnectedAccountsCard accounts={connectedAccounts} />
+  {!demoMode && <SecuritySessionsCard sessions={activeSessions} />}
+
+  <Fragment slot="after">
+    <MfaSetupModal />
+    <MfaConfirmModal />
+    <MfaBackupCodesModal />
+  </Fragment>
+</SettingsSectionPage>
+
+<script>
+  import '@/components/molecules/security-mfa.client';
+  import '@/components/molecules/security-passkeys.client';
+  import { legacySecurityAnchorTarget } from '@/lib/settings/sections';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+
+  // Old /security#recent-activity links arrive here through the redirect, hash intact.
+  onPageReady(() => {
+    if (window.location.pathname !== '/settings/security') return;
+    const target = legacySecurityAnchorTarget(window.location.hash, window.location.search);
+    if (target) window.location.replace(target);
+  });
+</script>
