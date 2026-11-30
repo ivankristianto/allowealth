@@ -59,11 +59,16 @@ export function challengeTwoFactorOnEverySignIn(plugin: TwoFactorPlugin): TwoFac
   };
 }
 
+// Same split as better-call's parser, which trims the key, so "name =value" is still `name`.
 function withoutCookie(cookieHeader: string, name: string): string {
   return cookieHeader
     .split(';')
+    .filter((part) => {
+      const separator = part.indexOf('=');
+      return separator === -1 || part.slice(0, separator).trim() !== name;
+    })
     .map((part) => part.trim())
-    .filter((part) => part && !part.startsWith(`${name}=`))
+    .filter(Boolean)
     .join('; ');
 }
 

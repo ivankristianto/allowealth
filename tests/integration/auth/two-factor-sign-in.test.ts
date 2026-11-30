@@ -323,22 +323,24 @@ describe('trusted devices', () => {
     expect(next.callback.headers.get('location')).toContain('/login/verify-mfa');
   });
 
-  it('ignores a trust cookie a browser already holds', async () => {
-    const testUser = await createUserWithGoogle();
-    await enableTwoFactor(testUser);
-    const jar = new CookieJar();
-    jar.set('allowealth.trust_device', await forgeTrustedDeviceCookie(testUser.id));
+  for (const cookieName of ['allowealth.trust_device', ' allowealth.trust_device ']) {
+    it(`ignores a trust cookie a browser already holds ("${cookieName}")`, async () => {
+      const testUser = await createUserWithGoogle();
+      await enableTwoFactor(testUser);
+      const jar = new CookieJar();
+      jar.set(cookieName, await forgeTrustedDeviceCookie(testUser.id));
 
-    const { callback } = await signInWithGoogle(testUser, jar);
-    expect(callback.headers.get('location')).toContain('/login/verify-mfa');
+      const { callback } = await signInWithGoogle(testUser, jar);
+      expect(callback.headers.get('location')).toContain('/login/verify-mfa');
 
-    const password = await post('/sign-in/email', jar, {
-      email: testUser.email,
-      password: 'correct-horse-battery-staple',
+      const password = await post('/sign-in/email', jar, {
+        email: testUser.email,
+        password: 'correct-horse-battery-staple',
+      });
+      expect(await password.json()).toMatchObject({ twoFactorRedirect: true });
+      expect(await access(jar)).toEqual(SIGNED_OUT);
     });
-    expect(await password.json()).toMatchObject({ twoFactorRedirect: true });
-    expect(await access(jar)).toEqual(SIGNED_OUT);
-  });
+  }
 });
 
 describe('pending challenge', () => {
@@ -346,10 +348,12 @@ describe('pending challenge', () => {
     const testUser = await createUserWithGoogle();
     await enableTwoFactor(testUser);
     const { jar } = await signInWithGoogle(testUser);
+    const challengeId = twoFactorChallengeId(jar);
+    expect(challengeId).toStartWith('2fa-');
     await db
       .update(verification)
       .set({ expiresAt: new Date(Date.now() - 1000) })
-      .where(like(verification.identifier, `%${twoFactorChallengeId(jar)}`));
+      .where(like(verification.identifier, `%${challengeId}`));
 
     const verify = await post('/two-factor/verify-totp', jar, {
       code: await currentTotp(testUser),
