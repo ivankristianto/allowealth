@@ -42,7 +42,7 @@ const { id } = Astro.props;
 <script>
   import { addToast } from '@/lib/stores/toastStore';
   import { getCsrfHeaders } from '@/lib/csrf-client';
-  import { navigate } from 'astro:transitions/client';
+  import { ACCOUNT_CATEGORIES_CHANGED } from '@/lib/accounts/category-events';
   import {
     clearConfirmError,
     closeConfirmationModal,
@@ -109,9 +109,7 @@ const { id } = Astro.props;
             addToast('Category deleted successfully!', 'success');
             closeConfirmationModal(modal);
 
-            // Reload page to show updated categories
-            const url = new URL(window.location.href);
-            navigate(url.pathname + url.search);
+            document.dispatchEvent(new CustomEvent(ACCOUNT_CATEGORIES_CHANGED));
           } catch (err) {
             const message = err instanceof Error ? err.message : 'Failed to delete category';
             showConfirmError(errorElement, message);

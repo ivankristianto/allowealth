@@ -22,20 +22,15 @@ const ISLAND_HOSTS: Record<string, string> = {
   'src/pages/api/recurring/occurrences/index.ts': 'src/pages/recurring/index.astro',
   'src/pages/api/recurring/stats.ts': 'src/pages/recurring/index.astro',
   'src/pages/api/recurring/calendar.ts': 'src/pages/recurring/index.astro',
+  'src/pages/api/account-categories/index.ts': 'src/pages/accounts/categories/index.astro',
+  'src/pages/api/forecast/index.ts': 'src/pages/forecast/index.astro',
 };
 
 /** Partials a reload renders that the page's first paint does not (yet) render. */
 const FIRST_PAINT_ALLOWLIST: Record<string, string[]> = {};
 
 /** Client code that still parses partials or builds `_render` URLs itself. */
-const CLIENT_ALLOWLIST = [
-  'src/components/molecules/SecuritySessionsCard.astro',
-  'src/components/organisms/CategoryDrillDownModal.astro',
-  'src/components/molecules/AccountInlineHistory.client.ts',
-  'src/components/molecules/SecurityAppPasswordsCard.client.ts',
-  'src/components/molecules/TransactionHistory.client.ts',
-  'src/components/organisms/CalculatorsPage.client.ts',
-];
+const CLIENT_ALLOWLIST: string[] = [];
 
 // The tsconfig path aliases that can point at a component
 const ALIASES: Record<string, string> = {
@@ -48,7 +43,6 @@ const ALIASES: Record<string, string> = {
 const MARKER_WRITER_ALLOWLIST = [
   'src/pages/api/account-categories/[id].ts',
   'src/pages/api/account-categories/index.ts',
-  'src/components/partials/CalculatorResultsPartial.astro',
 ];
 
 function resolveImport(from: string, specifier: string): string | null {

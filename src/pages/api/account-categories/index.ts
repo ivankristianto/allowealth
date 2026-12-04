@@ -17,8 +17,15 @@ import {
   isRejectedHtmlRenderRequest,
 } from '@/lib/api/renderResponse';
 
-// Import partial component for HTML rendering
+import { renderPartials } from '@/lib/islands/partials';
+import { loadAccountCategoryTable, parseAccountCategoryTab } from '@/lib/accounts/category-table';
+import AccountCategoryCountPartial from '@/components/partials/AccountCategoryCountPartial.astro';
 import AccountCategoryTablePartial from '@/components/partials/AccountCategoryTablePartial.astro';
+
+const TABLE_PARTIALS: Record<string, Array<'count' | 'table'>> = {
+  all: ['count', 'table'],
+  table: ['table'],
+};
 
 const toAccountCategoryResponse = (category: any, accountCount = 0) => ({
   id: category.id,
@@ -34,8 +41,8 @@ const toAccountCategoryResponse = (category: any, accountCount = 0) => ({
 
 /**
  * GET /api/account-categories
- * List all account categories for the user
- * Supports ?_render=html for server-rendered HTML fragments
+ * JSON: every category, filtered by isLiability and isSystem. With _render=html: the
+ * /accounts/categories count and table partials, filtered by search, for the tab in type.
  */
 export const GET: APIRoute = async (context) => {
   try {
@@ -44,6 +51,31 @@ export const GET: APIRoute = async (context) => {
     const render = createRenderHelper(url, context.request);
     if (isRejectedHtmlRenderRequest(url, context.request)) {
       return render.error(HTML_RENDER_REQUEST_REQUIRED_MESSAGE, 403);
+    }
+
+    if (render.wantsHtml()) {
+      const parts = TABLE_PARTIALS[url.searchParams.get('_partial') || 'all'];
+      if (!parts) {
+        return render.error('Invalid _partial parameter. Must be one of: all, table.', 400);
+      }
+      const { total, rows } = await loadAccountCategoryTable(
+        auth.workspaceId,
+        url.searchParams.get('search') ?? ''
+      );
+      const container = await AstroContainer.create();
+      const html: Record<string, string> = {};
+      if (parts.includes('count')) {
+        html.count = await container.renderToString(AccountCategoryCountPartial, {
+          props: { total },
+        });
+      }
+      html.table = await container.renderToString(AccountCategoryTablePartial, {
+        props: {
+          categories: rows,
+          typeFilter: parseAccountCategoryTab(url.searchParams.get('type')),
+        },
+      });
+      return render.html(renderPartials(html));
     }
 
     const isLiabilityParam = url.searchParams.get('isLiability');
@@ -60,43 +92,6 @@ export const GET: APIRoute = async (context) => {
     const categories = await accountCategoryService.findAll(auth.workspaceId, filters);
     const counts = await accountService.countByCategory(auth.workspaceId);
     const countMap = new Map(counts.map((row) => [row.category_id, row.count]));
-
-    if (render.wantsHtml()) {
-      // Render HTML fragments using Astro Container API
-      const container = await AstroContainer.create();
-
-      // Get type filter from query params (default: account)
-      const typeFilter = (url.searchParams.get('type') as 'account' | 'liability') || 'account';
-
-      // Get the requested partial (_partial param: table, or all for future)
-      const partial = url.searchParams.get('_partial') || 'table';
-
-      // Build category data for partial
-      const categoryData = categories.map((category) => ({
-        id: category.id,
-        name: category.name,
-        description: category.description,
-        isLiability: category.is_liability,
-        isSystem: category.is_system,
-        sortOrder: category.sort_order,
-        accountCount: countMap.get(category.id) || 0,
-      }));
-
-      const htmlParts: string[] = [];
-
-      // Render table partial
-      if (partial === 'all' || partial === 'table') {
-        const tableHtml = await container.renderToString(AccountCategoryTablePartial, {
-          props: {
-            categories: categoryData,
-            typeFilter,
-          },
-        });
-        htmlParts.push(`<!-- PARTIAL:table -->\n${tableHtml}`);
-      }
-
-      return render.html(htmlParts.join('\n'));
-    }
 
     // Default: Return JSON response
     return successResponse(

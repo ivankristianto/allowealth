@@ -91,7 +91,7 @@ const mobileValue = 'block truncate text-sm font-bold tabular-nums';
       <ul class="divide-y divide-edge md:hidden" data-ledger-list>
         {data.map((row) => (
           <li>
-            <details class="group" data-ledger-year-row>
+            <details class="group" data-ledger-year-row data-ledger-year={row.year}>
               <summary class="block cursor-pointer list-none px-4 py-3 hover:bg-surface-raised/40 [&::-webkit-details-marker]:hidden">
                 <span class="flex min-h-11 items-center gap-2">
                   <ChevronRight
@@ -178,7 +178,7 @@ const mobileValue = 'block truncate text-sm font-bold tabular-nums';
 
             <div class="divide-y divide-edge">
               {data.map((row) => (
-                <details class="group" data-ledger-year-row>
+                <details class="group" data-ledger-year-row data-ledger-year={row.year}>
                   <summary class="grid grid-cols-[1.5fr_repeat(4,minmax(0,1fr))] gap-4 px-6 md:px-8 py-4 md:py-5 cursor-pointer list-none hover:bg-surface-raised/40 transition-colors [&::-webkit-details-marker]:hidden">
                     <div class="flex items-center gap-3">
                       <span class="text-ink/40 text-xs font-bold transition-transform group-open:rotate-90">

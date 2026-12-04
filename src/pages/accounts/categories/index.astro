@@ -1,69 +1,36 @@
 ---
 /**
- * Account Categories Management Page
- *
- * UI scaffolding for custom account categories.
- * Uses the interactive architecture with server-rendered HTML fragments.
+ * Account and liability categories. The count and table reload through an island group
+ * (AccountCategoriesPage.client.ts) from GET /api/account-categories?_render=html.
  */
 
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import TabToggle from '@/components/atoms/TabToggle.astro';
 import Button from '@/components/atoms/Button.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import ActionBar from '@components/molecules/ActionBar.astro';
 import AccountCategoryModal from '@/components/organisms/AccountCategoryModal.astro';
 import AccountCategoryDeleteDialog from '@/components/organisms/AccountCategoryDeleteDialog.astro';
+import AccountCategoryCountPartial from '@/components/partials/AccountCategoryCountPartial.astro';
 import AccountCategoryTablePartial from '@/components/partials/AccountCategoryTablePartial.astro';
 import { ArrowLeft, Plus, Search } from '@lucide/astro';
-import { accountCategoryService, accountService } from '@/services';
+import { loadAccountCategoryTable, parseAccountCategoryTab } from '@/lib/accounts/category-table';
 import { accentGhostBtn, ghostBtn } from '@/lib/ui/action-button-classes';
 
 const currentPath = '/accounts/categories';
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) return Astro.redirect('/login');
 
-const url = new URL(Astro.url);
-const typeFilter = (url.searchParams.get('type') as 'account' | 'liability') || 'account';
-const searchQuery = url.searchParams.get('search') || '';
-
-const categories = await accountCategoryService.findAll(user.workspaceId);
+const typeFilter = parseAccountCategoryTab(Astro.url.searchParams.get('type'));
+const searchQuery = Astro.url.searchParams.get('search') || '';
+const { total, rows } = await loadAccountCategoryTable(user.workspaceId, searchQuery);
 
 const actionAccentGhostClassName = accentGhostBtn
   .split(' ')
   .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
   .concat('border-0')
   .join(' ');
-const accounts = await accountService.findAll(user.workspaceId);
-const accountCountByCategory = new Map<string, number>();
-
-for (const account of accounts) {
-  if (!account.category_id) continue;
-  accountCountByCategory.set(
-    account.category_id,
-    (accountCountByCategory.get(account.category_id) || 0) + 1
-  );
-}
-
-const allCategories = categories.map((category) => ({
-  id: category.id,
-  name: category.name,
-  description: category.description,
-  isLiability: category.is_liability,
-  isSystem: category.is_system,
-  sortOrder: category.sort_order,
-  accountCount: accountCountByCategory.get(category.id) || 0,
-}));
-
-// Apply search filter only — type filtering is done client-side for instant tab switching
-let filteredCategories = allCategories;
-if (searchQuery) {
-  const query = searchQuery.toLowerCase();
-  filteredCategories = filteredCategories.filter(
-    (category) =>
-      category.name.toLowerCase().includes(query) ||
-      (category.description || '').toLowerCase().includes(query)
-  );
-}
 ---
 
 <ProtectedLayout
@@ -76,9 +43,9 @@ if (searchQuery) {
     <div>
       <div>
         <h2 class="text-2xl font-bold text-ink tracking-tight leading-none">Manage Categories</h2>
-        <p class="text-sm text-ink/60 mt-2 font-medium">
-          Organizing {allCategories.length} categories across your portfolio
-        </p>
+        <IslandRegion name="count">
+          <AccountCategoryCountPartial total={total} />
+        </IslandRegion>
       </div>
     </div>
 
@@ -136,58 +103,9 @@ if (searchQuery) {
       </form>
     </div>
 
-    <!-- Categories Table -->
-    <div class="bg-surface rounded-card border border-edge shadow-sm overflow-hidden">
-      <div class="table-scroll-hint">
-        <div class="overflow-x-auto">
-          <table
-            class="w-full text-left border-collapse"
-            role="table"
-            data-testid="account-categories-table"
-          >
-            <caption class="sr-only">
-              {`Account categories list with ${filteredCategories.length} entries`}
-            </caption>
-            <thead>
-              <tr class="border-b border-edge-subtle bg-surface-raised/50">
-                <th
-                  scope="col"
-                  class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest"
-                >
-                  Category Name
-                </th>
-                <th
-                  scope="col"
-                  class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest hidden md:table-cell"
-                >
-                  Description
-                </th>
-                <th
-                  scope="col"
-                  class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest"
-                >
-                  Type
-                </th>
-                <th
-                  scope="col"
-                  class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest"
-                >
-                  Accounts
-                </th>
-                <th
-                  scope="col"
-                  class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right"
-                >
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <!-- Server-rendered table body partial - used for both SSR and dynamic HTML injection -->
-            <AccountCategoryTablePartial categories={filteredCategories} typeFilter={typeFilter} />
-          </table>
-        </div>
-      </div>
-    </div>
+    <IslandRegion name="table">
+      <AccountCategoryTablePartial categories={rows} typeFilter={typeFilter} />
+    </IslandRegion>
   </div>
 
   <!-- Live region for screen reader announcements -->

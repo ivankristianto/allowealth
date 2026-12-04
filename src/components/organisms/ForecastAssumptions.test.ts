@@ -26,6 +26,10 @@ describe('ForecastAssumptions component', () => {
     expect(clientSource).toContain('setTimeout');
   });
 
+  it('tells the page to reload its regions once a save lands', () => {
+    expect(clientSource).toContain('new CustomEvent(FORECAST_ASSUMPTIONS_SAVED)');
+  });
+
   it('reuses shared assumption validation so client and server limits stay aligned', () => {
     expect(clientSource).toContain("from '@/lib/forecast/assumptions'");
     expect(clientSource).toContain('validateForecastAssumptions');
@@ -39,12 +43,12 @@ describe('ForecastAssumptions component', () => {
     expect(pageSource).not.toContain('Spending forecast');
     expect(pageSource).not.toContain('Predict your financial future based on current accounts');
     expect(pageSource.indexOf('<ForecastAssumptions')).toBeLessThan(
-      pageSource.indexOf('<WealthTrajectory')
+      pageSource.indexOf('<ForecastTrajectorySummaryPartial')
     );
   });
 
   it('loads forecast data without building an internal fetch URL from request headers', () => {
-    expect(pageSource).toContain('getForecastRealityCheckData');
+    expect(pageSource).toContain('loadForecastPage');
     expect(pageSource).not.toContain('Astro.url.origin');
     expect(pageSource).not.toContain("Astro.request.headers.get('cookie')");
   });

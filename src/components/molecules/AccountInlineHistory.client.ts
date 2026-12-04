@@ -1,4 +1,4 @@
-import { csrfFetch } from '@/lib/csrf-client';
+import { fetchPartial } from '@/lib/islands/fetch-partial.client';
 import { spinnerClass } from '@/lib/ui/spinner';
 
 let activeControl: HTMLElement | null = null;
@@ -80,14 +80,10 @@ async function toggleHistory(control: HTMLElement) {
   activeControl = control;
 
   try {
-    // Fetch server-rendered HTML
-    const res = await csrfFetch(`/api/accounts/${accountId}/history?limit=10&_render=html`);
-    // Error responses are JSON; rendering them would put raw JSON in the row.
-    if (!res.ok) throw new Error(`History request failed: ${res.status}`);
-    const html = await res.text();
-
-    // Inject server-rendered HTML directly
-    container.innerHTML = html;
+    // fetchPartial throws on an error response, so its JSON body never lands in the row
+    container.innerHTML = await fetchPartial(`/api/accounts/${accountId}/history`, {
+      params: { limit: '10' },
+    });
   } catch {
     container.innerHTML =
       '<p class="text-sm text-danger text-center py-2">Failed to load history.</p>';

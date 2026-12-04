@@ -2,10 +2,10 @@
  * Compound interest calculator: posts the form and swaps in the server-rendered results partial.
  */
 
-import { csrfFetch } from '@/lib/csrf-client';
 import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
-import { replaceWithSanitizedHtml, sanitizeHtmlFragment } from '@/lib/dom/sanitize-fragment';
+import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
+import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
 
 let controller: AbortController | null = null;
 let primaryCurrency: Currency = 'IDR';
@@ -41,21 +41,6 @@ function renderResultsHtml(html: string): void {
       }
     );
   });
-}
-
-/** Middleware (CSRF, auth, rate limits) answers in JSON before the route's HTML alert can. */
-export function readErrorMessage(body: string, contentType: string | null): string {
-  const fallback = 'Calculation failed.';
-  if (contentType?.includes('application/json')) {
-    try {
-      const parsed = JSON.parse(body) as { error?: { message?: string } | string };
-      const message = typeof parsed.error === 'string' ? parsed.error : parsed.error?.message;
-      return message || fallback;
-    } catch {
-      return fallback;
-    }
-  }
-  return sanitizeHtmlFragment(body).textContent?.trim() || fallback;
 }
 
 // Show loading state
@@ -137,23 +122,16 @@ async function handleFormSubmit(e: Event): Promise<void> {
   showLoadingState();
 
   try {
-    const response = await csrfFetch('/api/calculators/compound?_render=html', {
+    const html = await fetchPartial('/api/calculators/compound', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ principal, rate, years }),
+      json: { principal, rate, years },
     });
-
-    const html = await response.text();
-
-    if (!response.ok) {
-      showError(readErrorMessage(html, response.headers.get('Content-Type')));
-      return;
-    }
-
     renderResultsHtml(html);
   } catch (error) {
+    if (error instanceof PartialRequestError) {
+      showError(error.message);
+      return;
+    }
     console.error('Error calculating compound interest:', error);
     showError('Failed to calculate. Please try again.');
   } finally {

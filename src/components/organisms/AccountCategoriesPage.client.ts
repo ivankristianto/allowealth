@@ -1,17 +1,20 @@
 /**
- * Account Categories Page Client Script
- *
- * Handles page-level interactions including:
- * - Search form submission (full page reload, SSR handles filtering)
- * - Tab toggle filtering with HTML injection
- * - Create/Edit/Delete category actions
- *
- * Pattern: matches BudgetCategoriesPage.client.ts
- * - Event delegation for edit/delete (supports AJAX-injected rows)
- * - Fresh DOM queries at call-time (no stale closure refs)
+ * /accounts/categories: tab filtering, the create, edit and delete dialogs, and the island
+ * group that reloads the count and table after a search or a saved change.
  */
 
-import { navigate } from 'astro:transitions/client';
+import { addToast } from '@/lib/stores/toastStore';
+import { createIslandGroup } from '@/lib/islands/island-group.client';
+import { ACCOUNT_CATEGORIES_CHANGED } from '@/lib/accounts/category-events';
+
+type RegionName = 'count' | 'table';
+
+const islands = createIslandGroup<RegionName>({
+  endpoint: '/api/account-categories',
+  regions: { count: {}, table: {} },
+  // Category rows carry no amounts, so the currency the group sends is ignored
+  currency: () => 'IDR',
+});
 
 // Store current filter state
 let currentTypeFilter: 'account' | 'liability' = 'account';
@@ -120,6 +123,17 @@ function openDeleteDialog(categoryId: string, categoryName: string, categoryMeta
   deleteDialog.showModal();
 }
 
+async function refreshTable(regions?: RegionName[]): Promise<void> {
+  const params = new URLSearchParams({ type: currentTypeFilter });
+  const search = new URL(window.location.href).searchParams.get('search');
+  if (search) params.set('search', search);
+  try {
+    await islands.refresh(params, regions ? { regions, partial: 'table' } : {});
+  } catch {
+    addToast('Could not reload the categories. Refresh the page to see your changes.', 'error');
+  }
+}
+
 /**
  * Initialize the categories page
  */
@@ -133,7 +147,6 @@ function initAccountCategoriesPage(): void {
   controller = new AbortController();
   const { signal } = controller;
 
-  // Search form — full page reload (API has no search param; SSR handles filtering)
   const searchForm = document.getElementById(
     'account-category-search-form'
   ) as HTMLFormElement | null;
@@ -142,14 +155,18 @@ function initAccountCategoriesPage(): void {
     'submit',
     (event: SubmitEvent) => {
       event.preventDefault();
-      const formData = new FormData(searchForm);
+      const search = ((new FormData(searchForm).get('search') as string | null) ?? '').trim();
       const url = new URL(window.location.href);
-      url.searchParams.set('search', (formData.get('search') as string) || '');
+      if (search) url.searchParams.set('search', search);
+      else url.searchParams.delete('search');
       url.searchParams.set('type', currentTypeFilter);
-      navigate(url.toString());
+      window.history.replaceState({}, '', url.toString());
+      void refreshTable(['table']);
     },
     { signal }
   );
+
+  document.addEventListener(ACCOUNT_CATEGORIES_CHANGED, () => void refreshTable(), { signal });
 
   // Client-side tab filtering — show/hide rows by type without server round-trip
   document.addEventListener(
@@ -236,6 +253,7 @@ function initAccountCategoriesPage(): void {
 }
 
 function cleanupAccountCategoriesPage(): void {
+  islands.abort();
   controller?.abort();
   controller = null;
   listenersAttached = false;

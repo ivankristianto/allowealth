@@ -63,7 +63,7 @@ const { id } = Astro.props;
 <script>
   import { initTransactionHistory } from '../molecules/TransactionHistory.client';
   import { getOrderedCategories } from './BudgetCategoryNav.client';
-  import { csrfFetch } from '@/lib/csrf-client';
+  import { fetchPartial } from '@/lib/islands/fetch-partial.client';
   import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
   initTransactionHistory();
 
@@ -112,7 +112,7 @@ const { id } = Astro.props;
         signal?: AbortSignal
       ): Promise<string> {
         const range = data.period.includes('-') ? 'monthly' : 'yearly';
-        const params = new URLSearchParams({
+        const params: Record<string, string> = {
           categoryId: data.categoryId,
           categoryName: data.categoryName,
           categoryIcon: data.categoryIcon || 'tag',
@@ -123,18 +123,11 @@ const { id } = Astro.props;
           currency: data.currency,
           limit: String(pagination.limit),
           offset: String(pagination.offset),
-          _render: 'html',
-        });
+        };
         if (data.budgetLimit !== null && data.budgetLimit !== undefined) {
-          params.set('budgetLimit', String(data.budgetLimit));
+          params.budgetLimit = String(data.budgetLimit);
         }
-        const response = await csrfFetch(`/api/reports/category-drilldown?${params.toString()}`, {
-          signal,
-        });
-        if (!response.ok) {
-          throw new Error(`Failed to fetch drilldown content: ${response.statusText}`);
-        }
-        return await response.text();
+        return fetchPartial('/api/reports/category-drilldown', { params, signal });
       }
 
       function syncPaginationStateFromContent() {

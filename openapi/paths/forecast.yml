@@ -7,9 +7,9 @@ paths:
         Build the forecast reality-check view from the workspace's saved forecast assumptions
         (monthly top-up and annual rate, edited through workspace settings), the balance history of
         non-debt accounts in the workspace primary currency, and monthly actual net savings. The
-        horizon is fixed at 24 months after the latest recorded balance month. Takes no query
-        parameters. A workspace with no account balance history gets empty `timeline` and
-        `yearlyBreakdown` arrays and a zeroed `summary`.
+        horizon is fixed at 24 months after the latest recorded balance month. A workspace with no
+        account balance history gets empty `timeline` and `yearlyBreakdown` arrays and a zeroed
+        `summary`.
       operationId: getForecast
       tags:
         - Forecast
@@ -17,6 +17,20 @@ paths:
       security:
         - sessionAuth: []
         - bearerAuth: []
+      parameters:
+        - name: _render
+          in: query
+          description: >-
+            Set to `html` to get the `/forecast` page regions (`text/html`) instead of JSON, joined
+            by `<!-- PARTIAL:name -->` markers: `summary`, `trajectory`, `gains` and `ledger`, in the
+            workspace primary currency. If the forecast cannot be built, each region carries the
+            page's error state and the status is still 200. Used by the web UI after an assumption
+            is saved. Only honored with the header `X-Requested-With: XMLHttpRequest`; without it
+            the request fails with 403. The `_partial` and `currency` parameters the web UI sends
+            are ignored. API clients should omit it.
+          schema:
+            type: string
+            enum: [html]
       responses:
         '200':
           description: Forecast calculated successfully
@@ -24,6 +38,10 @@ paths:
             application/json:
               schema:
                 $ref: '../schemas/ForecastResponse.yml#/ForecastResponse'
+            text/html:
+              schema:
+                type: string
+                description: Page region partials, returned only for `_render=html`
         '401':
           $ref: '../responses/common.yml#/Unauthorized'
         '403':

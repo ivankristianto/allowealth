@@ -30,12 +30,37 @@ paths:
         - name: _render
           in: query
           description: >-
-            Set to `html` to get a server-rendered table fragment (`text/html`) instead of JSON.
-            Used by the web UI. Only honored with the header `X-Requested-With: XMLHttpRequest`;
-            without it the request fails with 403. API clients should omit it.
+            Set to `html` to get the `/accounts/categories` page regions (`text/html`) instead of
+            JSON, joined by `<!-- PARTIAL:name -->` markers: `count` and `table`. Used by the web
+            UI. Only honored with the header `X-Requested-With: XMLHttpRequest`; without it the
+            request fails with 403. API clients should omit it. `isLiability` and `isSystem` do not
+            apply to the HTML form.
           schema:
             type: string
             enum: [html]
+        - name: _partial
+          in: query
+          description: >-
+            HTML only. `all` (default) returns `count` and `table`; `table` returns the table
+            alone. Any other value fails with 400.
+          schema:
+            type: string
+            enum: [all, table]
+        - name: search
+          in: query
+          description: >-
+            HTML only. Keeps the table rows whose name or description contains this text, ignoring
+            case. The count still covers every category.
+          schema:
+            type: string
+        - name: type
+          in: query
+          description: >-
+            HTML only. The tab the table shows first, `account` (default) or `liability`. Rows of
+            the other tab are rendered hidden, so the page can switch tabs without a request.
+          schema:
+            type: string
+            enum: [account, liability]
       responses:
         '200':
           description: Successful response
@@ -46,7 +71,7 @@ paths:
             text/html:
               schema:
                 type: string
-                description: Table fragment, returned only for `_render=html`
+                description: Page region partials, returned only for `_render=html`
         '400':
           $ref: '../responses/common.yml#/BadRequest'
         '401':

@@ -9,6 +9,7 @@ import {
 let transactionsGetRoute: any;
 let transactionHistoryGetRoute: any;
 let accountCategoriesGetRoute: any;
+let forecastGetRoute: any;
 
 const originalTransactionFindAll = transactionService.findAll;
 const originalTransactionCount = transactionService.count;
@@ -17,6 +18,7 @@ const originalTransactionGetMonthSummary = transactionService.getMonthSummary;
 const originalGetWorkspaceCurrencies = workspaceMetaService.getWorkspaceCurrencies;
 const originalAccountCategoryFindAll = accountCategoryService.findAll;
 const originalCountByCategory = accountService.countByCategory;
+const originalGetSettings = workspaceMetaService.getSettings;
 
 function createBaseContext(url: string) {
   return {
@@ -38,6 +40,7 @@ describe('HTML render guard', () => {
     ({ GET: transactionsGetRoute } = await import('@/pages/api/transactions/index'));
     ({ GET: transactionHistoryGetRoute } = await import('@/pages/api/transactions/[id]/history'));
     ({ GET: accountCategoriesGetRoute } = await import('@/pages/api/account-categories/index'));
+    ({ GET: forecastGetRoute } = await import('@/pages/api/forecast/index'));
   });
 
   beforeEach(() => {
@@ -55,6 +58,7 @@ describe('HTML render guard', () => {
     })) as any;
     accountCategoryService.findAll = mock(async () => []) as any;
     accountService.countByCategory = mock(async () => []) as any;
+    workspaceMetaService.getSettings = mock(async () => ({})) as any;
   });
 
   afterEach(() => {
@@ -65,6 +69,7 @@ describe('HTML render guard', () => {
     workspaceMetaService.getWorkspaceCurrencies = originalGetWorkspaceCurrencies;
     accountCategoryService.findAll = originalAccountCategoryFindAll;
     accountService.countByCategory = originalCountByCategory;
+    workspaceMetaService.getSettings = originalGetSettings;
   });
 
   it('rejects transaction list html requests before loading data', async () => {
@@ -97,5 +102,14 @@ describe('HTML render guard', () => {
     expect(response.status).toBe(403);
     expect(accountCategoryService.findAll).not.toHaveBeenCalled();
     expect(accountService.countByCategory).not.toHaveBeenCalled();
+  });
+
+  it('rejects forecast html requests before loading the forecast', async () => {
+    const response = await forecastGetRoute(
+      createBaseContext('http://localhost/api/forecast?_render=html')
+    );
+
+    expect(response.status).toBe(403);
+    expect(workspaceMetaService.getSettings).not.toHaveBeenCalled();
   });
 });

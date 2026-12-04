@@ -1,0 +1,11 @@
+---
+export interface Props {
+  total: number;
+}
+
+const { total } = Astro.props;
+---
+
+<p class="text-sm text-ink/60 mt-2 font-medium">
+  Organizing {total} categories across your portfolio
+</p>

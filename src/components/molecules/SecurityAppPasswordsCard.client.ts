@@ -1,5 +1,6 @@
 import { addToast } from '@/lib/stores/toastStore';
 import { csrfFetch } from '@/lib/csrf-client';
+import { fetchPartial } from '@/lib/islands/fetch-partial.client';
 import { setButtonLoading } from '@/lib/client-utils';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 import { onPageReady } from '@/lib/page-lifecycle.client';
@@ -25,9 +26,7 @@ async function readJson<T>(response: Response): Promise<T | null> {
 }
 
 async function refreshList(container: HTMLElement): Promise<void> {
-  const response = await csrfFetch(`${ENDPOINT}?_render=html`, { credentials: 'include' });
-  if (!response.ok) throw new Error('Failed to refresh app passwords');
-  replaceWithSanitizedHtml(container, await response.text());
+  replaceWithSanitizedHtml(container, await fetchPartial(ENDPOINT));
 }
 
 async function signInAgain(): Promise<void> {
@@ -98,14 +97,8 @@ function initAppPasswordsCard(signal: AbortSignal): void {
         if (!id) return;
         setButtonLoading(editButton, true);
         try {
-          const response = await csrfFetch(`${ENDPOINT}/${encodeURIComponent(id)}?_render=html`, {
-            credentials: 'include',
-          });
-          if (!response.ok) {
-            const body = await readJson<ApiErrorBody>(response);
-            throw new Error(getApiErrorMessage(body, 'Failed to open app password'));
-          }
-          replaceWithSanitizedHtml(editBody, await response.text());
+          const html = await fetchPartial(`${ENDPOINT}/${encodeURIComponent(id)}`);
+          replaceWithSanitizedHtml(editBody, html);
           editModal.showModal();
           editBody.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
         } catch (error) {
