@@ -35,11 +35,11 @@ This eliminates duplication between server-side rendering (SSR) and client-side 
 ├─────────────────────────────────────────────────────────────────────┤
 │                                                                     │
 │  ┌─────────────────┐    ┌─────────────────┐    ┌────────────────┐  │
-│  │ API Client      │    │ Renderer        │    │ Page           │  │
+│  │ Island group    │    │ Region render   │    │ Page           │  │
 │  │                 │    │                 │    │ Orchestrator   │  │
-│  │ fetchHtml()     │───▶│ injectHtml()    │◀───│                │  │
-│  │ Returns HTML    │    │ Animations      │    │ Event handlers │  │
-│  │ fragments       │    │ Accessibility   │    │ State mgmt     │  │
+│  │ refresh()       │───▶│ swap contents   │◀───│                │  │
+│  │ loading state   │    │ Animations      │    │ Event handlers │  │
+│  │ latest wins     │    │ Accessibility   │    │ State mgmt     │  │
 │  └─────────────────┘    └─────────────────┘    └────────────────┘  │
 │                                                                     │
 └─────────────────────────────────────────────────────────────────────┘
@@ -118,96 +118,67 @@ export const GET: APIRoute = async (context) => {
 | `_partial`  | `list`, `summary`, `pagination`, `all` | Which partial(s) to render        |
 | `_currency` | `IDR`, `USD`                           | Currency for formatting           |
 
-### 3. Create API Client Functions
+### 3. Wrap each partial in an `IslandRegion`
 
-Add HTML-specific fetch functions to the API client.
+The page paints each region with the same partial the API returns, so a reload cannot look different from a fresh load. `IslandRegion` renders a wrapper with `data-island-region={name}`; its optional `skeleton` slot renders a sibling with `data-island-skeleton={name}`, hidden until the region reloads.
 
-**Example: `src/lib/api/transactionsApiClient.ts`**
-
-```typescript
-export interface FetchHtmlResponse {
-  html: string;
-  partials: {
-    list?: string;
-    summary?: string;
-    pagination?: string;
-  };
-}
-
-export async function fetchTransactionsHtml(
-  filters: Filters,
-  options: { partial?: string; currency?: string }
-): Promise<FetchHtmlResponse> {
-  const params = new URLSearchParams();
-  params.set('_render', 'html');
-  params.set('_partial', options.partial || 'all');
-
-  const response = await fetch(`/api/transactions?${params}`);
-  const html = await response.text();
-
-  return {
-    html,
-    partials: parseHtmlPartials(html),
-  };
-}
+```astro
+<div class="@container relative">
+  <IslandRegion
+    name="summary"
+    id="transaction-summary"
+    class="inert:invisible"
+    skeletonClass="absolute inset-0"
+    overlay
+  >
+    <TransactionSummaryPartial {...props} />
+    <Fragment slot="skeleton">...</Fragment>
+  </IslandRegion>
+</div>
 ```
 
-### 4. Create Renderer Functions
+`overlay` renders the skeleton after the region. Use it whenever an absolute skeleton covers the region: content that fades with a CSS transition keeps `visibility: visible` for the transition's duration, so a skeleton placed before it ends up underneath. The region's own classes decide how loading looks: `inert:invisible` with an absolute skeleton keeps the height (the summary), `inert:opacity-50` with a skeleton above dims the old content (the list). A partial that is a single tag forwarding its props to a component the page already renders also counts as the same markup.
 
-Simple functions that inject HTML and handle animations.
+### 4. Create the page's island group
 
-**Example: `src/components/organisms/MyRenderer.client.ts`**
+`createIslandGroup` in `src/lib/islands/island-group.client.ts` owns the fetch, the partial parser and the loading state. One group per page, one entry per region.
 
 ```typescript
-import { animate } from 'motion/mini';
-
-export function renderListHtml(html: string): void {
-  const container = document.getElementById('list-container');
-  if (!container) return;
-
-  // Inject HTML
-  container.innerHTML = html;
-
-  // Animate items
-  const items = container.querySelectorAll('[data-item]');
-  items.forEach((item, i) => {
-    animate(item, { opacity: [0, 1], y: [10, 0] }, { delay: i * 0.05 });
-  });
-
-  // Accessibility announcement
-  announceToScreenReader(`Showing ${items.length} items`);
-}
+const islands = createIslandGroup({
+  endpoint: '/api/transactions',
+  regions: {
+    list: { render: renderTransactionListHtml }, // custom swap: animate rows, announce count
+    summary: {},
+    pagination: { busy: false }, // stays clickable while loading
+  },
+  currency: () => transactionsDataStore.get().currency,
+});
 ```
 
-### 5. Wire Up Page Orchestrator
+`refresh(params, { regions, partial })` then:
 
-The orchestrator handles events and coordinates fetching/rendering.
+- sets `_render=html`, `_partial` (default `all`) and `currency` on the page's params, so no page can forget the currency filter
+- marks each busy region `inert` and `aria-busy`, and shows its skeleton, through attributes only
+- aborts a request once every region it asked for has a newer request, and lets only the owner of a region render it or clear its loading state
+- replaces each region's contents with its partial and leaves a region alone when the response has no partial for it
+- resolves `{ status: 'rendered' }` or `{ status: 'superseded' }`, and throws only when it is still the latest request
 
-**Example: `src/components/organisms/MyPage.client.ts`**
+### 5. Wire up the page orchestrator
 
 ```typescript
 async function fetchAndRender(): Promise<void> {
-  showLoadingState();
-
+  const params = buildTransactionParams(filters);
   try {
-    const response = await fetchTransactionsHtml(filters, {
-      partial: 'all',
-      currency: state.currency,
-    });
-
-    hideLoadingState();
-
-    if (response.partials.list) {
-      renderListHtml(response.partials.list);
-    }
-    if (response.partials.pagination) {
-      renderPaginationHtml(response.partials.pagination);
-      reattachPaginationListeners();
-    }
+    const result = await islands.refresh(params);
+    if (result.status === 'superseded') return;
+    reattachPaginationListeners();
   } catch (error) {
-    hideLoadingState();
-    showError(error.message);
+    addToast(error.message, 'error');
   }
+}
+
+function cleanup(): void {
+  islands.abort();
 }
 ```
 
@@ -216,24 +187,20 @@ async function fetchAndRender(): Promise<void> {
 ```
 src/
 ├── components/
-│   ├── partials/                    # Server-rendered fragments
+│   ├── atoms/IslandRegion.astro          # Region wrapper + skeleton slot
+│   ├── partials/                          # Server-rendered fragments
 │   │   ├── TransactionListPartial.astro
 │   │   ├── TransactionSummaryPartial.astro
 │   │   └── PaginationPartial.astro
-│   │
 │   └── organisms/
-│       ├── TransactionsRenderer.client.ts   # HTML injection + animations
-│       └── TransactionsPage.client.ts       # Event handling + orchestration
-│
+│       ├── TransactionsRenderer.client.ts # Row animations
+│       └── TransactionsPage.client.ts     # Events, state, island group
 ├── lib/
-│   └── api/
-│       ├── renderResponse.ts        # _render param utility
-│       └── transactionsApiClient.ts # Fetch functions (JSON + HTML)
-│
-└── pages/
-    └── api/
-        └── transactions/
-            └── index.ts             # Supports both JSON and HTML responses
+│   ├── islands/
+│   │   ├── partials.ts                    # Marker format: renderPartials, parsePartials
+│   │   └── island-group.client.ts         # Fetch, loading state, latest-wins
+│   └── api/renderResponse.ts              # _render param utility
+└── pages/api/transactions/index.ts        # JSON or HTML partials
 ```
 
 ### Client Script Initialization
@@ -244,31 +211,20 @@ All `.client.ts` files MUST handle both initial page load AND Astro ViewTransiti
 
 ## Partial Comment Markers
 
-When returning multiple partials, use comment markers to separate them:
+When returning multiple partials, the API route joins them with `renderPartials()` from `src/lib/islands/partials.ts`, and the island group splits them with `parsePartials()` from the same file:
+
+```typescript
+return render.html(renderPartials({ summary: summaryHtml, list: listHtml, pagination }));
+```
 
 ```html
 <!-- PARTIAL:summary -->
 <div id="summary-cards-container">...</div>
-
 <!-- PARTIAL:list -->
 <article data-transaction-card>...</article>
-<article data-transaction-card>...</article>
-
-<!-- PARTIAL:pagination -->
-<div id="pagination-container">...</div>
 ```
 
-Parse them on the client:
-
-```typescript
-function parseHtmlPartials(html: string) {
-  const partials = {};
-  const summaryMatch = html.match(/<!-- PARTIAL:summary -->\n([\s\S]*?)(?=<!-- PARTIAL:|$)/);
-  if (summaryMatch) partials.summary = summaryMatch[1].trim();
-  // ... parse other partials
-  return partials;
-}
-```
+`tests/architecture/island-groups.test.ts` fails when a client module outside `src/lib/islands/` parses markers or builds a `_render` URL, when server code writes a marker by hand, or when an API route renders a partial its page does not paint on first load. Each check starts with an allowlist of the pages that have not moved yet; remove an entry when its page moves.
 
 ## Benefits
 
@@ -329,49 +285,29 @@ document
   .forEach((el) => el.classList.remove('hidden'));
 ```
 
-### DO: Wrap the partial in one region and toggle the region
+### DO: Wrap the partial in an `IslandRegion` and let the group toggle the region
 
-```astro
-<div class="relative">
-  <div id="transaction-summary" class="inert:invisible" data-summary-region>
-    <TransactionSummaryPartial {...props} />
-  </div>
-  <div id="summary-cards-skeleton" class="absolute inset-0" hidden>
-    ...
-  </div>
-</div>
-```
-
-```typescript
-// ✅ GOOD - attributes on the wrappers never fight the display utilities inside,
-// and a render replaces everything in the region, so no old phone or desktop copy survives.
-// The inert region keeps its height under the skeleton, so the summary never changes size.
-region.inert = true;
-skeleton.hidden = false;
-replaceWithSanitizedHtml(region, html);
-skeleton.hidden = true;
-region.inert = false;
-```
+The island group sets `inert`, `aria-busy` and the skeleton's `hidden` attribute on the wrappers. Attributes on the wrappers never fight the display utilities inside, and a render replaces everything in the region, so no old phone or desktop copy survives. ESLint (`no-restricted-syntax`) rejects `classList.add/remove/toggle('hidden')` in `*Renderer.client.ts` files and in `src/lib/islands/`.
 
 Render the first paint through the same partial the API returns. Two copies of the markup drift.
 
 ## Migration Checklist
 
-When converting a page to this architecture:
+When moving a page onto an island group:
 
-- [ ] Create partial components for each dynamic section
-- [ ] Add `_render=html` support to the API endpoint
-- [ ] Add HTML fetch function to API client
-- [ ] Create simple HTML injection renderer
-- [ ] Update page orchestrator to use HTML rendering
-- [ ] Remove old DOM construction code
-- [ ] Test SSR and client updates render identically
-- [ ] Verify animations and accessibility work
+- [ ] Wrap each dynamic section's partial in an `IslandRegion` on the page
+- [ ] Return the partials from the API route with `renderPartials()`
+- [ ] Replace the page's fetch, parser and loading helpers with `createIslandGroup`
+- [ ] Keep only custom render functions (animations, announcements) in the renderer
+- [ ] Remove the page from the allowlists in `tests/architecture/island-groups.test.ts` and `eslint.config.js`
+- [ ] Run the parity check (`bun run parity`) at 390px and 1440px
 
 ## Related Files
 
+- `src/lib/islands/island-group.client.ts` - Island group
+- `src/lib/islands/partials.ts` - Partial marker format
+- `src/components/atoms/IslandRegion.astro` - Region wrapper
 - `src/lib/api/renderResponse.ts` - Response format utility
-- `src/components/partials/` - Partial components directory
-- `src/pages/api/transactions/index.ts` - Reference implementation
-- `src/components/organisms/TransactionsRenderer.client.ts` - Reference renderer
+- `src/pages/api/transactions/index.ts` - Reference API route
 - `src/components/organisms/TransactionsPage.client.ts` - Reference orchestrator
+- `e2e/tools/parity.spec.ts` - Reload parity check

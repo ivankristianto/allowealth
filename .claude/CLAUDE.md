@@ -11,7 +11,7 @@ The main SSR app enables `security: { csp: true }`, but `src/middleware/security
 | Category                | Use This ✅                                            | Not This ❌                                  | Reference                         |
 | ----------------------- | ------------------------------------------------------ | -------------------------------------------- | --------------------------------- |
 | **HTML Rendering**      | Server-rendered Astro components                       | Client-side DOM construction                 | `002-interactive-pages.md`        |
-| **Interactive Updates** | Fetch `?_render=html` from API                         | Build HTML strings in JS                     | `002-interactive-pages.md`        |
+| **Interactive Updates** | Island group (`@/lib/islands`) + `IslandRegion`        | Page-local fetch/parser, HTML strings in JS  | `002-interactive-pages.md`        |
 | **Client Scripts**      | `.client.ts` files + `data-*` attributes               | `define:vars` with npm imports               | `002-interactive-pages.md`        |
 | **Styling**             | Theme classes (`bg-surface-raised`) + `components.css` | Tailwind colors (`bg-slate-100`)             | `rules/frontend/design-system.md` |
 | **Overlays**            | Native `<dialog>` + Popover API                        | Hand-rolled focus traps, a UI kit            | `rules/frontend/design-system.md` |

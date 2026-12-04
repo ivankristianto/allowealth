@@ -12,6 +12,7 @@ import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
 import TransactionSummaryCards from '@/components/organisms/TransactionSummaryCards.astro';
 import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import TransactionActionsBar from '@/components/molecules/TransactionActionsBar.astro';
 import TransactionPageActions from '@/components/molecules/TransactionPageActions.astro';
 import TransactionFiltersBar from '@/components/organisms/TransactionFiltersBar.astro';
@@ -355,32 +356,13 @@ perf?.recordMilestone('preRender.elapsed');
         id="transaction-list-card"
         class="card bg-surface border border-edge rounded-card shadow-sm max-lg:overflow-hidden lg:overflow-visible"
       >
-        <!-- Loading Skeleton (hidden by default, shown during fetch) -->
-        <div id="transaction-list-skeleton" class="divide-y divide-edge-subtle hidden">
-          {Array.from({ length: 5 }).map(() => (
-            <div class:list={['flex items-center', tokenClasses.gapLg, tokenClasses.paddingMd]}>
-              <div class="shrink-0 w-24">
-                <Skeleton width="80px" height="16px" />
-              </div>
-              <div class:list={['flex-1 flex items-center', tokenClasses.gapMd]}>
-                <Skeleton variant="circular" width="40px" height="40px" />
-                <div class="flex-1">
-                  <Skeleton width="128px" height="16px" className="mb-2" />
-                  <Skeleton width="80px" height="12px" />
-                </div>
-              </div>
-              <div class="shrink-0 hidden sm:block">
-                <Skeleton width="64px" height="12px" />
-              </div>
-              <div class="shrink-0 w-28">
-                <Skeleton width="96px" height="20px" className="ml-auto" />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <!-- Transaction List: same partials the API returns on a partial reload -->
-        <div id="transaction-list">
+        <!-- Same partials the API returns on a reload; the skeleton sits above the dimmed old rows -->
+        <IslandRegion
+          name="list"
+          id="transaction-list"
+          class="inert:opacity-50"
+          skeletonClass="divide-y divide-edge-subtle"
+        >
           <TransactionListPartial
             transactions={transactions}
             currentMonth={currentMonthKey}
@@ -388,15 +370,39 @@ perf?.recordMilestone('preRender.elapsed');
             dailyTotals={dailyTotals}
             currency={selectedCurrency}
           />
-        </div>
+          <Fragment slot="skeleton">
+            {Array.from({ length: 5 }).map(() => (
+              <div class:list={['flex items-center', tokenClasses.gapLg, tokenClasses.paddingMd]}>
+                <div class="shrink-0 w-24">
+                  <Skeleton width="80px" height="16px" />
+                </div>
+                <div class:list={['flex-1 flex items-center', tokenClasses.gapMd]}>
+                  <Skeleton variant="circular" width="40px" height="40px" />
+                  <div class="flex-1">
+                    <Skeleton width="128px" height="16px" className="mb-2" />
+                    <Skeleton width="80px" height="12px" />
+                  </div>
+                </div>
+                <div class="shrink-0 hidden sm:block">
+                  <Skeleton width="64px" height="12px" />
+                </div>
+                <div class="shrink-0 w-28">
+                  <Skeleton width="96px" height="20px" className="ml-auto" />
+                </div>
+              </div>
+            ))}
+          </Fragment>
+        </IslandRegion>
 
-        <PaginationPartial
-          total={total}
-          limit={pageSize}
-          offset={offset}
-          page={page}
-          totalPages={Math.ceil(total / pageSize)}
-        />
+        <IslandRegion name="pagination">
+          <PaginationPartial
+            total={total}
+            limit={pageSize}
+            offset={offset}
+            page={page}
+            totalPages={Math.ceil(total / pageSize)}
+          />
+        </IslandRegion>
       </div>
     </div>
   </div>

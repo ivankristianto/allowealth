@@ -69,7 +69,7 @@ export async function GET({ url, locals }) {
 }
 ```
 
-**Pattern**: Use `?_render=html` query parameter to return server-rendered HTML instead of JSON.
+**Pattern**: Use `?_render=html` query parameter to return server-rendered HTML instead of JSON. When a route returns several partials for an island group, join them with `renderPartials()` from `@/lib/islands/partials`, never by writing `<!-- PARTIAL:name -->` markers by hand.
 
 See `docs/architecture/002-interactive-pages.md` for full details.
 

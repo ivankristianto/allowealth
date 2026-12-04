@@ -16,10 +16,11 @@ import {
   invalidateAllCache,
 } from '@/lib/stores/transactionsDataStore';
 import {
-  fetchTransactionsHtml,
+  buildTransactionParams,
   deleteTransaction,
   cancelPendingRequest,
 } from '@/lib/api/transactionsApiClient';
+import { createIslandGroup } from '@/lib/islands/island-group.client';
 import {
   initBulkActions,
   initBulkDeleteConfirmation,
@@ -35,21 +36,23 @@ import {
   setConfirmLoading,
   showConfirmError,
 } from '@/components/molecules/ConfirmationModal.client';
-import {
-  renderTransactionListHtml,
-  renderSummaryCardsHtml,
-  renderPaginationHtml,
-  showLoadingState,
-  hideLoadingState,
-} from './TransactionsRenderer.client';
+import { renderTransactionListHtml } from './TransactionsRenderer.client';
 import { FILTERS_RESET_EVENT } from '@/lib/constants/events';
 import type { TransactionFormData } from '@/lib/types/transaction';
 import { isValidCurrency } from '@/lib/constants/currency';
 
 // Debounce timer for search
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-// A newer fetch aborts the older one; only the latest may render or clear the loading state.
-let latestFetchId = 0;
+// Pagination was never marked busy during a reload, so it stays clickable.
+const islands = createIslandGroup({
+  endpoint: '/api/transactions',
+  regions: {
+    list: { render: renderTransactionListHtml },
+    summary: {},
+    pagination: { busy: false },
+  },
+  currency: () => transactionsDataStore.get().currency,
+});
 const SEARCH_DEBOUNCE_MS = 300;
 
 // Track initialization to prevent duplicate event listeners
@@ -173,16 +176,7 @@ function parseSSRData(): SSRData | null {
   }
 }
 
-/**
- * Fetch and render transactions using server-rendered HTML (HTMX-style)
- *
- * This approach uses server-rendered HTML fragments instead of client-side
- * DOM construction. Benefits:
- * - Single source of truth (Astro components)
- * - No duplication between SSR and client rendering
- * - Simpler client code
- * - Consistent styling
- */
+/** Reloads the summary, list and pagination from the API's partials for the current filters. */
 async function fetchAndRender(): Promise<void> {
   const filters = transactionFiltersStore.get();
   const state = transactionsDataStore.get();
@@ -192,55 +186,33 @@ async function fetchAndRender(): Promise<void> {
     return;
   }
 
-  const fetchId = ++latestFetchId;
   setLoading(true);
-  showLoadingState();
+  const liveRegion = document.getElementById('transactions-live-region');
+  if (liveRegion) liveRegion.textContent = 'Loading transactions...';
+
+  const params = buildTransactionParams({
+    type: filters.type,
+    user_id: filters.user_id || undefined,
+    category_ids: filters.category_ids.length > 0 ? filters.category_ids : undefined,
+    account_ids: filters.account_ids.length > 0 ? filters.account_ids : undefined,
+    search: filters.search || undefined,
+    month: filters.month,
+    page: filters.page,
+  });
+  // The group sends `currency` (the filter); `_currency` picks the formatting currency
+  params.set('_currency', state.currency);
 
   try {
-    const response = await fetchTransactionsHtml(
-      {
-        type: filters.type,
-        user_id: filters.user_id || undefined,
-        category_ids: filters.category_ids.length > 0 ? filters.category_ids : undefined,
-        account_ids: filters.account_ids.length > 0 ? filters.account_ids : undefined,
-        search: filters.search || undefined,
-        month: filters.month,
-        page: filters.page,
-        // The first paint filters by the active currency; without it the reload mixes currencies
-        currency: state.currency,
-      },
-      {
-        partial: 'all',
-        currency: state.currency,
-      }
-    );
-    if (fetchId !== latestFetchId) return;
-
-    // Inject server-rendered HTML directly
-    if (response.partials.list) {
-      renderTransactionListHtml(response.partials.list);
-    }
-    if (response.partials.summary) {
-      renderSummaryCardsHtml(response.partials.summary);
-    }
-    if (response.partials.pagination) {
-      renderPaginationHtml(response.partials.pagination);
-    }
-
-    // Re-attach pagination event listeners after HTML replacement
+    const result = await islands.refresh(params);
+    if (result.status === 'superseded') return;
     reattachPaginationListeners();
   } catch (error) {
-    if (error instanceof Error && error.name !== 'AbortError') {
-      setError(error.message);
-      addToast(error.message || 'Failed to load transactions', 'error');
-    }
-  } finally {
-    if (fetchId === latestFetchId) {
-      hideLoadingState();
-      // Keep checkbox visuals aligned with store even when fetch fails
-      syncCheckboxUI();
-    }
+    const message = error instanceof Error ? error.message : '';
+    setError(message);
+    addToast(message || 'Failed to load transactions', 'error');
   }
+  // Keep checkbox visuals aligned with store even when fetch fails
+  syncCheckboxUI();
 }
 
 /**
@@ -648,6 +620,7 @@ function cleanupTransactionsPage(): void {
   eventController?.abort();
   eventController = null;
   cancelPendingRequest();
+  islands.abort();
   if (searchDebounceTimer) {
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = null;
