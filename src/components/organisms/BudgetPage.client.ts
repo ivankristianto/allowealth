@@ -91,23 +91,6 @@ function getPageState(): PageState | null {
   return { year, month, currency };
 }
 
-/**
- * Update page state data attributes
- *
- * Used when navigating between months dynamically (future enhancement).
- */
-export function updatePageStateAttributes(newState: PageState): void {
-  const container = document.querySelector('[data-budget-page]');
-  if (!container) return;
-
-  container.setAttribute('data-year', String(newState.year));
-  container.setAttribute('data-month', String(newState.month));
-  container.setAttribute('data-currency', newState.currency);
-
-  // Update internal state
-  state = newState;
-}
-
 // =============================================================================
 // DATA FETCHING
 // =============================================================================
@@ -135,11 +118,6 @@ export async function refreshBudgetData(): Promise<void> {
     addToast(message, 'error');
     console.error('[BudgetPage] Refresh error:', error);
   }
-}
-
-/** Reloads the page's regions; the overview route renders them together. */
-export async function refreshPartial(_partial: 'summary' | 'cards' | 'advice'): Promise<void> {
-  return refreshBudgetData();
 }
 
 // =============================================================================
