@@ -23,6 +23,8 @@ import {
   updateYearToggleState,
 } from './BudgetHistoryRenderer.client';
 import { addToast } from '@/lib/stores/toastStore';
+// A trends first paint renders no ProgressBar, so its script must come from here for Monthly reloads
+import '@/components/atoms/ProgressBar.client';
 
 let controller: AbortController | null = null;
 let unsubscribeSelectedYear: (() => void) | null = null;
