@@ -345,7 +345,7 @@ document
 ```typescript
 // ✅ GOOD - attributes on the wrappers never fight the display utilities inside,
 // and a render replaces everything in the region, so no old phone or desktop copy survives.
-// The inert region keeps its height under the skeleton, so the content below does not jump.
+// The inert region keeps its height under the skeleton, so the summary never changes size.
 region.inert = true;
 skeleton.hidden = false;
 replaceWithSanitizedHtml(region, html);
