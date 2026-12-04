@@ -206,6 +206,8 @@ async function fetchAndRender(): Promise<void> {
         search: filters.search || undefined,
         month: filters.month,
         page: filters.page,
+        // The first paint filters by the active currency; without it the reload mixes currencies
+        currency: state.currency,
       },
       {
         partial: 'all',

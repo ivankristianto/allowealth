@@ -113,3 +113,14 @@ describe('transaction summary markup contract', () => {
     expect(cards).not.toContain('<StatCard');
   });
 });
+
+describe('transactions partial reload request', () => {
+  const page = readFileSync('src/components/organisms/TransactionsPage.client.ts', 'utf8');
+  const request = page.slice(page.indexOf('await fetchTransactionsHtml('));
+  const filterArg = request.slice(0, request.indexOf('},'));
+
+  it('filters by the active currency, as the first paint does', () => {
+    // The SSR page filters list, summary and day totals by currency; `_currency` only formats
+    expect(filterArg).toContain('currency: state.currency');
+  });
+});
