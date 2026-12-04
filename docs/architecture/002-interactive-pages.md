@@ -155,7 +155,7 @@ const islands = createIslandGroup({
 });
 ```
 
-`refresh(params, { regions, partial })` then:
+`refresh(params, { regions, partial, endpoint })` then:
 
 - sets `_render=html`, `_partial` (default `all`) and `currency` on the page's params, so no page can forget the currency filter
 - marks each busy region `inert` and `aria-busy`, and shows its skeleton, through attributes only
@@ -163,6 +163,7 @@ const islands = createIslandGroup({
 - replaces each region's contents with its partial and leaves a region alone when the response has no partial for it
 - treats every element with the region's name as one region: a layout that paints a slot twice (the report selector sits in the desktop header and again at the top of `main` below lg) gets both copies busied and rendered, and `render` runs once per copy
 - resolves `{ status: 'rendered' }` or `{ status: 'superseded' }`, and throws only when it is still the latest request
+- asks `endpoint` instead of the group's own route when one is passed. /budget/history paints one `table` region from `/api/budget/history` (monthly) or `/api/budget/category-trends` (trends), so a trends reload and a monthly one supersede each other like any two reloads
 
 ### 5. Wire up the page orchestrator
 
