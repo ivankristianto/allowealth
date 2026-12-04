@@ -12,7 +12,6 @@ import { sanitizeColor } from '@/lib/utils/budget';
 import type { Currency } from '@/lib/constants/currency';
 
 // Internal aliases - components
-import Skeleton from '@components/atoms/Skeleton.astro';
 import AllocationBar from '@components/molecules/AllocationBar.astro';
 import SummaryStrip from '@components/molecules/SummaryStrip.astro';
 import type { SummaryStripItem } from '@components/molecules/summary-strip';
@@ -30,7 +29,6 @@ export interface Props {
   accountTotals: Array<{ currency: Currency; amount: number }>;
   debtTotals?: Array<{ currency: Currency; amount: number }>;
   distribution: AllocationItem[];
-  loading?: boolean;
   className?: string;
   latestUpdate?: Date | string | null;
   isHistoricalView?: boolean;
@@ -40,7 +38,6 @@ const {
   accountTotals,
   debtTotals = [],
   distribution,
-  loading = false,
   className = '',
   latestUpdate,
   isHistoricalView = false,
@@ -132,118 +129,77 @@ const allocationDescription = sortedDistribution
   .map((item) => `${item.type} ${item.percentage}%`)
   .join(', ');
 
-// Individual metric card classes
-const metricCard =
-  'bg-surface border border-edge rounded-card shadow-sm px-5 py-4 relative overflow-hidden';
-
 // Allocation card classes
 const allocationCard = 'bg-surface border border-edge rounded-card shadow-sm p-5 lg:p-6';
 
 const wrapperClasses = ['space-y-4', className].filter(Boolean).join(' ');
 ---
 
-{loading ? (
-  <div class={wrapperClasses} aria-busy="true" aria-label="Loading portfolio summary">
-    {/* Metric Cards Skeleton */}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      {Array(3)
-        .fill(0)
-        .map(() => (
-          <div class={metricCard}>
-            <div class="space-y-3">
-              <Skeleton variant="text" width="100px" height="12px" />
-              <Skeleton variant="text" width="100%" height="24px" />
-              <Skeleton variant="text" width="80%" height="24px" />
-            </div>
-          </div>
-        ))}
-    </div>
+<div class={wrapperClasses} aria-label="Accounts overview summary" data-testid="portfolio-total">
+  <SummaryStrip items={summaryItems} ariaLabel="Accounts summary" testId="portfolio-summary" />
 
-    {/* Allocation Card Skeleton */}
+  {/* Latest Update — floating metadata between sections */}
+  {formattedLatestUpdate && (
+    <div class="flex items-center gap-2 text-xs text-ink/40 font-medium px-1">
+      <Clock size={12} class="stroke-current shrink-0" aria-hidden="true" />
+      <span>
+        {isHistoricalView ? 'Latest update in this period' : 'Latest update'}:{' '}
+        {formattedLatestUpdate}
+      </span>
+    </div>
+  )}
+
+  {/* Account Allocation Card */}
+  {displayDistribution.length > 0 && (
     <div class={allocationCard}>
-      <div class="space-y-4">
-        <Skeleton variant="text" width="140px" height="16px" />
-        <Skeleton variant="rectangular" width="100%" height="20px" className="rounded-full" />
-        <div class="grid grid-cols-2 gap-2">
-          {Array(4)
-            .fill(0)
-            .map(() => (
-              <div class="flex items-center gap-2">
-                <Skeleton variant="circular" width="10px" height="10px" />
-                <Skeleton variant="text" width="80px" height="12px" />
-              </div>
-            ))}
-        </div>
+      <h3 class="font-bold text-sm uppercase tracking-wider text-ink mb-4">Account Allocation</h3>
+
+      {/* Allocation Bar */}
+      <AllocationBar
+        segments={displayDistribution.map((item) => ({
+          label: item.type,
+          percentage: item.percentage,
+          color: item.color,
+        }))}
+        height="md"
+        ariaLabel={`Account allocation: ${allocationDescription}`}
+      />
+
+      {/* Legend */}
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-2 mt-4">
+        {displayDistribution.map((item) => {
+          const safeColor = sanitizeColor(item.color);
+          return (
+            <div class="flex items-center gap-2 py-0.5">
+              <div
+                class="w-2.5 h-2.5 rounded-full shrink-0"
+                style={`background-color: ${safeColor};`}
+                aria-hidden="true"
+              />
+              <span class="text-xs text-ink/60 font-medium truncate">{item.type}</span>
+              <span class="text-xs font-bold text-ink ml-auto shrink-0">{item.percentage}%</span>
+            </div>
+          );
+        })}
       </div>
-    </div>
-  </div>
-) : (
-  <div class={wrapperClasses} aria-label="Accounts overview summary" data-testid="portfolio-total">
-    <SummaryStrip items={summaryItems} ariaLabel="Accounts summary" testId="portfolio-summary" />
 
-    {/* Latest Update — floating metadata between sections */}
-    {formattedLatestUpdate && (
-      <div class="flex items-center gap-2 text-xs text-ink/40 font-medium px-1">
-        <Clock size={12} class="stroke-current shrink-0" aria-hidden="true" />
-        <span>
-          {isHistoricalView ? 'Latest update in this period' : 'Latest update'}:{' '}
-          {formattedLatestUpdate}
-        </span>
-      </div>
-    )}
-
-    {/* Account Allocation Card */}
-    {displayDistribution.length > 0 && (
-      <div class={allocationCard}>
-        <h3 class="font-bold text-sm uppercase tracking-wider text-ink mb-4">Account Allocation</h3>
-
-        {/* Allocation Bar */}
-        <AllocationBar
-          segments={displayDistribution.map((item) => ({
-            label: item.type,
-            percentage: item.percentage,
-            color: item.color,
-          }))}
-          height="md"
-          ariaLabel={`Account allocation: ${allocationDescription}`}
-        />
-
-        {/* Legend */}
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-2 mt-4">
-          {displayDistribution.map((item) => {
-            const safeColor = sanitizeColor(item.color);
-            return (
-              <div class="flex items-center gap-2 py-0.5">
-                <div
-                  class="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={`background-color: ${safeColor};`}
-                  aria-hidden="true"
-                />
-                <span class="text-xs text-ink/60 font-medium truncate">{item.type}</span>
-                <span class="text-xs font-bold text-ink ml-auto shrink-0">{item.percentage}%</span>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Screen Reader Data Table */}
-        <table class="sr-only" aria-label="Account allocation data">
-          <thead>
+      {/* Screen Reader Data Table */}
+      <table class="sr-only" aria-label="Account allocation data">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Percentage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {displayDistribution.map((item) => (
             <tr>
-              <th>Type</th>
-              <th>Percentage</th>
+              <td>{item.type}</td>
+              <td>{item.percentage}%</td>
             </tr>
-          </thead>
-          <tbody>
-            {displayDistribution.map((item) => (
-              <tr>
-                <td>{item.type}</td>
-                <td>{item.percentage}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    )}
-  </div>
-)}
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</div>
