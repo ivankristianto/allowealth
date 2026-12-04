@@ -15,11 +15,7 @@ import {
   removeTransaction,
   invalidateAllCache,
 } from '@/lib/stores/transactionsDataStore';
-import {
-  buildTransactionParams,
-  deleteTransaction,
-  cancelPendingRequest,
-} from '@/lib/api/transactionsApiClient';
+import { buildTransactionParams, deleteTransaction } from '@/lib/api/transactionsApiClient';
 import { createIslandGroup } from '@/lib/islands/island-group.client';
 import {
   initBulkActions,
@@ -619,7 +615,6 @@ function handlePopState(): void {
 function cleanupTransactionsPage(): void {
   eventController?.abort();
   eventController = null;
-  cancelPendingRequest();
   islands.abort();
   if (searchDebounceTimer) {
     clearTimeout(searchDebounceTimer);
