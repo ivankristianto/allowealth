@@ -537,3 +537,38 @@ test('/budget/history: trends then monthly with a slow trends response end on mo
   });
   expect(after, firstDiff(after, fresh)).toBe(fresh);
 });
+
+// Text parity misses empty bars: ProgressBar's script loads only where the first paint renders one
+test('/budget/history: Monthly after a trends first paint fills the progress bars', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const inflight = trackRequests(page);
+  await page.goto('/budget/history?view=trends&months=3', { waitUntil: 'load' });
+  await settle(page, inflight);
+  await visible(page, '[data-view-tab="monthly"]').click();
+  await settle(page, inflight);
+
+  const bars = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>('#budget-history-table-body [data-target-width]')
+    ).map((bar) => ({ target: bar.dataset.targetWidth, width: bar.style.width }))
+  );
+  const empty = bars.filter((bar) => Number(bar.target) > 0 && parseFloat(bar.width || '0') === 0);
+  const pass = bars.length > 0 && empty.length === 0;
+  record('bars budget history', {
+    checks: [
+      {
+        check: 'progress bars after trends first paint, then Monthly',
+        width: 1440,
+        detail: JSON.stringify({
+          bars: bars.length,
+          empty: empty.length,
+          sample: bars.slice(0, 3),
+        }),
+        pass,
+      },
+    ],
+  });
+  expect(pass, JSON.stringify({ bars: bars.length, empty })).toBe(true);
+});
