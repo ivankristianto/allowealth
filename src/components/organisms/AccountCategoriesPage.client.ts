@@ -124,6 +124,8 @@ function openDeleteDialog(categoryId: string, categoryName: string, categoryMeta
 }
 
 async function refreshTable(regions?: RegionName[]): Promise<void> {
+  // The page script stays loaded after a soft navigation to a page without the table
+  if (!islands.region('table')) return;
   const params = new URLSearchParams({ type: currentTypeFilter });
   const search = new URL(window.location.href).searchParams.get('search');
   if (search) params.set('search', search);

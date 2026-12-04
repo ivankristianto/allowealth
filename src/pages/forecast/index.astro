@@ -35,7 +35,7 @@ const { forecast, error, currency, assumptions } = await loadForecastPage(user.w
       currency={currency}
     />
 
-    <IslandRegion name="summary" class="empty:hidden inert:opacity-50">
+    <IslandRegion name="summary" class="inert:opacity-50 [&:not(:has(*))]:hidden">
       <ForecastTrajectorySummaryPartial forecast={forecast} currency={currency} />
     </IslandRegion>
     <IslandRegion name="trajectory" class="inert:opacity-50">
