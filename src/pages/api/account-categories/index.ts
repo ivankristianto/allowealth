@@ -121,23 +121,14 @@ export const GET: APIRoute = async (context) => {
 /**
  * POST /api/account-categories
  * Create a new account category
- * Supports ?_render=html for server-rendered HTML fragments
  */
 export const POST: APIRoute = async (context) => {
   try {
     const auth = getWorkspaceUser(context);
-    const render = createRenderHelper(context.url, context.request);
-
-    if (isRejectedHtmlRenderRequest(context.url, context.request)) {
-      return render.error(HTML_RENDER_REQUEST_REQUIRED_MESSAGE, 403);
-    }
-
     const validation = await validateBody(context.request, createAccountCategoryAPISchema);
 
     if (isValidationError(validation)) {
-      return render.wantsHtml()
-        ? render.error('Validation failed', 400)
-        : errorResponse('Validation failed', 400, 'VALIDATION_ERROR', validation.error.issues);
+      return errorResponse('Validation failed', 400, 'VALIDATION_ERROR', validation.error.issues);
     }
 
     const category = await accountCategoryService.create({
@@ -150,61 +141,15 @@ export const POST: APIRoute = async (context) => {
       sort_order: 0,
     });
 
-    // If HTML rendering requested, return updated table
-    if (render.wantsHtml()) {
-      const container = await AstroContainer.create();
-
-      // Fetch all categories for updated table
-      const allCategories = await accountCategoryService.findAll(auth.workspaceId);
-      const counts = await accountService.countByCategory(auth.workspaceId);
-      const countMap = new Map(counts.map((row) => [row.category_id, row.count]));
-
-      // Get type filter from query params (default: account)
-      const typeFilter =
-        (context.url.searchParams.get('type') as 'account' | 'liability') || 'account';
-
-      // Build category data for partial
-      const categoryData = allCategories.map((cat) => ({
-        id: cat.id,
-        name: cat.name,
-        description: cat.description,
-        isLiability: cat.is_liability,
-        isSystem: cat.is_system,
-        sortOrder: cat.sort_order,
-        accountCount: countMap.get(cat.id) || 0,
-      }));
-
-      const tableHtml = await container.renderToString(AccountCategoryTablePartial, {
-        props: {
-          categories: categoryData,
-          typeFilter,
-        },
-      });
-
-      return render.html(`<!-- PARTIAL:table -->\n${tableHtml}`);
-    }
-
     return successResponse(toAccountCategoryResponse(category), 201);
   } catch (error) {
-    const render = createRenderHelper(context.url, context.request);
-
-    if (isRejectedHtmlRenderRequest(context.url, context.request)) {
-      return render.error(HTML_RENDER_REQUEST_REQUIRED_MESSAGE, 403);
-    }
-
     if (error instanceof Error && error.message === 'Unauthorized') {
-      return render.wantsHtml()
-        ? render.error('Unauthorized', 401)
-        : errorResponse('Unauthorized', 401);
+      return errorResponse('Unauthorized', 401);
     }
     if (error instanceof ServiceError) {
-      return render.wantsHtml()
-        ? render.error(error.message, error.statusCode)
-        : errorResponse(error.message, error.statusCode, error.code);
+      return errorResponse(error.message, error.statusCode, error.code);
     }
     logError('Error creating account category', error);
-    return render.wantsHtml()
-      ? render.error('Failed to create account category', 500)
-      : errorResponse('Failed to create account category', 500);
+    return errorResponse('Failed to create account category', 500);
   }
 };

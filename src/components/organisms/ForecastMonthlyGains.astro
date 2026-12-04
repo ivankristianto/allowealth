@@ -1,7 +1,6 @@
 ---
 import Card from '@/components/atoms/Card.astro';
 import StatLabel from '@/components/atoms/StatLabel.astro';
-import Skeleton from '@/components/atoms/Skeleton.astro';
 import type { Currency } from '@/lib/constants/currency';
 import type { ForecastChartWindow, ForecastTimelinePoint } from '@/lib/forecast';
 
@@ -9,7 +8,6 @@ export interface Props {
   timeline: ForecastTimelinePoint[];
   chartWindow?: ForecastChartWindow;
   currency?: Currency;
-  loading?: boolean;
   error?: string;
   className?: string;
 }
@@ -24,7 +22,6 @@ const {
     latestActualKey: null,
   },
   currency = 'IDR',
-  loading = false,
   error,
   className = '',
 } = Astro.props;
@@ -74,11 +71,7 @@ const serializedChartPayload = JSON.stringify({
       </StatLabel>
     </div>
 
-    {loading ? (
-      <div class="py-6 min-h-[300px]">
-        <Skeleton variant="rectangular" width="100%" height="300px" className="rounded-card" />
-      </div>
-    ) : error ? (
+    {error ? (
       <div class="p-12 text-center">
         <p class="text-danger font-medium" role="alert">
           {error}
@@ -106,7 +99,7 @@ const serializedChartPayload = JSON.stringify({
       </div>
     )}
 
-    {!loading && !error && visibleTimeline.length > 0 && (
+    {!error && visibleTimeline.length > 0 && (
       <table class="sr-only" aria-label="Monthly gains data table">
         <thead>
           <tr>

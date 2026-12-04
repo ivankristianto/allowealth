@@ -5,14 +5,12 @@
  * Displays a yearly forecast ledger with expandable monthly child rows.
  *
  * @param {ForecastYearBreakdownRow[]} data - Array of yearly breakdown rows
- * @param {boolean} loading - Show loading skeleton state
  * @param {string} error - Error message to display
  * @param {string} className - Additional CSS classes
  */
 
 import Card from '@/components/atoms/Card.astro';
 import StatLabel from '@/components/atoms/StatLabel.astro';
-import Skeleton from '@/components/atoms/Skeleton.astro';
 import { ChevronRight } from '@lucide/astro';
 import { formatCurrency } from '@/lib/formatting';
 import type { Currency } from '@/lib/constants/currency';
@@ -21,12 +19,11 @@ import type { ForecastYearBreakdownRow } from '@/lib/forecast';
 export interface Props {
   data: ForecastYearBreakdownRow[];
   currency?: Currency;
-  loading?: boolean;
   error?: string;
   className?: string;
 }
 
-const { data = [], currency = 'IDR', loading = false, error, className = '' } = Astro.props;
+const { data = [], currency = 'IDR', error, className = '' } = Astro.props;
 
 function formatValue(value: number | null, valueCurrency: Currency): string {
   return value === null ? '—' : formatCurrency(value, valueCurrency);
@@ -61,19 +58,7 @@ const mobileValue = 'block truncate text-sm font-bold tabular-nums';
     </StatLabel>
   </div>
 
-  {loading ? (
-    <div class="p-6 md:p-8 space-y-3">
-      {Array.from({ length: 6 }).map(() => (
-        <div class="flex items-center justify-between gap-4 p-4 bg-surface-raised/30 rounded-xl">
-          <Skeleton variant="text" width="80px" height="16px" />
-          <Skeleton variant="text" width="100px" height="16px" />
-          <Skeleton variant="text" width="100px" height="16px" />
-          <Skeleton variant="text" width="80px" height="16px" />
-          <Skeleton variant="text" width="80px" height="16px" />
-        </div>
-      ))}
-    </div>
-  ) : error ? (
+  {error ? (
     <div class="p-12 text-center">
       <p class="text-danger font-medium" role="alert">
         {error}

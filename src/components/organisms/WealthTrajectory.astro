@@ -7,13 +7,11 @@
  *
  * @param {ForecastTimelinePoint[]} timeline - Full monthly timeline from the forecast API
  * @param {ForecastChartWindow} chartWindow - Focused default viewport metadata
- * @param {boolean} loading - Show loading skeleton state
  * @param {string} error - Error message to display
  * @param {string} className - Additional CSS classes
  */
 
 import Card from '@/components/atoms/Card.astro';
-import Skeleton from '@/components/atoms/Skeleton.astro';
 import type { Currency } from '@/lib/constants/currency';
 import type { ForecastChartWindow, ForecastTimelinePoint } from '@/lib/forecast';
 
@@ -21,7 +19,6 @@ export interface Props {
   timeline: ForecastTimelinePoint[];
   chartWindow?: ForecastChartWindow;
   currency?: Currency;
-  loading?: boolean;
   error?: string;
   className?: string;
 }
@@ -36,7 +33,6 @@ const {
     latestActualKey: null,
   },
   currency = 'IDR',
-  loading = false,
   error,
   className = '',
 } = Astro.props;
@@ -85,15 +81,7 @@ const serializedChartPayload = JSON.stringify({
       </p>
     </div>
 
-    {/* Loading State */}
-    {loading ? (
-      <Skeleton
-        variant="rectangular"
-        width="100%"
-        height="300px"
-        className="md:h-[400px] rounded-card"
-      />
-    ) : error ? (
+    {error ? (
       /* Error State */
       <div class="p-12 text-center">
         <p class="text-danger font-medium" role="alert">

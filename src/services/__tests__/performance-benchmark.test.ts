@@ -85,7 +85,6 @@ const THRESHOLDS: Record<string, { maxQueries: number | null; maxMs: number }> =
   'TransactionService.getCategoryUsageCounts': { maxQueries: null, maxMs: 200 },
   'TransactionService.count': { maxQueries: 3, maxMs: 200 },
   'RecurringOccurrenceService.findPending': { maxQueries: 5, maxMs: 200 },
-  'RecurringOccurrenceService.getMonthlySummary': { maxQueries: null, maxMs: 200 },
   'RecurringOccurrenceService.getCalendarData': { maxQueries: null, maxMs: 200 },
   'BudgetService.getCategoryTrends': { maxQueries: 10, maxMs: 400 },
   'BudgetService.getAlerts': { maxQueries: 10, maxMs: 300 },
@@ -842,16 +841,6 @@ describe('Performance Benchmark (real SQLite, ~10k transactions)', () => {
         return recurringOccurrenceService.findPending(WORKSPACE_ID, {}, perf);
       });
       assertPerf(result, 'RecurringOccurrenceService.findPending');
-    });
-
-    it('getMonthlySummary', async () => {
-      const monthKey = `${TEST_MONTH.year}-${String(TEST_MONTH.month).padStart(2, '0')}`;
-      const start = performance.now();
-      const result = await recurringOccurrenceService.getMonthlySummary(WORKSPACE_ID, monthKey);
-      const durationMs = performance.now() - start;
-
-      expect(result).toBeDefined();
-      assertTime('RecurringOccurrenceService.getMonthlySummary', durationMs);
     });
 
     it('getCalendarData', async () => {
