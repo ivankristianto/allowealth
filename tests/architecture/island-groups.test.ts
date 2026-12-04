@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { Glob } from 'bun';
 
-// Guards for docs/architecture/002-interactive-pages.md, "Island groups". Both allowlists list
-// pages that have not moved onto src/lib/islands yet; delete an entry when its page moves.
+// Guards for docs/architecture/002-interactive-pages.md, "Island groups". Every page has moved
+// onto src/lib/islands, so none of them has an allowlist.
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -18,24 +18,9 @@ const ISLAND_HOSTS: Record<string, string> = {
   'src/pages/api/budget/history.ts': 'src/pages/budget/history.astro',
   'src/pages/api/budget/category-trends.ts': 'src/pages/budget/history.astro',
   'src/pages/api/recurring/overview.ts': 'src/pages/recurring/index.astro',
-  'src/pages/api/recurring/index.ts': 'src/pages/recurring/index.astro',
-  'src/pages/api/recurring/occurrences/index.ts': 'src/pages/recurring/index.astro',
-  'src/pages/api/recurring/stats.ts': 'src/pages/recurring/index.astro',
-  'src/pages/api/recurring/calendar.ts': 'src/pages/recurring/index.astro',
+  'src/pages/api/account-categories/index.ts': 'src/pages/accounts/categories/index.astro',
+  'src/pages/api/forecast/index.ts': 'src/pages/forecast/index.astro',
 };
-
-/** Partials a reload renders that the page's first paint does not (yet) render. */
-const FIRST_PAINT_ALLOWLIST: Record<string, string[]> = {};
-
-/** Client code that still parses partials or builds `_render` URLs itself. */
-const CLIENT_ALLOWLIST = [
-  'src/components/molecules/SecuritySessionsCard.astro',
-  'src/components/organisms/CategoryDrillDownModal.astro',
-  'src/components/molecules/AccountInlineHistory.client.ts',
-  'src/components/molecules/SecurityAppPasswordsCard.client.ts',
-  'src/components/molecules/TransactionHistory.client.ts',
-  'src/components/organisms/CalculatorsPage.client.ts',
-];
 
 // The tsconfig path aliases that can point at a component
 const ALIASES: Record<string, string> = {
@@ -43,13 +28,6 @@ const ALIASES: Record<string, string> = {
   '@components/': 'src/components/',
   '@layouts/': 'src/layouts/',
 };
-
-/** Server code that still writes `<!-- PARTIAL:name -->` by hand instead of renderPartials(). */
-const MARKER_WRITER_ALLOWLIST = [
-  'src/pages/api/account-categories/[id].ts',
-  'src/pages/api/account-categories/index.ts',
-  'src/components/partials/CalculatorResultsPartial.astro',
-];
 
 function resolveImport(from: string, specifier: string): string | null {
   for (const [alias, target] of Object.entries(ALIASES)) {
@@ -107,7 +85,7 @@ describe('island groups', () => {
       });
       if (gaps.length > 0) missing[route] = gaps.sort();
     }
-    expect(missing).toEqual(FIRST_PAINT_ALLOWLIST);
+    expect(missing).toEqual({});
   });
 
   it('parses partials and builds _render URLs only in src/lib/islands', () => {
@@ -124,18 +102,14 @@ describe('island groups', () => {
       )
     );
 
-    // Fails on a new offender, and on an allowlist entry that no longer offends
-    expect([...offendingModules, ...offendingScripts].sort()).toEqual([...CLIENT_ALLOWLIST].sort());
+    expect([...offendingModules, ...offendingScripts].sort()).toEqual([]);
   });
 
   it('writes partial markers only through src/lib/islands/partials.ts', () => {
     const files = [...new Glob('src/**/*.{ts,astro}').scanSync('.')].filter(
       (file) => !file.endsWith('.test.ts') && file !== 'src/lib/islands/partials.ts'
     );
-    const writers = files
-      .filter((file) => read(file).includes('<!-- PARTIAL:'))
-      .filter((file) => !CLIENT_ALLOWLIST.includes(file))
-      .sort();
-    expect(writers).toEqual([...MARKER_WRITER_ALLOWLIST].sort());
+    const writers = files.filter((file) => read(file).includes('<!-- PARTIAL:')).sort();
+    expect(writers).toEqual([]);
   });
 });

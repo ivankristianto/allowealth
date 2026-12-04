@@ -3,7 +3,7 @@
  * Security Active Sessions Card
  *
  * Displays active sessions with revoke-one and revoke-all-others actions.
- * Uses SecuritySessionsListPartial for the session list (supports ?_render=html refresh).
+ * Uses SecuritySessionsListPartial for the session list, refreshed through fetchPartial.
  */
 import SecurityCard from '@/components/molecules/SecurityCard.astro';
 import Button from '@/components/atoms/Button.astro';
@@ -114,6 +114,7 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
   import { getCsrfHeaders } from '@/lib/csrf-client';
   import { setButtonLoading } from '@/lib/client-utils';
   import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
+  import { fetchPartial } from '@/lib/islands/fetch-partial.client';
 
   const initializedCards = new WeakSet<Element>();
 
@@ -234,14 +235,7 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
 
   async function refreshSessionList(container: HTMLElement) {
     try {
-      const response = await fetch('/api/user/sessions?_render=html', {
-        credentials: 'include',
-        headers: getCsrfHeaders(),
-      });
-      if (response.ok) {
-        const html = await response.text();
-        replaceWithSanitizedHtml(container, html);
-      }
+      replaceWithSanitizedHtml(container, await fetchPartial('/api/user/sessions'));
     } catch (err) {
       console.warn('[sessions] Failed to refresh session list', err);
     }

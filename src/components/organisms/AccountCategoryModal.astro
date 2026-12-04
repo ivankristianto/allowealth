@@ -159,7 +159,7 @@ import Button from '@/components/atoms/Button.astro';
 <script>
   import { addToast } from '@/lib/stores/toastStore';
   import { getCsrfHeaders } from '@/lib/csrf-client';
-  import { navigate } from 'astro:transitions/client';
+  import { ACCOUNT_CATEGORIES_CHANGED } from '@/lib/accounts/category-events';
 
   // Track which modal containers have been initialized
   const initializedContainers = new WeakSet<Element>();
@@ -294,9 +294,7 @@ import Button from '@/components/atoms/Button.astro';
           resetForm();
           modal.close();
 
-          // Reload page to show updated categories
-          const urlParams = new URL(window.location.href);
-          navigate(urlParams.pathname + urlParams.search);
+          document.dispatchEvent(new CustomEvent(ACCOUNT_CATEGORIES_CHANGED));
         } catch (err) {
           const message = err instanceof Error ? err.message : 'Failed to save category';
           if (errorDiv) {

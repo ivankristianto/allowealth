@@ -1,6 +1,9 @@
 import { getCsrfHeaders } from '@/lib/csrf-client';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
-import { validateForecastAssumptions } from '@/lib/forecast/assumptions';
+import {
+  FORECAST_ASSUMPTIONS_SAVED,
+  validateForecastAssumptions,
+} from '@/lib/forecast/assumptions';
 import {
   attachAmountFormatter,
   stripAmountFormatting,
@@ -122,6 +125,7 @@ async function saveForecastAssumptions(
 
     setInlineError(container);
     setStatus(container, 'saved');
+    document.dispatchEvent(new CustomEvent(FORECAST_ASSUMPTIONS_SAVED));
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
       return;

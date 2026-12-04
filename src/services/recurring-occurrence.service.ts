@@ -18,7 +18,6 @@ import type {
 import { confirmOccurrenceSchema, skipOccurrenceSchema } from '@/lib/validation/recurring';
 import { getCurrentDateISO, secondsUntilEndOfWorkspaceDay } from '@/lib/utils/date';
 import { generateInstallmentDescription } from '@/lib/utils/recurring-dates';
-import type { RecurringMonthlySummary } from '@/lib/utils/recurring-summary';
 import { RecurringTemplateService } from './recurring-template.service';
 import { RecurringServiceError, ServiceErrorCode } from './service-errors';
 import { TransactionService } from './transaction.service';
@@ -703,97 +702,5 @@ export class RecurringOccurrenceService {
     }
 
     return stats;
-  }
-
-  async getMonthlySummary(
-    workspaceId: string,
-    monthKey?: string
-  ): Promise<RecurringMonthlySummary> {
-    const { timeZone, todayIso } = await this.getWorkspaceDay(workspaceId);
-    await this.topUpOccurrences(workspaceId, todayIso, timeZone);
-    const monthRange = parseMonthRange(todayIso, monthKey);
-
-    const rows = await (this.db as any)
-      .select({
-        type: this.schema.recurringTemplates.type,
-        currency: this.schema.recurringTemplates.currency,
-        amount: sumAmount(this.schema.recurringTemplates.amount),
-        item_count: sql<number>`COUNT(*)`,
-      })
-      .from(this.schema.recurringOccurrences)
-      .innerJoin(
-        this.schema.recurringTemplates,
-        and(
-          eq(this.schema.recurringTemplates.id, this.schema.recurringOccurrences.template_id),
-          eq(
-            this.schema.recurringTemplates.workspace_id,
-            this.schema.recurringOccurrences.workspace_id
-          )
-        )
-      )
-      .where(
-        and(
-          eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
-          eq(this.schema.recurringOccurrences.status, 'pending'),
-          eq(this.schema.recurringTemplates.status, 'active'),
-          gte(this.schema.recurringOccurrences.due_date, monthRange.start),
-          lte(this.schema.recurringOccurrences.due_date, monthRange.end)
-        )
-      )
-      .groupBy(this.schema.recurringTemplates.type, this.schema.recurringTemplates.currency);
-
-    const incomeByCurrency = new Map<string, number>();
-    const expenseByCurrency = new Map<string, number>();
-    let upcomingIncomeCount = 0;
-    let upcomingExpenseCount = 0;
-
-    for (const row of rows as Array<{
-      type: 'income' | 'expense';
-      currency: Currency;
-      amount: string;
-      item_count: number;
-    }>) {
-      const amount = Number.parseFloat(row.amount || '0');
-      const count = Number(row.item_count || 0);
-      if (row.type === 'income') {
-        incomeByCurrency.set(row.currency, amount);
-        upcomingIncomeCount += count;
-      } else {
-        expenseByCurrency.set(row.currency, amount);
-        upcomingExpenseCount += count;
-      }
-    }
-
-    const currencySet = new Set([...incomeByCurrency.keys(), ...expenseByCurrency.keys()]);
-    const netByCurrency = Array.from(currencySet)
-      .map((currency) => {
-        const income = incomeByCurrency.get(currency) ?? 0;
-        const expenses = expenseByCurrency.get(currency) ?? 0;
-        return {
-          currency: currency as Currency,
-          income: income.toString(),
-          expenses: expenses.toString(),
-          net: (income - expenses).toString(),
-        };
-      })
-      .sort((a, b) => a.currency.localeCompare(b.currency));
-
-    return {
-      upcomingIncomeCount,
-      upcomingExpenseCount,
-      incomeByCurrency: Array.from(incomeByCurrency.entries())
-        .map(([currency, amount]) => ({
-          currency: currency as Currency,
-          amount: amount.toString(),
-        }))
-        .sort((a, b) => a.currency.localeCompare(b.currency)),
-      expenseByCurrency: Array.from(expenseByCurrency.entries())
-        .map(([currency, amount]) => ({
-          currency: currency as Currency,
-          amount: amount.toString(),
-        }))
-        .sort((a, b) => a.currency.localeCompare(b.currency)),
-      netByCurrency,
-    };
   }
 }

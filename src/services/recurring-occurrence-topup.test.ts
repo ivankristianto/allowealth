@@ -102,7 +102,6 @@ describe('RecurringOccurrenceService occurrence top-up', () => {
       await service.findPending(FIXTURE_WORKSPACE, { status: 'pending' });
       await service.getCalendarData(FIXTURE_WORKSPACE, year, month);
       await service.getStats(FIXTURE_WORKSPACE);
-      await service.getMonthlySummary(FIXTURE_WORKSPACE);
     });
 
     expect(occurrenceCount(memory.raw, 'rent')).toBe(0);

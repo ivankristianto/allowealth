@@ -31,7 +31,8 @@ const html = `<div class="card">${data.name}</div>`;
 - ✅ **Paint the first load with the same partial the API returns** - `<IslandRegion name="summary"><TransactionSummaryPartial /></IslandRegion>`
 - ✅ **Pass `overlay` when an absolute skeleton covers its region** - content that fades with a transition stays visible for its duration and paints over a skeleton placed before it
 - ❌ **Toggle a `hidden` class in renderer or island code** - ESLint rejects it; the group sets `inert`, `aria-busy` and the skeleton's `hidden` attribute on the wrappers
-- ❌ **Parse `<!-- PARTIAL: -->` markers or build `_render` URLs outside `src/lib/islands/`** - `tests/architecture/island-groups.test.ts` fails; pages not yet moved are allowlisted there
+- ❌ **Parse `<!-- PARTIAL: -->` markers or build `_render` URLs outside `src/lib/islands/`** - `tests/architecture/island-groups.test.ts` fails, with no allowlist
+- ✅ **Fetch a single fragment with `fetchPartial()`** (`@/lib/islands/fetch-partial.client`) - for a widget that swaps one element; it throws `PartialRequestError` with the server's message
 
 See `docs/architecture/002-interactive-pages.md` for full details.
 

@@ -131,23 +131,6 @@ describe('GET /api/recurring/occurrences?due_before', () => {
     expect(ids(body)).toEqual(['occ-may']);
   });
 
-  it('does not label a due_before list with the current month', async () => {
-    const response = await GET(context('status=pending&due_before=2026-01-01&_render=html'));
-    const html = await response.text();
-
-    expect(response.status).toBe(200);
-    expect(html).toContain('RecurringPendingListPartial');
-    expect(html).not.toContain('monthLabel=');
-  });
-
-  it('labels the list with the month when one is given', async () => {
-    const response = await GET(
-      context('status=pending&month=2026-06&due_before=2026-06-01&_render=html')
-    );
-
-    expect(await response.text()).toContain('monthLabel="June 2026"');
-  });
-
   it('rejects a date that is malformed or not on the calendar', async () => {
     for (const value of ['2026-6-15', 'today', '2026-02-31']) {
       const { status, body } = await fetchOccurrences(`status=pending&due_before=${value}`);

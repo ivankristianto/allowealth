@@ -1,123 +1,141 @@
 ---
 /**
- * Account Category Table Partial
- *
- * Server-rendered partial for the account categories table body.
- * Used for both SSR and HTML fragment responses (?_render=html).
- *
- * @param {Array} categories - Array of category objects with account counts
- * @param {string} typeFilter - 'account' | 'liability' for current tab filter
+ * The /accounts/categories table. Rows of both tabs render; the other tab's rows start hidden.
  */
 
 import { Pencil, Trash, Folder } from '@lucide/astro';
-
-export interface AccountCategoryWithCount {
-  id: string;
-  name: string;
-  description: string | null;
-  isLiability: boolean;
-  isSystem: boolean;
-  sortOrder: number;
-  accountCount: number;
-}
+import Button from '@/components/atoms/Button.astro';
+import type { AccountCategoryTab, AccountCategoryWithCount } from '@/lib/accounts/category-table';
 
 export interface Props {
   categories: AccountCategoryWithCount[];
-  typeFilter: 'account' | 'liability';
+  typeFilter: AccountCategoryTab;
 }
 
 const { categories, typeFilter } = Astro.props;
-// Show table only when at least one category is visible in the current tab.
-// categories may contain all types (search-only filtered), so check by type.
-const hasVisibleCategories = categories.some(
-  (c) => (c.isLiability ? 'liability' : 'account') === typeFilter
+const tabOf = (category: AccountCategoryWithCount): AccountCategoryTab =>
+  category.isLiability ? 'liability' : 'account';
+// A tab with no rows gets an empty-state row of its type, so the client tab switch shows it too
+const emptyTabs = (['account', 'liability'] as const).filter(
+  (tab) => !categories.some((category) => tabOf(category) === tab)
 );
-import Button from '@/components/atoms/Button.astro';
+const headerCell = 'px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest';
 ---
 
-{hasVisibleCategories ? (
-  <tbody class="divide-y divide-edge-subtle" data-category-table-body>
-    {categories.map((category) => {
-      const categoryType = category.isLiability ? 'liability' : 'account';
-      const isVisible = categoryType === typeFilter;
-      return (
-        <tr
-          class={`group hover:bg-surface-raised/50 transition-colors ${!isVisible ? 'hidden' : ''}`}
-          data-category-row={category.id}
-          data-category-type={categoryType}
-        >
-          <td class="px-8 py-5">
-            <div class="flex items-center gap-3">
-              <span class="text-base font-bold text-ink tracking-tight leading-none">
-                {category.name}
-              </span>
-              {category.isSystem && <span class="badge badge-ghost text-xs">System</span>}
-            </div>
-          </td>
-          <td class="px-8 py-5 hidden md:table-cell">
-            <span class="text-sm text-ink/60 font-medium">{category.description || '—'}</span>
-          </td>
-          <td class="px-8 py-5">
-            <span class="text-sm font-semibold text-ink">
-              {category.isLiability ? 'Liability' : 'Account'}
-            </span>
-          </td>
-          <td class="px-8 py-5">
-            <span class="text-sm font-semibold text-ink">{category.accountCount}</span>
-          </td>
-          <td class="px-8 py-5 text-right">
-            {category.isSystem ? (
-              <span class="text-xs text-ink/30 font-medium">System</span>
-            ) : (
-              <div class="flex items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  shape="square"
-                  className="rounded-xl border-0 text-ink/30 hover:bg-primary/10 hover:text-primary"
-                  data-action="edit-account-category"
-                  data-category-id={category.id}
-                  data-category-name={category.name}
-                  data-category-description={category.description || ''}
-                  data-category-type={category.isLiability ? 'liability' : 'account'}
-                  aria-label={`Edit ${category.name} category`}
-                >
-                  <Pencil size={18} class="stroke-current" aria-hidden="true" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  shape="square"
-                  className="rounded-xl border-0 text-ink/30 hover:bg-danger/10 hover:text-danger"
-                  data-action="delete-account-category"
-                  data-category-id={category.id}
-                  data-category-name={category.name}
-                  data-category-meta={`${category.accountCount} account${category.accountCount !== 1 ? 's' : ''}`}
-                  aria-label={`Delete ${category.name} category`}
-                >
-                  <Trash size={18} class="stroke-current" aria-hidden="true" />
-                </Button>
-              </div>
-            )}
-          </td>
-        </tr>
-      );
-    })}
-  </tbody>
-) : (
-  <tbody data-category-table-body>
-    <tr>
-      <td colspan={5} class="py-24 text-center">
-        <div class="w-20 h-20 bg-surface-raised mx-auto rounded-3xl flex items-center justify-center text-ink/30 mb-6 shadow-inner">
-          <Folder size={40} class="stroke-current" aria-hidden="true" />
-        </div>
-        <h4 class="text-lg font-bold text-ink mb-2">No categories found</h4>
-        <p class="text-ink/60 font-medium max-w-xs mx-auto">
-          Try adjusting your search terms or switch to the other tab.
-        </p>
-      </td>
-    </tr>
-  </tbody>
-)}
+<div class="bg-surface rounded-card border border-edge shadow-sm overflow-hidden">
+  <div class="table-scroll-hint">
+    <div class="overflow-x-auto">
+      <table
+        class="w-full text-left border-collapse"
+        role="table"
+        data-testid="account-categories-table"
+      >
+        <caption class="sr-only">
+          {`Account categories list with ${categories.length} entries`}
+        </caption>
+        <thead>
+          <tr class="border-b border-edge-subtle bg-surface-raised/50">
+            <th scope="col" class={headerCell}>
+              Category Name
+            </th>
+            <th scope="col" class={`${headerCell} hidden md:table-cell`}>
+              Description
+            </th>
+            <th scope="col" class={headerCell}>
+              Type
+            </th>
+            <th scope="col" class={headerCell}>
+              Accounts
+            </th>
+            <th scope="col" class={`${headerCell} text-right`}>
+              Actions
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-edge-subtle" data-category-table-body>
+          {categories.map((category) => {
+            const categoryType = tabOf(category);
+            const isVisible = categoryType === typeFilter;
+            return (
+              <tr
+                class={`group hover:bg-surface-raised/50 transition-colors ${!isVisible ? 'hidden' : ''}`}
+                data-category-row={category.id}
+                data-category-type={categoryType}
+              >
+                <td class="px-8 py-5">
+                  <div class="flex items-center gap-3">
+                    <span class="text-base font-bold text-ink tracking-tight leading-none">
+                      {category.name}
+                    </span>
+                    {category.isSystem && <span class="badge badge-ghost text-xs">System</span>}
+                  </div>
+                </td>
+                <td class="px-8 py-5 hidden md:table-cell">
+                  <span class="text-sm text-ink/60 font-medium">{category.description || '—'}</span>
+                </td>
+                <td class="px-8 py-5">
+                  <span class="text-sm font-semibold text-ink">
+                    {category.isLiability ? 'Liability' : 'Account'}
+                  </span>
+                </td>
+                <td class="px-8 py-5">
+                  <span class="text-sm font-semibold text-ink">{category.accountCount}</span>
+                </td>
+                <td class="px-8 py-5 text-right">
+                  {category.isSystem ? (
+                    <span class="text-xs text-ink/30 font-medium">System</span>
+                  ) : (
+                    <div class="flex items-center justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        shape="square"
+                        className="rounded-xl border-0 text-ink/30 hover:bg-primary/10 hover:text-primary"
+                        data-action="edit-account-category"
+                        data-category-id={category.id}
+                        data-category-name={category.name}
+                        data-category-description={category.description || ''}
+                        data-category-type={category.isLiability ? 'liability' : 'account'}
+                        aria-label={`Edit ${category.name} category`}
+                      >
+                        <Pencil size={18} class="stroke-current" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        shape="square"
+                        className="rounded-xl border-0 text-ink/30 hover:bg-danger/10 hover:text-danger"
+                        data-action="delete-account-category"
+                        data-category-id={category.id}
+                        data-category-name={category.name}
+                        data-category-meta={`${category.accountCount} account${category.accountCount !== 1 ? 's' : ''}`}
+                        aria-label={`Delete ${category.name} category`}
+                      >
+                        <Trash size={18} class="stroke-current" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+          {emptyTabs.map((tab) => (
+            <tr class={tab === typeFilter ? '' : 'hidden'} data-category-type={tab}>
+              <td colspan={5} class="py-24 text-center">
+                <div class="w-20 h-20 bg-surface-raised mx-auto rounded-3xl flex items-center justify-center text-ink/30 mb-6 shadow-inner">
+                  <Folder size={40} class="stroke-current" aria-hidden="true" />
+                </div>
+                <h4 class="text-lg font-bold text-ink mb-2">No categories found</h4>
+                <p class="text-ink/60 font-medium max-w-xs mx-auto">
+                  Try adjusting your search terms or switch to the other tab.
+                </p>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,6 +1,8 @@
 import { accountService, reportService, workspaceMetaService } from '@/services';
 import { aggregateAccountHistory, buildForecastRealityCheck } from './calculations';
-import type { AccountWithHistory, ForecastRealityCheckData } from './types';
+import { logError } from '@/lib/logger';
+import type { Currency } from '@/lib/constants/currency';
+import type { AccountWithHistory, ForecastAssumptions, ForecastRealityCheckData } from './types';
 
 function monthKeyToDateRange(monthKey: string): { startDate: Date; endDate: Date } {
   const [year, month] = monthKey.split('-').map(Number);
@@ -74,4 +76,37 @@ export async function getForecastRealityCheckData(
       annualRate: assumptions.annualRate,
     }),
   };
+}
+
+export interface ForecastPageData {
+  forecast: ForecastRealityCheckData | null;
+  error: string | null;
+  currency: Currency;
+  assumptions: ForecastAssumptions;
+}
+
+/** What /forecast paints, shared by the page's first paint and its island refresh. */
+export async function loadForecastPage(workspaceId: string): Promise<ForecastPageData> {
+  const settings = await workspaceMetaService.getSettings(workspaceId);
+  const fallbackAssumptions = {
+    monthlyTopup: settings.forecastMonthlyTopup,
+    annualRate: settings.forecastAnnualRate,
+  };
+  try {
+    const forecast = await getForecastRealityCheckData(workspaceId);
+    return {
+      forecast,
+      error: null,
+      currency: settings.currency,
+      assumptions: forecast.assumptions,
+    };
+  } catch (error) {
+    logError('Error loading forecast', error);
+    return {
+      forecast: null,
+      error: 'Failed to load forecast data',
+      currency: settings.currency,
+      assumptions: fallbackAssumptions,
+    };
+  }
 }

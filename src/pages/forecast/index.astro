@@ -1,20 +1,18 @@
 ---
 /**
- * Forecast Page
- *
- * Displays the forecast reality-check page with saved assumptions,
- * balance comparison charts, and a yearly ledger breakdown.
+ * Forecast reality check: saved assumptions, then the summary, charts and yearly ledger, which
+ * reload through an island group (ForecastPage.client.ts) after an assumption is saved.
  */
 
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import ForecastAssumptions from '@/components/organisms/ForecastAssumptions.astro';
-import ForecastMonthlyGains from '@/components/organisms/ForecastMonthlyGains.astro';
-import WealthTrajectory from '@/components/organisms/WealthTrajectory.astro';
-import LedgerProjections from '@/components/organisms/LedgerProjections.astro';
-import type { ForecastRealityCheckData, ForecastRealityCheckSummary } from '@/lib/forecast';
-import { getForecastRealityCheckData } from '@/lib/forecast/server';
-import { workspaceMetaService } from '@/services';
+import ForecastTrajectorySummaryPartial from '@/components/partials/ForecastTrajectorySummaryPartial.astro';
+import ForecastTrajectoryPartial from '@/components/partials/ForecastTrajectoryPartial.astro';
+import ForecastGainsPartial from '@/components/partials/ForecastGainsPartial.astro';
+import ForecastLedgerPartial from '@/components/partials/ForecastLedgerPartial.astro';
+import { loadForecastPage } from '@/lib/forecast/server';
 
 const currentPath = '/forecast';
 const user = Astro.locals.user;
@@ -22,86 +20,37 @@ if (!hasWorkspace(user)) {
   return Astro.redirect('/login');
 }
 
-const settings = await workspaceMetaService.getSettings(user.workspaceId);
-const primaryCurrency = settings.currency;
-
-let forecastData: ForecastRealityCheckData | null = null;
-let error: string | null = null;
-
-try {
-  forecastData = await getForecastRealityCheckData(user.workspaceId);
-} catch (err) {
-  console.error('Error fetching forecast data:', err);
-  error = err instanceof Error ? err.message : 'Failed to load forecast data';
-}
-
-const assumptions = forecastData?.assumptions ?? {
-  monthlyTopup: settings.forecastMonthlyTopup,
-  annualRate: settings.forecastAnnualRate,
-};
-const emptySummary: ForecastRealityCheckSummary = {
-  latestActualKey: null,
-  latestActualBalance: 0,
-  plannedEndingBalance: 0,
-  currentTrajectoryEndingBalance: 0,
-  totalForecastInterest: 0,
-  trailingAverageNetSavings: 0,
-};
+const { forecast, error, currency, assumptions } = await loadForecastPage(user.workspaceId);
 ---
 
 <ProtectedLayout title="Forecast" currentPath={currentPath} subtitle="Reality-check forecast">
-  <div class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8">
+  <div
+    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8"
+    data-forecast-page
+    data-currency={currency}
+  >
     <ForecastAssumptions
       monthlyTopup={assumptions.monthlyTopup}
       annualRate={assumptions.annualRate}
-      currency={primaryCurrency}
+      currency={currency}
     />
 
-    {/* Wealth Trajectory Section */}
-    {forecastData ? (
-      <WealthTrajectory
-        timeline={forecastData.timeline}
-        chartWindow={forecastData.chartWindow}
-        summary={forecastData.summary}
-        currency={primaryCurrency}
-      />
-    ) : (
-      <WealthTrajectory
-        timeline={[]}
-        summary={emptySummary}
-        currency={primaryCurrency}
-        error={error || 'Failed to load forecast data'}
-      />
-    )}
-
-    {/* Monthly Gains Section */}
-    {forecastData ? (
-      <ForecastMonthlyGains
-        timeline={forecastData.timeline}
-        chartWindow={forecastData.chartWindow}
-        currency={primaryCurrency}
-      />
-    ) : (
-      <ForecastMonthlyGains
-        timeline={[]}
-        currency={primaryCurrency}
-        error={error || 'Failed to load monthly gains data'}
-      />
-    )}
-
-    {/* Ledger Projections Section */}
-    {forecastData ? (
-      <LedgerProjections data={forecastData.yearlyBreakdown} currency={primaryCurrency} />
-    ) : (
-      <LedgerProjections
-        data={[]}
-        currency={primaryCurrency}
-        error={error || 'Failed to load projection data'}
-      />
-    )}
+    <IslandRegion name="summary" class="inert:opacity-50 [&:not(:has(*))]:hidden">
+      <ForecastTrajectorySummaryPartial forecast={forecast} currency={currency} />
+    </IslandRegion>
+    <IslandRegion name="trajectory" class="inert:opacity-50">
+      <ForecastTrajectoryPartial forecast={forecast} error={error} currency={currency} />
+    </IslandRegion>
+    <IslandRegion name="gains" class="inert:opacity-50">
+      <ForecastGainsPartial forecast={forecast} error={error} currency={currency} />
+    </IslandRegion>
+    <IslandRegion name="ledger" class="inert:opacity-50">
+      <ForecastLedgerPartial forecast={forecast} error={error} currency={currency} />
+    </IslandRegion>
   </div>
 </ProtectedLayout>
 
 <script>
   import '@/components/organisms/ForecastAssumptions.client';
+  import '@/components/organisms/ForecastPage.client';
 </script>

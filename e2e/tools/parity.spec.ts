@@ -266,9 +266,114 @@ const RECURRING_FORECAST_STEPS: Step[] = [
   { name: 'exclude paused', run: navigation((p) => visible(p, '[data-show-paused]').click()) },
 ];
 
-// Load-only: a saved assumption leaves the projection stale until a reload (#523), so editing
-// one would fail here until /forecast moves onto the island group
-const FORECAST_STEPS: Step[] = [{ name: 'reload', run: (p) => p.reload().then(() => {}) }];
+// Each width creates its own category, so the steps share its name through this variable
+let categoryName = '';
+const categoryRow = (page: Page, name: string) =>
+  page.locator('[data-island-region="table"] tr', { hasText: name });
+
+async function saveCategoryModal(page: Page, name: string): Promise<void> {
+  const modal = page.locator('#account-category-modal');
+  await modal.locator('[name="name"]').fill(name);
+  await modal.locator('button[type="submit"]').click();
+  await expect(modal).toBeHidden({ timeout: 10_000 });
+  await expect(categoryRow(page, name)).toBeVisible({ timeout: 10_000 });
+}
+
+async function searchCategories(page: Page, query: string): Promise<void> {
+  const input = page.locator('#account-category-search');
+  await input.fill(query);
+  await input.press('Enter');
+}
+
+const CATEGORY_STEPS: Step[] = [
+  {
+    name: 'create category',
+    run: async (p) => {
+      categoryName = `Parity ${Date.now()}`;
+      await p.locator('[data-testid="create-account-category-btn"]').click();
+      await saveCategoryModal(p, categoryName);
+    },
+  },
+  {
+    name: 'edit category',
+    run: async (p) => {
+      await categoryRow(p, categoryName).locator('[data-action="edit-account-category"]').click();
+      categoryName = `${categoryName} edited`;
+      await saveCategoryModal(p, categoryName);
+    },
+  },
+  { name: 'search: new category', run: (p) => searchCategories(p, categoryName) },
+  {
+    name: 'tab: liabilities (empty)',
+    run: (p) => p.locator('[data-tab-value="liability"]').click(),
+  },
+  { name: 'tab: accounts', run: (p) => p.locator('[data-tab-value="account"]').click() },
+  { name: 'search cleared', run: (p) => searchCategories(p, '') },
+  {
+    name: 'delete category',
+    run: async (p) => {
+      await categoryRow(p, categoryName).locator('[data-action="delete-account-category"]').click();
+      await p.locator('[data-testid="confirm-delete-btn"]').click();
+      await expect(categoryRow(p, categoryName)).toHaveCount(0, { timeout: 10_000 });
+    },
+  },
+];
+
+// Saving an assumption reloads the summary, both charts and the ledger (#523). Each step checks
+// the figures moved and the trajectory chart was rebuilt from the new data, not left stale.
+let savedApy = '';
+
+const forecastFigures = (page: Page) =>
+  page.locator('[data-island-region="summary"] [data-stat-value]').allInnerTexts();
+
+async function saveApy(page: Page, value: string): Promise<void> {
+  const input = page.locator('input[name="forecastAnnualRate"]');
+  const before = await forecastFigures(page);
+  const reload = page.waitForResponse(
+    (response) =>
+      response.url().includes('/api/forecast?') && response.url().includes('_render=html')
+  );
+  await input.fill(value);
+  await reload;
+  await expect.poll(() => forecastFigures(page), { timeout: 10_000 }).not.toEqual(before);
+
+  const chart = page.locator('[data-island-region="trajectory"] canvas');
+  await chart.scrollIntoViewIfNeeded();
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const charts = (window as unknown as { wealthTrajectoryCharts?: Record<string, unknown> })
+            .wealthTrajectoryCharts;
+          const canvas = document.querySelector('[data-island-region="trajectory"] canvas');
+          const entry = charts?.[canvas?.id ?? ''] as
+            { chart: { data: { datasets: Array<{ data: Array<number | null> }> } } } | undefined;
+          const rows = document.querySelectorAll(
+            '[data-island-region="trajectory"] table tbody tr'
+          );
+          const lastPlanned = rows[rows.length - 1]?.children[1]?.textContent;
+          return {
+            instances: Object.keys(charts ?? {}).length,
+            matches: entry
+              ? String(entry.chart.data.datasets[0].data.at(-1)) === lastPlanned
+              : false,
+          };
+        }),
+      { timeout: 10_000 }
+    )
+    .toEqual({ instances: 1, matches: true });
+}
+
+const FORECAST_STEPS: Step[] = [
+  {
+    name: 'apy: raised by 1.5',
+    run: async (p) => {
+      savedApy = await p.locator('input[name="forecastAnnualRate"]').inputValue();
+      await saveApy(p, String(Number(savedApy) + 1.5));
+    },
+  },
+  { name: 'apy: restored', run: (p) => saveApy(p, savedApy) },
+];
 
 const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
   { path: '/transactions', steps: TRANSACTION_STEPS },
@@ -281,6 +386,7 @@ const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
   { path: '/recurring', steps: RECURRING_STEPS },
   { path: '/recurring/forecast', steps: RECURRING_FORECAST_STEPS },
   { path: '/forecast', steps: FORECAST_STEPS },
+  { path: '/accounts/categories', steps: CATEGORY_STEPS },
 ];
 
 for (const { path, steps, widths = WIDTHS } of PAGES) {

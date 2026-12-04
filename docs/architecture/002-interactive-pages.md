@@ -230,7 +230,19 @@ return render.html(renderPartials({ summary: summaryHtml, list: listHtml, pagina
 <article data-transaction-card>...</article>
 ```
 
-`tests/architecture/island-groups.test.ts` fails when a client module outside `src/lib/islands/` parses markers or builds a `_render` URL, when server code writes a marker by hand, or when an API route renders a partial its page does not paint on first load. Each check starts with an allowlist of the pages that have not moved yet; remove an entry when its page moves.
+`tests/architecture/island-groups.test.ts` fails when a client module outside `src/lib/islands/` parses markers or builds a `_render` URL, when server code writes a marker by hand, or when an API route in its `ISLAND_HOSTS` map renders a partial its page does not paint on first load. None of the checks has an allowlist.
+
+## Single Fragments
+
+A widget that swaps one element, rather than a group of page regions, fetches it with `fetchPartial()` from `src/lib/islands/fetch-partial.client.ts`. It adds `_render=html`, sends the CSRF header and throws a `PartialRequestError` carrying the server's message and status when the response is not ok. The caller keeps its own swap and failure handling:
+
+```typescript
+container.innerHTML = await fetchPartial(`/api/accounts/${accountId}/history`, {
+  params: { limit: '10' },
+});
+```
+
+The transaction and account history rows, the app password list and edit form, the session list, the category drill-down and the compound interest calculator use it. The route returns plain HTML with no markers.
 
 ## Benefits
 
@@ -305,21 +317,21 @@ When moving a page onto an island group:
 - [ ] Return the partials from the API route with `renderPartials()`
 - [ ] Replace the page's fetch, parser and loading helpers with `createIslandGroup`
 - [ ] Keep only custom render functions (animations, announcements) in the renderer
-- [ ] Remove the page from the allowlists in `tests/architecture/island-groups.test.ts` and `eslint.config.js`
+- [ ] Add the route and its page to `ISLAND_HOSTS` in `tests/architecture/island-groups.test.ts`
 - [ ] Run the parity check (`bun run parity`) at 390px and 1440px
 
 ## Rollout
 
-Pages move one pull request at a time. Each removes its entries from the allowlists in `tests/architecture/island-groups.test.ts`.
+Pages moved one pull request at a time. Each removed its entries from the allowlists in `tests/architecture/island-groups.test.ts`; after PR 6 there are none.
 
-| PR  | Scope                                                                                                                                                                                                                                                                                                                                                                                                      | Status  |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 1   | `src/lib/islands/`, `IslandRegion`, the guards, `bun run parity`; /transactions                                                                                                                                                                                                                                                                                                                            | #520    |
-| 2   | /reports, /reports/expenses, /reports/income; multi-copy regions; the selector-then-data range change                                                                                                                                                                                                                                                                                                      | #521    |
-| 3   | /budget and /budget/history, including the copy-budget button, `BudgetHistoryRenderer`'s `hidden` toggles and `api/budget/category-trends.ts`                                                                                                                                                                                                                                                              | #522    |
-| 4   | /recurring: four requests become one `_partial=all` response from `api/recurring/overview.ts`, with every control in the URL; parity cases for /recurring/forecast, which stays a GET form, and /forecast                                                                                                                                                                                                  | #524    |
-| 5   | Every page summary on one `SummaryStrip` (phone strip below md, StatCards from md): transactions, the report pages, budget, recurring, the recurring forecast and accounts                                                                                                                                                                                                                                 | #525    |
-| 6   | The six single-fragment fetchers (`CalculatorsPage`, `TransactionHistory`, `AccountInlineHistory`, `SecurityAppPasswordsCard`, `CategoryDrillDownModal.astro`, `SecuritySessionsCard.astro`) and `api/account-categories` move onto a small `fetchPartial()` in `src/lib/islands/`, so the same guards cover them and the allowlists empty; /forecast, so a saved assumption reloads the projection (#523) | Planned |
+| PR  | Scope                                                                                                                                                                                                                                                                                                                                         | Status |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1   | `src/lib/islands/`, `IslandRegion`, the guards, `bun run parity`; /transactions                                                                                                                                                                                                                                                               | #520   |
+| 2   | /reports, /reports/expenses, /reports/income; multi-copy regions; the selector-then-data range change                                                                                                                                                                                                                                         | #521   |
+| 3   | /budget and /budget/history, including the copy-budget button, `BudgetHistoryRenderer`'s `hidden` toggles and `api/budget/category-trends.ts`                                                                                                                                                                                                 | #522   |
+| 4   | /recurring: four requests become one `_partial=all` response from `api/recurring/overview.ts`, with every control in the URL; parity cases for /recurring/forecast, which stays a GET form, and /forecast                                                                                                                                     | #524   |
+| 5   | Every page summary on one `SummaryStrip` (phone strip below md, StatCards from md): transactions, the report pages, budget, recurring, the recurring forecast and accounts                                                                                                                                                                    | #525   |
+| 6   | The six single-fragment fetchers call `fetchPartial()` (see Single Fragments); /accounts/categories and /forecast move onto island groups, so a saved assumption reloads the projection (#523); `api/recurring`, `/occurrences`, `/stats`, `/calendar` and the account-category writes stop answering `_render=html`; the allowlists are gone | #526   |
 
 /reports/members stays a full soft navigation (`navigate()` with the new filters): it has no partial reloads, so nothing there can drift from a fresh load.
 

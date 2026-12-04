@@ -10,7 +10,8 @@
  */
 
 import { addToast } from '@/lib/stores/toastStore';
-import { csrfFetch } from '@/lib/csrf-client';
+import { fetchPartial } from '@/lib/islands/fetch-partial.client';
+
 let controller: AbortController | null = null;
 
 /**
@@ -46,21 +47,10 @@ async function toggleHistory(transactionId: string, showAll = false): Promise<vo
 
   // Fetch history HTML
   try {
-    const allParam = showAll ? '&all=true' : '';
-    const response = await csrfFetch(
-      `/api/transactions/${transactionId}/history?_render=html${allParam}`,
-      {
-        method: 'GET',
-        headers: { Accept: 'text/html' },
-      }
+    const html = await fetchPartial(
+      `/api/transactions/${transactionId}/history`,
+      showAll ? { params: { all: 'true' } } : {}
     );
-
-    if (!response.ok) {
-      addToast('Failed to load transaction history', 'error');
-      return;
-    }
-
-    const html = await response.text();
     container.innerHTML = html;
     container.classList.remove('hidden');
     container.dataset.historyLoaded = 'true';

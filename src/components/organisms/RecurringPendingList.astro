@@ -9,7 +9,7 @@ import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
 export interface Props {
   occurrences: RecurringOccurrenceOutput[];
   hasTemplates?: boolean;
-  monthLabel?: string;
+  monthLabel: string;
   /** Today (YYYY-MM-DD) in the workspace zone; decides overdue and actionable rows */
   todayIso: string;
   /** Queue filter from the page URL; rows of the other type render hidden */
@@ -19,7 +19,7 @@ export interface Props {
 const {
   occurrences = [],
   hasTemplates = false,
-  monthLabel = '',
+  monthLabel,
   todayIso,
   typeFilter = 'all',
 } = Astro.props;
@@ -248,9 +248,7 @@ import Button from '@/components/atoms/Button.astro';
     </>
   ) : hasTemplates ? (
     <p class="py-4 text-center text-sm text-ink/70">
-      {monthLabel
-        ? `No pending recurring items for ${monthLabel}.`
-        : 'No pending recurring items for this period.'}
+      {`No pending recurring items for ${monthLabel}.`}
     </p>
   ) : (
     <div class="rounded-2xl border border-edge bg-surface shadow-sm">
