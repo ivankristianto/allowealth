@@ -84,3 +84,14 @@ describe('budget history island region', () => {
     expect(renderer).not.toMatch(/classList\.(add|remove|toggle)\('hidden'/);
   });
 });
+
+describe('budget history rows after a reload', () => {
+  // ProgressBar sets bar widths only for rows it hears about, so a reload left the bars at 0%
+  it('tells ProgressBar and ScrollHint about the new rows', () => {
+    const renderer = read('src/components/organisms/BudgetHistoryRenderer.client.ts');
+    expect(renderer).toContain("new CustomEvent('budget-content-updated')");
+    expect(read('src/components/atoms/ProgressBar.astro')).toContain(
+      "addEventListener('budget-content-updated'"
+    );
+  });
+});
