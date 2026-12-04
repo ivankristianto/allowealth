@@ -105,6 +105,8 @@ export function createReportPage(config: ReportPageConfig): ReportPageController
   };
   let endpoint = config.endpoint;
   let listenersAttached = false;
+  let requestCount = 0;
+  const latestRequestFor = new Map<string, number>();
 
   function buildParams(partial: string): URLSearchParams {
     const params = new URLSearchParams();
@@ -130,12 +132,21 @@ export function createReportPage(config: ReportPageConfig): ReportPageController
     targets: ReportPartial[],
     messages: { announce: string; loadError: string }
   ): Promise<void> {
-    targets.forEach((target) => showLoadingState(target.container));
+    const requestId = ++requestCount;
+    targets.forEach((target) => {
+      latestRequestFor.set(target.container, requestId);
+      showLoadingState(target.container);
+    });
+    // A newer request for the same container owns it; an older response must not overwrite it
+    const owned = () =>
+      targets.filter((target) => latestRequestFor.get(target.container) === requestId);
 
     try {
       const partials = await fetchPartials(partial);
+      const current = owned();
+      if (current.length === 0) return;
       // Each render function clears its own loading state after its animation
-      targets.forEach((target) => {
+      current.forEach((target) => {
         const html = partials[target.name];
         if (html) {
           target.render(html);
@@ -145,8 +156,10 @@ export function createReportPage(config: ReportPageConfig): ReportPageController
       });
       announceToScreenReader(messages.announce);
     } catch (error) {
+      const current = owned();
+      if (current.length === 0) return;
       console.error('Error fetching report data:', error);
-      targets.forEach((target) => hideLoadingState(target.container));
+      current.forEach((target) => hideLoadingState(target.container));
       addToast(messages.loadError, 'error');
     }
   }
