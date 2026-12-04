@@ -9,20 +9,19 @@
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
-import TransactionDateGroups from '@/components/molecules/TransactionDateGroups.astro';
 import TransactionSummaryCards from '@/components/organisms/TransactionSummaryCards.astro';
+import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
+import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import TransactionActionsBar from '@/components/molecules/TransactionActionsBar.astro';
 import TransactionPageActions from '@/components/molecules/TransactionPageActions.astro';
 import TransactionFiltersBar from '@/components/organisms/TransactionFiltersBar.astro';
 import BulkActionBar from '@/components/organisms/BulkActionBar.astro';
 import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
 import Skeleton from '@/components/atoms/Skeleton.astro';
-import Button from '@/components/atoms/Button.astro';
-import { Receipt, RotateCcw } from '@lucide/astro';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import { tokenClasses } from '@/lib/tokens';
-import { dailyTotalsByKey, groupTransactionsByDate } from '@/lib/utils/transaction-grouping';
+import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
 import {
   transactionService,
   categoryService,
@@ -241,9 +240,6 @@ const buildBaseUrl = () => {
 };
 
 const baseUrl = buildBaseUrl();
-const dateGroups = groupTransactionsByDate(transactions, todayIso);
-const paginationCurrentClass =
-  'inline-flex items-center justify-center min-h-[44px] rounded-2xl border border-edge bg-surface-raised px-3 font-medium text-ink';
 
 const periodOptions = availableMonthsWithLabels.map((month) => ({
   value: month.key,
@@ -383,87 +379,24 @@ perf?.recordMilestone('preRender.elapsed');
           ))}
         </div>
 
-        <!-- Transaction List -->
+        <!-- Transaction List: same partials the API returns on a partial reload -->
         <div id="transaction-list">
-          {transactions.length > 0 ? (
-            <TransactionDateGroups
-              groups={dateGroups}
-              showActions={true}
-              showBulkSelection={true}
-              inCard={true}
-              todayIso={todayIso}
-              dailyTotals={dailyTotals}
-              currency={selectedCurrency}
-            />
-          ) : (
-            <div id="empty-state" class="py-24 text-center">
-              <div class="w-20 h-20 bg-surface-raised mx-auto rounded-3xl flex items-center justify-center text-ink/30 mb-6 shadow-inner">
-                <Receipt size={40} class="stroke-current" aria-hidden="true" />
-              </div>
-              <h2 class="text-lg font-bold text-ink mb-2">No matching transactions</h2>
-              <p class="text-ink-muted font-medium max-w-xs mx-auto mb-6">
-                Try adjusting your filters or search terms to find what you're looking for.
-              </p>
-              <a
-                href="/transactions"
-                class="button button-outline button-sm max-lg:min-h-11 rounded-xl gap-2"
-                data-reset-filters
-                data-current-month={currentMonthKey}
-              >
-                <RotateCcw size={16} class="stroke-current" aria-hidden="true" />
-                Reset filters
-              </a>
-            </div>
-          )}
+          <TransactionListPartial
+            transactions={transactions}
+            currentMonth={currentMonthKey}
+            todayIso={todayIso}
+            dailyTotals={dailyTotals}
+            currency={selectedCurrency}
+          />
         </div>
 
-        <!-- Pagination -->
-        <div
-          id="pagination-container"
-          class={`flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 border-t border-edge-subtle ${total <= pageSize ? 'hidden' : ''}`}
-          data-pagination
-          data-total={total}
-          data-page-size={pageSize}
-          data-current-page={page}
-        >
-          <div
-            class:list={['hidden sm:block text-ink/60', tokenClasses.textSm]}
-            data-pagination-info
-          >
-            Showing {(page - 1) * pageSize + 1} to {Math.min(page * pageSize, total)} of {total}{' '}
-            transactions
-          </div>
-          <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="min-h-11 min-w-11 rounded-2xl bg-surface hover:border-accent sm:min-w-0"
-              disabled={page <= 1}
-              data-pagination-prev
-              aria-label="Previous page"
-            >
-              Previous
-            </Button>
-
-            <span
-              class:list={[paginationCurrentClass, tokenClasses.textSm]}
-              data-pagination-current
-            >
-              {page} / {Math.ceil(total / pageSize)}
-            </span>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              className="min-h-11 min-w-11 rounded-2xl bg-surface hover:border-accent sm:min-w-0"
-              disabled={page >= Math.ceil(total / pageSize)}
-              data-pagination-next
-              aria-label="Next page"
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        <PaginationPartial
+          total={total}
+          limit={pageSize}
+          offset={offset}
+          page={page}
+          totalPages={Math.ceil(total / pageSize)}
+        />
       </div>
     </div>
   </div>

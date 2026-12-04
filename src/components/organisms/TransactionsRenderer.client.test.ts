@@ -112,6 +112,14 @@ describe('transaction summary markup contract', () => {
     expect(cards).toContain('<TransactionSummaryPartial');
     expect(cards).not.toContain('<StatCard');
   });
+
+  it('paints the list and pagination with the partials a reload swaps in', () => {
+    const page = readFileSync('src/pages/transactions/index.astro', 'utf8');
+    expect(page).toContain('<TransactionListPartial');
+    expect(page).toContain('<PaginationPartial');
+    expect(page).not.toContain('No matching transactions');
+    expect(page).not.toContain('data-pagination-prev');
+  });
 });
 
 describe('transactions partial reload request', () => {
