@@ -12,12 +12,7 @@ import {
   isLoading as transactionsLoading,
   invalidateAllCache,
 } from './transactionsDataStore';
-import {
-  selectedYear,
-  isLoading as budgetLoading,
-  availableYears,
-  currency as budgetCurrency,
-} from './budgetHistoryStore';
+import { selectedYear, availableYears, currency as budgetCurrency } from './budgetHistoryStore';
 
 function resetPageStores(): void {
   resetFilters();
@@ -36,7 +31,6 @@ function resetPageStores(): void {
   invalidateAllCache();
 
   selectedYear.set(Number(getWorkspaceMonth().slice(0, 4)));
-  budgetLoading.set(false);
   availableYears.set([]);
   budgetCurrency.set('IDR');
 }

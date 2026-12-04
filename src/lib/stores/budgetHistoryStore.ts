@@ -14,7 +14,6 @@ export type HistoryViewMode = 'monthly' | 'trends';
 
 export interface BudgetHistoryState {
   selectedYear: number;
-  isLoading: boolean;
   availableYears: number[];
   currency: Currency;
   viewMode: HistoryViewMode;
@@ -23,7 +22,6 @@ export interface BudgetHistoryState {
 
 // Individual atoms for granular reactivity
 export const selectedYear = atom<number>(getWorkspaceYear());
-export const isLoading = atom<boolean>(false);
 export const availableYears = atom<number[]>([]);
 export const currency = atom<Currency>('IDR');
 export const viewMode = atom<HistoryViewMode>('monthly');
@@ -51,8 +49,6 @@ export function initBudgetHistoryStore(data: Partial<BudgetHistoryState>): void 
   if (data.monthRange !== undefined) {
     monthRange.set(data.monthRange);
   }
-  // Always reset loading state on init
-  isLoading.set(false);
 }
 
 /**
@@ -62,13 +58,6 @@ export function setSelectedYear(year: number): void {
   if (availableYears.get().includes(year)) {
     selectedYear.set(year);
   }
-}
-
-/**
- * Set loading state
- */
-export function setLoading(loading: boolean): void {
-  isLoading.set(loading);
 }
 
 /**
@@ -91,7 +80,6 @@ export function setMonthRange(range: 3 | 6 | 12): void {
 export function getState(): BudgetHistoryState {
   return {
     selectedYear: selectedYear.get(),
-    isLoading: isLoading.get(),
     availableYears: availableYears.get(),
     currency: currency.get(),
     viewMode: viewMode.get(),

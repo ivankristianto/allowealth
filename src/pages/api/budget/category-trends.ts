@@ -11,6 +11,7 @@ import {
 import { isValidCurrency } from '@/lib/constants/currency';
 
 import BudgetCategoryTrendsPartial from '@/components/partials/BudgetCategoryTrendsPartial.astro';
+import { renderPartials } from '@/lib/islands/partials';
 
 /**
  * GET /api/budget/category-trends
@@ -70,7 +71,7 @@ export const GET: APIRoute = async (context) => {
       const html = await container.renderToString(BudgetCategoryTrendsPartial, {
         props: { trends, currency },
       });
-      return render.html(`<!-- PARTIAL:table -->\n${html}`);
+      return render.html(renderPartials({ table: html }));
     }
 
     return successResponse(trends);

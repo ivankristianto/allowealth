@@ -50,3 +50,37 @@ describe('budget overview island regions', () => {
     expect(route).toContain('renderPartials(parts)');
   });
 });
+
+describe('budget history island region', () => {
+  const page = read('src/pages/budget/history.astro');
+  const client = read('src/components/organisms/BudgetHistoryPage.client.ts');
+
+  it('paints one table region that both history routes reload', () => {
+    expect(regionNames(page)).toEqual(['table']);
+    expect(client).toContain("endpoint: '/api/budget/history'");
+    expect(client).toContain("'/api/budget/category-trends'");
+    for (const route of ['history', 'category-trends']) {
+      expect(read(`src/pages/api/budget/${route}.ts`)).toMatch(
+        /renderPartials\(\{ table: \w+ \}\)/
+      );
+    }
+  });
+
+  // A reload of ?view=trends used to paint the monthly table, then fetch the trends over it
+  it('paints the trends view for ?view=trends and keeps the range in the URL', () => {
+    expect(page).toMatch(/trendsData \? \(\s+<BudgetCategoryTrendsPartial/);
+    expect(page).toContain("url.searchParams.get('months')");
+    expect(client).toContain("url.searchParams.set('months'");
+    expect(client).toContain('monthRange.listen(');
+    expect(client).not.toContain('monthRange.subscribe(');
+  });
+
+  it('shows the footnote spinner from the region aria-busy, with no class toggles', () => {
+    const busy = 'group-has-[#budget-history-table-body[aria-busy]]/history:';
+    expect(page).toContain('group/history');
+    expect(page).toContain(`${busy}inline`);
+    expect(page).toContain(`${busy}hidden`);
+    const renderer = read('src/components/organisms/BudgetHistoryRenderer.client.ts');
+    expect(renderer).not.toMatch(/classList\.(add|remove|toggle)\('hidden'/);
+  });
+});

@@ -13,6 +13,7 @@ import { isValidCurrency } from '@/lib/constants/currency';
 
 // Import partial component for HTML rendering
 import BudgetHistoryTablePartial from '@/components/partials/BudgetHistoryTablePartial.astro';
+import { renderPartials } from '@/lib/islands/partials';
 
 /**
  * GET /api/budget/history
@@ -101,7 +102,7 @@ export const GET: APIRoute = async (context) => {
         },
       });
 
-      return render.html(`<!-- PARTIAL:table -->\n${tableHtml}`);
+      return render.html(renderPartials({ table: tableHtml }));
     }
 
     return successResponse(history);

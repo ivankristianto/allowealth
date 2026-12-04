@@ -13,8 +13,15 @@ import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import BudgetHistoryTablePartial from '@/components/partials/BudgetHistoryTablePartial.astro';
+import BudgetCategoryTrendsPartial from '@/components/partials/BudgetCategoryTrendsPartial.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import YearToggle from '@/components/molecules/YearToggle.astro';
-import { budgetService, workspaceMetaService, type MonthlyBudgetHistory } from '@/services';
+import {
+  budgetService,
+  workspaceMetaService,
+  type CategoryTrendData,
+  type MonthlyBudgetHistory,
+} from '@/services';
 import { isValidCurrency } from '@/lib/constants/currency';
 import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 import Button from '@/components/atoms/Button.astro';
@@ -30,6 +37,10 @@ const url = new URL(Astro.request.url);
 const yearParam = url.searchParams.get('year');
 const viewParam = url.searchParams.get('view');
 const initialViewMode = viewParam === 'trends' ? ('trends' as const) : ('monthly' as const);
+const MONTH_RANGES = [3, 6, 12] as const;
+type MonthRange = (typeof MONTH_RANGES)[number];
+const monthsParam = Number(url.searchParams.get('months'));
+const monthRange: MonthRange = MONTH_RANGES.find((range) => range === monthsParam) ?? 6;
 
 // Current date info
 const { year: currentYear, month: currentMonth } = getDatePartsInTimeZone(
@@ -66,6 +77,21 @@ try {
   error = err instanceof Error ? err.message : 'Failed to fetch budget history';
 }
 
+// A reload of ?view=trends paints the trends it shows, not the monthly table
+let trendsData: CategoryTrendData | null = null;
+if (initialViewMode === 'trends' && !error) {
+  try {
+    trendsData = await budgetService.getCategoryTrends(
+      user.workspaceId,
+      selectedCurrency,
+      monthRange
+    );
+  } catch (err) {
+    console.error('Error fetching category trends:', err);
+    error = err instanceof Error ? err.message : 'Failed to fetch category trends';
+  }
+}
+
 // Get available years from history data (for toggle)
 const allYears = new Set<number>();
 try {
@@ -85,7 +111,7 @@ const ssrData = {
   availableYears,
   currency: selectedCurrency,
   viewMode: initialViewMode,
-  monthRange: 6 as const,
+  monthRange,
 };
 ---
 
@@ -96,7 +122,7 @@ const ssrData = {
 >
   <div
     id="budget-history-page"
-    class="@container max-w-7xl mx-auto @sm:px-2 @3xl:px-6 space-y-6 @sm:space-y-8"
+    class="group/history @container max-w-7xl mx-auto @sm:px-2 @3xl:px-6 space-y-6 @sm:space-y-8"
     data-ssr-data={JSON.stringify(ssrData)}
   >
     {/* Breadcrumb */}
@@ -167,12 +193,14 @@ const ssrData = {
                 size="sm"
                 className={[
                   'min-h-11 rounded-lg border-0 px-3 py-2.5 text-xs font-bold transition-all',
-                  range === 6 ? 'bg-surface text-primary shadow' : 'text-ink/50 hover:text-ink/70',
+                  range === monthRange
+                    ? 'bg-surface text-primary shadow'
+                    : 'text-ink/50 hover:text-ink/70',
                 ]
                   .filter(Boolean)
                   .join(' ')}
                 data-month-range={range}
-                aria-pressed={range === 6 ? 'true' : 'false'}
+                aria-pressed={range === monthRange ? 'true' : 'false'}
               >
                 {range}mo
               </Button>
@@ -192,7 +220,7 @@ const ssrData = {
       /* Table Card */
       <div class="@container bg-surface rounded-card border border-edge shadow-sm">
         {/* Desktop Header Row (monthly view only) */}
-        <div data-monthly-header>
+        <div class:list={[initialViewMode === 'trends' && 'hidden']} data-monthly-header>
           <div class="hidden @3xl:grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_0.8fr_0.6fr] border-b border-edge-subtle">
             <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest">
               Month
@@ -218,25 +246,43 @@ const ssrData = {
           </div>
         </div>
 
-        {/* Table Body (injectable) */}
-        <div id="budget-history-table-body" class="transition-opacity duration-200">
-          <BudgetHistoryTablePartial
-            history={historyData}
-            currency={selectedCurrency}
-            currentMonth={currentMonth}
-            currentYear={currentYear}
-          />
-        </div>
+        {/* Island region: the monthly history or the category trends, by view */}
+        <IslandRegion
+          name="table"
+          id="budget-history-table-body"
+          class="transition-opacity duration-200 inert:opacity-50"
+        >
+          {trendsData ? (
+            <BudgetCategoryTrendsPartial trends={trendsData} currency={selectedCurrency} />
+          ) : (
+            <BudgetHistoryTablePartial
+              history={historyData}
+              currency={selectedCurrency}
+              currentMonth={currentMonth}
+              currentYear={currentYear}
+            />
+          )}
+        </IslandRegion>
       </div>
     )}
 
     {/* Visual Footnote */}
     <div class="flex justify-center py-12 opacity-30">
       <div class="flex flex-col items-center gap-4">
-        <span data-loading-spinner class="hidden" aria-hidden="true">
+        {/* The island group marks the table busy; the spinner follows it with no script */}
+        <span
+          data-loading-spinner
+          class="hidden group-has-[#budget-history-table-body[aria-busy]]/history:inline"
+          aria-hidden="true"
+        >
           <span class={spinnerClass('lg')}></span>
         </span>
-        <HistoryIcon size={40} class="stroke-current" data-history-icon aria-hidden="true" />
+        <HistoryIcon
+          size={40}
+          class="stroke-current group-has-[#budget-history-table-body[aria-busy]]/history:hidden"
+          data-history-icon
+          aria-hidden="true"
+        />
         <p class="text-xs font-bold uppercase tracking-widest text-center">
           Historical data sync is managed automatically based on month close-out.
         </p>

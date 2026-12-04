@@ -66,8 +66,6 @@ export default [
     // A hidden class on responsive markup fights md:grid and friends (the duplicate summary on
     // /transactions). Toggle an attribute on the region wrapper instead: inert, hidden or aria-busy.
     files: ['src/**/*Renderer.client.ts', 'src/lib/islands/**/*.ts'],
-    // Shrinks as each page moves onto src/lib/islands (docs/architecture/002-interactive-pages.md)
-    ignores: ['src/components/organisms/BudgetHistoryRenderer.client.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
