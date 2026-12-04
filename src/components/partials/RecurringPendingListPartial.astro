@@ -7,9 +7,16 @@ export interface Props {
   hasTemplates?: boolean;
   monthLabel?: string;
   todayIso: string;
+  typeFilter?: 'all' | 'income' | 'expense';
 }
 
-const { occurrences = [], hasTemplates = false, monthLabel = '', todayIso } = Astro.props;
+const {
+  occurrences = [],
+  hasTemplates = false,
+  monthLabel = '',
+  todayIso,
+  typeFilter = 'all',
+} = Astro.props;
 ---
 
 <RecurringPendingList
@@ -17,4 +24,5 @@ const { occurrences = [], hasTemplates = false, monthLabel = '', todayIso } = As
   hasTemplates={hasTemplates}
   monthLabel={monthLabel}
   todayIso={todayIso}
+  typeFilter={typeFilter}
 />

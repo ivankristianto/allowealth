@@ -1,8 +1,7 @@
 ---
 import Button from '@/components/atoms/Button.astro';
-import { EllipsisVertical, Pause, Play, Ban, Pencil, Info } from '@lucide/astro';
+import { EllipsisVertical, Pause, Play, Ban, Pencil } from '@lucide/astro';
 import { formatCurrency } from '@/lib/formatting';
-import RecurringTemplateFilterBar from '@/components/molecules/RecurringTemplateFilterBar.astro';
 import EmptyState from '@/components/atoms/EmptyState.astro';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import type { RecurringTemplateOutput } from '@/lib/types/recurring';
@@ -12,11 +11,10 @@ export interface Props {
   total?: number;
   page?: number;
   limit?: number;
-  type?: string;
   search?: string;
 }
 
-const { templates = [], total = 0, page = 1, limit = 10, type = 'all', search = '' } = Astro.props;
+const { templates = [], total = 0, page = 1, limit = 10, search = '' } = Astro.props;
 
 const totalPages = Math.max(1, Math.ceil(total / limit));
 
@@ -39,18 +37,6 @@ const menuUid = Math.random().toString(36).slice(2, 7);
 ---
 
 <section class="space-y-3 sm:space-y-4" data-testid="recurring-template-list">
-  {/* Info alert */}
-  <div class="alert alert-subtle alert-info rounded-xl">
-    <Info size={20} class="shrink-0 stroke-current" aria-hidden="true" />
-    <span>
-      You can create a recurring transaction from scratch or convert any existing transaction to
-      recurring. Use the "Make Recurring" option in any transaction's menu.
-    </span>
-  </div>
-
-  {/* Filter bar */}
-  <RecurringTemplateFilterBar type={type} search={search} />
-
   {templates.length === 0 ? (
     <div class="rounded-2xl border border-edge bg-surface shadow-sm">
       <EmptyState

@@ -10,19 +10,19 @@ import RecurringTemplateForm from '@/components/organisms/RecurringTemplateForm.
 import RecurringConfirmModal from '@/components/organisms/RecurringConfirmModal.astro';
 import RecurringSkipModal from '@/components/organisms/RecurringSkipModal.astro';
 import RecurringStatsPartial from '@/components/partials/RecurringStatsPartial.astro';
+import RecurringTemplateFilterBar from '@/components/molecules/RecurringTemplateFilterBar.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import Button from '@/components/atoms/Button.astro';
 import { CalendarDays, Info, List, Plus, TrendingUp } from '@lucide/astro';
 import { tokenClasses } from '@/lib/tokens';
 import { accentGhostBtn } from '@/lib/ui/action-button-classes';
-import { DEFAULT_CURRENCY } from '@/lib/constants/currency';
-import { buildRecurringMonthlySummary } from '@/lib/utils/recurring-summary';
+import { DEFAULT_CURRENCY, isValidCurrency } from '@/lib/constants/currency';
+import { loadRecurringOverview } from '@/lib/recurring/overview';
 import {
-  recurringTemplateService,
-  recurringOccurrenceService,
-  categoryService,
-  accountService,
-  workspaceMetaService,
-} from '@/services';
+  formatRecurringMonthLabel,
+  parseRecurringOverviewParams,
+} from '@/lib/recurring/overview-params';
+import { categoryService, accountService, workspaceMetaService } from '@/services';
 import { getCurrentDateISO } from '@/lib/utils/date';
 
 const user = Astro.locals.user;
@@ -31,14 +31,12 @@ if (!hasWorkspace(user)) {
 }
 
 const url = Astro.url;
-const view = url.searchParams.get('view') === 'calendar' ? 'calendar' : 'list';
-
 const todayIso = getCurrentDateISO(await workspaceMetaService.getTimezone(user.workspaceId));
 const currentMonth = todayIso.slice(0, 7);
 const [currentYearNum, currentMonthNum] = currentMonth.split('-').map(Number);
-const monthParam = url.searchParams.get('month') || currentMonth;
-const monthMatch = monthParam.match(/^(\d{4})-(\d{2})$/);
-const safeMonth = monthMatch ? monthParam : currentMonth;
+// The island route reads the same params, so a reload and a fresh load of this URL agree
+const overviewParams = parseRecurringOverviewParams(url.searchParams, currentMonth);
+const { view, month: safeMonth } = overviewParams;
 const [year, month] = safeMonth.split('-').map(Number);
 
 const periodOptions: PeriodOption[] = [];
@@ -53,10 +51,7 @@ for (let offset = -1; offset <= 18; offset += 1) {
 }
 
 const selectedPeriod = `${String(month).padStart(2, '0')}-${year}`;
-const selectedMonthLabel = new Date(year, month - 1, 1).toLocaleDateString('en-US', {
-  month: 'long',
-  year: 'numeric',
-});
+const selectedMonthLabel = formatRecurringMonthLabel(safeMonth);
 const currentMonthHeadingLabel = new Date(
   currentYearNum,
   currentMonthNum - 1,
@@ -126,18 +121,22 @@ function parseRecurringTemplatePrefill(inputUrl: URL): RecurringTemplatePrefill 
 
 const perf = Astro.locals.perf;
 
-const [templateResult, pendingResult, categories, accounts] = await Promise.all([
-  recurringTemplateService.findAll(user.workspaceId, { status: 'all', page: 1, limit: 10 }, perf),
-  recurringOccurrenceService.findPending(user.workspaceId, {
-    month: safeMonth,
-    status: 'pending',
-  }),
+const [overview, categories, accounts] = await Promise.all([
+  loadRecurringOverview(
+    user.workspaceId,
+    overviewParams,
+    ['stats', 'pending', 'calendar', 'templates'],
+    perf
+  ),
   categoryService.findAll(user.workspaceId, { is_active: true }, perf),
   accountService.findAll(user.workspaceId, undefined, perf),
 ]);
+const { summary, pending, calendar, templates } = overview as Required<typeof overview>;
 
-const initialCalendarLoading = view === 'calendar';
-const summary = buildRecurringMonthlySummary(pendingResult.occurrences);
+const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value ?? '';
+const activeCurrency = isValidCurrency(activeCurrencyCookie)
+  ? activeCurrencyCookie
+  : DEFAULT_CURRENCY;
 const convertPrefill = parseRecurringTemplatePrefill(url);
 
 const currencies = Array.from(new Set(accounts.map((account) => account.currency))).filter(Boolean);
@@ -188,6 +187,7 @@ const recurringActionClassName = accentGhostBtn
     data-initial-view={view}
     data-initial-month={safeMonth}
     data-initial-month-label={selectedMonthLabel}
+    data-currency={activeCurrency}
     data-convert-prefill={convertPrefill ? JSON.stringify(convertPrefill) : undefined}
   >
     {/* Below md this is not a card: the strip inside the stats partial is the only box */}
@@ -233,9 +233,13 @@ const recurringActionClassName = accentGhostBtn
         </a>
       </div>
 
-      <div id="recurring-stats-container" class="mt-2 md:mt-4">
+      <IslandRegion
+        name="stats"
+        id="recurring-stats-container"
+        class="mt-2 md:mt-4 inert:opacity-50"
+      >
         <RecurringStatsPartial summary={summary} />
-      </div>
+      </IslandRegion>
     </section>
 
     <div class="space-y-5">
@@ -319,35 +323,43 @@ const recurringActionClassName = accentGhostBtn
             id="recurring-list-view"
             role="region"
             aria-label="Recurring action queue"
+            hidden={view !== 'list'}
             aria-hidden={view !== 'list'}
-            class:list={[view !== 'list' && 'hidden']}
           >
-            <div id="recurring-pending-list-container">
+            <IslandRegion
+              name="pending"
+              id="recurring-pending-list-container"
+              class="inert:opacity-50"
+            >
               <RecurringPendingList
-                occurrences={pendingResult.occurrences}
-                hasTemplates={templateResult.total > 0}
+                occurrences={pending.occurrences}
+                hasTemplates={pending.hasTemplates}
                 monthLabel={selectedMonthLabel}
                 todayIso={todayIso}
+                typeFilter={overviewParams.pending}
               />
-            </div>
+            </IslandRegion>
           </div>
 
           <div
             id="recurring-calendar-view"
             role="region"
             aria-label="Recurring action calendar"
+            hidden={view !== 'calendar'}
             aria-hidden={view !== 'calendar'}
-            class:list={[view !== 'calendar' && 'hidden']}
           >
-            <div id="recurring-calendar-container">
+            <IslandRegion
+              name="calendar"
+              id="recurring-calendar-container"
+              class="inert:opacity-50"
+            >
               <RecurringCalendar
-                calendarData={[]}
+                calendarData={calendar}
                 year={year}
                 month={month}
-                loading={initialCalendarLoading}
                 todayIso={todayIso}
               />
-            </div>
+            </IslandRegion>
           </div>
         </div>
       </section>
@@ -402,13 +414,23 @@ const recurringActionClassName = accentGhostBtn
           </Button>
         </div>
 
-        <div class="mt-4" id="recurring-template-list-container">
-          <RecurringTemplateList
-            templates={templateResult.templates}
-            total={templateResult.total}
-            page={1}
-            limit={10}
-          />
+        {/* Outside the island region, so the search box keeps focus while the list reloads */}
+        <div class="mt-4 space-y-3 sm:space-y-4">
+          <div class="alert alert-subtle alert-info rounded-xl">
+            <Info size={20} class="shrink-0 stroke-current" aria-hidden="true" />
+            <span>
+              You can create a recurring transaction from scratch or convert any existing
+              transaction to recurring. Use the "Make Recurring" option in any transaction's menu.
+            </span>
+          </div>
+          <RecurringTemplateFilterBar type={overviewParams.type} search={overviewParams.search} />
+          <IslandRegion
+            name="templates"
+            id="recurring-template-list-container"
+            class="inert:opacity-50"
+          >
+            <RecurringTemplateList {...templates} search={overviewParams.search} />
+          </IslandRegion>
         </div>
       </section>
     </div>

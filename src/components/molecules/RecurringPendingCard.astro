@@ -8,9 +8,11 @@ export interface Props {
   occurrence: RecurringOccurrenceOutput;
   /** Today (YYYY-MM-DD) in the workspace zone */
   todayIso: string;
+  /** The queue's type filter hides this card */
+  hidden?: boolean;
 }
 
-const { occurrence, todayIso } = Astro.props;
+const { occurrence, todayIso, hidden = false } = Astro.props;
 
 const isOverdue = occurrence.status === 'pending' && occurrence.due_date < todayIso;
 const canAct = occurrence.status === 'pending' && occurrence.due_date <= todayIso;
@@ -49,6 +51,8 @@ const installmentLabel =
   data-testid="recurring-pending-card"
   data-occurrence-id={occurrence.id}
   data-occurrence-type={occurrence.templateType}
+  hidden={hidden}
+  aria-hidden={hidden ? 'true' : 'false'}
 >
   <div class="space-y-3">
     <div class="flex min-w-0 items-start gap-3">

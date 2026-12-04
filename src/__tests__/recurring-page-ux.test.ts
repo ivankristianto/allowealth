@@ -15,8 +15,9 @@ describe('recurring page UX', () => {
     expect(page).toContain('{actionInboxTitle}');
     expect(page).toContain('data-action-inbox-title');
     expect(client).toContain('function updateActionInboxTitle(');
-    expect(client).toContain('const nextLabel = detail.label');
-    expect(client).toContain('updateActionInboxTitle(nextLabel);');
+    expect(client).toContain(
+      'updateActionInboxTitle(detail.label || formatRecurringMonthLabel(nextMonth));'
+    );
   });
 
   it('uses month-aware due wording while framing income as expected', () => {

@@ -7,11 +7,10 @@ export interface Props {
   total?: number;
   page?: number;
   limit?: number;
-  type?: string;
   search?: string;
 }
 
-const { templates = [], total = 0, page = 1, limit = 10, type = 'all', search = '' } = Astro.props;
+const { templates = [], total = 0, page = 1, limit = 10, search = '' } = Astro.props;
 ---
 
 <RecurringTemplateList
@@ -19,6 +18,5 @@ const { templates = [], total = 0, page = 1, limit = 10, type = 'all', search = 
   total={total}
   page={page}
   limit={limit}
-  type={type}
   search={search}
 />
