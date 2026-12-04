@@ -76,18 +76,19 @@ describe('TransactionsRenderer summary refresh', () => {
     expect(amount?.getAttribute('data-amount')).toBe('400');
   });
 
-  it('hides the whole summary behind the skeleton while loading, at every width', () => {
+  it('covers the whole summary with the skeleton while loading, at every width', () => {
     const region = win.document.getElementById('transaction-summary')!;
     const skeleton = win.document.getElementById('summary-cards-skeleton')!;
 
     renderer.showLoadingState();
-    // The hidden attribute wins over md:grid; a hidden class on the grid would not
-    expect(region.hasAttribute('hidden')).toBe(true);
+    // The old summary keeps its place under the skeleton, so the list does not move
+    expect(region.hasAttribute('inert')).toBe(true);
+    expect(region.hasAttribute('hidden')).toBe(false);
     expect(region.getAttribute('aria-busy')).toBe('true');
     expect(skeleton.hasAttribute('hidden')).toBe(false);
 
     renderer.hideLoadingState();
-    expect(region.hasAttribute('hidden')).toBe(false);
+    expect(region.hasAttribute('inert')).toBe(false);
     expect(region.hasAttribute('aria-busy')).toBe(false);
     expect(skeleton.hasAttribute('hidden')).toBe(true);
   });

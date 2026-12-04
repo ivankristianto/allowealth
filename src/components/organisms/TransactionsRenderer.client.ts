@@ -29,8 +29,9 @@ const STAGGER_DELAY = prefersReducedMotion ? 0 : 0.05;
 // =============================================================================
 
 // The summary partial holds a phone strip (md:hidden) and a card grid (hidden md:grid).
-// Toggle only the region and skeleton wrappers, with the hidden attribute: removing a
-// hidden class from the grid shows it on phones, and adding one loses to md:grid.
+// Toggle only the region and skeleton wrappers, with attributes: removing a hidden class
+// from the grid shows it on phones, and adding one loses to md:grid. The region stays in
+// the layout (inert:invisible) under the skeleton, so loading never changes its height.
 function summaryElements() {
   return {
     region: document.getElementById('transaction-summary'),
@@ -41,7 +42,7 @@ function summaryElements() {
 export function showSummaryLoadingState(): void {
   const { region, skeleton } = summaryElements();
   if (region) {
-    region.hidden = true;
+    region.inert = true;
     region.setAttribute('aria-busy', 'true');
   }
   if (skeleton) skeleton.hidden = false;
@@ -51,7 +52,7 @@ export function hideSummaryLoadingState(): void {
   const { region, skeleton } = summaryElements();
   if (skeleton) skeleton.hidden = true;
   if (region) {
-    region.hidden = false;
+    region.inert = false;
     region.removeAttribute('aria-busy');
   }
 }

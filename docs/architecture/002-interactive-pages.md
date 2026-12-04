@@ -332,20 +332,25 @@ document
 ### DO: Wrap the partial in one region and toggle the region
 
 ```astro
-<div id="transaction-summary" data-summary-region>
-  <TransactionSummaryPartial {...props} />
-</div>
-<div id="summary-cards-skeleton" hidden>
-  ...
+<div class="relative">
+  <div id="transaction-summary" class="inert:invisible" data-summary-region>
+    <TransactionSummaryPartial {...props} />
+  </div>
+  <div id="summary-cards-skeleton" class="absolute inset-0" hidden>
+    ...
+  </div>
 </div>
 ```
 
 ```typescript
-// ✅ GOOD - the hidden attribute wins over any display utility, and a render
-// replaces everything in the region, so no old phone or desktop copy survives
-region.hidden = true;
+// ✅ GOOD - attributes on the wrappers never fight the display utilities inside,
+// and a render replaces everything in the region, so no old phone or desktop copy survives.
+// The inert region keeps its height under the skeleton, so the content below does not jump.
+region.inert = true;
+skeleton.hidden = false;
 replaceWithSanitizedHtml(region, html);
-region.hidden = false;
+skeleton.hidden = true;
+region.inert = false;
 ```
 
 Render the first paint through the same partial the API returns. Two copies of the markup drift.

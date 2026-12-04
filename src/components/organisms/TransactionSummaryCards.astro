@@ -4,7 +4,6 @@
  * The markup inside comes from TransactionSummaryPartial, the same fragment the API returns.
  */
 
-import { tokenClasses } from '@/lib/tokens';
 import type { Currency } from '@/lib/constants/currency';
 import Skeleton from '../atoms/Skeleton.astro';
 import TransactionSummaryPartial from '../partials/TransactionSummaryPartial.astro';
@@ -20,25 +19,27 @@ export interface Props {
 const props = Astro.props;
 ---
 
-<div class="@container">
-  {/* The client toggles the hidden attribute on these two wrappers only; the responsive
-      classes inside belong to the partial and are replaced, never toggled. */}
-  <div id="transaction-summary" data-summary-region>
+<div class="@container relative">
+  {/* While loading, the inert region keeps its height and the skeleton covers it */}
+  <div id="transaction-summary" class="inert:invisible" data-summary-region>
     <TransactionSummaryPartial {...props} />
   </div>
 
-  <div id="summary-cards-skeleton" hidden>
-    {/* Same height as the phone strip, so a reload does not move the list */}
-    <div class="h-14 rounded-xl border border-edge bg-surface shadow-sm md:hidden">
+  <div id="summary-cards-skeleton" class="absolute inset-0" hidden>
+    <div class="h-full rounded-xl border border-edge bg-surface shadow-sm md:hidden">
       <Skeleton height="100%" width="100%" className="rounded-xl" />
     </div>
-    <div class="hidden md:grid grid-cols-1 @2xl:grid-cols-3 gap-4 @sm:gap-6">
+    <div class="hidden h-full md:grid grid-cols-1 @2xl:grid-cols-3 gap-4 @sm:gap-6">
       {Array.from({ length: 3 }).map(() => (
-        <div class="card bg-surface border border-edge rounded-card shadow-sm relative overflow-hidden">
-          <div class:list={['card-section', tokenClasses.cardPaddingLg, tokenClasses.stackSm]}>
-            <Skeleton variant="text" width="50%" />
-            <Skeleton variant="heading" width="80%" />
-            <Skeleton variant="text" width="40%" />
+        <div class="bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-edge shadow-sm">
+          <div class="text-xs">
+            <Skeleton height="1lh" width="50%" />
+          </div>
+          <div class="mt-3 text-xl md:text-2xl">
+            <Skeleton height="1lh" width="75%" />
+          </div>
+          <div class="mt-3 text-xs">
+            <Skeleton height="1lh" width="40%" />
           </div>
         </div>
       ))}
