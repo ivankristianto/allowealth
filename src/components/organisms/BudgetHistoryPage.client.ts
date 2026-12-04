@@ -56,11 +56,9 @@ export function initBudgetHistoryPage(): void {
   const { signal } = controller;
 
   // Get SSR data from the page container
+  // astro:page-load runs this on every page once the module has loaded
   const pageContainer = document.getElementById('budget-history-page');
-  if (!pageContainer) {
-    console.error('[BudgetHistoryPage] Page container not found!');
-    return;
-  }
+  if (!pageContainer) return;
 
   const ssrDataAttr = pageContainer.getAttribute('data-ssr-data');
   if (!ssrDataAttr) {
