@@ -5,7 +5,7 @@ import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
 export interface Props {
   occurrences: RecurringOccurrenceOutput[];
   hasTemplates?: boolean;
-  monthLabel?: string;
+  monthLabel: string;
   todayIso: string;
   typeFilter?: 'all' | 'income' | 'expense';
 }
@@ -13,7 +13,7 @@ export interface Props {
 const {
   occurrences = [],
   hasTemplates = false,
-  monthLabel = '',
+  monthLabel,
   todayIso,
   typeFilter = 'all',
 } = Astro.props;
