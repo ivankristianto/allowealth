@@ -89,7 +89,7 @@ These components use container queries (reference implementations):
 - `BudgetCardGrid` / `BudgetCard` — POC, first migration
 - `ReportChartsPartial` — 2-col chart grid
 - `ReportSummaryCardsPartial` — 4-col stat cards
-- `TransactionSummaryCards` — 3-col summary cards
+- `TransactionSummaryCards` — summary region: phone strip, 3-col cards from md (markup in `TransactionSummaryPartial`)
 - `SpendingChart` — chart + legend layout
 - `BudgetSummary` — 12-col grid + ResizeObserver for details auto-open
 - `BudgetHistoryTablePartial` — table ↔ card switching

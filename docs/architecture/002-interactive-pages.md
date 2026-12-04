@@ -319,6 +319,42 @@ function getCategoryIcon(name) { ... }
 container.innerHTML = serverRenderedHtml;
 ```
 
+### DON'T: Toggle `hidden` on an element that has responsive display classes
+
+```typescript
+// ❌ BAD - the grid is `hidden md:grid`; removing `hidden` shows it on phones,
+// and adding `hidden` loses to `md:grid` on desktop
+document
+  .querySelectorAll('[data-summary-container]')
+  .forEach((el) => el.classList.remove('hidden'));
+```
+
+### DO: Wrap the partial in one region and toggle the region
+
+```astro
+<div class="relative">
+  <div id="transaction-summary" class="inert:invisible" data-summary-region>
+    <TransactionSummaryPartial {...props} />
+  </div>
+  <div id="summary-cards-skeleton" class="absolute inset-0" hidden>
+    ...
+  </div>
+</div>
+```
+
+```typescript
+// ✅ GOOD - attributes on the wrappers never fight the display utilities inside,
+// and a render replaces everything in the region, so no old phone or desktop copy survives.
+// The inert region keeps its height under the skeleton, so the summary never changes size.
+region.inert = true;
+skeleton.hidden = false;
+replaceWithSanitizedHtml(region, html);
+skeleton.hidden = true;
+region.inert = false;
+```
+
+Render the first paint through the same partial the API returns. Two copies of the markup drift.
+
 ## Migration Checklist
 
 When converting a page to this architecture:

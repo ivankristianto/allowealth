@@ -163,6 +163,27 @@ describe('createReportPage', () => {
     expect(summary?.getAttribute('aria-busy')).not.toBe('true');
   });
 
+  it('keeps the latest period when an older response arrives last', async () => {
+    const { renderSummary } = createIncomePage();
+    const pending: Array<(html: string) => void> = [];
+    fetchMock.mockImplementation(
+      () => new Promise((resolve) => pending.push((html) => resolve(new Response(html))))
+    );
+
+    win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2026-02' } }));
+    win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2026-01' } }));
+    await flush();
+    expect(pending).toHaveLength(2);
+
+    pending[1]('<!-- PARTIAL:summary -->\n<p>january</p>');
+    await flush();
+    pending[0]('<!-- PARTIAL:summary -->\n<p>february</p>');
+    await flush();
+
+    expect(renderSummary).toHaveBeenCalledTimes(1);
+    expect(callArg(renderSummary)).toContain('january');
+  });
+
   it('falls back to the configured endpoint and skips pages whose root is missing', async () => {
     win.document.querySelector('[data-report-page]')?.removeAttribute('data-api-endpoint');
     createIncomePage();

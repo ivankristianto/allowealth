@@ -1,163 +1,48 @@
 ---
 /**
- * Transaction Summary Cards
- *
- * Three summary cards showing Monthly Income, Monthly Expenses, and Net Savings.
- * Matches POC design with icons, large typography, and subtle backgrounds.
- *
- * @param {number} monthlyIncome - Total income for the selected period
- * @param {number} monthlyExpenses - Total expenses for the selected period
- * @param {number} transactionCount - Number of expense transactions
- * @param {string} periodLabel - Period label (e.g., "January 2024")
- * @param {string} currency - Currency code (IDR or USD)
- * @param {boolean} loading - Show loading state
- * @param {string} error - Error message
+ * Month summary for /transactions: the region the client refreshes, and its loading skeleton.
+ * The markup inside comes from TransactionSummaryPartial, the same fragment the API returns.
  */
 
-// External packages
-import { TrendingUp, TrendingDown, Wallet, Info } from '@lucide/astro';
-
-// Internal aliases - lib
-import { formatCurrency } from '@/lib/formatting';
-
-// Relative imports - components
-import StatCard from '../atoms/StatCard.astro';
-import TransactionSummaryStrip from '../molecules/TransactionSummaryStrip.astro';
+import type { Currency } from '@/lib/constants/currency';
 import Skeleton from '../atoms/Skeleton.astro';
+import TransactionSummaryPartial from '../partials/TransactionSummaryPartial.astro';
 
 export interface Props {
-  monthlyIncome?: number;
-  monthlyExpenses?: number;
-  transactionCount?: number;
-  periodLabel?: string;
-  currency?: Currency;
-  loading?: boolean;
-  error?: string;
+  monthlyIncome: number;
+  monthlyExpenses: number;
+  transactionCount: number;
+  periodLabel: string;
+  currency: Currency;
 }
 
-const {
-  monthlyIncome = 0,
-  monthlyExpenses = 0,
-  transactionCount = 0,
-  periodLabel: _periodLabel = '',
-  currency = 'IDR',
-  loading = false,
-  error = '',
-} = Astro.props;
-
-const netSavings = monthlyIncome - monthlyExpenses;
-const netSavingsClass = netSavings >= 0 ? 'text-success' : 'text-danger';
-
-// Card base classes - responsive padding and rounded corners
-const cardClasses = [
-  'card bg-surface border border-edge rounded-2xl @sm:rounded-card shadow-sm relative overflow-hidden group',
-  'transition-all hover:shadow-md',
-].join(' ');
+const props = Astro.props;
 ---
 
-<div class="@container">
-  {error ? (
-    <div class="alert alert-danger rounded-3xl" role="alert">
-      <p>{error}</p>
+<div class="@container relative">
+  {/* While loading, the inert region keeps its height and the skeleton covers it */}
+  <div id="transaction-summary" class="inert:invisible" data-summary-region>
+    <TransactionSummaryPartial {...props} />
+  </div>
+
+  <div id="summary-cards-skeleton" class="absolute inset-0" hidden>
+    <div class="h-full rounded-xl border border-edge bg-surface shadow-sm md:hidden">
+      <Skeleton height="100%" width="100%" className="rounded-xl" />
     </div>
-  ) : loading ? (
-    <>
-      {/* Mobile skeleton, same height as the strip */}
-      <div class="h-14 rounded-xl border border-edge bg-surface shadow-sm md:hidden">
-        <Skeleton height="100%" width="100%" className="rounded-xl" />
-      </div>
-      {/* Desktop skeleton */}
-      <div class="hidden md:grid grid-cols-1 @2xl:grid-cols-3 gap-4 @sm:gap-6">
-        <div class={cardClasses}>
-          <div class="card-section p-4 @sm:p-6 @3xl:p-8">
-            <Skeleton height="0.75rem" width="50%" className="mb-3 @sm:mb-4" />
-            <Skeleton height="1.5rem" width="80%" className="@sm:h-9 mb-2 @sm:mb-3" />
-            <Skeleton height="0.75rem" width="40%" />
+    <div class="hidden h-full md:grid grid-cols-1 @2xl:grid-cols-3 gap-4 @sm:gap-6">
+      {Array.from({ length: 3 }).map(() => (
+        <div class="bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-edge shadow-sm">
+          <div class="text-xs">
+            <Skeleton height="1lh" width="50%" />
+          </div>
+          <div class="mt-3 text-xl md:text-2xl">
+            <Skeleton height="1lh" width="75%" />
+          </div>
+          <div class="mt-3 text-xs">
+            <Skeleton height="1lh" width="40%" />
           </div>
         </div>
-        <div class={cardClasses}>
-          <div class="card-section p-4 @sm:p-6 @3xl:p-8">
-            <Skeleton height="0.75rem" width="50%" className="mb-3 @sm:mb-4" />
-            <Skeleton height="1.5rem" width="80%" className="@sm:h-9 mb-2 @sm:mb-3" />
-            <Skeleton height="0.75rem" width="40%" />
-          </div>
-        </div>
-        <div class={cardClasses}>
-          <div class="card-section p-4 @sm:p-6 @3xl:p-8">
-            <Skeleton height="0.75rem" width="50%" className="mb-3 @sm:mb-4" />
-            <Skeleton height="1.5rem" width="80%" className="@sm:h-9 mb-2 @sm:mb-3" />
-            <Skeleton height="0.75rem" width="40%" />
-          </div>
-        </div>
-      </div>
-    </>
-  ) : (
-    <>
-      <TransactionSummaryStrip
-        monthlyIncome={monthlyIncome}
-        monthlyExpenses={monthlyExpenses}
-        currency={currency}
-      />
-
-      {/* Desktop full cards */}
-      <div
-        class="hidden md:grid grid-cols-1 @2xl:grid-cols-3 gap-4 @sm:gap-6"
-        id="summary-cards-container"
-        data-summary-container
-        data-currency={currency}
-      >
-        <StatCard
-          title="Monthly Income"
-          value={formatCurrency(monthlyIncome, currency)}
-          valueColor="text-success"
-          subtitleColor="text-success/60"
-          iconVariant="success"
-          className="transition-all hover:shadow-md"
-          data-summary-card="income"
-        >
-          <TrendingUp slot="icon" size={48} class="stroke-current" aria-hidden="true" />
-        </StatCard>
-
-        <StatCard
-          title="Monthly Expenses"
-          value={formatCurrency(monthlyExpenses, currency)}
-          subtitle={`${transactionCount} items`}
-          valueColor="text-danger"
-          subtitleColor="text-danger/60"
-          iconVariant="error"
-          className="transition-all hover:shadow-md"
-          data-summary-card="expenses"
-        >
-          <TrendingDown slot="icon" size={48} class="stroke-current" aria-hidden="true" />
-        </StatCard>
-
-        <StatCard
-          title="Net Savings"
-          value={formatCurrency(netSavings, currency)}
-          valueColor={netSavingsClass}
-          subtitleColor="text-ink/40"
-          className="transition-all hover:shadow-md"
-          data-summary-card="savings"
-        >
-          <Wallet slot="icon" size={48} class="stroke-current text-primary" aria-hidden="true" />
-          <div slot="details" class="flex items-center gap-1.5 text-xs text-ink/40">
-            <div
-              class="inline-block"
-              data-tip="Income minus expenses. Negative means you spent more than you earned this period."
-              data-tip-side="bottom"
-            >
-              <Info
-                size={14}
-                class="stroke-current cursor-help"
-                aria-label="What is Net Savings?"
-              />
-            </div>
-            {netSavings < 0 && (
-              <span class="text-danger/60 font-medium">Spending exceeded income</span>
-            )}
-          </div>
-        </StatCard>
-      </div>
-    </>
-  )}
+      ))}
+    </div>
+  </div>
 </div>
