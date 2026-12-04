@@ -1,34 +1,26 @@
 /**
  * Shared controller for the overview, expenses and income report pages.
- * Each page passes its containers, partials and copy; the fetch, URL and selector logic lives here.
+ * Each page names its island regions and copy; state, URL and the selector live here.
  */
 
+import { announceToScreenReader, renderReportRegion } from './ReportsRenderer.client';
+import { initPeriodNavigator } from '@/components/molecules/PeriodNavigator.client';
 import {
-  parseHtmlPartials,
-  renderSelectorHtml,
-  showLoadingState,
-  hideLoadingState,
-  announceToScreenReader,
-} from './ReportsRenderer.client';
-import { csrfFetch } from '@/lib/csrf-client';
+  createIslandGroup,
+  type IslandGroup,
+  type IslandRegionConfig,
+} from '@/lib/islands/island-group.client';
 import { buildReportUrl } from '@/lib/reporting/report-state';
 import { addToast } from '@/lib/stores/toastStore';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 
 export type ReportRange = 'monthly' | 'yearly';
-export type ReportPartialName = keyof ReturnType<typeof parseHtmlPartials>;
 
 export interface ReportState {
   range: ReportRange;
   period: string;
   currency: Currency;
-}
-
-export interface ReportPartial {
-  name: ReportPartialName;
-  container: string;
-  render: (html: string) => void;
 }
 
 export interface ReportRenderMessages {
@@ -37,27 +29,28 @@ export interface ReportRenderMessages {
   loadError: string;
 }
 
-export interface ReportPageController {
+export interface ReportPageController<Name extends string = string> {
   readonly state: ReportState;
-  /** Fetches one `_partial` and renders the given partials from the response */
-  fetchAndRender(
+  /** Fetches one `_partial` into the given regions */
+  refresh(
     partial: string,
-    targets: ReportPartial[],
+    regions: Name[],
     messages: { announce: string; loadError: string }
   ): Promise<void>;
 }
 
-export interface ReportPageConfig {
+export interface ReportPageConfig<Name extends string> {
   selector: string;
   endpoint: string;
-  partials: ReportPartial[];
+  /** Keyed by partial name; each matches an `<IslandRegion name>` on the page */
+  regions: Record<Name, IslandRegionConfig>;
   messages: ReportRenderMessages;
   /** Adds page-specific query params, such as income history paging */
   extendParams?: (params: URLSearchParams) => void;
   /** Runs whenever range or period changes, and on init */
   onStateReset?: () => void;
   /** Document-level click handlers, attached once per page visit */
-  clickHandlers?: Array<(event: MouseEvent, controller: ReportPageController) => void>;
+  clickHandlers?: Array<(event: MouseEvent, controller: ReportPageController<Name>) => void>;
 }
 
 function getDefaultPeriod(range: ReportRange): string {
@@ -97,88 +90,75 @@ function readStateFromUrl(): Partial<ReportState> {
   return state;
 }
 
-export function createReportPage(config: ReportPageConfig): ReportPageController {
+export function createReportPage<Name extends string>(
+  config: ReportPageConfig<Name>
+): ReportPageController<Name> {
   const state: ReportState = {
     range: 'monthly',
     period: getDefaultPeriod('monthly'),
     currency: 'IDR',
   };
-  let endpoint = config.endpoint;
+  const contentRegions = Object.keys(config.regions) as Name[];
+  let islands: IslandGroup<Name | 'selector'> | null = null;
   let listenersAttached = false;
-  let requestCount = 0;
-  const latestRequestFor = new Map<string, number>();
+  // The selector lists monthly or yearly periods, so a range change re-renders it before the data
+  let selectorStale = false;
 
-  function buildParams(partial: string): URLSearchParams {
+  function buildParams(): URLSearchParams {
     const params = new URLSearchParams();
-    params.set('_render', 'html');
-    params.set('_partial', partial);
     params.set('range', state.range);
     params.set('period', state.period);
-    params.set('currency', state.currency);
     config.extendParams?.(params);
     return params;
   }
 
-  async function fetchPartials(partial: string): Promise<ReturnType<typeof parseHtmlPartials>> {
-    const response = await csrfFetch(`${endpoint}?${buildParams(partial).toString()}`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch report data: ${response.statusText}`);
-    }
-    return parseHtmlPartials(await response.text());
-  }
-
-  async function fetchAndRender(
+  async function refresh(
     partial: string,
-    targets: ReportPartial[],
+    regions: Name[],
     messages: { announce: string; loadError: string }
   ): Promise<void> {
-    const requestId = ++requestCount;
-    targets.forEach((target) => {
-      latestRequestFor.set(target.container, requestId);
-      showLoadingState(target.container);
-    });
-    // A newer request for the same container owns it; an older response must not overwrite it
-    const owned = () =>
-      targets.filter((target) => latestRequestFor.get(target.container) === requestId);
-
+    if (!islands) return;
     try {
-      const partials = await fetchPartials(partial);
-      const current = owned();
-      if (current.length === 0) return;
-      // Each render function clears its own loading state after its animation
-      current.forEach((target) => {
-        const html = partials[target.name];
-        if (html) {
-          target.render(html);
-        } else {
-          hideLoadingState(target.container);
-        }
-      });
-      announceToScreenReader(messages.announce);
+      const result = await islands.refresh(buildParams(), { regions, partial });
+      if (result.status === 'rendered') announceToScreenReader(messages.announce);
     } catch (error) {
-      const current = owned();
-      if (current.length === 0) return;
       console.error('Error fetching report data:', error);
-      current.forEach((target) => hideLoadingState(target.container));
       addToast(messages.loadError, 'error');
     }
   }
 
-  function fetchAndRenderAll(): Promise<void> {
+  /** Resolves false when a newer reload took the selector over. */
+  async function refreshSelector(group: IslandGroup<Name | 'selector'>): Promise<boolean> {
+    try {
+      const result = await group.refresh(buildParams(), {
+        regions: ['selector'],
+        partial: 'selector',
+      });
+      if (result.status === 'superseded') return false;
+      selectorStale = false;
+      // Once for both copies of the header slot: wire their navigators and the ReportSelector script
+      requestAnimationFrame(() => {
+        if (document.querySelector('[data-island-region="selector"] [data-period-navigator]')) {
+          initPeriodNavigator();
+        }
+        document.dispatchEvent(new CustomEvent('astro:page-load'));
+      });
+    } catch (error) {
+      // The data still loads with the old selector, as before the island group
+      console.error('Error fetching selector:', error);
+    }
+    return true;
+  }
+
+  async function reload(): Promise<void> {
+    const group = islands;
+    if (!group) return;
+    if (selectorStale && !(await refreshSelector(group))) return;
     const rangeLabel = state.range === 'monthly' ? 'Monthly' : 'Yearly';
-    return fetchAndRender('all', config.partials, {
+    await refresh('all', contentRegions, {
       announce: `${rangeLabel} ${config.messages.updated}`,
       loadError: config.messages.loadError,
     });
-  }
-
-  async function fetchAndRenderSelector(): Promise<void> {
-    try {
-      const partials = await fetchPartials('selector');
-      if (partials.selector) renderSelectorHtml(partials.selector);
-    } catch (error) {
-      console.error('Error fetching selector:', error);
-    }
   }
 
   function syncUrlAndSubtitle(): void {
@@ -191,21 +171,22 @@ export function createReportPage(config: ReportPageConfig): ReportPageController
     if (subtitle) subtitle.textContent = resolvePeriodLabel(state.range, state.period);
   }
 
-  const controller: ReportPageController = { state, fetchAndRender };
+  const controller: ReportPageController<Name> = { state, refresh };
 
   function handleRangeChange(event: Event): void {
     state.range = (event as CustomEvent<{ range: ReportRange }>).detail.range;
     state.period = convertPeriodForRange(state.range, state.period);
+    selectorStale = true;
     config.onStateReset?.();
     syncUrlAndSubtitle();
-    void fetchAndRenderSelector().then(() => fetchAndRenderAll());
+    void reload();
   }
 
   function handlePeriodChange(event: Event): void {
     state.period = (event as CustomEvent<{ period: string }>).detail.period;
     config.onStateReset?.();
     syncUrlAndSubtitle();
-    void fetchAndRenderAll();
+    void reload();
   }
 
   const clickHandlers = (config.clickHandlers ?? []).map(
@@ -219,11 +200,14 @@ export function createReportPage(config: ReportPageConfig): ReportPageController
     listenersAttached = true;
   }
 
-  function detachListeners(): void {
+  function detach(): void {
     window.removeEventListener('reportRangeChange', handleRangeChange);
     window.removeEventListener('reportPeriodChange', handlePeriodChange);
     clickHandlers.forEach((handler) => document.removeEventListener('click', handler));
     listenersAttached = false;
+    islands?.abort();
+    islands = null;
+    selectorStale = false;
   }
 
   function init(): void {
@@ -249,8 +233,6 @@ export function createReportPage(config: ReportPageConfig): ReportPageController
       if (periodInput?.value) state.period = periodInput.value;
     }
 
-    endpoint = root.dataset.apiEndpoint || config.endpoint;
-
     const cookieCurrency = getActiveCurrencyFromCookie();
     if (cookieCurrency) {
       state.currency = cookieCurrency;
@@ -262,6 +244,13 @@ export function createReportPage(config: ReportPageConfig): ReportPageController
         state.currency = containerCurrency;
       }
     }
+
+    // The selector's synthetic astro:page-load runs init again; keep the group and its requests
+    islands ??= createIslandGroup<Name | 'selector'>({
+      endpoint: root.dataset.apiEndpoint || config.endpoint,
+      regions: { ...config.regions, selector: { busy: false, render: renderReportRegion } },
+      currency: () => state.currency,
+    });
 
     config.onStateReset?.();
     const subtitle = document.querySelector('[data-header-subtitle]');
@@ -276,7 +265,7 @@ export function createReportPage(config: ReportPageConfig): ReportPageController
     init();
   }
   document.addEventListener('astro:page-load', init);
-  document.addEventListener('astro:before-swap', detachListeners);
+  document.addEventListener('astro:before-swap', detach);
 
   return controller;
 }

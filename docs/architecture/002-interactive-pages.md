@@ -161,6 +161,7 @@ const islands = createIslandGroup({
 - marks each busy region `inert` and `aria-busy`, and shows its skeleton, through attributes only
 - aborts a request once every region it asked for has a newer request, and lets only the owner of a region render it or clear its loading state
 - replaces each region's contents with its partial and leaves a region alone when the response has no partial for it
+- treats every element with the region's name as one region: a layout that paints a slot twice (the report selector sits in the desktop header and again at the top of `main` below lg) gets both copies busied and rendered, and `render` runs once per copy
 - resolves `{ status: 'rendered' }` or `{ status: 'superseded' }`, and throws only when it is still the latest request
 
 ### 5. Wire up the page orchestrator
@@ -181,6 +182,10 @@ function cleanup(): void {
   islands.abort();
 }
 ```
+
+### Dependent requests
+
+Some changes need one region before the rest. On the report pages a range change swaps the selector's period list, so `report-page.client.ts` refreshes `selector` with `partial: 'selector'` and then the content regions with `all`, both through the page's group. The selector region has `busy: false`, so its buttons stay usable. If the selector request is superseded, the newer change takes over; if it fails, the data still loads. A period change that lands before the selector arrives asks for the selector again, so the list never trails the range. Page-wide work that should run once (the period navigator and the selector's own script) runs after the refresh resolves `rendered`, not inside `render`.
 
 ## File Structure Convention
 
@@ -302,6 +307,21 @@ When moving a page onto an island group:
 - [ ] Remove the page from the allowlists in `tests/architecture/island-groups.test.ts` and `eslint.config.js`
 - [ ] Run the parity check (`bun run parity`) at 390px and 1440px
 
+## Rollout
+
+Pages move one pull request at a time. Each removes its entries from the allowlists in `tests/architecture/island-groups.test.ts`.
+
+| PR  | Scope                                                                                                                                                                                                                                                                                                                                      | Status  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| 1   | `src/lib/islands/`, `IslandRegion`, the guards, `bun run parity`; /transactions                                                                                                                                                                                                                                                            | #520    |
+| 2   | /reports, /reports/expenses, /reports/income; multi-copy regions; the selector-then-data range change                                                                                                                                                                                                                                      | #521    |
+| 3   | /budget and /budget/history, including the copy-budget button, `BudgetHistoryRenderer`'s `hidden` toggles and `api/budget/category-trends.ts`                                                                                                                                                                                              | Planned |
+| 4   | /recurring: four requests become one `_partial=all` response                                                                                                                                                                                                                                                                               | Planned |
+| 5   | Summaries left on hand-written loading states                                                                                                                                                                                                                                                                                              | Planned |
+| 6   | The six single-fragment fetchers (`CalculatorsPage`, `TransactionHistory`, `AccountInlineHistory`, `SecurityAppPasswordsCard`, `CategoryDrillDownModal.astro`, `SecuritySessionsCard.astro`) and `api/account-categories` move onto a small `fetchPartial()` in `src/lib/islands/`, so the same guards cover them and the allowlists empty | Planned |
+
+/reports/members stays a full soft navigation (`navigate()` with the new filters): it has no partial reloads, so nothing there can drift from a fresh load.
+
 ## Related Files
 
 - `src/lib/islands/island-group.client.ts` - Island group
@@ -310,4 +330,5 @@ When moving a page onto an island group:
 - `src/lib/api/renderResponse.ts` - Response format utility
 - `src/pages/api/transactions/index.ts` - Reference API route
 - `src/components/organisms/TransactionsPage.client.ts` - Reference orchestrator
+- `src/components/organisms/report-page.client.ts` - Shared orchestrator for the three report pages, with a dependent selector request
 - `e2e/tools/parity.spec.ts` - Reload parity check

@@ -304,75 +304,18 @@ import Button from '@/components/atoms/Button.astro';
 </div>
 
 <script>
-  import { resolveBudgetAllocationOpenState } from '@/lib/utils/budget-summary';
+  import { createBudgetAllocations } from './BudgetAllocations.client';
 
-  const initializedDetails = new WeakSet<Element>();
-  const detailsObservers = new Map<Element, ResizeObserver>();
-  const detailsViewportStates = new WeakMap<Element, boolean>();
-
-  function initBudgetAllocations() {
-    document
-      .querySelectorAll<HTMLDetailsElement>('[data-budget-allocations]')
-      .forEach((details) => {
-        if (initializedDetails.has(details)) return;
-        initializedDetails.add(details);
-
-        // Observe the @container wrapper (parent of section) for its content width
-        const section = details.closest('section');
-        const container = section?.parentElement;
-        if (!container) return;
-
-        // Open by default when container is wide enough (@5xl = 1024px)
-        const WIDE_THRESHOLD = 1024;
-
-        const observer = new ResizeObserver((entries) => {
-          for (const entry of entries) {
-            const isWide = entry.contentRect.width >= WIDE_THRESHOLD;
-            const previousIsWide = detailsViewportStates.get(details);
-            const nextOpenState = resolveBudgetAllocationOpenState({ previousIsWide, isWide });
-
-            if (nextOpenState !== null) {
-              details.open = nextOpenState;
-            }
-
-            detailsViewportStates.set(details, isWide);
-          }
-        });
-
-        observer.observe(container);
-        detailsObservers.set(details, observer);
-      });
-  }
-
-  function cleanupBudgetAllocations() {
-    detailsObservers.forEach((observer) => observer.disconnect());
-    detailsObservers.clear();
-  }
+  const budgetAllocations = createBudgetAllocations();
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      initBudgetAllocations();
-    });
+    document.addEventListener('DOMContentLoaded', () => budgetAllocations.sync());
   } else {
-    initBudgetAllocations();
+    budgetAllocations.sync();
   }
 
-  document.addEventListener('astro:before-swap', () => {
-    cleanupBudgetAllocations();
-  });
-  document.addEventListener('astro:page-load', () => {
-    initBudgetAllocations();
-  });
-
-  // Re-initialize after HTML injection (period change on budget/reports pages)
-  const reinitHandler = () => {
-    cleanupBudgetAllocations();
-    initBudgetAllocations();
-  };
-  document.addEventListener('budget-summary:reinit', reinitHandler);
-
-  // Cleanup listener on navigation to prevent memory leaks
-  document.addEventListener('astro:before-swap', () => {
-    document.removeEventListener('budget-summary:reinit', reinitHandler);
-  });
+  document.addEventListener('astro:page-load', () => budgetAllocations.sync());
+  document.addEventListener('astro:before-swap', () => budgetAllocations.cleanup());
+  // Budget and reports pages fire this after replacing the summary HTML
+  document.addEventListener('budget-summary:reinit', () => budgetAllocations.sync());
 </script>

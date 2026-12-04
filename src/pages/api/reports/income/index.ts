@@ -20,6 +20,7 @@ import IncomeSourceTablePartial from '@/components/partials/IncomeSourceTablePar
 import IncomeMemberTablePartial from '@/components/partials/IncomeMemberTablePartial.astro';
 import IncomeHistoryTablePartial from '@/components/partials/IncomeHistoryTablePartial.astro';
 import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
+import { renderPartials } from '@/lib/islands/partials';
 
 /**
  * GET /api/reports/income
@@ -154,7 +155,7 @@ export const GET: APIRoute = async (context) => {
 
     if (render.wantsHtml()) {
       const container = await AstroContainer.create();
-      const htmlParts: string[] = [];
+      const parts: Record<string, string> = {};
 
       if (partial === 'all' || partial === 'summary') {
         const summaryHtml = await container.renderToString(IncomeSummaryCardsPartial, {
@@ -168,7 +169,7 @@ export const GET: APIRoute = async (context) => {
             currency,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:summary -->\n${summaryHtml}`);
+        parts.summary = summaryHtml;
       }
 
       if (partial === 'all' || partial === 'sources') {
@@ -184,7 +185,7 @@ export const GET: APIRoute = async (context) => {
             subtitle: 'SORTED BY AMOUNT',
           },
         });
-        htmlParts.push(`<!-- PARTIAL:sources -->\n${sourcesHtml}`);
+        parts.sources = sourcesHtml;
       }
 
       if (partial === 'all' || partial === 'members') {
@@ -195,7 +196,7 @@ export const GET: APIRoute = async (context) => {
             totalIncome: incomeData.summary.totalIncome,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:members -->\n${membersHtml}`);
+        parts.members = membersHtml;
       }
 
       if (partial === 'all' || partial === 'history') {
@@ -209,7 +210,7 @@ export const GET: APIRoute = async (context) => {
             appliedFilters: incomeData.history.appliedFilters,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:history -->\n${historyHtml}`);
+        parts.history = historyHtml;
       }
 
       if (partial === 'selector') {
@@ -237,10 +238,10 @@ export const GET: APIRoute = async (context) => {
             yearlyPeriods,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:selector -->\n${selectorHtml}`);
+        parts.selector = selectorHtml;
       }
 
-      return render.html(htmlParts.join('\n\n'));
+      return render.html(renderPartials(parts));
     }
 
     // Default: JSON response

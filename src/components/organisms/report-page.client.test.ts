@@ -4,9 +4,11 @@ import { Window } from 'happy-dom';
 type Globals = Record<string, unknown>;
 
 // bun-types leaves `.mock` off Mock<any>, so read recorded calls through this.
-function callArg(fn: unknown, call = 0): unknown {
-  return (fn as { mock: { calls: unknown[][] } }).mock.calls[call][0];
+function callArg(fn: unknown, call = 0, arg = 0): unknown {
+  return (fn as { mock: { calls: unknown[][] } }).mock.calls[call][arg];
 }
+// Region renderers receive (region, html)
+const renderedHtml = (fn: unknown, call = 0) => callArg(fn, call, 1);
 // Timers run on the happy-dom window so afterEach can cancel the screen reader cleanup
 // timer before `document` is restored.
 const GLOBAL_KEYS = [
@@ -18,6 +20,7 @@ const GLOBAL_KEYS = [
   'HTMLElement',
   'setTimeout',
   'clearTimeout',
+  'requestAnimationFrame',
 ];
 
 describe('createReportPage', () => {
@@ -62,6 +65,7 @@ describe('createReportPage', () => {
     globals.HTMLElement = win.HTMLElement;
     globals.setTimeout = win.setTimeout.bind(win);
     globals.clearTimeout = win.clearTimeout.bind(win);
+    globals.requestAnimationFrame = win.requestAnimationFrame.bind(win);
 
     fetchMock = mock();
     globalThis.fetch = fetchMock as unknown as typeof fetch;
@@ -69,8 +73,8 @@ describe('createReportPage', () => {
     win.document.body.innerHTML = `
       <h1 data-header-subtitle></h1>
       <div data-report-page="income" data-api-endpoint="/api/reports/income" data-current-currency="USD">
-        <div data-summary-container></div>
-        <div data-history-container></div>
+        <div data-island-region="summary"></div>
+        <div data-island-region="history"></div>
         <button type="button" data-view-details data-category-id="cat-1" data-category-name="Salary" data-spent="250" data-budget-limit="">Details</button>
       </div>
     `;
@@ -91,10 +95,10 @@ describe('createReportPage', () => {
     const page = createReportPage({
       selector: '[data-report-page="income"]',
       endpoint: '/api/reports/fallback',
-      partials: [
-        { name: 'summary', container: '[data-summary-container]', render: renderSummary },
-        { name: 'history', container: '[data-history-container]', render: renderHistory },
-      ],
+      regions: {
+        summary: { render: renderSummary },
+        history: { render: renderHistory },
+      },
       messages: { updated: 'income report updated', loadError: 'Failed to load income data.' },
       ...overrides,
     });
@@ -128,8 +132,8 @@ describe('createReportPage', () => {
     expect(params.get('period')).toBe('2026-04');
     expect(params.get('currency')).toBe('USD');
     expect(params.get('page')).toBe('1');
-    expect(callArg(renderSummary)).toContain('sum');
-    expect(callArg(renderHistory)).toContain('hist');
+    expect(renderedHtml(renderSummary)).toContain('sum');
+    expect(renderedHtml(renderHistory)).toContain('hist');
     expect(onStateReset).toHaveBeenCalledTimes(1);
     expect(win.document.querySelector('[role="status"]')?.textContent).toBe(
       'Monthly income report updated'
@@ -149,6 +153,45 @@ describe('createReportPage', () => {
     expect(requestedParams(0).get('_partial')).toBe('selector');
     expect(requestedParams(1).get('_partial')).toBe('all');
     expect(requestedParams(1).get('range')).toBe('yearly');
+    expect(requestedParams(1).get('currency')).toBe('USD');
+  });
+
+  it('asks for the selector again when the period changes before it arrives', async () => {
+    createIncomePage();
+    const pending: Array<(html: string) => void> = [];
+    fetchMock.mockImplementation(
+      () => new Promise((resolve) => pending.push((html) => resolve(new Response(html))))
+    );
+
+    win.dispatchEvent(new win.CustomEvent('reportRangeChange', { detail: { range: 'yearly' } }));
+    win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2025' } }));
+    await flush();
+    expect(pending).toHaveLength(2);
+    pending[0]('');
+    pending[1]('');
+    await flush();
+    pending[2]('');
+    await flush();
+
+    const sent = Array.from({ length: 3 }, (_, call) => requestedParams(call));
+    expect(sent.map((params) => params.get('_partial'))).toEqual(['selector', 'selector', 'all']);
+    expect(sent[1].get('period')).toBe('2025');
+    expect(sent[2].get('period')).toBe('2025');
+  });
+
+  it('still loads the data when the selector request fails', async () => {
+    createIncomePage();
+    let calls = 0;
+    fetchMock.mockImplementation(async () =>
+      calls++ === 0
+        ? new Response('', { status: 500 })
+        : new Response('<!-- PARTIAL:summary -->\n<p>y</p>')
+    );
+
+    win.dispatchEvent(new win.CustomEvent('reportRangeChange', { detail: { range: 'yearly' } }));
+    await flush();
+
+    expect(requestedParams(1).get('_partial')).toBe('all');
   });
 
   it('clears loading states when the request fails', async () => {
@@ -159,8 +202,9 @@ describe('createReportPage', () => {
     await flush();
 
     expect(renderSummary).not.toHaveBeenCalled();
-    const summary = win.document.querySelector('[data-summary-container]');
-    expect(summary?.getAttribute('aria-busy')).not.toBe('true');
+    const summary = win.document.querySelector('[data-island-region="summary"]');
+    expect(summary?.hasAttribute('aria-busy')).toBe(false);
+    expect(summary?.hasAttribute('inert')).toBe(false);
   });
 
   it('keeps the latest period when an older response arrives last', async () => {
@@ -181,7 +225,7 @@ describe('createReportPage', () => {
     await flush();
 
     expect(renderSummary).toHaveBeenCalledTimes(1);
-    expect(callArg(renderSummary)).toContain('january');
+    expect(renderedHtml(renderSummary)).toContain('january');
   });
 
   it('falls back to the configured endpoint and skips pages whose root is missing', async () => {
@@ -205,6 +249,32 @@ describe('createReportPage', () => {
     await flush();
 
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('reloads one region on its own, leaving the others usable', async () => {
+    const { page, renderSummary, renderHistory } = createIncomePage();
+    const pending: Array<(html: string) => void> = [];
+    fetchMock.mockImplementation(
+      () => new Promise((resolve) => pending.push((html) => resolve(new Response(html))))
+    );
+
+    const done = page.refresh('history', ['history'], {
+      announce: 'Transaction history page 2 loaded',
+      loadError: 'Failed to load transaction history.',
+    });
+    await flush();
+    const region = (name: string) =>
+      win.document.querySelector(`[data-island-region="${name}"]`) as unknown as HTMLElement;
+    expect(region('history').hasAttribute('inert')).toBe(true);
+    expect(region('summary').hasAttribute('inert')).toBe(false);
+    expect(requestedParams(0).get('_partial')).toBe('history');
+
+    pending[0]('<!-- PARTIAL:history -->\n<p>page 2</p>');
+    await done;
+
+    expect(renderedHtml(renderHistory)).toContain('page 2');
+    expect(renderSummary).not.toHaveBeenCalled();
+    expect(region('history').hasAttribute('inert')).toBe(false);
   });
 
   it('opens the drill-down with the current period and currency', () => {

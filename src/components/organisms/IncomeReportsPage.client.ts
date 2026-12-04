@@ -1,17 +1,13 @@
 /** Income report page: summary, sources, members and a paged transaction history. */
 
-import {
-  renderSummaryHtml,
-  renderSourcesHtml,
-  renderMembersHtml,
-  renderHistoryHtml,
-} from './ReportsRenderer.client';
+import { renderReportRegion, renderReportSummary } from './ReportsRenderer.client';
 import {
   createReportPage,
   openCategoryDrillDown,
   type ReportPageController,
-  type ReportPartial,
 } from './report-page.client';
+
+type IncomeRegion = 'summary' | 'sources' | 'members' | 'history';
 
 const history = {
   page: 1,
@@ -20,13 +16,10 @@ const history = {
   categoryId: undefined as string | undefined,
 };
 
-const historyPartial: ReportPartial = {
-  name: 'history',
-  container: '[data-history-container]',
-  render: renderHistoryHtml,
-};
-
-function handleHistoryPageClick(event: MouseEvent, controller: ReportPageController): void {
+function handleHistoryPageClick(
+  event: MouseEvent,
+  controller: ReportPageController<IncomeRegion>
+): void {
   const btn = (event.target as HTMLElement).closest('[data-history-page]');
   if (!btn || btn.hasAttribute('disabled')) return;
 
@@ -37,21 +30,21 @@ function handleHistoryPageClick(event: MouseEvent, controller: ReportPageControl
     history.page--;
   }
 
-  void controller.fetchAndRender('history', [historyPartial], {
+  void controller.refresh('history', ['history'], {
     announce: `Transaction history page ${history.page} loaded`,
     loadError: 'Failed to load transaction history.',
   });
 }
 
-createReportPage({
+createReportPage<IncomeRegion>({
   selector: '[data-report-page="income"]',
   endpoint: '/api/reports/income',
-  partials: [
-    { name: 'summary', container: '[data-summary-container]', render: renderSummaryHtml },
-    { name: 'sources', container: '[data-sources-container]', render: renderSourcesHtml },
-    { name: 'members', container: '[data-member-table-container]', render: renderMembersHtml },
-    historyPartial,
-  ],
+  regions: {
+    summary: { render: renderReportSummary },
+    sources: { render: renderReportRegion },
+    members: { render: renderReportRegion },
+    history: { render: renderReportRegion },
+  },
   messages: {
     updated: 'income report updated',
     loadError: 'Failed to load income data. Please try again.',

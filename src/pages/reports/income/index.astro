@@ -15,7 +15,8 @@
 import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
-import ReportSelector from '@/components/molecules/ReportSelector.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
 import CategoryDrillDownModal from '@/components/organisms/CategoryDrillDownModal.astro';
 
 import IncomeSummaryCardsPartial from '@/components/partials/IncomeSummaryCardsPartial.astro';
@@ -115,14 +116,14 @@ const selectedPeriodLabel =
 ---
 
 <ProtectedLayout title="Income Report" currentPath={currentPath} subtitle={selectedPeriodLabel}>
-  <div slot="header" data-selector-container>
-    <ReportSelector
+  <IslandRegion name="selector" slot="header">
+    <ReportSelectorPartial
       selectedRange={defaultRange}
       selectedPeriod={defaultPeriod}
       monthlyPeriods={monthlyPeriods}
       yearlyPeriods={yearlyPeriods}
     />
-  </div>
+  </IslandRegion>
 
   <div
     class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 md:space-y-8 pb-10"
@@ -132,7 +133,7 @@ const selectedPeriodLabel =
   >
     <Breadcrumb items={[{ label: 'Overview', href: '/reports' }, { label: 'Income' }]} />
 
-    <div data-summary-container>
+    <IslandRegion name="summary" class="inert:opacity-50">
       <IncomeSummaryCardsPartial
         totalIncome={incomeData.summary.totalIncome}
         activeIncome={incomeData.summary.activeIncome}
@@ -142,25 +143,25 @@ const selectedPeriodLabel =
         previousPeriodLabel={incomeData.summary.previousPeriodLabel}
         currency={currency}
       />
-    </div>
+    </IslandRegion>
 
-    <div data-sources-container>
+    <IslandRegion name="sources" class="inert:opacity-50">
       <IncomeSourceTablePartial
         categories={sourceCategories}
         currency={currency}
         subtitle="SORTED BY AMOUNT"
       />
-    </div>
+    </IslandRegion>
 
-    <div data-member-table-container>
+    <IslandRegion name="members" class="inert:opacity-50">
       <IncomeMemberTablePartial
         members={incomeData.members}
         currency={currency}
         totalIncome={incomeData.summary.totalIncome}
       />
-    </div>
+    </IslandRegion>
 
-    <div data-history-container>
+    <IslandRegion name="history" class="inert:opacity-50">
       <IncomeHistoryTablePartial
         transactions={incomeData.history.transactions}
         total={incomeData.history.total}
@@ -169,7 +170,7 @@ const selectedPeriodLabel =
         currency={currency}
         appliedFilters={incomeData.history.appliedFilters}
       />
-    </div>
+    </IslandRegion>
 
     <CategoryDrillDownModal id="category-drilldown-modal" />
   </div>

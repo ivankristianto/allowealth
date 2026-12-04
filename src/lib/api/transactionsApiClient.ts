@@ -1,51 +1,14 @@
 /**
- * Transactions API Client
- *
- * Client-side API functions for fetching and managing transactions.
- * Includes AbortController support for request cancellation.
- *
+ * Client-side calls for transaction mutations and the filter query string.
  * HTML partial reloads go through the page's island group (src/lib/islands/).
  */
 
-import type { TransactionOutput } from '@/lib/types/transaction';
 import type { TransactionFilters } from '@/lib/stores/transactionFiltersStore';
 import { parseMonthKeyToISO } from '@/lib/utils/date';
 import { PAGINATION } from '@/lib/constants/pagination';
 import { getCsrfHeaders } from '@/lib/csrf-client';
 
 const DEFAULT_PAGE_SIZE = PAGINATION.DEFAULT_PAGE_SIZE;
-
-export interface FetchTransactionsResponse {
-  transactions: TransactionOutput[];
-  pagination: {
-    total: number;
-    limit: number;
-    offset: number;
-  };
-  summary?: {
-    income: number;
-    expenses: number;
-    transactionCount: number;
-  };
-}
-
-export interface ApiError {
-  message: string;
-  code?: string;
-}
-
-// Track active request for cancellation
-let activeController: AbortController | null = null;
-
-/**
- * Cancel any in-flight fetch request
- */
-export function cancelPendingRequest(): void {
-  if (activeController) {
-    activeController.abort();
-    activeController = null;
-  }
-}
 
 /** Query params for the transaction filters; island reloads add the render params. */
 export function buildTransactionParams(
@@ -116,63 +79,6 @@ export function buildTransactionParams(
 }
 
 /**
- * Fetch transactions from API with current filters (JSON response)
- */
-export async function fetchTransactions(
-  filters: Partial<TransactionFilters>,
-  pageSize = DEFAULT_PAGE_SIZE
-): Promise<FetchTransactionsResponse> {
-  // Cancel any pending request
-  cancelPendingRequest();
-
-  // Create new controller for this request
-  activeController = new AbortController();
-
-  const queryString = buildTransactionParams(filters, pageSize).toString();
-  const url = `/api/transactions?${queryString}`;
-
-  try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-      },
-      signal: activeController.signal,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP error ${response.status}`);
-    }
-
-    const json = await response.json();
-
-    // Clear the controller reference on success
-    activeController = null;
-
-    // API wraps response in { success: true, data: {...} }
-    const data = json.data || json;
-
-    return {
-      transactions: data.transactions || [],
-      pagination: data.pagination || { total: 0, limit: pageSize, offset: 0 },
-      summary: data.summary,
-    };
-  } catch (error) {
-    // Don't throw on abort - it's expected behavior
-    if (error instanceof Error && error.name === 'AbortError') {
-      return {
-        transactions: [],
-        pagination: { total: 0, limit: pageSize, offset: 0 },
-      };
-    }
-
-    activeController = null;
-    throw error;
-  }
-}
-
-/**
  * Delete a transaction by ID
  */
 export async function deleteTransaction(id: string): Promise<void> {
@@ -224,77 +130,4 @@ export async function bulkTransactionAction(payload: BulkActionPayload): Promise
 
   const json = await response.json();
   return json.data || json;
-}
-
-/**
- * Check if a request is currently in progress
- */
-export function isRequestPending(): boolean {
-  return activeController !== null;
-}
-
-/**
- * Fetch ALL transactions for a month (no type/category/search filters)
- * Used for caching - stores complete month data, then filters client-side
- */
-export async function fetchMonthTransactions(month: string): Promise<FetchTransactionsResponse> {
-  // Cancel any pending request
-  cancelPendingRequest();
-
-  // Create new controller for this request
-  activeController = new AbortController();
-
-  // Parse month to date range
-  const dateRange = parseMonthKeyToISO(month);
-  if (!dateRange) {
-    throw new Error(`Invalid month format: ${month}`);
-  }
-
-  const params = new URLSearchParams();
-  params.set('start_date', dateRange.startDate);
-  params.set('end_date', dateRange.endDate);
-  params.set('limit', String(PAGINATION.MAX_MONTH_TRANSACTIONS));
-  params.set('_internal', 'true'); // Bypass normal limit cap for caching
-
-  const url = `/api/transactions?${params.toString()}`;
-
-  try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-      },
-      signal: activeController.signal,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP error ${response.status}`);
-    }
-
-    const json = await response.json();
-    activeController = null;
-
-    const data = json.data || json;
-
-    return {
-      transactions: data.transactions || [],
-      pagination: data.pagination || {
-        total: 0,
-        limit: PAGINATION.MAX_MONTH_TRANSACTIONS,
-        offset: 0,
-      },
-      summary: data.summary,
-    };
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      return {
-        transactions: [],
-        pagination: { total: 0, limit: PAGINATION.MAX_MONTH_TRANSACTIONS, offset: 0 },
-      };
-    }
-
-    activeController = null;
-    throw error;
-  }
 }
