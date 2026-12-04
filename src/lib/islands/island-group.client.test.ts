@@ -166,6 +166,27 @@ describe('createIslandGroup', () => {
     ).toEqual(['700', '700']);
   });
 
+  it('lets a refresh from a second route take a region over from the first', async () => {
+    const islandGroup = group();
+    const monthly = islandGroup.refresh(new URLSearchParams(), { regions: ['list'] });
+    const trends = islandGroup.refresh(new URLSearchParams(), {
+      regions: ['list'],
+      endpoint: '/api/transactions/trends',
+    });
+    await flush();
+    expect(urls.map((url) => url.pathname)).toEqual([
+      '/api/transactions',
+      '/api/transactions/trends',
+    ]);
+
+    pending[1].resolve(renderPartials({ list: '<p>trends</p>' }));
+    await trends;
+    pending[0].resolve(renderPartials({ list: '<p>monthly</p>' }));
+
+    expect(await monthly).toEqual({ status: 'superseded' });
+    expect(region('list').textContent).toBe('trends');
+  });
+
   it('hands a region to its custom renderer', async () => {
     const renderList = mock((el: HTMLElement, html: string) => {
       el.setAttribute('data-rendered', html);
