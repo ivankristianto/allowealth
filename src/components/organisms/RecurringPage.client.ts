@@ -85,6 +85,16 @@ function updateUrl(): void {
   window.history.replaceState({}, '', url.toString());
 }
 
+// The server moves a page past the end back to the last page; keep the URL on the page it shows
+function syncRenderedPage(): void {
+  const pagination = document.querySelector('#recurring-template-list-container [data-pagination]');
+  const renderedPage = pagination ? Number(pagination.getAttribute('data-current-page')) : 1;
+  if (Number.isFinite(renderedPage) && renderedPage > 0 && renderedPage !== state.page) {
+    state.page = renderedPage;
+    updateUrl();
+  }
+}
+
 /** Reloads a set of regions; only the newest reload renders, and only its failure shows a toast. */
 async function reload(partial: OverviewPartial, failure: string): Promise<void> {
   try {
@@ -96,17 +106,7 @@ async function reload(partial: OverviewPartial, failure: string): Promise<void> 
       }
     );
     if (result.status === 'superseded') return;
-    // The route clamps a page past the end; keep the URL on the page it rendered
-    const renderedPage = Number(
-      islands
-        .region('templates')
-        ?.querySelector('[data-pagination]')
-        ?.getAttribute('data-current-page')
-    );
-    if (Number.isFinite(renderedPage) && renderedPage > 0 && renderedPage !== state.page) {
-      state.page = renderedPage;
-      updateUrl();
-    }
+    syncRenderedPage();
   } catch (error) {
     addToast(error instanceof Error ? error.message : failure, 'error');
   }
@@ -290,6 +290,7 @@ function initRecurringPage(): void {
   const cancelModal = document.getElementById('recurring-cancel-modal') as HTMLDialogElement | null;
 
   setView(state.view);
+  syncRenderedPage();
   applyPendingQueueFilter();
   syncTemplateTypeButtons();
   bindOccurrenceActions({

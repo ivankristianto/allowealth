@@ -37,6 +37,18 @@ export async function loadRecurringOverview(
 ): Promise<RecurringOverviewData> {
   const wants = (part: RecurringOverviewPart) => parts.includes(part);
   const [year, month] = params.month.split('-').map(Number);
+  const findTemplates = (page: number) =>
+    recurringTemplateService.findAll(
+      workspaceId,
+      {
+        status: 'all',
+        type: params.type === 'all' ? undefined : params.type,
+        search: params.search || undefined,
+        page,
+        limit: RECURRING_TEMPLATE_LIMIT,
+      },
+      perf
+    );
 
   const [pendingResult, hasTemplates, calendar, templateResult] = await Promise.all([
     wants('stats') || wants('pending')
@@ -51,20 +63,18 @@ export async function loadRecurringOverview(
     wants('calendar')
       ? recurringOccurrenceService.getCalendarData(workspaceId, year, month)
       : undefined,
-    wants('templates')
-      ? recurringTemplateService.findAll(
-          workspaceId,
-          {
-            status: 'all',
-            type: params.type === 'all' ? undefined : params.type,
-            search: params.search || undefined,
-            page: params.page,
-            limit: RECURRING_TEMPLATE_LIMIT,
-          },
-          perf
-        )
-      : undefined,
+    wants('templates') ? findTemplates(params.page) : undefined,
   ]);
+
+  // A page past the end (an old URL, or the last template on the last page cancelled) shows the last page
+  const lastPage = Math.ceil((templateResult?.total ?? 0) / RECURRING_TEMPLATE_LIMIT);
+  const templates =
+    templateResult &&
+    templateResult.templates.length === 0 &&
+    params.page > lastPage &&
+    lastPage > 0
+      ? await findTemplates(lastPage)
+      : templateResult;
 
   return {
     // Counted from the queue the page shows, so the strip and the queue always agree
@@ -77,12 +87,12 @@ export async function loadRecurringOverview(
         ? { occurrences: pendingResult.occurrences, hasTemplates: hasTemplates ?? false }
         : undefined,
     calendar,
-    templates: templateResult
+    templates: templates
       ? {
-          templates: templateResult.templates,
-          total: templateResult.total,
-          page: templateResult.page,
-          limit: templateResult.limit,
+          templates: templates.templates,
+          total: templates.total,
+          page: templates.page,
+          limit: templates.limit,
         }
       : undefined,
   };
