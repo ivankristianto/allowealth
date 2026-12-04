@@ -44,12 +44,6 @@ paths:
             minimum: 1
             maximum: 100
             default: 10
-        - name: _render
-          in: query
-          description: 'Browser-only. `html` returns a server-rendered partial and requires `X-Requested-With: XMLHttpRequest` (403 without it). Omit for JSON.'
-          schema:
-            type: string
-            enum: [html]
       responses:
         '200':
           description: Recurring templates page
@@ -528,12 +522,6 @@ paths:
             format: date
             pattern: '^\d{4}-\d{2}-\d{2}$'
             example: '2026-11-14'
-        - name: _render
-          in: query
-          description: 'Browser-only. `html` returns a server-rendered partial and requires `X-Requested-With: XMLHttpRequest` (403 without it). Omit for JSON.'
-          schema:
-            type: string
-            enum: [html]
       responses:
         '200':
           description: Recurring occurrences
@@ -696,12 +684,6 @@ paths:
             type: integer
             minimum: 1
             maximum: 12
-        - name: _render
-          in: query
-          description: 'Browser-only. `html` returns a server-rendered partial and requires `X-Requested-With: XMLHttpRequest` (403 without it). Omit for JSON.'
-          schema:
-            type: string
-            enum: [html]
       responses:
         '200':
           description: Calendar days, ascending by date
@@ -907,24 +889,11 @@ paths:
         Counts for the current calendar month in the workspace timezone only. `pendingCount` and `pendingByCurrency`
         cover pending occurrences of active templates due this month; `overdueCount` is the subset
         due before today (earlier months are not counted); `confirmedThisMonth` counts occurrences
-        due this month that were confirmed. The `month` parameter affects only the HTML partial.
+        due this month that were confirmed.
       x-required-permission: recurring:read
       security:
         - sessionAuth: []
         - bearerAuth: []
-      parameters:
-        - name: month
-          in: query
-          description: YYYY-MM. Used only with `_render=html`; JSON always reports the current month.
-          schema:
-            type: string
-            pattern: '^\d{4}-\d{2}$'
-        - name: _render
-          in: query
-          description: 'Browser-only. `html` returns a server-rendered partial and requires `X-Requested-With: XMLHttpRequest` (403 without it). Omit for JSON.'
-          schema:
-            type: string
-            enum: [html]
       responses:
         '200':
           description: Recurring stats

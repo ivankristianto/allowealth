@@ -18,10 +18,6 @@ const ISLAND_HOSTS: Record<string, string> = {
   'src/pages/api/budget/history.ts': 'src/pages/budget/history.astro',
   'src/pages/api/budget/category-trends.ts': 'src/pages/budget/history.astro',
   'src/pages/api/recurring/overview.ts': 'src/pages/recurring/index.astro',
-  'src/pages/api/recurring/index.ts': 'src/pages/recurring/index.astro',
-  'src/pages/api/recurring/occurrences/index.ts': 'src/pages/recurring/index.astro',
-  'src/pages/api/recurring/stats.ts': 'src/pages/recurring/index.astro',
-  'src/pages/api/recurring/calendar.ts': 'src/pages/recurring/index.astro',
   'src/pages/api/account-categories/index.ts': 'src/pages/accounts/categories/index.astro',
   'src/pages/api/forecast/index.ts': 'src/pages/forecast/index.astro',
 };
