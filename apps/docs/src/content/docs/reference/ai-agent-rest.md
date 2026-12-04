@@ -110,6 +110,7 @@ Limits never narrow reads: the token still sees every account, category, budget,
 | `/api/recurring/occurrences`                                              | GET  |                                       |
 | `/api/recurring/occurrences/{id}/confirm`                                 |      | POST                                  |
 | `/api/recurring/calendar`, `/forecast`, `/stats`                          | GET  |                                       |
+| `/api/recurring/overview` (HTML for the web app, no JSON)                 | GET  |                                       |
 | `/api/accounts`, `/api/accounts/{id}`                                     | GET  |                                       |
 | `/api/categories`, `/api/categories/{id}`                                 | GET  |                                       |
 | `/api/account-categories`, `/api/account-categories/{id}`                 | GET  |                                       |
