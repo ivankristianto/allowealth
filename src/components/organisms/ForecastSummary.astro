@@ -1,7 +1,11 @@
 ---
+/**
+ * Projected income, expenses and net cash flow for the forecast window, as a SummaryStrip.
+ */
+
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
 import type { Currency } from '@/lib/constants/currency';
-import { formatCurrency } from '@/lib/formatting';
-import { Minus, TrendingDown, TrendingUp } from '@lucide/astro';
 
 export interface Props {
   income: string;
@@ -13,50 +17,32 @@ export interface Props {
 
 const { income, expense, net, currency, monthCount } = Astro.props;
 
-const incomeNum = Number.parseFloat(income);
-const expenseNum = Number.parseFloat(expense);
-const netNum = Number.parseFloat(net);
-const isNetPositive = netNum >= 0;
+const netAmount = Number.parseFloat(net);
+
+const items: SummaryStripItem[] = [
+  {
+    key: 'income',
+    label: `${monthCount}-Month Projected Income`,
+    shortLabel: 'Income',
+    amounts: [{ amount: Number.parseFloat(income), currency }],
+    tone: 'success',
+  },
+  {
+    key: 'expenses',
+    label: `${monthCount}-Month Projected Expenses`,
+    shortLabel: 'Expenses',
+    // The forecast table shows expenses as outflows, so the total keeps the minus sign
+    amounts: [{ amount: -Math.abs(Number.parseFloat(expense)), currency }],
+    tone: 'danger',
+  },
+  {
+    key: 'net',
+    label: `${monthCount}-Month Net Cash Flow`,
+    shortLabel: 'Net',
+    amounts: [{ amount: netAmount, currency }],
+    tone: signTone(netAmount),
+  },
+];
 ---
 
-<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-  <div class="rounded-3xl border border-edge bg-surface p-5 shadow-sm">
-    <div class="flex items-center justify-between gap-2">
-      <p class="text-xs font-bold uppercase tracking-widest text-ink/40">
-        {monthCount}-Month Projected Income
-      </p>
-      <TrendingUp size={16} class="shrink-0 stroke-success" aria-hidden="true" />
-    </div>
-    <p class="mt-2 text-xl font-bold text-success">
-      {formatCurrency(incomeNum.toFixed(2), currency)}
-    </p>
-  </div>
-
-  <div class="rounded-3xl border border-edge bg-surface p-5 shadow-sm">
-    <div class="flex items-center justify-between gap-2">
-      <p class="text-xs font-bold uppercase tracking-widest text-ink/40">
-        {monthCount}-Month Projected Expenses
-      </p>
-      <TrendingDown size={16} class="shrink-0 stroke-danger" aria-hidden="true" />
-    </div>
-    <p class="mt-2 text-xl font-bold text-danger">
-      {formatCurrency((-Math.abs(expenseNum)).toFixed(2), currency)}
-    </p>
-  </div>
-
-  <div class="rounded-3xl border border-edge bg-surface p-5 shadow-sm">
-    <div class="flex items-center justify-between gap-2">
-      <p class="text-xs font-bold uppercase tracking-widest text-ink/40">
-        {monthCount}-Month Net Cash Flow
-      </p>
-      <Minus
-        size={16}
-        class:list={['shrink-0', isNetPositive ? 'stroke-info' : 'stroke-danger']}
-        aria-hidden="true"
-      />
-    </div>
-    <p class:list={['mt-2 text-xl font-bold', isNetPositive ? 'text-info' : 'text-danger']}>
-      {formatCurrency(netNum.toFixed(2), currency)}
-    </p>
-  </div>
-</div>
+<SummaryStrip items={items} ariaLabel={`${monthCount}-month forecast summary`} />

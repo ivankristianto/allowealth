@@ -1,25 +1,12 @@
 ---
 /**
- * StatCard Component
- *
- * Displays a statistic card with title, value, optional icon, subtitle, and progress indicator.
- * Used for dashboard metrics like Total Income, Net Savings, Budget Health, etc.
- * Follows Allowealth v1.0.0 design system specifications.
- *
- * @param {string} title - Card title (e.g., "TOTAL INCOME")
- * @param {string} [value] - Main value to display (e.g., "Rp 9.750.000"). Omit when using details slot.
- * @param {string} subtitle - Subtitle text (e.g., "PERIOD TOTAL")
- * @param {string} subtitleIcon - Lucide icon name for subtitle (e.g., "trending-up")
- * @param {string} valueColor - Text color class for value (default: "text-ink")
- * @param {string} subtitleColor - Text color class for subtitle (default: "text-ink/60")
- * @param {number} progress - Progress percentage (0-100) - only show progress bar if provided
- * @param {string} progressColor - Progress bar color class (default: "bg-success")
- * @param {string} iconVariant - Icon overlay color variant
- * @param {string} className - Additional CSS classes
+ * Metric card: title, value, optional subtitle, info hint and progress bar.
+ * `info` puts a definition behind an icon beside the title (hover and keyboard focus).
  */
 
 import type { HTMLAttributes } from 'astro/types';
-import { TrendingUp } from '@lucide/astro';
+import { Info, TrendingUp } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
 
 // Map of icon names to Lucide components
 const ICON_MAP: Record<string, any> = {
@@ -33,6 +20,7 @@ export interface Props extends Omit<HTMLAttributes<'div'>, 'class'> {
   subtitleIcon?: string;
   valueColor?: string;
   subtitleColor?: string;
+  info?: string;
   progress?: number;
   progressColor?: string;
   iconVariant?: 'success' | 'error' | 'accent' | 'info' | 'warning';
@@ -46,6 +34,7 @@ const {
   subtitleIcon,
   valueColor = 'text-ink',
   subtitleColor = 'text-ink/60',
+  info,
   progress,
   progressColor = 'bg-success',
   iconVariant,
@@ -80,20 +69,33 @@ const iconClass = iconVariant ? iconVariantClasses[iconVariant] : 'text-ink';
       <slot name="icon" />
     </div>
   )}
-  <!-- Title -->
-  <p class="text-xs font-bold text-ink/40 uppercase tracking-widest">{title}</p>
+  <div class="flex items-center gap-1.5">
+    <p class="text-xs font-bold text-ink/40 uppercase tracking-widest">{title}</p>
+    {info && (
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        className="h-auto min-h-0 border-0 bg-transparent p-0 text-ink/40 cursor-help hover:bg-transparent hover:text-ink"
+        data-tip={info}
+        data-tip-side="bottom"
+        aria-label={info}
+      >
+        <Info size={14} class="stroke-current" aria-hidden="true" />
+      </Button>
+    )}
+  </div>
 
-  <!-- Value -->
   {value && (
     <h3
       class={`text-xl md:text-2xl font-bold mt-3 tracking-tight truncate ${valueColor}`}
       title={value}
+      data-stat-value
     >
       {value}
     </h3>
   )}
 
-  <!-- Subtitle with optional icon -->
   {subtitle && (
     <div class={`flex items-center gap-1 mt-2 ${subtitleColor} text-xs font-bold uppercase`}>
       {IconComponent && <IconComponent size={14} class="stroke-current" aria-hidden="true" />}
@@ -107,7 +109,6 @@ const iconClass = iconVariant ? iconVariantClasses[iconVariant] : 'text-ink';
     </div>
   )}
 
-  <!-- Progress Bar (optional) -->
   {progress !== undefined && progress !== null && (
     <div class="w-full bg-surface-raised h-1.5 rounded-full mt-3 overflow-hidden">
       <div

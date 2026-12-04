@@ -1,5 +1,6 @@
 ---
-import { formatCurrency } from '@/lib/formatting';
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
 import { accentGhostBtn } from '@/lib/ui/action-button-classes';
 import type { Currency } from '@/lib/constants/currency';
 import {
@@ -21,52 +22,43 @@ export interface Props {
 const { totalIncome, totalExpenses, netSavings, currency, state } = Astro.props;
 
 const netSavingsNum = parseFloat(netSavings) || 0;
-const isNetPositive = netSavingsNum >= 0;
 const incomeHref = buildReportUrl(REPORT_SECTION_PATHS.income, state);
 const expensesHref = buildReportUrl(REPORT_SECTION_PATHS.expenses, state);
+
+const items: SummaryStripItem[] = [
+  {
+    key: 'income',
+    label: 'Income',
+    amounts: [{ amount: parseFloat(totalIncome) || 0, currency }],
+    tone: 'success',
+  },
+  {
+    key: 'expenses',
+    label: 'Spending',
+    amounts: [{ amount: parseFloat(totalExpenses) || 0, currency }],
+    tone: 'danger',
+  },
+  {
+    key: 'net',
+    label: 'Net',
+    amounts: [{ amount: netSavingsNum, currency }],
+    tone: signTone(netSavingsNum),
+  },
+];
 ---
 
-<div data-summary-cards>
-  <div class="bg-surface border border-edge rounded-2xl md:rounded-3xl shadow-sm px-5 py-4 lg:px-6 lg:py-5">
-    <div class="flex flex-col divide-y divide-edge sm:flex-row sm:divide-y-0 sm:items-center sm:gap-6">
-      <div class="py-3 sm:py-0" data-testid="reports-overview-income-card">
-        <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">Income</span>
-        <p class="text-lg font-bold text-success">{formatCurrency(totalIncome, currency)}</p>
-      </div>
-
-      <span class="hidden text-ink/20 sm:block" aria-hidden="true">
-        &rarr;
-      </span>
-
-      <div class="py-3 sm:py-0" data-testid="reports-overview-expense-card">
-        <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">Spending</span>
-        <p class="text-lg font-bold text-danger">{formatCurrency(totalExpenses, currency)}</p>
-      </div>
-
-      <span class="hidden text-ink/20 sm:block" aria-hidden="true">
-        =
-      </span>
-
-      <div class="py-3 sm:py-0" data-testid="reports-overview-savings-card">
-        <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">Net</span>
-        <p class:list={['text-lg font-bold', isNetPositive ? 'text-accent' : 'text-danger']}>
-          {isNetPositive ? '+' : ''}
-          {formatCurrency(netSavings, currency)}
-        </p>
-      </div>
-
-      <div class="flex items-center gap-2 pt-3 sm:pt-0 sm:ml-auto">
-        <a href={incomeHref} class={accentGhostBtn}>
-          <TrendingUp size={16} class="stroke-current md:hidden" aria-hidden="true" />
-          <TrendingUp size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-          <span class="text-xs md:text-sm">Income Report</span>
-        </a>
-        <a href={expensesHref} class={accentGhostBtn}>
-          <TrendingDown size={16} class="stroke-current md:hidden" aria-hidden="true" />
-          <TrendingDown size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-          <span class="text-xs md:text-sm">Expense Report</span>
-        </a>
-      </div>
-    </div>
+<div class="space-y-3" data-summary-cards>
+  <SummaryStrip items={items} ariaLabel="Period summary" testId="reports-overview-summary" />
+  <div class="flex flex-wrap items-center gap-2">
+    <a href={incomeHref} class={accentGhostBtn}>
+      <TrendingUp size={16} class="stroke-current md:hidden" aria-hidden="true" />
+      <TrendingUp size={18} class="stroke-current hidden md:block" aria-hidden="true" />
+      <span class="text-xs md:text-sm">Income Report</span>
+    </a>
+    <a href={expensesHref} class={accentGhostBtn}>
+      <TrendingDown size={16} class="stroke-current md:hidden" aria-hidden="true" />
+      <TrendingDown size={18} class="stroke-current hidden md:block" aria-hidden="true" />
+      <span class="text-xs md:text-sm">Expense Report</span>
+    </a>
   </div>
 </div>

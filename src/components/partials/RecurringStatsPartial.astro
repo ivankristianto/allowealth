@@ -1,8 +1,11 @@
 ---
-import { TrendingUp, TrendingDown, Wallet } from '@lucide/astro';
-import { formatCurrency } from '@/lib/formatting';
+/**
+ * This month's recurring income, expenses and net as one SummaryStrip, per currency.
+ */
+
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import type { SummaryStripItem } from '@/components/molecules/summary-strip';
 import type { RecurringMonthlySummary } from '@/lib/utils/recurring-summary';
-import KpiStrip, { type KpiStripItem } from '@/components/molecules/KpiStrip.astro';
 
 export interface Props {
   summary: RecurringMonthlySummary;
@@ -10,119 +13,42 @@ export interface Props {
 
 const { summary } = Astro.props;
 
-const upcomingIncomeLabel =
-  summary.incomeByCurrency.length > 0
-    ? summary.incomeByCurrency
-        .map((entry) => formatCurrency(entry.amount, entry.currency))
-        .join(' + ')
-    : '0';
-
-const upcomingExpenseLabel =
-  summary.expenseByCurrency.length > 0
-    ? summary.expenseByCurrency
-        .map((entry) => formatCurrency(entry.amount, entry.currency))
-        .join(' + ')
-    : '0';
-
-const netLabel =
-  summary.netByCurrency.length > 0
-    ? summary.netByCurrency.map((entry) => formatCurrency(entry.net, entry.currency)).join(' + ')
-    : '0';
-
-const incomeBreakdown =
-  summary.netByCurrency.length > 0
-    ? summary.netByCurrency.map((entry) => formatCurrency(entry.income, entry.currency)).join(' + ')
-    : '0';
-
-const expenseBreakdown =
-  summary.netByCurrency.length > 0
-    ? summary.netByCurrency
-        .map((entry) => formatCurrency(entry.expenses, entry.currency))
-        .join(' + ')
-    : '0';
-
 const isNetNegative = summary.netByCurrency.some((entry) => Number.parseFloat(entry.net) < 0);
-const netSavingsClass = isNetNegative ? 'text-danger' : 'text-success';
 
-const kpiItems: KpiStripItem[] = [
+const items: SummaryStripItem[] = [
   {
     key: 'income',
-    label: 'Income',
+    label: 'Upcoming Income',
+    shortLabel: 'Income',
     amounts: summary.incomeByCurrency.map((entry) => ({
       amount: Number(entry.amount),
       currency: entry.currency,
     })),
-    tone: 'text-success',
-    note: `${summary.upcomingIncomeCount} expected`,
+    tone: 'success',
+    hint: `${summary.upcomingIncomeCount} expected`,
   },
   {
     key: 'expense',
-    label: 'Expenses',
+    label: 'Upcoming Expenses',
+    shortLabel: 'Expenses',
     amounts: summary.expenseByCurrency.map((entry) => ({
       amount: Number(entry.amount),
       currency: entry.currency,
     })),
-    tone: 'text-danger',
-    note: `${summary.upcomingExpenseCount} due`,
+    tone: 'danger',
+    hint: `${summary.upcomingExpenseCount} due`,
   },
   {
     key: 'net',
-    label: 'Net',
+    label: 'Net Cashflow',
+    shortLabel: 'Net',
     amounts: summary.netByCurrency.map((entry) => ({
       amount: Number(entry.net),
       currency: entry.currency,
     })),
-    tone: netSavingsClass,
+    tone: isNetNegative ? 'danger' : 'success',
   },
 ];
 ---
 
-<KpiStrip items={kpiItems} ariaLabel="Recurring monthly summary" testId="recurring-kpi-strip" />
-
-<section
-  class="hidden rounded-3xl border border-edge bg-surface p-4 md:block"
-  aria-label="Recurring monthly summary"
->
-  <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-0" data-testid="recurring-stats-row">
-    <article
-      class="rounded-xl border border-edge-subtle bg-surface p-3 sm:rounded-none sm:border-0 sm:px-4 sm:py-3 sm:border-r sm:border-edge-subtle"
-      role="region"
-      aria-label="Upcoming income summary"
-    >
-      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink/70">
-        <TrendingUp size={14} class="stroke-current text-success" aria-hidden="true" />
-        Upcoming Income
-      </div>
-      <p class="mt-2 text-lg font-bold text-success">{upcomingIncomeLabel}</p>
-      <p class="mt-1 text-xs text-ink/70">{summary.upcomingIncomeCount} expected</p>
-    </article>
-
-    <article
-      class="rounded-xl border border-edge-subtle bg-surface p-3 sm:rounded-none sm:border-0 sm:px-4 sm:py-3 sm:border-r sm:border-edge-subtle"
-      role="region"
-      aria-label="Upcoming expense summary"
-    >
-      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink/70">
-        <TrendingDown size={14} class="stroke-current text-danger" aria-hidden="true" />
-        Upcoming Expense
-      </div>
-      <p class="mt-2 text-lg font-bold text-danger">{upcomingExpenseLabel}</p>
-      <p class="mt-1 text-xs text-ink/70">{summary.upcomingExpenseCount} items due</p>
-    </article>
-
-    <article
-      class="rounded-xl border border-edge-subtle bg-surface p-3 sm:rounded-none sm:border-0 sm:px-4 sm:py-3"
-      role="region"
-      aria-label="Net cashflow summary"
-    >
-      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink/70">
-        <Wallet size={14} class={`stroke-current ${netSavingsClass}`} aria-hidden="true" />
-        Net Cashflow
-      </div>
-      <p class={`mt-2 text-lg font-bold ${netSavingsClass}`}>{netLabel}</p>
-      <p class="mt-1 text-xs text-ink/70">
-        Income {incomeBreakdown} · Expense {expenseBreakdown}
-      </p>
-    </article>
-  </div>
-</section>
+<SummaryStrip items={items} ariaLabel="Recurring monthly summary" testId="recurring-summary" />

@@ -1,32 +1,21 @@
 ---
 /**
- * AccountAccountsSummary Component
- *
- * Accounts overview split into independent visual sections:
- * 1. Metric cards grid (Accounts, Debt, Net Worth) — each its own card
- * 2. Account allocation card (stacked bar + legend) — separate card
- *
- * This avoids the visual tension of line dividers inside rounded cards.
- *
- * @param {Array} accountTotals - Total account value by currency
- * @param {Array} debtTotals - Total debt value by currency
- * @param {Array} distribution - Account type distribution for allocation chart
- * @param {boolean} loading - Show loading skeleton state
- * @param {string} className - Additional CSS classes
+ * Accounts overview: accounts, debt and net worth as a SummaryStrip, then the allocation card.
+ * Used by /accounts and the reports overview wealth section.
  */
 
 // External packages
-import { Wallet, CreditCard, TrendingUp, Clock, Info } from '@lucide/astro';
+import { Clock } from '@lucide/astro';
 
 // Internal aliases - lib
-import { formatCurrency } from '@/lib/formatting';
 import { sanitizeColor } from '@/lib/utils/budget';
 import type { Currency } from '@/lib/constants/currency';
 
 // Internal aliases - components
 import Skeleton from '@components/atoms/Skeleton.astro';
 import AllocationBar from '@components/molecules/AllocationBar.astro';
-import KpiStrip, { type KpiStripItem } from '@components/molecules/KpiStrip.astro';
+import SummaryStrip from '@components/molecules/SummaryStrip.astro';
+import type { SummaryStripItem } from '@components/molecules/summary-strip';
 
 export interface AllocationItem {
   type: string;
@@ -85,20 +74,32 @@ const netWorthTotals = currencyOrder
   );
 
 const hasDebt = visibleDebtTotals.length > 0;
-const netWorthDefinition =
-  'Total accounts minus total debt. Positive means accounts exceed liabilities.';
 
-const kpiItems: KpiStripItem[] = [
-  { key: 'accounts', label: 'Accounts', amounts: visibleAccountTotals, tone: 'text-success' },
+const summaryItems: SummaryStripItem[] = [
+  {
+    key: 'accounts',
+    label: 'Total Accounts',
+    shortLabel: 'Accounts',
+    amounts: visibleAccountTotals,
+    tone: 'success',
+  },
   ...(hasDebt
-    ? [{ key: 'debt', label: 'Debt', amounts: visibleDebtTotals, tone: 'text-danger' }]
+    ? [
+        {
+          key: 'debt',
+          label: 'Total Debt',
+          shortLabel: 'Debt',
+          amounts: visibleDebtTotals,
+          tone: 'danger' as const,
+        },
+      ]
     : []),
   {
     key: 'net-worth',
-    label: 'Net worth',
+    label: 'Net Worth',
     amounts: netWorthTotals,
-    tone: netWorthTotals.some((row) => row.amount < 0) ? 'text-danger' : 'text-accent',
-    info: netWorthDefinition,
+    tone: netWorthTotals.some((row) => row.amount < 0) ? 'danger' : 'success',
+    info: 'Total accounts minus total debt. Positive means accounts exceed liabilities.',
   },
 ];
 
@@ -131,13 +132,6 @@ const allocationDescription = sortedDistribution
   .map((item) => `${item.type} ${item.percentage}%`)
   .join(', ');
 
-// Badge class string
-const badge =
-  'inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider shrink-0';
-
-// Determine grid columns: 2 if no debt, 3 if debt exists
-const gridCols = hasDebt ? 'md:grid-cols-3' : 'md:grid-cols-2';
-
 // Individual metric card classes
 const metricCard =
   'bg-surface border border-edge rounded-card shadow-sm px-5 py-4 relative overflow-hidden';
@@ -146,7 +140,6 @@ const metricCard =
 const allocationCard = 'bg-surface border border-edge rounded-card shadow-sm p-5 lg:p-6';
 
 const wrapperClasses = ['space-y-4', className].filter(Boolean).join(' ');
-import Button from '@/components/atoms/Button.astro';
 ---
 
 {loading ? (
@@ -186,101 +179,7 @@ import Button from '@/components/atoms/Button.astro';
   </div>
 ) : (
   <div class={wrapperClasses} aria-label="Accounts overview summary" data-testid="portfolio-total">
-    <KpiStrip items={kpiItems} ariaLabel="Accounts summary" testId="portfolio-kpi-strip" />
-
-    {/* Metric Cards Grid (the strip above stands in below md) */}
-    <div class={`hidden md:grid grid-cols-1 ${gridCols} gap-4`}>
-      {/* Total Accounts */}
-      <div
-        class={`${metricCard} border-l-3 border-l-success`}
-        data-testid="portfolio-total-accounts"
-      >
-        <div class="flex items-center gap-2 mb-3">
-          <Wallet size={16} class="stroke-current text-success" aria-hidden="true" />
-          <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">
-            Total Accounts
-          </span>
-        </div>
-        <div class="space-y-1.5">
-          {visibleAccountTotals.map((row, index) => (
-            <div class="flex items-center gap-2">
-              <span
-                class={`${badge} ${index === 0 ? 'bg-success/10 text-success' : 'bg-info/10 text-info'}`}
-              >
-                {row.currency}
-              </span>
-              <p
-                class={`text-lg font-bold tracking-tight leading-none truncate ${index === 0 ? 'text-success' : 'text-info'}`}
-              >
-                {formatCurrency(row.amount, row.currency)}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Total Debt */}
-      {hasDebt && (
-        <div class={`${metricCard} border-l-3 border-l-danger`} data-testid="portfolio-total-debt">
-          <div class="flex items-center gap-2 mb-3">
-            <CreditCard size={16} class="stroke-current text-danger" aria-hidden="true" />
-            <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">
-              Total Debt
-            </span>
-          </div>
-          <div class="space-y-1.5">
-            {visibleDebtTotals.map((row, index) => (
-              <div class="flex items-center gap-2">
-                <span
-                  class={`${badge} ${index === 0 ? 'bg-success/10 text-success' : 'bg-info/10 text-info'}`}
-                >
-                  {row.currency}
-                </span>
-                <p class="text-lg font-bold text-danger tracking-tight leading-none truncate">
-                  {formatCurrency(row.amount, row.currency)}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Net Worth */}
-      <div class={`${metricCard} border-l-3 border-l-accent`} data-testid="portfolio-net-worth">
-        <div class="flex items-center gap-2 mb-3">
-          <TrendingUp size={16} class="stroke-current text-accent" aria-hidden="true" />
-          <span class="text-xs font-semibold uppercase tracking-widest text-ink/50">Net Worth</span>
-          <div class="inline-block" data-tip={netWorthDefinition} data-tip-side="bottom">
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              shape="circle"
-              className="-m-2.5 size-11 border-0 bg-transparent text-ink/30 hover:bg-transparent hover:text-ink/60"
-              aria-label="What is net worth? Total accounts minus total debt."
-            >
-              <Info size={14} class="stroke-current" aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
-        <div class="space-y-1.5">
-          {netWorthTotals.map((row, index) => (
-            <div class="flex items-center gap-2">
-              <span
-                class={`${badge} ${index === 0 ? 'bg-success/10 text-success' : 'bg-info/10 text-info'}`}
-              >
-                {row.currency}
-              </span>
-              <p
-                class={`text-lg font-bold tracking-tight leading-none truncate ${row.amount >= 0 ? 'text-accent' : 'text-danger'}`}
-              >
-                {formatCurrency(row.amount, row.currency)}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <SummaryStrip items={summaryItems} ariaLabel="Accounts summary" testId="portfolio-summary" />
 
     {/* Latest Update — floating metadata between sections */}
     {formattedLatestUpdate && (

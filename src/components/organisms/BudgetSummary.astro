@@ -16,7 +16,6 @@
  */
 
 // Internal aliases - lib
-import { formatCurrency } from '@/lib/formatting';
 import { getBudgetStatus, sanitizeColor } from '@/lib/utils/budget';
 import { getRemainingBudgetMetric } from '@/lib/utils/budget-summary';
 
@@ -24,6 +23,8 @@ import { getRemainingBudgetMetric } from '@/lib/utils/budget-summary';
 import StatLabel from '@components/atoms/StatLabel.astro';
 import Skeleton from '@components/atoms/Skeleton.astro';
 import AllocationBar from '@components/molecules/AllocationBar.astro';
+import SummaryStrip from '@components/molecules/SummaryStrip.astro';
+import type { SummaryStripItem } from '@components/molecules/summary-strip';
 
 // P2: TODO - Consider importing AllocationDistribution type from budget utils
 // and aligning with DistributionItem interface
@@ -65,12 +66,34 @@ const {
 const overallUsage = totalAllocated > 0 ? (totalSpent / totalAllocated) * 100 : 0;
 const usageStatus = getBudgetStatus(overallUsage);
 const remainingMetric = getRemainingBudgetMetric(totalAllocated, totalSpent);
-const spentAmountColorClass =
-  remainingMetric.tone === 'error'
-    ? 'text-danger'
-    : usageStatus.status === 'warning'
-      ? 'text-warning'
-      : 'text-ink';
+
+const summaryItems: SummaryStripItem[] = [
+  {
+    key: 'allocated',
+    label: 'Allocated Budget',
+    shortLabel: 'Allocated',
+    amounts: [{ amount: totalAllocated, currency }],
+  },
+  {
+    key: 'spent',
+    label: 'Total Budget Spent',
+    shortLabel: 'Spent',
+    amounts: [{ amount: totalSpent, currency }],
+    tone:
+      remainingMetric.tone === 'error'
+        ? 'danger'
+        : usageStatus.status === 'warning'
+          ? 'warning'
+          : 'ink',
+    hint: `${overallUsage.toFixed(1)}% used`,
+  },
+  {
+    key: 'remaining',
+    label: remainingMetric.label,
+    amounts: [{ amount: remainingMetric.value, currency }],
+    tone: remainingMetric.tone === 'error' ? 'danger' : 'success',
+  },
+];
 
 // Sort distribution by weight (largest first)
 const sortedDistribution = [...distribution].sort((a, b) => b.weight - a.weight);
@@ -155,55 +178,10 @@ import Button from '@/components/atoms/Button.astro';
       </div>
     </section>
   ) : (
-    <section class={cardClasses} aria-label="Budget overview summary">
-      <div class="grid grid-cols-1 @5xl:grid-cols-12 gap-8 @5xl:gap-10 relative z-10">
-        {/* Left: Key Metrics */}
-        <div class="@5xl:col-span-4 flex flex-col justify-center gap-6 @5xl:gap-8">
-          <div class="flex flex-col gap-6">
-            {/* Total Monthly Pot */}
-            <div>
-              <StatLabel size="sm" className="uppercase tracking-widest">
-                Allocated Budget
-              </StatLabel>
-              <p class="text-2xl @3xl:text-3xl font-bold mt-2 @3xl:mt-3 text-ink tracking-tight leading-none">
-                {formatCurrency(totalAllocated, currency)}
-              </p>
-            </div>
-
-            {/* Aggregate Spending */}
-            <div>
-              <StatLabel size="sm" className="uppercase tracking-widest">
-                Total Budget Spent
-              </StatLabel>
-              <div class="flex items-baseline gap-2 mt-2 @3xl:mt-3">
-                <p
-                  class:list={[
-                    'text-2xl @3xl:text-3xl font-bold tracking-tight leading-none',
-                    spentAmountColorClass,
-                  ]}
-                >
-                  {formatCurrency(totalSpent, currency)}
-                </p>
-                <span class="text-xs font-bold text-ink/40">/ {overallUsage.toFixed(1)}%</span>
-              </div>
-            </div>
-
-            {/* Remaining / Overbudget */}
-            <div>
-              <StatLabel size="sm" className="uppercase tracking-widest">
-                {remainingMetric.label}
-              </StatLabel>
-              <p
-                class:list={[
-                  'text-2xl @3xl:text-3xl font-bold mt-2 @3xl:mt-3 tracking-tight leading-none',
-                  remainingMetric.tone === 'error' ? 'text-danger' : 'text-success',
-                ]}
-              >
-                {formatCurrency(remainingMetric.value, currency)}
-              </p>
-            </div>
-          </div>
-
+    <>
+      <SummaryStrip items={summaryItems} ariaLabel="Budget totals" className="mb-4 @sm:mb-6" />
+      <section class={cardClasses} aria-label="Budget overview summary">
+        <div class="flex flex-col gap-6 @5xl:gap-8 relative z-10">
           {/* Triage summary strip */}
           {totalCategories > 0 && (
             <div
@@ -245,61 +223,61 @@ import Button from '@/components/atoms/Button.astro';
               )}
             </div>
           )}
-        </div>
 
-        {/* Right: Budget Allocations — collapsed on mobile/tablet, open on wide desktop */}
-        <details class="group @5xl:col-span-8" data-budget-allocations>
-          <summary class="flex max-lg:min-h-11 justify-between items-center cursor-pointer list-none @5xl:pointer-events-none select-none mb-6 max-lg:mb-0 max-lg:group-open:mb-6 @5xl:mb-8 [&::-webkit-details-marker]:hidden">
-            <h2 class="font-bold text-ink tracking-tight text-base @5xl:text-lg leading-none">
-              Budget Allocations
-            </h2>
-            <span class="text-ink-muted text-xs font-bold uppercase tracking-widest @5xl:hidden">
-              Tap to expand
-            </span>
-            <StatLabel size="sm" className="uppercase tracking-widest hidden @5xl:block">
-              Total Share Distribution
-            </StatLabel>
-          </summary>
+          {/* Collapsed on mobile and tablet, open on wide desktop */}
+          <details class="group" data-budget-allocations>
+            <summary class="flex max-lg:min-h-11 justify-between items-center cursor-pointer list-none @5xl:pointer-events-none select-none mb-6 max-lg:mb-0 max-lg:group-open:mb-6 @5xl:mb-8 [&::-webkit-details-marker]:hidden">
+              <h2 class="font-bold text-ink tracking-tight text-base @5xl:text-lg leading-none">
+                Budget Allocations
+              </h2>
+              <span class="text-ink-muted text-xs font-bold uppercase tracking-widest @5xl:hidden">
+                Tap to expand
+              </span>
+              <StatLabel size="sm" className="uppercase tracking-widest hidden @5xl:block">
+                Total Share Distribution
+              </StatLabel>
+            </summary>
 
-          <div class="flex flex-col gap-6 @5xl:gap-8">
-            {/* Stacked Bar - P0: Colors sanitized, P1: Accessible description */}
-            {/* Uses displayDistribution to match legend (top 7 + Others) */}
-            <AllocationBar
-              segments={displayDistribution.map((item) => ({
-                label: item.name,
-                percentage: item.weight,
-                color: item.color,
-              }))}
-              height="md"
-              ariaLabel={`Budget allocation: ${allocationDescription}`}
-            />
+            <div class="flex flex-col gap-6 @5xl:gap-8">
+              {/* Stacked Bar - P0: Colors sanitized, P1: Accessible description */}
+              {/* Uses displayDistribution to match legend (top 7 + Others) */}
+              <AllocationBar
+                segments={displayDistribution.map((item) => ({
+                  label: item.name,
+                  percentage: item.weight,
+                  color: item.color,
+                }))}
+                height="md"
+                ariaLabel={`Budget allocation: ${allocationDescription}`}
+              />
 
-            {/* Legend - P0: Colors sanitized, shows top 7 + Others */}
-            <div class="grid grid-cols-2 @sm:grid-cols-3 @5xl:grid-cols-4 gap-3 @5xl:gap-4">
-              {displayDistribution.map((item) => {
-                return (
-                  <div class="flex flex-col gap-1">
-                    <div class="flex items-center gap-2">
-                      <div
-                        class="w-2 h-2 rounded-full shrink-0"
-                        style={`background-color: ${sanitizeColor(item.color)};`}
-                        aria-hidden="true"
-                      />
-                      <span class="text-xs font-bold text-ink/60 uppercase tracking-tight truncate">
-                        {item.name}
-                      </span>
+              {/* Legend - P0: Colors sanitized, shows top 7 + Others */}
+              <div class="grid grid-cols-2 @sm:grid-cols-3 @5xl:grid-cols-4 gap-3 @5xl:gap-4">
+                {displayDistribution.map((item) => {
+                  return (
+                    <div class="flex flex-col gap-1">
+                      <div class="flex items-center gap-2">
+                        <div
+                          class="w-2 h-2 rounded-full shrink-0"
+                          style={`background-color: ${sanitizeColor(item.color)};`}
+                          aria-hidden="true"
+                        />
+                        <span class="text-xs font-bold text-ink/60 uppercase tracking-tight truncate">
+                          {item.name}
+                        </span>
+                      </div>
+                      <p class="text-xs font-bold text-ink leading-none ml-4">
+                        {item.weight.toFixed(1)}%
+                      </p>
                     </div>
-                    <p class="text-xs font-bold text-ink leading-none ml-4">
-                      {item.weight.toFixed(1)}%
-                    </p>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        </details>
-      </div>
-    </section>
+          </details>
+        </div>
+      </section>
+    </>
   )}
 </div>
 

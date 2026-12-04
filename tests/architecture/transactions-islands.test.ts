@@ -5,17 +5,18 @@ const read = (path: string) => readFileSync(path, 'utf8');
 
 describe('transactions island regions', () => {
   const partial = read('src/components/partials/TransactionSummaryPartial.astro');
-  const strip = read('src/components/molecules/TransactionSummaryStrip.astro');
+  const strip = read('src/components/molecules/SummaryStrip.astro');
   const cards = read('src/components/organisms/TransactionSummaryCards.astro');
   const page = read('src/pages/transactions/index.astro');
   const client = read('src/components/organisms/TransactionsPage.client.ts');
 
-  it('renders the phone strip and the md grid from the one partial', () => {
-    expect(strip).toContain('id="summary-cards-container-mobile"');
-    expect(strip).toContain('md:hidden');
-    expect(partial).toContain('<TransactionSummaryStrip');
+  it('renders the phone strip and the md grid from one SummaryStrip', () => {
+    expect(partial).toContain('<SummaryStrip');
+    // Parity measures the md grid by this id; the phone strip takes the -mobile suffix
     expect(partial).toContain('id="summary-cards-container"');
-    expect(partial).toContain('class="hidden md:grid');
+    expect(strip).toContain('id={id ? `${id}-mobile` : undefined}');
+    expect(strip).toMatch(/'@container grid [^']*md:hidden'/);
+    expect(strip).toMatch(/'hidden gap-4 md:grid/);
   });
 
   it('wraps the summary partial in its region, with no copy of its markup', () => {
@@ -24,6 +25,8 @@ describe('transactions island regions', () => {
     expect(cards).toMatch(/skeletonClass="absolute inset-0"\s+overlay/);
     expect(cards).toContain('<TransactionSummaryPartial');
     expect(cards).not.toContain('<StatCard');
+    expect(cards).not.toContain('<SummaryStrip ');
+    expect(cards).toContain('<SummaryStripSkeleton count={3}');
   });
 
   it('paints the list and pagination with the partials a reload swaps in', () => {
