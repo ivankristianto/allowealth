@@ -9,12 +9,15 @@ export interface Props {
   id?: string;
   class?: string;
   skeletonClass?: string;
+  /** Renders the skeleton after the region, so an absolute skeleton paints over it. */
+  overlay?: boolean;
 }
 
-const { name, id, class: className, skeletonClass } = Astro.props;
+const { name, id, class: className, skeletonClass, overlay = false } = Astro.props;
+const hasSkeleton = Astro.slots.has('skeleton');
 ---
 
-{Astro.slots.has('skeleton') && (
+{hasSkeleton && !overlay && (
   <div class={skeletonClass} data-island-skeleton={name} hidden>
     <slot name="skeleton" />
   </div>
@@ -22,3 +25,11 @@ const { name, id, class: className, skeletonClass } = Astro.props;
 <div id={id} class={className} data-island-region={name}>
   <slot />
 </div>
+{
+  /* Content that fades out with a transition stays visible for its duration and would cover an earlier skeleton */
+  hasSkeleton && overlay && (
+    <div class={skeletonClass} data-island-skeleton={name} hidden>
+      <slot name="skeleton" />
+    </div>
+  )
+}

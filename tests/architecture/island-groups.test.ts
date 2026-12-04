@@ -28,8 +28,10 @@ const FIRST_PAINT_ALLOWLIST: Record<string, string[]> = {
   'src/pages/api/budget/overview.ts': ['src/components/partials/BudgetCopyActionPartial.astro'],
 };
 
-/** Client modules that still parse partials or build `_render` URLs themselves. */
+/** Client code that still parses partials or builds `_render` URLs itself. */
 const CLIENT_ALLOWLIST = [
+  'src/components/molecules/SecuritySessionsCard.astro',
+  'src/components/organisms/CategoryDrillDownModal.astro',
   'src/components/molecules/AccountInlineHistory.client.ts',
   'src/components/molecules/SecurityAppPasswordsCard.client.ts',
   'src/components/molecules/TransactionHistory.client.ts',
@@ -121,15 +123,21 @@ describe('island groups', () => {
   });
 
   it('parses partials and builds _render URLs only in src/lib/islands', () => {
-    const clientFiles = [
+    const clientModules = [
       ...new Glob('src/**/*.client.ts').scanSync('.'),
       ...new Glob('src/lib/api/*ApiClient.ts').scanSync('.'),
     ].filter((file) => !file.startsWith('src/lib/islands/') && !file.endsWith('.test.ts'));
+    const offendingModules = clientModules.filter((file) => /PARTIAL:|_render/.test(read(file)));
 
-    const offenders = clientFiles.filter((file) => /PARTIAL:|_render/.test(read(file))).sort();
+    // Inline <script> blocks in components fetch partials too
+    const offendingScripts = [...new Glob('src/**/*.astro').scanSync('.')].filter((file) =>
+      Array.from(read(file).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)).some((block) =>
+        /PARTIAL:|_render/.test(block[1])
+      )
+    );
 
     // Fails on a new offender, and on an allowlist entry that no longer offends
-    expect(offenders).toEqual([...CLIENT_ALLOWLIST].sort());
+    expect([...offendingModules, ...offendingScripts].sort()).toEqual([...CLIENT_ALLOWLIST].sort());
   });
 
   it('writes partial markers only through src/lib/islands/partials.ts', () => {

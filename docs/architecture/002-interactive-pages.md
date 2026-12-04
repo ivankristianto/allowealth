@@ -129,6 +129,7 @@ The page paints each region with the same partial the API returns, so a reload c
     id="transaction-summary"
     class="inert:invisible"
     skeletonClass="absolute inset-0"
+    overlay
   >
     <TransactionSummaryPartial {...props} />
     <Fragment slot="skeleton">...</Fragment>
@@ -136,7 +137,7 @@ The page paints each region with the same partial the API returns, so a reload c
 </div>
 ```
 
-The region's own classes decide how loading looks: `inert:invisible` with an absolute skeleton keeps the height (the summary), `inert:opacity-50` with a skeleton above dims the old content (the list). A partial that is a single tag forwarding its props to a component the page already renders also counts as the same markup.
+`overlay` renders the skeleton after the region. Use it whenever an absolute skeleton covers the region: content that fades with a CSS transition keeps `visibility: visible` for the transition's duration, so a skeleton placed before it ends up underneath. The region's own classes decide how loading looks: `inert:invisible` with an absolute skeleton keeps the height (the summary), `inert:opacity-50` with a skeleton above dims the old content (the list). A partial that is a single tag forwarding its props to a component the page already renders also counts as the same markup.
 
 ### 4. Create the page's island group
 

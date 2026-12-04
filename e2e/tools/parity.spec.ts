@@ -247,52 +247,100 @@ async function holdRequests(page: Page, pattern: string) {
   };
 }
 
+// Boxes of the page's main blocks, to compare layout between two builds
+async function layoutBoxes(page: Page) {
+  return page.evaluate(() => {
+    const box = (selector: string) => {
+      const el = document.querySelector(selector);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return [r.top, r.height].map((n) => Math.round(n * 10) / 10);
+    };
+    return {
+      summary: box('#transaction-summary'),
+      listCard: box('#transaction-list-card'),
+      list: box('#transaction-list'),
+      pagination: box('#pagination-container'),
+    };
+  });
+}
+
+async function loadingState(page: Page) {
+  return page.evaluate(() => {
+    const region = document.getElementById('transaction-summary')!;
+    const cover = document.querySelector(
+      '#summary-cards-skeleton, [data-island-skeleton="summary"]'
+    )!;
+    const grid = document.getElementById('summary-cards-container')!;
+    const listSkeleton = document.querySelector(
+      '#transaction-list-skeleton, [data-island-skeleton="list"]'
+    )!;
+    const list = document.getElementById('transaction-list')!;
+    const pagination = document.getElementById('pagination-container')!;
+    const blocked = (el: Element) =>
+      el.closest('[inert]') !== null || getComputedStyle(el).pointerEvents === 'none';
+    return {
+      summaryRegion: Math.round(region.getBoundingClientRect().height * 10) / 10,
+      summarySkeleton: Math.round(cover.getBoundingClientRect().height * 10) / 10,
+      oldCardsVisible:
+        getComputedStyle(grid).display !== 'none' &&
+        getComputedStyle(region).visibility !== 'hidden',
+      // The summary cards fade out with a transition, so the skeleton must paint after them
+      summarySkeletonOnTop: Boolean(
+        region.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING
+      ),
+      listSkeletonShown: getComputedStyle(listSkeleton).display !== 'none',
+      listOpacity: Number(getComputedStyle(list).opacity),
+      listBlocked: blocked(list),
+      paginationBlocked: blocked(pagination),
+    };
+  });
+}
+
+const shotDir = process.env.PARITY_SHOTS;
+
 for (const width of SKELETON_WIDTHS) {
-  test(`/transactions at ${width}px: the summary skeleton covers the summary at the same height`, async ({
+  test(`/transactions at ${width}px: loading state with the request held open`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     const inflight = trackRequests(page);
     await page.goto('/transactions', { waitUntil: 'load' });
     await settle(page, inflight);
+    const idle = await layoutBoxes(page);
+    if (shotDir) await page.screenshot({ path: join(shotDir, `transactions-${width}-idle.png`) });
 
     const hold = await holdRequests(page, '**/api/transactions?*_render=html*');
     await visible(page, '[data-filter-type="income"]').click();
     await expect.poll(hold.count).toBe(1);
-
-    const skeleton = page
-      .locator('#summary-cards-skeleton, [data-island-skeleton="summary"]')
-      .first();
-    await expect(skeleton).toBeVisible();
-    const heights = await page.evaluate(() => {
-      const region = document.getElementById('transaction-summary')!;
-      const cover = document.querySelector(
-        '#summary-cards-skeleton, [data-island-skeleton="summary"]'
-      )!;
-      const grid = document.getElementById('summary-cards-container')!;
-      return {
-        region: region.getBoundingClientRect().height,
-        skeleton: cover.getBoundingClientRect().height,
-        gridVisible:
-          getComputedStyle(grid).display !== 'none' &&
-          getComputedStyle(region).visibility !== 'hidden',
-      };
-    });
+    await expect(
+      page.locator('#summary-cards-skeleton, [data-island-skeleton="summary"]').first()
+    ).toBeVisible();
+    const held = await loadingState(page);
+    if (shotDir)
+      await page.screenshot({ path: join(shotDir, `transactions-${width}-loading.png`) });
     await hold.release();
     await settle(page, inflight);
 
-    const pass = Math.abs(heights.region - heights.skeleton) < 1 && !heights.gridVisible;
-    record(`skeleton ${width}`, {
+    const pass =
+      Math.abs(held.summaryRegion - held.summarySkeleton) < 1 &&
+      !held.oldCardsVisible &&
+      held.summarySkeletonOnTop &&
+      held.listSkeletonShown &&
+      held.listOpacity === 0.5 &&
+      held.listBlocked &&
+      !held.paginationBlocked;
+    record(`loading ${width}`, {
       checks: [
         {
-          check: 'summary skeleton height against region, request held open',
+          check: 'loading state, request held open',
           width,
-          detail: `region ${heights.region.toFixed(1)}px, skeleton ${heights.skeleton.toFixed(1)}px, old cards visible: ${heights.gridVisible}`,
+          detail: JSON.stringify({ held, idle }),
           pass,
         },
       ],
     });
-    expect(pass, JSON.stringify(heights)).toBe(true);
+    expect(pass, JSON.stringify(held)).toBe(true);
   });
 }
 

@@ -11,17 +11,27 @@ paths:
 
 Server-rendered HTML fragments, not client-side DOM construction.
 
-**Pattern**: Fetch `?_render=html` from API and inject pre-rendered markup.
+**Pattern**: Wrap each partial in an `IslandRegion` and reload the page's regions through one island group (`createIslandGroup` in `src/lib/islands/island-group.client.ts`). The group fetches `?_render=html`, parses the partials, owns the loading state and drops stale responses.
 
 ```typescript
-// ✅ Correct: Fetch server-rendered HTML
-const response = await fetch('/api/budgets?_render=html');
-const html = await response.text();
-container.innerHTML = html;
+// ✅ Correct: one island group per page
+const islands = createIslandGroup({
+  endpoint: '/api/transactions',
+  regions: { list: { render: renderListHtml }, summary: {}, pagination: { busy: false } },
+  currency: () => store.get().currency,
+});
+const result = await islands.refresh(params);
 
-// ❌ Wrong: Build HTML in JavaScript
+// ❌ Wrong: a page-local fetch, partial parser or loading toggle
+const response = await fetch('/api/budgets?_render=html');
+// ❌ Wrong: build HTML in JavaScript
 const html = `<div class="card">${data.name}</div>`;
 ```
+
+- ✅ **Paint the first load with the same partial the API returns** - `<IslandRegion name="summary"><TransactionSummaryPartial /></IslandRegion>`
+- ✅ **Pass `overlay` when an absolute skeleton covers its region** - content that fades with a transition stays visible for its duration and paints over a skeleton placed before it
+- ❌ **Toggle a `hidden` class in renderer or island code** - ESLint rejects it; the group sets `inert`, `aria-busy` and the skeleton's `hidden` attribute on the wrappers
+- ❌ **Parse `<!-- PARTIAL: -->` markers or build `_render` URLs outside `src/lib/islands/`** - `tests/architecture/island-groups.test.ts` fails; pages not yet moved are allowlisted there
 
 See `docs/architecture/002-interactive-pages.md` for full details.
 

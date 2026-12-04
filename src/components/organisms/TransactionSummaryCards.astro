@@ -27,6 +27,7 @@ const props = Astro.props;
     id="transaction-summary"
     class="inert:invisible"
     skeletonClass="absolute inset-0"
+    overlay
   >
     <TransactionSummaryPartial {...props} />
     <Fragment slot="skeleton">

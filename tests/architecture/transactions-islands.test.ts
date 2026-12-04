@@ -20,6 +20,8 @@ describe('transactions island regions', () => {
 
   it('wraps the summary partial in its region, with no copy of its markup', () => {
     expect(cards).toMatch(/<IslandRegion\s+name="summary"/);
+    // The cards fade with a transition; a skeleton before the region would sit under them
+    expect(cards).toMatch(/skeletonClass="absolute inset-0"\s+overlay/);
     expect(cards).toContain('<TransactionSummaryPartial');
     expect(cards).not.toContain('<StatCard');
   });
