@@ -49,6 +49,7 @@ export const APP_PASSWORD_REST_ROUTES: readonly AppPasswordRestRoute[] = [
   rule('/api/budgets/{id}', { GET: 'budgets:read', DELETE: 'budgets:write' }),
 
   rule('/api/recurring', { GET: 'recurring:read', POST: 'recurring:write' }),
+  rule('/api/recurring/overview', { GET: 'recurring:read' }),
   rule('/api/recurring/{id}', { GET: 'recurring:read', PUT: 'recurring:write' }),
   rule('/api/recurring/occurrences', { GET: 'recurring:read' }),
   rule('/api/recurring/occurrences/{id}/confirm', { POST: 'recurring:confirm' }),

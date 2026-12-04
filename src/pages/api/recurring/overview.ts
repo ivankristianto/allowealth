@@ -1,0 +1,94 @@
+import type { APIRoute } from 'astro';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { workspaceMetaService, RecurringServiceError, ServiceError } from '@/services';
+import { getCurrentDateISO } from '@/lib/utils/date';
+import { errorResponse, getWorkspaceUser } from '@/lib/api-utils';
+import { logError } from '@/lib/logger';
+import {
+  HTML_RENDER_REQUEST_REQUIRED_MESSAGE,
+  createRenderHelper,
+  isRejectedHtmlRenderRequest,
+} from '@/lib/api/renderResponse';
+import { renderPartials } from '@/lib/islands/partials';
+import { RECURRING_OVERVIEW_PARTIALS, loadRecurringOverview } from '@/lib/recurring/overview';
+import {
+  formatRecurringMonthLabel,
+  parseRecurringOverviewParams,
+} from '@/lib/recurring/overview-params';
+import RecurringStatsPartial from '@/components/partials/RecurringStatsPartial.astro';
+import RecurringPendingListPartial from '@/components/partials/RecurringPendingListPartial.astro';
+import RecurringCalendarPartial from '@/components/partials/RecurringCalendarPartial.astro';
+import RecurringTemplateListPartial from '@/components/partials/RecurringTemplateListPartial.astro';
+
+/**
+ * GET /api/recurring/overview?_render=html
+ * The /recurring page's regions in one response, for its island group. Browser-only: there is
+ * no JSON form, since /api/recurring, /occurrences, /calendar and /stats already serve the data.
+ * Query: view, month (YYYY-MM), type, search, page, pending, as on the page's URL, and
+ * _partial: all (default) | month (stats, pending, calendar) | templates.
+ */
+export const GET: APIRoute = async (context) => {
+  const { url } = context;
+  const render = createRenderHelper(url, context.request);
+
+  if (isRejectedHtmlRenderRequest(url, context.request)) {
+    return render.error(HTML_RENDER_REQUEST_REQUIRED_MESSAGE, 403);
+  }
+  if (!render.wantsHtml()) {
+    return errorResponse('This route only serves HTML partials (_render=html)', 400);
+  }
+
+  const parts = RECURRING_OVERVIEW_PARTIALS[url.searchParams.get('_partial') || 'all'];
+  if (!parts) {
+    const valid = Object.keys(RECURRING_OVERVIEW_PARTIALS).join(', ');
+    return render.error(`Invalid _partial parameter. Must be one of: ${valid}.`, 400);
+  }
+
+  try {
+    const auth = getWorkspaceUser(context);
+    const todayIso = getCurrentDateISO(await workspaceMetaService.getTimezone(auth.workspaceId));
+    const params = parseRecurringOverviewParams(url.searchParams, todayIso.slice(0, 7));
+    const [year, month] = params.month.split('-').map(Number);
+
+    const data = await loadRecurringOverview(auth.workspaceId, params, parts, context.locals.perf);
+
+    const container = await AstroContainer.create();
+    const html: Record<string, string> = {};
+    if (data.summary) {
+      html.stats = await container.renderToString(RecurringStatsPartial, {
+        props: { summary: data.summary },
+      });
+    }
+    if (data.pending) {
+      html.pending = await container.renderToString(RecurringPendingListPartial, {
+        props: {
+          ...data.pending,
+          monthLabel: formatRecurringMonthLabel(params.month),
+          todayIso,
+          typeFilter: params.pending,
+        },
+      });
+    }
+    if (data.calendar) {
+      html.calendar = await container.renderToString(RecurringCalendarPartial, {
+        props: { calendarData: data.calendar, year, month, todayIso },
+      });
+    }
+    if (data.templates) {
+      html.templates = await container.renderToString(RecurringTemplateListPartial, {
+        props: { ...data.templates, search: params.search },
+      });
+    }
+
+    return render.html(renderPartials(html));
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Unauthorized') {
+      return render.error('Unauthorized', 401);
+    }
+    if (error instanceof RecurringServiceError || error instanceof ServiceError) {
+      return render.error(error.message, error.statusCode);
+    }
+    logError('Error loading recurring overview', error);
+    return render.error('Failed to load recurring overview', 500);
+  }
+};
