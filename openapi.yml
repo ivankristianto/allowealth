@@ -235,6 +235,8 @@ paths:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1calendar'
   /api/recurring/forecast:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1forecast'
+  /api/recurring/overview:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1overview'
   /api/recurring/stats:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1stats'
 

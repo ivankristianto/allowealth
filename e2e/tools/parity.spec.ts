@@ -206,6 +206,70 @@ const HISTORY_STEPS: Step[] = [
   { name: 'view: monthly', run: (p) => visible(p, '[data-view-tab="monthly"]').click() },
 ];
 
+// Template actions sit in a dropdown menu; click the first one that matches without opening it
+async function templateAction(page: Page, action: 'pause' | 'resume'): Promise<void> {
+  const button = page.locator(`[data-template-action="${action}"]`).first();
+  if (!(await button.count())) return;
+  await button.evaluate((element) => (element as HTMLButtonElement).click());
+  await page.waitForResponse((response) => response.url().includes('/api/recurring/overview'));
+}
+
+const RECURRING_STEPS: Step[] = [
+  { name: 'queue: income', run: (p) => visible(p, '[data-pending-filter="income"]').click() },
+  { name: 'period: next', run: (p) => visible(p, '[data-period-nav="next"]').click() },
+  { name: 'view: calendar', run: (p) => visible(p, '[data-recurring-view="calendar"]').click() },
+  { name: 'period: previous', run: (p) => visible(p, '[data-period-nav="prev"]').click() },
+  { name: 'view: list', run: (p) => visible(p, '[data-recurring-view="list"]').click() },
+  { name: 'queue: both', run: (p) => visible(p, '[data-pending-filter="income"]').click() },
+  { name: 'templates: income', run: (p) => visible(p, '[data-filter-type="income"]').click() },
+  {
+    name: 'templates: search "a"',
+    run: (p) => visible(p, 'input[data-template-search]').fill('a'),
+  },
+  { name: 'templates: all', run: (p) => visible(p, '[data-filter-type="all"]').click() },
+  {
+    name: 'templates: search cleared',
+    run: (p) => visible(p, 'input[data-template-search]').fill(''),
+  },
+  { name: 'template: pause', run: (p) => templateAction(p, 'pause') },
+  { name: 'template: resume', run: (p) => templateAction(p, 'resume') },
+];
+
+// The forecast pages submit a GET form or follow a link, so each step is a navigation
+function navigation(action: (page: Page) => Promise<void>): (page: Page) => Promise<void> {
+  return async (page) => {
+    const before = page.url();
+    await action(page);
+    // A soft navigation fires no load event, and waitForURL waits for one
+    await expect.poll(() => page.url(), { timeout: 15_000 }).not.toBe(before);
+    await page.waitForLoadState('domcontentloaded');
+  };
+}
+
+const forecastRange = (label: string) =>
+  navigation((p) =>
+    p.locator('[aria-label="Forecast range"] a:visible', { hasText: label }).click()
+  );
+
+const RECURRING_FORECAST_STEPS: Step[] = [
+  {
+    name: 'type: income',
+    run: navigation((p) => visible(p, '[data-filter-type-btn="income"]').click()),
+  },
+  { name: 'range: 6M', run: forecastRange('6M') },
+  { name: 'include paused', run: navigation((p) => visible(p, '[data-show-paused]').click()) },
+  {
+    name: 'type: expense',
+    run: navigation((p) => visible(p, '[data-filter-type-btn="expense"]').click()),
+  },
+  { name: 'range: 24M', run: forecastRange('24M') },
+  { name: 'exclude paused', run: navigation((p) => visible(p, '[data-show-paused]').click()) },
+];
+
+// Load-only: a saved assumption leaves the projection stale until a reload (#523), so editing
+// one would fail here until /forecast moves onto the island group
+const FORECAST_STEPS: Step[] = [{ name: 'reload', run: (p) => p.reload().then(() => {}) }];
+
 const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
   { path: '/transactions', steps: TRANSACTION_STEPS },
   { path: '/reports', steps: REPORT_STEPS },
@@ -214,6 +278,9 @@ const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
   // 1100px: Budget Allocations opens from the summary's width, which a reload must re-read
   { path: '/budget', steps: BUDGET_STEPS, widths: [390, 1100, 1440] },
   { path: '/budget/history', steps: HISTORY_STEPS },
+  { path: '/recurring', steps: RECURRING_STEPS },
+  { path: '/recurring/forecast', steps: RECURRING_FORECAST_STEPS },
+  { path: '/forecast', steps: FORECAST_STEPS },
 ];
 
 for (const { path, steps, widths = WIDTHS } of PAGES) {
@@ -373,7 +440,13 @@ for (const width of SKELETON_WIDTHS) {
   });
 }
 
-for (const path of ['/transactions', '/reports', '/reports/expenses', '/reports/income']) {
+for (const path of [
+  '/transactions',
+  '/reports',
+  '/reports/expenses',
+  '/reports/income',
+  '/recurring',
+]) {
   test(`${path}: two quick period changes with a slow first response end in step`, async ({
     page,
     context,
@@ -450,6 +523,62 @@ test('/budget: a held reload dims the content regions and leaves the copy button
     checks: [
       {
         check: 'budget loading state, request held open',
+        width: 1440,
+        detail: JSON.stringify({ held, inertAfter: after }),
+        pass,
+      },
+    ],
+  });
+  expect(pass, JSON.stringify({ held, after })).toBe(true);
+});
+
+test('/recurring: a held template reload dims only the template list', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const inflight = trackRequests(page);
+  await page.goto('/recurring', { waitUntil: 'load' });
+  await settle(page, inflight);
+
+  const hold = await holdRequests(page, '**/api/recurring/overview?*_render=html*');
+  await visible(page, '[data-filter-type="income"]').click();
+  await expect.poll(hold.count).toBe(1);
+  // The list fades over 200ms (transition-opacity)
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Number(
+          getComputedStyle(document.querySelector('[data-island-region="templates"]')!).opacity
+        )
+      )
+    )
+    .toBe(0.5);
+  const held = await page.evaluate(() => {
+    const region = (name: string) =>
+      document.querySelector<HTMLElement>(`[data-island-region="${name}"]`)!;
+    return {
+      templatesBusy: region('templates').getAttribute('aria-busy'),
+      templatesInert: region('templates').inert,
+      statsInert: region('stats').inert,
+      pendingInert: region('pending').inert,
+      searchUsable: !document.querySelector('input[data-template-search]')!.closest('[inert]'),
+    };
+  });
+  await hold.release();
+  await settle(page, inflight);
+  const after = await page.evaluate(
+    () => document.querySelectorAll('main [data-island-region][inert]').length
+  );
+
+  const pass =
+    held.templatesBusy === 'true' &&
+    held.templatesInert &&
+    !held.statsInert &&
+    !held.pendingInert &&
+    held.searchUsable &&
+    after === 0;
+  record('loading recurring', {
+    checks: [
+      {
+        check: 'recurring loading state, template request held open',
         width: 1440,
         detail: JSON.stringify({ held, inertAfter: after }),
         pass,

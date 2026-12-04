@@ -17,6 +17,7 @@ const ISLAND_HOSTS: Record<string, string> = {
   'src/pages/api/budget/overview.ts': 'src/pages/budget/index.astro',
   'src/pages/api/budget/history.ts': 'src/pages/budget/history.astro',
   'src/pages/api/budget/category-trends.ts': 'src/pages/budget/history.astro',
+  'src/pages/api/recurring/overview.ts': 'src/pages/recurring/index.astro',
   'src/pages/api/recurring/index.ts': 'src/pages/recurring/index.astro',
   'src/pages/api/recurring/occurrences/index.ts': 'src/pages/recurring/index.astro',
   'src/pages/api/recurring/stats.ts': 'src/pages/recurring/index.astro',
@@ -34,7 +35,6 @@ const CLIENT_ALLOWLIST = [
   'src/components/molecules/SecurityAppPasswordsCard.client.ts',
   'src/components/molecules/TransactionHistory.client.ts',
   'src/components/organisms/CalculatorsPage.client.ts',
-  'src/components/organisms/RecurringPage.client.ts',
 ];
 
 // The tsconfig path aliases that can point at a component

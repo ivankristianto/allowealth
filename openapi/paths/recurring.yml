@@ -802,6 +802,103 @@ paths:
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
 
+  /api/recurring/overview:
+    get:
+      tags: [Recurring]
+      summary: Get the recurring page regions
+      description: |
+        Browser-only. Renders the regions of the /recurring page in one response so the page
+        can reload them together. There is no JSON form: GET /api/recurring,
+        /api/recurring/occurrences, /api/recurring/calendar and /api/recurring/stats serve the
+        same data as JSON.
+
+        Requires `_render=html` and the header `X-Requested-With: XMLHttpRequest`. Without
+        `_render=html` the request gets 400; without the header it gets 403. The query
+        parameters are the page's own URL parameters, so a reload and a fresh page load agree.
+      x-required-permission: recurring:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: _render
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [html]
+        - name: _partial
+          in: query
+          description: |
+            Which regions to render.
+            - all: stats, pending, calendar and templates (default)
+            - month: stats, pending and calendar, the regions that follow the month
+            - templates: the template list
+          schema:
+            type: string
+            enum: [all, month, templates]
+            default: all
+        - name: month
+          in: query
+          description: YYYY-MM. Defaults to the current month in the workspace timezone.
+          schema:
+            type: string
+            pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        - name: type
+          in: query
+          description: Template list type filter. Anything else reads as `all`.
+          schema:
+            type: string
+            enum: [all, income, expense]
+            default: all
+        - name: search
+          in: query
+          description: Template list name search.
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: Template list page, 10 templates per page.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pending
+          in: query
+          description: >-
+            Action queue type filter. Rows of the other type are rendered with the `hidden`
+            attribute, so the page can switch the filter without a request.
+          schema:
+            type: string
+            enum: [all, income, expense]
+            default: all
+        - name: view
+          in: query
+          description: Page view (`list` or `calendar`). Accepted and ignored; both views render.
+          schema:
+            type: string
+            enum: [list, calendar]
+      responses:
+        '200':
+          description: Server-rendered regions
+          content:
+            text/html:
+              schema:
+                type: string
+                description: |
+                  HTML fragments, each prefixed with a marker comment such as
+                  `<!-- PARTIAL:stats -->`. Markers: stats, pending, calendar, templates,
+                  limited to the regions `_partial` names.
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
   /api/recurring/stats:
     get:
       tags: [Recurring]

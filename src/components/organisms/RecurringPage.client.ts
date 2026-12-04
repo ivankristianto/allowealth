@@ -1,5 +1,6 @@
 import { PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
-import { csrfFetch, getCsrfHeaders } from '@/lib/csrf-client';
+import { getCsrfHeaders } from '@/lib/csrf-client';
+import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { addToast } from '@/lib/stores/toastStore';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 import {
@@ -13,7 +14,15 @@ import {
   getOccurrenceActionWarning,
   getOccurrenceDateLabel,
 } from '@/components/organisms/recurring-ui';
-import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
+import { createIslandGroup } from '@/lib/islands/island-group.client';
+import {
+  formatRecurringMonthLabel,
+  parseRecurringOverviewParams,
+  writeRecurringOverviewParams,
+  type RecurringOverviewParams,
+  type RecurringTypeFilter,
+  type RecurringView,
+} from '@/lib/recurring/overview-params';
 import { bindOccurrenceActions, parseApiError } from './recurring-occurrence-actions.client';
 
 interface RecurringTemplatePrefill {
@@ -29,52 +38,39 @@ interface RecurringTemplatePrefill {
 }
 
 let controller: AbortController | null = null;
-let currentView: 'list' | 'calendar' = 'list';
-let currentMonth = '';
-let loadedCalendarMonth: string | null = null;
-let pendingTypeFilter: 'all' | 'income' | 'expense' = 'all';
-
 let pendingCancelTemplateId: string | null = null;
-
-let templateType: string = 'all';
-let templateSearch: string = '';
-let templatePage: number = 1;
-const TEMPLATE_LIMIT = 10;
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+let pageCurrency: Currency = DEFAULT_CURRENCY;
 
-function parseMonthToYearMonth(period: string): string {
+// Every control's value, mirrored in the URL; seeded from the URL on each page load
+let state: RecurringOverviewParams = parseRecurringOverviewParams(
+  new URLSearchParams(),
+  getWorkspaceMonth()
+);
+
+type RegionName = 'stats' | 'pending' | 'calendar' | 'templates';
+type OverviewPartial = 'all' | 'month' | 'templates';
+
+const PARTIAL_REGIONS: Record<OverviewPartial, RegionName[]> = {
+  all: ['stats', 'pending', 'calendar', 'templates'],
+  month: ['stats', 'pending', 'calendar'],
+  templates: ['templates'],
+};
+
+const islands = createIslandGroup<RegionName>({
+  endpoint: '/api/recurring/overview',
+  regions: { stats: {}, pending: {}, calendar: {}, templates: {} },
+  currency: () => pageCurrency,
+});
+
+function parseMonthToYearMonth(period: string): string | null {
   // Converts MM-YYYY to YYYY-MM
   const match = period.match(/^(\d{2})-(\d{4})$/);
-  if (!match) return currentMonth;
-  return `${match[2]}-${match[1]}`;
-}
-
-function monthToYearMonthParts(month: string): { year: number; month: number } {
-  const [yearRaw, monthRaw] = month.split('-').map(Number);
-  const [currentYear, currentMonthNum] = getWorkspaceMonth().split('-').map(Number);
-  const year = Number.isFinite(yearRaw) ? yearRaw : currentYear;
-  const monthNum = Number.isFinite(monthRaw) ? monthRaw : currentMonthNum;
-  return { year, month: monthNum };
+  return match ? `${match[2]}-${match[1]}` : null;
 }
 
 function getCurrentMonthHeadingLabel(): string {
-  const [year, month] = getWorkspaceMonth().split('-').map(Number);
-  return new Date(year, month - 1, 1).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
-}
-
-function formatMonthLabelFromPeriod(period: string): string {
-  const match = period.match(/^(\d{4})-(\d{2})$/);
-  if (!match) {
-    return getCurrentMonthHeadingLabel();
-  }
-
-  return new Date(Number(match[1]), Number(match[2]) - 1, 1).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
+  return formatRecurringMonthLabel(getWorkspaceMonth());
 }
 
 function updateActionInboxTitle(monthLabel: string): void {
@@ -85,156 +81,76 @@ function updateActionInboxTitle(monthLabel: string): void {
 
 function updateUrl(): void {
   const url = new URL(window.location.href);
-  url.searchParams.set('view', currentView);
-  url.searchParams.set('month', currentMonth);
+  writeRecurringOverviewParams(url.searchParams, state);
   window.history.replaceState({}, '', url.toString());
 }
 
-async function fetchHtml(path: string, signal: AbortSignal): Promise<string> {
-  const response = await csrfFetch(path, {
-    headers: { Accept: 'text/html' },
-    signal,
-  });
-
-  if (!response.ok) {
-    throw new Error(await parseApiError(response));
-  }
-
-  return response.text();
-}
-
-async function refreshTemplateList(signal: AbortSignal): Promise<void> {
-  const container = document.getElementById('recurring-template-list-container');
-  if (!container) return;
-
-  const params = new URLSearchParams({ status: 'all', _render: 'html' });
-  if (templateType !== 'all') params.set('type', templateType);
-  if (templateSearch) params.set('search', templateSearch);
-  params.set('page', String(templatePage));
-  params.set('limit', String(TEMPLATE_LIMIT));
-
-  const html = await fetchHtml(`/api/recurring?${params}`, signal);
-  replaceWithSanitizedHtml(container, html);
-
-  const currentPage = Number(
-    container.querySelector('[data-pagination]')?.getAttribute('data-current-page')
-  );
-  if (Number.isFinite(currentPage) && currentPage > 0) {
-    templatePage = currentPage;
+// The server moves a page past the end back to the last page; keep the URL on the page it shows
+function syncRenderedPage(): void {
+  const pagination = document.querySelector('#recurring-template-list-container [data-pagination]');
+  const renderedPage = pagination ? Number(pagination.getAttribute('data-current-page')) : 1;
+  if (Number.isFinite(renderedPage) && renderedPage > 0 && renderedPage !== state.page) {
+    state.page = renderedPage;
+    updateUrl();
   }
 }
 
-async function refreshPendingList(signal: AbortSignal): Promise<void> {
-  const container = document.getElementById('recurring-pending-list-container');
-  if (!container) return;
-
-  const month = currentMonth || getWorkspaceMonth();
-  const html = await fetchHtml(
-    `/api/recurring/occurrences?month=${encodeURIComponent(month)}&status=pending&_render=html`,
-    signal
-  );
-  replaceWithSanitizedHtml(container, html);
-  bindPendingFilterButtons(signal);
-  applyPendingQueueFilter();
-}
-
-async function refreshStats(signal: AbortSignal): Promise<void> {
-  const container = document.getElementById('recurring-stats-container');
-  if (!container) return;
-
-  const month = currentMonth || getWorkspaceMonth();
-  const html = await fetchHtml(
-    `/api/recurring/stats?month=${encodeURIComponent(month)}&_render=html`,
-    signal
-  );
-  replaceWithSanitizedHtml(container, html);
-}
-
-async function refreshCalendar(signal: AbortSignal): Promise<void> {
-  const container = document.getElementById('recurring-calendar-container');
-  if (!container) return;
-
-  const parts = monthToYearMonthParts(currentMonth);
-  const html = await fetchHtml(
-    `/api/recurring/calendar?year=${parts.year}&month=${parts.month}&_render=html`,
-    signal
-  );
-  replaceWithSanitizedHtml(container, html);
-  loadedCalendarMonth = currentMonth;
-}
-
-async function refreshListView(signal: AbortSignal): Promise<void> {
-  await Promise.all([
-    refreshPendingList(signal),
-    refreshTemplateList(signal),
-    refreshStats(signal),
-  ]);
-}
-
-async function refreshAfterMutation(signal: AbortSignal): Promise<void> {
-  await refreshListView(signal);
-  if (currentView === 'calendar') {
-    await refreshCalendar(signal);
+/** Reloads a set of regions; only the newest reload renders, and only its failure shows a toast. */
+async function reload(partial: OverviewPartial, failure: string): Promise<void> {
+  try {
+    const result = await islands.refresh(
+      writeRecurringOverviewParams(new URLSearchParams(), state),
+      {
+        regions: PARTIAL_REGIONS[partial],
+        partial,
+      }
+    );
+    if (result.status === 'superseded') return;
+    syncRenderedPage();
+  } catch (error) {
+    addToast(error instanceof Error ? error.message : failure, 'error');
   }
 }
 
 function syncPendingFilterButtons(): void {
   document.querySelectorAll<HTMLButtonElement>('[data-pending-filter]').forEach((button) => {
-    const filter = button.dataset.pendingFilter === 'income' ? 'income' : 'expense';
-    const isActive = pendingTypeFilter === filter;
-
+    const isActive = state.pending === button.dataset.pendingFilter;
     button.setAttribute('aria-pressed', String(isActive));
     button.classList.toggle('button-active', isActive);
     button.classList.toggle('button-outline', !isActive);
   });
 }
 
+/** Client-side only: the queue already holds both types, and the route renders the same filter. */
 function applyPendingQueueFilter(): void {
   document.querySelectorAll<HTMLElement>('[data-occurrence-type]').forEach((item) => {
-    const itemType = item.dataset.occurrenceType;
-    const matchesFilter =
-      pendingTypeFilter === 'all' ||
-      (pendingTypeFilter === 'income' && itemType === 'income') ||
-      (pendingTypeFilter === 'expense' && itemType === 'expense');
-
-    item.classList.toggle('hidden', !matchesFilter);
-    item.setAttribute('aria-hidden', String(!matchesFilter));
+    const filteredOut = state.pending !== 'all' && item.dataset.occurrenceType !== state.pending;
+    item.hidden = filteredOut;
+    item.setAttribute('aria-hidden', String(filteredOut));
   });
-
   syncPendingFilterButtons();
 }
 
-function bindPendingFilterButtons(signal: AbortSignal): void {
-  document.querySelectorAll<HTMLButtonElement>('[data-pending-filter]').forEach((button) => {
-    button.addEventListener(
-      'click',
-      () => {
-        const requestedFilter = button.dataset.pendingFilter;
-        if (requestedFilter !== 'income' && requestedFilter !== 'expense') return;
-
-        pendingTypeFilter = pendingTypeFilter === requestedFilter ? 'all' : requestedFilter;
-        applyPendingQueueFilter();
-      },
-      { signal }
-    );
+function syncTemplateTypeButtons(): void {
+  document.querySelectorAll<HTMLElement>('[data-filter-type]').forEach((button) => {
+    const isActive = button.dataset.filterType === state.type;
+    button.classList.toggle('button-active', isActive);
+    button.setAttribute('aria-pressed', String(isActive));
   });
 }
 
-function setView(view: 'list' | 'calendar', signal: AbortSignal): void {
-  currentView = view;
+function setView(view: RecurringView): void {
+  state.view = view;
 
   const listPanel = document.getElementById('recurring-list-view');
   const calendarPanel = document.getElementById('recurring-calendar-view');
-
   if (listPanel) {
-    const isHidden = view !== 'list';
-    listPanel.classList.toggle('hidden', isHidden);
-    listPanel.setAttribute('aria-hidden', String(isHidden));
+    listPanel.hidden = view !== 'list';
+    listPanel.setAttribute('aria-hidden', String(view !== 'list'));
   }
   if (calendarPanel) {
-    const isHidden = view !== 'calendar';
-    calendarPanel.classList.toggle('hidden', isHidden);
-    calendarPanel.setAttribute('aria-hidden', String(isHidden));
+    calendarPanel.hidden = view !== 'calendar';
+    calendarPanel.setAttribute('aria-hidden', String(view !== 'calendar'));
   }
 
   document.querySelectorAll<HTMLElement>('[data-recurring-view]').forEach((button) => {
@@ -245,13 +161,6 @@ function setView(view: 'list' | 'calendar', signal: AbortSignal): void {
   });
 
   updateUrl();
-
-  if (view === 'calendar' && loadedCalendarMonth !== currentMonth) {
-    void refreshCalendar(signal).catch((error) => {
-      if (error instanceof Error && error.name === 'AbortError') return;
-      addToast(error instanceof Error ? error.message : 'Failed to load calendar', 'error');
-    });
-  }
 }
 
 function parseTemplatePrefill(root: HTMLElement): RecurringTemplatePrefill | null {
@@ -356,7 +265,7 @@ async function runTemplateAction(
     throw new Error(await parseApiError(response));
   }
 
-  await refreshAfterMutation(signal);
+  await reload('all', 'Failed to refresh recurring data');
   addToast(`Recurring transaction ${action}d`, 'success');
 }
 
@@ -368,22 +277,26 @@ function initRecurringPage(): void {
   const pageRoot = document.getElementById('recurring-page');
   if (!pageRoot) return;
 
-  currentView = pageRoot.dataset.initialView === 'calendar' ? 'calendar' : 'list';
-  currentMonth = pageRoot.dataset.initialMonth || getWorkspaceMonth();
-  loadedCalendarMonth = null;
+  state = parseRecurringOverviewParams(
+    new URLSearchParams(window.location.search),
+    pageRoot.dataset.initialMonth || getWorkspaceMonth()
+  );
+  const currency = pageRoot.dataset.currency;
+  pageCurrency = currency && isValidCurrency(currency) ? currency : DEFAULT_CURRENCY;
   updateActionInboxTitle(
-    pageRoot.dataset.initialMonthLabel || formatMonthLabelFromPeriod(currentMonth)
+    pageRoot.dataset.initialMonthLabel || formatRecurringMonthLabel(state.month)
   );
 
   const cancelModal = document.getElementById('recurring-cancel-modal') as HTMLDialogElement | null;
 
-  setView(currentView, signal);
-  bindPendingFilterButtons(signal);
+  setView(state.view);
+  syncRenderedPage();
   applyPendingQueueFilter();
+  syncTemplateTypeButtons();
   bindOccurrenceActions({
     signal,
     onMutated: async (successMessage) => {
-      await refreshAfterMutation(signal);
+      await reload('all', 'Failed to refresh recurring data');
       addToast(successMessage, 'success');
     },
     dateLabel: (occurrence, formattedDate) =>
@@ -409,8 +322,7 @@ function initRecurringPage(): void {
     button.addEventListener(
       'click',
       () => {
-        const requested = button.dataset.recurringView === 'calendar' ? 'calendar' : 'list';
-        setView(requested, signal);
+        setView(button.dataset.recurringView === 'calendar' ? 'calendar' : 'list');
       },
       { signal }
     );
@@ -438,33 +350,12 @@ function initRecurringPage(): void {
       if (!detail?.period) return;
 
       const nextMonth = parseMonthToYearMonth(detail.period);
-      if (!nextMonth || nextMonth === currentMonth) return;
+      if (!nextMonth || nextMonth === state.month) return;
 
-      currentMonth = nextMonth;
-      loadedCalendarMonth = null;
-      const nextLabel = detail.label || formatMonthLabelFromPeriod(nextMonth);
-      updateActionInboxTitle(nextLabel);
+      state.month = nextMonth;
+      updateActionInboxTitle(detail.label || formatRecurringMonthLabel(nextMonth));
       updateUrl();
-
-      void refreshPendingList(signal).catch((error) => {
-        if (error instanceof Error && error.name === 'AbortError') return;
-        addToast(
-          error instanceof Error ? error.message : 'Failed to refresh pending list',
-          'error'
-        );
-      });
-
-      void refreshStats(signal).catch((error) => {
-        if (error instanceof Error && error.name === 'AbortError') return;
-        addToast(error instanceof Error ? error.message : 'Failed to refresh stats', 'error');
-      });
-
-      if (currentView === 'calendar') {
-        void refreshCalendar(signal).catch((error) => {
-          if (error instanceof Error && error.name === 'AbortError') return;
-          addToast(error instanceof Error ? error.message : 'Failed to refresh calendar', 'error');
-        });
-      }
+      void reload('month', 'Failed to load this month');
     }) as EventListener,
     { signal }
   );
@@ -552,7 +443,7 @@ function initRecurringPage(): void {
 
         closeConfirmationModal(cancelModal);
         pendingCancelTemplateId = null;
-        await refreshAfterMutation(signal);
+        await reload('all', 'Failed to refresh recurring data');
         addToast('Recurring transaction cancelled', 'success');
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return;
@@ -571,31 +462,43 @@ function initRecurringPage(): void {
     { signal }
   );
 
-  // Template filter type tabs
+  // Upcoming queue filter: a second click on the active type shows both again
   document.addEventListener(
     'click',
     (event) => {
-      const target = event.target as HTMLElement;
-      const filterButton = target.closest('[data-filter-type]') as HTMLElement | null;
-      if (!filterButton) return;
+      const button = (event.target as HTMLElement).closest<HTMLElement>('[data-pending-filter]');
+      const requested = button?.dataset.pendingFilter;
+      if (requested !== 'income' && requested !== 'expense') return;
 
-      const newType = filterButton.getAttribute('data-filter-type') || 'all';
-      if (newType === templateType) return;
-
-      templateType = newType;
-      templatePage = 1;
-      void refreshTemplateList(signal).catch((error) => {
-        if (error instanceof Error && error.name === 'AbortError') return;
-        addToast(
-          error instanceof Error ? error.message : 'Failed to filter recurring transactions',
-          'error'
-        );
-      });
+      state.pending = state.pending === requested ? 'all' : requested;
+      applyPendingQueueFilter();
+      updateUrl();
     },
     { signal }
   );
 
-  // Template search input with debounce
+  // Template type filter
+  document.addEventListener(
+    'click',
+    (event) => {
+      const filterButton = (event.target as HTMLElement).closest<HTMLElement>('[data-filter-type]');
+      if (!filterButton) return;
+
+      const requested = filterButton.dataset.filterType;
+      const type: RecurringTypeFilter =
+        requested === 'income' || requested === 'expense' ? requested : 'all';
+      if (type === state.type) return;
+
+      state.type = type;
+      state.page = 1;
+      syncTemplateTypeButtons();
+      updateUrl();
+      void reload('templates', 'Failed to filter recurring transactions');
+    },
+    { signal }
+  );
+
+  // Template search, debounced
   document.addEventListener(
     'input',
     (event) => {
@@ -604,17 +507,13 @@ function initRecurringPage(): void {
 
       const input = target as HTMLInputElement;
       if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
-
       searchDebounceTimer = setTimeout(() => {
-        templateSearch = input.value.trim();
-        templatePage = 1;
-        void refreshTemplateList(signal).catch((error) => {
-          if (error instanceof Error && error.name === 'AbortError') return;
-          addToast(
-            error instanceof Error ? error.message : 'Failed to search recurring transactions',
-            'error'
-          );
-        });
+        const search = input.value.trim();
+        if (search === state.search) return;
+        state.search = search;
+        state.page = 1;
+        updateUrl();
+        void reload('templates', 'Failed to search recurring transactions');
       }, 300);
     },
     { signal }
@@ -625,58 +524,33 @@ function initRecurringPage(): void {
     'click',
     (event) => {
       const target = event.target as HTMLElement;
-      const templateListContainer = document.getElementById('recurring-template-list-container');
-      if (!templateListContainer) return;
+      const list = target.closest('#recurring-template-list-container');
+      if (!list) return;
 
-      const clickedInsideTemplateList = target.closest('#recurring-template-list-container');
-      if (!clickedInsideTemplateList) return;
-
-      const legacyPageButton = target.closest('[data-template-page]') as HTMLElement | null;
-      const paginationButton = target.closest(
+      const stepButton = target.closest<HTMLElement>(
         '[data-pagination-prev], [data-pagination-next]'
-      ) as HTMLElement | null;
+      );
+      if (!stepButton) return;
+      const currentPage = Number(
+        list.querySelector('[data-pagination]')?.getAttribute('data-current-page')
+      );
+      if (!Number.isFinite(currentPage) || currentPage < 1) return;
+      const nextPage = stepButton.hasAttribute('data-pagination-prev')
+        ? currentPage - 1
+        : currentPage + 1;
+      if (nextPage < 1 || nextPage === state.page) return;
 
-      let newPage: number | null = null;
-
-      if (legacyPageButton) {
-        newPage = Number(legacyPageButton.getAttribute('data-template-page'));
-      } else if (paginationButton) {
-        const currentPage = Number(
-          templateListContainer
-            .querySelector('[data-pagination]')
-            ?.getAttribute('data-current-page')
-        );
-        if (!Number.isFinite(currentPage) || currentPage < 1) return;
-        newPage = paginationButton.hasAttribute('data-pagination-prev')
-          ? currentPage - 1
-          : currentPage + 1;
-      } else {
-        return;
-      }
-
-      if (newPage === null || !Number.isFinite(newPage) || newPage < 1 || newPage === templatePage)
-        return;
-
-      templatePage = newPage;
-      void refreshTemplateList(signal).catch((error) => {
-        if (error instanceof Error && error.name === 'AbortError') return;
-        addToast(error instanceof Error ? error.message : 'Failed to load page', 'error');
-      });
+      event.preventDefault();
+      state.page = nextPage;
+      updateUrl();
+      void reload('templates', 'Failed to load page');
     },
     { signal }
   );
 
   window.addEventListener(
     'recurring:templates-updated',
-    () => {
-      void refreshAfterMutation(signal).catch((error) => {
-        if (error instanceof Error && error.name === 'AbortError') return;
-        addToast(
-          error instanceof Error ? error.message : 'Failed to refresh recurring data',
-          'error'
-        );
-      });
-    },
+    () => void reload('all', 'Failed to refresh recurring data'),
     { signal }
   );
 }
@@ -691,4 +565,6 @@ document.addEventListener('astro:page-load', initRecurringPage);
 document.addEventListener('astro:before-swap', () => {
   controller?.abort();
   controller = null;
+  islands.abort();
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
 });
