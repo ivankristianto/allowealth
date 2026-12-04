@@ -1,19 +1,12 @@
 ---
 /**
- * Transaction Summary Partial
- *
- * Renders summary cards (Income, Expenses, Net Savings) as an HTML fragment.
- * Used for server-rendered HTML responses (HTMX-style).
- *
- * Outputs BOTH the phone strip and the desktop StatCard grid to match
- * the dual layout in TransactionSummaryCards.astro. CSS visibility
- * (md:hidden / hidden md:grid) controls which layout is shown.
+ * Month summary for /transactions: income, expenses and net as one SummaryStrip.
+ * The page's first paint and the API's `?_render=html` response both render this file.
  */
 
-import { TrendingUp, TrendingDown, Wallet, Info } from '@lucide/astro';
-import { formatCurrency } from '@/lib/formatting';
-import StatCard from '../atoms/StatCard.astro';
-import TransactionSummaryStrip from '../molecules/TransactionSummaryStrip.astro';
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
+import type { Currency } from '@/lib/constants/currency';
 
 export interface Props {
   monthlyIncome: number;
@@ -24,72 +17,40 @@ export interface Props {
 }
 
 const { monthlyIncome, monthlyExpenses, transactionCount, currency } = Astro.props;
-
 const netSavings = monthlyIncome - monthlyExpenses;
-const netSavingsClass = netSavings >= 0 ? 'text-success' : 'text-danger';
-import Button from '@/components/atoms/Button.astro';
+
+const items: SummaryStripItem[] = [
+  {
+    key: 'income',
+    label: 'Monthly Income',
+    shortLabel: 'Income',
+    amounts: [{ amount: monthlyIncome, currency }],
+    tone: 'success',
+  },
+  {
+    key: 'expenses',
+    label: 'Monthly Expenses',
+    shortLabel: 'Expenses',
+    amounts: [{ amount: monthlyExpenses, currency }],
+    tone: 'danger',
+    hint: `${transactionCount} ${transactionCount === 1 ? 'item' : 'items'}`,
+  },
+  {
+    key: 'savings',
+    label: 'Net Savings',
+    shortLabel: 'Net',
+    amounts: [{ amount: netSavings, currency }],
+    tone: signTone(netSavings),
+    hint: netSavings < 0 ? 'Spending exceeded income' : undefined,
+    info: 'Income minus expenses. Negative means you spent more than you earned this period.',
+  },
+];
 ---
 
-<TransactionSummaryStrip
-  monthlyIncome={monthlyIncome}
-  monthlyExpenses={monthlyExpenses}
-  currency={currency}
-/>
-
-{/* Desktop full cards */}
-<div
-  class="hidden md:grid grid-cols-1 @2xl:grid-cols-3 gap-4 @sm:gap-6"
+<SummaryStrip
+  items={items}
+  ariaLabel="Month summary"
   id="summary-cards-container"
-  data-summary-container
-  data-currency={currency}
->
-  <StatCard
-    title="Monthly Income"
-    value={formatCurrency(monthlyIncome, currency)}
-    valueColor="text-success"
-    subtitleColor="text-success/60"
-    iconVariant="success"
-    className="transition-all hover:shadow-md"
-    data-summary-card="income"
-  >
-    <TrendingUp slot="icon" size={48} class="stroke-current" aria-hidden="true" />
-  </StatCard>
-
-  <StatCard
-    title="Monthly Expenses"
-    value={formatCurrency(monthlyExpenses, currency)}
-    subtitle={`${transactionCount} items`}
-    valueColor="text-danger"
-    subtitleColor="text-danger/60"
-    iconVariant="error"
-    className="transition-all hover:shadow-md"
-    data-summary-card="expenses"
-  >
-    <TrendingDown slot="icon" size={48} class="stroke-current" aria-hidden="true" />
-  </StatCard>
-
-  <StatCard
-    title="Net Savings"
-    value={formatCurrency(netSavings, currency)}
-    valueColor={netSavingsClass}
-    subtitleColor="text-ink/40"
-    className="transition-all hover:shadow-md"
-    data-summary-card="savings"
-  >
-    <Wallet slot="icon" size={48} class="stroke-current text-primary" aria-hidden="true" />
-    <div slot="details" class="flex items-center gap-1.5 text-xs text-ink/40">
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        className="h-auto min-h-0 border-0 bg-transparent p-0 cursor-help hover:bg-transparent"
-        data-tip="Income minus expenses. Negative means you spent more than you earned this period."
-        data-tip-side="bottom"
-        aria-label="Income minus expenses. Negative means you spent more than you earned this period."
-      >
-        <Info size={14} class="stroke-current" aria-hidden="true" />
-      </Button>
-      {netSavings < 0 && <span class="text-danger/60 font-medium">Spending exceeded income</span>}
-    </div>
-  </StatCard>
-</div>
+  testId="transaction-summary-strip"
+  dense
+/>

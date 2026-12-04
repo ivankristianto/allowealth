@@ -1,6 +1,6 @@
 import { resolveBudgetAllocationOpenState } from '@/lib/utils/budget-summary';
 
-/** The @5xl container query width at which BudgetSummary lays out side by side. */
+/** The @5xl container width from which Budget Allocations opens and cannot be collapsed. */
 const WIDE_THRESHOLD = 1024;
 
 type ObserverConstructor = new (callback: ResizeObserverCallback) => ResizeObserver;

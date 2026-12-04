@@ -1,0 +1,167 @@
+---
+/**
+ * Page headline figures: one bordered strip of short amounts below md, StatCards from md up.
+ * Phone amounts use the locale's short form; the exact value is in title and for screen readers.
+ */
+
+import { Info } from '@lucide/astro';
+import StatCard from '@/components/atoms/StatCard.astro';
+import { formatCurrency } from '@/lib/formatting';
+import type { Currency } from '@/lib/constants/currency';
+import {
+  summaryCardColumns,
+  summaryPhoneColumns,
+  summaryToneClass,
+  summaryToneFill,
+  type SummaryStripItem,
+} from './summary-strip';
+
+export interface Props {
+  items: SummaryStripItem[];
+  ariaLabel: string;
+  /** Cards get this id, the phone strip gets `${id}-mobile` */
+  id?: string;
+  testId?: string;
+  /** One 56px phone row without hints or info buttons */
+  dense?: boolean;
+  className?: string;
+}
+
+const { items, ariaLabel, id, testId, dense = false, className = '' } = Astro.props;
+const uid = Math.random().toString(36).slice(2, 8);
+
+const formatAmounts = (
+  amounts: Array<{ amount: number; currency: Currency }>,
+  compact: boolean
+): string[] => amounts.map(({ amount, currency }) => formatCurrency(amount, currency, { compact }));
+---
+
+<div class:list={['@container', className]} data-summary-strip data-testid={testId}>
+  <dl
+    id={id ? `${id}-mobile` : undefined}
+    class:list={[
+      '@container grid gap-px overflow-hidden rounded-xl border border-edge bg-edge shadow-sm md:hidden',
+      summaryPhoneColumns(items.length),
+      dense && 'h-14',
+    ]}
+    aria-label={ariaLabel}
+  >
+    {items.map((item) => {
+      const tone = summaryToneClass[item.tone ?? 'ink'];
+      const infoId = `summary-info-${item.key}-${uid}`;
+      const showInfo = !dense && item.info;
+      const amounts = item.amounts ?? [];
+      const full = formatAmounts(amounts, false);
+      const short = formatAmounts(amounts, true);
+      return (
+        <div
+          class:list={[
+            'relative min-w-0 bg-surface px-2 @xs:px-2.5',
+            dense ? 'flex flex-col justify-center' : 'py-2',
+          ]}
+          data-summary-item={item.key}
+        >
+          <dt
+            class:list={[
+              'truncate text-xs font-semibold leading-tight text-ink/70',
+              showInfo && 'pr-5',
+            ]}
+          >
+            {item.shortLabel ?? item.label}
+            {showInfo && (
+              <>
+                <button
+                  type="button"
+                  class="absolute top-0 right-0 flex size-11 items-start justify-end p-2 text-ink/50 hover:text-ink"
+                  popovertarget={infoId}
+                  aria-label={`What is ${item.label.toLowerCase()}?`}
+                >
+                  <Info size={14} class="stroke-current" aria-hidden="true" />
+                </button>
+                <div
+                  id={infoId}
+                  popover
+                  data-placement="bottom-end"
+                  role="tooltip"
+                  class="popover-panel mt-1 w-60 rounded-xl border border-edge bg-surface p-3 text-xs text-ink/70 shadow-lg"
+                >
+                  {item.info}
+                </div>
+              </>
+            )}
+          </dt>
+          {item.value !== undefined ? (
+            <dd
+              class:list={['truncate text-sm font-bold leading-snug tabular-nums', tone]}
+              data-summary-value
+            >
+              {item.value}
+            </dd>
+          ) : amounts.length > 0 ? (
+            full.map((text, index) => (
+              <dd
+                class:list={[
+                  'truncate text-xs font-bold leading-snug tabular-nums @xs:text-sm',
+                  tone,
+                ]}
+                title={text}
+                data-summary-value
+              >
+                <span aria-hidden="true">{short[index]}</span>
+                <span class="sr-only">{text}</span>
+              </dd>
+            ))
+          ) : (
+            <dd
+              class:list={['text-sm font-bold leading-snug tabular-nums', tone]}
+              data-summary-value
+            >
+              0
+            </dd>
+          )}
+          {!dense && item.hint && <dd class="truncate text-xs text-ink/70">{item.hint}</dd>}
+        </div>
+      );
+    })}
+  </dl>
+
+  <div
+    id={id}
+    class:list={['hidden gap-4 md:grid @sm:gap-6', summaryCardColumns(items.length)]}
+    role="group"
+    aria-label={ariaLabel}
+  >
+    {items.map((item) => {
+      const amounts = item.amounts ?? [];
+      const full = formatAmounts(amounts, false);
+      const singleValue = item.value ?? (amounts.length === 1 ? full[0] : undefined);
+      const tone = summaryToneClass[item.tone ?? 'ink'];
+      return (
+        <StatCard
+          title={item.label}
+          value={singleValue ?? (amounts.length === 0 ? '0' : undefined)}
+          valueColor={tone}
+          subtitle={item.hint}
+          info={item.info}
+          progress={item.progress}
+          progressColor={summaryToneFill[item.tone ?? 'ink']}
+          data-summary-item={item.key}
+        >
+          {singleValue === undefined && amounts.length > 1 && (
+            <div slot="details" class="space-y-1">
+              {full.map((text) => (
+                <p
+                  class:list={['truncate text-lg font-bold tracking-tight tabular-nums', tone]}
+                  title={text}
+                  data-stat-value
+                >
+                  {text}
+                </p>
+              ))}
+            </div>
+          )}
+        </StatCard>
+      );
+    })}
+  </div>
+</div>

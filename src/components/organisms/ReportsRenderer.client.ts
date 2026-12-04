@@ -17,20 +17,9 @@ export function renderReportRegion(region: HTMLElement, html: string): void {
     .finished.then(() => region.style.removeProperty('opacity'));
 }
 
-/** Summary cards stagger in, and BudgetSummary re-reads its Budget Allocations panel. */
+/** BudgetSummary re-reads its Budget Allocations panel after the swap. */
 export function renderReportSummary(region: HTMLElement, html: string): void {
   renderReportRegion(region, html);
-  region.querySelectorAll('[data-stat-card]').forEach((card, index) => {
-    animate(
-      card,
-      { opacity: [0, 1], y: [20, 0] } as Parameters<typeof animate>[1],
-      {
-        delay: index * 0.1,
-        duration: 0.4,
-        easing: [0.22, 1, 0.36, 1],
-      } as AnimateOptions
-    );
-  });
   dispatchReinitEvent('budget-summary:reinit');
 }
 

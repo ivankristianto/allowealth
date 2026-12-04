@@ -88,10 +88,10 @@ These components use container queries (reference implementations):
 
 - `BudgetCardGrid` / `BudgetCard` — POC, first migration
 - `ReportChartsPartial` — 2-col chart grid
-- `ReportSummaryCardsPartial` — 4-col stat cards
-- `TransactionSummaryCards` — summary region: phone strip, 3-col cards from md (markup in `TransactionSummaryPartial`)
+- `SummaryStrip` — page headline figures: one strip below md, StatCards from md in 1 to 4 columns by container width
+- `TransactionSummaryCards` — summary region around `TransactionSummaryPartial` (a `SummaryStrip`) and its `SummaryStripSkeleton`
 - `SpendingChart` — chart + legend layout
-- `BudgetSummary` — 12-col grid + ResizeObserver for details auto-open
+- `BudgetSummary` — `SummaryStrip`, then the status line and Budget Allocations, which a ResizeObserver opens from 1024px
 - `BudgetHistoryTablePartial` — table ↔ card switching
 - `dashboard.astro` — page-level grid
 - `budget/history.astro` — page-level + table header
@@ -124,7 +124,7 @@ MainLayout provides base padding: `px-4 pt-4 pb-6 lg:px-6 lg:pt-6`. The header i
 - **Header slot:** below lg, MainLayout renders the `header` slot (period navigators, page actions) at the top of `<main>`, where it scrolls away. A page that places its own copy passes `headerSlotOnMobile={false}` to ProtectedLayout.
 - **Tab bar:** docked to the bottom edge with five 48px slots: Home, Activity, add transaction, Accounts, More. More opens a `.modal.modal-sheet` dialog with every other page.
 - **Header menu:** page actions that don't fit the phone layout (import, export, history) go in a `header-actions` overflow menu, as on `/transactions` and `/budget`. Pass `inMenuBelowLg` to `ActionExpandable` when that menu repeats its expandable actions.
-- **Summaries:** below md, two or three headline figures sit in one `KpiStrip` (short amounts, exact value in `title` and for screen readers) instead of stacked metric cards. Accounts, the reports wealth section and recurring use it; `/transactions` has its own strip.
+- **Summaries:** every page's headline figures go through `SummaryStrip`. Below md they sit in one bordered strip (short amounts, exact value in `title` and for screen readers; four figures wrap to 2x2) instead of stacked metric cards; from md they are StatCards. `dense` keeps the `/transactions` strip to one 56px row.
 - **Lists and tables:** below md a wide table becomes a card or summary list (accounts, the forecast ledger) rather than a horizontal scroller.
 - **Row actions:** a tap on a transaction row opens its actions as a `.modal-sheet` dialog (`showModal()`), with focus returned to the row's trigger on close.
 - **Bottom-anchored bars** (bulk actions) sit at `bottom-(--app-bottom-nav-h)` so the tab bar never covers them. `scroll-padding` on `<html>` keeps focused content clear of the header and the tab bar.

@@ -3,17 +3,16 @@ import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import ReportSelector from '@/components/molecules/ReportSelector.astro';
-import ReportSummaryCardsPartial from '@/components/partials/ReportSummaryCardsPartial.astro';
 import ReportChartsPartial from '@/components/partials/ReportChartsPartial.astro';
 import CategoryTablePartial from '@/components/partials/CategoryTablePartial.astro';
 import CategoryDrillDownModal from '@/components/organisms/CategoryDrillDownModal.astro';
 import MemberSpendingTablePartial from '@/components/partials/MemberSpendingTablePartial.astro';
-import StatCard from '@/components/atoms/StatCard.astro';
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
 import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 import { reportService, workspaceMetaService, workspaceService } from '@/services';
 import type { MemberSummaryRow, ReportData } from '@/services/report.service';
 import { formatMonthYear } from '@/lib/utils/date';
-import { formatCurrency } from '@/lib/formatting';
 import { safeParseDecimal } from '@/lib/utils/decimal';
 import { isValidCurrency } from '@/lib/constants/currency';
 
@@ -161,13 +160,69 @@ const subtitleText = urlUserId
   ? `${selectedMemberName} · ${selectedPeriodLabel}`
   : selectedPeriodLabel;
 
-// Currency badge classes (matches reports page pattern)
-const badge =
-  'inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider shrink-0';
-const currencyBadge =
-  currency === 'USD' ? `${badge} bg-info/10 text-info` : `${badge} bg-success/10 text-success`;
-
 const totalNet = totals.income - totals.expenses;
+
+const overviewItems: SummaryStripItem[] = [
+  {
+    key: 'income',
+    label: 'Total Income',
+    shortLabel: 'Income',
+    amounts: [{ amount: totals.income, currency }],
+    tone: 'success',
+  },
+  {
+    key: 'expenses',
+    label: 'Total Expenses',
+    shortLabel: 'Expenses',
+    amounts: [{ amount: totals.expenses, currency }],
+    tone: 'danger',
+    hint: `${totals.count} ${totals.count === 1 ? 'transaction' : 'transactions'}`,
+  },
+  {
+    key: 'net',
+    label: 'Net Savings',
+    shortLabel: 'Net',
+    amounts: [{ amount: totalNet, currency }],
+    tone: signTone(totalNet),
+  },
+];
+
+const memberNet = userReportForPartials ? safeParseDecimal(userReportForPartials.netSavings) : 0;
+const memberBudgetHealth = userReportForPartials?.budgetHealth ?? 0;
+const memberItems: SummaryStripItem[] = userReportForPartials
+  ? [
+      {
+        key: 'income',
+        label: 'Total Income',
+        shortLabel: 'Income',
+        amounts: [{ amount: safeParseDecimal(userReportForPartials.totalIncome), currency }],
+        tone: 'success',
+      },
+      {
+        key: 'expenses',
+        label: 'Total Expenses',
+        shortLabel: 'Expenses',
+        amounts: [{ amount: safeParseDecimal(userReportForPartials.totalExpenses), currency }],
+        tone: 'danger',
+        hint: `${userReportForPartials.expenseCategories} ${userReportForPartials.expenseCategories === 1 ? 'category' : 'categories'}`,
+      },
+      {
+        key: 'net',
+        label: 'Net Savings',
+        shortLabel: 'Net',
+        amounts: [{ amount: memberNet, currency }],
+        tone: signTone(memberNet),
+      },
+      {
+        key: 'budget-health',
+        label: 'Budget Health',
+        value: `${memberBudgetHealth}%`,
+        tone: memberBudgetHealth > 100 ? 'danger' : 'success',
+        progress: memberBudgetHealth,
+        info: 'Total budget used vs. allocated this period. Under 100% means within budget.',
+      },
+    ]
+  : [];
 ---
 
 <ProtectedLayout title="Member Spending" currentPath={currentPath} subtitle={subtitleText}>
@@ -197,15 +252,7 @@ const totalNet = totals.income - totals.expenses;
         ]}
       />
 
-      <ReportSummaryCardsPartial
-        totalIncome={userReportForPartials.totalIncome}
-        totalExpenses={userReportForPartials.totalExpenses}
-        netSavings={userReportForPartials.netSavings}
-        budgetHealth={userReportForPartials.budgetHealth}
-        expenseCategories={userReportForPartials.expenseCategories}
-        currency={currency}
-        showWealthCards={false}
-      />
+      <SummaryStrip items={memberItems} ariaLabel={`${selectedMemberName} summary`} />
 
       <ReportChartsPartial
         expenseByCategory={userReportForPartials.expenseByCategory}
@@ -236,48 +283,7 @@ const totalNet = totals.income - totals.expenses;
         items={[{ label: 'Expenses', href: '/reports/expenses' }, { label: 'Member Spending' }]}
       />
 
-      {/* Summary Stat Cards */}
-      <div class="@container">
-        <div class="grid grid-cols-1 @2xl:grid-cols-3 gap-4 @2xl:gap-6">
-          <StatCard title="TOTAL INCOME">
-            <Fragment slot="details">
-              <div class="flex items-center gap-2">
-                <span class={currencyBadge}>{currency}</span>
-                <p class="text-lg font-bold text-success tracking-tight leading-none truncate">
-                  {formatCurrency(totals.income, currency)}
-                </p>
-              </div>
-            </Fragment>
-          </StatCard>
-
-          <StatCard title="TOTAL EXPENSES">
-            <Fragment slot="details">
-              <div class="space-y-1.5">
-                <div class="flex items-center gap-2">
-                  <span class={currencyBadge}>{currency}</span>
-                  <p class="text-lg font-bold text-danger tracking-tight leading-none truncate">
-                    {formatCurrency(totals.expenses, currency)}
-                  </p>
-                </div>
-                <p class="text-xs font-bold uppercase text-ink/40">{totals.count} TRANSACTIONS</p>
-              </div>
-            </Fragment>
-          </StatCard>
-
-          <StatCard title="NET SAVINGS">
-            <Fragment slot="details">
-              <div class="flex items-center gap-2">
-                <span class={currencyBadge}>{currency}</span>
-                <p
-                  class={`text-lg font-bold tracking-tight leading-none truncate ${totalNet >= 0 ? 'text-success' : 'text-danger'}`}
-                >
-                  {formatCurrency(totalNet, currency)}
-                </p>
-              </div>
-            </Fragment>
-          </StatCard>
-        </div>
-      </div>
+      <SummaryStrip items={overviewItems} ariaLabel="Member spending summary" />
 
       {/* Member Spending Table */}
       <MemberSpendingTablePartial

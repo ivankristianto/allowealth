@@ -8,9 +8,11 @@ export class ReportsPage extends BasePage {
     await this.navigateTo('/reports');
   }
 
-  /** The overview's total expenses: the first expense-colored figure in the summary cards. */
+  /** The overview's total expenses, read from the card's exact amount (in the DOM at every width). */
   async getTotalExpenses(): Promise<number> {
-    const text = await this.page.locator('[data-summary-cards] .text-danger').first().textContent();
+    const text = await this.page
+      .locator('[data-summary-cards] [data-summary-item="expenses"] [data-stat-value]')
+      .textContent();
     return this.parseCurrency(text || '0');
   }
 }

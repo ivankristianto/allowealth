@@ -60,6 +60,7 @@ Component patterns for atoms, molecules, and organisms.
 | SecurityConnectedAccountsCard | `src/components/molecules/SecurityConnectedAccountsCard.astro`  | Connected accounts card  |
 | SecurityMfaCard               | `src/components/molecules/SecurityMfaCard.astro`                | MFA card                 |
 | SecurityPasskeysCard          | `src/components/molecules/SecurityPasskeysCard.astro`           | Passkeys card            |
+| SummaryStrip                  | `src/components/molecules/SummaryStrip.astro`                   | Page headline figures    |
 | TabSwitcher                   | `src/components/molecules/TabSwitcher.astro`                    | Tab switcher             |
 | ToastContainer                | `src/components/molecules/ToastContainer.astro`                 | Toast container          |
 | TransactionActionsBar         | `src/components/molecules/TransactionActionsBar.astro`          | Transaction action bar   |
@@ -291,11 +292,41 @@ Lucide icons use a default stroke-width of 2, which provides good visual clarity
 ### StatCard (`src/components/atoms/StatCard.astro`)
 
 ```astro
-<StatCard title="TOTAL INCOME" value="Rp 9.750.000" subtitle="PERIOD TOTAL">
-  <div slot="icon">
-    <TrendingUp size={24} class="stroke-current" aria-hidden="true" />
-  </div>
-</StatCard>
+<StatCard
+  title="TOTAL INCOME"
+  value="Rp 9.750.000"
+  subtitle="PERIOD TOTAL"
+  info="Money received this period."
+/>
+```
+
+Page summaries don't place StatCards by hand; they pass items to `SummaryStrip`.
+
+### SummaryStrip (`src/components/molecules/SummaryStrip.astro`)
+
+One set of items renders both layouts: a strip of short amounts below md and StatCards from md. Tones are semantic (`success`, `danger`, `warning`, `accent`, `info`, `ink`); `signTone()` gives net figures success when zero or positive and danger when negative.
+
+```astro
+<SummaryStrip
+  ariaLabel="Month summary"
+  items={[
+    {
+      key: 'income',
+      label: 'Monthly Income',
+      shortLabel: 'Income',
+      amounts: [{ amount, currency }],
+      tone: 'success',
+    },
+    {
+      key: 'net',
+      label: 'Net Savings',
+      shortLabel: 'Net',
+      amounts: [{ amount: net, currency }],
+      tone: signTone(net),
+      info: 'Income minus expenses.',
+    },
+  ]}
+/>
 ```
 
 ### Button (`src/components/atoms/Button.astro`)
