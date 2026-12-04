@@ -19,10 +19,10 @@ describe('summaryPhoneColumns', () => {
 });
 
 describe('summaryCardColumns', () => {
-  it('starts every count at one column and widens by container size', () => {
+  it('adds columns only once a full amount fits each card', () => {
     expect(summaryCardColumns(1)).toBe('grid-cols-1');
-    expect(summaryCardColumns(2)).toBe('grid-cols-1 @lg:grid-cols-2');
-    expect(summaryCardColumns(3)).toBe('grid-cols-1 @2xl:grid-cols-3');
-    expect(summaryCardColumns(4)).toBe('grid-cols-1 @lg:grid-cols-2 @5xl:grid-cols-4');
+    expect(summaryCardColumns(2)).toBe('grid-cols-1 @2xl:grid-cols-2');
+    expect(summaryCardColumns(3)).toBe('grid-cols-1 @4xl:grid-cols-3');
+    expect(summaryCardColumns(4)).toBe('grid-cols-1 @2xl:grid-cols-2 @6xl:grid-cols-4');
   });
 });

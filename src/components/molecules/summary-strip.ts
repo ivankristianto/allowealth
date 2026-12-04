@@ -46,9 +46,10 @@ export function summaryPhoneColumns(count: number): string {
   return 'grid-cols-1';
 }
 
+/** Columns only appear once a full amount fits each card (about 230px of figure plus padding). */
 export function summaryCardColumns(count: number): string {
-  if (count >= 4) return 'grid-cols-1 @lg:grid-cols-2 @5xl:grid-cols-4';
-  if (count === 3) return 'grid-cols-1 @2xl:grid-cols-3';
-  if (count === 2) return 'grid-cols-1 @lg:grid-cols-2';
+  if (count >= 4) return 'grid-cols-1 @2xl:grid-cols-2 @6xl:grid-cols-4';
+  if (count === 3) return 'grid-cols-1 @4xl:grid-cols-3';
+  if (count === 2) return 'grid-cols-1 @2xl:grid-cols-2';
   return 'grid-cols-1';
 }

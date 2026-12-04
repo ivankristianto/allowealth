@@ -56,7 +56,7 @@ const iconClass = iconVariant ? iconVariantClasses[iconVariant] : 'text-ink';
 ---
 
 <div
-  class={`bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-edge shadow-sm relative overflow-hidden group ${className}`}
+  class={`bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-edge shadow-sm relative group ${className}`}
   role="region"
   aria-label={title}
   {...attrs}
@@ -71,17 +71,18 @@ const iconClass = iconVariant ? iconVariantClasses[iconVariant] : 'text-ink';
   <div class="flex items-center gap-1.5">
     <p class="text-xs font-bold text-ink/40 uppercase tracking-widest">{title}</p>
     {info && (
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        className="h-auto min-h-0 border-0 bg-transparent p-0 text-ink/40 cursor-help hover:bg-transparent hover:text-ink"
-        data-tip={info}
-        data-tip-side="bottom"
-        aria-label={info}
-      >
-        <Info size={14} class="stroke-current" aria-hidden="true" />
-      </Button>
+      // The bubble shows for a focused control inside the data-tip element, so it wraps the button
+      <span class="inline-flex" data-tip={info} data-tip-side="bottom">
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="h-auto min-h-0 border-0 bg-transparent p-0 text-ink/40 cursor-help hover:bg-transparent hover:text-ink"
+          aria-label={info}
+        >
+          <Info size={14} class="stroke-current" aria-hidden="true" />
+        </Button>
+      </span>
     )}
   </div>
 
