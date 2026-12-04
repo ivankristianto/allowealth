@@ -8,29 +8,35 @@
 import {
   initBudgetHistoryStore,
   setSelectedYear,
-  setLoading,
   setViewMode,
   setMonthRange,
   selectedYear,
-  isLoading,
   viewMode,
   monthRange,
+  currency,
   getState,
 } from '@/lib/stores/budgetHistoryStore';
-import { fetchBudgetHistoryHtml, fetchCategoryTrendsHtml } from '@/lib/api/budgetHistoryApiClient';
+import { createIslandGroup } from '@/lib/islands/island-group.client';
 import {
-  showLoadingState,
-  hideLoadingState,
-  renderFromHtmlResponse,
+  announceHistory,
+  renderHistoryTable,
   updateYearToggleState,
 } from './BudgetHistoryRenderer.client';
 import { addToast } from '@/lib/stores/toastStore';
+// A trends first paint renders no ProgressBar, so its script must come from here for Monthly reloads
+import '@/components/atoms/ProgressBar.client';
 
 let controller: AbortController | null = null;
 let unsubscribeSelectedYear: (() => void) | null = null;
-let unsubscribeLoading: (() => void) | null = null;
 let unsubscribeViewMode: (() => void) | null = null;
 let unsubscribeMonthRange: (() => void) | null = null;
+
+// One table region, fed by the monthly history route or the category trends route
+const islands = createIslandGroup({
+  endpoint: '/api/budget/history',
+  regions: { table: { render: renderHistoryTable } },
+  currency: () => currency.get(),
+});
 
 // SSR data interface
 interface SSRData {
@@ -50,11 +56,9 @@ export function initBudgetHistoryPage(): void {
   const { signal } = controller;
 
   // Get SSR data from the page container
+  // astro:page-load runs this on every page once the module has loaded
   const pageContainer = document.getElementById('budget-history-page');
-  if (!pageContainer) {
-    console.error('[BudgetHistoryPage] Page container not found!');
-    return;
-  }
+  if (!pageContainer) return;
 
   const ssrDataAttr = pageContainer.getAttribute('data-ssr-data');
   if (!ssrDataAttr) {
@@ -87,27 +91,19 @@ export function initBudgetHistoryPage(): void {
   // Subscribe to store changes
   unsubscribeSelectedYear = selectedYear.subscribe((year) => {
     updateYearToggleState(year);
-    updateUrlState(year);
-  });
-
-  unsubscribeLoading = isLoading.subscribe((loading) => {
-    if (loading) {
-      showLoadingState();
-    } else {
-      hideLoadingState();
-    }
+    updateUrlState();
   });
 
   unsubscribeViewMode = viewMode.subscribe((mode) => {
     updateViewMode(mode);
   });
 
-  // monthRange.subscribe fires immediately with current value (Nano Stores behavior).
-  // When initial viewMode is 'trends', this handles the initial fetch — no separate call needed.
-  unsubscribeMonthRange = monthRange.subscribe(() => {
+  // listen, not subscribe: the first paint already shows the trends for the URL's range
+  unsubscribeMonthRange = monthRange.listen((months) => {
+    updateMonthRangeState(months);
     if (viewMode.get() === 'trends') {
-      const state = getState();
-      fetchAndRenderTrends(state.monthRange, state.currency);
+      updateUrlState();
+      void loadTable(new URLSearchParams({ months: String(months) }), TRENDS_ENDPOINT);
     }
   });
 }
@@ -133,9 +129,8 @@ function setupYearToggleListeners(signal: AbortSignal): void {
         // Don't fetch if already selected
         if (year === state.selectedYear) return;
 
-        // Update state and fetch new data
         setSelectedYear(year);
-        await fetchAndRender(year, state.currency);
+        await loadTable(new URLSearchParams({ year: String(year) }));
       },
       { signal }
     );
@@ -156,13 +151,10 @@ function setupViewTabListeners(signal: AbortSignal): void {
         if (!mode || mode === viewMode.get()) return;
         setViewMode(mode);
 
-        if (mode === 'trends') {
-          const state = getState();
-          fetchAndRenderTrends(state.monthRange, state.currency);
-        } else {
-          const state = getState();
-          fetchAndRender(state.selectedYear, state.currency);
-        }
+        const state = getState();
+        void (mode === 'trends'
+          ? loadTable(new URLSearchParams({ months: String(state.monthRange) }), TRENDS_ENDPOINT)
+          : loadTable(new URLSearchParams({ year: String(state.selectedYear) })));
       },
       { signal }
     );
@@ -214,109 +206,56 @@ function updateViewMode(mode: 'monthly' | 'trends'): void {
   if (monthRangeGroup) monthRangeGroup.classList.toggle('hidden', !isTrends);
   if (monthlyHeader) monthlyHeader.classList.toggle('hidden', isTrends);
 
-  // Update URL
+  updateUrlState();
+}
+
+const TRENDS_ENDPOINT = '/api/budget/category-trends';
+
+/** Reloads the table; only the newest reload renders, and only its failure shows a toast. */
+async function loadTable(params: URLSearchParams, endpoint?: string): Promise<void> {
+  announceHistory('Loading budget history...');
+  try {
+    await islands.refresh(params, { endpoint });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Failed to load budget history';
+    addToast(message, 'error');
+    console.error('[BudgetHistoryPage] Fetch error:', error);
+  }
+}
+
+function updateMonthRangeState(months: 3 | 6 | 12): void {
+  document.querySelectorAll('[data-month-range]').forEach((btn) => {
+    const isActive = Number(btn.getAttribute('data-month-range')) === months;
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    btn.classList.toggle('bg-surface', isActive);
+    btn.classList.toggle('shadow', isActive);
+    btn.classList.toggle('text-primary', isActive);
+    btn.classList.toggle('text-ink/50', !isActive);
+    btn.classList.toggle('hover:text-ink/70', !isActive);
+  });
+}
+
+/** Keeps the URL on the view a reload would paint: the year, or the trends range. */
+function updateUrlState(): void {
   const url = new URL(window.location.href);
-  if (isTrends) {
+  if (viewMode.get() === 'trends') {
     url.searchParams.set('view', 'trends');
+    url.searchParams.set('months', String(monthRange.get()));
     url.searchParams.delete('year');
   } else {
     url.searchParams.delete('view');
+    url.searchParams.delete('months');
     url.searchParams.set('year', String(selectedYear.get()));
   }
-  window.history.replaceState({}, '', url.toString());
-}
-
-/**
- * Fetch budget history and render the results
- */
-async function fetchAndRender(year: number, currencyCode: Currency): Promise<void> {
-  setLoading(true);
-
-  try {
-    const response = await fetchBudgetHistoryHtml(year, currencyCode);
-
-    // Don't render if another request was started (this request was superseded)
-    if (selectedYear.get() !== year) {
-      // Don't reset loading - the newer request will handle it
-      return;
-    }
-
-    renderFromHtmlResponse(response);
-  } catch (error) {
-    // Only show error if this is still the active request
-    if (selectedYear.get() === year) {
-      const message = error instanceof Error ? error.message : 'Failed to load budget history';
-      addToast(message, 'error');
-      console.error('[BudgetHistoryPage] Fetch error:', error);
-    }
-  } finally {
-    // Only reset loading if this is still the active request
-    if (selectedYear.get() === year) {
-      setLoading(false);
-    }
-  }
-}
-
-/**
- * Fetch category trends and render the results
- */
-async function fetchAndRenderTrends(months: 3 | 6 | 12, currencyCode: Currency): Promise<void> {
-  setLoading(true);
-
-  try {
-    const response = await fetchCategoryTrendsHtml(months, currencyCode);
-
-    // Don't render if view mode switched or month range changed during fetch
-    if (viewMode.get() !== 'trends' || monthRange.get() !== months) return;
-
-    renderFromHtmlResponse(response);
-
-    // Update month range button states
-    document.querySelectorAll('[data-month-range]').forEach((btn) => {
-      const range = parseInt(btn.getAttribute('data-month-range') || '0', 10);
-      const isActive = range === months;
-      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-      btn.classList.toggle('bg-surface', isActive);
-      btn.classList.toggle('shadow', isActive);
-      btn.classList.toggle('text-primary', isActive);
-      btn.classList.toggle('text-ink/50', !isActive);
-      btn.classList.toggle('hover:text-ink/70', !isActive);
-    });
-  } catch (error) {
-    if (viewMode.get() === 'trends' && monthRange.get() === months) {
-      const message = error instanceof Error ? error.message : 'Failed to load category trends';
-      addToast(message, 'error');
-      console.error('[BudgetHistoryPage] Trends fetch error:', error);
-    }
-  } finally {
-    // Only reset loading if this is still the active request
-    if (viewMode.get() === 'trends' && monthRange.get() === months) {
-      setLoading(false);
-    }
-  }
-}
-
-/**
- * Update URL with current year selection
- */
-function updateUrlState(year: number): void {
-  // Only update URL with year if in monthly view
-  if (viewMode.get() !== 'monthly') return;
-
-  const url = new URL(window.location.href);
-  url.searchParams.set('year', String(year));
-
-  // Update URL without page reload
   window.history.replaceState({}, '', url.toString());
 }
 
 function cleanupBudgetHistoryPage(): void {
   controller?.abort();
   controller = null;
+  islands.abort();
   unsubscribeSelectedYear?.();
   unsubscribeSelectedYear = null;
-  unsubscribeLoading?.();
-  unsubscribeLoading = null;
   unsubscribeViewMode?.();
   unsubscribeViewMode = null;
   unsubscribeMonthRange?.();

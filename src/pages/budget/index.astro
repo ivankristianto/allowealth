@@ -22,6 +22,7 @@ import CopyBudgetModal from '@components/organisms/CopyBudgetModal.astro';
 import BudgetImportModal from '@components/organisms/BudgetImportModal.astro';
 import InitializeBudgetsModal from '@components/organisms/InitializeBudgetsModal.astro';
 import BudgetTable from '@components/organisms/BudgetTable.astro';
+import IslandRegion from '@components/atoms/IslandRegion.astro';
 
 // Partials for Interactive Page Architecture
 import BudgetSummaryPartial from '@components/partials/BudgetSummaryPartial.astro';
@@ -311,8 +312,8 @@ const copyDisabledTooltip =
       </div>
     ) : (
       <>
-        {/* Budget Summary Overview - Container for HTML injection */}
-        <div id="budget-summary-container" data-testid="budget-summary-container">
+        {/* Budget Summary Overview - island region */}
+        <IslandRegion name="summary" id="budget-summary-container" class="inert:opacity-50">
           {budgetData && (
             <BudgetSummaryPartial
               totalAllocated={Number(budgetData.total_budget || '0')}
@@ -328,7 +329,7 @@ const copyDisabledTooltip =
               }
             />
           )}
-        </div>
+        </IslandRegion>
 
         {/* Budget Actions Bar */}
         <BudgetActions
@@ -341,30 +342,34 @@ const copyDisabledTooltip =
         {/* Budget Filter and View Toggle */}
         {budgetData && budgetData.categories.length > 0 && <BudgetFilterControls />}
 
-        {/* Budget Card Grid - Container for HTML injection */}
+        {/* Budget Card Grid - island region */}
         <div id="budget-cards-container">
           <div data-view="card">
-            <BudgetCardGridPartial
-              budgets={budgetData?.categories || []}
-              currency={selectedCurrency}
-              month={selectedMonth}
-              year={selectedYear}
-            />
+            <IslandRegion name="cards" class="inert:opacity-50">
+              <BudgetCardGridPartial
+                budgets={budgetData?.categories || []}
+                currency={selectedCurrency}
+                month={selectedMonth}
+                year={selectedYear}
+              />
+            </IslandRegion>
           </div>
           <div data-view="table" class="hidden">
-            <BudgetTable
-              budgets={budgetData?.categories || []}
-              currency={selectedCurrency}
-              month={selectedMonth}
-              year={selectedYear}
-            />
+            <IslandRegion name="table" class="inert:opacity-50">
+              <BudgetTable
+                budgets={budgetData?.categories || []}
+                currency={selectedCurrency}
+                month={selectedMonth}
+                year={selectedYear}
+              />
+            </IslandRegion>
           </div>
         </div>
 
-        {/* AI Advice Banner - Container for HTML injection */}
-        <div id="budget-advice-container">
+        {/* AI Advice Banner - island region */}
+        <IslandRegion name="advice" id="budget-advice-container" class="inert:opacity-50">
           <BudgetAdviceBannerPartial adviceData={adviceData} />
-        </div>
+        </IslandRegion>
       </>
     )}
   </div>

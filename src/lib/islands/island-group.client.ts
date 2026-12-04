@@ -29,6 +29,8 @@ export interface RefreshOptions<Name extends string> {
   regions?: Name[];
   /** Defaults to `all`. */
   partial?: string;
+  /** Another route that renders the same regions, such as a second view of one table. */
+  endpoint?: string;
 }
 
 export type RefreshResult =
@@ -106,10 +108,13 @@ export function createIslandGroup<Name extends string>(
     query.set('currency', config.currency());
 
     try {
-      const response = await csrfFetch(`${config.endpoint}?${query.toString()}`, {
-        headers: { Accept: 'text/html' },
-        signal: controller.signal,
-      });
+      const response = await csrfFetch(
+        `${options.endpoint ?? config.endpoint}?${query.toString()}`,
+        {
+          headers: { Accept: 'text/html' },
+          signal: controller.signal,
+        }
+      );
       if (!response.ok) {
         const message = await response.text().catch(() => '');
         throw new Error(message || `HTTP error ${response.status}`);

@@ -180,15 +180,44 @@ const REPORT_STEPS: Step[] = [
   { name: 'range: monthly', run: (p) => visible(p, '[data-range="monthly"]').click() },
 ];
 
-const PAGES: Array<{ path: string; steps: Step[] }> = [
+// Inline edits change the data, so each one also proves the reload shows what a fresh load does
+async function editFirstBudget(page: Page, amount: number): Promise<void> {
+  const edit = visible(page, '[data-testid="budget-edit-btn"]');
+  await edit.evaluate((element) => {
+    element.scrollIntoView({ block: 'center' });
+    (element as HTMLButtonElement).click();
+  });
+  const input = page.locator('[data-inline-edit-input]');
+  await expect(input).toBeVisible();
+  await input.fill(String(amount));
+  await page.locator('[data-inline-edit-save]').click();
+  await expect(input).toBeHidden({ timeout: 10_000 });
+}
+
+const BUDGET_STEPS: Step[] = [
+  { name: 'edit: first budget', run: (p) => editFirstBudget(p, 1_234_000) },
+  { name: 'edit: first budget again', run: (p) => editFirstBudget(p, 2_345_000) },
+];
+
+const HISTORY_STEPS: Step[] = [
+  { name: 'view: trends', run: (p) => visible(p, '[data-view-tab="trends"]').click() },
+  { name: 'range: 3mo', run: (p) => visible(p, '[data-month-range="3"]').click() },
+  { name: 'range: 12mo', run: (p) => visible(p, '[data-month-range="12"]').click() },
+  { name: 'view: monthly', run: (p) => visible(p, '[data-view-tab="monthly"]').click() },
+];
+
+const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
   { path: '/transactions', steps: TRANSACTION_STEPS },
   { path: '/reports', steps: REPORT_STEPS },
   { path: '/reports/expenses', steps: REPORT_STEPS },
   { path: '/reports/income', steps: REPORT_STEPS },
+  // 1100px: Budget Allocations opens from the summary's width, which a reload must re-read
+  { path: '/budget', steps: BUDGET_STEPS, widths: [390, 1100, 1440] },
+  { path: '/budget/history', steps: HISTORY_STEPS },
 ];
 
-for (const { path, steps } of PAGES) {
-  for (const width of WIDTHS) {
+for (const { path, steps, widths = WIDTHS } of PAGES) {
+  for (const width of widths) {
     test(`${path} at ${width}px: every reload matches a fresh load`, async ({ page, context }) => {
       test.setTimeout(steps.length * 30_000);
       await page.addInitScript(HIDDEN_TOGGLE_HOOK);
@@ -379,3 +408,167 @@ for (const path of ['/transactions', '/reports', '/reports/expenses', '/reports/
     expect(after, firstDiff(after, fresh)).toBe(fresh);
   });
 }
+
+test('/budget: a held reload dims the content regions and leaves the copy button usable', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const inflight = trackRequests(page);
+  await page.goto('/budget', { waitUntil: 'load' });
+  await settle(page, inflight);
+
+  const hold = await holdRequests(page, '**/api/budget/overview?*_render=html*');
+  await page.evaluate(() =>
+    document.dispatchEvent(new CustomEvent('budget-updated', { detail: {} }))
+  );
+  await expect.poll(hold.count).toBe(1);
+  const held = await page.evaluate(() => {
+    const region = (name: string) =>
+      document.querySelector<HTMLElement>(`[data-island-region="${name}"]`)!;
+    return {
+      cardsBusy: region('cards').getAttribute('aria-busy'),
+      cardsInert: region('cards').inert,
+      cardsOpacity: Number(getComputedStyle(region('cards')).opacity),
+      summaryInert: region('summary').inert,
+      copyActionInert: region('copy-action').inert,
+    };
+  });
+  await hold.release();
+  await settle(page, inflight);
+  const after = await page.evaluate(
+    () => document.querySelectorAll('main [data-island-region][inert]').length
+  );
+
+  const pass =
+    held.cardsBusy === 'true' &&
+    held.cardsInert &&
+    held.cardsOpacity === 0.5 &&
+    held.summaryInert &&
+    !held.copyActionInert &&
+    after === 0;
+  record('loading budget', {
+    checks: [
+      {
+        check: 'budget loading state, request held open',
+        width: 1440,
+        detail: JSON.stringify({ held, inertAfter: after }),
+        pass,
+      },
+    ],
+  });
+  expect(pass, JSON.stringify({ held, after })).toBe(true);
+});
+
+test('/budget/history: the footnote spinner follows a held trends reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const inflight = trackRequests(page);
+  await page.goto('/budget/history', { waitUntil: 'load' });
+  await settle(page, inflight);
+
+  const shown = () =>
+    page.evaluate(() => ({
+      spinner: getComputedStyle(document.querySelector('[data-loading-spinner]')!).display,
+      icon: getComputedStyle(document.querySelector('[data-history-icon]')!).display,
+      tableOpacity: Number(
+        getComputedStyle(document.getElementById('budget-history-table-body')!).opacity
+      ),
+    }));
+  const idle = await shown();
+  const hold = await holdRequests(page, '**/api/budget/category-trends?*_render=html*');
+  await visible(page, '[data-view-tab="trends"]').click();
+  await expect.poll(hold.count).toBe(1);
+  // The table fades over 200ms (transition-opacity)
+  await expect.poll(async () => (await shown()).tableOpacity).toBe(0.5);
+  const held = await shown();
+  await hold.release();
+  await settle(page, inflight);
+  const after = await shown();
+
+  const pass =
+    idle.spinner === 'none' &&
+    idle.icon !== 'none' &&
+    held.spinner !== 'none' &&
+    held.icon === 'none' &&
+    held.tableOpacity === 0.5 &&
+    after.spinner === 'none' &&
+    after.icon !== 'none';
+  record('loading budget history', {
+    checks: [
+      {
+        check: 'history spinner, request held open',
+        width: 1440,
+        detail: JSON.stringify({ idle, held, after }),
+        pass,
+      },
+    ],
+  });
+  expect(pass, JSON.stringify({ idle, held, after })).toBe(true);
+});
+
+test('/budget/history: trends then monthly with a slow trends response end on monthly', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const inflight = trackRequests(page);
+  await page.goto('/budget/history', { waitUntil: 'load' });
+  await settle(page, inflight);
+
+  await page.route('**/api/budget/category-trends?*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    await route.continue().catch(() => {});
+  });
+  await visible(page, '[data-view-tab="trends"]').click();
+  await visible(page, '[data-view-tab="monthly"]').click();
+  await page.waitForTimeout(2_500);
+  await settle(page, inflight);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+  const [after, fresh] = [await mainText(page), await freshText(context, page.url(), 1440)];
+  record('race /budget/history', {
+    checks: [
+      {
+        check: 'trends then monthly, trends response delayed 2s',
+        width: 1440,
+        detail: `${page.url()}: ${after === fresh ? 'table matches a fresh load' : firstDiff(after, fresh)}`,
+        pass: after === fresh,
+      },
+    ],
+  });
+  expect(after, firstDiff(after, fresh)).toBe(fresh);
+});
+
+// Text parity misses empty bars: ProgressBar's script loads only where the first paint renders one
+test('/budget/history: Monthly after a trends first paint fills the progress bars', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const inflight = trackRequests(page);
+  await page.goto('/budget/history?view=trends&months=3', { waitUntil: 'load' });
+  await settle(page, inflight);
+  await visible(page, '[data-view-tab="monthly"]').click();
+  await settle(page, inflight);
+
+  const bars = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>('#budget-history-table-body [data-target-width]')
+    ).map((bar) => ({ target: bar.dataset.targetWidth, width: bar.style.width }))
+  );
+  const empty = bars.filter((bar) => Number(bar.target) > 0 && parseFloat(bar.width || '0') === 0);
+  const pass = bars.length > 0 && empty.length === 0;
+  record('bars budget history', {
+    checks: [
+      {
+        check: 'progress bars after trends first paint, then Monthly',
+        width: 1440,
+        detail: JSON.stringify({
+          bars: bars.length,
+          empty: empty.length,
+          sample: bars.slice(0, 3),
+        }),
+        pass,
+      },
+    ],
+  });
+  expect(pass, JSON.stringify({ bars: bars.length, empty })).toBe(true);
+});

@@ -16,6 +16,7 @@ const ISLAND_HOSTS: Record<string, string> = {
   'src/pages/api/reports/income/index.ts': 'src/pages/reports/income/index.astro',
   'src/pages/api/budget/overview.ts': 'src/pages/budget/index.astro',
   'src/pages/api/budget/history.ts': 'src/pages/budget/history.astro',
+  'src/pages/api/budget/category-trends.ts': 'src/pages/budget/history.astro',
   'src/pages/api/recurring/index.ts': 'src/pages/recurring/index.astro',
   'src/pages/api/recurring/occurrences/index.ts': 'src/pages/recurring/index.astro',
   'src/pages/api/recurring/stats.ts': 'src/pages/recurring/index.astro',
@@ -23,10 +24,7 @@ const ISLAND_HOSTS: Record<string, string> = {
 };
 
 /** Partials a reload renders that the page's first paint does not (yet) render. */
-const FIRST_PAINT_ALLOWLIST: Record<string, string[]> = {
-  // BudgetActions.astro paints its own copy of the copy-budget button
-  'src/pages/api/budget/overview.ts': ['src/components/partials/BudgetCopyActionPartial.astro'],
-};
+const FIRST_PAINT_ALLOWLIST: Record<string, string[]> = {};
 
 /** Client code that still parses partials or builds `_render` URLs itself. */
 const CLIENT_ALLOWLIST = [
@@ -37,8 +35,6 @@ const CLIENT_ALLOWLIST = [
   'src/components/molecules/TransactionHistory.client.ts',
   'src/components/organisms/CalculatorsPage.client.ts',
   'src/components/organisms/RecurringPage.client.ts',
-  'src/lib/api/budgetApiClient.ts',
-  'src/lib/api/budgetHistoryApiClient.ts',
 ];
 
 // The tsconfig path aliases that can point at a component
@@ -53,9 +49,6 @@ const MARKER_WRITER_ALLOWLIST = [
   'src/pages/api/account-categories/[id].ts',
   'src/pages/api/account-categories/index.ts',
   'src/components/partials/CalculatorResultsPartial.astro',
-  'src/pages/api/budget/category-trends.ts',
-  'src/pages/api/budget/history.ts',
-  'src/pages/api/budget/overview.ts',
 ];
 
 function resolveImport(from: string, specifier: string): string | null {

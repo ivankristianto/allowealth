@@ -1,40 +1,20 @@
 /**
- * Budget Renderer
- *
- * DOM rendering functions for the budget page.
- * Uses server-rendered HTML fragments (HTMX-style) for consistency
- * between SSR and client-side updates.
- *
- * Part of the Interactive Page Architecture pattern.
- * See: docs/architecture/002-interactive-pages.md
- *
- * Uses Motion for animations and respects prefers-reduced-motion.
+ * Region renderers for the budget page's island group, plus the screen reader live region.
+ * The group owns loading (inert + aria-busy); regions dim through `inert:opacity-50`.
+ * See docs/architecture/002-interactive-pages.md.
  */
 
 import { animate } from 'motion/mini';
 import { animationDuration } from '@/lib/tokens';
 import { dispatchReinitEvent } from '@/lib/utils/dom';
-import type { FetchBudgetOverviewHtmlResponse } from '@/lib/api/budgetApiClient';
-import {
-  createSanitizedHtmlContainer,
-  replaceWithSanitizedHtml,
-} from '@/lib/dom/sanitize-fragment';
+import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 
-// Check if user prefers reduced motion
 const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Animation durations
 const ANIMATION_DURATION = prefersReducedMotion() ? 0 : animationDuration.normal;
 const STAGGER_DELAY = prefersReducedMotion() ? 0 : 0.05;
 
-// =============================================================================
-// SCREEN READER ANNOUNCEMENTS
-// =============================================================================
-
-/**
- * Create or get live region for screen reader announcements
- */
 function getLiveRegion(): HTMLElement {
   let liveRegion = document.getElementById('budget-live-region');
   if (!liveRegion) {
@@ -48,203 +28,52 @@ function getLiveRegion(): HTMLElement {
   return liveRegion;
 }
 
-/**
- * Announce a message to screen readers
- */
-function announceToScreenReader(message: string): void {
+export function announceToScreenReader(message: string): void {
   const liveRegion = getLiveRegion();
-  // Clear then set to trigger announcement
+  // Clearing first makes screen readers repeat an identical message
   liveRegion.textContent = '';
   setTimeout(() => {
     liveRegion.textContent = message;
   }, 50);
 }
 
-// =============================================================================
-// LOADING STATE FUNCTIONS
-// =============================================================================
-
-/**
- * Show loading state for the budget page
- */
-export function showLoadingState(): void {
-  const summaryContainer = document.getElementById('budget-summary-container');
-  const cardsContainer = document.getElementById('budget-cards-container');
-  const adviceContainer = document.getElementById('budget-advice-container');
-
-  [summaryContainer, cardsContainer, adviceContainer].forEach((container) => {
-    if (container) {
-      container.classList.add('opacity-50', 'pointer-events-none');
-      container.setAttribute('aria-busy', 'true');
-    }
-  });
-
-  announceToScreenReader('Loading budget data...');
-}
-
-/**
- * Hide loading state for the budget page
- */
-export function hideLoadingState(): void {
-  const summaryContainer = document.getElementById('budget-summary-container');
-  const cardsContainer = document.getElementById('budget-cards-container');
-  const adviceContainer = document.getElementById('budget-advice-container');
-
-  [summaryContainer, cardsContainer, adviceContainer].forEach((container) => {
-    if (container) {
-      container.classList.remove('opacity-50', 'pointer-events-none');
-      container.removeAttribute('aria-busy');
-    }
+/** Fades a region in, then drops the inline opacity so `inert:opacity-50` works next time. */
+function fadeIn(region: HTMLElement, keyframes: Parameters<typeof animate>[1], duration: number) {
+  if (prefersReducedMotion()) return;
+  void animate(region, keyframes, { duration }).finished.then(() => {
+    region.style.removeProperty('opacity');
+    region.style.removeProperty('transform');
   });
 }
 
-// =============================================================================
-// HTML INJECTION FUNCTIONS (Server-rendered HTML)
-// =============================================================================
-
-/**
- * Render budget summary section from server-rendered HTML
- */
-export function renderSummaryHtml(html: string): void {
-  const container = document.getElementById('budget-summary-container');
-  if (!container) {
-    console.error('[BudgetRenderer] #budget-summary-container not found!');
-    return;
-  }
-
-  replaceWithSanitizedHtml(container, html);
-
-  if (!prefersReducedMotion()) {
-    animate(container, { opacity: [0.5, 1] }, { duration: ANIMATION_DURATION });
-  }
-
-  // Re-initialize BudgetSummary interactivity after HTML injection
+export function renderBudgetSummary(region: HTMLElement, html: string): void {
+  replaceWithSanitizedHtml(region, html);
+  fadeIn(region, { opacity: [0.5, 1] }, ANIMATION_DURATION);
+  // BudgetSummary re-reads its Budget Allocations panel
   dispatchReinitEvent('budget-summary:reinit');
-
   announceToScreenReader('Budget summary updated');
 }
 
-/**
- * Sync copy action state from server-rendered partial HTML.
- * Parses disabled/title state from the partial and applies to the overflow button.
- */
-export function renderCopyActionHtml(html: string): void {
-  const btn = document.querySelector('[data-action-id="copy-budget"]') as HTMLButtonElement | null;
-  if (!btn) return;
-
-  // Parse the partial to extract disabled state and tooltip
-  const doc = createSanitizedHtmlContainer(html);
-  const partialBtn = doc.querySelector('button') as HTMLButtonElement | null;
-
-  if (partialBtn) {
-    btn.disabled = partialBtn.disabled;
-    const title = partialBtn.getAttribute('title');
-    if (title) {
-      btn.setAttribute('title', title);
-    } else {
-      btn.removeAttribute('title');
-    }
-  }
-}
-
-/**
- * Render budget cards grid from server-rendered HTML
- * Injects into the [data-view="card"] sub-container to preserve sibling views.
- */
-export function renderCardsHtml(html: string): void {
-  const cardView = document.querySelector(
-    '#budget-cards-container [data-view="card"]'
-  ) as HTMLElement;
-  if (!cardView) {
-    console.error('[BudgetRenderer] #budget-cards-container [data-view="card"] not found!');
-    return;
-  }
-
-  replaceWithSanitizedHtml(cardView, html);
-
-  // Animate cards with stagger effect
+export function renderBudgetCards(region: HTMLElement, html: string): void {
+  replaceWithSanitizedHtml(region, html);
+  const cards = region.querySelectorAll<HTMLElement>('[data-budget-card]');
   if (!prefersReducedMotion()) {
-    const cards = cardView.querySelectorAll('[data-budget-card]');
     cards.forEach((card, index) => {
       animate(
-        card as HTMLElement,
+        card,
         { opacity: [0, 1], y: [10, 0] },
         { duration: ANIMATION_DURATION, delay: index * STAGGER_DELAY }
       );
     });
   }
-
-  const cardCount = cardView.querySelectorAll('[data-budget-card]').length;
   announceToScreenReader(
-    cardCount > 0 ? `${cardCount} budget cards loaded` : 'No budget categories found'
+    cards.length > 0 ? `${cards.length} budget cards loaded` : 'No budget categories found'
   );
 }
 
-/**
- * Render budget table from server-rendered HTML
- * Injects into the [data-view="table"] sub-container to preserve sibling views.
- */
-export function renderTableHtml(html: string): void {
-  const tableView = document.querySelector(
-    '#budget-cards-container [data-view="table"]'
-  ) as HTMLElement;
-  if (!tableView) {
-    console.error('[BudgetRenderer] #budget-cards-container [data-view="table"] not found!');
-    return;
-  }
-
-  replaceWithSanitizedHtml(tableView, html);
-}
-
-/**
- * Render budget advice banner from server-rendered HTML
- */
-export function renderAdviceHtml(html: string): void {
-  const container = document.getElementById('budget-advice-container');
-  if (!container) {
-    console.error('[BudgetRenderer] #budget-advice-container not found!');
-    return;
-  }
-
-  replaceWithSanitizedHtml(container, html);
-
-  // Animate advice banner with slide-in effect
-  if (!prefersReducedMotion() && html.trim()) {
-    animate(container, { opacity: [0, 1], x: [-20, 0] }, { duration: ANIMATION_DURATION * 1.2 });
-  }
-}
-
-/**
- * Render all partials from HTML response
- *
- * Convenience function that handles all partials from an API response.
- */
-export function renderFromHtmlResponse(response: FetchBudgetOverviewHtmlResponse): void {
-  const { partials } = response;
-
-  if (partials.summary) {
-    renderSummaryHtml(partials.summary);
-  }
-
-  if (partials.copyAction !== undefined) {
-    renderCopyActionHtml(partials.copyAction);
-  }
-
-  if (partials.cards) {
-    renderCardsHtml(partials.cards);
-  }
-
-  if (partials.table) {
-    renderTableHtml(partials.table);
-  }
-
-  if (partials.advice !== undefined) {
-    renderAdviceHtml(partials.advice);
-  }
-
-  if (partials.meta) {
-    updateCategoryBudgetMeta(partials.meta);
-  }
+export function renderBudgetAdvice(region: HTMLElement, html: string): void {
+  replaceWithSanitizedHtml(region, html);
+  if (html.trim()) fadeIn(region, { opacity: [0, 1], x: [-20, 0] }, ANIMATION_DURATION * 1.2);
 }
 
 /**
@@ -254,7 +83,7 @@ export function renderFromHtmlResponse(response: FetchBudgetOverviewHtmlResponse
  * The API includes a meta partial with fresh category/budget ID data
  * so inline editing can look up budget IDs for newly created budgets.
  */
-function updateCategoryBudgetMeta(metaJson: string): void {
+export function updateCategoryBudgetMeta(metaJson: string): void {
   const container = document.querySelector('[data-budget-container]');
   if (!container) return;
 

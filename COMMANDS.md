@@ -559,7 +559,7 @@ bun run test:watch           # Watch mode
 | `bun run test:e2e:debug`  | Run E2E tests in debug mode                                        |
 | `bun run test:e2e:report` | Open HTML test report                                              |
 | `bun run snapshot:html`   | Capture normalized HTML per route into `.snapshots/$SNAPSHOT_DIR/` |
-| `bun run parity`          | Reload parity check on /transactions and the reports pages         |
+| `bun run parity`          | Reload parity check on /transactions, reports and budget pages     |
 
 ```bash
 bun run test:e2e:setup       # First time only
@@ -569,7 +569,7 @@ SNAPSHOT_DIR=before bun run snapshot:html   # HTML snapshots for whitespace diff
 PARITY_LABEL=branch bun run parity          # Results in test-results/parity/branch/ (dev server on 4320, db/.e2e.db)
 ```
 
-`bun run parity` runs on demand and before releases, not in the E2E gate. At 390px and 1440px it changes each control on /transactions and the three report pages, then compares the visible text of `<main>` with a fresh load of the same URL. It also fails on a `hidden` class toggled on an element with breakpoint display classes, checks the summary skeleton height with the request held open (390, 820, 1100, 1440px), and runs two quick period changes with the first response delayed.
+`bun run parity` runs on demand and before releases, not in the E2E gate. At 390px and 1440px it changes each control on /transactions, the three report pages and /budget/history, and edits a budget inline on /budget (also at 1100px), then compares the visible text of `<main>` with a fresh load of the same URL. It also fails on a `hidden` class toggled on an element with breakpoint display classes, checks the summary skeleton height with the request held open (390, 820, 1100, 1440px), and runs two quick period changes with the first response delayed. On the budget pages it checks the dimmed regions and the history spinner with the request held open, and a slow trends response followed by Monthly.
 
 ## Release
 

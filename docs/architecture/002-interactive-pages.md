@@ -155,7 +155,7 @@ const islands = createIslandGroup({
 });
 ```
 
-`refresh(params, { regions, partial })` then:
+`refresh(params, { regions, partial, endpoint })` then:
 
 - sets `_render=html`, `_partial` (default `all`) and `currency` on the page's params, so no page can forget the currency filter
 - marks each busy region `inert` and `aria-busy`, and shows its skeleton, through attributes only
@@ -163,6 +163,7 @@ const islands = createIslandGroup({
 - replaces each region's contents with its partial and leaves a region alone when the response has no partial for it
 - treats every element with the region's name as one region: a layout that paints a slot twice (the report selector sits in the desktop header and again at the top of `main` below lg) gets both copies busied and rendered, and `render` runs once per copy
 - resolves `{ status: 'rendered' }` or `{ status: 'superseded' }`, and throws only when it is still the latest request
+- asks `endpoint` instead of the group's own route when one is passed. /budget/history paints one `table` region from `/api/budget/history` (monthly) or `/api/budget/category-trends` (trends), so a trends reload and a monthly one supersede each other like any two reloads
 
 ### 5. Wire up the page orchestrator
 
@@ -315,7 +316,7 @@ Pages move one pull request at a time. Each removes its entries from the allowli
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
 | 1   | `src/lib/islands/`, `IslandRegion`, the guards, `bun run parity`; /transactions                                                                                                                                                                                                                                                            | #520    |
 | 2   | /reports, /reports/expenses, /reports/income; multi-copy regions; the selector-then-data range change                                                                                                                                                                                                                                      | #521    |
-| 3   | /budget and /budget/history, including the copy-budget button, `BudgetHistoryRenderer`'s `hidden` toggles and `api/budget/category-trends.ts`                                                                                                                                                                                              | Planned |
+| 3   | /budget and /budget/history, including the copy-budget button, `BudgetHistoryRenderer`'s `hidden` toggles and `api/budget/category-trends.ts`                                                                                                                                                                                              | #522    |
 | 4   | /recurring: four requests become one `_partial=all` response                                                                                                                                                                                                                                                                               | Planned |
 | 5   | Summaries left on hand-written loading states                                                                                                                                                                                                                                                                                              | Planned |
 | 6   | The six single-fragment fetchers (`CalculatorsPage`, `TransactionHistory`, `AccountInlineHistory`, `SecurityAppPasswordsCard`, `CategoryDrillDownModal.astro`, `SecuritySessionsCard.astro`) and `api/account-categories` move onto a small `fetchPartial()` in `src/lib/islands/`, so the same guards cover them and the allowlists empty | Planned |

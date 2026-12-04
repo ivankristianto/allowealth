@@ -21,6 +21,7 @@ import BudgetCardGridPartial from '@/components/partials/BudgetCardGridPartial.a
 import BudgetAdviceBannerPartial from '@/components/partials/BudgetAdviceBannerPartial.astro';
 import BudgetCopyActionPartial from '@/components/partials/BudgetCopyActionPartial.astro';
 import BudgetTable from '@/components/organisms/BudgetTable.astro';
+import { renderPartials } from '@/lib/islands/partials';
 
 /**
  * GET /api/budget/overview
@@ -96,7 +97,7 @@ export const GET: APIRoute = async (context) => {
     // Check if HTML rendering is requested
     if (render.wantsHtml()) {
       const container = await AstroContainer.create();
-      const htmlParts: string[] = [];
+      const parts: Record<string, string> = {};
 
       // Render summary partial
       if (partial === 'all' || partial === 'summary') {
@@ -148,7 +149,7 @@ export const GET: APIRoute = async (context) => {
             criticalCount,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:summary -->\n${summaryHtml}`);
+        parts.summary = summaryHtml;
 
         const copyActionHtml = await container.renderToString(BudgetCopyActionPartial, {
           props: {
@@ -157,7 +158,7 @@ export const GET: APIRoute = async (context) => {
             copyActionTooltip,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:copy-action -->\n${copyActionHtml}`);
+        parts['copy-action'] = copyActionHtml;
       }
 
       // Render cards partial
@@ -170,7 +171,7 @@ export const GET: APIRoute = async (context) => {
             year,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:cards -->\n${cardsHtml}`);
+        parts.cards = cardsHtml;
 
         // Render table partial alongside cards (same data, different view)
         const tableHtml = await container.renderToString(BudgetTable, {
@@ -181,7 +182,7 @@ export const GET: APIRoute = async (context) => {
             year,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:table -->\n${tableHtml}`);
+        parts.table = tableHtml;
       }
 
       // Render advice partial
@@ -193,7 +194,7 @@ export const GET: APIRoute = async (context) => {
         const adviceHtml = await container.renderToString(BudgetAdviceBannerPartial, {
           props: { adviceData },
         });
-        htmlParts.push(`<!-- PARTIAL:advice -->\n${adviceHtml}`);
+        parts.advice = adviceHtml;
       }
 
       // Include category-budget ID mapping so client can update
@@ -204,10 +205,10 @@ export const GET: APIRoute = async (context) => {
           budget_id: cat.budget_id,
           budget_amount: cat.budget_amount,
         }));
-        htmlParts.push(`<!-- PARTIAL:meta -->\n${JSON.stringify(categoryBudgetMeta)}`);
+        parts.meta = JSON.stringify(categoryBudgetMeta);
       }
 
-      return render.html(htmlParts.join('\n\n'));
+      return render.html(renderPartials(parts));
     }
 
     // Default: JSON response

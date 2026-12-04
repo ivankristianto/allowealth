@@ -1,5 +1,3 @@
-export const COPY_BUDGET_TO_NEXT_MONTH_LABEL = 'Copy budget to next month';
-
 export type CopyBudgetDisabledReason = 'none' | 'target-month-has-budgets' | 'no-source-budgets';
 
 export interface CopyBudgetAvailabilityInput {
