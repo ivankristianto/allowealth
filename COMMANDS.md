@@ -559,13 +559,17 @@ bun run test:watch           # Watch mode
 | `bun run test:e2e:debug`  | Run E2E tests in debug mode                                        |
 | `bun run test:e2e:report` | Open HTML test report                                              |
 | `bun run snapshot:html`   | Capture normalized HTML per route into `.snapshots/$SNAPSHOT_DIR/` |
+| `bun run parity`          | Reload parity check on /transactions and the reports pages         |
 
 ```bash
 bun run test:e2e:setup       # First time only
 bun run test:e2e             # Run all E2E tests against the production build
 E2E_SERVER=dev bun run test:e2e   # Against astro dev instead: faster, but skips build-time CSP and adapter checks
 SNAPSHOT_DIR=before bun run snapshot:html   # HTML snapshots for whitespace diffs (dev server on 4320, db/.e2e.db)
+PARITY_LABEL=branch bun run parity          # Results in test-results/parity/branch/ (dev server on 4320, db/.e2e.db)
 ```
+
+`bun run parity` runs on demand and before releases, not in the E2E gate. At 390px and 1440px it changes each control on /transactions and the three report pages, then compares the visible text of `<main>` with a fresh load of the same URL. It also fails on a `hidden` class toggled on an element with breakpoint display classes, checks the summary skeleton height with the request held open (390, 820, 1100, 1440px), and runs two quick period changes with the first response delayed.
 
 ## Release
 

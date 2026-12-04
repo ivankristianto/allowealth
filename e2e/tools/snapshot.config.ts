@@ -4,8 +4,8 @@ const E2E_PORT = 4320;
 const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
 
 /**
- * Isolated config for the HTML snapshot tool. Kept separate from
- * e2e/playwright.config.ts so snapshot runs never overwrite E2E reports.
+ * Isolated config for the on-demand tools (HTML snapshots, reload parity). Kept separate
+ * from e2e/playwright.config.ts so their runs never overwrite E2E reports.
  */
 export default defineConfig({
   testDir: '.',
@@ -47,6 +47,12 @@ export default defineConfig({
     {
       name: 'capture',
       testMatch: /capture\.spec\.ts$/,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/user.json' },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'parity',
+      testMatch: /parity\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/user.json' },
       dependencies: ['setup'],
     },

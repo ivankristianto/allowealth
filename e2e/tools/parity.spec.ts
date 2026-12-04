@@ -1,0 +1,333 @@
+import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * Reload parity: after each control change, the visible text of <main> must equal a fresh
+ * load of the same URL, and no script may toggle a `hidden` class on breakpoint markup.
+ * Run on demand and before releases (`bun run parity`); not part of the E2E gate.
+ */
+
+const WIDTHS = [390, 1440];
+const SKELETON_WIDTHS = [390, 820, 1100, 1440];
+const outDir = join(process.cwd(), 'test-results', 'parity');
+
+type Step = { name: string; run: (page: Page) => Promise<void> };
+type StepResult = { page: string; width: number; step: string; url: string; same: boolean };
+
+type Check = { check: string; width?: number; detail: string; pass: boolean };
+
+// One file per test, so a failing test (which restarts the worker) keeps the others' results
+function record(name: string, entry: { results?: StepResult[]; checks?: Check[] }): void {
+  const dir = join(outDir, process.env.PARITY_LABEL ?? 'run');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${name.replace(/[^\w]+/g, '-')}.json`), JSON.stringify(entry, null, 2));
+}
+
+// Logs any change of the `hidden` class on an element that also carries a breakpoint
+// display class, the pattern behind the duplicate summary on /transactions (#518).
+const HIDDEN_TOGGLE_HOOK = `
+  window.__hiddenToggles = [];
+  const responsive = /(^|\\s)(max-)?(sm|md|lg|xl|2xl):(hidden|block|flex|grid|inline|inline-flex|inline-block|table|contents)(\\s|$)/;
+  const has = (value) => /(^|\\s)hidden(\\s|$)/.test(value || '');
+  new MutationObserver((records) => {
+    for (const record of records) {
+      const now = record.target.getAttribute('class') || '';
+      if (has(record.oldValue) !== has(now) && responsive.test(now)) {
+        window.__hiddenToggles.push((record.target.id ? '#' + record.target.id + ' ' : '') + now);
+      }
+    }
+  }).observe(document, { attributes: true, attributeFilter: ['class'], attributeOldValue: true, subtree: true });
+`;
+
+function trackRequests(page: Page): () => number {
+  let inflight = 0;
+  const isPartial = (url: string) => url.includes('_render=html');
+  page.on('request', (request) => {
+    if (isPartial(request.url())) inflight++;
+  });
+  const done = (request: { url: () => string }) => {
+    if (isPartial(request.url())) inflight = Math.max(0, inflight - 1);
+  };
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  return () => inflight;
+}
+
+async function settle(page: Page, inflight: () => number): Promise<void> {
+  // Search waits 300ms before it fetches; give a debounced request time to start
+  await page.waitForTimeout(400);
+  await expect
+    .poll(
+      async () =>
+        inflight() === 0 &&
+        (await page.locator('main [aria-busy="true"]').count()) === 0 &&
+        (await page.locator('main .animate-pulse:visible').count()) === 0,
+      { timeout: 15_000, intervals: [100, 200] }
+    )
+    .toBe(true);
+  // Let the row stagger and report fades finish
+  await page.waitForTimeout(500);
+}
+
+async function mainText(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const main = document.querySelector('main');
+    if (!main) return '';
+    // Live regions say "Loading…" or "Showing N" after a reload and nothing on a fresh load
+    const live = Array.from(main.querySelectorAll<HTMLElement>('[aria-live]'));
+    const saved = live.map((el) => el.textContent);
+    live.forEach((el) => (el.textContent = ''));
+    const text = main.innerText.replace(/\s+/g, ' ').trim();
+    live.forEach((el, i) => (el.textContent = saved[i]));
+    return text;
+  });
+}
+
+async function freshText(context: BrowserContext, url: string, width: number): Promise<string> {
+  const fresh = await context.newPage();
+  await fresh.setViewportSize({ width, height: 900 });
+  const inflight = trackRequests(fresh);
+  await fresh.goto(url, { waitUntil: 'load' });
+  await settle(fresh, inflight);
+  const text = await mainText(fresh);
+  await fresh.close();
+  return text;
+}
+
+function firstDiff(a: string, b: string): string {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return `after reload: …${a.slice(Math.max(0, i - 40), i + 80)}…\nfresh load:   …${b.slice(Math.max(0, i - 40), i + 80)}…`;
+}
+
+const visible = (page: Page, selector: string) => page.locator(`${selector}:visible`).first();
+
+async function openSheetIfPhone(page: Page): Promise<boolean> {
+  const opener = visible(page, '[data-filter-sheet-open]');
+  if (!(await opener.count())) return false;
+  await opener.click();
+  await expect(page.locator('dialog[data-filter-sheet]')).toBeVisible();
+  return true;
+}
+
+async function closeSheet(page: Page): Promise<void> {
+  if (await page.locator('dialog[data-filter-sheet][open]').count())
+    await page.keyboard.press('Escape');
+}
+
+const TRANSACTION_STEPS: Step[] = [
+  { name: 'type: income', run: (p) => visible(p, '[data-filter-type="income"]').click() },
+  { name: 'period: previous', run: (p) => visible(p, '[data-period-nav="prev"]').click() },
+  { name: 'type: expense', run: (p) => visible(p, '[data-filter-type="expense"]').click() },
+  { name: 'period: next', run: (p) => visible(p, '[data-period-nav="next"]').click() },
+  {
+    name: 'search: "a"',
+    run: async (p) => {
+      if (await openSheetIfPhone(p)) {
+        await p
+          .locator(
+            'dialog[data-filter-sheet] input[type="search"], [data-sheet-search] input, input[data-sheet-search]'
+          )
+          .first()
+          .fill('a');
+        await p
+          .locator('dialog[data-filter-sheet]')
+          .getByRole('button', { name: 'Show results' })
+          .click();
+        await closeSheet(p);
+        return;
+      }
+      await visible(p, 'input[data-filter-search], [data-filter-search] input').fill('a');
+    },
+  },
+  {
+    name: 'reset filters',
+    run: async (p) => {
+      if (await openSheetIfPhone(p)) {
+        await p.locator('dialog[data-filter-sheet] [data-reset-filters]').click();
+        await closeSheet(p);
+        return;
+      }
+      await visible(p, '[data-reset-filters]').click();
+    },
+  },
+  {
+    name: 'period: previous (for paging)',
+    run: (p) => visible(p, '[data-period-nav="prev"]').click(),
+  },
+  {
+    name: 'pagination: next',
+    run: async (p) => {
+      const next = visible(p, '[data-pagination-next]');
+      if ((await next.count()) && (await next.isEnabled())) await next.click();
+    },
+  },
+  {
+    name: 'pagination: previous',
+    run: async (p) => {
+      const prev = visible(p, '[data-pagination-prev]');
+      if ((await prev.count()) && (await prev.isEnabled())) await prev.click();
+    },
+  },
+];
+
+const REPORT_STEPS: Step[] = [
+  { name: 'period: previous', run: (p) => visible(p, '[data-period-nav="prev"]').click() },
+  { name: 'period: previous again', run: (p) => visible(p, '[data-period-nav="prev"]').click() },
+  { name: 'period: next', run: (p) => visible(p, '[data-period-nav="next"]').click() },
+  { name: 'range: yearly', run: (p) => visible(p, '[data-range="yearly"]').click() },
+  { name: 'range: monthly', run: (p) => visible(p, '[data-range="monthly"]').click() },
+];
+
+const PAGES: Array<{ path: string; steps: Step[] }> = [
+  { path: '/transactions', steps: TRANSACTION_STEPS },
+  { path: '/reports', steps: REPORT_STEPS },
+  { path: '/reports/expenses', steps: REPORT_STEPS },
+  { path: '/reports/income', steps: REPORT_STEPS },
+];
+
+for (const { path, steps } of PAGES) {
+  for (const width of WIDTHS) {
+    test(`${path} at ${width}px: every reload matches a fresh load`, async ({ page, context }) => {
+      test.setTimeout(steps.length * 30_000);
+      await page.addInitScript(HIDDEN_TOGGLE_HOOK);
+      await page.setViewportSize({ width, height: 900 });
+      const inflight = trackRequests(page);
+      await page.goto(path, { waitUntil: 'load' });
+      await settle(page, inflight);
+
+      const failures: string[] = [];
+      const results: StepResult[] = [];
+      for (const step of steps) {
+        await step.run(page);
+        await settle(page, inflight);
+        const url = page.url();
+        const [after, fresh] = [await mainText(page), await freshText(context, url, width)];
+        results.push({ page: path, width, step: step.name, url, same: after === fresh });
+        if (after !== fresh) failures.push(`${step.name} (${url})\n${firstDiff(after, fresh)}`);
+      }
+
+      const toggles = await page.evaluate(
+        () => (window as unknown as { __hiddenToggles: string[] }).__hiddenToggles
+      );
+      record(`${path} ${width} steps`, {
+        results,
+        checks: [
+          {
+            check: 'hidden class toggled on breakpoint markup',
+            width,
+            detail: `${path}: ${toggles.join(' | ') || 'none'}`,
+            pass: toggles.length === 0,
+          },
+        ],
+      });
+
+      expect(failures, failures.join('\n\n')).toEqual([]);
+      expect(toggles).toEqual([]);
+    });
+  }
+}
+
+/** Holds every matching request until release() is called. */
+async function holdRequests(page: Page, pattern: string) {
+  const held: Route[] = [];
+  let holding = true;
+  await page.route(pattern, (route) => {
+    if (holding) held.push(route);
+    else void route.continue().catch(() => {});
+  });
+  return {
+    count: () => held.length,
+    release: async () => {
+      holding = false;
+      for (const route of held) await route.continue().catch(() => {});
+      await page.unroute(pattern);
+    },
+  };
+}
+
+for (const width of SKELETON_WIDTHS) {
+  test(`/transactions at ${width}px: the summary skeleton covers the summary at the same height`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const inflight = trackRequests(page);
+    await page.goto('/transactions', { waitUntil: 'load' });
+    await settle(page, inflight);
+
+    const hold = await holdRequests(page, '**/api/transactions?*_render=html*');
+    await visible(page, '[data-filter-type="income"]').click();
+    await expect.poll(hold.count).toBe(1);
+
+    const skeleton = page
+      .locator('#summary-cards-skeleton, [data-island-skeleton="summary"]')
+      .first();
+    await expect(skeleton).toBeVisible();
+    const heights = await page.evaluate(() => {
+      const region = document.getElementById('transaction-summary')!;
+      const cover = document.querySelector(
+        '#summary-cards-skeleton, [data-island-skeleton="summary"]'
+      )!;
+      const grid = document.getElementById('summary-cards-container')!;
+      return {
+        region: region.getBoundingClientRect().height,
+        skeleton: cover.getBoundingClientRect().height,
+        gridVisible:
+          getComputedStyle(grid).display !== 'none' &&
+          getComputedStyle(region).visibility !== 'hidden',
+      };
+    });
+    await hold.release();
+    await settle(page, inflight);
+
+    const pass = Math.abs(heights.region - heights.skeleton) < 1 && !heights.gridVisible;
+    record(`skeleton ${width}`, {
+      checks: [
+        {
+          check: 'summary skeleton height against region, request held open',
+          width,
+          detail: `region ${heights.region.toFixed(1)}px, skeleton ${heights.skeleton.toFixed(1)}px, old cards visible: ${heights.gridVisible}`,
+          pass,
+        },
+      ],
+    });
+    expect(pass, JSON.stringify(heights)).toBe(true);
+  });
+}
+
+for (const path of ['/transactions', '/reports', '/reports/expenses', '/reports/income']) {
+  test(`${path}: two quick period changes with a slow first response end in step`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const inflight = trackRequests(page);
+    await page.goto(path, { waitUntil: 'load' });
+    await settle(page, inflight);
+
+    let calls = 0;
+    await page.route('**/api/**_render=html*', async (route) => {
+      if (calls++ === 0) await new Promise((resolve) => setTimeout(resolve, 2_000));
+      await route.continue().catch(() => {});
+    });
+    await visible(page, '[data-period-nav="prev"]').click();
+    await visible(page, '[data-period-nav="prev"]').click();
+    await page.waitForTimeout(2_500);
+    await settle(page, inflight);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+    const [after, fresh] = [await mainText(page), await freshText(context, page.url(), 1440)];
+    record(`race ${path}`, {
+      checks: [
+        {
+          check: 'two quick period changes, first response delayed 2s',
+          width: 1440,
+          detail: `${path}: ${after === fresh ? 'header and figures match a fresh load' : firstDiff(after, fresh)}`,
+          pass: after === fresh,
+        },
+      ],
+    });
+    expect(after, firstDiff(after, fresh)).toBe(fresh);
+  });
+}

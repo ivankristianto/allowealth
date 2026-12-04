@@ -26,6 +26,7 @@ import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
 import TransactionSummaryPartial from '@/components/partials/TransactionSummaryPartial.astro';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import { isValidCurrency } from '@/lib/constants/currency';
+import { renderPartials } from '@/lib/islands/partials';
 
 /**
  * GET /api/transactions
@@ -168,9 +169,8 @@ export const GET: APIRoute = async (context) => {
         periodLabel = formatMonthKey(monthKey);
       }
 
-      const htmlParts: string[] = [];
+      const parts: Record<string, string | undefined> = {};
 
-      // Render requested partial(s)
       if (partial === 'all' || partial === 'summary') {
         if (monthSummary) {
           const summaryHtml = await container.renderToString(TransactionSummaryPartial, {
@@ -182,7 +182,7 @@ export const GET: APIRoute = async (context) => {
               currency: currencyParam,
             },
           });
-          htmlParts.push(`<!-- PARTIAL:summary -->\n${summaryHtml}`);
+          parts.summary = summaryHtml;
         }
       }
 
@@ -203,7 +203,7 @@ export const GET: APIRoute = async (context) => {
             currency: filters.currency,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:list -->\n${listHtml}`);
+        parts.list = listHtml;
       }
 
       if (partial === 'all' || partial === 'pagination') {
@@ -216,10 +216,10 @@ export const GET: APIRoute = async (context) => {
             totalPages,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:pagination -->\n${paginationHtml}`);
+        parts.pagination = paginationHtml;
       }
 
-      return render.html(htmlParts.join('\n'));
+      return render.html(renderPartials(parts));
     }
 
     // Default: Return JSON response

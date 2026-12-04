@@ -1,0 +1,24 @@
+---
+/**
+ * A region an island group refreshes. Wrap the same partial the API renders for `name`,
+ * so the first paint and a reload cannot differ. The optional skeleton slot shows while it loads.
+ */
+
+export interface Props {
+  name: string;
+  id?: string;
+  class?: string;
+  skeletonClass?: string;
+}
+
+const { name, id, class: className, skeletonClass } = Astro.props;
+---
+
+{Astro.slots.has('skeleton') && (
+  <div class={skeletonClass} data-island-skeleton={name} hidden>
+    <slot name="skeleton" />
+  </div>
+)}
+<div id={id} class={className} data-island-region={name}>
+  <slot />
+</div>
