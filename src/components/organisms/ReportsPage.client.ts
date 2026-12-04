@@ -1,10 +1,9 @@
 /** Expenses report page: summary, charts, category table and member table. */
 
 import {
-  renderSummaryHtml,
-  renderChartsHtml,
-  renderTableHtml,
-  renderMembersHtml,
+  renderReportCharts,
+  renderReportRegion,
+  renderReportSummary,
 } from './ReportsRenderer.client';
 import { createReportPage, openCategoryDrillDown } from './report-page.client';
 import { navigate } from 'astro:transitions/client';
@@ -19,13 +18,13 @@ function handleRowClick(event: MouseEvent): void {
 
 createReportPage({
   selector: '[data-report-page="expenses"]',
-  endpoint: '/api/reports',
-  partials: [
-    { name: 'summary', container: '[data-summary-container]', render: renderSummaryHtml },
-    { name: 'charts', container: '[data-charts-container]', render: renderChartsHtml },
-    { name: 'table', container: '[data-table-container]', render: renderTableHtml },
-    { name: 'members', container: '[data-member-table-container]', render: renderMembersHtml },
-  ],
+  endpoint: '/api/reports/expenses',
+  regions: {
+    summary: { render: renderReportSummary },
+    charts: { render: renderReportCharts },
+    table: { render: renderReportRegion },
+    members: { render: renderReportRegion },
+  },
   messages: {
     updated: 'report data updated',
     loadError: 'Failed to load report data. Please try again.',

@@ -146,6 +146,26 @@ describe('createIslandGroup', () => {
     expect(doc().getElementById('pagination-container')?.textContent).toBe('400');
   });
 
+  it('busies and renders every copy of a region the layout paints twice', async () => {
+    doc().body.insertAdjacentHTML(
+      'beforeend',
+      '<header><div data-island-region="summary">header copy</div></header>'
+    );
+    const done = group().refresh(new URLSearchParams(), { regions: ['summary'] });
+    const copies = Array.from(doc().querySelectorAll('[data-island-region="summary"]'));
+    expect(copies).toHaveLength(2);
+    expect(copies.every((copy) => copy.hasAttribute('inert'))).toBe(true);
+
+    await flush();
+    pending[0].resolve(body(700));
+    await done;
+
+    expect(copies.every((copy) => !copy.hasAttribute('inert'))).toBe(true);
+    expect(
+      copies.map((copy) => copy.querySelector('[data-amount]')?.getAttribute('data-amount'))
+    ).toEqual(['700', '700']);
+  });
+
   it('hands a region to its custom renderer', async () => {
     const renderList = mock((el: HTMLElement, html: string) => {
       el.setAttribute('data-rendered', html);

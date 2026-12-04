@@ -14,7 +14,8 @@
 import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
-import ReportSelector from '@/components/molecules/ReportSelector.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
 import OverviewSummaryCardsPartial from '@/components/partials/OverviewSummaryCardsPartial.astro';
 import OverviewChartsPartial from '@/components/partials/OverviewChartsPartial.astro';
 import OverviewPreviewCardsPartial from '@/components/partials/OverviewPreviewCardsPartial.astro';
@@ -150,22 +151,23 @@ const reportState = { range: defaultRange, period: defaultPeriod, currency };
 ---
 
 <ProtectedLayout title="Reports" currentPath={currentPath} subtitle={selectedPeriodLabel}>
-  <div slot="header" data-selector-container>
-    <ReportSelector
+  <IslandRegion name="selector" slot="header">
+    <ReportSelectorPartial
       selectedRange={defaultRange}
       selectedPeriod={defaultPeriod}
       monthlyPeriods={monthlyPeriods}
       yearlyPeriods={yearlyPeriods}
     />
-  </div>
+  </IslandRegion>
 
   <div
     class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 md:space-y-8 pb-10"
     data-current-currency={currency}
+    data-api-endpoint="/api/reports"
     data-report-page="overview"
   >
     {/* Summary Metric Cards */}
-    <div data-summary-container>
+    <IslandRegion name="summary" class="inert:opacity-50">
       <OverviewSummaryCardsPartial
         totalIncome={overviewData.totalIncome}
         totalExpenses={overviewData.totalExpenses}
@@ -174,36 +176,36 @@ const reportState = { range: defaultRange, period: defaultPeriod, currency };
         currency={currency}
         state={reportState}
       />
-    </div>
+    </IslandRegion>
 
     {/* Charts */}
-    <div data-charts-container>
+    <IslandRegion name="charts" class="inert:opacity-50">
       <OverviewChartsPartial
         trendData={trendDataForCharts}
         currency={currency}
         subtitle={defaultRange === 'monthly' ? 'LAST 3 MONTHS' : 'LAST 3 YEARS'}
       />
-    </div>
+    </IslandRegion>
 
     {/* Wealth */}
-    <div data-wealth-container>
+    <IslandRegion name="wealth" class="inert:opacity-50">
       <OverviewWealthPartial
         accountTotals={accountTotals}
         debtTotals={debtTotals}
         distribution={accountAllocation}
         latestUpdate={latestAccountUpdate}
       />
-    </div>
+    </IslandRegion>
 
     {/* Preview Cards */}
-    <div data-previews-container>
+    <IslandRegion name="previews" class="inert:opacity-50">
       <OverviewPreviewCardsPartial
         incomePreview={overviewData.incomePreview}
         expensePreview={overviewData.expensePreview}
         currency={currency}
         state={reportState}
       />
-    </div>
+    </IslandRegion>
   </div>
 </ProtectedLayout>
 

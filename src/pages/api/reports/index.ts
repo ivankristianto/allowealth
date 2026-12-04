@@ -24,6 +24,7 @@ import {
   calculateDebtTotalsByCurrency,
   calculateAccountAllocation,
 } from '@/lib/utils/account';
+import { renderPartials } from '@/lib/islands/partials';
 
 /**
  * GET /api/reports
@@ -170,7 +171,7 @@ export const GET: APIRoute = async (context) => {
     // Return HTML partials
     if (render.wantsHtml()) {
       const container = await AstroContainer.create();
-      const htmlParts: string[] = [];
+      const parts: Record<string, string> = {};
 
       if (partial === 'all' || partial === 'summary') {
         const summaryHtml = await container.renderToString(OverviewSummaryCardsPartial, {
@@ -183,7 +184,7 @@ export const GET: APIRoute = async (context) => {
             state: { range, period, currency },
           },
         });
-        htmlParts.push(`<!-- PARTIAL:summary -->\n${summaryHtml}`);
+        parts.summary = summaryHtml;
       }
 
       if (partial === 'all' || partial === 'charts') {
@@ -199,7 +200,7 @@ export const GET: APIRoute = async (context) => {
             subtitle: range === 'monthly' ? 'LAST 3 MONTHS' : 'LAST 3 YEARS',
           },
         });
-        htmlParts.push(`<!-- PARTIAL:charts -->\n${chartsHtml}`);
+        parts.charts = chartsHtml;
       }
 
       if (partial === 'all' || partial === 'previews') {
@@ -211,7 +212,7 @@ export const GET: APIRoute = async (context) => {
             state: { range, period, currency },
           },
         });
-        htmlParts.push(`<!-- PARTIAL:previews -->\n${previewsHtml}`);
+        parts.previews = previewsHtml;
       }
 
       if ((partial === 'all' || partial === 'wealth') && !wealthUnavailable) {
@@ -223,7 +224,7 @@ export const GET: APIRoute = async (context) => {
             latestUpdate: latestAccountUpdate,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:wealth -->\n${wealthHtml}`);
+        parts.wealth = wealthHtml;
       }
 
       if (partial === 'selector') {
@@ -251,10 +252,10 @@ export const GET: APIRoute = async (context) => {
             yearlyPeriods,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:selector -->\n${selectorHtml}`);
+        parts.selector = selectorHtml;
       }
 
-      return render.html(htmlParts.join('\n\n'));
+      return render.html(renderPartials(parts));
     }
 
     // Default: JSON response

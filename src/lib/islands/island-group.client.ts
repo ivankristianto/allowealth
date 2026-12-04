@@ -11,7 +11,7 @@ import { parsePartials } from './partials';
 export interface IslandRegionConfig {
   /** False leaves the region usable while it reloads (no inert, no aria-busy, no skeleton). */
   busy?: boolean;
-  /** Replaces the default swap of the region's contents, e.g. to animate rows in. */
+  /** Replaces the default swap of the region's contents, e.g. to animate rows in. Runs once per copy of the region. */
   render?: (region: HTMLElement, html: string) => void;
 }
 
@@ -53,25 +53,26 @@ export function createIslandGroup<Name extends string>(
 
   const root = () => config.root ?? document;
 
-  function region(name: Name): HTMLElement | null {
-    return root().querySelector<HTMLElement>(`[data-island-region="${name}"]`);
+  // A layout can paint one region twice, such as a header slot that also renders at the top of main on phones
+  function elements(name: Name): HTMLElement[] {
+    return Array.from(root().querySelectorAll<HTMLElement>(`[data-island-region="${name}"]`));
   }
 
-  function skeleton(name: Name): HTMLElement | null {
-    return root().querySelector<HTMLElement>(`[data-island-skeleton="${name}"]`);
+  function region(name: Name): HTMLElement | null {
+    return elements(name)[0] ?? null;
   }
 
   // Attributes on the wrapper only: a hidden class on responsive markup inside fights md:grid and friends.
   function setBusy(name: Name, busy: boolean): void {
     if (config.regions[name].busy === false) return;
-    const element = region(name);
-    if (element) {
+    elements(name).forEach((element) => {
       element.inert = busy;
       if (busy) element.setAttribute('aria-busy', 'true');
       else element.removeAttribute('aria-busy');
-    }
-    const cover = skeleton(name);
-    if (cover) cover.hidden = !busy;
+    });
+    root()
+      .querySelectorAll<HTMLElement>(`[data-island-skeleton="${name}"]`)
+      .forEach((cover) => (cover.hidden = !busy));
   }
 
   function abortOrphans(): void {
@@ -118,12 +119,10 @@ export function createIslandGroup<Name extends string>(
       const current = owned();
       if (current.length === 0) return { status: 'superseded' };
       current.forEach((name) => {
-        const element = region(name);
         const html = partials[name];
-        if (!element || html === undefined) return;
-        const render = config.regions[name].render;
-        if (render) render(element, html);
-        else replaceWithSanitizedHtml(element, html);
+        if (html === undefined) return;
+        const render = config.regions[name].render ?? replaceWithSanitizedHtml;
+        elements(name).forEach((element) => render(element, html));
       });
       current.forEach((name) => setBusy(name, false));
       return { status: 'rendered', partials };

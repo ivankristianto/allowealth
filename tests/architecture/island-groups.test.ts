@@ -37,8 +37,6 @@ const CLIENT_ALLOWLIST = [
   'src/components/molecules/TransactionHistory.client.ts',
   'src/components/organisms/CalculatorsPage.client.ts',
   'src/components/organisms/RecurringPage.client.ts',
-  'src/components/organisms/ReportsRenderer.client.ts',
-  'src/components/organisms/report-page.client.ts',
   'src/lib/api/budgetApiClient.ts',
   'src/lib/api/budgetHistoryApiClient.ts',
 ];
@@ -58,9 +56,6 @@ const MARKER_WRITER_ALLOWLIST = [
   'src/pages/api/budget/category-trends.ts',
   'src/pages/api/budget/history.ts',
   'src/pages/api/budget/overview.ts',
-  'src/pages/api/reports/expenses/index.ts',
-  'src/pages/api/reports/income/index.ts',
-  'src/pages/api/reports/index.ts',
 ];
 
 function resolveImport(from: string, specifier: string): string | null {

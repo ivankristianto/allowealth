@@ -14,7 +14,8 @@
 import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
-import ReportSelector from '@/components/molecules/ReportSelector.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
 import CategoryDrillDownModal from '@/components/organisms/CategoryDrillDownModal.astro';
 
 import BudgetSummaryPartial from '@/components/partials/BudgetSummaryPartial.astro';
@@ -180,14 +181,14 @@ const selectedPeriodLabel =
 ---
 
 <ProtectedLayout title="Expense Report" currentPath={currentPath} subtitle={selectedPeriodLabel}>
-  <div slot="header" data-selector-container>
-    <ReportSelector
+  <IslandRegion name="selector" slot="header">
+    <ReportSelectorPartial
       selectedRange={defaultRange}
       selectedPeriod={defaultPeriod}
       monthlyPeriods={monthlyPeriods}
       yearlyPeriods={yearlyPeriods}
     />
-  </div>
+  </IslandRegion>
 
   <div
     class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 md:space-y-8 pb-10"
@@ -197,7 +198,7 @@ const selectedPeriodLabel =
   >
     <Breadcrumb items={[{ label: 'Overview', href: '/reports' }, { label: 'Expenses' }]} />
 
-    <div data-summary-container>
+    <IslandRegion name="summary" class="inert:opacity-50">
       <BudgetSummaryPartial
         totalAllocated={totalAllocated}
         totalSpent={totalSpent}
@@ -207,9 +208,9 @@ const selectedPeriodLabel =
         overBudgetCount={overBudgetCount}
         criticalCount={criticalCount}
       />
-    </div>
+    </IslandRegion>
 
-    <div data-charts-container>
+    <IslandRegion name="charts" class="inert:opacity-50">
       <ReportChartsPartial
         expenseByCategory={reportDataForPartials.expenseByCategory}
         trendData={reportDataForPartials.trendData}
@@ -220,17 +221,17 @@ const selectedPeriodLabel =
           defaultRange === 'monthly' ? 'EXPENSE MIX' : 'YEARLY EXPENSE MIX'
         }
       />
-    </div>
+    </IslandRegion>
 
-    <div data-table-container>
+    <IslandRegion name="table" class="inert:opacity-50">
       <CategoryTablePartial
         categories={reportDataForPartials.categoryIntelligence}
         subtitle="SORTED BY AMOUNT SPENT"
         range={defaultRange}
       />
-    </div>
+    </IslandRegion>
 
-    <div data-member-table-container>
+    <IslandRegion name="members" class="inert:opacity-50">
       <MemberSpendingTablePartial
         members={expenseData.memberSummary}
         totals={memberTotals}
@@ -238,7 +239,7 @@ const selectedPeriodLabel =
         range={defaultRange}
         period={defaultPeriod}
       />
-    </div>
+    </IslandRegion>
 
     <CategoryDrillDownModal id="category-drilldown-modal" />
   </div>

@@ -20,6 +20,7 @@ import ReportChartsPartial from '@/components/partials/ReportChartsPartial.astro
 import CategoryTablePartial from '@/components/partials/CategoryTablePartial.astro';
 import MemberSpendingTablePartial from '@/components/partials/MemberSpendingTablePartial.astro';
 import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
+import { renderPartials } from '@/lib/islands/partials';
 
 /**
  * GET /api/reports/expenses
@@ -166,7 +167,7 @@ export const GET: APIRoute = async (context) => {
 
     if (render.wantsHtml()) {
       const container = await AstroContainer.create();
-      const htmlParts: string[] = [];
+      const parts: Record<string, string> = {};
 
       if (partial === 'all' || partial === 'summary') {
         const summaryHtml = await container.renderToString(BudgetSummaryPartial, {
@@ -180,7 +181,7 @@ export const GET: APIRoute = async (context) => {
             criticalCount,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:summary -->\n${summaryHtml}`);
+        parts.summary = summaryHtml;
       }
 
       if (partial === 'all' || partial === 'charts') {
@@ -211,7 +212,7 @@ export const GET: APIRoute = async (context) => {
             hideFinancialVelocity: true,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:charts -->\n${chartsHtml}`);
+        parts.charts = chartsHtml;
       }
 
       if (partial === 'all' || partial === 'table') {
@@ -230,7 +231,7 @@ export const GET: APIRoute = async (context) => {
             range,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:table -->\n${tableHtml}`);
+        parts.table = tableHtml;
       }
 
       if (partial === 'all' || partial === 'members') {
@@ -251,7 +252,7 @@ export const GET: APIRoute = async (context) => {
             period,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:members -->\n${membersHtml}`);
+        parts.members = membersHtml;
       }
 
       if (partial === 'selector') {
@@ -279,10 +280,10 @@ export const GET: APIRoute = async (context) => {
             yearlyPeriods,
           },
         });
-        htmlParts.push(`<!-- PARTIAL:selector -->\n${selectorHtml}`);
+        parts.selector = selectorHtml;
       }
 
-      return render.html(htmlParts.join('\n\n'));
+      return render.html(renderPartials(parts));
     }
 
     // Default: JSON response
