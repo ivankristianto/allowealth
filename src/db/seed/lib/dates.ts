@@ -15,22 +15,17 @@ export function daysAgo(days: number): Date {
   return date;
 }
 
-/**
- * Generate a date for specific year, month, day
- * Returns null if the date would be in the future
- */
+/** A transaction date as the API stores it: midnight UTC on that calendar day. */
+export function utcDay(year: number, month: number, day: number): Date {
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+/** A transaction date for year, month and day, or null when that day is after today. */
 export function specificDate(year: number, month: number, day: number): Date | null {
-  const date = new Date(year, month - 1, day);
-  date.setHours(SEED_TIME_HOUR, 0, 0, 0);
-
-  // Don't create dates in the future
-  const today = new Date();
-  today.setHours(23, 59, 59, 999); // End of today
-  if (date > today) {
-    return null;
-  }
-
-  return date;
+  const date = utcDay(year, month, day);
+  const now = new Date();
+  // API filters compare end_date as midnight UTC, so seeded rows must sit there too
+  return date > utcDay(now.getFullYear(), now.getMonth() + 1, now.getDate()) ? null : date;
 }
 
 /**

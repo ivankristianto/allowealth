@@ -159,9 +159,7 @@ export async function seedRecurringData(
     const firstPast = pastOccurrences[0];
     if (firstPast) {
       const transactionId = nanoid();
-      const transactionDate = new Date(
-        `${firstPast.dueDate}T${String(SEED_TIME_HOUR).padStart(2, '0')}:00:00.000Z`
-      );
+      const transactionDate = new Date(`${firstPast.dueDate}T00:00:00.000Z`);
       const description =
         seedTemplate.isInstallment && seedTemplate.totalOccurrences
           ? generateInstallmentDescription(
