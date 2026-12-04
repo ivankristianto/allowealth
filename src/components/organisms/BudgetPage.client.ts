@@ -8,17 +8,7 @@
  * See: docs/architecture/002-interactive-pages.md
  */
 
-import {
-  fetchBudgetOverviewHtml,
-  cancelPendingRequest,
-  type BudgetFetchOptions,
-} from '@/lib/api/budgetApiClient';
-import {
-  showLoadingState,
-  hideLoadingState,
-  renderFromHtmlResponse,
-  reinitializeEventHandlers,
-} from './BudgetRenderer.client';
+import { createBudgetOverviewIslands } from './BudgetOverviewIslands.client';
 import type { Currency } from '@/lib/enums';
 import { addToast } from '@/lib/stores/toastStore';
 import {
@@ -122,12 +112,10 @@ export function updatePageStateAttributes(newState: PageState): void {
 // DATA FETCHING
 // =============================================================================
 
-/**
- * Refresh budget data from the server
- *
- * Fetches fresh HTML for all partials and updates the DOM.
- */
-export async function refreshBudgetData(options: BudgetFetchOptions = {}): Promise<void> {
+const islands = createBudgetOverviewIslands(() => state);
+
+/** Reloads every region; the island group keeps loading state with the newest request. */
+export async function refreshBudgetData(): Promise<void> {
   if (!state) {
     console.error('[BudgetPage] Cannot refresh - state not initialized');
     return;
@@ -139,44 +127,19 @@ export async function refreshBudgetData(options: BudgetFetchOptions = {}): Promi
   savedFilterQuery = filterInput?.value || '';
   savedSortKey = sortSelect?.value || '';
 
-  showLoadingState();
-
   try {
-    const response = await fetchBudgetOverviewHtml(state.year, state.month, {
-      partial: options.partial || 'all',
-      currency: state.currency,
-    });
-
-    // Guard against rendering after cleanup (P1: prevent DOM updates after cleanup)
-    if (isCleanedUp) return;
-
-    // Check if response is empty (likely aborted)
-    if (!response.html) {
-      return;
-    }
-
-    renderFromHtmlResponse(response);
-    reinitializeEventHandlers();
+    await islands.refresh();
   } catch (error) {
-    // Don't show error if cleaned up (page is being transitioned)
     if (isCleanedUp) return;
-
     const message = error instanceof Error ? error.message : 'Failed to refresh budget data';
     addToast(message, 'error');
     console.error('[BudgetPage] Refresh error:', error);
-  } finally {
-    // Only hide loading if not cleaned up
-    if (!isCleanedUp) {
-      hideLoadingState();
-    }
   }
 }
 
-/**
- * Refresh only a specific partial
- */
-export async function refreshPartial(partial: 'summary' | 'cards' | 'advice'): Promise<void> {
-  return refreshBudgetData({ partial });
+/** Reloads the page's regions; the overview route renders them together. */
+export async function refreshPartial(_partial: 'summary' | 'cards' | 'advice'): Promise<void> {
+  return refreshBudgetData();
 }
 
 // =============================================================================
@@ -226,19 +189,6 @@ function handleBudgetsInitialized(_event: CustomEvent<BudgetsInitializedDetail>)
 }
 
 /**
- * Re-initialize budget allocations `<details>` elements after DOM replacement.
- * On desktop (lg breakpoint), the allocations section should auto-open.
- * The inline script in BudgetSummary.astro only runs on initial page load,
- * so after innerHTML replacement we must re-apply the open state.
- */
-function initBudgetAllocations(): void {
-  document.querySelectorAll<HTMLDetailsElement>('[data-budget-allocations]').forEach((details) => {
-    const mq = window.matchMedia('(min-width: 1024px)');
-    if (mq.matches) details.open = true;
-  });
-}
-
-/**
  * Handle content-updated event
  *
  * Re-initializes edit button handlers and filter after new content is injected.
@@ -252,11 +202,6 @@ function handleContentUpdated(): void {
   setupSortHandler();
   setupOverbudgetFilterToggle();
   overbudgetFilterActive = false; // Reset filter on content update
-
-  // Re-initialize budget allocations details element (auto-open on desktop).
-  // The inline script in BudgetSummary.astro only runs on initial page load,
-  // so after innerHTML replacement we must re-apply the open state.
-  initBudgetAllocations();
 
   // Restore filter state from before DOM replacement
   if (savedFilterQuery) {
@@ -648,7 +593,7 @@ export function cleanup(): void {
   isCleanedUp = true;
   initialized = false;
   cleanupInlineEdit();
-  cancelPendingRequest();
+  islands.abort();
 
   // Clear debounce timer to prevent stale DOM operations after navigation
   if (filterDebounceTimer) {
