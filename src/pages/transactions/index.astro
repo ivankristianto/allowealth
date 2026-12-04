@@ -310,7 +310,7 @@ perf?.recordMilestone('preRender.elapsed');
     data-bulk-scope
     data-select-mode="false"
   >
-    <!-- Summary Cards -->
+    <!-- Month summary; refreshed with the list on every filter change -->
     <TransactionSummaryCards
       monthlyIncome={monthlyIncome}
       monthlyExpenses={monthlyExpenses}
@@ -318,25 +318,6 @@ perf?.recordMilestone('preRender.elapsed');
       periodLabel={formatMonthKey(effectiveMonth)}
       currency={selectedCurrency}
     />
-
-    <!-- Summary Cards Skeleton (shown during client-side loading) -->
-    <div id="summary-cards-skeleton" class="hidden" aria-hidden="true">
-      {/* Same height as the phone strip, so a reload does not move the list */}
-      <div class="h-14 rounded-xl border border-edge bg-surface shadow-sm md:hidden">
-        <Skeleton height="100%" width="100%" className="rounded-xl" />
-      </div>
-      <div class="hidden md:grid md:grid-cols-3 gap-6">
-        {Array.from({ length: 3 }).map(() => (
-          <div class="card bg-surface border border-edge rounded-card shadow-sm relative overflow-hidden">
-            <div class:list={['card-section', tokenClasses.cardPaddingLg, tokenClasses.stackSm]}>
-              <Skeleton variant="text" width="50%" />
-              <Skeleton variant="heading" width="80%" />
-              <Skeleton variant="text" width="40%" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
 
     <!-- Filters & Transaction List -->
     <div class="space-y-3 sm:space-y-6">

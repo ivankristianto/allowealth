@@ -28,44 +28,32 @@ const STAGGER_DELAY = prefersReducedMotion ? 0 : 0.05;
 // LOADING STATE FUNCTIONS
 // =============================================================================
 
-/**
- * Show loading state for summary cards
- *
- * Hides ALL summary containers (mobile + desktop) and shows skeletons.
- */
-export function showSummaryLoadingState(): void {
-  const summaryContainers = document.querySelectorAll<HTMLElement>('[data-summary-container]');
-  const summarySkeleton = document.getElementById('summary-cards-skeleton');
-
-  summaryContainers.forEach((container) => {
-    container.classList.add('hidden');
-    container.setAttribute('aria-hidden', 'true');
-  });
-  if (summarySkeleton) {
-    summarySkeleton.classList.remove('hidden');
-    summarySkeleton.setAttribute('aria-busy', 'true');
-    summarySkeleton.setAttribute('aria-label', 'Loading summary data...');
-  }
+// The summary partial holds a phone strip (md:hidden) and a card grid (hidden md:grid).
+// Toggle only the region and skeleton wrappers, with the hidden attribute: removing a
+// hidden class from the grid shows it on phones, and adding one loses to md:grid.
+function summaryElements() {
+  return {
+    region: document.getElementById('transaction-summary'),
+    skeleton: document.getElementById('summary-cards-skeleton'),
+  };
 }
 
-/**
- * Hide loading state for summary cards
- *
- * Shows ALL summary containers (mobile + desktop) and hides skeletons.
- */
-export function hideSummaryLoadingState(): void {
-  const summaryContainers = document.querySelectorAll<HTMLElement>('[data-summary-container]');
-  const summarySkeleton = document.getElementById('summary-cards-skeleton');
-
-  if (summarySkeleton) {
-    summarySkeleton.classList.add('hidden');
-    summarySkeleton.removeAttribute('aria-busy');
-    summarySkeleton.removeAttribute('aria-label');
+export function showSummaryLoadingState(): void {
+  const { region, skeleton } = summaryElements();
+  if (region) {
+    region.hidden = true;
+    region.setAttribute('aria-busy', 'true');
   }
-  summaryContainers.forEach((container) => {
-    container.classList.remove('hidden');
-    container.removeAttribute('aria-hidden');
-  });
+  if (skeleton) skeleton.hidden = false;
+}
+
+export function hideSummaryLoadingState(): void {
+  const { region, skeleton } = summaryElements();
+  if (skeleton) skeleton.hidden = true;
+  if (region) {
+    region.hidden = false;
+    region.removeAttribute('aria-busy');
+  }
 }
 
 /**
@@ -171,51 +159,14 @@ export function renderTransactionListHtml(html: string): void {
   }
 }
 
-/**
- * Render summary cards from server-rendered HTML
- *
- * The partial renders both mobile and desktop containers. This function
- * replaces each existing [data-summary-container] with its matching
- * replacement from the new HTML (matched by ID).
- */
+/** Replaces everything in the summary region, so no old strip or grid can survive. */
 export function renderSummaryCardsHtml(html: string): void {
-  const existingContainers = document.querySelectorAll<HTMLElement>('[data-summary-container]');
-
-  // Parse the new HTML from the server partial
-  const temp = createSanitizedHtmlContainer(html);
-  const newContainers = temp.querySelectorAll<HTMLElement>('[data-summary-container]');
-
-  if (existingContainers.length > 0 && newContainers.length > 0) {
-    // Replace each existing container with its matching new container by ID
-    existingContainers.forEach((existing) => {
-      const matchId = existing.id;
-      let replacement: HTMLElement | null = null;
-
-      if (matchId) {
-        replacement = temp.querySelector<HTMLElement>(`#${matchId}`);
-      }
-
-      // If no ID match, use order-based fallback (first new replaces first old, etc.)
-      if (!replacement && newContainers.length === 1) {
-        replacement = newContainers[0];
-      }
-
-      if (replacement && existing.parentElement) {
-        existing.parentElement.replaceChild(replacement, existing);
-      }
-    });
+  const { region } = summaryElements();
+  if (!region) {
+    console.error('[TransactionsRenderer] #transaction-summary region not found!');
     return;
   }
-
-  // Fallback: no existing containers found, insert near skeleton
-  const skeleton = document.getElementById('summary-cards-skeleton');
-  if (skeleton && skeleton.parentElement) {
-    // Insert all new containers before the skeleton
-    newContainers.forEach((newContainer) => {
-      skeleton.parentElement!.insertBefore(newContainer, skeleton);
-    });
-    skeleton.classList.add('hidden');
-  }
+  replaceWithSanitizedHtml(region, html);
 }
 
 /**

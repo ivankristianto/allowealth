@@ -48,6 +48,8 @@ import { isValidCurrency } from '@/lib/constants/currency';
 
 // Debounce timer for search
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+// A newer fetch aborts the older one; only the latest may render or clear the loading state.
+let latestFetchId = 0;
 const SEARCH_DEBOUNCE_MS = 300;
 
 // Track initialization to prevent duplicate event listeners
@@ -190,6 +192,7 @@ async function fetchAndRender(): Promise<void> {
     return;
   }
 
+  const fetchId = ++latestFetchId;
   setLoading(true);
   showLoadingState();
 
@@ -209,6 +212,7 @@ async function fetchAndRender(): Promise<void> {
         currency: state.currency,
       }
     );
+    if (fetchId !== latestFetchId) return;
 
     // Inject server-rendered HTML directly
     if (response.partials.list) {
@@ -229,9 +233,11 @@ async function fetchAndRender(): Promise<void> {
       addToast(error.message || 'Failed to load transactions', 'error');
     }
   } finally {
-    hideLoadingState();
-    // Keep checkbox visuals aligned with store even when fetch fails
-    syncCheckboxUI();
+    if (fetchId === latestFetchId) {
+      hideLoadingState();
+      // Keep checkbox visuals aligned with store even when fetch fails
+      syncCheckboxUI();
+    }
   }
 }
 
