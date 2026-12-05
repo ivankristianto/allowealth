@@ -41,7 +41,7 @@ describe('AccountSearch client behavior', () => {
     };
 
     document.body.innerHTML = `
-      <section data-account-page>
+      <section data-account-page data-active-view="table">
         <div data-account-filter-controls data-default-view="table">
           <div data-view-toggle>
             <button type="button" data-view-mode="card" aria-pressed="false"></button>
@@ -49,7 +49,7 @@ describe('AccountSearch client behavior', () => {
           </div>
         </div>
         <input type="search" data-account-search value="" />
-        <div data-view="card" class="hidden">
+        <div data-view="card">
           <div data-account-row="card-1" data-account-name="checking"></div>
           <div data-account-row="card-2" data-account-name="savings"></div>
         </div>

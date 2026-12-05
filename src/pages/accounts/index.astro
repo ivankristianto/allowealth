@@ -44,6 +44,7 @@ import { calculateGroupTotalsByCurrency } from '@/lib/utils/account';
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) return Astro.redirect('/login');
 const currentPath = '/accounts';
+const DEFAULT_ACCOUNT_VIEW = 'table';
 
 // Valid account types for filtering
 const VALID_ACCOUNT_TYPES = [
@@ -242,7 +243,11 @@ const accountsWithDisplay = accounts.map((account) => ({
     )}
   </div>
 
-  <div class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8" data-testid="accounts-page">
+  <div
+    class="group/accounts max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8"
+    data-testid="accounts-page"
+    data-active-view={DEFAULT_ACCOUNT_VIEW}
+  >
     {/* Historical view indicator */}
     {!isViewingCurrentMonth && (
       <div class="bg-warning/10 border border-warning/20 rounded-card px-4 py-3 text-sm text-warning font-medium flex items-center gap-2">
@@ -301,10 +306,11 @@ const accountsWithDisplay = accounts.map((account) => ({
           currentUserId={user.id}
           currentSearchParams={url.search}
           baseUrl="/accounts"
+          defaultView={DEFAULT_ACCOUNT_VIEW}
         />
 
-        {/* Account Groups: below md the card view always shows and the table never does */}
-        <div data-view="card" class="hidden max-md:block!">
+        {/* Below md the card view always shows; from md `data-active-view` on the page picks one */}
+        <div data-view="card" class="md:group-data-[active-view=table]/accounts:hidden">
           <div class="space-y-6">
             {sortedGroups.map((group) => {
               const groupTotals = calculateGroupTotalsByCurrency(
@@ -347,7 +353,7 @@ const accountsWithDisplay = accounts.map((account) => ({
           </div>
         </div>
 
-        <div data-view="table" class="max-md:hidden">
+        <div data-view="table" class="max-md:hidden group-data-[active-view=card]/accounts:hidden">
           <AccountTable
             accounts={accountsWithDisplay}
             primaryCurrency={

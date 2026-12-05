@@ -29,14 +29,14 @@ describe('accounts-table client sorting', () => {
     (globalThis as Record<string, unknown>).HTMLTableRowElement = window.HTMLTableRowElement;
 
     document.body.innerHTML = `
-      <section>
+      <section data-active-view="table">
         <div data-account-filter-controls data-default-view="table">
           <div data-view-toggle>
             <button type="button" data-view-mode="card" aria-pressed="false"></button>
             <button type="button" data-view-mode="table" aria-pressed="true"></button>
           </div>
         </div>
-        <div data-view="card" class="hidden"></div>
+        <div data-view="card"></div>
         <div data-view="table">
           <div data-account-table>
             <table>
@@ -190,5 +190,35 @@ describe('accounts-table client sorting', () => {
       'low',
       'low-history',
     ]);
+  });
+
+  it('switches views through data-active-view, never a hidden class on the views', () => {
+    window.localStorage.removeItem('accounts-view-mode');
+    initAccountsTableClient();
+
+    const page = document.querySelector<HTMLElement>('[data-active-view]')!;
+    const views = Array.from(document.querySelectorAll<HTMLElement>('[data-view]'));
+    const classesBefore = views.map((view) => view.className);
+    expect(page.dataset.activeView).toBe('table');
+
+    document.querySelector<HTMLButtonElement>('[data-view-mode="card"]')!.click();
+    expect(page.dataset.activeView).toBe('card');
+    expect(window.localStorage.getItem('accounts-view-mode')).toBe('card');
+    expect(document.querySelector('[data-view-mode="card"]')!.getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+
+    document.querySelector<HTMLButtonElement>('[data-view-mode="table"]')!.click();
+    expect(page.dataset.activeView).toBe('table');
+    expect(views.map((view) => view.className)).toEqual(classesBefore);
+  });
+
+  it('opens on the stored view', () => {
+    window.localStorage.setItem('accounts-view-mode', 'card');
+    initAccountsTableClient();
+
+    expect(document.querySelector<HTMLElement>('[data-active-view]')!.dataset.activeView).toBe(
+      'card'
+    );
   });
 });

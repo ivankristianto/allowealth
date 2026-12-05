@@ -381,8 +381,27 @@ const CALCULATOR_STEPS: Step[] = [
   { name: 'tab: compound', run: (p) => visible(p, '[data-tab-id="compound"]').click() },
 ];
 
+// The toggle shows from md; below it the card view is the only view
+const ACCOUNT_VIEW_STEPS: Step[] = [
+  {
+    name: 'view: card',
+    run: async (p) => {
+      const toggle = visible(p, '[data-view-mode="card"]');
+      if (await toggle.count()) await toggle.click();
+    },
+  },
+  {
+    name: 'view: table',
+    run: async (p) => {
+      const toggle = visible(p, '[data-view-mode="table"]');
+      if (await toggle.count()) await toggle.click();
+    },
+  },
+];
+
 const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
   { path: '/calculators', steps: CALCULATOR_STEPS },
+  { path: '/accounts', steps: ACCOUNT_VIEW_STEPS },
   { path: '/transactions', steps: TRANSACTION_STEPS },
   { path: '/reports', steps: REPORT_STEPS },
   { path: '/reports/expenses', steps: REPORT_STEPS },
@@ -676,6 +695,41 @@ for (const width of WIDTHS) {
     expect(picked.get('account_ids')).toBe(otherAccountId);
     await expect(page.locator('#empty-state')).toHaveCount(0);
   });
+}
+
+for (const width of WIDTHS) {
+  for (const mode of ['card', 'table'] as const) {
+    test(`/accounts at ${width}px: stored ${mode} view shows the right view`, async ({ page }) => {
+      await page.addInitScript((stored) => {
+        try {
+          window.localStorage.setItem('accounts-view-mode', stored);
+        } catch {
+          // Storage can be blocked; the page then falls back to its default view
+        }
+      }, mode);
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/accounts', { waitUntil: 'load' });
+      await page.waitForLoadState('domcontentloaded');
+
+      const shown = await page.evaluate(() => ({
+        card: !!document.querySelector('[data-view="card"]')?.getClientRects().length,
+        table: !!document.querySelector('[data-view="table"]')?.getClientRects().length,
+      }));
+      const phone = width < 768;
+      const expected = { card: phone || mode === 'card', table: !phone && mode === 'table' };
+      record(`accounts view ${width} ${mode}`, {
+        checks: [
+          {
+            check: `stored ${mode} view`,
+            width,
+            detail: JSON.stringify({ shown, expected }),
+            pass: JSON.stringify(shown) === JSON.stringify(expected),
+          },
+        ],
+      });
+      expect(shown).toEqual(expected);
+    });
+  }
 }
 
 for (const path of [
