@@ -137,7 +137,7 @@ The page paints each region with the same partial the API returns, so a reload c
 </div>
 ```
 
-`overlay` renders the skeleton after the region. Use it whenever an absolute skeleton covers the region: content that fades with a CSS transition keeps `visibility: visible` for the transition's duration, so a skeleton placed before it ends up underneath. The region's own classes decide how loading looks: `inert:invisible` with an absolute skeleton keeps the height (the summary), `inert:opacity-50` with a skeleton above dims the old content (the list). A partial that is a single tag forwarding its props to a component the page already renders also counts as the same markup.
+`overlay` renders the skeleton after the region. Use it whenever an absolute skeleton covers the region: content that fades with a CSS transition keeps `visibility: visible` for the transition's duration, so a skeleton placed before it ends up underneath. The region's own classes decide how loading looks: `inert:invisible` with an absolute skeleton keeps the height (the summary), and `inert:opacity-50` dims the old content in place (the list). Without `overlay` the skeleton sits in the flow, so the group shows it only when the region has nothing to keep: no children, or the partial's empty state marked `data-island-empty`. It then hides the region and the skeleton takes its place. A reload with rows on screen shows no skeleton, so nothing below the region moves. A partial that is a single tag forwarding its props to a component the page already renders also counts as the same markup.
 
 ### 4. Create the page's island group
 
@@ -158,7 +158,7 @@ const islands = createIslandGroup({
 `refresh(params, { regions, partial, endpoint })` then:
 
 - sets `_render=html`, `_partial` (default `all`) and `currency` on the page's params, so no page can forget the currency filter
-- marks each busy region `inert` and `aria-busy`, and shows its skeleton, through attributes only
+- marks each busy region `inert` and `aria-busy`, and shows its skeleton (an in-flow one only in place of an empty region), through attributes only
 - aborts a request once every region it asked for has a newer request, and lets only the owner of a region render it or clear its loading state
 - replaces each region's contents with its partial and leaves a region alone when the response has no partial for it
 - treats every element with the region's name as one region: a layout that paints a slot twice (the report selector sits in the desktop header and again at the top of `main` below lg) gets both copies busied and rendered, and `render` runs once per copy

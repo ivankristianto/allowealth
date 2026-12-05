@@ -51,7 +51,7 @@ const dateGroups = groupTransactionsByDate(transactions, todayIso);
     currency={currency}
   />
 ) : (
-  <div id="empty-state" class="py-24 text-center">
+  <div id="empty-state" class="py-24 text-center" data-island-empty>
     <EmptyState
       title="No matching transactions"
       message="Try adjusting your filters or search terms to find what you're looking for."

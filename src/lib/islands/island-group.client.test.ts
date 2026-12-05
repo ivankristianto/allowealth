@@ -51,7 +51,7 @@ describe('createIslandGroup', () => {
     win.document.body.innerHTML = `
       <div data-island-skeleton="summary" hidden></div>
       <div id="transaction-summary" data-island-region="summary">${summaryPartial(500)}</div>
-      <div data-island-skeleton="list" hidden></div>
+      <div data-island-skeleton="list" data-island-skeleton-mode="empty" hidden></div>
       <div id="transaction-list" data-island-region="list"><p>old rows</p></div>
       <div data-island-region="pagination"><nav id="pagination-container">1</nav></div>`;
 
@@ -112,7 +112,6 @@ describe('createIslandGroup', () => {
     expect(region('summary').getAttribute('aria-busy')).toBe('true');
     expect(region('summary').hasAttribute('hidden')).toBe(false);
     expect(skeleton('summary').hasAttribute('hidden')).toBe(false);
-    expect(skeleton('list').hasAttribute('hidden')).toBe(false);
     expect(region('pagination').hasAttribute('inert')).toBe(false);
 
     await flush();
@@ -291,5 +290,64 @@ describe('createIslandGroup', () => {
 
     expect(doc().querySelector('[data-amount]')?.getAttribute('data-amount')).toBe('500');
     expect(region('summary').hasAttribute('inert')).toBe(false);
+  });
+
+  it('keeps old rows in place, with no in-flow skeleton above them', async () => {
+    const done = group().refresh(new URLSearchParams());
+
+    expect(region('list').hasAttribute('inert')).toBe(true);
+    expect(region('list').hasAttribute('hidden')).toBe(false);
+    expect(skeleton('list').hasAttribute('hidden')).toBe(true);
+
+    await flush();
+    pending[0].resolve(body(100));
+    await done;
+    expect(skeleton('list').hasAttribute('hidden')).toBe(true);
+  });
+
+  it('puts the in-flow skeleton in place of an empty region until the rows arrive', async () => {
+    region('list').innerHTML = '<div id="empty-state" data-island-empty>No matches</div>';
+    const done = group().refresh(new URLSearchParams());
+
+    expect(skeleton('list').hasAttribute('hidden')).toBe(false);
+    expect(region('list').hasAttribute('hidden')).toBe(true);
+
+    await flush();
+    pending[0].resolve(body(100));
+    await done;
+    expect(skeleton('list').hasAttribute('hidden')).toBe(true);
+    expect(region('list').hasAttribute('hidden')).toBe(false);
+    expect(region('list').textContent).toBe('100 rows');
+  });
+
+  it('shows the in-flow skeleton for a region with no content yet', async () => {
+    region('list').innerHTML = '';
+    const done = group().refresh(new URLSearchParams());
+
+    expect(skeleton('list').hasAttribute('hidden')).toBe(false);
+    expect(region('list').hasAttribute('hidden')).toBe(true);
+
+    await flush();
+    pending[0].resolve(body(100));
+    await done;
+    expect(region('list').hasAttribute('hidden')).toBe(false);
+  });
+
+  it('gives an empty region back when its reload fails or is aborted', async () => {
+    region('list').innerHTML = '<div data-island-empty>No matches</div>';
+    const islandGroup = group();
+    const done = islandGroup.refresh(new URLSearchParams());
+    await flush();
+    islandGroup.abort();
+    await done;
+    expect(region('list').hasAttribute('hidden')).toBe(false);
+    expect(skeleton('list').hasAttribute('hidden')).toBe(true);
+
+    globalThis.fetch = mock(
+      async () => new Response('Boom', { status: 500 })
+    ) as unknown as typeof fetch;
+    await expect(group().refresh(new URLSearchParams())).rejects.toThrow('Boom');
+    expect(region('list').hasAttribute('hidden')).toBe(false);
+    expect(skeleton('list').hasAttribute('hidden')).toBe(true);
   });
 });

@@ -356,7 +356,7 @@ perf?.recordMilestone('preRender.elapsed');
         id="transaction-list-card"
         class="card bg-surface border border-edge rounded-card shadow-sm max-lg:overflow-hidden lg:overflow-visible"
       >
-        <!-- Same partials the API returns on a reload; the skeleton sits above the dimmed old rows -->
+        <!-- Same partials the API returns on a reload; old rows stay dimmed, the skeleton only replaces an empty list -->
         <IslandRegion
           name="list"
           id="transaction-list"

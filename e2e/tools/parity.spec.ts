@@ -519,30 +519,81 @@ for (const width of SKELETON_WIDTHS) {
       page.locator('#summary-cards-skeleton, [data-island-skeleton="summary"]').first()
     ).toBeVisible();
     const held = await loadingState(page);
+    const heldBoxes = await layoutBoxes(page);
     if (shotDir)
       await page.screenshot({ path: join(shotDir, `transactions-${width}-loading.png`) });
     await hold.release();
     await settle(page, inflight);
 
+    // The old rows stay where they were, dimmed; a skeleton above them pushed the list ~400px down
+    const shifted = (Object.keys(idle) as Array<keyof typeof idle>).filter(
+      (key) => JSON.stringify(idle[key]) !== JSON.stringify(heldBoxes[key])
+    );
     const pass =
       Math.abs(held.summaryRegion - held.summarySkeleton) < 1 &&
       !held.oldCardsVisible &&
       held.summarySkeletonOnTop &&
-      held.listSkeletonShown &&
+      !held.listSkeletonShown &&
       held.listOpacity === 0.5 &&
       held.listBlocked &&
-      !held.paginationBlocked;
+      !held.paginationBlocked &&
+      shifted.length === 0;
     record(`loading ${width}`, {
       checks: [
         {
           check: 'loading state, request held open',
           width,
-          detail: JSON.stringify({ held, idle }),
+          detail: JSON.stringify({ held, idle, heldBoxes, shifted }),
           pass,
         },
       ],
     });
-    expect(pass, JSON.stringify(held)).toBe(true);
+    expect(pass, JSON.stringify({ held, idle, heldBoxes, shifted })).toBe(true);
+  });
+}
+
+for (const width of WIDTHS) {
+  test(`/transactions at ${width}px: an empty list reloads behind the skeleton`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const inflight = trackRequests(page);
+    await page.goto('/transactions?search=zzzz-no-such-transaction', { waitUntil: 'load' });
+    await settle(page, inflight);
+    await expect(page.locator('#empty-state')).toBeVisible();
+
+    const hold = await holdRequests(page, '**/api/transactions?*_render=html*');
+    await visible(page, '[data-filter-type="income"]').click();
+    await expect.poll(hold.count).toBe(1);
+    const held = await page.evaluate(() => {
+      const shown = (el: Element | null) => !!el && el.getClientRects().length > 0;
+      return {
+        skeleton: shown(document.querySelector('[data-island-skeleton="list"]')),
+        emptyState: shown(document.getElementById('empty-state')),
+      };
+    });
+    if (shotDir)
+      await page.screenshot({ path: join(shotDir, `transactions-${width}-empty-loading.png`) });
+    await hold.release();
+    await settle(page, inflight);
+    const after = await page.evaluate(() => ({
+      skeleton: !!document.querySelector('[data-island-skeleton="list"]')?.getClientRects().length,
+      emptyState: !!document.getElementById('empty-state')?.getClientRects().length,
+    }));
+
+    // With no rows to keep, the skeleton takes the empty state's place instead of stacking on it
+    const pass = held.skeleton && !held.emptyState && !after.skeleton && after.emptyState;
+    record(`loading empty ${width}`, {
+      checks: [
+        {
+          check: 'empty list, request held open',
+          width,
+          detail: JSON.stringify({ held, after }),
+          pass,
+        },
+      ],
+    });
+    expect(pass, JSON.stringify({ held, after })).toBe(true);
   });
 }
 
