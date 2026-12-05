@@ -97,6 +97,7 @@ interface SSRData {
     user_id: string;
     category_id: string;
     category_ids: string[];
+    account_id?: string;
     account_ids: string[];
     month: string;
     page: number;
@@ -190,6 +191,7 @@ async function fetchAndRender(): Promise<void> {
     type: filters.type,
     user_id: filters.user_id || undefined,
     category_ids: filters.category_ids.length > 0 ? filters.category_ids : undefined,
+    account_id: filters.account_id || undefined,
     account_ids: filters.account_ids.length > 0 ? filters.account_ids : undefined,
     search: filters.search || undefined,
     month: filters.month,
@@ -324,6 +326,8 @@ function handleCategoryIdsFilterChange(categoryIds: string[]): void {
  * Handle account filter changes (multi-select)
  */
 function handleAccountIdsFilterChange(accountIds: string[]): void {
+  // A pick in the account filter replaces a lone account_id from the URL; both would AND together
+  transactionFiltersStore.setKey('account_id', '');
   transactionFiltersStore.setKey('account_ids', accountIds);
   transactionFiltersStore.setKey('page', 1);
   clearSelection();
@@ -531,6 +535,7 @@ function updateUrl(): void {
     'user_id',
     'category_id',
     'category_ids',
+    'account_id',
     'account_ids',
     'month',
     'page',
@@ -546,6 +551,7 @@ function updateUrl(): void {
   if (filters.category_ids && filters.category_ids.length > 0) {
     url.searchParams.set('category_ids', filters.category_ids.join(','));
   }
+  if (filters.account_id) url.searchParams.set('account_id', filters.account_id);
   if (filters.account_ids && filters.account_ids.length > 0) {
     url.searchParams.set('account_ids', filters.account_ids.join(','));
   }
@@ -575,6 +581,7 @@ function handlePopState(): void {
     user_id: params.user_id || '',
     category_id: params.category_id || '',
     category_ids: categoryIds,
+    account_id: params.account_id || '',
     account_ids: accountIds,
     month: params.month || '',
     page: parseInt(params.page || '1', 10),

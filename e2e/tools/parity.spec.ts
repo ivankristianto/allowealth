@@ -604,6 +604,80 @@ for (const width of WIDTHS) {
   });
 }
 
+// Accounts that each hold some, not all, of this month's expenses, so dropping a filter shows
+async function partialAccountIds(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const ssr = JSON.parse(document.getElementById('transactions-page')!.dataset.ssrData!);
+    const [month, year] = String(ssr.filters.month).split('-').map(Number);
+    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const query = new URLSearchParams({
+      type: 'expense',
+      start_date: `${year}-${pad(month)}-01`,
+      end_date: `${year}-${pad(month)}-${pad(last)}`,
+      limit: '100',
+    });
+    const body = await (await fetch(`/api/transactions?${query}`)).json();
+    const rows: Array<{ account: { id: string } }> = body.data.transactions;
+    const counts = new Map<string, number>();
+    rows.forEach((row) => counts.set(row.account.id, (counts.get(row.account.id) ?? 0) + 1));
+    return [...counts]
+      .filter(([, n]) => n < rows.length)
+      .sort((a, b) => b[1] - a[1])
+      .map(([id]) => id);
+  });
+}
+
+for (const width of WIDTHS) {
+  test(`/transactions at ${width}px: a lone account_id survives a reload`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const inflight = trackRequests(page);
+    await page.goto('/transactions', { waitUntil: 'load' });
+    await settle(page, inflight);
+    const [accountId, otherAccountId] = await partialAccountIds(page);
+    expect(otherAccountId, 'seed data needs two accounts with part of the month').toBeTruthy();
+
+    await page.goto(`/transactions?account_id=${accountId}`, { waitUntil: 'load' });
+    await settle(page, inflight);
+    await visible(page, '[data-filter-type="income"]').click();
+    await settle(page, inflight);
+    await visible(page, '[data-filter-type="expense"]').click();
+    await settle(page, inflight);
+
+    const url = page.url();
+    const [after, fresh] = [await mainText(page), await freshText(context, url, width)];
+    const kept = new URL(url).searchParams.get('account_id') === accountId;
+    const pass = kept && after === fresh;
+    record(`account_id ${width}`, {
+      checks: [
+        {
+          check: 'lone account_id after two type changes',
+          width,
+          detail: `${url}: ${after === fresh ? 'list matches a fresh load' : firstDiff(after, fresh)}`,
+          pass,
+        },
+      ],
+    });
+    expect(kept, url).toBe(true);
+    expect(after, firstDiff(after, fresh)).toBe(fresh);
+
+    // Picking another account in the filter replaces the lone account_id instead of ANDing with it
+    await page.evaluate((id) => {
+      window.dispatchEvent(
+        new CustomEvent('filterChange', { detail: { type: 'account_ids', value: [id] } })
+      );
+    }, otherAccountId);
+    await settle(page, inflight);
+    const picked = new URL(page.url()).searchParams;
+    expect(picked.get('account_id'), page.url()).toBeNull();
+    expect(picked.get('account_ids')).toBe(otherAccountId);
+    await expect(page.locator('#empty-state')).toHaveCount(0);
+  });
+}
+
 for (const path of [
   '/transactions',
   '/reports',

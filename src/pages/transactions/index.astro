@@ -72,6 +72,7 @@ const selectedCurrency =
   workspaceCurrencies.includes(activeCurrencyCookie)
     ? activeCurrencyCookie
     : workspaceCurrencyConfig.primary;
+const accountId = searchParams.account_id || '';
 const accountIdsParam = searchParams.account_ids || '';
 const accountIds = accountIdsParam ? accountIdsParam.split(',').filter(Boolean) : [];
 
@@ -90,7 +91,7 @@ const filters = {
   type: typeFilter as 'expense' | 'income',
   category_id: categoryId || undefined,
   category_ids: categoryIds.length > 0 ? categoryIds : undefined,
-  account_id: searchParams.account_id,
+  account_id: accountId || undefined,
   account_ids: accountIds.length > 0 ? accountIds : undefined,
   created_by_user_id: userId || undefined,
   currency: selectedCurrency,
@@ -164,6 +165,7 @@ const [availableMonthsFromDb, monthlySummary, memberRows] = await Promise.all([
           workspace_id: user.workspaceId,
           created_by_user_id: userId || undefined,
           currency: selectedCurrency,
+          account_id: accountId || undefined,
           account_ids: accountIds.length > 0 ? accountIds : undefined,
           start_date: monthDateRange.start,
           end_date: monthDateRange.end,
@@ -269,6 +271,7 @@ const ssrData = trackPhaseSync('buildSsrData', perf, () => ({
     user_id: userId,
     category_id: categoryId,
     category_ids: categoryIds,
+    account_id: accountId,
     account_ids: accountIds,
     month: effectiveMonth,
     page,
