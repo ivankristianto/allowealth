@@ -375,7 +375,14 @@ const FORECAST_STEPS: Step[] = [
   { name: 'apy: restored', run: (p) => saveApy(p, savedApy) },
 ];
 
+const CALCULATOR_STEPS: Step[] = [
+  { name: 'tab: loan', run: (p) => visible(p, '[data-tab-id="loan"]').click() },
+  { name: 'tab: savings', run: (p) => visible(p, '[data-tab-id="savings"]').click() },
+  { name: 'tab: compound', run: (p) => visible(p, '[data-tab-id="compound"]').click() },
+];
+
 const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
+  { path: '/calculators', steps: CALCULATOR_STEPS },
   { path: '/transactions', steps: TRANSACTION_STEPS },
   { path: '/reports', steps: REPORT_STEPS },
   { path: '/reports/expenses', steps: REPORT_STEPS },

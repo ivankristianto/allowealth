@@ -18,6 +18,7 @@ import AmountInput from '@/components/atoms/AmountInput.astro';
 import type { Tab } from '@/components/molecules/TabSwitcher.astro';
 import { workspaceMetaService } from '@/services';
 import type { Currency } from '@/lib/constants/currency';
+import { parseCalculatorTab } from '@/lib/calculators/tabs';
 
 const currentPath = '/calculators';
 const user = Astro.locals.user;
@@ -25,6 +26,7 @@ if (!hasWorkspace(user)) {
   return Astro.redirect('/login');
 }
 const primaryCurrency: Currency = await workspaceMetaService.getCurrency(user.workspaceId);
+const activeTab = parseCalculatorTab(Astro.url.searchParams.get('tab'));
 
 // Tab configuration - icons must match the keys in TabSwitcher's iconMap
 const tabs: Tab[] = [
@@ -37,7 +39,7 @@ const tabs: Tab[] = [
 <ProtectedLayout title="Calculators" currentPath={currentPath} subtitle="Financial planning tools">
   <div class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8">
     <!-- Tab Switcher -->
-    <TabSwitcher activeTab="compound" tabs={tabs} />
+    <TabSwitcher activeTab={activeTab} tabs={tabs} />
 
     <!-- Calculator Content -->
     <div data-calculator-content>
@@ -48,6 +50,7 @@ const tabs: Tab[] = [
         aria-labelledby="compound-tab"
         data-calculator="compound"
         class="space-y-8"
+        hidden={activeTab !== 'compound'}
       >
         <form method="post" id="compound-calculator-form" data-primary-currency={primaryCurrency}>
           <!-- Input Form Card -->
@@ -134,8 +137,8 @@ const tabs: Tab[] = [
         id="loan-panel"
         role="tabpanel"
         aria-labelledby="loan-tab"
-        class="hidden"
         data-calculator="loan"
+        hidden={activeTab !== 'loan'}
       >
         <div class="bg-surface p-8 rounded-card border border-edge text-center py-16">
           <p class="text-ink/60 font-medium">Loan & Mortgage Calculator</p>
@@ -148,8 +151,8 @@ const tabs: Tab[] = [
         id="savings-panel"
         role="tabpanel"
         aria-labelledby="savings-tab"
-        class="hidden"
         data-calculator="savings"
+        hidden={activeTab !== 'savings'}
       >
         <div class="bg-surface p-8 rounded-card border border-edge text-center py-16">
           <p class="text-ink/60 font-medium">Savings Goal Calculator</p>
@@ -161,24 +164,3 @@ const tabs: Tab[] = [
 </ProtectedLayout>
 
 <script src="../../components/organisms/CalculatorsPage.client.ts"></script>
-
-<script>
-  // Tab switching
-  const panels = {
-    compound: document.getElementById('compound-panel'),
-    loan: document.getElementById('loan-panel'),
-    savings: document.getElementById('savings-panel'),
-  };
-
-  document.addEventListener('tab-change', (e: Event) => {
-    const event = e as CustomEvent<{ tabId: string }>;
-
-    // Hide all panels
-    Object.values(panels).forEach((panel) => {
-      panel?.classList.add('hidden');
-    });
-
-    // Show selected panel
-    panels[event.detail.tabId as keyof typeof panels]?.classList.remove('hidden');
-  });
-</script>
