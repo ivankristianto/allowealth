@@ -215,26 +215,24 @@ let filterDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 function filterBudgetCards(query: string): void {
   const normalizedQuery = query.toLowerCase().trim();
 
-  // Filter card view
-  const cards = document.querySelectorAll('[data-budget-card]');
-  cards.forEach((card) => {
-    const cardElement = card.closest('[role="listitem"]') || card.parentElement;
-    if (!cardElement) return;
-
-    const categoryName = card.querySelector('h3')?.textContent?.toLowerCase() || '';
+  // Match on the list item's attribute, not the card heading: the heading level changed once
+  // (h3 to h2) and silently hid every card
+  const cards = document.querySelectorAll<HTMLElement>('[role="listitem"][data-category-name]');
+  cards.forEach((cardElement) => {
+    const categoryName = (cardElement.dataset.categoryName || '').toLowerCase();
     const matchesText = !normalizedQuery || categoryName.includes(normalizedQuery);
 
     // Compose with overbudget filter: if overbudget filter is active,
     // only cards with status="exceeded" can be visible
-    const status = (cardElement as HTMLElement).getAttribute('data-budget-status');
+    const status = cardElement.getAttribute('data-budget-status');
     const matchesOverbudget = !overbudgetFilterActive || status === 'exceeded';
 
     if (matchesText && matchesOverbudget) {
-      (cardElement as HTMLElement).style.display = '';
-      (cardElement as HTMLElement).removeAttribute('aria-hidden');
+      cardElement.style.display = '';
+      cardElement.removeAttribute('aria-hidden');
     } else {
-      (cardElement as HTMLElement).style.display = 'none';
-      (cardElement as HTMLElement).setAttribute('aria-hidden', 'true');
+      cardElement.style.display = 'none';
+      cardElement.setAttribute('aria-hidden', 'true');
     }
   });
 
