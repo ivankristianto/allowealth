@@ -17,11 +17,14 @@ const { name, id, class: className, skeletonClass, overlay = false } = Astro.pro
 const hasSkeleton = Astro.slots.has('skeleton');
 ---
 
-{hasSkeleton && !overlay && (
-  <div class={skeletonClass} data-island-skeleton={name} hidden>
-    <slot name="skeleton" />
-  </div>
-)}
+{
+  /* In the flow the skeleton would push the old content down, so it only stands in for a region with nothing to keep */
+  hasSkeleton && !overlay && (
+    <div class={skeletonClass} data-island-skeleton={name} data-island-skeleton-mode="empty" hidden>
+      <slot name="skeleton" />
+    </div>
+  )
+}
 <div id={id} class={className} data-island-region={name}>
   <slot />
 </div>

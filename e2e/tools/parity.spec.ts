@@ -375,7 +375,33 @@ const FORECAST_STEPS: Step[] = [
   { name: 'apy: restored', run: (p) => saveApy(p, savedApy) },
 ];
 
+const CALCULATOR_STEPS: Step[] = [
+  { name: 'tab: loan', run: (p) => visible(p, '[data-tab-id="loan"]').click() },
+  { name: 'tab: savings', run: (p) => visible(p, '[data-tab-id="savings"]').click() },
+  { name: 'tab: compound', run: (p) => visible(p, '[data-tab-id="compound"]').click() },
+];
+
+// The toggle shows from md; below it the card view is the only view
+const ACCOUNT_VIEW_STEPS: Step[] = [
+  {
+    name: 'view: card',
+    run: async (p) => {
+      const toggle = visible(p, '[data-view-mode="card"]');
+      if (await toggle.count()) await toggle.click();
+    },
+  },
+  {
+    name: 'view: table',
+    run: async (p) => {
+      const toggle = visible(p, '[data-view-mode="table"]');
+      if (await toggle.count()) await toggle.click();
+    },
+  },
+];
+
 const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
+  { path: '/calculators', steps: CALCULATOR_STEPS },
+  { path: '/accounts', steps: ACCOUNT_VIEW_STEPS },
   { path: '/transactions', steps: TRANSACTION_STEPS },
   { path: '/reports', steps: REPORT_STEPS },
   { path: '/reports/expenses', steps: REPORT_STEPS },
@@ -519,31 +545,239 @@ for (const width of SKELETON_WIDTHS) {
       page.locator('#summary-cards-skeleton, [data-island-skeleton="summary"]').first()
     ).toBeVisible();
     const held = await loadingState(page);
+    const heldBoxes = await layoutBoxes(page);
     if (shotDir)
       await page.screenshot({ path: join(shotDir, `transactions-${width}-loading.png`) });
     await hold.release();
     await settle(page, inflight);
 
+    // The old rows stay where they were, dimmed; a skeleton above them pushed the list ~400px down
+    const shifted = (Object.keys(idle) as Array<keyof typeof idle>).filter(
+      (key) => JSON.stringify(idle[key]) !== JSON.stringify(heldBoxes[key])
+    );
     const pass =
       Math.abs(held.summaryRegion - held.summarySkeleton) < 1 &&
       !held.oldCardsVisible &&
       held.summarySkeletonOnTop &&
-      held.listSkeletonShown &&
+      !held.listSkeletonShown &&
       held.listOpacity === 0.5 &&
       held.listBlocked &&
-      !held.paginationBlocked;
+      !held.paginationBlocked &&
+      shifted.length === 0;
     record(`loading ${width}`, {
       checks: [
         {
           check: 'loading state, request held open',
           width,
-          detail: JSON.stringify({ held, idle }),
+          detail: JSON.stringify({ held, idle, heldBoxes, shifted }),
           pass,
         },
       ],
     });
-    expect(pass, JSON.stringify(held)).toBe(true);
+    expect(pass, JSON.stringify({ held, idle, heldBoxes, shifted })).toBe(true);
   });
+}
+
+for (const width of WIDTHS) {
+  test(`/transactions at ${width}px: an empty list reloads behind the skeleton`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const inflight = trackRequests(page);
+    await page.goto('/transactions?search=zzzz-no-such-transaction', { waitUntil: 'load' });
+    await settle(page, inflight);
+    await expect(page.locator('#empty-state')).toBeVisible();
+
+    const hold = await holdRequests(page, '**/api/transactions?*_render=html*');
+    await visible(page, '[data-filter-type="income"]').click();
+    await expect.poll(hold.count).toBe(1);
+    const held = await page.evaluate(() => {
+      const shown = (el: Element | null) => !!el && el.getClientRects().length > 0;
+      return {
+        skeleton: shown(document.querySelector('[data-island-skeleton="list"]')),
+        emptyState: shown(document.getElementById('empty-state')),
+      };
+    });
+    if (shotDir)
+      await page.screenshot({ path: join(shotDir, `transactions-${width}-empty-loading.png`) });
+    await hold.release();
+    await settle(page, inflight);
+    const after = await page.evaluate(() => ({
+      skeleton: !!document.querySelector('[data-island-skeleton="list"]')?.getClientRects().length,
+      emptyState: !!document.getElementById('empty-state')?.getClientRects().length,
+    }));
+
+    // With no rows to keep, the skeleton takes the empty state's place instead of stacking on it
+    const pass = held.skeleton && !held.emptyState && !after.skeleton && after.emptyState;
+    record(`loading empty ${width}`, {
+      checks: [
+        {
+          check: 'empty list, request held open',
+          width,
+          detail: JSON.stringify({ held, after }),
+          pass,
+        },
+      ],
+    });
+    expect(pass, JSON.stringify({ held, after })).toBe(true);
+  });
+}
+
+// Accounts that each hold some, not all, of this month's expenses, so dropping a filter shows
+async function partialAccountIds(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const ssr = JSON.parse(document.getElementById('transactions-page')!.dataset.ssrData!);
+    const [month, year] = String(ssr.filters.month).split('-').map(Number);
+    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const query = new URLSearchParams({
+      type: 'expense',
+      start_date: `${year}-${pad(month)}-01`,
+      end_date: `${year}-${pad(month)}-${pad(last)}`,
+      limit: '100',
+    });
+    const body = await (await fetch(`/api/transactions?${query}`)).json();
+    const rows: Array<{ account: { id: string } }> = body.data.transactions;
+    const counts = new Map<string, number>();
+    rows.forEach((row) => counts.set(row.account.id, (counts.get(row.account.id) ?? 0) + 1));
+    return [...counts]
+      .filter(([, n]) => n < rows.length)
+      .sort((a, b) => b[1] - a[1])
+      .map(([id]) => id);
+  });
+}
+
+for (const width of WIDTHS) {
+  test(`/transactions at ${width}px: a lone account_id survives a reload`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const inflight = trackRequests(page);
+    await page.goto('/transactions', { waitUntil: 'load' });
+    await settle(page, inflight);
+    const [accountId, otherAccountId] = await partialAccountIds(page);
+    expect(otherAccountId, 'seed data needs two accounts with part of the month').toBeTruthy();
+
+    await page.goto(`/transactions?account_id=${accountId}`, { waitUntil: 'load' });
+    await settle(page, inflight);
+    await visible(page, '[data-filter-type="income"]').click();
+    await settle(page, inflight);
+    await visible(page, '[data-filter-type="expense"]').click();
+    await settle(page, inflight);
+
+    const url = page.url();
+    const [after, fresh] = [await mainText(page), await freshText(context, url, width)];
+    const kept = new URL(url).searchParams.get('account_id') === accountId;
+    const pass = kept && after === fresh;
+    record(`account_id ${width}`, {
+      checks: [
+        {
+          check: 'lone account_id after two type changes',
+          width,
+          detail: `${url}: ${after === fresh ? 'list matches a fresh load' : firstDiff(after, fresh)}`,
+          pass,
+        },
+      ],
+    });
+    expect(kept, url).toBe(true);
+    expect(after, firstDiff(after, fresh)).toBe(fresh);
+
+    // Picking another account in the filter replaces the lone account_id instead of ANDing with it
+    await page.evaluate((id) => {
+      window.dispatchEvent(
+        new CustomEvent('filterChange', { detail: { type: 'account_ids', value: [id] } })
+      );
+    }, otherAccountId);
+    await settle(page, inflight);
+    const picked = new URL(page.url()).searchParams;
+    expect(picked.get('account_id'), page.url()).toBeNull();
+    expect(picked.get('account_ids')).toBe(otherAccountId);
+    await expect(page.locator('#empty-state')).toHaveCount(0);
+  });
+}
+
+// The old page cleared its loading state in `finally`, so an aborted reload un-dimmed the cards
+for (const width of WIDTHS) {
+  test(`/budget at ${width}px: an aborted reload keeps the regions busy`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const inflight = trackRequests(page);
+    await page.goto('/budget', { waitUntil: 'load' });
+    await settle(page, inflight);
+
+    const hold = await holdRequests(page, '**/api/budget/overview?*_render=html*');
+    const busy = () =>
+      page.evaluate(() =>
+        ['summary', 'cards', 'table', 'advice'].map((name) => {
+          const region = document.querySelector<HTMLElement>(`[data-island-region="${name}"]`);
+          return region ? region.inert && region.getAttribute('aria-busy') === 'true' : true;
+        })
+      );
+    const update = () =>
+      page.evaluate(() =>
+        document.dispatchEvent(new CustomEvent('budget-updated', { detail: {} }))
+      );
+    await update();
+    await expect.poll(hold.count).toBe(1);
+    await update();
+    await expect.poll(hold.count).toBe(2);
+    // The first request is aborted by now; give its rejection time to run
+    await page.waitForTimeout(300);
+    const held = await busy();
+    await hold.release();
+    await settle(page, inflight);
+    const after = await page.evaluate(
+      () => document.querySelectorAll('main [data-island-region][inert]').length
+    );
+
+    const pass = held.every(Boolean) && after === 0;
+    record(`loading budget ${width}`, {
+      checks: [
+        {
+          check: 'budget reload aborted by a newer one, second request held open',
+          width,
+          detail: JSON.stringify({ held, inertAfter: after }),
+          pass,
+        },
+      ],
+    });
+    expect(pass, JSON.stringify({ held, after })).toBe(true);
+  });
+}
+
+for (const width of WIDTHS) {
+  for (const mode of ['card', 'table'] as const) {
+    test(`/accounts at ${width}px: stored ${mode} view shows the right view`, async ({ page }) => {
+      await page.addInitScript((stored) => {
+        try {
+          window.localStorage.setItem('accounts-view-mode', stored);
+        } catch {
+          // Storage can be blocked; the page then falls back to its default view
+        }
+      }, mode);
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/accounts', { waitUntil: 'load' });
+      await page.waitForLoadState('domcontentloaded');
+
+      const shown = await page.evaluate(() => ({
+        card: !!document.querySelector('[data-view="card"]')?.getClientRects().length,
+        table: !!document.querySelector('[data-view="table"]')?.getClientRects().length,
+      }));
+      const phone = width < 768;
+      const expected = { card: phone || mode === 'card', table: !phone && mode === 'table' };
+      record(`accounts view ${width} ${mode}`, {
+        checks: [
+          {
+            check: `stored ${mode} view`,
+            width,
+            detail: JSON.stringify({ shown, expected }),
+            pass: JSON.stringify(shown) === JSON.stringify(expected),
+          },
+        ],
+      });
+      expect(shown).toEqual(expected);
+    });
+  }
 }
 
 for (const path of [

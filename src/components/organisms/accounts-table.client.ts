@@ -38,27 +38,6 @@ function writeStoredViewMode(mode: ViewMode): void {
   }
 }
 
-function findViewScope(toggle: HTMLElement): ParentNode {
-  let current: HTMLElement | null = toggle;
-
-  while (current) {
-    const hasCardView = !!current.querySelector('[data-view="card"]');
-    const hasTableView = !!current.querySelector('[data-view="table"]');
-
-    if (hasCardView && hasTableView) {
-      return current;
-    }
-
-    current = current.parentElement;
-  }
-
-  return document;
-}
-
-function getViewContainer(scope: ParentNode, mode: ViewMode): HTMLElement | null {
-  return scope.querySelector<HTMLElement>(`[data-view="${mode}"]`);
-}
-
 function getDefaultViewMode(toggle: HTMLElement): ViewMode {
   const controls = toggle.closest<HTMLElement>('[data-account-filter-controls]');
   const defaultView = controls?.dataset.defaultView;
@@ -72,18 +51,11 @@ function reapplyActiveSearch(scope: ParentNode): void {
   searchInput.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+// The views read the mode from this attribute through CSS, so the phone-only card rule needs no override
 function applyViewMode(toggle: HTMLElement, mode: ViewMode): void {
-  const scope = findViewScope(toggle);
-  const cardView = getViewContainer(scope, 'card');
-  const tableView = getViewContainer(scope, 'table');
-
-  if (cardView) {
-    cardView.classList.toggle('hidden', mode !== 'card');
-  }
-
-  if (tableView) {
-    tableView.classList.toggle('hidden', mode !== 'table');
-  }
+  const scope = toggle.closest<HTMLElement>('[data-active-view]');
+  if (!scope) return;
+  scope.dataset.activeView = mode;
 
   toggle.querySelectorAll<HTMLButtonElement>('[data-view-mode]').forEach((button) => {
     const isActive = button.dataset.viewMode === mode;

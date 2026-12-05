@@ -56,10 +56,15 @@ describe('accounts table view integration wiring', () => {
       "import { initAccountsTableClient } from '@/components/organisms/accounts-table.client';"
     );
     expect(pageSource).toContain('initAccountsTableClient();');
-    expect(normalizedPageSource).toContain('<div data-view="card" class="hidden max-md:block!">');
+    // The mode lives on the page wrapper; neither view needs a forced (`!`) utility
+    expect(normalizedPageSource).toContain('data-active-view={DEFAULT_ACCOUNT_VIEW}');
     expect(normalizedPageSource).toContain(
-      '<div data-view="table" class="max-md:hidden"> <AccountTable'
+      '<div data-view="card" class="md:group-data-[active-view=table]/accounts:hidden">'
     );
+    expect(normalizedPageSource).toContain(
+      '<div data-view="table" class="max-md:hidden group-data-[active-view=card]/accounts:hidden"> <AccountTable'
+    );
+    expect(pageSource).not.toMatch(/data-view="(card|table)" class="[^"]*!/);
     expect(normalizedPageSource).not.toContain(
       '<div data-view="table" class="hidden"> <AccountTable'
     );

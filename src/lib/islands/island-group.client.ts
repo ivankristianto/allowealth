@@ -43,6 +43,11 @@ export interface IslandGroup<Name extends string> {
   region(name: Name): HTMLElement | null;
 }
 
+/** No content yet, or only the partial's empty state (marked `data-island-empty`). */
+function isEmpty(region: HTMLElement): boolean {
+  return region.childElementCount === 0 || region.querySelector('[data-island-empty]') !== null;
+}
+
 export function createIslandGroup<Name extends string>(
   config: IslandGroupConfig<Name>
 ): IslandGroup<Name> {
@@ -67,14 +72,24 @@ export function createIslandGroup<Name extends string>(
   // Attributes on the wrapper only: a hidden class on responsive markup inside fights md:grid and friends.
   function setBusy(name: Name, busy: boolean): void {
     if (config.regions[name].busy === false) return;
-    elements(name).forEach((element) => {
+    const regions = elements(name);
+    regions.forEach((element) => {
       element.inert = busy;
       if (busy) element.setAttribute('aria-busy', 'true');
       else element.removeAttribute('aria-busy');
     });
     root()
       .querySelectorAll<HTMLElement>(`[data-island-skeleton="${name}"]`)
-      .forEach((cover) => (cover.hidden = !busy));
+      .forEach((skeleton) => {
+        if (skeleton.dataset.islandSkeletonMode !== 'empty') {
+          skeleton.hidden = !busy;
+          return;
+        }
+        // Old rows stay in place, dimmed; with none to keep, the skeleton takes the region's place
+        const standIn = busy && regions.every(isEmpty);
+        skeleton.hidden = !standIn;
+        regions.forEach((element) => (element.hidden = standIn));
+      });
   }
 
   function abortOrphans(): void {

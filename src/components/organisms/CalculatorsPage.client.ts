@@ -1,11 +1,13 @@
 /**
- * Compound interest calculator: posts the form and swaps in the server-rendered results partial.
+ * Calculators page: keeps the tab in the URL, and the compound interest form posts and swaps in
+ * the server-rendered results partial.
  */
 
 import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
+import { parseCalculatorTab, writeCalculatorTab } from '@/lib/calculators/tabs';
 
 let controller: AbortController | null = null;
 let primaryCurrency: Currency = 'IDR';
@@ -139,10 +141,26 @@ async function handleFormSubmit(e: Event): Promise<void> {
   }
 }
 
+/** Shows the tab's panel and records it in the URL, so a reload opens the same tab. */
+function showCalculatorTab(event: Event): void {
+  const tab = parseCalculatorTab((event as CustomEvent<{ tabId: string }>).detail?.tabId);
+  document.querySelectorAll<HTMLElement>('[data-calculator]').forEach((panel) => {
+    panel.hidden = panel.dataset.calculator !== tab;
+  });
+  const url = new URL(window.location.href);
+  writeCalculatorTab(url.searchParams, tab);
+  window.history.replaceState({}, '', url.toString());
+}
+
 function initCalculatorsPage(): void {
   controller?.abort();
   controller = new AbortController();
   const { signal } = controller;
+
+  // This runs after every soft navigation; only the calculators page owns `tab` in its URL
+  if (document.querySelector('[data-calculator]')) {
+    document.addEventListener('tab-change', showCalculatorTab, { signal });
+  }
 
   const form = getCalculatorForm();
   if (!form) return;
