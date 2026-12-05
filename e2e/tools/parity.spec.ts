@@ -697,6 +697,54 @@ for (const width of WIDTHS) {
   });
 }
 
+// The old page cleared its loading state in `finally`, so an aborted reload un-dimmed the cards
+for (const width of WIDTHS) {
+  test(`/budget at ${width}px: an aborted reload keeps the regions busy`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const inflight = trackRequests(page);
+    await page.goto('/budget', { waitUntil: 'load' });
+    await settle(page, inflight);
+
+    const hold = await holdRequests(page, '**/api/budget/overview?*_render=html*');
+    const busy = () =>
+      page.evaluate(() =>
+        ['summary', 'cards', 'table', 'advice'].map((name) => {
+          const region = document.querySelector<HTMLElement>(`[data-island-region="${name}"]`);
+          return region ? region.inert && region.getAttribute('aria-busy') === 'true' : true;
+        })
+      );
+    const update = () =>
+      page.evaluate(() =>
+        document.dispatchEvent(new CustomEvent('budget-updated', { detail: {} }))
+      );
+    await update();
+    await expect.poll(hold.count).toBe(1);
+    await update();
+    await expect.poll(hold.count).toBe(2);
+    // The first request is aborted by now; give its rejection time to run
+    await page.waitForTimeout(300);
+    const held = await busy();
+    await hold.release();
+    await settle(page, inflight);
+    const after = await page.evaluate(
+      () => document.querySelectorAll('main [data-island-region][inert]').length
+    );
+
+    const pass = held.every(Boolean) && after === 0;
+    record(`loading budget ${width}`, {
+      checks: [
+        {
+          check: 'budget reload aborted by a newer one, second request held open',
+          width,
+          detail: JSON.stringify({ held, inertAfter: after }),
+          pass,
+        },
+      ],
+    });
+    expect(pass, JSON.stringify({ held, after })).toBe(true);
+  });
+}
+
 for (const width of WIDTHS) {
   for (const mode of ['card', 'table'] as const) {
     test(`/accounts at ${width}px: stored ${mode} view shows the right view`, async ({ page }) => {
