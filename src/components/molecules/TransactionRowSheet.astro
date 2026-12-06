@@ -100,7 +100,10 @@ const fields: Array<{ key: string; label: string }> = [
 
 <script>
   import { initTransactionRowTap } from './TransactionRowTap.client';
+  import { initTransactionSwipe } from './TransactionSwipe.client';
 
-  // Rows fetched as HTML (budget and report drill-downs) never load TransactionCard's script.
+  // Bound here, not in TransactionCard: a page whose rows all arrive as fetched HTML
+  // (an empty first month, the budget and report drill-downs) never loads the card's script.
   initTransactionRowTap();
+  initTransactionSwipe();
 </script>
