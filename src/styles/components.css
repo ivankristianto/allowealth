@@ -1016,3 +1016,94 @@
   --button-p: 1.5rem;
   --button-fs: 1.375rem;
 }
+
+/* Navigation pending cue, driven by nav-pending.client.ts. Unlayered so the pressed state
+   beats the text and background utilities on nav items. */
+
+.nav-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 60;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.nav-progress::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 100%;
+  background-color: var(--color-accent);
+}
+
+/* The delay keeps navigations that finish within 150ms from flashing the bar */
+[data-nav-pending] .nav-progress {
+  opacity: 1;
+  transition: opacity var(--duration-fast) ease-out 150ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-progress::before {
+    width: 40%;
+    border-radius: 0 9999px 9999px 0;
+  }
+
+  /* translate stays on the compositor, so the bar keeps moving while the new page parses */
+  [data-nav-pending] .nav-progress::before {
+    animation: nav-progress-slide 1.1s var(--ease-in-out) infinite;
+  }
+}
+
+@keyframes nav-progress-slide {
+  from {
+    translate: -100% 0;
+  }
+
+  to {
+    translate: 250% 0;
+  }
+}
+
+[data-nav-pressed] {
+  opacity: 0.7;
+}
+
+:is([data-nav-item], [data-nav-href])[data-nav-pressed] {
+  opacity: 1;
+  color: var(--color-accent);
+}
+
+[data-nav-href][data-nav-pressed] {
+  background-color: color-mix(in oklab, var(--color-accent) 5%, transparent);
+}
+
+[data-nav-item][data-nav-pressed] [data-nav-pill] {
+  background-color: color-mix(in oklab, var(--color-accent) 15%, transparent);
+}
+
+/* Hand the selected look to the pressed item so two items never look current at once */
+nav:has([data-nav-pressed])
+  :is([data-nav-item], [data-nav-href]):is([aria-current='page'], [data-nav-current]):not(
+    [data-nav-pressed]
+  ) {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--color-ink-muted);
+
+  & svg {
+    color: inherit;
+  }
+
+  & [data-nav-dot] {
+    visibility: hidden;
+  }
+
+  & [data-nav-pill] {
+    background-color: transparent;
+  }
+}

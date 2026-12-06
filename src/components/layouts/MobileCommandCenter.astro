@@ -116,8 +116,9 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
                 active ? 'font-semibold text-accent' : 'font-medium text-ink/70',
               ]}
               aria-current={active ? 'page' : undefined}
+              data-nav-item
             >
-              <span class:list={[tabIconClass, active && 'bg-accent/15']}>
+              <span class:list={[tabIconClass, active && 'bg-accent/15']} data-nav-pill>
                 <tab.icon size={20} stroke-width={active ? 2.5 : 2} aria-hidden="true" />
               </span>
               {/* 64px slots at 320px: long admin labels such as Workspaces ellipsize */}
@@ -137,8 +138,10 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
           aria-haspopup="dialog"
           aria-controls="more-sheet"
           data-more-open
+          data-nav-item
+          data-nav-current={moreActive ? '' : undefined}
         >
-          <span class:list={[tabIconClass, moreActive && 'bg-accent/15']}>
+          <span class:list={[tabIconClass, moreActive && 'bg-accent/15']} data-nav-pill>
             <Menu size={20} stroke-width={moreActive ? 2.5 : 2} aria-hidden="true" />
           </span>
           More
