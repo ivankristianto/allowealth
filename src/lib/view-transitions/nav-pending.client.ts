@@ -55,6 +55,14 @@ function onBeforePreparation(event: TransitionBeforePreparationEvent): void {
     once: true,
   });
 
+  // A prevented event hands the URL to the browser (location.href). For a download, such as the
+  // CSV template link, the page never unloads, so the cue must end here; a real page load shows
+  // the browser's own progress indicator instead.
+  const endIfHandedToBrowser = () => {
+    if (event.defaultPrevented) stopNavPending(token);
+  };
+  queueMicrotask(endIfHandedToBrowser);
+
   const load = event.loader;
   event.loader = async () => {
     try {
@@ -63,8 +71,7 @@ function onBeforePreparation(event: TransitionBeforePreparationEvent): void {
       stopNavPending(token);
       throw error;
     }
-    // A prevented event means the router falls back to a full page load; the cue stays up until
-    // the browser unloads the page.
+    endIfHandedToBrowser();
   };
 }
 

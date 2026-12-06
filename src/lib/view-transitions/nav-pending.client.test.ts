@@ -43,10 +43,23 @@ describe('nav pending cue', () => {
   const main = () => byId('main-content');
   const flushMicrotasks = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-  const prepare = (source?: Element, loader: () => Promise<void> = async () => {}) => {
+  const prepare = (
+    source?: Element,
+    loader: (event: Event) => Promise<void> = async () => {},
+    preventInListener = false
+  ) => {
     const controller = new AbortController();
     const event = new testWindow.Event('astro:before-preparation', { cancelable: true });
-    Object.assign(event, { sourceElement: source, signal: controller.signal, loader });
+    Object.assign(event, {
+      sourceElement: source,
+      signal: controller.signal,
+      loader: () => loader(event as unknown as Event),
+    });
+    if (preventInListener) {
+      testWindow.document.addEventListener('astro:before-preparation', (e) => e.preventDefault(), {
+        once: true,
+      });
+    }
     testWindow.document.dispatchEvent(event);
     return {
       controller,
@@ -123,6 +136,22 @@ describe('nav pending cue', () => {
     await run();
 
     expect(root().hasAttribute(NAV_PENDING_ATTR)).toBe(true);
+  });
+
+  it('clears when the loader hands the URL to the browser, as for a CSV download', async () => {
+    const { run } = prepare(byId('content-link'), async (event) => event.preventDefault());
+    await run();
+
+    expect(root().hasAttribute(NAV_PENDING_ATTR)).toBe(false);
+    expect(main().hasAttribute('aria-busy')).toBe(false);
+    expect(byId('content-link').hasAttribute(NAV_PRESSED_ATTR)).toBe(false);
+  });
+
+  it('clears when another listener cancels the navigation', async () => {
+    prepare(byId('content-link'), undefined, true);
+    await flushMicrotasks();
+
+    expect(root().hasAttribute(NAV_PENDING_ATTR)).toBe(false);
   });
 
   it('clears a page restored from the back/forward cache', () => {
