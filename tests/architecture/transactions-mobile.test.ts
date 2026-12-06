@@ -22,7 +22,18 @@ describe('/transactions below lg', () => {
   });
 
   it('gives the phone row checkbox a 44px target', () => {
-    expect(card).toContain('-my-3 -ml-3 flex size-11 shrink-0 cursor-pointer');
+    expect(card).toContain('flex size-11 shrink-0 cursor-pointer');
+  });
+
+  it('keeps the phone list free of clipping ancestors, so day headers can stick', () => {
+    expect(page).not.toMatch(/\smax-lg:overflow-hidden/);
+    expect(page).toContain('sm:max-lg:overflow-hidden');
+    expect(groups).toContain('max-sm:sticky max-sm:top-14');
+  });
+
+  it('renders the row sheet once, outside every list island', () => {
+    expect(card).not.toContain('<dialog');
+    expect(read('src/layouts/ProtectedLayout.astro')).toContain('<TransactionRowSheet />');
   });
 
   it('keeps the bulk action bar above the tab bar', () => {

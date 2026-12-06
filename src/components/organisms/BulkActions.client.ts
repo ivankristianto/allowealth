@@ -44,7 +44,7 @@ export function setOnBulkActionComplete(callback: () => Promise<void>): void {
  * Below lg the row checkboxes show only in select mode (CSS on [data-bulk-scope]).
  * Leaving it drops the selection, so no hidden rows stay selected.
  */
-export function setSelectMode(on: boolean): void {
+export function setSelectMode(on: boolean, options: { focusSelectAll?: boolean } = {}): void {
   const scope = document.querySelector<HTMLElement>('[data-bulk-scope]');
   if (!scope) return;
   scope.dataset.selectMode = String(on);
@@ -53,6 +53,8 @@ export function setSelectMode(on: boolean): void {
     syncCheckboxUI();
     return;
   }
+  // A long press on a row keeps the page where it is; the select-all box sits at the top.
+  if (options.focusSelectAll === false) return;
   // After the menu that started select mode has closed and returned focus to its trigger.
   requestAnimationFrame(() => {
     scope.querySelector<HTMLInputElement>('[data-bulk-select-all]')?.focus();

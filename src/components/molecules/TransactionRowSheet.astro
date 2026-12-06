@@ -1,0 +1,99 @@
+---
+/**
+ * The phone transaction row's bottom sheet. One per page, outside every list island, filled
+ * from the tapped row by TransactionRowSheet.client so a list reload never closes it.
+ */
+import { Copy, Pencil, RefreshCw, RotateCcwClock, Trash, X } from '@lucide/astro';
+import { ROW_SHEET_ID } from './TransactionRowSheet.client';
+
+const titleId = `${ROW_SHEET_ID}-title`;
+const actionClass =
+  'button button-ghost flex min-h-16 flex-col gap-1 rounded-xl bg-surface-raised text-sm font-semibold';
+const listItemClass =
+  'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-40';
+const fields: Array<{ key: string; label: string }> = [
+  { key: 'date', label: 'Date' },
+  { key: 'category', label: 'Category' },
+  { key: 'account', label: 'Account' },
+  { key: 'addedBy', label: 'Added by' },
+  { key: 'recurring', label: 'Recurring' },
+];
+---
+
+<dialog
+  id={ROW_SHEET_ID}
+  class="modal modal-sheet"
+  aria-labelledby={titleId}
+  data-backdrop-close
+  data-row-sheet
+>
+  <div class="modal-body flex flex-col gap-3 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+    <div class="flex items-start gap-3 border-b border-edge pb-3">
+      <div class="shrink-0" data-sheet-icon aria-hidden="true"></div>
+      <div class="min-w-0 flex-1">
+        <h2
+          id={titleId}
+          class="break-words text-lg font-bold leading-snug text-primary"
+          data-sheet-field="title"
+        ></h2>
+        <p
+          class="text-2xl font-bold tabular-nums tracking-tight text-ink data-[income=true]:text-success"
+          data-sheet-field="amount"
+        ></p>
+      </div>
+      <form method="dialog">
+        <button
+          type="submit"
+          class="button button-ghost button-square size-11 min-h-11 rounded-xl bg-surface-raised"
+          aria-label="Close"
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+      </form>
+    </div>
+
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+      {fields.map(({ key, label }) => (
+        <div class="contents" data-sheet-row={key}>
+          <dt class="text-ink-muted">{label}</dt>
+          <dd class="text-right font-medium text-ink" data-sheet-field={key} />
+        </div>
+      ))}
+    </dl>
+
+    <div class="grid grid-cols-3 gap-2" data-sheet-changes>
+      <button type="button" class={actionClass} data-sheet-action data-sheet-edit>
+        <Pencil size={20} aria-hidden="true" />
+        Edit
+      </button>
+      <button type="button" class={actionClass} data-sheet-action data-sheet-duplicate>
+        <Copy size={20} aria-hidden="true" />
+        Duplicate
+      </button>
+      <button
+        type="button"
+        class:list={[actionClass, 'text-danger']}
+        data-sheet-action
+        data-sheet-delete
+      >
+        <Trash size={20} aria-hidden="true" />
+        Delete
+      </button>
+    </div>
+
+    <ul class="flex flex-col">
+      <li>
+        <button type="button" class={listItemClass} data-sheet-action data-sheet-history>
+          <RotateCcwClock size={18} class="text-ink-muted" aria-hidden="true" />
+          View edit history
+        </button>
+      </li>
+      <li data-sheet-row="convert">
+        <a href="#" class={listItemClass} data-sheet-action data-sheet-convert>
+          <RefreshCw size={18} class="text-ink-muted" aria-hidden="true" />
+          Convert to recurring
+        </a>
+      </li>
+    </ul>
+  </div>
+</dialog>

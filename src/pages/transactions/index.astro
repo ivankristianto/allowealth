@@ -354,10 +354,10 @@ perf?.recordMilestone('preRender.elapsed');
         />
       </TransactionFiltersBar>
 
-      <!-- Transaction List Card -->
+      <!-- Transaction list: a card from sm; full bleed on phones so the day headers can stick -->
       <div
         id="transaction-list-card"
-        class="card bg-surface border border-edge rounded-card shadow-sm max-lg:overflow-hidden lg:overflow-visible"
+        class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none sm:max-lg:overflow-hidden lg:overflow-visible"
       >
         <!-- Same partials the API returns on a reload; old rows stay dimmed, the skeleton only replaces an empty list -->
         <IslandRegion

@@ -131,6 +131,21 @@
     messageSpan.textContent = toast.message;
     toastEl.appendChild(messageSpan);
 
+    if (toast.action) {
+      const { label, onAction } = toast.action;
+      const actionButton = document.createElement('button');
+      actionButton.type = 'button';
+      // Underlined text reads as a control on every alert colour (a ghost button would not)
+      actionButton.className = 'min-h-11 shrink-0 rounded-lg px-2 font-bold underline';
+      actionButton.textContent = label;
+      actionButton.setAttribute('data-toast-action', '');
+      actionButton.addEventListener('click', () => {
+        onAction();
+        dismissToast(toast.id, toastEl, true);
+      });
+      toastEl.appendChild(actionButton);
+    }
+
     // Dismiss button (using Lucide X icon)
     const closeButton = document.createElement('button');
     closeButton.className = 'button button-ghost button-xs';

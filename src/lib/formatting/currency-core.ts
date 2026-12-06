@@ -34,6 +34,8 @@ export interface FormatCurrencyOptions {
   trimZeroFraction?: boolean;
   /** Locale short form for tight spaces (Rp46,3 jt, $4.5K); pair it with the full value for screen readers */
   compact?: boolean;
+  /** Leave out the currency symbol where the currency is shown elsewhere (list rows) */
+  symbol?: boolean;
 }
 
 function normalizeCurrency(code?: Currency | string): Currency {
@@ -65,5 +67,6 @@ export function formatCurrency(
       : numberFormatters[normalizedCurrency];
   const formatted = formatter.format(absolute);
   const sign = safeAmount < 0 ? '-' : '';
-  return `${sign}${meta.symbol}${formatted}`;
+  const symbol = options.symbol === false ? '' : meta.symbol;
+  return `${sign}${symbol}${formatted}`;
 }

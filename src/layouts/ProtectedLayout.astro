@@ -33,6 +33,7 @@
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import MainLayout from './MainLayout.astro';
 import TransactionDrawer from '@/components/organisms/TransactionDrawer.astro';
+import TransactionRowSheet from '@/components/molecules/TransactionRowSheet.astro';
 import {
   categoryService,
   accountService,
@@ -230,6 +231,9 @@ if (
 <script>
   import '@/components/atoms/ScrollHint.client';
 </script>
+
+<!-- Phone row details and actions, shared by every transaction list on the page -->
+<TransactionRowSheet />
 
 <!-- Bulk Transaction Drawer -->
 <TransactionDrawer

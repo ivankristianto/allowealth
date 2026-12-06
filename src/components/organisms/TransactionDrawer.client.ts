@@ -29,6 +29,8 @@ interface EditDrawerDetail {
   category_id?: string;
   account_id?: string;
   transaction_date?: string;
+  /** Prefill from this transaction but save a new one (the row sheet's Duplicate) */
+  duplicate?: boolean;
 }
 
 const ACTIVE_TAB_CLASSES = ['bg-surface', 'shadow-sm', 'text-ink', 'font-bold'] as const;
@@ -248,9 +250,9 @@ function initTransactionDrawer(): void {
       ) as HTMLFormElement | null;
       if (!form) return;
 
-      // Set edit mode on form
-      form.dataset.mode = 'edit';
-      form.dataset.transactionId = detail.id;
+      const isDuplicate = detail.duplicate === true;
+      form.dataset.mode = isDuplicate ? 'create' : 'edit';
+      form.dataset.transactionId = isDuplicate ? '' : detail.id;
 
       // Populate form fields
       const setInput = (name: string, value: string | number | null | undefined): void => {
@@ -349,11 +351,13 @@ function initTransactionDrawer(): void {
 
       // Update submit button text
       const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
-      if (submitBtn) submitBtn.textContent = 'Save Changes';
+      if (submitBtn) submitBtn.textContent = isDuplicate ? 'Save Entry' : 'Save Changes';
 
       // Update drawer title
       const titleEl = drawer.querySelector('[id$="-title"]');
-      if (titleEl) titleEl.textContent = `Edit ${type === 'expense' ? 'Expense' : 'Income'}`;
+      if (titleEl) {
+        titleEl.textContent = `${isDuplicate ? 'Duplicate' : 'Edit'} ${type === 'expense' ? 'Expense' : 'Income'}`;
+      }
 
       drawer.dispatchEvent(new CustomEvent('drawer:open'));
     }) as EventListener,

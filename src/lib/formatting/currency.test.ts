@@ -35,6 +35,13 @@ describe('currency formatting', () => {
     expect(formatCurrency(0, 'USD', { compact: true })).toBe('$0');
   });
 
+  it('leaves out the symbol when asked', () => {
+    expect(formatCurrency(-185268, 'IDR', { trimZeroFraction: true, symbol: false })).toBe(
+      '-185.268'
+    );
+    expect(formatCurrency(12.5, 'USD', { symbol: false })).toBe('12.50');
+  });
+
   it('keeps a non-zero fraction when trimming', () => {
     expect(formatCurrency(1500.5, 'IDR', { trimZeroFraction: true })).toBe('Rp1.500,50');
     expect(formatCurrency('1234.56', 'USD', { trimZeroFraction: true })).toBe('$1,234.56');

@@ -228,9 +228,11 @@ Native controls and helpers:
 </ul>
 ```
 
-**Bottom sheet (phones)**: a dialog that is a phone menu or filter panel adds `modal-sheet` to `modal`; it slides up from the bottom edge and keeps the same `showModal()`, Escape and `data-backdrop-close` behaviour. A phone row menu is a sheet, not a popover: the transaction row's trigger carries `command="show-modal"` and `commandfor`, plus `data-row-sheet-open` for the `TransactionRowTap.client` fallback, which focuses the trigger first so focus returns to it. Items that hand off to another overlay carry `data-sheet-action`, which closes the sheet before the next one opens.
+**Bottom sheet (phones)**: a dialog that is a phone menu or filter panel adds `modal-sheet` to `modal`; it slides up from the bottom edge and keeps the same `showModal()`, Escape and `data-backdrop-close` behaviour. A phone row menu is a sheet, not a popover. The transaction row is itself a button (`data-row-open`) whose `data-row-sheet` JSON fills the one shared `TransactionRowSheet` that `ProtectedLayout` renders outside every list island; `TransactionRowSheet.client` focuses the row before `showModal()` so focus returns to it. Items that hand off to another overlay carry `data-sheet-action`, which closes the sheet before the next one opens.
 
-- ✅ **Exclude `dialog` from gestures on the content around it** - a sheet rendered inside a swipeable row still receives the row's touch events (`ignoreFrom` on `SwipeGesture`)
+- ✅ **Render a sheet that list rows open once, outside the list island** - a reload of the island (filters, a delete committing) would remove a sheet that lives in a row while it is open
+- ✅ **Bind row gestures with delegated document listeners** (`TransactionSwipe.client`) - rows from a partial update get no per-row binding; ignore touches inside a `dialog` and those starting within 24px of the left edge (iOS back)
+- ✅ **Decide a full-swipe delete on distance only** - a velocity rule turns a quick flick into a delete
 - ❌ **Put a `modal-sheet` dialog inside a `space-y-*` parent** - the parent's margin overrides the sheet's `margin-top: auto` and the sheet opens at the top; wrap it with its sibling in one element
 - ✅ **Give every popover a unique id** - rows rendered by `?_render=html` partials repeat; add an entity id and a random suffix
 - ✅ **Keep `mt-2` / `mb-2` on the panel for the gap** - placement measures the margin box

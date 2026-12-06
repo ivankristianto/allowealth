@@ -1,0 +1,231 @@
+import type { TransactionFormData, TransactionOutput } from '@/lib/types/transaction';
+import { formatCurrency } from '@/lib/formatting/currency-core';
+import { categoryColorVar, UNCATEGORIZED_BG } from '@/lib/category-colors';
+import { dateKeyOf } from './transaction-grouping';
+
+/** U+2212, so the sign lines up with the plus and reads as minus to screen readers. */
+export const MINUS_SIGN = '−';
+
+/** What the delete confirmation shows; the same fields the full transaction JSON carried. */
+export interface DeleteDetails {
+  description: string;
+  amount: string;
+  currency: string;
+  transaction_date: string;
+}
+
+/** Everything the phone row sheet shows, read from the row's `data-row-sheet` attribute. */
+export interface RowSheetData {
+  id: string;
+  title: string;
+  signedAmount: string;
+  isIncome: boolean;
+  date: string;
+  category: string;
+  account: string;
+  addedBy: string;
+  isRecurring: boolean;
+  hasHistory: boolean;
+  /** Edit, Duplicate and Delete show only where the list allows changes. */
+  canChange: boolean;
+  convertToRecurringHref: string;
+  editPayload: TransactionFormData | null;
+  deleteDetails: DeleteDetails;
+}
+
+export interface TransactionRowView {
+  id: string;
+  type: TransactionOutput['type'];
+  title: string;
+  amount: number;
+  currency: TransactionOutput['currency'];
+  /** Row amount without symbol or zero fraction: "−185.268", "+5.000.000", "−12.50" */
+  signedAmount: string;
+  fullAmount: string;
+  isIncome: boolean;
+  isDeleted: boolean;
+  isRecurring: boolean;
+  hasHistory: boolean;
+  categoryLabel: string;
+  categoryIcon: string;
+  /** Stored colour key (or the uncategorized placeholder) for CategoryIcon and tint pills */
+  categoryColor: string;
+  /** CSS colour for the row's icon circle */
+  iconColor: string;
+  accountName: string;
+  createdByName: string;
+  createdByInitial: string;
+  /** Line two of the phone row: "Groceries · BCA - 2332" */
+  meta: string;
+  /** "Today", "Yesterday", "Dec 4", "Dec 4, 2025" */
+  shortDate: string;
+  /** "Fri, 4 Dec 2026" */
+  longDate: string;
+  dateKey: string;
+  ariaLabel: string;
+  editPayload: TransactionFormData | null;
+  deleteDetails: DeleteDetails;
+  convertToRecurringHref: string;
+}
+
+/** A list row amount: sign, grouping and any non-zero fraction, no currency symbol. */
+export function formatRowAmount(amount: number, currency: string, isIncome: boolean): string {
+  const digits = formatCurrency(Math.abs(amount), currency, {
+    trimZeroFraction: true,
+    symbol: false,
+  });
+  return `${isIncome ? '+' : MINUS_SIGN}${digits}`;
+}
+
+function localDate(dateKey: string): Date {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function shortDateLabel(dateKey: string, todayIso: string): string {
+  const date = localDate(dateKey);
+  const diffDays = Math.round((localDate(todayIso).getTime() - date.getTime()) / 86400000);
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  const sameYear = date.getFullYear() === Number(todayIso.slice(0, 4));
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+}
+
+function convertToRecurringHref(
+  transaction: TransactionOutput,
+  title: string,
+  dateKey: string
+): string {
+  if (
+    transaction.deleted_at ||
+    transaction.is_recurring ||
+    transaction.type === 'transfer' ||
+    !transaction.category?.id ||
+    !transaction.account?.id
+  ) {
+    return '';
+  }
+  const params = new URLSearchParams();
+  params.set('convert', '1');
+  params.set('tx_name', title || (transaction.type === 'income' ? 'Income' : 'Expense'));
+  params.set('tx_type', transaction.type);
+  params.set('tx_amount', transaction.amount);
+  params.set('tx_currency', transaction.currency);
+  params.set('tx_category_id', transaction.category.id);
+  params.set('tx_account_id', transaction.account.id);
+  params.set('tx_day', String(Number(dateKey.slice(8, 10))));
+  params.set('tx_start_month', dateKey.slice(0, 7));
+  const description = transaction.description?.trim();
+  if (description) params.set('tx_description', description);
+  return `/recurring?${params.toString()}`;
+}
+
+/** Display data for one transaction row, shared by the phone and desktop layouts. */
+export function buildTransactionRow(
+  transaction: TransactionOutput,
+  todayIso: string
+): TransactionRowView {
+  const amount = parseFloat(transaction.amount) || 0;
+  const isIncome = transaction.type === 'income';
+  const isTransfer = transaction.type === 'transfer';
+  const dateKey = dateKeyOf(transaction.transaction_date);
+  const categoryLabel = transaction.category?.name || (isTransfer ? 'Transfer' : '');
+  const title = transaction.description?.trim() || categoryLabel;
+  const categoryColor = transaction.category?.color || UNCATEGORIZED_BG;
+  const accountName = transaction.account?.name ?? '';
+  const createdByName = transaction.created_by_user_name ?? '';
+  const fullAmount = formatCurrency(amount, transaction.currency);
+
+  const editPayload: TransactionFormData | null =
+    transaction.type === 'transfer'
+      ? null
+      : {
+          id: transaction.id,
+          type: transaction.type,
+          title: transaction.description ?? '',
+          amount: transaction.amount,
+          currency: transaction.currency,
+          category_id: transaction.category?.id ?? '',
+          account_id: transaction.account.id,
+          transaction_date: dateKey,
+        };
+
+  return {
+    id: transaction.id,
+    type: transaction.type,
+    title,
+    amount,
+    currency: transaction.currency,
+    signedAmount: formatRowAmount(amount, transaction.currency, isIncome),
+    fullAmount,
+    isIncome,
+    isDeleted: !!transaction.deleted_at,
+    isRecurring: !!transaction.is_recurring,
+    hasHistory: !!transaction.has_history,
+    categoryLabel,
+    categoryIcon: transaction.category?.icon || (isTransfer ? 'arrow-left-right' : 'credit-card'),
+    categoryColor,
+    iconColor:
+      categoryColor === UNCATEGORIZED_BG
+        ? 'var(--color-ink-muted)'
+        : categoryColorVar(categoryColor),
+    accountName,
+    createdByName,
+    createdByInitial: createdByName.trim().charAt(0).toUpperCase(),
+    meta: [categoryLabel, accountName].filter(Boolean).join(' · '),
+    shortDate: shortDateLabel(dateKey, todayIso),
+    longDate: localDate(dateKey).toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }),
+    dateKey,
+    ariaLabel: `${isIncome ? 'Income' : 'Expense'}: ${title}, ${fullAmount}`,
+    editPayload,
+    deleteDetails: {
+      description: title,
+      amount: transaction.amount,
+      currency: transaction.currency,
+      transaction_date: dateKey,
+    },
+    convertToRecurringHref: convertToRecurringHref(transaction, title, dateKey),
+  };
+}
+
+/** The phone row's accessible name: what a sighted user reads across both lines. */
+export function rowButtonLabel(row: TransactionRowView): string {
+  return [
+    row.title,
+    `${row.isIncome ? 'income' : 'expense'} ${row.fullAmount}`,
+    row.categoryLabel,
+    row.accountName,
+    row.createdByName && `added by ${row.createdByName}`,
+    row.isRecurring && 'recurring',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+export function rowSheetData(row: TransactionRowView, canChange: boolean): RowSheetData {
+  return {
+    id: row.id,
+    title: row.title,
+    signedAmount: row.signedAmount,
+    isIncome: row.isIncome,
+    date: row.longDate,
+    category: row.categoryLabel,
+    account: row.accountName,
+    addedBy: row.createdByName,
+    isRecurring: row.isRecurring,
+    hasHistory: row.hasHistory,
+    canChange: canChange && !row.isDeleted && row.editPayload !== null,
+    convertToRecurringHref: row.convertToRecurringHref,
+    editPayload: row.editPayload,
+    deleteDetails: row.deleteDetails,
+  };
+}

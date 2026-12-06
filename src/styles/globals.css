@@ -326,3 +326,16 @@ dialog.modal:focus-visible {
     display: none;
   }
 }
+
+/* Phone day headers stick under the app header, which sits below the demo banner in demo mode */
+@media (width < 40rem) {
+  [data-demo-mode='true'] [data-day-header] {
+    top: 6rem;
+  }
+}
+
+/* A swiped-away transaction waits here for Undo; a day left with no rows goes with it */
+[data-transaction-card][data-pending-delete],
+[data-day-group]:not(:has([data-transaction-card]:not([data-pending-delete]))) {
+  display: none;
+}
