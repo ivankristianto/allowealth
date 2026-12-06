@@ -97,3 +97,10 @@ const fields: Array<{ key: string; label: string }> = [
     </ul>
   </div>
 </dialog>
+
+<script>
+  import { initTransactionRowTap } from './TransactionRowTap.client';
+
+  // Rows fetched as HTML (budget and report drill-downs) never load TransactionCard's script.
+  initTransactionRowTap();
+</script>

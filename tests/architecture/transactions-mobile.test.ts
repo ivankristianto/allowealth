@@ -36,6 +36,12 @@ describe('/transactions below lg', () => {
     expect(read('src/layouts/ProtectedLayout.astro')).toContain('<TransactionRowSheet />');
   });
 
+  it('binds row taps from the sheet, so fetched drill-down rows open it too', () => {
+    expect(read('src/components/molecules/TransactionRowSheet.astro')).toContain(
+      'initTransactionRowTap();'
+    );
+  });
+
   it('keeps the bulk action bar above the tab bar', () => {
     expect(bulkBar).toContain('fixed bottom-(--app-bottom-nav-h)');
     expect(globals).toContain(
