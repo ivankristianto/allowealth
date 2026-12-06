@@ -60,15 +60,18 @@ const perfDebugComment =
     />
   </head>
   <body data-workspace-timezone={timeZone}>
+    <div class="nav-progress" aria-hidden="true"></div>
     <slot />
     <ToastContainer />
     {perfDebugComment && <Fragment set:html={perfDebugComment} />}
     <script>
       import { initDialogBackdropClose } from '@/lib/ui/dialog-backdrop-close.client';
       import { initPopovers } from '@/lib/ui/popover.client';
+      import { initNavPending } from '@/lib/view-transitions/nav-pending.client';
 
       initDialogBackdropClose();
       initPopovers();
+      initNavPending();
     </script>
   </body>
 </html>
