@@ -27,15 +27,19 @@ const SURFACES_WITH_A_NOTICE: Array<[file: string, notice: string]> = [
 ];
 
 describe('demo mode in the UI', () => {
-  it.each(PAGES_READING_THE_FLAG)('%s reads the demo flag at render time', (file) => {
-    expect(read(file)).toMatch(/isDemoMode\(\)/);
-  });
+  for (const file of PAGES_READING_THE_FLAG) {
+    it(`${file} reads the demo flag at render time`, () => {
+      expect(read(file)).toMatch(/isDemoMode\(\)/);
+    });
+  }
 
-  it.each(SURFACES_WITH_A_NOTICE)('%s branches on demoMode and shows a notice', (file, notice) => {
-    const source = read(file);
-    expect(source).toMatch(/\{\s*!?demoMode\s*(\?|&&)|&&\s*!?demoMode\s*&&/);
-    expect(source).toContain(notice);
-  });
+  for (const [file, notice] of SURFACES_WITH_A_NOTICE) {
+    it(`${file} branches on demoMode and shows a notice`, () => {
+      const source = read(file);
+      expect(source).toMatch(/\{\s*!?demoMode\s*(\?|&&)|&&\s*!?demoMode\s*&&/);
+      expect(source).toContain(notice);
+    });
+  }
 
   it('passes the flag to every component that branches on it', () => {
     expect(read('src/pages/settings/members.astro')).toContain('demoMode={demoMode}');

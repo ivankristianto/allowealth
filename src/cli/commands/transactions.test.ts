@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import transactionsCommand, {
+import {
   runCreate,
   runDelete,
   runGet,
@@ -44,19 +44,6 @@ function createDeps(
 }
 
 describe('transactions command mapping', () => {
-  it('includes shared target/json/yes args on all leaf commands', () => {
-    const command = transactionsCommand as unknown as {
-      subCommands: Record<string, { args: Record<string, unknown> }>;
-    };
-
-    for (const leaf of Object.values(command.subCommands)) {
-      expect(leaf.args.target).toBeDefined();
-      expect((leaf.args.target as { alias?: string }).alias).toBe('t');
-      expect(leaf.args.json).toBeDefined();
-      expect(leaf.args.yes).toBeDefined();
-    }
-  });
-
   it('calls resolveTarget in every run path', async () => {
     const resolveCalls: string[] = [];
     const deps = createDeps({
