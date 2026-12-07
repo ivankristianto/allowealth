@@ -3,7 +3,7 @@
  * checkbox, otherwise it opens the shared row sheet.
  */
 
-import { openRowSheet } from './TransactionRowSheet.client';
+import { openRowDetails } from './TransactionRowPanel.client';
 
 function firstRendered<T extends HTMLElement>(root: Element, selector: string): T | null {
   return (
@@ -64,6 +64,6 @@ export function initTransactionRowTap(): void {
     if (dismissedMenu && event.detail !== 0) return;
     const action = rowTapAction(event.target);
     if (action?.kind === 'select') action.checkbox.click();
-    else if (action?.kind === 'sheet') openRowSheet(action.trigger);
+    else if (action?.kind === 'sheet') openRowDetails(action.trigger);
   });
 }

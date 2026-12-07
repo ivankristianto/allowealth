@@ -57,9 +57,12 @@ const hasHeaderSlot = Astro.slots.has('header');
 const showNewTransactionButton = user != null && user.role !== 'super_admin';
 ---
 
-<header class="sticky top-0 z-30 bg-surface/95 border-b border-edge/50" data-app-header>
+<header
+  class="sticky top-(--app-header-top) z-30 bg-surface/95 border-b border-edge/50"
+  data-app-header
+>
   <!-- Below lg: one 56px row (title, currency, page actions). From lg: the full desktop bar. -->
-  <div class="flex items-center justify-between gap-3 px-4 h-14 sm:px-6 lg:h-auto lg:min-h-20 lg:gap-4 lg:px-10 lg:py-5">
+  <div class="flex items-center justify-between gap-3 px-4 h-14 sm:px-6 lg:h-auto lg:min-h-(--app-header-h) lg:gap-4 lg:px-10 lg:py-5">
     <div class="flex min-w-0 items-center gap-1">
       {backHref && (
         <a

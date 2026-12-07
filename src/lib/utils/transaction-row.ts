@@ -50,8 +50,9 @@ export interface TransactionRowView {
   categoryIcon: string;
   /** Stored colour key (or the uncategorized placeholder) for CategoryIcon and tint pills */
   categoryColor: string;
-  /** CSS colour for the row's icon circle */
+  /** CSS colours for the row's icon and its circle */
   iconColor: string;
+  iconFill: string;
   accountName: string;
   createdByName: string;
   createdByInitial: string;
@@ -124,6 +125,18 @@ function convertToRecurringHref(
   return `/recurring?${params.toString()}`;
 }
 
+/** A category tints its circle; an uncategorized row sits on the strong surface, as elsewhere. */
+function rowIconColors(categoryColor: string): { iconColor: string; iconFill: string } {
+  if (categoryColor === UNCATEGORIZED_BG) {
+    return { iconColor: 'var(--color-ink-muted)', iconFill: 'var(--color-surface-strong)' };
+  }
+  const iconColor = categoryColorVar(categoryColor);
+  return {
+    iconColor,
+    iconFill: `color-mix(in srgb, ${iconColor} 14%, var(--color-surface))`,
+  };
+}
+
 /** Display data for one transaction row, shared by the phone and desktop layouts. */
 export function buildTransactionRow(
   transaction: TransactionOutput,
@@ -169,10 +182,7 @@ export function buildTransactionRow(
     categoryLabel,
     categoryIcon: transaction.category?.icon || (isTransfer ? 'arrow-left-right' : 'credit-card'),
     categoryColor,
-    iconColor:
-      categoryColor === UNCATEGORIZED_BG
-        ? 'var(--color-ink-muted)'
-        : categoryColorVar(categoryColor),
+    ...rowIconColors(categoryColor),
     accountName,
     createdByName,
     createdByInitial: createdByName.trim().charAt(0).toUpperCase(),

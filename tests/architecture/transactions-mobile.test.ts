@@ -44,8 +44,9 @@ describe('/transactions rows and select mode', () => {
     expect(card).not.toContain('group-focus-within/row');
     expect(card.match(/tabindex="-1"/g)?.length).toBe(5);
     expect(card).toMatch(/tabindex="-1"\s+data-bulk-select/);
-    expect(card).toMatch(/tabindex="-1"\s+aria-label=\{`Edit transaction/);
-    expect(card).toMatch(/tabindex="-1"\s+aria-label=\{`Delete transaction/);
+    // The swipe and hover twins of Edit and Delete; rowActionAttributes gives each its label
+    expect(card.match(/tabindex="-1"\s+\{\.\.\.editAttributes\}/g)?.length).toBe(2);
+    expect(card.match(/tabindex="-1"\s+\{\.\.\.deleteAttributes\}/g)?.length).toBe(2);
   });
 
   it('labels the menu item by select mode and leaves select mode after a bulk delete', () => {

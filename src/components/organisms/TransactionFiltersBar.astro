@@ -9,7 +9,7 @@ import { tokenClasses } from '@/lib/tokens';
 import Button from '@/components/atoms/Button.astro';
 import SearchInput from '@/components/atoms/SearchInput.astro';
 import MultiSelectDropdown from '@/components/molecules/MultiSelectDropdown.astro';
-import { countActiveSheetFilters } from './TransactionFilterSheet.client';
+import { countActiveSheetFilters } from '@/lib/utils/transaction-filter-chips';
 
 export interface Props {
   typeFilter?: 'income' | 'expense';
@@ -109,7 +109,7 @@ const sortedAccounts = accounts
   });
 const categoryItems = categories.map((c) => ({ id: c.id, name: c.name, filterType: c.type }));
 const badgeClass =
-  'absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-ink text-xs font-bold text-surface lg:static lg:ml-0.5';
+  'absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-on-primary lg:static lg:ml-0.5';
 const memberName = (id: string) => members.find((member) => member.id === id)?.name || 'All';
 ---
 

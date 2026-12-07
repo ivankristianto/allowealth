@@ -51,6 +51,11 @@ const perfDebugComment =
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Keep theme bootstrap external so prerendered pages can use static CSP headers. -->
     <script src="/scripts/theme-init.js" is:inline></script>
+    <script>
+      // Must run before ClientRouter's script so Back can close a drawer without a page swap
+      import { initOverlayHistory } from '@/lib/ui/overlay-history.client';
+      initOverlayHistory();
+    </script>
     <ClientRouter />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

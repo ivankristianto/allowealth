@@ -44,6 +44,8 @@ Astro view transitions swap the DOM but preserve module state. Init guards must 
 - ❌ **Use module-level `let initialized = false` flags** - module persists across soft navigations, flag stays `true`, new DOM elements never get listeners
 - ✅ **Use `await import('astro:transitions/client')` dynamically** in `.client.ts` files that export pure functions for unit testing — `bun:test` can't resolve `astro:transitions/client`
 - ❌ **Top-level `import { navigate } from 'astro:transitions/client'`** in testable `.client.ts` files — breaks unit tests outside Astro context
+- ✅ **Make Back close an overlay with `claimOverlayEntry(close)`** (`@/lib/ui/overlay-history.client`) and call the returned release on every other close path; drawers and the row sheet use it
+- ❌ **Push your own same-URL history entry or listen to `popstate` to close an overlay** — ClientRouter swaps the page on any popstate with state, and window listeners fire in the order they were added, so only a listener bound before the router (BaseLayout's head script) can hide the step
 - ✅ **Consolidate dynamic imports before try/catch** — import `csrfFetch` and `addToast` once at the top of an async handler, not repeated in each branch
 
 ## Client Script Initialization (CRITICAL)

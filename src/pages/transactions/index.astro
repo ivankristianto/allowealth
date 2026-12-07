@@ -24,7 +24,11 @@ import type { TransactionOutput } from '@/lib/types/transaction';
 import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import { tokenClasses } from '@/lib/tokens';
 import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
-import { buildFilterChips, matchingSummary } from '@/lib/utils/transaction-filter-chips';
+import {
+  buildFilterChips,
+  matchingSummary,
+  narrowingFiltersFrom,
+} from '@/lib/utils/transaction-filter-chips';
 import {
   transactionService,
   categoryService,
@@ -61,12 +65,16 @@ const offset = (page - 1) * pageSize;
 
 // Get filter values - default to 'expense' (no 'all' option)
 const typeFilter = (searchParams.type === 'income' ? 'income' : 'expense') as 'income' | 'expense';
-const categoryId = searchParams.category_id || '';
-const categoryIdsParam = searchParams.category_ids || '';
-const categoryIds = categoryIdsParam ? categoryIdsParam.split(',').filter(Boolean) : [];
-const searchValue = searchParams.search || '';
+const activeFilters = narrowingFiltersFrom(url.searchParams);
+const {
+  category_id: categoryId,
+  category_ids: categoryIds,
+  search: searchValue,
+  user_id: userId,
+  account_id: accountId,
+  account_ids: accountIds,
+} = activeFilters;
 const selectedMonth = searchParams.month || '';
-const userId = searchParams.user_id || '';
 const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value || '';
 const selectedCurrency =
   activeCurrencyCookie &&
@@ -74,9 +82,6 @@ const selectedCurrency =
   workspaceCurrencies.includes(activeCurrencyCookie)
     ? activeCurrencyCookie
     : workspaceCurrencyConfig.primary;
-const accountId = searchParams.account_id || '';
-const accountIdsParam = searchParams.account_ids || '';
-const accountIds = accountIdsParam ? accountIdsParam.split(',').filter(Boolean) : [];
 
 // Calculate current month key from today's date (used as default)
 const workspaceTimezone = await workspaceMetaService.getTimezone(user.workspaceId);
@@ -122,14 +127,6 @@ const dailyTotals =
   transactions.length > 0
     ? dailyTotalsByKey(await transactionService.getDailyTotals(countFilters, perf))
     : undefined;
-const activeFilters = {
-  search: searchValue,
-  categoryIds,
-  categoryId,
-  accountIds,
-  accountId,
-  userId,
-};
 const matching = matchingSummary(activeFilters, total, dailyTotals);
 
 // Fetch categories for filter dropdowns

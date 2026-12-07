@@ -6,7 +6,16 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { createMockCrypto } from '@/__tests__/mocks/browser';
-import { toasts, addToast, removeToast, type ToastType } from './toastStore';
+import {
+  toasts,
+  addToast,
+  clearAllToasts,
+  MAX_TOAST_PAUSE_MS,
+  pauseToast,
+  removeToast,
+  resumeToast,
+  type ToastType,
+} from './toastStore';
 
 const mockCrypto = createMockCrypto();
 
@@ -230,6 +239,80 @@ describe('toastStore', () => {
       addToast('Test', 'warning');
       const currentToasts = toasts.get();
       expect(typeof currentToasts[0]?.duration).toBe('number');
+    });
+  });
+
+  describe('pause', () => {
+    it('holds the timer while paused and keeps the time that was left', () => {
+      const changes: boolean[] = [];
+      const id = addToast('Deleted Milk', 'info', {
+        duration: 6000,
+        onPauseChange: (paused) => changes.push(paused),
+      });
+      vi.advanceTimersByTime(2000);
+      pauseToast(id);
+      pauseToast(id);
+      vi.advanceTimersByTime(60000);
+      expect(toasts.get()).toHaveLength(1);
+      resumeToast(id);
+      resumeToast(id);
+      vi.advanceTimersByTime(3999);
+      expect(toasts.get()).toHaveLength(1);
+      vi.advanceTimersByTime(1);
+      expect(toasts.get()).toHaveLength(0);
+      expect(changes).toEqual([true, false]);
+    });
+
+    it('releases a paused toast however it leaves the store', () => {
+      const changes: string[] = [];
+      const track = (name: string) => (paused: boolean) => changes.push(`${name}:${paused}`);
+      const removed = addToast('a', 'info', { onPauseChange: track('removed') });
+      pauseToast(removed);
+      removeToast(removed);
+
+      const pushedOut = addToast('b', 'info', { onPauseChange: track('pushedOut') });
+      pauseToast(pushedOut);
+      for (let i = 0; i < 5; i++) addToast(`filler ${i}`, 'info');
+
+      const cleared = addToast('c', 'info', { onPauseChange: track('cleared') });
+      pauseToast(cleared);
+      clearAllToasts();
+
+      expect(changes).toEqual([
+        'removed:true',
+        'removed:false',
+        'pushedOut:true',
+        'pushedOut:false',
+        'cleared:true',
+        'cleared:false',
+      ]);
+    });
+
+    it('runs out after the pause cap, so work waiting on the toast is never open-ended', () => {
+      const changes: boolean[] = [];
+      const id = addToast('Deleted Milk', 'info', {
+        duration: 6000,
+        onPauseChange: (paused) => changes.push(paused),
+      });
+      vi.advanceTimersByTime(1000);
+      pauseToast(id);
+      vi.advanceTimersByTime(MAX_TOAST_PAUSE_MS - 1);
+      expect(changes).toEqual([true]);
+      vi.advanceTimersByTime(1);
+      expect(changes).toEqual([true, false]);
+      // The budget is spent: a hover after this no longer holds it
+      pauseToast(id);
+      vi.advanceTimersByTime(5000);
+      expect(toasts.get()).toHaveLength(0);
+      expect(changes).toEqual([true, false]);
+    });
+
+    it('ignores toasts without a timer', () => {
+      const changes: boolean[] = [];
+      const id = addToast('Failed', 'error', { onPauseChange: (paused) => changes.push(paused) });
+      pauseToast(id);
+      resumeToast(id);
+      expect(changes).toEqual([]);
     });
   });
 });

@@ -1,6 +1,7 @@
 import { animate } from 'motion/mini';
 import { DRAWER_ANIMATION_CONFIG, DRAWER_CONTENT_INITIAL_STYLES } from '@/lib/animations';
 import { SwipeGesture } from '@/lib/gestures/swipe';
+import { claimOverlayEntry, initOverlayHistory } from '@/lib/ui/overlay-history.client';
 
 const initializedDrawers = new WeakSet<HTMLElement>();
 
@@ -44,6 +45,8 @@ function initDrawer(drawerElement: Element): void {
 
   let isAnimating = false;
   let pendingAction: 'open' | 'close' | null = null;
+  // Back closes the drawer; set while it is open
+  let releaseHistoryEntry: (() => void) | null = null;
   let lastFocusedElement: HTMLElement | null = null;
   let previousBodyOverflow: string | null = null;
 
@@ -104,6 +107,10 @@ function initDrawer(drawerElement: Element): void {
     }
     if (drawer.classList.contains('drawer-open')) return;
     isAnimating = true;
+    releaseHistoryEntry = claimOverlayEntry(() => {
+      releaseHistoryEntry = null;
+      void closeDrawer();
+    });
     lastFocusedElement =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
@@ -162,6 +169,8 @@ function initDrawer(drawerElement: Element): void {
     }
     if (!drawer.classList.contains('drawer-open')) return;
     isAnimating = true;
+    releaseHistoryEntry?.();
+    releaseHistoryEntry = null;
 
     const backdrop = getBackdrop();
     const content = getContent();
@@ -270,6 +279,7 @@ function initDrawer(drawerElement: Element): void {
 }
 
 function initAllDrawers(): void {
+  initOverlayHistory();
   document.querySelectorAll('[data-drawer]').forEach(initDrawer);
 }
 

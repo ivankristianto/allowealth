@@ -3,12 +3,12 @@
  * serves every row, including rows a list reload swaps in.
  */
 
+import { dragAxis } from '@/lib/gestures/drag-axis';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 
 export const SWIPE_OPEN_PX = 144;
 /** Touches that start this close to the left edge belong to the iOS back gesture. */
 export const SWIPE_EDGE_PX = 24;
-const SLOP_PX = 10;
 const OPEN_MIN_PX = 56;
 const FULL_SWIPE_RATIO = 0.55;
 const LONG_PRESS_MS = 500;
@@ -19,10 +19,10 @@ export const LONG_PRESS_EVENT = 'transaction-row-long-press';
 
 /** How a drag past the slop reads: a horizontal row swipe, or anything else (page scroll). */
 export function classifyMove(dx: number, dy: number, isOpen: boolean): 'swipe' | 'other' | null {
-  if (Math.abs(dx) < SLOP_PX && Math.abs(dy) < SLOP_PX) return null;
-  const horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
+  const axis = dragAxis(dx, dy);
+  if (!axis) return null;
   // A closed row only swipes left; an open one can be dragged back right.
-  return horizontal && (dx < 0 || isOpen) ? 'swipe' : 'other';
+  return axis === 'x' && (dx < 0 || isOpen) ? 'swipe' : 'other';
 }
 
 /** Distance alone decides a full-swipe delete, so a quick flick only opens the actions. */

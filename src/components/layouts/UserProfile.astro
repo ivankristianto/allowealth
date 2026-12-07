@@ -205,6 +205,8 @@ const getUserInitials = () => {
           e.preventDefault();
           toggleMenu();
         } else if (e.key === 'Escape') {
+          // Spent on the menu, so the docked transaction panel behind it stays open
+          if (isOpen) e.preventDefault();
           closeMenu();
           button.focus();
         } else if (e.key === 'Tab') {
@@ -257,6 +259,7 @@ const getUserInitials = () => {
                 prevItem.focus();
               }
             } else if (e.key === 'Escape') {
+              e.preventDefault();
               closeMenu();
               button.focus();
             } else if (e.key === 'Tab') {

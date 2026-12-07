@@ -64,7 +64,7 @@ export interface TransactionOutput extends Omit<
 
 /**
  * Data structure for edit transaction drawer form population.
- * Represents the serialized transaction data passed via data-transaction-data attribute.
+ * Carried as `editPayload` in a transaction row's `data-row-sheet` JSON.
  */
 export interface TransactionFormData {
   id: string;

@@ -1,15 +1,15 @@
 ---
 /**
- * The row details docked beside the Transactions list from lg, so the list narrows instead of
- * being covered. Place it in a `data-row-panel-host` grid next to the list, outside its island.
+ * Row details docked beside the Transactions list from lg, so the list narrows, not covered.
+ * Place it in a `data-row-panel-host` grid next to the list, outside its island.
  */
 import TransactionRowDetails from './TransactionRowDetails.astro';
-import { ROW_PANEL_ID } from './TransactionRowSheet.client';
+import { ROW_PANEL_ID } from './TransactionRowPanel.client';
 ---
 
 <aside
   id={ROW_PANEL_ID}
-  class="sticky top-25 flex max-h-[calc(100dvh-7.25rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-card border border-edge bg-surface p-4 shadow-sm motion-safe:transition-opacity motion-safe:duration-200 starting:opacity-0"
+  class="sticky top-[calc(var(--app-header-top)+var(--app-header-h)+1px+1rem)] flex max-h-[calc(100dvh-var(--app-header-top)-var(--app-header-h)-1px-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-card border border-edge bg-surface p-4 shadow-sm motion-safe:transition-opacity motion-safe:duration-200 starting:opacity-0"
   aria-labelledby={`${ROW_PANEL_ID}-title`}
   tabindex="-1"
   hidden
@@ -21,7 +21,7 @@ import { ROW_PANEL_ID } from './TransactionRowSheet.client';
 </aside>
 
 <script>
-  import { initRowPanel } from './TransactionRowSheet.client';
+  import { initRowPanel } from './TransactionRowPanel.client';
 
   initRowPanel();
 </script>

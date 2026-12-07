@@ -206,4 +206,38 @@ test.describe('Overlays', () => {
     await page.mouse.click(4, 4);
     await expect(dialog).toHaveJSProperty('open', false);
   });
+
+  test('Back closes an open drawer without leaving or re-rendering the page @mobile', async ({
+    page,
+  }) => {
+    await page.goto('/dashboard');
+    await page.locator('a[href="/transactions"]:visible').first().click();
+    await page.waitForURL(/\/transactions/);
+    // A page swap would replace <body> and drop this mark
+    await page.evaluate(() => (document.body.dataset.e2eMark = 'kept'));
+    const drawer = page.locator('#transaction-drawer');
+    const openDrawer = async () => {
+      await page.locator('[data-open-transaction-drawer]:visible').first().click();
+      await expect(drawer).toHaveClass(/drawer-open/);
+    };
+    const historyLength = () => page.evaluate(() => history.length);
+
+    await openDrawer();
+    const lengthWithDrawer = await historyLength();
+    await page.goBack();
+    await expect(drawer).not.toHaveClass(/drawer-open/);
+    await expect(page).toHaveURL(/\/transactions/);
+    expect(await page.evaluate(() => document.body.dataset.e2eMark)).toBe('kept');
+
+    // Reopening reuses the entry, and closing with X steps off it, so one Back leaves the page
+    await openDrawer();
+    expect(await historyLength()).toBe(lengthWithDrawer);
+    await drawer.locator('[data-close-drawer]').click();
+    await expect(drawer).not.toHaveClass(/drawer-open/);
+    await expect
+      .poll(() => page.evaluate(() => 'overlayEntry' in (history.state ?? {})))
+      .toBe(false);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard/);
+  });
 });

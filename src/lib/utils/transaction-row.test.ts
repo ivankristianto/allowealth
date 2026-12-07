@@ -48,6 +48,7 @@ describe('buildTransactionRow', () => {
     expect(row.meta).toBe('Entertainment · BCA - 2332');
     expect(row.createdByInitial).toBe('D');
     expect(row.iconColor).toBe('var(--color-info)');
+    expect(row.iconFill).toBe('color-mix(in srgb, var(--color-info) 14%, var(--color-surface))');
     expect(row.fullAmount).toBe('Rp185.268,00');
   });
 
@@ -67,6 +68,7 @@ describe('buildTransactionRow', () => {
     expect(row.title).toBe('Transfer');
     expect(row.categoryIcon).toBe('arrow-left-right');
     expect(row.iconColor).toBe('var(--color-ink-muted)');
+    expect(row.iconFill).toBe('var(--color-surface-strong)');
     expect(row.editPayload).toBeNull();
     expect(row.convertToRecurringHref).toBe('');
   });

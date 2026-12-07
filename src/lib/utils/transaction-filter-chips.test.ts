@@ -1,5 +1,12 @@
-import { describe, expect, test } from 'bun:test';
-import { buildFilterChips, matchingSummary } from './transaction-filter-chips';
+import { describe, expect, it, test } from 'bun:test';
+import {
+  buildFilterChips,
+  countActiveSheetFilters,
+  emptyNarrowingFilters,
+  matchingSummary,
+  NARROWING_FILTER_KEYS,
+  narrowingFiltersFrom,
+} from './transaction-filter-chips';
 
 const names = {
   categories: [
@@ -17,7 +24,7 @@ describe('buildFilterChips', () => {
 
   test('gives one chip per value, in toolbar order', () => {
     const chips = buildFilterChips(
-      { search: ' bakery ', categoryIds: ['c1', 'c2'], accountIds: ['a1'], userId: 'u1' },
+      { search: ' bakery ', category_ids: ['c1', 'c2'], account_ids: ['a1'], user_id: 'u1' },
       names
     );
     expect(chips.map((chip) => `${chip.label}:${chip.name}`)).toEqual([
@@ -31,14 +38,14 @@ describe('buildFilterChips', () => {
   });
 
   test('keeps a lone account_id from a link, unless the list repeats it', () => {
-    expect(buildFilterChips({ accountId: 'a1' }, names)).toEqual([
+    expect(buildFilterChips({ account_id: 'a1' }, names)).toEqual([
       { param: 'account_id', value: 'a1', label: 'Account', name: 'Cash wallet' },
     ]);
-    expect(buildFilterChips({ accountId: 'a1', accountIds: ['a1'] }, names)).toHaveLength(1);
+    expect(buildFilterChips({ account_id: 'a1', account_ids: ['a1'] }, names)).toHaveLength(1);
   });
 
   test('names an id the lists do not hold "Unknown"', () => {
-    expect(buildFilterChips({ categoryIds: ['gone'] }, names)[0].name).toBe('Unknown');
+    expect(buildFilterChips({ category_ids: ['gone'] }, names)[0].name).toBe('Unknown');
   });
 });
 
@@ -49,12 +56,48 @@ describe('matchingSummary', () => {
   };
 
   test('sums every day while a filter narrows the list', () => {
-    expect(matchingSummary({ userId: 'u1' }, 3, days)).toEqual({ count: 3, total: 10.3 });
-    expect(matchingSummary({ categoryIds: ['c1'] }, 3, days)).toEqual({ count: 3, total: 10.3 });
+    expect(matchingSummary({ user_id: 'u1' }, 3, days)).toEqual({ count: 3, total: 10.3 });
+    expect(matchingSummary({ category_ids: ['c1'] }, 3, days)).toEqual({ count: 3, total: 10.3 });
   });
 
   test('stays off for the whole month or without day totals', () => {
-    expect(matchingSummary({ categoryIds: [], search: '' }, 3, days)).toBeUndefined();
+    expect(matchingSummary({ category_ids: [], search: '' }, 3, days)).toBeUndefined();
     expect(matchingSummary({ search: 'bakery' }, 0, undefined)).toBeUndefined();
+  });
+});
+
+describe('countActiveSheetFilters', () => {
+  const none = { search: '', categories: '', accounts: '', member: '' };
+
+  it('is zero with nothing set', () => {
+    expect(countActiveSheetFilters(none)).toBe(0);
+  });
+
+  it('counts each kind of filter once, however many values it holds', () => {
+    expect(countActiveSheetFilters({ ...none, categories: 'a,b,c' })).toBe(1);
+    expect(
+      countActiveSheetFilters({ search: 'milk', categories: 'a', accounts: 'b', member: 'u1' })
+    ).toBe(4);
+  });
+});
+
+describe('NARROWING_FILTER_KEYS', () => {
+  it('has an empty value for every key and nothing else', () => {
+    expect(Object.keys(emptyNarrowingFilters()).sort()).toEqual([...NARROWING_FILTER_KEYS].sort());
+    expect(
+      matchingSummary(emptyNarrowingFilters(), 3, { '2026-12-04': { total: 1 } } as never)
+    ).toBeUndefined();
+  });
+});
+
+describe('narrowingFiltersFrom', () => {
+  it('reads every narrowing filter from the URL and ignores the rest', () => {
+    const params = new URLSearchParams('type=income&search=milk&category_ids=c1,,c2&user_id=u1');
+    expect(narrowingFiltersFrom(params)).toEqual({
+      ...emptyNarrowingFilters(),
+      search: 'milk',
+      category_ids: ['c1', 'c2'],
+      user_id: 'u1',
+    });
   });
 });

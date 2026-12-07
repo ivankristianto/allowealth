@@ -32,6 +32,6 @@ describe('layout slots', () => {
     const mainLayout = read('src/layouts/MainLayout.astro');
     expect(mainLayout).not.toContain('syncMainPadding');
     expect(mainLayout).not.toContain('offsetHeight');
-    expect(read('src/components/layouts/Header.astro')).toContain('sticky top-0');
+    expect(read('src/components/layouts/Header.astro')).toContain('sticky top-(--app-header-top)');
   });
 });

@@ -1,3 +1,5 @@
+import { dragAxis } from './drag-axis';
+
 const DEFAULT_IGNORE_FROM = 'input, textarea, select, [role="listbox"]';
 const DEFAULT_DISTANCE_THRESHOLD = 0.25;
 const DEFAULT_VELOCITY_THRESHOLD = 0.4; // px/ms
@@ -102,21 +104,15 @@ export class SwipeGesture {
     return `translateX(${delta}px)`;
   }
 
-  private checkDirectionLock(clientX: number, clientY: number): boolean {
-    const dx = Math.abs(clientX - this.startX);
-    const dy = Math.abs(clientY - this.startY);
-
-    // Need some minimum movement to determine direction
-    if (dx < 3 && dy < 3) return true; // too small to determine, continue
-
+  /** Null within the slop; then whether the drag runs along this gesture's direction. */
+  private lockDirection(clientX: number, clientY: number): boolean | null {
+    const dx = clientX - this.startX;
+    const dy = clientY - this.startY;
+    const axis = dragAxis(dx, dy);
+    if (!axis) return null;
     const { direction } = this.config;
-    if (direction === 'down') {
-      // Down: dominant axis should be Y
-      return dy >= dx;
-    } else {
-      // Left or right: dominant axis should be X
-      return dx >= dy;
-    }
+    if (direction === 'down') return axis === 'y' && dy > 0;
+    return axis === 'x' && (direction === 'right' ? dx > 0 : dx < 0);
   }
 
   /**
@@ -180,12 +176,10 @@ export class SwipeGesture {
 
     const touch = e.touches[0];
 
-    // Direction lock on first move
+    // Lock once the drag leaves the slop, with the same rules as the transaction row swipe
     if (this.directionLocked === null) {
-      const isParallel = this.checkDirectionLock(touch.clientX, touch.clientY);
-      if (touch.clientX === this.startX && touch.clientY === this.startY) {
-        return; // no movement yet
-      }
+      const isParallel = this.lockDirection(touch.clientX, touch.clientY);
+      if (isParallel === null) return;
       this.directionLocked = isParallel;
       if (!isParallel) {
         this.isDragging = false;
