@@ -1,7 +1,6 @@
 /**
- * Back closes an open drawer or row sheet instead of leaving the page. Opening one pushes a
- * same-URL history entry, so Back (the button, Android's back, the iOS edge swipe) lands on the
- * page's own entry and closes the overlay. Closing it any other way steps back off that entry.
+ * Back closes an open drawer or row sheet instead of leaving the page: opening one pushes a
+ * same-URL history entry, and closing it any other way steps back off that entry.
  */
 
 import type { TransitionBeforePreparationEvent } from 'astro:transitions/client';
@@ -12,51 +11,51 @@ interface Overlay {
   close: () => void;
 }
 
-// The open overlay that owns the entry
-let owner: Overlay | null = null;
-// Whether the current history entry is an overlay entry
-let onEntry = false;
-// The URL the overlay entry was pushed over; a popstate to any other URL is a real navigation
-let baseHref = '';
-let releaseTimer: ReturnType<typeof setTimeout> | null = null;
-// Our own tab().history.back() calls: their popstate is swallowed before Astro or the page sees it
-const selfPops: Array<() => void> = [];
-// Bound once per window: the listeners outlive soft navigations on purpose
-let boundWindow: Window | null = null;
+const state = {
+  openOverlay: null as Overlay | null,
+  onOverlayEntry: false,
+  // A popstate to any other URL is a real navigation, never an overlay step
+  pageHref: '',
+  releaseTimer: null as ReturnType<typeof setTimeout> | null,
+  // Resolvers for our own history.back() calls, whose popstate nobody else may see
+  selfPops: [] as Array<() => void>,
+  // Bound once per tab: the listeners outlive soft navigations on purpose
+  boundWindow: null as Window | null,
+};
 
-/** The window the listeners are bound to; a timer may fire after a test swapped it out. */
-function tab(): Window {
-  return boundWindow ?? window;
+/** A release timer may fire after a test swapped `window` out. */
+function hostWindow(): Window {
+  return state.boundWindow ?? window;
 }
 
-function isOverlayEntry(state: unknown): boolean {
-  return typeof state === 'object' && state !== null && ENTRY_KEY in state;
+function isOverlayEntry(entryState: unknown): boolean {
+  return typeof entryState === 'object' && entryState !== null && ENTRY_KEY in entryState;
 }
 
 function pushEntry(): void {
+  const { history, location } = hostWindow();
   // Astro's own fields (index, scroll) ride along, so its router reads the entry as this page
-  tab().history.pushState({ ...(tab().history.state ?? {}), [ENTRY_KEY]: true }, '');
-  onEntry = true;
-  baseHref = tab().location.href;
+  history.pushState({ ...(history.state ?? {}), [ENTRY_KEY]: true }, '');
+  state.onOverlayEntry = true;
+  state.pageHref = location.href;
 }
 
-function withoutEntryKey(state: unknown): unknown {
-  if (!isOverlayEntry(state)) return state;
-  const { [ENTRY_KEY]: _entry, ...rest } = state as Record<string, unknown>;
-  return rest;
+function cancelRelease(): void {
+  if (state.releaseTimer !== null) clearTimeout(state.releaseTimer);
+  state.releaseTimer = null;
 }
 
 /** Steps back off the overlay entry; resolves once that popstate has been swallowed. */
 function popEntry(): Promise<void> {
-  onEntry = false;
+  state.onOverlayEntry = false;
   return new Promise((resolve) => {
     const done = () => {
-      const index = selfPops.indexOf(done);
-      if (index !== -1) selfPops.splice(index, 1);
+      const index = state.selfPops.indexOf(done);
+      if (index !== -1) state.selfPops.splice(index, 1);
       resolve();
     };
-    selfPops.push(done);
-    tab().history.back();
+    state.selfPops.push(done);
+    hostWindow().history.back();
     // A traversal the browser drops must not hold up a navigation waiting on it
     setTimeout(done, 1000);
   });
@@ -64,28 +63,27 @@ function popEntry(): Promise<void> {
 
 function onPopState(event: PopStateEvent): void {
   const arrivedOnEntry = isOverlayEntry(event.state);
-  const selfPop = selfPops[0];
+  const selfPop = state.selfPops[0];
   if (selfPop) {
     event.stopImmediatePropagation();
-    onEntry = arrivedOnEntry;
+    state.onOverlayEntry = arrivedOnEntry;
     selfPop();
     // An overlay opened while we stepped back; it gets its entry now
-    if (owner && !onEntry) pushEntry();
+    if (state.openOverlay && !state.onOverlayEntry) pushEntry();
     return;
   }
-  const wasOnEntry = onEntry;
-  onEntry = arrivedOnEntry;
-  if (tab().location.href !== baseHref || (!wasOnEntry && !arrivedOnEntry)) {
-    // A real navigation: the page swap takes the overlay with it
-    if (wasOnEntry) owner = null;
+  const wasOnEntry = state.onOverlayEntry;
+  state.onOverlayEntry = arrivedOnEntry;
+  if (hostWindow().location.href !== state.pageHref || (!wasOnEntry && !arrivedOnEntry)) {
+    // The page swap takes the overlay with it
+    if (wasOnEntry) state.openOverlay = null;
     return;
   }
-  // A step between this page's entry and its overlay entry: neither Astro nor the page may
-  // treat it as a navigation, or they would re-render the page
+  // Astro and the page would treat this step as a navigation and re-render
   event.stopImmediatePropagation();
   if (wasOnEntry) {
-    const closing = owner;
-    owner = null;
+    const closing = state.openOverlay;
+    state.openOverlay = null;
     closing?.close();
   } else {
     // Forward onto an entry whose overlay is gone
@@ -93,36 +91,41 @@ function onPopState(event: PopStateEvent): void {
   }
 }
 
-/** A link followed with an overlay open: step off its entry first, so the new page replaces it. */
+/** A link followed with an overlay open: step off its entry first, so the next page replaces it. */
 function onBeforePreparation(event: Event): void {
   const preparation = event as TransitionBeforePreparationEvent;
-  // A replace overwrites the overlay entry itself; a traverse is handled in onPopState
-  if (preparation.navigationType !== 'push' || !onEntry) return;
-  owner = null;
-  if (releaseTimer !== null) clearTimeout(releaseTimer);
-  releaseTimer = null;
+  // A traverse is handled in onPopState
+  if (preparation.navigationType === 'traverse') return;
+  if (!state.openOverlay && !state.onOverlayEntry) return;
   const load = preparation.loader;
   preparation.loader = async () => {
-    await popEntry();
+    // Only once loading starts: a navigation prevented before then keeps its overlay and entry.
+    // Cleared before the pop, or the swallowed popstate would push the entry back.
+    state.openOverlay = null;
+    cancelRelease();
+    // A replace overwrites the entry itself
+    if (preparation.navigationType === 'push' && state.onOverlayEntry) await popEntry();
     await load();
   };
 }
 
 function onPageLoad(): void {
-  // Back from another page, or a reload, can land on an entry whose overlay is gone; it is
-  // left as a plain entry for this page rather than stepped off, which would be a second Back
-  if (isOverlayEntry(tab().history.state) && !owner) {
-    tab().history.replaceState(withoutEntryKey(tab().history.state), '');
+  state.onOverlayEntry = isOverlayEntry(hostWindow().history.state);
+  // A reload, or Back from another page, can land on an entry whose overlay is gone. Stepping
+  // off it now spares the user a Back that would only re-render this page.
+  if (state.onOverlayEntry && !state.openOverlay && state.selfPops.length === 0) {
+    state.pageHref = hostWindow().location.href;
+    void popEntry();
   }
-  onEntry = isOverlayEntry(tab().history.state);
 }
 
 /** Binds the history listeners once per tab, ahead of Astro's router. */
 export function initOverlayHistory(): void {
-  if (boundWindow === window) return;
-  boundWindow = window;
-  owner = null;
-  selfPops.length = 0;
+  if (state.boundWindow === window) return;
+  state.boundWindow = window;
+  state.openOverlay = null;
+  state.selfPops.length = 0;
+  cancelRelease();
   onPageLoad();
   // Window listeners fire in the order they were added, and stopImmediatePropagation only hides
   // the step from those added later: BaseLayout binds this before ClientRouter loads its router
@@ -138,18 +141,17 @@ export function initOverlayHistory(): void {
 export function claimOverlayEntry(close: () => void): () => void {
   initOverlayHistory();
   const overlay: Overlay = { close };
-  owner = overlay;
-  if (releaseTimer !== null) clearTimeout(releaseTimer);
-  releaseTimer = null;
+  state.openOverlay = overlay;
+  cancelRelease();
   // An overlay that opens as another closes keeps its entry: history never grows
-  if (!onEntry && selfPops.length === 0) pushEntry();
+  if (!state.onOverlayEntry && state.selfPops.length === 0) pushEntry();
   return () => {
-    if (owner !== overlay) return;
-    owner = null;
+    if (state.openOverlay !== overlay) return;
+    state.openOverlay = null;
     // Wait a tick: the row sheet hands off to the edit drawer within one click
-    releaseTimer = setTimeout(() => {
-      releaseTimer = null;
-      if (!owner && onEntry) void popEntry();
+    state.releaseTimer = setTimeout(() => {
+      state.releaseTimer = null;
+      if (!state.openOverlay && state.onOverlayEntry) void popEntry();
     }, 0);
   };
 }

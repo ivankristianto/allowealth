@@ -2,9 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { Window } from 'happy-dom';
 
 /** A same-document history stack whose traversals fire popstate a tick later, as browsers do. */
-function fakeHistory(win: Window) {
-  const entries: unknown[] = [{ index: 0 }];
-  let index = 0;
+function fakeHistory(win: Window, entries: unknown[] = [{ index: 0 }]) {
+  let index = entries.length - 1;
   const history = {
     get state() {
       return entries[index];
@@ -41,22 +40,34 @@ describe('overlay history', () => {
   // Pops the listeners bound after this module (Astro's router, the Transactions page) would see
   let pagePops: number;
 
-  beforeEach(async () => {
-    originals = { window: globalThis.window, document: globalThis.document };
+  /** A fresh tab, as after a full page load, standing on the last of `entries`. */
+  const loadTab = async (entries?: unknown[]) => {
+    win?.close();
     win = new Window({ url: 'http://localhost/transactions' });
-    fake = fakeHistory(win);
+    fake = fakeHistory(win, entries);
     Object.defineProperty(win, 'history', { value: fake.history });
     Object.assign(globalThis, { window: win, document: win.document });
     const { initOverlayHistory } = await import('./overlay-history.client');
     initOverlayHistory();
     pagePops = 0;
     win.addEventListener('popstate', () => (pagePops += 1));
+  };
+
+  beforeEach(async () => {
+    originals = { window: globalThis.window, document: globalThis.document };
+    await loadTab();
   });
 
   afterEach(() => {
     win.close();
     Object.assign(globalThis, originals);
   });
+
+  const navigation = (navigationType: string, onLoad: () => void = () => {}) =>
+    Object.assign(new win.Event('astro:before-preparation'), {
+      navigationType,
+      loader: async () => onLoad(),
+    });
 
   const back = async () => {
     fake.history.back();
@@ -121,15 +132,42 @@ describe('overlay history', () => {
     const { claimOverlayEntry } = await import('./overlay-history.client');
     claimOverlayEntry(() => {});
     const order: string[] = [];
-    const event = Object.assign(new win.Event('astro:before-preparation'), {
-      navigationType: 'push',
-      loader: async () => {
-        order.push(`load at ${fake.position()}`);
-      },
-    });
+    const event = navigation('push', () => order.push(`load at ${fake.position()}`));
     win.document.dispatchEvent(event);
-    await (event as unknown as { loader: () => Promise<void> }).loader();
+    await event.loader();
     expect(order).toEqual(['load at 0']);
+    expect(pagePops).toBe(0);
+  });
+
+  it('keeps the overlay and its entry when a navigation is prevented before loading', async () => {
+    const { claimOverlayEntry } = await import('./overlay-history.client');
+    let closed = 0;
+    claimOverlayEntry(() => (closed += 1));
+    win.document.dispatchEvent(navigation('push'));
+    await tick();
+    expect(fake.position()).toBe(1);
+    await back();
+    expect(closed).toBe(1);
+    expect(pagePops).toBe(0);
+  });
+
+  it('lets go of the overlay on a replace navigation without stepping back', async () => {
+    const { claimOverlayEntry } = await import('./overlay-history.client');
+    let closed = 0;
+    claimOverlayEntry(() => (closed += 1));
+    const event = navigation('replace');
+    win.document.dispatchEvent(event);
+    await event.loader();
+    await tick();
+    expect(fake.position()).toBe(1);
+    await back();
+    expect(closed).toBe(0);
+  });
+
+  it('steps off an entry whose overlay is gone after a reload, so one Back leaves', async () => {
+    await loadTab([{ index: 0 }, { index: 0, overlayEntry: true }]);
+    await tick();
+    expect(fake.position()).toBe(0);
     expect(pagePops).toBe(0);
   });
 });
