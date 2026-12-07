@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test';
 import { Window } from 'happy-dom';
 
 describe('AccountSearch client behavior', () => {
@@ -96,9 +96,12 @@ describe('AccountSearch client behavior', () => {
 
     ({ initAccountSearch } = await import('./AccountSearch.client'));
     ({ initAccountsTableClient } = await import('./accounts-table.client'));
+    // The search debounces input; fake time skips the wait instead of sleeping through it
+    jest.useFakeTimers();
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     document.dispatchEvent(new Event('astro:before-swap'));
     (globalThis as Record<string, unknown>).window = originalWindow;
     (globalThis as Record<string, unknown>).document = originalDocument;
@@ -112,7 +115,7 @@ describe('AccountSearch client behavior', () => {
   });
 
   async function waitForDebounce() {
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    jest.advanceTimersByTime(200);
   }
 
   it('filters rows in both views so a resize keeps the result', async () => {
