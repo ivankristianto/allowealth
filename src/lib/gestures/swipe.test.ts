@@ -314,6 +314,57 @@ describe('SwipeGesture', () => {
     });
   });
 
+  describe('shared slop', () => {
+    const touch = (type: string, x: number, y: number) =>
+      element.dispatchEvent(
+        new TouchEvent(type, {
+          [type === 'touchend' ? 'changedTouches' : 'touches']: [
+            new Touch({ identifier: 0, target: element, clientX: x, clientY: y }),
+          ],
+        })
+      );
+
+    it('lets a vertical scroll that starts with a small sideways wobble stay a scroll', () => {
+      const gesture = new SwipeGesture({
+        direction: 'right',
+        element,
+        target,
+        distanceThreshold: 0.25,
+        onThreshold,
+        onMove,
+        onCancel,
+      });
+      touch('touchstart', 100, 100);
+      // Within the slop nothing locks yet, so the drawer doesn't move
+      touch('touchmove', 104, 102);
+      expect(target.style.transform).toBe('');
+      touch('touchmove', 130, 160);
+      touch('touchmove', 220, 400);
+      touch('touchend', 220, 400);
+      expect(onMove).not.toHaveBeenCalled();
+      expect(onThreshold).not.toHaveBeenCalled();
+      gesture.destroy();
+    });
+
+    it('closes a right drawer on a mostly horizontal drag past the threshold', () => {
+      const gesture = new SwipeGesture({
+        direction: 'right',
+        element,
+        target,
+        distanceThreshold: 0.25,
+        onThreshold,
+        onMove,
+        onCancel,
+      });
+      touch('touchstart', 100, 100);
+      touch('touchmove', 130, 108);
+      touch('touchmove', 230, 120);
+      touch('touchend', 230, 120);
+      expect(onThreshold).toHaveBeenCalledTimes(1);
+      gesture.destroy();
+    });
+  });
+
   describe('velocity threshold', () => {
     it('does not call onThreshold when velocity is guarded to zero on near-zero elapsed time', () => {
       const gesture = new SwipeGesture({

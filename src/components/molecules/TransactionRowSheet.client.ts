@@ -1,5 +1,6 @@
 import type { RowSheetData } from '@/lib/utils/transaction-row';
 import { rowActionAttributes, type RowAction } from '@/lib/utils/transaction-row-actions';
+import { claimOverlayEntry } from '@/lib/ui/overlay-history.client';
 
 export const ROW_SHEET_ID = 'transaction-row-sheet';
 
@@ -120,8 +121,13 @@ export function openRowSheet(trigger: HTMLElement): void {
   if (!data) return;
   fillRowSheet(sheet, trigger, data);
   markExpanded(trigger);
+  // Back closes the sheet; Escape, the close button and the backdrop release the entry
+  const releaseHistoryEntry = claimOverlayEntry(() => sheet.close());
   // A property, not a listener, so reopening never stacks handlers
-  sheet.onclose = clearExpandedRows;
+  sheet.onclose = () => {
+    releaseHistoryEntry();
+    clearExpandedRows();
+  };
   // A tap clicks the row without focusing it; the dialog returns focus to whatever had it
   trigger.focus({ preventScroll: true });
   sheet.showModal();
