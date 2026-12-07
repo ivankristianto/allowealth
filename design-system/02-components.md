@@ -66,6 +66,9 @@ Component patterns for atoms, molecules, and organisms.
 | TransactionCard               | `src/components/molecules/TransactionCard.astro`                | Transaction display      |
 | TransactionEntryForm          | `src/components/molecules/TransactionEntryForm.astro`           | Transaction form         |
 | TransactionFilters            | `src/components/molecules/TransactionFilters.astro`             | Filter controls          |
+| TransactionRowDetails         | `src/components/molecules/TransactionRowDetails.astro`          | Row details content      |
+| TransactionRowPanel           | `src/components/molecules/TransactionRowPanel.astro`            | Docked row details (lg)  |
+| TransactionRowSheet           | `src/components/molecules/TransactionRowSheet.astro`            | Modal row details        |
 | YearToggle                    | `src/components/molecules/YearToggle.astro`                     | Year toggle              |
 
 ### Organisms

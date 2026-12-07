@@ -656,6 +656,8 @@ async function startSwipeDelete(transactionId: string): Promise<void> {
       if (pendingDeletes.ids.get().includes(transactionId)) row.dataset.pendingDelete = '';
     })
   );
+  // A touch screen at lg can swipe away the row the docked panel shows
+  syncRowPanel();
 }
 
 /**
