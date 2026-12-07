@@ -30,6 +30,7 @@ export interface Props {
   type?: 'expense' | 'income';
   /** Set while a search, category, account or member filter is on: the whole filtered set */
   matching?: { count: number; total: number };
+  showAccount?: boolean;
 }
 
 const {
@@ -42,6 +43,7 @@ const {
   currency,
   type,
   matching,
+  showAccount = true,
 } = Astro.props;
 const dateGroups = groupTransactionsByDate(transactions, todayIso);
 ---
@@ -73,6 +75,7 @@ const dateGroups = groupTransactionsByDate(transactions, todayIso);
     currency={currency}
     type={type}
     afterSummary={Boolean(matching)}
+    showAccount={showAccount}
   />
 ) : (
   <div id="empty-state" class="py-24 text-center" data-island-empty>

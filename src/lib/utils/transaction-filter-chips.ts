@@ -58,6 +58,14 @@ export function narrowingFiltersFrom(params: URLSearchParams): Required<ActiveFi
   };
 }
 
+/** True when the account filters leave exactly one account, so a list can drop that column. */
+export function filtersOneAccount(
+  filters: Pick<ActiveFilters, 'account_id' | 'account_ids'>
+): boolean {
+  const ids = new Set([filters.account_id, ...(filters.account_ids ?? [])].filter(Boolean));
+  return ids.size === 1;
+}
+
 function isOn(value: string | string[] | undefined): boolean {
   return Array.isArray(value) ? value.length > 0 : Boolean(value);
 }

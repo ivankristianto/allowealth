@@ -32,6 +32,8 @@ export interface Props {
   type?: 'expense' | 'income';
   /** A matching-total line sits above, so the first bar keeps square top corners */
   afterSummary?: boolean;
+  /** Off under a one-account filter, where every row would repeat the same account */
+  showAccount?: boolean;
 }
 
 const {
@@ -46,6 +48,7 @@ const {
   currency,
   type,
   afterSummary = false,
+  showAccount = true,
 } = Astro.props;
 
 const isCompact = variant === 'compact';
@@ -96,7 +99,7 @@ const roundTop = inCard && !afterSummary;
               index === 0 &&
               showBulkSelection &&
               'in-data-[select-mode=true]:rounded-t-none',
-            isCompact ? 'px-3 py-1' : 'px-4 py-1.5',
+            isCompact ? 'px-4 py-1' : 'px-4 py-1.5',
             inCard &&
               'max-sm:sticky max-sm:top-14 max-sm:z-20 max-sm:rounded-none max-sm:border-t-0',
           ]}
@@ -146,6 +149,7 @@ const roundTop = inCard && !afterSummary;
               showActions={showActions}
               showBulkSelection={showBulkSelection}
               todayIso={todayIso}
+              showAccount={showAccount}
             />
           ))}
         </div>

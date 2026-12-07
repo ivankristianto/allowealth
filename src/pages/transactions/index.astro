@@ -26,6 +26,7 @@ import { tokenClasses } from '@/lib/tokens';
 import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
 import {
   buildFilterChips,
+  filtersOneAccount,
   matchingSummary,
   narrowingFiltersFrom,
 } from '@/lib/utils/transaction-filter-chips';
@@ -378,6 +379,7 @@ perf?.recordMilestone('preRender.elapsed');
               currency={selectedCurrency}
               type={typeFilter}
               matching={matching}
+              showAccount={!filtersOneAccount(activeFilters)}
             />
             <Fragment slot="skeleton">
               {Array.from({ length: 5 }).map(() => (

@@ -36,7 +36,7 @@ describe('/transactions rows and select mode', () => {
     expect(card).not.toContain('@lg:hidden');
     expect(card).not.toContain('popovertarget');
     expect(card).toMatch(
-      /hidden shrink-0 items-center gap-1 pr-3 @lg:pointer-fine:flex"\s+data-row-actions/
+      /hidden shrink-0 items-center gap-1 pr-3 @lg:pointer-fine:flex [^"]*"\s+data-row-actions/
     );
   });
 
