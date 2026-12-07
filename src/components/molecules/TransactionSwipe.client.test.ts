@@ -84,23 +84,24 @@ describe('long press', () => {
     document.addEventListener(LONG_PRESS_EVENT, () => pressed++);
     row.addEventListener('click', () => clicks++);
 
+    // Fake time covers the clicks too: the suppression window must start at the lift
     jest.useFakeTimers();
     try {
       touch('pointerdown', row);
       // Held well past the long press plus the old 400 ms click window
       jest.advanceTimersByTime(1000);
+      expect(pressed).toBe(1);
+      touch('pointerup', row);
+      row.click();
+      expect(clicks).toBe(0);
+
+      // The next tap is a fresh one and gets through
+      touch('pointerdown', row);
+      touch('pointerup', row);
+      row.click();
+      expect(clicks).toBe(1);
     } finally {
       jest.useRealTimers();
     }
-    expect(pressed).toBe(1);
-    touch('pointerup', row);
-    row.click();
-    expect(clicks).toBe(0);
-
-    // The next tap is a fresh one and gets through
-    touch('pointerdown', row);
-    touch('pointerup', row);
-    row.click();
-    expect(clicks).toBe(1);
   });
 });
