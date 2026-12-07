@@ -1,6 +1,6 @@
 ---
 /**
- * Month summary for /transactions: income, expenses and net as one SummaryStrip.
+ * Whole-month summary for /transactions: income, expenses and net as one slim SummaryStrip.
  * The page's first paint and the API's `?_render=html` response both render this file.
  */
 
@@ -16,41 +16,42 @@ export interface Props {
   currency: Currency;
 }
 
-const { monthlyIncome, monthlyExpenses, transactionCount, currency } = Astro.props;
+const { monthlyIncome, monthlyExpenses, transactionCount, periodLabel, currency } = Astro.props;
 const netSavings = monthlyIncome - monthlyExpenses;
+// "December 2026" -> "December": the strip sits under the month navigator
+const monthName = periodLabel.split(' ')[0] || 'Monthly';
 
 const items: SummaryStripItem[] = [
   {
     key: 'income',
-    label: 'Monthly Income',
+    label: `${monthName} income`,
     shortLabel: 'Income',
     amounts: [{ amount: monthlyIncome, currency }],
     tone: 'success',
   },
   {
     key: 'expenses',
-    label: 'Monthly Expenses',
+    label: 'Expenses',
     shortLabel: 'Expenses',
     amounts: [{ amount: monthlyExpenses, currency }],
-    tone: 'danger',
+    tone: 'ink',
     hint: `${transactionCount} ${transactionCount === 1 ? 'item' : 'items'}`,
   },
   {
     key: 'savings',
-    label: 'Net Savings',
+    label: 'Net',
     shortLabel: 'Net',
     amounts: [{ amount: netSavings, currency }],
     tone: signTone(netSavings),
-    hint: netSavings < 0 ? 'Spending exceeded income' : undefined,
-    info: 'Income minus expenses. Negative means you spent more than you earned this period.',
   },
 ];
 ---
 
 <SummaryStrip
   items={items}
-  ariaLabel="Month summary"
+  ariaLabel={periodLabel ? `${periodLabel} summary` : 'Month summary'}
   id="summary-cards-container"
   testId="transaction-summary-strip"
   dense
+  slim
 />

@@ -1,12 +1,6 @@
 /**
- * Transaction History Toggle
- *
- * Shared client-side module for toggling inline transaction history panels.
- * Used wherever TransactionCard is rendered (Transactions page, Dashboard,
- * CategoryDrilldown modal, etc.).
- *
- * Uses document-level event delegation so it works with dynamically injected
- * HTML (e.g. server-rendered partials, modal content).
+ * The row sheet's edit history: `[data-toggle-history]` loads a row's timeline on first open.
+ * Delegated on document, since the sheet is filled from whichever row opened it.
  */
 
 import { addToast } from '@/lib/stores/toastStore';
@@ -25,23 +19,30 @@ async function toggleHistory(transactionId: string, showAll = false): Promise<vo
   if (!container) return;
 
   const isVisible = !container.classList.contains('hidden');
+  const setExpanded = (expanded: boolean) =>
+    document
+      .querySelectorAll(`[data-toggle-history="${transactionId}"]`)
+      .forEach((button) => button.setAttribute('aria-expanded', String(expanded)));
   const hasLoaded = container.dataset.historyLoaded === 'true';
   const hasLoadedAll = container.dataset.historyAllLoaded === 'true';
 
   // If already visible and not requesting "show all", just hide
   if (isVisible && !showAll) {
     container.classList.add('hidden');
+    setExpanded(false);
     return;
   }
 
   // Reuse cached HTML when possible
   if (!showAll && hasLoaded) {
     container.classList.remove('hidden');
+    setExpanded(true);
     return;
   }
 
   if (showAll && hasLoadedAll) {
     container.classList.remove('hidden');
+    setExpanded(true);
     return;
   }
 
@@ -51,8 +52,11 @@ async function toggleHistory(transactionId: string, showAll = false): Promise<vo
       `/api/transactions/${transactionId}/history`,
       showAll ? { params: { all: 'true' } } : {}
     );
+    // The row sheet may show another row by now; its container then carries that row's id
+    if (container.dataset.historyContainer !== transactionId) return;
     container.innerHTML = html;
     container.classList.remove('hidden');
+    setExpanded(true);
     container.dataset.historyLoaded = 'true';
     if (showAll) {
       container.dataset.historyAllLoaded = 'true';

@@ -1,19 +1,19 @@
 ---
 /**
- * Overflow menu for /transactions below lg, shown in the header: select mode, import,
- * export and scan. From lg the same actions sit in TransactionActionsBar on the page.
+ * The /transactions overflow menu after New Transaction: select mode, import and export.
+ * Import and export also live in Settings > Data.
  */
 
-import { EllipsisVertical, ListChecks, Upload, Download, ScanLine } from '@lucide/astro';
+import { EllipsisVertical, ListChecks, Upload, Download } from '@lucide/astro';
 
 const menuId = `transaction-page-actions-${Math.random().toString(36).slice(2, 7)}`;
 const itemClass = 'flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium';
 ---
 
-<div class="lg:hidden">
+<div>
   <button
     type="button"
-    class="button button-ghost button-square size-11 min-h-11 rounded-xl"
+    class="button button-ghost button-square size-11 min-h-11 rounded-xl lg:border lg:border-edge"
     popovertarget={menuId}
     aria-haspopup="menu"
     aria-label="More transaction actions"
@@ -31,7 +31,7 @@ const itemClass = 'flex min-h-11 items-center gap-3 rounded-xl text-sm font-medi
     <li role="none">
       <button type="button" role="menuitem" class={itemClass} data-select-mode-toggle>
         <ListChecks size={18} aria-hidden="true" />
-        Select transactions
+        <span data-select-mode-label>Select transactions</span>
       </button>
     </li>
     <li role="none">
@@ -46,11 +46,12 @@ const itemClass = 'flex min-h-11 items-center gap-3 rounded-xl text-sm font-medi
         Export CSV
       </button>
     </li>
-    <li role="none">
-      <button type="button" role="menuitem" class={itemClass} data-action-id="scan-receipt">
-        <ScanLine size={18} aria-hidden="true" />
-        Scan receipt
-      </button>
-    </li>
   </ul>
 </div>
+
+<script>
+  import { initTransactionActions } from './TransactionActions.client';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+
+  onPageReady(initTransactionActions);
+</script>

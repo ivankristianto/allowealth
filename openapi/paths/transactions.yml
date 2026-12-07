@@ -97,6 +97,13 @@ paths:
           schema:
             type: string
             enum: [html]
+        - name: _partial
+          in: query
+          description: 'With `_render=html`, which partial to return: the whole-month `summary` strip, the filter `chips`, the `list` (with a matching-total line while search, category, account or member filters are on), `pagination`, or `all`. Defaults to `list`.'
+          schema:
+            type: string
+            enum: [all, summary, chips, list, pagination]
+            default: list
       responses:
         '200':
           description: Transactions page

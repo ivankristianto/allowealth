@@ -1,6 +1,12 @@
 import type { APIRoute } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { transactionService, workspaceMetaService, workspaceService } from '@/services';
+import {
+  accountService,
+  categoryService,
+  transactionService,
+  workspaceMetaService,
+  workspaceService,
+} from '@/services';
 import { ServiceError } from '@/services/service-errors';
 import {
   successResponse,
@@ -24,6 +30,8 @@ import {
 import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
 import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
 import TransactionSummaryPartial from '@/components/partials/TransactionSummaryPartial.astro';
+import TransactionFilterChipsPartial from '@/components/partials/TransactionFilterChipsPartial.astro';
+import { buildFilterChips, matchingSummary } from '@/lib/utils/transaction-filter-chips';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import { isValidCurrency } from '@/lib/constants/currency';
 import { renderPartials } from '@/lib/islands/partials';
@@ -129,9 +137,9 @@ export const GET: APIRoute = async (context) => {
     // Transform to TransactionOutput format
     const transactions = rawTransactions.map(transformTransaction);
 
-    // Calculate month-based summary (only uses date/account/currency/user filters)
+    // JSON callers get the summary narrowed by account and member, as before
     let monthSummary = null;
-    if (filters.start_date && filters.end_date) {
+    if (filters.start_date && filters.end_date && !render.wantsHtml()) {
       monthSummary = await transactionService.getMonthSummary({
         workspace_id: auth.workspaceId,
         created_by_user_id: filters.created_by_user_id,
@@ -148,7 +156,7 @@ export const GET: APIRoute = async (context) => {
       // Render HTML fragments using Astro Container API
       const container = await AstroContainer.create();
 
-      // Get the requested partial (_partial param: list, summary, pagination, or all)
+      // Get the requested partial (_partial param: list, summary, chips, pagination, or all)
       const partial = url.searchParams.get('_partial') || 'list';
       const page = Math.floor(offset / limit) + 1;
       const totalPages = Math.ceil(total / limit);
@@ -170,20 +178,33 @@ export const GET: APIRoute = async (context) => {
       }
 
       const parts: Record<string, string | undefined> = {};
+      const activeFilters = {
+        search: filters.search,
+        categoryIds: filters.category_ids,
+        categoryId: filters.category_id,
+        accountIds: filters.account_ids,
+        accountId: filters.account_id,
+        userId: filters.created_by_user_id,
+      };
 
-      if (partial === 'all' || partial === 'summary') {
-        if (monthSummary) {
-          const summaryHtml = await container.renderToString(TransactionSummaryPartial, {
-            props: {
-              monthlyIncome: monthSummary.income,
-              monthlyExpenses: monthSummary.expenses,
-              transactionCount: monthSummary.transactionCount,
-              periodLabel,
-              currency: currencyParam,
-            },
-          });
-          parts.summary = summaryHtml;
-        }
+      if ((partial === 'all' || partial === 'summary') && filters.start_date && filters.end_date) {
+        // The page's strip is the whole month; the list's matching line has the filtered total
+        const wholeMonth = await transactionService.getMonthSummary({
+          workspace_id: auth.workspaceId,
+          currency: filters.currency,
+          include_deleted: false,
+          start_date: filters.start_date,
+          end_date: filters.end_date,
+        });
+        parts.summary = await container.renderToString(TransactionSummaryPartial, {
+          props: {
+            monthlyIncome: wholeMonth.income,
+            monthlyExpenses: wholeMonth.expenses,
+            transactionCount: wholeMonth.transactionCount,
+            periodLabel,
+            currency: currencyParam,
+          },
+        });
       }
 
       if (partial === 'all' || partial === 'list') {
@@ -193,6 +214,7 @@ export const GET: APIRoute = async (context) => {
           filters.type && filters.currency && transactions.length > 0
             ? dailyTotalsByKey(await transactionService.getDailyTotals(filters, perf))
             : undefined;
+        const matching = matchingSummary(activeFilters, total, dailyTotals);
         const listHtml = await container.renderToString(TransactionListPartial, {
           props: {
             transactions,
@@ -202,9 +224,34 @@ export const GET: APIRoute = async (context) => {
             dailyTotals,
             currency: filters.currency,
             type: filters.type,
+            matching,
           },
         });
         parts.list = listHtml;
+      }
+
+      if (partial === 'all' || partial === 'chips') {
+        const hasCategories = Boolean(filters.category_id || filters.category_ids?.length);
+        const hasAccounts = Boolean(filters.account_id || filters.account_ids?.length);
+        const [categories, accounts, members] = await Promise.all([
+          hasCategories
+            ? categoryService.findAll(auth.workspaceId, { is_active: true }, perf)
+            : undefined,
+          hasAccounts ? accountService.findAll(auth.workspaceId, undefined, perf) : undefined,
+          filters.created_by_user_id ? workspaceService.getMembers(auth.workspaceId) : undefined,
+        ]);
+        const chips = buildFilterChips(activeFilters, {
+          categories,
+          accounts,
+          members: members?.map((member) => ({
+            id: member.id,
+            name: member.name || member.email,
+          })),
+        });
+        // Always sent, so a reload with no filters left clears the old chips
+        parts.chips = await container.renderToString(TransactionFilterChipsPartial, {
+          props: { chips },
+        });
       }
 
       if (partial === 'all' || partial === 'pagination') {

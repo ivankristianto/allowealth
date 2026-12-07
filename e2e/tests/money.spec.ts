@@ -20,8 +20,9 @@ function transactionCard(page: Page, title: string): Locator {
   return page.locator('[data-transaction-card]', { hasText: title });
 }
 
-async function openTransactionMenu(card: Locator): Promise<void> {
-  await card.locator('[aria-label="Transaction actions"]:visible').click();
+/** Desktop rows show Edit and Delete on hover. */
+function rowAction(card: Locator, action: 'edit' | 'delete'): Locator {
+  return card.locator(`[data-row-actions] [data-${action}-transaction]`);
 }
 
 // Every test works on categories and an account this file creates, so the seed's names and
@@ -104,8 +105,8 @@ test.describe('Money flows', () => {
 
     await page.goto(`/transactions?type=expense&search=${encodeURIComponent(title)}`);
     const card = transactionCard(page, title);
-    await openTransactionMenu(card);
-    await card.locator('[data-edit-transaction]:visible').click();
+    await card.hover();
+    await rowAction(card, 'edit').click();
 
     const form = page.locator('#transaction-drawer [data-testid="transaction-form"]:visible');
     await expect(form).toBeVisible();
@@ -127,8 +128,8 @@ test.describe('Money flows', () => {
       new Intl.NumberFormat('id-ID').format(TEST_AMOUNTS.MEDIUM_EXPENSE)
     );
 
-    await openTransactionMenu(editedCard);
-    await editedCard.locator('[data-delete-transaction]:visible').click();
+    await editedCard.hover();
+    await rowAction(editedCard, 'delete').click();
     await expect(page.locator('#delete-dialog[open]')).toBeVisible();
     const [deleteResponse] = await Promise.all([
       page.waitForResponse(

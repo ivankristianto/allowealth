@@ -13,7 +13,6 @@
 
 import TransactionCard from './TransactionCard.astro';
 import type { DailyTotal, DateGroup } from '@/lib/utils/transaction-grouping';
-import { formatCurrency } from '@/lib/formatting';
 import { formatRowAmount } from '@/lib/utils/transaction-row';
 import type { Currency } from '@/lib/constants/currency';
 
@@ -31,6 +30,8 @@ export interface Props {
   currency?: Currency;
   /** The list's type filter; day totals are unsigned sums, so this gives their sign */
   type?: 'expense' | 'income';
+  /** A matching-total line sits above, so the first bar keeps square top corners */
+  afterSummary?: boolean;
 }
 
 const {
@@ -44,9 +45,11 @@ const {
   dailyTotals,
   currency,
   type,
+  afterSummary = false,
 } = Astro.props;
 
 const isCompact = variant === 'compact';
+const roundTop = inCard && !afterSummary;
 ---
 
 {
@@ -54,13 +57,13 @@ const isCompact = variant === 'compact';
     {showBulkSelection && (
       <div
         class:list={[
-          'flex items-center gap-3 px-4 md:px-6 py-3 border-b border-edge/50 bg-surface',
-          inCard && 'rounded-t-[var(--radius-card)] max-sm:rounded-none',
+          'flex items-center gap-3 border-b border-edge/50 bg-surface px-4 py-2',
+          roundTop && 'rounded-t-[var(--radius-card)] max-sm:rounded-none',
         ]}
         id="bulk-select-all-bar"
         data-bulk-only
       >
-        <label class="flex min-h-11 shrink-0 cursor-pointer items-center gap-3 lg:min-h-0">
+        <label class="flex min-h-11 shrink-0 cursor-pointer items-center gap-3 lg:min-h-9">
           <input
             type="checkbox"
             class="size-5 shrink-0 cursor-pointer accent-primary"
@@ -73,7 +76,7 @@ const isCompact = variant === 'compact';
         </label>
         <button
           type="button"
-          class="button button-ghost button-sm ml-auto min-h-11 rounded-xl px-4 lg:hidden"
+          class="button button-ghost button-sm ml-auto min-h-11 rounded-xl px-4 lg:min-h-9"
           data-select-mode-done
         >
           Done
@@ -81,21 +84,21 @@ const isCompact = variant === 'compact';
       </div>
     )}
     {groups.map((group, index) => (
-      <div
-        role="group"
-        aria-label={`Transactions from ${group.label}`}
-        class:list={[index > 0 && 'mt-3', inCard && 'max-sm:mt-0']}
-        data-day-group
-      >
-        {/* Date header; on phones in the full-bleed list it is a short bar that sticks under the app header */}
+      <div role="group" aria-label={`Transactions from ${group.label}`} data-day-group>
+        {/* A short date bar; on phones in the full-bleed list it sticks under the app header */}
         <div
           class:list={[
-            'flex items-center justify-between gap-3 bg-surface-strong/60 border-b border-edge',
-            index === 0 && !showBulkSelection && 'border-t',
-            inCard && index === 0 && !showBulkSelection && 'rounded-t-[var(--radius-card)]',
-            isCompact ? 'py-2 px-3' : 'py-3 px-4 md:py-4 md:px-6',
+            'flex min-h-8 items-center justify-between gap-3 border-b border-edge-subtle bg-surface-raised',
+            index === 0 && !showBulkSelection && !afterSummary && 'border-t',
+            roundTop && index === 0 && 'rounded-t-[var(--radius-card)]',
+            // The select-all bar shows above it only in select mode
+            roundTop &&
+              index === 0 &&
+              showBulkSelection &&
+              'in-data-[select-mode=true]:rounded-t-none',
+            isCompact ? 'px-3 py-1' : 'px-4 py-1.5',
             inCard &&
-              'max-sm:sticky max-sm:top-14 max-sm:z-20 max-sm:min-h-8 max-sm:rounded-none max-sm:border-t-0 max-sm:border-edge-subtle max-sm:bg-surface-raised max-sm:py-1.5',
+              'max-sm:sticky max-sm:top-14 max-sm:z-20 max-sm:rounded-none max-sm:border-t-0',
           ]}
           data-day-header
         >
@@ -115,22 +118,14 @@ const isCompact = variant === 'compact';
           </div>
           {dailyTotals?.[group.dateKey] && currency ? (
             <span class="shrink-0 whitespace-nowrap text-xs" data-day-total>
-              {/* Phones: the muted signed total, the same short form as the rows */}
-              <span class="font-medium tabular-nums text-ink-muted sm:hidden">
-                <span class="sr-only">Total </span>
-                {formatRowAmount(dailyTotals[group.dateKey].total, currency, type === 'income')}
-              </span>
-              {/* Below sm the count would push the date onto two lines; screen readers still get it */}
-              <span class="font-medium text-ink/60 max-sm:sr-only">
+              {/* The muted signed total in the rows' short form; the count is for screen readers */}
+              <span class="sr-only">
                 {dailyTotals[group.dateKey].count}{' '}
-                {dailyTotals[group.dateKey].count === 1 ? 'transaction' : 'transactions'}
+                {dailyTotals[group.dateKey].count === 1 ? 'transaction' : 'transactions'},
+                total{' '}
               </span>
-              <span class="text-ink/40 max-sm:hidden" aria-hidden="true">
-                {' · '}
-              </span>
-              <span class="font-bold tabular-nums text-ink max-sm:hidden">
-                <span class="sr-only">, total </span>
-                {formatCurrency(dailyTotals[group.dateKey].total, currency)}
+              <span class="font-medium tabular-nums text-ink-muted">
+                {formatRowAmount(dailyTotals[group.dateKey].total, currency, type === 'income')}
               </span>
             </span>
           ) : (

@@ -1,7 +1,7 @@
 ---
 /**
- * Page headline figures: one bordered strip of short amounts below md, StatCards from md up.
- * Phone amounts use the locale's short form; the exact value is in title and for screen readers.
+ * Page headline figures: one bordered strip of short amounts below md, StatCards from md up
+ * (or, with `slim`, one 56px strip of full amounts). Phone amounts use the locale's short form.
  */
 
 import { Info } from '@lucide/astro';
@@ -24,16 +24,22 @@ export interface Props {
   testId?: string;
   /** One 56px phone row without hints or info buttons */
   dense?: boolean;
+  /** From md, one 56px row of full amounts in place of the StatCards; hints sit beside labels */
+  slim?: boolean;
   className?: string;
 }
 
-const { items, ariaLabel, id, testId, dense = false, className = '' } = Astro.props;
+const { items, ariaLabel, id, testId, dense = false, slim = false, className = '' } = Astro.props;
 const uid = Math.random().toString(36).slice(2, 8);
 
 const formatAmounts = (
   amounts: Array<{ amount: number; currency: Currency }>,
-  compact: boolean
-): string[] => amounts.map(({ amount, currency }) => formatCurrency(amount, currency, { compact }));
+  compact: boolean,
+  trimZeroFraction = false
+): string[] =>
+  amounts.map(({ amount, currency }) =>
+    formatCurrency(amount, currency, { compact, trimZeroFraction })
+  );
 ---
 
 <div class:list={['@container', className]} data-summary-strip data-testid={testId}>
@@ -125,43 +131,79 @@ const formatAmounts = (
     })}
   </dl>
 
-  <div
-    id={id}
-    class:list={['hidden gap-4 md:grid @sm:gap-6', summaryCardColumns(items.length)]}
-    role="group"
-    aria-label={ariaLabel}
-  >
-    {items.map((item) => {
-      const amounts = item.amounts ?? [];
-      const full = formatAmounts(amounts, false);
-      const singleValue = item.value ?? (amounts.length === 1 ? full[0] : undefined);
-      const tone = summaryToneClass[item.tone ?? 'ink'];
-      return (
-        <StatCard
-          title={item.label}
-          value={singleValue ?? (amounts.length === 0 ? '0' : undefined)}
-          valueColor={tone}
-          subtitle={item.hint}
-          info={item.info}
-          progress={item.progress}
-          progressColor={summaryToneFill[item.tone ?? 'ink']}
-          data-summary-item={item.key}
-        >
-          {singleValue === undefined && amounts.length > 1 && (
-            <div slot="details" class="space-y-1">
-              {full.map((text) => (
-                <p
-                  class:list={['truncate text-lg font-bold tracking-tight tabular-nums', tone]}
-                  title={text}
-                  data-stat-value
-                >
-                  {text}
-                </p>
-              ))}
-            </div>
-          )}
-        </StatCard>
-      );
-    })}
-  </div>
+  {slim && (
+    <dl
+      id={id}
+      class:list={[
+        'hidden h-14 gap-px overflow-hidden rounded-xl border border-edge bg-edge shadow-sm md:grid',
+        summaryPhoneColumns(items.length),
+      ]}
+      aria-label={ariaLabel}
+    >
+      {items.map((item) => {
+        const tone = summaryToneClass[item.tone ?? 'ink'];
+        const full = formatAmounts(item.amounts ?? [], false, true);
+        return (
+          <div
+            class="flex min-w-0 items-center justify-between gap-3 bg-surface px-4"
+            data-summary-item={item.key}
+          >
+            <dt class="flex min-w-0 items-baseline gap-2 text-xs font-semibold text-ink-muted">
+              <span class="truncate">{item.label}</span>
+              {item.hint && <span class="shrink-0 font-medium">{item.hint}</span>}
+            </dt>
+            <dd
+              class:list={['truncate text-base font-bold tabular-nums', tone]}
+              title={full.join(' · ') || undefined}
+              data-summary-value
+            >
+              {item.value ?? (full.length > 0 ? full.join(' · ') : '0')}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  )}
+
+  {!slim && (
+    <div
+      id={id}
+      class:list={['hidden gap-4 md:grid @sm:gap-6', summaryCardColumns(items.length)]}
+      role="group"
+      aria-label={ariaLabel}
+    >
+      {items.map((item) => {
+        const amounts = item.amounts ?? [];
+        const full = formatAmounts(amounts, false);
+        const singleValue = item.value ?? (amounts.length === 1 ? full[0] : undefined);
+        const tone = summaryToneClass[item.tone ?? 'ink'];
+        return (
+          <StatCard
+            title={item.label}
+            value={singleValue ?? (amounts.length === 0 ? '0' : undefined)}
+            valueColor={tone}
+            subtitle={item.hint}
+            info={item.info}
+            progress={item.progress}
+            progressColor={summaryToneFill[item.tone ?? 'ink']}
+            data-summary-item={item.key}
+          >
+            {singleValue === undefined && amounts.length > 1 && (
+              <div slot="details" class="space-y-1">
+                {full.map((text) => (
+                  <p
+                    class:list={['truncate text-lg font-bold tracking-tight tabular-nums', tone]}
+                    title={text}
+                    data-stat-value
+                  >
+                    {text}
+                  </p>
+                ))}
+              </div>
+            )}
+          </StatCard>
+        );
+      })}
+    </div>
+  )}
 </div>

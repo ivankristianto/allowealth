@@ -203,7 +203,7 @@ import Button from '@/components/atoms/Button.astro';
       />
     )}
 
-    <div class="flex items-center justify-between px-6 pb-2">
+    <div class="flex items-center justify-between border-t border-edge-subtle px-6 py-2">
       <span class="text-xs font-bold uppercase tracking-widest text-ink/50">
         Showing {transactions.length === 0 ? 0 : offset + 1}-
         {Math.min(offset + transactions.length, total)} of {total}

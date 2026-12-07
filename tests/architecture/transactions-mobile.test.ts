@@ -8,21 +8,61 @@ const groups = read('src/components/molecules/TransactionDateGroups.astro');
 const bulkBar = read('src/components/organisms/BulkActionBar.astro');
 const globals = read('src/styles/globals.css');
 
-describe('/transactions below lg', () => {
+describe('/transactions rows and select mode', () => {
   it('scopes select mode outside #transaction-list, so partial swaps keep it', () => {
     expect(page).toMatch(/data-bulk-scope\s+data-select-mode="false"/);
     expect(page.indexOf('data-bulk-scope')).toBeLessThan(page.indexOf('id="transaction-list"'));
   });
 
-  it('hides bulk checkboxes until select mode is on', () => {
+  it('shows select all only in select mode, at every width', () => {
     expect(globals).toContain("[data-bulk-scope]:not([data-select-mode='true']) [data-bulk-only]");
+    expect(globals).not.toMatch(/@media \(width < 64rem\) \{\s*\[data-bulk-scope\]/);
     expect(groups).toMatch(/id="bulk-select-all-bar"\s+data-bulk-only/);
-    expect(card.match(/data-bulk-only/g)?.length).toBe(2);
     expect(groups).toContain('data-select-mode-done');
+    expect(read('src/components/molecules/TransactionPageActions.astro')).toMatch(
+      /<li role="none">\s*<button[^>]*data-select-mode-toggle/
+    );
   });
 
-  it('gives the phone row checkbox a 44px target', () => {
-    expect(card).toContain('flex size-11 shrink-0 cursor-pointer');
+  it('turns the category circle into a 44px checkbox in select mode or under the pointer', () => {
+    expect(card).not.toContain('data-bulk-only');
+    expect(card).toMatch(
+      /invisible absolute [^"]*size-11[^"]*in-data-\[select-mode=true\]:visible/
+    );
+    expect(card).toContain('pointer-fine:group-hover/row:visible');
+  });
+
+  it('keeps one row layout, with Edit and Delete on hover from @lg', () => {
+    expect(card).not.toContain('@lg:hidden');
+    expect(card).not.toContain('popovertarget');
+    expect(card).toMatch(
+      /hidden shrink-0 items-center gap-1 pr-3 @lg:pointer-fine:flex"\s+data-row-actions/
+    );
+  });
+
+  it('gives the keyboard one stop per row: the checkbox and hover buttons stay out of Tab', () => {
+    expect(card).not.toContain('group-focus-within/row');
+    expect(card.match(/tabindex="-1"/g)?.length).toBe(5);
+    expect(card).toMatch(/tabindex="-1"\s+data-bulk-select/);
+    expect(card).toMatch(/tabindex="-1"\s+aria-label=\{`Edit transaction/);
+    expect(card).toMatch(/tabindex="-1"\s+aria-label=\{`Delete transaction/);
+  });
+
+  it('labels the menu item by select mode and leaves select mode after a bulk delete', () => {
+    const bulk = read('src/components/organisms/BulkActions.client.ts');
+    expect(read('src/components/molecules/TransactionPageActions.astro')).toContain(
+      '<span data-select-mode-label>Select transactions</span>'
+    );
+    expect(bulk).toContain("on ? 'Done selecting' : 'Select transactions'");
+    expect(bulk).toContain(
+      "payload.action === 'delete' && result.updated > 0) setSelectMode(false)"
+    );
+  });
+
+  it('offers the months of every member, since a member change reloads only the islands', () => {
+    expect(page).toContain(
+      'transactionService.getAvailableMonths(user.workspaceId, { currency: selectedCurrency }, perf)'
+    );
   });
 
   it('keeps the phone list free of clipping ancestors, so day headers can stick', () => {
@@ -31,15 +71,21 @@ describe('/transactions below lg', () => {
     expect(groups).toContain('max-sm:sticky max-sm:top-14');
   });
 
-  it('renders the row sheet once, outside every list island', () => {
+  it('renders the row sheet once, outside every list island, with the edit history inside', () => {
     expect(card).not.toContain('<dialog');
+    expect(card).not.toContain('data-history-container');
     expect(read('src/layouts/ProtectedLayout.astro')).toContain('<TransactionRowSheet />');
+    const sheet = read('src/components/molecules/TransactionRowSheet.astro');
+    expect(sheet).toContain('data-history-container=""');
+    expect(sheet).toContain('lg:not-open:[translate:100%_0]');
   });
 
   it('binds row gestures from the layout sheet, so rows fetched as HTML respond too', () => {
     const sheet = read('src/components/molecules/TransactionRowSheet.astro');
     expect(sheet).toContain('initTransactionRowTap();');
     expect(sheet).toContain('initTransactionSwipe();');
+    expect(sheet).toContain('initRowSheetSwitch();');
+    expect(sheet).toContain('initTransactionHistory();');
   });
 
   it('keeps the bulk action bar above the tab bar', () => {
@@ -49,8 +95,11 @@ describe('/transactions below lg', () => {
     );
   });
 
-  it('moves import, export and scan to the header menu and places its own period control', () => {
+  it('moves import and export to the header menu and places its own period control', () => {
     expect(page).toContain('<TransactionPageActions slot="header-actions" />');
+    expect(read('src/components/molecules/TransactionPageActions.astro')).toContain(
+      'onPageReady(initTransactionActions)'
+    );
     expect(page).toContain('headerSlotOnMobile={false}');
     expect(page).toMatch(/<PeriodNavigator\s+slot="period"[\s\S]*?dense\s*\/>/);
   });

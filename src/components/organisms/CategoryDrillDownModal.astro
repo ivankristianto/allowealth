@@ -61,11 +61,9 @@ const { id } = Astro.props;
 </div>
 
 <script>
-  import { initTransactionHistory } from '../molecules/TransactionHistory.client';
   import { getOrderedCategories } from './BudgetCategoryNav.client';
   import { fetchPartial } from '@/lib/islands/fetch-partial.client';
   import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
-  initTransactionHistory();
 
   const initializedModals = new WeakSet<Element>();
 
