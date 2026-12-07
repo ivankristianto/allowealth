@@ -42,6 +42,7 @@ import {
 import { animateRowCollapse, renderTransactionListHtml } from './TransactionsRenderer.client';
 import { FILTERS_RESET_EVENT, PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
 import { setMemberFilterUI, updateFilterBadges } from './TransactionFilterSheet.client';
+import { monthNavState } from './transactions-month-nav';
 import type { TransactionFormData } from '@/lib/types/transaction';
 import { isValidCurrency } from '@/lib/constants/currency';
 
@@ -469,37 +470,26 @@ function handleMonthFilterChange(month: string): void {
   fetchAndRender();
 }
 
-/**
- * Update month navigation button states
- */
+/** Syncs every period navigator's buttons, the desktop and phone copies alike. */
 function updateMonthNavigationUI(): void {
-  const state = transactionsDataStore.get();
-  const currentMonth = transactionFiltersStore.get().month;
+  const monthKeys = transactionsDataStore.get().availableMonths.map((m) => m.key);
+  const { hasPrev, hasNext } = monthNavState(monthKeys, transactionFiltersStore.get().month);
+  setNavButtons('prev', hasPrev);
+  setNavButtons('next', hasNext);
+}
 
-  // Find current month index in available months
-  const currentIndex = state.availableMonths.findIndex((m) => m.key === currentMonth);
-  const totalMonths = state.availableMonths.length;
-
-  const prevBtn = document.querySelector('[data-period-nav="prev"]');
-  const nextBtn = document.querySelector('[data-period-nav="next"]');
-
-  if (prevBtn) {
-    const hasPrev = currentIndex > 0;
-    prevBtn.setAttribute('data-has-prev', String(hasPrev));
-    prevBtn.setAttribute('aria-disabled', String(!hasPrev));
-    prevBtn.classList.toggle('opacity-30', !hasPrev);
-    prevBtn.classList.toggle('cursor-not-allowed', !hasPrev);
-    prevBtn.classList.toggle('pointer-events-none', !hasPrev);
-  }
-
-  if (nextBtn) {
-    const hasNext = currentIndex >= 0 && currentIndex < totalMonths - 1;
-    nextBtn.setAttribute('data-has-next', String(hasNext));
-    nextBtn.setAttribute('aria-disabled', String(!hasNext));
-    nextBtn.classList.toggle('opacity-30', !hasNext);
-    nextBtn.classList.toggle('cursor-not-allowed', !hasNext);
-    nextBtn.classList.toggle('pointer-events-none', !hasNext);
-  }
+function setNavButtons(direction: 'prev' | 'next', enabled: boolean): void {
+  const attribute = direction === 'prev' ? 'data-has-prev' : 'data-has-next';
+  document
+    .querySelectorAll<HTMLButtonElement>(`[data-period-nav="${direction}"]`)
+    .forEach((button) => {
+      button.disabled = !enabled;
+      button.setAttribute(attribute, String(enabled));
+      button.setAttribute('aria-disabled', String(!enabled));
+      button.classList.toggle('opacity-30', !enabled);
+      button.classList.toggle('cursor-not-allowed', !enabled);
+      button.classList.toggle('pointer-events-none', !enabled);
+    });
 }
 
 /**
