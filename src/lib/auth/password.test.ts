@@ -5,8 +5,16 @@
  * prefix-based verification dispatch across both hash formats.
  */
 
-import { describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import {
+  installCheapPasswordHasher,
+  restoreProductionPasswordHasher,
+} from '@/lib/test-helpers/cheap-password-hasher';
 import { hashPassword, verifyPassword } from './password';
+
+// The preload swaps in a cheap hasher for speed; this file checks the real one
+beforeAll(restoreProductionPasswordHasher);
+afterAll(installCheapPasswordHasher);
 
 /** Hardcoded PBKDF2 hash of "TestPassword123!" for cross-format regression testing. */
 const KNOWN_PBKDF2_HASH =
@@ -18,10 +26,10 @@ const KNOWN_ARGON2ID_HASH =
 
 describe('Password Hashing Facade', () => {
   describe('hashPassword', () => {
-    it('should produce an Argon2id hash on Bun runtime', async () => {
+    it('should produce an Argon2id hash with the production parameters on Bun runtime', async () => {
       const hash = await hashPassword('SecurePassword123!');
 
-      expect(hash.startsWith('$argon2id$')).toBe(true);
+      expect(hash.startsWith('$argon2id$v=19$m=65536,t=2,p=1$')).toBe(true);
     });
 
     it('should generate different hashes for the same password', async () => {
