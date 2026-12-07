@@ -48,7 +48,7 @@ export function createPendingDeletes(options: PendingDeletesOptions): PendingDel
     });
   }
 
-  function stop(id: string): boolean {
+  function unschedule(id: string): boolean {
     const entry = waiting.get(id);
     if (!entry) return false;
     if (entry.timer !== null) clearTimeout(entry.timer);
@@ -58,7 +58,7 @@ export function createPendingDeletes(options: PendingDeletesOptions): PendingDel
   }
 
   async function send(id: string): Promise<void> {
-    stop(id);
+    unschedule(id);
     options.onSend?.(id);
     let error: unknown = null;
     try {
@@ -78,7 +78,7 @@ export function createPendingDeletes(options: PendingDeletesOptions): PendingDel
       arm(id, options.delayMs);
     },
     cancel(id) {
-      if (!stop(id)) return false;
+      if (!unschedule(id)) return false;
       remove(id);
       return true;
     },

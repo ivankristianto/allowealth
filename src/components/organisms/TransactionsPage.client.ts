@@ -510,42 +510,36 @@ async function handleDelete(transactionId: string, details: DeleteDetails): Prom
   // Store transaction ID on the button to prevent race conditions
   confirmBtn.setAttribute('data-pending-delete-id', transactionId);
 
-  // Populate dialog details
   if (deleteDetails) {
-    try {
-      const description = details.description;
-      const formattedAmount = formatCurrency(
-        Number.parseFloat(details.amount),
-        details.currency || 'IDR'
-      );
-      const date = new Date(details.transaction_date).toLocaleDateString();
+    const description = details.description;
+    const formattedAmount = formatCurrency(
+      Number.parseFloat(details.amount),
+      details.currency || 'IDR'
+    );
+    const date = new Date(details.transaction_date).toLocaleDateString();
 
-      deleteDetails.innerHTML = '';
-      const list = document.createElement('dl');
-      list.className = 'grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm';
+    deleteDetails.innerHTML = '';
+    const list = document.createElement('dl');
+    list.className = 'grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm';
 
-      const items = [
-        { label: 'Description:', value: description },
-        { label: 'Amount:', value: formattedAmount },
-        { label: 'Date:', value: date },
-      ];
+    const items = [
+      { label: 'Description:', value: description },
+      { label: 'Amount:', value: formattedAmount },
+      { label: 'Date:', value: date },
+    ];
 
-      items.forEach(({ label, value }) => {
-        const dt = document.createElement('dt');
-        dt.className = 'font-semibold text-ink/60';
-        dt.textContent = label;
-        const dd = document.createElement('dd');
-        dd.className = 'font-medium';
-        dd.textContent = value;
-        list.append(dt, dd);
-      });
+    items.forEach(({ label, value }) => {
+      const dt = document.createElement('dt');
+      dt.className = 'font-semibold text-ink/60';
+      dt.textContent = label;
+      const dd = document.createElement('dd');
+      dd.className = 'font-medium';
+      dd.textContent = value;
+      list.append(dt, dd);
+    });
 
-      deleteDetails.appendChild(list);
-      deleteDetails.classList.remove('hidden');
-    } catch (e) {
-      console.error('Failed to parse transaction details:', e);
-      deleteDetails.classList.add('hidden');
-    }
+    deleteDetails.appendChild(list);
+    deleteDetails.classList.remove('hidden');
   }
 
   // Hide any previous error

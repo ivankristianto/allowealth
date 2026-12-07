@@ -69,7 +69,6 @@ export function hidePendingDeleteRows(): void {
   }
 }
 
-/** Shows a fully swiped row again, shut. */
 function restoreSwipedRows(transactionId: string): void {
   for (const row of rowsOf(transactionId)) {
     delete row.dataset.pendingDelete;
@@ -134,7 +133,6 @@ export function initSwipeDelete(signal: AbortSignal, transactionsPage: SwipeDele
     ((e: CustomEvent<{ id: string }>) => void startSwipeDelete(e.detail.id)) as EventListener,
     { signal }
   );
-  // A long press on a phone row starts select mode with that row picked
   document.addEventListener(
     LONG_PRESS_EVENT,
     ((e: CustomEvent<{ checkbox: HTMLInputElement }>) => {
