@@ -5,6 +5,7 @@ import {
   fromSnapshot,
   getAccountsPageData,
   pickAllocationCurrency,
+  pickTableCurrency,
   summarizeAccounts,
   type AccountsPageDataInput,
   type AccountsPageDeps,
@@ -247,5 +248,17 @@ describe('getAccountsPageData', () => {
     await getAccountsPageData(input({ ownerUserId: 'user-2' }), d);
 
     expect((calls(getMonthSummary)[0][0] as any).created_by_user_id).toBe('user-2');
+  });
+});
+
+describe('pickTableCurrency', () => {
+  it('uses the currency filter first, so a USD filter on an IDR-first workspace allocates in USD', () => {
+    expect(pickTableCurrency('USD', 'IDR', ['IDR', 'USD'])).toBe('USD');
+  });
+
+  it('falls back to the allocation currency, then the workspace order, then IDR', () => {
+    expect(pickTableCurrency(undefined, 'USD', ['IDR', 'USD'])).toBe('USD');
+    expect(pickTableCurrency(undefined, undefined, ['USD', 'IDR'])).toBe('USD');
+    expect(pickTableCurrency(undefined, undefined, [])).toBe('IDR');
   });
 });

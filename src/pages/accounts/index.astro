@@ -35,7 +35,7 @@ import {
 } from '@/services';
 import type { AccountType } from '@/lib/types/account';
 import { formatAccountType } from '@/lib/types/account';
-import { getAccountsPageData } from '@/services/account-page-data.service';
+import { getAccountsPageData, pickTableCurrency } from '@/services/account-page-data.service';
 import { formatMonthYear, getDatePartsInTimeZone } from '@/lib/utils/date';
 import { PERIOD_SELECTOR_MONTH_LIMIT } from '@/lib/constants/period';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
@@ -356,9 +356,11 @@ const accountsWithDisplay = accounts.map((account) => ({
         <div data-view="table" class="max-md:hidden group-data-[active-view=card]/accounts:hidden">
           <AccountTable
             accounts={accountsWithDisplay}
-            primaryCurrency={
-              filters.currency ?? allocationCurrency ?? orderedWorkspaceCurrencies[0] ?? 'IDR'
-            }
+            primaryCurrency={pickTableCurrency(
+              filters.currency,
+              allocationCurrency,
+              orderedWorkspaceCurrencies
+            )}
             currencyOrder={orderedWorkspaceCurrencies}
             isHistoricalView={!isViewingCurrentMonth}
           />
