@@ -35,7 +35,8 @@ export function setMemberFilterUI(userId: string): void {
 
 function setBadge(badge: HTMLElement | null, count: number): void {
   if (!badge) return;
-  badge.classList.toggle('hidden', count === 0);
+  // The attribute, not the class: the badges carry breakpoint display classes
+  badge.hidden = count === 0;
   const number = badge.querySelector('[aria-hidden="true"]');
   if (number) number.textContent = String(count);
 }

@@ -44,6 +44,7 @@ describe('TransactionFiltersBar', () => {
     expect(source).toMatch(/id="search-input"[\s\S]*?class="hidden min-w-0 flex-1 lg:block"/);
     expect(source).toContain('data-filter-count="sheet"');
     expect(source).toContain('data-filter-count="panel"');
+    expect(source).toContain('hidden={panelFilterCount === 0}');
     expect(source).not.toMatch(/variant="popover"|<MultiSelectDropdown\s+id=/);
   });
 });

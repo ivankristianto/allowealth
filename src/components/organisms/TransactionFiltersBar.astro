@@ -197,14 +197,16 @@ const memberName = (id: string) => members.find((member) => member.id === id)?.n
       <SlidersHorizontal size={18} class="stroke-current" aria-hidden="true" />
       <span class="max-lg:sr-only text-sm font-semibold">Filters</span>
       <span
-        class:list={[badgeClass, 'lg:hidden', sheetFilterCount === 0 && 'hidden']}
+        class:list={[badgeClass, 'lg:hidden']}
+        hidden={sheetFilterCount === 0}
         data-filter-count="sheet"
       >
         <span aria-hidden="true">{sheetFilterCount}</span>
         <span class="sr-only">active</span>
       </span>
       <span
-        class:list={[badgeClass, 'max-lg:hidden', panelFilterCount === 0 && 'hidden']}
+        class:list={[badgeClass, 'max-lg:hidden']}
+        hidden={panelFilterCount === 0}
         data-filter-count="panel"
       >
         <span aria-hidden="true">{panelFilterCount}</span>
