@@ -94,9 +94,34 @@ export function fillRowSheet(sheet: HTMLElement, trigger: HTMLElement, data: Row
 }
 
 function clearExpandedRows(): void {
-  document
-    .querySelectorAll('[data-row-open][aria-expanded]')
-    .forEach((row) => row.removeAttribute('aria-expanded'));
+  document.querySelectorAll('[data-row-open][aria-expanded]').forEach((row) => {
+    // A row that controls the docked panel is a disclosure, so it stays explicitly collapsed
+    if (row.hasAttribute('aria-controls')) row.setAttribute('aria-expanded', 'false');
+    else row.removeAttribute('aria-expanded');
+  });
+}
+
+/**
+ * Gives rows beside a docked panel the semantics of what they open: from lg a disclosure of the
+ * aside (`aria-controls`, `aria-expanded`), below lg a button that opens the modal sheet.
+ */
+export function syncRowDisclosure(): void {
+  const docked = window.matchMedia(LG_MEDIA_QUERY).matches;
+  document.querySelectorAll('[data-row-panel-host]').forEach((host) => {
+    const panel = host.querySelector('[data-row-panel]');
+    if (!panel) return;
+    host.querySelectorAll('[data-row-open]').forEach((row) => {
+      if (docked) {
+        row.removeAttribute('aria-haspopup');
+        row.setAttribute('aria-controls', panel.id);
+        if (!row.hasAttribute('aria-expanded')) row.setAttribute('aria-expanded', 'false');
+      } else {
+        row.setAttribute('aria-haspopup', 'dialog');
+        row.removeAttribute('aria-controls');
+        if (row.getAttribute('aria-expanded') === 'false') row.removeAttribute('aria-expanded');
+      }
+    });
+  });
 }
 
 function markExpanded(trigger: HTMLElement): void {
@@ -190,6 +215,7 @@ export function closeOpenRowPanel(): void {
 
 /** After a list reload: show the same transaction from its new row, or close if it left the list. */
 export function syncRowPanel(): void {
+  syncRowDisclosure();
   document.querySelectorAll<HTMLElement>('[data-row-panel]:not([hidden])').forEach((panel) => {
     const hadFocus = panel.contains(document.activeElement);
     const row = shownRow(panel);
@@ -262,5 +288,9 @@ export function initRowPanel(): void {
   // Below lg the panel's column is gone; the row opens the sheet again
   window.matchMedia(LG_MEDIA_QUERY).addEventListener('change', (event) => {
     if (!event.matches) closeOpenRowPanel();
+    syncRowDisclosure();
   });
+  // Rows arrive server-rendered for the sheet, on first load and after each soft navigation
+  document.addEventListener('astro:page-load', syncRowDisclosure);
+  syncRowDisclosure();
 }

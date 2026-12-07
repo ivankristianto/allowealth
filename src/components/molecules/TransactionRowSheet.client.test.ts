@@ -24,7 +24,7 @@ function rowData(id: string, title: string): RowSheetData {
 function rowHtml(id: string, title: string): string {
   const json = JSON.stringify(rowData(id, title)).replaceAll('"', '&quot;');
   return `<article data-transaction-card data-transaction-id="${id}">
-    <button id="row-${id}" data-row-open data-row-sheet="${json}">${title}</button>
+    <button id="row-${id}" aria-haspopup="dialog" data-row-open data-row-sheet="${json}">${title}</button>
   </article>`;
 }
 
@@ -32,6 +32,11 @@ describe('docked row panel', () => {
   let testWindow: Window;
   let originals: Record<string, unknown>;
   let wide = true;
+  let mediaListeners: Array<(event: { matches: boolean }) => void> = [];
+  const setWide = (matches: boolean) => {
+    wide = matches;
+    mediaListeners.forEach((listener) => listener({ matches }));
+  };
 
   beforeEach(() => {
     originals = {
@@ -52,10 +57,12 @@ describe('docked row panel', () => {
       CSS: { escape: (value: string) => value },
     });
     wide = true;
+    mediaListeners = [];
     testWindow.matchMedia = ((query: string) => ({
       matches: wide,
       media: query,
-      addEventListener() {},
+      addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) =>
+        mediaListeners.push(listener),
     })) as never;
     document.body.innerHTML = `
       <div data-row-panel-host>
@@ -128,7 +135,7 @@ describe('docked row panel', () => {
     openRowSheet(el('row-t2'));
     press(el('panel'), 'Escape');
     expect(el('panel').hidden).toBe(true);
-    expect(el('row-t2').hasAttribute('aria-expanded')).toBe(false);
+    expect(el('row-t2').getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(el('row-t2'));
 
     openRowSheet(el('row-t3'));
@@ -172,5 +179,42 @@ describe('docked row panel', () => {
     syncRowPanel();
     expect(el('panel').hidden).toBe(true);
     expect(document.activeElement).toBe(el('row-t3'));
+  });
+
+  it('marks rows as disclosures of the panel from lg and as dialog openers below it', async () => {
+    const { initRowPanel, openRowSheet, syncRowDisclosure } =
+      await import('./TransactionRowSheet.client');
+    initRowPanel();
+    const row = el('row-t1');
+    expect(row.hasAttribute('aria-haspopup')).toBe(false);
+    expect(row.getAttribute('aria-controls')).toBe('panel');
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+
+    openRowSheet(row);
+    expect(row.getAttribute('aria-expanded')).toBe('true');
+    expect(el('row-t2').getAttribute('aria-expanded')).toBe('false');
+
+    // Crossing below lg closes the panel and hands the rows back to the modal sheet
+    setWide(false);
+    expect(el('panel').hidden).toBe(true);
+    for (const id of ['row-t1', 'row-t2', 'row-t3']) {
+      expect(el(id).getAttribute('aria-haspopup')).toBe('dialog');
+      expect(el(id).hasAttribute('aria-controls')).toBe(false);
+      expect(el(id).hasAttribute('aria-expanded')).toBe(false);
+    }
+
+    // Back at lg, and rows fetched by a list reload get the same treatment
+    setWide(true);
+    expect(row.getAttribute('aria-controls')).toBe('panel');
+    el('list').innerHTML = rowHtml('t4', 'Tea');
+    syncRowDisclosure();
+    expect(el('row-t4').hasAttribute('aria-haspopup')).toBe(false);
+    expect(el('row-t4').getAttribute('aria-expanded')).toBe('false');
+
+    // The dashboard and drill-downs have no panel host, so their rows keep aria-haspopup
+    document.body.insertAdjacentHTML('beforeend', `<div id="dash">${rowHtml('d1', 'Rent')}</div>`);
+    syncRowDisclosure();
+    expect(el('row-d1').getAttribute('aria-haspopup')).toBe('dialog');
+    expect(el('row-d1').hasAttribute('aria-controls')).toBe(false);
   });
 });
