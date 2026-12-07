@@ -1,12 +1,13 @@
 ---
 /**
- * The phone transaction row's bottom sheet. One per page, outside every list island, filled
- * from the tapped row by TransactionRowSheet.client so a list reload never closes it.
+ * A transaction row's details: a bottom sheet on phones, a panel docked right from lg. One per
+ * page, outside every list island, filled from the row by TransactionRowSheet.client.
  */
 import { Copy, Pencil, RefreshCw, RotateCcwClock, Trash, X } from '@lucide/astro';
 import { ROW_SHEET_ID } from './TransactionRowSheet.client';
 
 const titleId = `${ROW_SHEET_ID}-title`;
+const historyId = `${ROW_SHEET_ID}-history`;
 const actionClass =
   'button button-ghost flex min-h-16 flex-col gap-1 rounded-xl bg-surface-raised text-sm font-semibold';
 const listItemClass =
@@ -22,7 +23,7 @@ const fields: Array<{ key: string; label: string }> = [
 
 <dialog
   id={ROW_SHEET_ID}
-  class="modal modal-sheet"
+  class="modal modal-sheet lg:m-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:w-[26rem] lg:max-w-none lg:rounded-none lg:border-l lg:border-edge lg:pb-0 lg:not-open:[translate:100%_0] lg:starting:open:[translate:100%_0] lg:backdrop:bg-transparent"
   aria-labelledby={titleId}
   data-backdrop-close
   data-row-sheet
@@ -83,7 +84,13 @@ const fields: Array<{ key: string; label: string }> = [
 
     <ul class="flex flex-col">
       <li>
-        <button type="button" class={listItemClass} data-sheet-action data-sheet-history>
+        <button
+          type="button"
+          class={listItemClass}
+          aria-expanded="false"
+          aria-controls={historyId}
+          data-sheet-history
+        >
           <RotateCcwClock size={18} class="text-ink-muted" aria-hidden="true" />
           View edit history
         </button>
@@ -95,15 +102,27 @@ const fields: Array<{ key: string; label: string }> = [
         </a>
       </li>
     </ul>
+
+    <div
+      id={historyId}
+      class="hidden"
+      aria-label="Edit history"
+      data-history-container=""
+      data-sheet-history-panel
+    ></div>
   </div>
 </dialog>
 
 <script>
+  import { initTransactionHistory } from './TransactionHistory.client';
   import { initTransactionRowTap } from './TransactionRowTap.client';
   import { initTransactionSwipe } from './TransactionSwipe.client';
+  import { initRowSheetSwitch } from './TransactionRowSheet.client';
 
   // Bound here, not in TransactionCard: a page whose rows all arrive as fetched HTML
   // (an empty first month, the budget and report drill-downs) never loads the card's script.
   initTransactionRowTap();
   initTransactionSwipe();
+  initRowSheetSwitch();
+  initTransactionHistory();
 </script>

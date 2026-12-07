@@ -18,7 +18,7 @@ import TransactionPageActions from '@/components/molecules/TransactionPageAction
 import TransactionFiltersBar from '@/components/organisms/TransactionFiltersBar.astro';
 import BulkActionBar from '@/components/organisms/BulkActionBar.astro';
 import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
-import Skeleton from '@/components/atoms/Skeleton.astro';
+import TransactionCard from '@/components/molecules/TransactionCard.astro';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import { tokenClasses } from '@/lib/tokens';
@@ -378,24 +378,7 @@ perf?.recordMilestone('preRender.elapsed');
           />
           <Fragment slot="skeleton">
             {Array.from({ length: 5 }).map(() => (
-              <div class:list={['flex items-center', tokenClasses.gapLg, tokenClasses.paddingMd]}>
-                <div class="shrink-0 w-24">
-                  <Skeleton width="80px" height="16px" />
-                </div>
-                <div class:list={['flex-1 flex items-center', tokenClasses.gapMd]}>
-                  <Skeleton variant="circular" width="40px" height="40px" />
-                  <div class="flex-1">
-                    <Skeleton width="128px" height="16px" className="mb-2" />
-                    <Skeleton width="80px" height="12px" />
-                  </div>
-                </div>
-                <div class="shrink-0 hidden sm:block">
-                  <Skeleton width="64px" height="12px" />
-                </div>
-                <div class="shrink-0 w-28">
-                  <Skeleton width="96px" height="20px" className="ml-auto" />
-                </div>
-              </div>
+              <TransactionCard loading />
             ))}
           </Fragment>
         </IslandRegion>

@@ -41,13 +41,14 @@ export function setOnBulkActionComplete(callback: () => Promise<void>): void {
 }
 
 /**
- * Below lg the row checkboxes show only in select mode (CSS on [data-bulk-scope]).
+ * Row checkboxes show only in select mode or under the pointer (CSS on [data-bulk-scope]).
  * Leaving it drops the selection, so no hidden rows stay selected.
  */
 export function setSelectMode(on: boolean, options: { focusSelectAll?: boolean } = {}): void {
   const scope = document.querySelector<HTMLElement>('[data-bulk-scope]');
   if (!scope) return;
   scope.dataset.selectMode = String(on);
+  syncRowPressed(scope, on);
   if (!on) {
     clearSelection();
     syncCheckboxUI();
@@ -75,6 +76,11 @@ export function initBulkActions(signal: AbortSignal): void {
         const id = target.getAttribute('data-bulk-select');
         if (id) {
           toggleSelection(id);
+          // A box ticked from a hovered row starts select mode, as a long press does on phones
+          const scope = target.closest<HTMLElement>('[data-bulk-scope]');
+          if (scope && scope.dataset.selectMode !== 'true') {
+            setSelectMode(true, { focusSelectAll: false });
+          }
           syncCheckboxUI();
         }
         return;
@@ -208,6 +214,21 @@ function selectableCheckboxes(): HTMLInputElement[] {
   );
 }
 
+/** In select mode a row button toggles its row, so it reports pressed like a toggle. */
+function syncRowPressed(scope: HTMLElement, on: boolean): void {
+  const selected = selectedTransactionIds.get();
+  scope.querySelectorAll<HTMLElement>('[data-transaction-card]').forEach((card) => {
+    const button = card.querySelector('[data-row-open]');
+    if (!button) return;
+    if (!on) {
+      button.removeAttribute('aria-pressed');
+      return;
+    }
+    const id = card.dataset.transactionId;
+    button.setAttribute('aria-pressed', String(Boolean(id && selected.has(id))));
+  });
+}
+
 /**
  * Sync checkbox UI state with current store selection.
  */
@@ -219,6 +240,9 @@ export function syncCheckboxUI(): void {
     const id = checkbox.getAttribute('data-bulk-select');
     checkbox.checked = Boolean(id && selected.has(id));
   });
+
+  const scope = document.querySelector<HTMLElement>('[data-bulk-scope]');
+  if (scope) syncRowPressed(scope, scope.dataset.selectMode === 'true');
 
   const selectAllCheckbox = document.querySelector<HTMLInputElement>('[data-bulk-select-all]');
   if (!selectAllCheckbox) return;

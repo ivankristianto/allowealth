@@ -25,23 +25,30 @@ async function toggleHistory(transactionId: string, showAll = false): Promise<vo
   if (!container) return;
 
   const isVisible = !container.classList.contains('hidden');
+  const setExpanded = (expanded: boolean) =>
+    document
+      .querySelectorAll(`[data-toggle-history="${transactionId}"]`)
+      .forEach((button) => button.setAttribute('aria-expanded', String(expanded)));
   const hasLoaded = container.dataset.historyLoaded === 'true';
   const hasLoadedAll = container.dataset.historyAllLoaded === 'true';
 
   // If already visible and not requesting "show all", just hide
   if (isVisible && !showAll) {
     container.classList.add('hidden');
+    setExpanded(false);
     return;
   }
 
   // Reuse cached HTML when possible
   if (!showAll && hasLoaded) {
     container.classList.remove('hidden');
+    setExpanded(true);
     return;
   }
 
   if (showAll && hasLoadedAll) {
     container.classList.remove('hidden');
+    setExpanded(true);
     return;
   }
 
@@ -53,6 +60,7 @@ async function toggleHistory(transactionId: string, showAll = false): Promise<vo
     );
     container.innerHTML = html;
     container.classList.remove('hidden');
+    setExpanded(true);
     container.dataset.historyLoaded = 'true';
     if (showAll) {
       container.dataset.historyAllLoaded = 'true';

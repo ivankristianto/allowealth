@@ -56,14 +56,6 @@ const getPrimaryText = (description: string | null | undefined, categoryName: st
   return description?.trim() || categoryName;
 };
 
-// Replicate card styling logic from the component
-const getCardClasses = (type: 'expense' | 'income'): string => {
-  const baseClasses =
-    'group p-4 transition-all border-l-4 border-transparent active:bg-surface-raised/40';
-  const borderClass = type === 'expense' ? 'active:border-danger/30' : 'active:border-success/30';
-  return `${baseClasses} ${borderClass}`;
-};
-
 // Replicate aria-label logic from the component
 const getAriaLabel = (type: 'expense' | 'income', primaryText: string): string => {
   return `${type === 'income' ? 'Income' : 'Expense'}: ${primaryText}`;
@@ -127,29 +119,6 @@ describe('TransactionCard', () => {
     });
   });
 
-  describe('Card Styling Logic', () => {
-    it('should apply error border class for expense type', () => {
-      const classes = getCardClasses('expense');
-      expect(classes).toContain('active:border-danger/30');
-    });
-
-    it('should apply success border class for income type', () => {
-      const classes = getCardClasses('income');
-      expect(classes).toContain('active:border-success/30');
-    });
-
-    it('should include base transition classes', () => {
-      const classes = getCardClasses('expense');
-      expect(classes).toContain('transition-all');
-      expect(classes).toContain('border-l-4');
-    });
-
-    it('should include active state background', () => {
-      const classes = getCardClasses('expense');
-      expect(classes).toContain('active:bg-surface-raised/40');
-    });
-  });
-
   describe('Accessibility - ARIA Labels', () => {
     it('should format expense aria-label correctly', () => {
       expect(getAriaLabel('expense', 'Groceries')).toBe('Expense: Groceries');
@@ -173,8 +142,7 @@ describe('TransactionCard', () => {
    * as they require a full rendering environment:
    *
    * - Minimum touch target: 44x44px (WCAG 2.5.5) via min-h-[44px] min-w-[44px]
-   * - Transaction types: 'expense' | 'income' with distinct border colors
-   * - showActions prop: controls dropdown menu visibility
+   * - showActions prop: controls the swipe and hover Edit/Delete actions
    * - loading prop: shows skeleton state when true
    */
 });

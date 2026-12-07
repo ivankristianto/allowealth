@@ -320,11 +320,9 @@ dialog.modal:focus-visible {
   scrollbar-width: none;
 }
 
-/* /transactions below lg: bulk checkboxes appear only once the user turns on select mode */
-@media (width < 64rem) {
-  [data-bulk-scope]:not([data-select-mode='true']) [data-bulk-only] {
-    display: none;
-  }
+/* /transactions: the select-all bar appears only once the user turns on select mode */
+[data-bulk-scope]:not([data-select-mode='true']) [data-bulk-only] {
+  display: none;
 }
 
 /* Phone day headers stick under the app header, which sits below the demo banner in demo mode */

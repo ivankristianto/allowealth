@@ -72,13 +72,29 @@ export function fillRowSheet(sheet: HTMLElement, trigger: HTMLElement, data: Row
   const history = sheet.querySelector<HTMLButtonElement>('[data-sheet-history]');
   if (history) {
     history.disabled = !data.hasHistory;
+    history.setAttribute('aria-expanded', 'false');
     setAttribute(history, 'data-toggle-history', data.hasHistory ? data.id : null);
+  }
+  // The previous row's history must not show under this one
+  const historyPanel = sheet.querySelector<HTMLElement>('[data-sheet-history-panel]');
+  if (historyPanel) {
+    historyPanel.dataset.historyContainer = data.id;
+    delete historyPanel.dataset.historyLoaded;
+    delete historyPanel.dataset.historyAllLoaded;
+    historyPanel.replaceChildren();
+    historyPanel.classList.add('hidden');
   }
 
   const convert = sheet.querySelector<HTMLAnchorElement>('[data-sheet-convert]');
   const convertRow = sheet.querySelector<HTMLElement>('[data-sheet-row="convert"]');
   if (convertRow) convertRow.hidden = !(canChange && data.convertToRecurringHref);
   if (convert) convert.href = data.convertToRecurringHref || '#';
+}
+
+function clearExpandedRows(): void {
+  document
+    .querySelectorAll('[data-row-open][aria-expanded]')
+    .forEach((row) => row.removeAttribute('aria-expanded'));
 }
 
 /** Fills the shared sheet from the tapped row and opens it as a modal. */
@@ -88,7 +104,58 @@ export function openRowSheet(trigger: HTMLElement): void {
   const data = readRowSheetData(trigger);
   if (!data) return;
   fillRowSheet(sheet, trigger, data);
+  // Marks the row the panel shows, which stays in view beside it from lg
+  clearExpandedRows();
+  trigger.setAttribute('aria-expanded', 'true');
+  // A property, not a listener, so reopening never stacks handlers; a row switch closes and
+  // reopens in one task, so the sheet is open again by the time its close event runs
+  sheet.onclose = () => {
+    if (!sheet.open) clearExpandedRows();
+  };
   // A tap clicks the row without focusing it; the dialog returns focus to whatever had it
   trigger.focus({ preventScroll: true });
   sheet.showModal();
+}
+
+const WIDE_PANEL = '(min-width: 64rem)';
+
+/** The row button whose box holds the point, if any. */
+export function rowAtPoint(x: number, y: number): HTMLElement | null {
+  return (
+    Array.from(document.querySelectorAll<HTMLElement>('[data-row-open]')).find((trigger) => {
+      const box = trigger.getBoundingClientRect();
+      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+    }) ?? null
+  );
+}
+
+let switchInitialized = false;
+
+/**
+ * From lg the panel leaves the list in view, so a click on another row through the clear
+ * backdrop shows that row instead of only closing the panel.
+ */
+export function initRowSheetSwitch(): void {
+  if (switchInitialized) return;
+  switchInitialized = true;
+  document.addEventListener(
+    'click',
+    (event) => {
+      const sheet = event.target;
+      if (
+        !(sheet instanceof HTMLDialogElement) ||
+        !sheet.open ||
+        !sheet.matches('[data-row-sheet]')
+      )
+        return;
+      if (!window.matchMedia(WIDE_PANEL).matches) return;
+      const trigger = rowAtPoint(event.clientX, event.clientY);
+      if (!trigger || trigger.closest('[data-select-mode="true"]')) return;
+      // Captured on document, so the backdrop-close listener never sees this click
+      event.stopPropagation();
+      sheet.close();
+      openRowSheet(trigger);
+    },
+    { capture: true }
+  );
 }

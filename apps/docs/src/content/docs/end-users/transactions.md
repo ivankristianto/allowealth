@@ -79,10 +79,14 @@ While a filter is on, the list starts with the number of matching transactions a
 
 ## Editing Transactions
 
+### Transaction Details
+
+Click or tap a transaction to see its details. On a computer they open in a panel on the right; click another row to switch to it. On a phone they open from the bottom of the screen. The details hold **Edit**, **Duplicate**, **Delete**, **View edit history** and **Convert to recurring**.
+
 ### Edit a Single Transaction
 
 1. Find the transaction in the list.
-2. Click the transaction row or the actions menu to edit.
+2. On a computer, point at the row and click the pencil. On a phone, swipe the row left and tap **Edit**. You can also open the row's details and choose **Edit**.
 3. Modify fields as needed.
 4. Click **Save**.
 
@@ -90,25 +94,27 @@ While a filter is on, the list starts with the number of matching transactions a
 
 Select multiple transactions to apply changes to all:
 
-1. Click the checkbox next to each transaction (or use the "Select all" checkbox).
-2. Choose an action from the bulk action bar:
+1. Open the **⋯** menu next to **New Transaction** and choose **Select transactions**. On a computer you can also point at a row and tick the box that replaces its category icon; on a phone, press and hold a row.
+2. Tick each transaction, or use **Select all**. **Done** leaves select mode.
+3. Choose an action from the bulk action bar:
    - **Change Category** - Apply a new category to all selected
    - **Change Account** - Move transactions to a different account
    - **Delete** - Remove all selected transactions
-3. Confirm the action.
+4. Confirm the action.
 
 ## Deleting Transactions
 
 ### Delete a Single Transaction
 
-1. Click the transaction to edit.
-2. Click **Delete**.
-3. Confirm in the dialog.
+1. On a computer, point at the row and click the bin, or open the row's details and click **Delete**.
+2. Confirm in the dialog.
+
+On a phone, swipe the row left and tap **Delete**, or keep swiping. The row goes at once and **Undo** stays on screen for a few seconds.
 
 ### Bulk Delete
 
-1. Select multiple transactions using checkboxes.
-2. Click **Delete Selected** in the bulk action bar.
+1. Select multiple transactions (see **Bulk Edit**).
+2. Click **Delete** in the bulk action bar.
 3. Confirm the number of transactions to delete.
 4. Click **Delete All**.
 

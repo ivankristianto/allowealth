@@ -103,12 +103,9 @@ function firstDiff(a: string, b: string): string {
 
 const visible = (page: Page, selector: string) => page.locator(`${selector}:visible`).first();
 
-async function openSheetIfPhone(page: Page): Promise<boolean> {
-  const opener = visible(page, '[data-filter-sheet-open]');
-  if (!(await opener.count())) return false;
-  await opener.click();
+async function openFilters(page: Page): Promise<void> {
+  await visible(page, '[data-filter-sheet-open]').click();
   await expect(page.locator('dialog[data-filter-sheet]')).toBeVisible();
-  return true;
 }
 
 async function closeSheet(page: Page): Promise<void> {
@@ -124,32 +121,27 @@ const TRANSACTION_STEPS: Step[] = [
   {
     name: 'search: "a"',
     run: async (p) => {
-      if (await openSheetIfPhone(p)) {
-        await p
-          .locator(
-            'dialog[data-filter-sheet] input[type="search"], [data-sheet-search] input, input[data-sheet-search]'
-          )
-          .first()
-          .fill('a');
-        await p
-          .locator('dialog[data-filter-sheet]')
-          .getByRole('button', { name: 'Show results' })
-          .click();
-        await closeSheet(p);
+      // From lg the search sits in the toolbar; below it, in the Filters sheet
+      const toolbarSearch = p.locator('#search-input:visible');
+      if (await toolbarSearch.count()) {
+        await toolbarSearch.fill('a');
         return;
       }
-      await visible(p, 'input[data-filter-search], [data-filter-search] input').fill('a');
+      await openFilters(p);
+      await p.locator('dialog[data-filter-sheet] [data-sheet-search]').fill('a');
+      await p
+        .locator('dialog[data-filter-sheet]')
+        .getByRole('button', { name: 'Show results' })
+        .click();
+      await closeSheet(p);
     },
   },
   {
-    name: 'reset filters',
+    name: 'clear filters',
     run: async (p) => {
-      if (await openSheetIfPhone(p)) {
-        await p.locator('dialog[data-filter-sheet] [data-reset-filters]').click();
-        await closeSheet(p);
-        return;
-      }
-      await visible(p, '[data-reset-filters]').click();
+      await openFilters(p);
+      await p.locator('dialog[data-filter-sheet] [data-clear-filters]').click();
+      await closeSheet(p);
     },
   },
   {
