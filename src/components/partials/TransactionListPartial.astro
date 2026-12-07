@@ -13,6 +13,7 @@ import EmptyState from '../atoms/EmptyState.astro';
 import TransactionDateGroups from '../molecules/TransactionDateGroups.astro';
 import { RotateCcw } from '@lucide/astro';
 import { groupTransactionsByDate } from '@/lib/utils/transaction-grouping';
+import { formatRowAmount } from '@/lib/utils/transaction-row';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import type { DailyTotal } from '@/lib/utils/transaction-grouping';
 import type { Currency } from '@/lib/constants/currency';
@@ -27,6 +28,8 @@ export interface Props {
   dailyTotals?: Record<string, DailyTotal>;
   currency?: Currency;
   type?: 'expense' | 'income';
+  /** Set while a search, category, account or member filter is on: the whole filtered set */
+  matching?: { count: number; total: number };
 }
 
 const {
@@ -38,10 +41,27 @@ const {
   dailyTotals,
   currency,
   type,
+  matching,
 } = Astro.props;
 const dateGroups = groupTransactionsByDate(transactions, todayIso);
 ---
 
+{matching && transactions.length > 0 && (
+  <p
+    class="flex min-h-10 items-center justify-between gap-3 border-b border-edge px-4 text-sm text-ink-muted sm:rounded-t-[var(--radius-card)]"
+    data-matching-summary
+  >
+    <span>
+      {matching.count} matching {matching.count === 1 ? 'transaction' : 'transactions'}
+    </span>
+    {currency && (
+      <span class="font-semibold tabular-nums text-ink">
+        <span class="sr-only">total </span>
+        {formatRowAmount(matching.total, currency, type === 'income')}
+      </span>
+    )}
+  </p>
+)}
 {transactions.length > 0 ? (
   <TransactionDateGroups
     groups={dateGroups}
@@ -52,6 +72,7 @@ const dateGroups = groupTransactionsByDate(transactions, todayIso);
     dailyTotals={dailyTotals}
     currency={currency}
     type={type}
+    afterSummary={Boolean(matching)}
   />
 ) : (
   <div id="empty-state" class="py-24 text-center" data-island-empty>

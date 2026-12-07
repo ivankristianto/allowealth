@@ -27,10 +27,7 @@ async function exportTransactions(): Promise<void> {
   }
 }
 
-/**
- * Import, export and scan for /transactions. Delegated, so the action bar (from lg) and the
- * header overflow menu (below lg) share one handler.
- */
+/** Import and export from the /transactions header menu, delegated so any trigger works. */
 export function initTransactionActions(signal: AbortSignal): void {
   document.addEventListener(
     'click',
@@ -43,8 +40,6 @@ export function initTransactionActions(signal: AbortSignal): void {
         await navigate('/transactions/import');
       } else if (target.closest('[data-export-csv-button]')) {
         await exportTransactions();
-      } else if (target.closest('[data-action-id="scan-receipt"]')) {
-        addToast('Receipt scanning coming soon!', 'info');
       }
     },
     { signal }

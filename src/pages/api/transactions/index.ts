@@ -22,7 +22,7 @@ import {
 
 // Import partial components for HTML rendering
 import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
-import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
+import { dailyTotalsByKey, sumDailyTotals } from '@/lib/utils/transaction-grouping';
 import TransactionSummaryPartial from '@/components/partials/TransactionSummaryPartial.astro';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import { isValidCurrency } from '@/lib/constants/currency';
@@ -129,9 +129,9 @@ export const GET: APIRoute = async (context) => {
     // Transform to TransactionOutput format
     const transactions = rawTransactions.map(transformTransaction);
 
-    // Calculate month-based summary (only uses date/account/currency/user filters)
+    // JSON callers get the summary narrowed by account and member, as before
     let monthSummary = null;
-    if (filters.start_date && filters.end_date) {
+    if (filters.start_date && filters.end_date && !render.wantsHtml()) {
       monthSummary = await transactionService.getMonthSummary({
         workspace_id: auth.workspaceId,
         created_by_user_id: filters.created_by_user_id,
@@ -171,19 +171,24 @@ export const GET: APIRoute = async (context) => {
 
       const parts: Record<string, string | undefined> = {};
 
-      if (partial === 'all' || partial === 'summary') {
-        if (monthSummary) {
-          const summaryHtml = await container.renderToString(TransactionSummaryPartial, {
-            props: {
-              monthlyIncome: monthSummary.income,
-              monthlyExpenses: monthSummary.expenses,
-              transactionCount: monthSummary.transactionCount,
-              periodLabel,
-              currency: currencyParam,
-            },
-          });
-          parts.summary = summaryHtml;
-        }
+      if ((partial === 'all' || partial === 'summary') && filters.start_date && filters.end_date) {
+        // The page's strip is the whole month; the list's matching line has the filtered total
+        const monthSummary = await transactionService.getMonthSummary({
+          workspace_id: auth.workspaceId,
+          currency: filters.currency,
+          include_deleted: false,
+          start_date: filters.start_date,
+          end_date: filters.end_date,
+        });
+        parts.summary = await container.renderToString(TransactionSummaryPartial, {
+          props: {
+            monthlyIncome: monthSummary.income,
+            monthlyExpenses: monthSummary.expenses,
+            transactionCount: monthSummary.transactionCount,
+            periodLabel,
+            currency: currencyParam,
+          },
+        });
       }
 
       if (partial === 'all' || partial === 'list') {
@@ -192,6 +197,18 @@ export const GET: APIRoute = async (context) => {
         const dailyTotals =
           filters.type && filters.currency && transactions.length > 0
             ? dailyTotalsByKey(await transactionService.getDailyTotals(filters, perf))
+            : undefined;
+        const isNarrowed = Boolean(
+          filters.search ||
+          filters.category_id ||
+          filters.category_ids?.length ||
+          filters.account_id ||
+          filters.account_ids?.length ||
+          filters.created_by_user_id
+        );
+        const matching =
+          isNarrowed && dailyTotals
+            ? { count: total, total: sumDailyTotals(dailyTotals) }
             : undefined;
         const listHtml = await container.renderToString(TransactionListPartial, {
           props: {
@@ -202,6 +219,7 @@ export const GET: APIRoute = async (context) => {
             dailyTotals,
             currency: filters.currency,
             type: filters.type,
+            matching,
           },
         });
         parts.list = listHtml;

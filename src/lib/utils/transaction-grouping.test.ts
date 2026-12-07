@@ -1,5 +1,10 @@
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
-import { dailyTotalsByKey, dateKeyOf, groupTransactionsByDate } from './transaction-grouping';
+import {
+  dailyTotalsByKey,
+  dateKeyOf,
+  groupTransactionsByDate,
+  sumDailyTotals,
+} from './transaction-grouping';
 import type { TransactionOutput } from '@/lib/types/transaction';
 
 // Helper to create a minimal TransactionOutput for testing
@@ -149,5 +154,20 @@ describe('dailyTotalsByKey', () => {
     ]);
     expect(totals['2026-11-27']).toEqual({ total: 30.3, count: 3 });
     expect(totals['2026-11-26']).toEqual({ total: 5, count: 1 });
+  });
+});
+
+describe('sumDailyTotals', () => {
+  test('adds every day in cents', () => {
+    expect(
+      sumDailyTotals({
+        '2026-11-27': { total: 0.1, count: 1 },
+        '2026-11-26': { total: 0.2, count: 2 },
+      })
+    ).toBe(0.3);
+  });
+
+  test('is zero for no days', () => {
+    expect(sumDailyTotals({})).toBe(0);
   });
 });

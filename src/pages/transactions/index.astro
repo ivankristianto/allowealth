@@ -13,7 +13,6 @@ import TransactionSummaryCards from '@/components/organisms/TransactionSummaryCa
 import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import IslandRegion from '@/components/atoms/IslandRegion.astro';
-import TransactionActionsBar from '@/components/molecules/TransactionActionsBar.astro';
 import TransactionPageActions from '@/components/molecules/TransactionPageActions.astro';
 import TransactionFiltersBar from '@/components/organisms/TransactionFiltersBar.astro';
 import BulkActionBar from '@/components/organisms/BulkActionBar.astro';
@@ -22,7 +21,7 @@ import Skeleton from '@/components/atoms/Skeleton.astro';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import { tokenClasses } from '@/lib/tokens';
-import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
+import { dailyTotalsByKey, sumDailyTotals } from '@/lib/utils/transaction-grouping';
 import {
   transactionService,
   categoryService,
@@ -120,6 +119,11 @@ const dailyTotals =
   transactions.length > 0
     ? dailyTotalsByKey(await transactionService.getDailyTotals(countFilters, perf))
     : undefined;
+const isNarrowed = Boolean(
+  searchValue || categoryId || categoryIds.length || accountId || accountIds.length || userId
+);
+const matching =
+  isNarrowed && dailyTotals ? { count: total, total: sumDailyTotals(dailyTotals) } : undefined;
 
 // Fetch categories for filter dropdowns
 const categories = await trackPhase('categoryService.findAll', perf, () =>
@@ -158,15 +162,12 @@ const [availableMonthsFromDb, monthlySummary, memberRows] = await Promise.all([
     { created_by_user_id: userId || undefined, currency: selectedCurrency },
     perf
   ),
-  // 2. Monthly summary via SUM aggregation (replaces iterating 10K rows)
+  // 2. Whole-month summary; the list's matching line carries the filtered total
   monthDateRange
     ? transactionService.getMonthSummary(
         {
           workspace_id: user.workspaceId,
-          created_by_user_id: userId || undefined,
           currency: selectedCurrency,
-          account_id: accountId || undefined,
-          account_ids: accountIds.length > 0 ? accountIds : undefined,
           start_date: monthDateRange.start,
           end_date: monthDateRange.end,
         },
@@ -287,12 +288,7 @@ const ssrData = trackPhaseSync('buildSsrData', perf, () => ({
 perf?.recordMilestone('preRender.elapsed');
 ---
 
-<ProtectedLayout
-  title="Transactions"
-  currentPath={currentPath}
-  subtitle={formatMonthKey(effectiveMonth)}
-  headerSlotOnMobile={false}
->
+<ProtectedLayout title="Transactions" currentPath={currentPath} headerSlotOnMobile={false}>
   <TransactionPageActions slot="header-actions" />
   <PeriodNavigator
     slot="header"
@@ -305,7 +301,7 @@ perf?.recordMilestone('preRender.elapsed');
   />
   <div
     id="transactions-page"
-    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-3 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500"
+    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500"
     data-ssr-data={JSON.stringify(ssrData)}
     data-bulk-scope
     data-select-mode="false"
@@ -320,12 +316,7 @@ perf?.recordMilestone('preRender.elapsed');
     />
 
     <!-- Filters & Transaction List -->
-    <div class="space-y-3 sm:space-y-6">
-      <!-- Actions Bar (Scan Receipt, Import/Export CSV); below lg they sit in the header menu -->
-      <div class="hidden lg:block">
-        <TransactionActionsBar />
-      </div>
-
+    <div class="space-y-3 sm:space-y-4">
       <!-- Filter Bar -->
       <TransactionFiltersBar
         typeFilter={typeFilter}
@@ -373,6 +364,7 @@ perf?.recordMilestone('preRender.elapsed');
             dailyTotals={dailyTotals}
             currency={selectedCurrency}
             type={typeFilter}
+            matching={matching}
           />
           <Fragment slot="skeleton">
             {Array.from({ length: 5 }).map(() => (

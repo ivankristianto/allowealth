@@ -31,6 +31,8 @@ export interface Props {
   currency?: Currency;
   /** The list's type filter; day totals are unsigned sums, so this gives their sign */
   type?: 'expense' | 'income';
+  /** A matching-total line sits above, so the first bar keeps square top corners */
+  afterSummary?: boolean;
 }
 
 const {
@@ -44,9 +46,11 @@ const {
   dailyTotals,
   currency,
   type,
+  afterSummary = false,
 } = Astro.props;
 
 const isCompact = variant === 'compact';
+const roundTop = inCard && !afterSummary;
 ---
 
 {
@@ -55,7 +59,7 @@ const isCompact = variant === 'compact';
       <div
         class:list={[
           'flex items-center gap-3 px-4 md:px-6 py-3 border-b border-edge/50 bg-surface',
-          inCard && 'rounded-t-[var(--radius-card)] max-sm:rounded-none',
+          roundTop && 'rounded-t-[var(--radius-card)] max-sm:rounded-none',
         ]}
         id="bulk-select-all-bar"
         data-bulk-only
@@ -91,8 +95,8 @@ const isCompact = variant === 'compact';
         <div
           class:list={[
             'flex items-center justify-between gap-3 bg-surface-strong/60 border-b border-edge',
-            index === 0 && !showBulkSelection && 'border-t',
-            inCard && index === 0 && !showBulkSelection && 'rounded-t-[var(--radius-card)]',
+            index === 0 && !showBulkSelection && !afterSummary && 'border-t',
+            roundTop && index === 0 && !showBulkSelection && 'rounded-t-[var(--radius-card)]',
             isCompact ? 'py-2 px-3' : 'py-3 px-4 md:py-4 md:px-6',
             inCard &&
               'max-sm:sticky max-sm:top-14 max-sm:z-20 max-sm:min-h-8 max-sm:rounded-none max-sm:border-t-0 max-sm:border-edge-subtle max-sm:bg-surface-raised max-sm:py-1.5',

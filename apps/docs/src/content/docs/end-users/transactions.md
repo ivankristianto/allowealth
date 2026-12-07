@@ -56,16 +56,6 @@ Toggle between **Expenses** and **Income** using the tabs. The page defaults to 
 
 The transaction appears immediately in the list.
 
-### Add from Receipt (Scan)
-
-1. Click **Scan Receipt** in the action bar.
-2. Upload or photograph your receipt.
-3. Review extracted data (merchant, amount, date).
-4. Confirm or edit details.
-5. Click **Save**.
-
-_Note: Receipt scanning requires camera access on mobile devices._
-
 ## Filtering Transactions
 
 Use the filter bar to find specific transactions.
@@ -142,7 +132,7 @@ Your file should contain these columns:
 
 ### Import Steps
 
-1. Click **Import CSV** in the action bar.
+1. Open the **⋯** menu next to **New Transaction** and choose **Import CSV**. It is also in **Settings > Data**.
 2. Select your CSV file.
 3. Map CSV columns to Allowealth fields if needed.
 4. Review the import preview.
@@ -157,7 +147,7 @@ Export transactions to CSV for backup or external analysis.
 ### Export Steps
 
 1. Apply filters to select the transactions you want.
-2. Click **Export CSV** in the action bar.
+2. Open the **⋯** menu next to **New Transaction** and choose **Export CSV**. It is also in **Settings > Data**.
 3. The file downloads automatically with a timestamp in the filename.
 
 Exported files contain all transaction fields plus metadata like the creation date.

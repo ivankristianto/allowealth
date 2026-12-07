@@ -49,8 +49,11 @@ describe('/transactions below lg', () => {
     );
   });
 
-  it('moves import, export and scan to the header menu and places its own period control', () => {
+  it('moves import and export to the header menu and places its own period control', () => {
     expect(page).toContain('<TransactionPageActions slot="header-actions" />');
+    expect(read('src/components/molecules/TransactionPageActions.astro')).toContain(
+      'onPageReady(initTransactionActions)'
+    );
     expect(page).toContain('headerSlotOnMobile={false}');
     expect(page).toMatch(/<PeriodNavigator\s+slot="period"[\s\S]*?dense\s*\/>/);
   });

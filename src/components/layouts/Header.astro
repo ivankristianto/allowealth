@@ -116,9 +116,6 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
       {/* TODO: Re-enable when notification system is implemented */}
       {/* <NotificationDropdown /> */}
 
-      {/* Page actions for small screens (e.g. the transactions overflow menu) */}
-      <slot name="header-actions" />
-
       {showNewTransactionButton && (
         <div class="hidden lg:block">
           <Button
@@ -134,6 +131,9 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
           </Button>
         </div>
       )}
+
+      {/* Page overflow menus (transactions, budget) sit after New Transaction */}
+      <slot name="header-actions" />
     </div>
   </div>
 </header>

@@ -57,6 +57,15 @@ export function dailyTotalsByKey(
   );
 }
 
+/** The filtered list's total across every page, in cents so day sums don't drift. */
+export function sumDailyTotals(dailyTotals: Record<string, DailyTotal>): number {
+  const cents = Object.values(dailyTotals).reduce(
+    (sum, day) => sum + Math.round(day.total * 100),
+    0
+  );
+  return cents / 100;
+}
+
 function formatDateLabel(
   year: number,
   month: number,

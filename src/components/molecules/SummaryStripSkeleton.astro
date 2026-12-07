@@ -1,6 +1,7 @@
 ---
 /**
  * Loading shape of a SummaryStrip with `count` figures; fills its parent's height.
+ * `slim` matches a slim strip: one bar at every width.
  */
 
 import Skeleton from '@/components/atoms/Skeleton.astro';
@@ -8,28 +9,33 @@ import { summaryCardColumns } from './summary-strip';
 
 export interface Props {
   count: number;
+  slim?: boolean;
 }
 
-const { count } = Astro.props;
+const { count, slim = false } = Astro.props;
 ---
 
 <div class="@container h-full">
-  <div class="h-full rounded-xl border border-edge bg-surface shadow-sm md:hidden">
+  <div
+    class:list={['h-full rounded-xl border border-edge bg-surface shadow-sm', !slim && 'md:hidden']}
+  >
     <Skeleton height="100%" width="100%" className="rounded-xl" />
   </div>
-  <div class:list={['hidden h-full gap-4 md:grid @sm:gap-6', summaryCardColumns(count)]}>
-    {Array.from({ length: count }).map(() => (
-      <div class="bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-edge shadow-sm">
-        <div class="text-xs">
-          <Skeleton height="1lh" width="50%" />
+  {!slim && (
+    <div class:list={['hidden h-full gap-4 md:grid @sm:gap-6', summaryCardColumns(count)]}>
+      {Array.from({ length: count }).map(() => (
+        <div class="bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-edge shadow-sm">
+          <div class="text-xs">
+            <Skeleton height="1lh" width="50%" />
+          </div>
+          <div class="mt-3 text-xl md:text-2xl">
+            <Skeleton height="1lh" width="75%" />
+          </div>
+          <div class="mt-3 text-xs">
+            <Skeleton height="1lh" width="40%" />
+          </div>
         </div>
-        <div class="mt-3 text-xl md:text-2xl">
-          <Skeleton height="1lh" width="75%" />
-        </div>
-        <div class="mt-3 text-xs">
-          <Skeleton height="1lh" width="40%" />
-        </div>
-      </div>
-    ))}
-  </div>
+      ))}
+    </div>
+  )}
 </div>
