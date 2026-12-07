@@ -108,8 +108,9 @@
     let hovered = false;
     let focused = false;
     const sync = () => (hovered || focused ? pauseToast(id) : resumeToast(id));
-    // Pointer events, so a tap pauses only until the finger lifts
-    toastEl.addEventListener('pointerenter', () => {
+    // Not pointerenter: Chrome fires it when a toast appears under a still cursor
+    toastEl.addEventListener('pointermove', () => {
+      if (hovered) return;
       hovered = true;
       sync();
     });

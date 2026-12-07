@@ -36,12 +36,17 @@ export interface ToastOptions {
 }
 
 const MAX_VISIBLE_TOASTS = 5;
+// Work held by a paused toast, such as an Undo's deferred DELETE, must not wait forever
+export const MAX_TOAST_PAUSE_MS = 120_000;
 
 interface ToastTimer {
   /** Null while paused */
   timeout: ReturnType<typeof setTimeout> | null;
   endsAt: number;
   remainingMs: number;
+  pauseBudgetMs: number;
+  pausedAt: number;
+  pauseCap: ReturnType<typeof setTimeout> | null;
   onPauseChange?: (paused: boolean) => void;
 }
 
@@ -70,6 +75,9 @@ export function addToast(
       timeout: null,
       endsAt: 0,
       remainingMs: duration,
+      pauseBudgetMs: MAX_TOAST_PAUSE_MS,
+      pausedAt: 0,
+      pauseCap: null,
       onPauseChange: options?.onPauseChange,
     });
     startTimer(id);
@@ -90,23 +98,29 @@ function stopTimer(id: string): void {
   const timer = timers.get(id);
   if (!timer) return;
   timers.delete(id);
+  if (timer.pauseCap !== null) clearTimeout(timer.pauseCap);
   if (timer.timeout === null) timer.onPauseChange?.(false);
   else clearTimeout(timer.timeout);
 }
 
-/** Holds a toast's dismiss timer, e.g. while it is hovered or focused (WCAG 2.2.1). */
+/** Holds a toast's dismiss timer while it is hovered or focused (WCAG 2.2.1), up to a cap. */
 export function pauseToast(id: string): void {
   const timer = timers.get(id);
-  if (!timer || timer.timeout === null) return;
+  if (!timer || timer.timeout === null || timer.pauseBudgetMs <= 0) return;
   clearTimeout(timer.timeout);
   timer.timeout = null;
   timer.remainingMs = Math.max(0, timer.endsAt - Date.now());
+  timer.pausedAt = Date.now();
+  timer.pauseCap = setTimeout(() => resumeToast(id), timer.pauseBudgetMs);
   timer.onPauseChange?.(true);
 }
 
 export function resumeToast(id: string): void {
   const timer = timers.get(id);
   if (!timer || timer.timeout !== null) return;
+  if (timer.pauseCap !== null) clearTimeout(timer.pauseCap);
+  timer.pauseCap = null;
+  timer.pauseBudgetMs -= Date.now() - timer.pausedAt;
   startTimer(id);
   timer.onPauseChange?.(false);
 }

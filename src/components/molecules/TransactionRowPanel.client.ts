@@ -202,6 +202,8 @@ function hasOpenPopover(): boolean {
 /** Whether Escape on `target` is someone else's: an overlay on top, or a field that uses it. */
 export function escapeBelongsElsewhere(target: Element): boolean {
   if (document.querySelector('dialog[open], .drawer-open') || hasOpenPopover()) return true;
+  // A hand-rolled menu or listbox closes itself first, so its trigger already reads collapsed
+  if (target.closest('[role="menu"], [role="listbox"]')) return true;
   // A search field clears its text; an open combobox closes its list
   if (target.matches('input[type="search"]') && (target as HTMLInputElement).value !== '') {
     return true;

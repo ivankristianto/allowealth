@@ -10,6 +10,7 @@ import {
   toasts,
   addToast,
   clearAllToasts,
+  MAX_TOAST_PAUSE_MS,
   pauseToast,
   removeToast,
   resumeToast,
@@ -285,6 +286,25 @@ describe('toastStore', () => {
         'cleared:true',
         'cleared:false',
       ]);
+    });
+
+    it('runs out after the pause cap, so work waiting on the toast is never open-ended', () => {
+      const changes: boolean[] = [];
+      const id = addToast('Deleted Milk', 'info', {
+        duration: 6000,
+        onPauseChange: (paused) => changes.push(paused),
+      });
+      vi.advanceTimersByTime(1000);
+      pauseToast(id);
+      vi.advanceTimersByTime(MAX_TOAST_PAUSE_MS - 1);
+      expect(changes).toEqual([true]);
+      vi.advanceTimersByTime(1);
+      expect(changes).toEqual([true, false]);
+      // The budget is spent: a hover after this no longer holds it
+      pauseToast(id);
+      vi.advanceTimersByTime(5000);
+      expect(toasts.get()).toHaveLength(0);
+      expect(changes).toEqual([true, false]);
     });
 
     it('ignores toasts without a timer', () => {

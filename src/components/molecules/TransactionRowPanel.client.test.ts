@@ -174,6 +174,26 @@ describe('docked row panel', () => {
     expect(el('panel').hidden).toBe(false);
   });
 
+  it('leaves Escape to a menu that closes itself', async () => {
+    const { initRowPanel, openRowDetails } = await import('./TransactionRowPanel.client');
+    initRowPanel();
+    // Like the sidebar user menu: a hand-rolled menu that collapses its trigger on Escape
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<button id="menu-button" aria-haspopup="menu" aria-expanded="true">Account</button>
+       <div role="menu"><button id="menu-item" role="menuitem">Sign out</button></div>`
+    );
+    el('menu-button').addEventListener('keydown', (event) => {
+      event.preventDefault();
+      el('menu-button').setAttribute('aria-expanded', 'false');
+    });
+    openRowDetails(el('row-t1'));
+    press(el('menu-item'), 'Escape');
+    expect(el('panel').hidden).toBe(false);
+    press(el('menu-button'), 'Escape');
+    expect(el('panel').hidden).toBe(false);
+  });
+
   it('moves between rows with the arrow keys and announces the new row', async () => {
     const { initRowPanel, openRowDetails } = await import('./TransactionRowPanel.client');
     initRowPanel();
