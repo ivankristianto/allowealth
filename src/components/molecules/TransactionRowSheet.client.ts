@@ -299,18 +299,46 @@ function stepRow(panel: HTMLElement, from: HTMLElement | null, step: 1 | -1): HT
   return index === -1 ? null : (rows[index + step] ?? null);
 }
 
+function hasOpenPopover(): boolean {
+  try {
+    return document.querySelector(':popover-open') !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether Escape on `target` is someone else's: an overlay on top, or a field that uses it. */
+export function escapeBelongsElsewhere(target: Element): boolean {
+  if (document.querySelector('dialog[open], .drawer-open') || hasOpenPopover()) return true;
+  // A search field clears its text; an open combobox closes its list
+  if (target.matches('input[type="search"]') && (target as HTMLInputElement).value !== '') {
+    return true;
+  }
+  return target.matches('[role="combobox"][aria-expanded="true"], input[aria-expanded="true"]');
+}
+
+/** Escape closes the open panel from anywhere on the page, the search box included. */
+function closePanelOnEscape(event: KeyboardEvent, target: HTMLElement): void {
+  if (event.isComposing) return;
+  const panel = document.querySelector<HTMLElement>('[data-row-panel]:not([hidden])');
+  if (!panel || escapeBelongsElsewhere(target)) return;
+  event.preventDefault();
+  // Focus goes back to the row only from the list and panel; a field elsewhere keeps it
+  const fromListOrPanel =
+    target === document.body || !!panel.closest('[data-row-panel-host]')?.contains(target);
+  closeRowPanel(panel, { returnFocus: fromListOrPanel });
+}
+
 function handlePanelKeydown(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
   if (!(event.target instanceof HTMLElement)) return;
+  if (event.key === 'Escape') {
+    closePanelOnEscape(event, event.target);
+    return;
+  }
   const host = event.target.closest('[data-row-panel-host]');
   const panel = host?.querySelector<HTMLElement>('[data-row-panel]');
   if (!panel || panel.hidden) return;
-
-  if (event.key === 'Escape') {
-    event.preventDefault();
-    closeRowPanel(panel);
-    return;
-  }
   if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || event.shiftKey) return;
   const onRow = event.target.matches('[data-row-open]');
   if (!onRow && !panel.contains(event.target)) return;

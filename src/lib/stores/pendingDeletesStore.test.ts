@@ -82,3 +82,41 @@ describe('createPendingDeletes', () => {
     expect(settled[0]?.error).toBeInstanceOf(Error);
   });
 });
+
+describe('createPendingDeletes pause', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('holds the DELETE while paused and sends it after the time that was left', async () => {
+    const commit = vi.fn(async (_id: string) => {});
+    const pending = createPendingDeletes({ delayMs: 6000, commit });
+    pending.schedule('a');
+    vi.advanceTimersByTime(2000);
+    pending.pause('a');
+    vi.advanceTimersByTime(60000);
+    expect(commit).not.toHaveBeenCalled();
+    // Undo still works while paused
+    pending.resume('a');
+    vi.advanceTimersByTime(3999);
+    expect(commit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    await Promise.resolve();
+    expect(commit).toHaveBeenCalledWith('a');
+  });
+
+  it('cancels and flushes paused deletes, and ignores unknown ids', async () => {
+    const commit = vi.fn(async (_id: string) => {});
+    const pending = createPendingDeletes({ delayMs: 6000, commit });
+    pending.schedule('a');
+    pending.schedule('b');
+    pending.pause('a');
+    pending.pause('b');
+    expect(pending.cancel('a')).toBe(true);
+    pending.resume('a');
+    pending.pause('missing');
+    pending.flush();
+    await Promise.resolve();
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit).toHaveBeenCalledWith('b');
+  });
+});

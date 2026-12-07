@@ -219,8 +219,12 @@ function parseSSRData(): SSRData | null {
   }
 }
 
+// Set while one filter change sets off another, so the pair sends one list request
+let holdReloads = false;
+
 /** Reloads the summary, list and pagination from the API's partials for the current filters. */
 async function fetchAndRender(): Promise<void> {
+  if (holdReloads) return;
   const filters = transactionFiltersStore.get();
   const state = transactionsDataStore.get();
 
@@ -316,13 +320,19 @@ function reattachPaginationListeners(): void {
 function handleTypeFilterChange(type: 'income' | 'expense'): void {
   transactionFiltersStore.setKey('type', type);
   transactionFiltersStore.setKey('page', 1);
+  updateTypeFilterUI(type);
+  // The category list shows only this type's categories and drops picks of the other type.
+  // That drop reports a category change synchronously; this reload covers it.
+  holdReloads = true;
+  try {
+    window.dispatchEvent(
+      new CustomEvent('multiselect:filter', { detail: { id: 'category', filterType: type } })
+    );
+  } finally {
+    holdReloads = false;
+  }
   clearSelection();
   updateUrl();
-  updateTypeFilterUI(type);
-  // The category list shows only this type's categories and drops picks of the other type
-  window.dispatchEvent(
-    new CustomEvent('multiselect:filter', { detail: { id: 'category', filterType: type } })
-  );
   fetchAndRender();
 }
 
@@ -647,6 +657,9 @@ async function startSwipeDelete(transactionId: string): Promise<void> {
   const toastId = addToast(`Deleted ${title}`, 'info', {
     duration: UNDO_DELETE_MS,
     action: { label: 'Undo', onAction: () => undoSwipeDelete(transactionId) },
+    // Undo must still work after a pause on the toast, so the DELETE waits with it
+    onPauseChange: (paused) =>
+      paused ? pendingDeletes.pause(transactionId) : pendingDeletes.resume(transactionId),
   });
   undoToastIds.set(transactionId, toastId);
   await Promise.all(
@@ -1118,6 +1131,9 @@ export function initTransactionsPage(): void {
     // Note: We don't cache SSR data because it's pre-filtered by type.
     // First filter interaction will fetch all month data and cache it.
   }
+
+  // A delete flushed on the way out may still be in flight; the server can render its row again
+  hidePendingDeleteRows();
 
   // Set up event listeners
   setupEventListeners();

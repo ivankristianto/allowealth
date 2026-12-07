@@ -144,6 +144,36 @@ describe('docked row panel', () => {
     expect(document.activeElement).toBe(el('row-t3'));
   });
 
+  it('closes on Escape from a field outside the list and leaves focus there', async () => {
+    const { initRowPanel, openRowSheet } = await import('./TransactionRowSheet.client');
+    initRowPanel();
+    document.body.insertAdjacentHTML('afterbegin', '<input id="search" type="search" />');
+    const search = el('search') as HTMLInputElement;
+    openRowSheet(el('row-t1'));
+    search.focus();
+    search.value = 'milk';
+    // The search field clears its text first
+    press(search, 'Escape');
+    expect(el('panel').hidden).toBe(false);
+    search.value = '';
+    press(search, 'Escape');
+    expect(el('panel').hidden).toBe(true);
+    expect(document.activeElement).toBe(search);
+  });
+
+  it('leaves Escape to an open dialog or drawer', async () => {
+    const { initRowPanel, openRowSheet } = await import('./TransactionRowSheet.client');
+    initRowPanel();
+    document.body.insertAdjacentHTML('beforeend', '<div id="drawer" class="drawer-open"></div>');
+    openRowSheet(el('row-t1'));
+    press(el('panel'), 'Escape');
+    expect(el('panel').hidden).toBe(false);
+    el('drawer').remove();
+    el('transaction-row-sheet').setAttribute('open', '');
+    press(el('panel'), 'Escape');
+    expect(el('panel').hidden).toBe(false);
+  });
+
   it('moves between rows with the arrow keys and announces the new row', async () => {
     const { initRowPanel, openRowSheet } = await import('./TransactionRowSheet.client');
     initRowPanel();
