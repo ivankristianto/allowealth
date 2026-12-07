@@ -22,10 +22,18 @@ describe('/transactions state that survives island reloads', () => {
     );
   });
 
-  it('binds row gestures from the layout sheet, so rows fetched as HTML respond too', () => {
+  it('binds row gestures and edit history from the layout sheet, so rows fetched as HTML respond too', () => {
     const sheet = read('src/components/molecules/TransactionRowSheet.astro');
     expect(sheet).toContain('initTransactionRowTap();');
     expect(sheet).toContain('initTransactionSwipe();');
+    expect(sheet).toContain('initTransactionHistory();');
+  });
+
+  // A member change reloads only the islands, so the month picker must already hold every member's months
+  it('offers the months of every member', () => {
+    expect(page).toMatch(
+      /getAvailableMonths\(\s*user\.workspaceId,\s*\{\s*currency: selectedCurrency\s*\}/
+    );
   });
 });
 
