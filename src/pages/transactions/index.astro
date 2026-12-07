@@ -14,6 +14,7 @@ import TransactionListPartial from '@/components/partials/TransactionListPartial
 import TransactionFilterChipsPartial from '@/components/partials/TransactionFilterChipsPartial.astro';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import TransactionRowPanel from '@/components/molecules/TransactionRowPanel.astro';
 import TransactionPageActions from '@/components/molecules/TransactionPageActions.astro';
 import TransactionFiltersBar from '@/components/organisms/TransactionFiltersBar.astro';
 import BulkActionBar from '@/components/organisms/BulkActionBar.astro';
@@ -356,43 +357,50 @@ perf?.recordMilestone('preRender.elapsed');
         <TransactionFilterChipsPartial chips={filterChips} />
       </IslandRegion>
 
-      <!-- Transaction list: a card from sm; full bleed on phones so the day headers can stick -->
+      <!-- From lg an open row docks its details beside the list, which narrows instead of being covered -->
       <div
-        id="transaction-list-card"
-        class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none sm:max-lg:overflow-hidden lg:overflow-visible"
+        class="lg:grid lg:grid-cols-[minmax(0,1fr)] lg:items-start lg:gap-4 lg:has-[>[data-row-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_20rem] xl:has-[>[data-row-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_26rem]"
+        data-row-panel-host
       >
-        <!-- Same partials the API returns on a reload; old rows stay dimmed, the skeleton only replaces an empty list -->
-        <IslandRegion
-          name="list"
-          id="transaction-list"
-          class="inert:opacity-50"
-          skeletonClass="divide-y divide-edge-subtle"
+        <!-- Transaction list: a card from sm; full bleed on phones so the day headers can stick -->
+        <div
+          id="transaction-list-card"
+          class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none sm:max-lg:overflow-hidden lg:overflow-visible"
         >
-          <TransactionListPartial
-            transactions={transactions}
-            currentMonth={currentMonthKey}
-            todayIso={todayIso}
-            dailyTotals={dailyTotals}
-            currency={selectedCurrency}
-            type={typeFilter}
-            matching={matching}
-          />
-          <Fragment slot="skeleton">
-            {Array.from({ length: 5 }).map(() => (
-              <TransactionCard loading />
-            ))}
-          </Fragment>
-        </IslandRegion>
+          <!-- Same partials the API returns on a reload; old rows stay dimmed, the skeleton only replaces an empty list -->
+          <IslandRegion
+            name="list"
+            id="transaction-list"
+            class="inert:opacity-50"
+            skeletonClass="divide-y divide-edge-subtle"
+          >
+            <TransactionListPartial
+              transactions={transactions}
+              currentMonth={currentMonthKey}
+              todayIso={todayIso}
+              dailyTotals={dailyTotals}
+              currency={selectedCurrency}
+              type={typeFilter}
+              matching={matching}
+            />
+            <Fragment slot="skeleton">
+              {Array.from({ length: 5 }).map(() => (
+                <TransactionCard loading />
+              ))}
+            </Fragment>
+          </IslandRegion>
 
-        <IslandRegion name="pagination">
-          <PaginationPartial
-            total={total}
-            limit={pageSize}
-            offset={offset}
-            page={page}
-            totalPages={Math.ceil(total / pageSize)}
-          />
-        </IslandRegion>
+          <IslandRegion name="pagination">
+            <PaginationPartial
+              total={total}
+              limit={pageSize}
+              offset={offset}
+              page={page}
+              totalPages={Math.ceil(total / pageSize)}
+            />
+          </IslandRegion>
+        </div>
+        <TransactionRowPanel />
       </div>
     </div>
   </div>

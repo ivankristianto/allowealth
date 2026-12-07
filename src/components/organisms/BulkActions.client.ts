@@ -15,6 +15,7 @@ import {
 } from '@/lib/stores/transactionSelectionStore';
 import { bulkTransactionAction } from '@/lib/api/transactionsApiClient';
 import { addToast } from '@/lib/stores/toastStore';
+import { closeOpenRowPanel } from '@/components/molecules/TransactionRowSheet.client';
 import {
   clearConfirmError,
   closeConfirmationModal,
@@ -57,6 +58,8 @@ export function setSelectMode(on: boolean, options: { focusSelectAll?: boolean }
     syncCheckboxUI();
     return;
   }
+  // In select mode a row toggles its checkbox, so a docked panel would describe a stale row
+  closeOpenRowPanel();
   // A long press on a row keeps the page where it is; the select-all box sits at the top.
   if (options.focusSelectAll === false) return;
   // After the menu that started select mode has closed and returned focus to its trigger.

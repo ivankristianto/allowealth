@@ -40,6 +40,7 @@ import {
   showConfirmError,
 } from '@/components/molecules/ConfirmationModal.client';
 import { animateRowCollapse, renderTransactionListHtml } from './TransactionsRenderer.client';
+import { syncRowPanel } from '@/components/molecules/TransactionRowSheet.client';
 import { FILTERS_RESET_EVENT, PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
 import { setMemberFilterUI, updateFilterBadges } from './TransactionFilterSheet.client';
 import { monthNavState } from './transactions-month-nav';
@@ -250,6 +251,7 @@ async function fetchAndRender(): Promise<void> {
     const result = await islands.refresh(params);
     if (result.status === 'superseded') return;
     hidePendingDeleteRows();
+    syncRowPanel();
     reattachPaginationListeners();
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
