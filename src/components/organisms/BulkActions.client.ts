@@ -15,7 +15,10 @@ import {
 } from '@/lib/stores/transactionSelectionStore';
 import { bulkTransactionAction } from '@/lib/api/transactionsApiClient';
 import { addToast } from '@/lib/stores/toastStore';
-import { closeOpenRowPanel } from '@/components/molecules/TransactionRowSheet.client';
+import {
+  closeOpenRowPanel,
+  syncRowDisclosure,
+} from '@/components/molecules/TransactionRowSheet.client';
 import {
   clearConfirmError,
   closeConfirmationModal,
@@ -50,6 +53,7 @@ export function setSelectMode(on: boolean, options: { focusSelectAll?: boolean }
   if (!scope) return;
   scope.dataset.selectMode = String(on);
   syncRowPressed(scope, on);
+  syncRowDisclosure();
   document.querySelectorAll('[data-select-mode-label]').forEach((label) => {
     label.textContent = on ? 'Done selecting' : 'Select transactions';
   });

@@ -54,7 +54,7 @@ async function toggleHistory(
       `/api/transactions/${transactionId}/history`,
       showAll ? { params: { all: 'true' } } : {}
     );
-    // The row sheet may show another row by now; its container then carries that row's id
+    // The sheet or panel may show another row by now; its container then carries that row's id
     if (container.dataset.historyContainer !== transactionId) return;
     container.innerHTML = html;
     container.classList.remove('hidden');

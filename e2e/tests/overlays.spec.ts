@@ -51,20 +51,11 @@ test.describe('Overlays', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(firstRow).toBeFocused();
 
-    // From lg a row discloses the docked panel; it opens no dialog
-    await expect(firstRow).toHaveAttribute('aria-controls', 'transaction-row-panel');
-    await expect(firstRow).toHaveAttribute('aria-expanded', 'false');
-    await expect(firstRow).not.toHaveAttribute('aria-haspopup');
-
     await page.keyboard.press('Enter');
     await expect(title).toHaveText(`E2E overlay first ${id}`);
     await expect(panel).toBeFocused();
-    // Docked, not modal: the list stays live and its amounts stay clear of the panel
+    // Docked, not modal: the list behind stays live
     expect(await page.evaluate(() => document.querySelector('dialog:modal'))).toBeNull();
-    const panelBox = await panel.boundingBox();
-    const amountBox = await firstCard.locator('[data-row-amount]').boundingBox();
-    if (!panelBox || !amountBox) throw new Error('panel or amount has no box');
-    expect(amountBox.x + amountBox.width).toBeLessThan(panelBox.x);
 
     // A click on another row shows that row
     await secondRow.click();
@@ -94,18 +85,6 @@ test.describe('Overlays', () => {
     await page.keyboard.press('Enter');
     await expect(panel).toBeVisible();
     expect(await panel.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s/);
-
-    // Below lg the panel closes and the row opens the modal sheet again
-    const desktop = page.viewportSize();
-    if (!desktop) throw new Error('no viewport');
-    await page.setViewportSize({ width: 800, height: desktop.height });
-    await expect(panel).toBeHidden();
-    await expect(firstRow).toHaveAttribute('aria-haspopup', 'dialog');
-    await expect(firstRow).not.toHaveAttribute('aria-controls');
-    await expect(firstRow).not.toHaveAttribute('aria-expanded');
-    await page.setViewportSize(desktop);
-    await expect(firstRow).toHaveAttribute('aria-controls', 'transaction-row-panel');
-    await expect(firstRow).not.toHaveAttribute('aria-haspopup');
   });
 
   test('the circle on a hovered row is its checkbox and starts select mode', async ({

@@ -217,4 +217,95 @@ describe('docked row panel', () => {
     expect(el('row-d1').getAttribute('aria-haspopup')).toBe('dialog');
     expect(el('row-d1').hasAttribute('aria-controls')).toBe(false);
   });
+
+  it('activating the expanded row collapses the panel and keeps focus on the row', async () => {
+    const { openRowSheet } = await import('./TransactionRowSheet.client');
+    openRowSheet(el('row-t2'));
+    openRowSheet(el('row-t2'));
+    expect(el('panel').hidden).toBe(true);
+    expect(document.activeElement).toBe(el('row-t2'));
+  });
+
+  it('returns focus to the row when the window drops below lg with focus in the panel', async () => {
+    const { initRowPanel, openRowSheet } = await import('./TransactionRowSheet.client');
+    initRowPanel();
+    openRowSheet(el('row-t3'));
+    el('close').focus();
+    setWide(false);
+    expect(el('panel').hidden).toBe(true);
+    expect(document.activeElement).toBe(el('row-t3'));
+  });
+
+  it('keeps the clicked row where it was when the panel narrows the list', async () => {
+    const { openRowSheet } = await import('./TransactionRowSheet.client');
+    const scroller = document.createElement('div');
+    scroller.setAttribute('data-scroll-container', '');
+    document.body.prepend(scroller);
+    scroller.append(document.querySelector('[data-row-panel-host]') as never);
+    const scrolled: number[] = [];
+    scroller.scrollBy = ((_x: number, y: number) => scrolled.push(y)) as never;
+    // Rows above grow when the list narrows, so the row sits 51px lower once the panel shows
+    const row = el('row-t3');
+    row.getBoundingClientRect = () =>
+      ({ top: el('panel').hidden ? 673 : 724 }) as unknown as DOMRect;
+
+    openRowSheet(row);
+    expect(scrolled).toEqual([51]);
+    // Switching rows while open moves nothing
+    openRowSheet(el('row-t1'));
+    expect(scrolled).toEqual([51]);
+  });
+
+  it('leaves the row of an open modal sheet alone when the window widens to lg', async () => {
+    const { initRowPanel, openRowSheet } = await import('./TransactionRowSheet.client');
+    wide = false;
+    initRowPanel();
+    const sheet = el('transaction-row-sheet') as unknown as HTMLDialogElement;
+    sheet.showModal = () => sheet.setAttribute('open', '');
+    openRowSheet(el('row-t1'));
+    expect(el('row-t1').getAttribute('aria-expanded')).toBe('true');
+
+    setWide(true);
+    expect(el('row-t1').getAttribute('aria-haspopup')).toBe('dialog');
+    expect(el('row-t1').hasAttribute('aria-controls')).toBe(false);
+    expect(el('row-t2').getAttribute('aria-controls')).toBe('panel');
+
+    // Once the sheet closes the row joins the others
+    sheet.removeAttribute('open');
+    sheet.onclose?.(new testWindow.Event('close') as never);
+    expect(el('row-t1').getAttribute('aria-controls')).toBe('panel');
+    expect(el('row-t1').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('gives rows no disclosure or popup role in select mode', async () => {
+    const { syncRowDisclosure } = await import('./TransactionRowSheet.client');
+    syncRowDisclosure();
+    const host = document.querySelector('[data-row-panel-host]') as unknown as HTMLElement;
+    host.setAttribute('data-select-mode', 'true');
+    syncRowDisclosure();
+    for (const name of ['aria-controls', 'aria-expanded', 'aria-haspopup']) {
+      expect(el('row-t1').hasAttribute(name)).toBe(false);
+    }
+    host.setAttribute('data-select-mode', 'false');
+    syncRowDisclosure();
+    expect(el('row-t1').getAttribute('aria-controls')).toBe('panel');
+  });
+
+  it('closes the panel for a deleted transaction before the reload, then refocuses after it', async () => {
+    const { closeRowPanelFor, openRowSheet, syncRowPanel } =
+      await import('./TransactionRowSheet.client');
+    openRowSheet(el('row-t2'));
+    el('close').focus();
+    closeRowPanelFor('t1');
+    expect(el('panel').hidden).toBe(false);
+
+    closeRowPanelFor('t2');
+    expect(el('panel').hidden).toBe(true);
+    expect(document.activeElement).toBe(el('row-t3'));
+
+    // The reload replaces every row; the one that took the deleted row's place gets focus
+    el('list').innerHTML = rowHtml('t1', 'Milk') + rowHtml('t3', 'Eggs');
+    syncRowPanel();
+    expect(document.activeElement).toBe(el('row-t3'));
+  });
 });

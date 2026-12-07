@@ -107,11 +107,19 @@ function clearExpandedRows(): void {
  */
 export function syncRowDisclosure(): void {
   const docked = window.matchMedia(LG_MEDIA_QUERY).matches;
+  const sheetOpen = document.getElementById(ROW_SHEET_ID)?.hasAttribute('open') ?? false;
   document.querySelectorAll('[data-row-panel-host]').forEach((host) => {
     const panel = host.querySelector('[data-row-panel]');
     if (!panel) return;
     host.querySelectorAll('[data-row-open]').forEach((row) => {
-      if (docked) {
+      // Its modal sheet is still open; the sheet's close event syncs it
+      if (sheetOpen && row.getAttribute('aria-expanded') === 'true') return;
+      if (row.closest('[data-select-mode="true"]')) {
+        // In select mode the row toggles its checkbox (aria-pressed) and opens nothing
+        row.removeAttribute('aria-haspopup');
+        row.removeAttribute('aria-controls');
+        row.removeAttribute('aria-expanded');
+      } else if (docked) {
         row.removeAttribute('aria-haspopup');
         row.setAttribute('aria-controls', panel.id);
         if (!row.hasAttribute('aria-expanded')) row.setAttribute('aria-expanded', 'false');
@@ -133,7 +141,9 @@ function markExpanded(trigger: HTMLElement): void {
 export function openRowSheet(trigger: HTMLElement): void {
   const panel = dockedPanelFor(trigger);
   if (panel) {
-    showInPanel(panel, trigger);
+    // The row is a disclosure from lg: activating the expanded one collapses it
+    if (!panel.hidden && shownRow(panel) === trigger) closeRowPanel(panel);
+    else showInPanel(panel, trigger);
     return;
   }
   const sheet = document.getElementById(ROW_SHEET_ID) as HTMLDialogElement | null;
@@ -143,7 +153,10 @@ export function openRowSheet(trigger: HTMLElement): void {
   fillRowSheet(sheet, trigger, data);
   markExpanded(trigger);
   // A property, not a listener, so reopening never stacks handlers
-  sheet.onclose = clearExpandedRows;
+  sheet.onclose = () => {
+    clearExpandedRows();
+    syncRowDisclosure();
+  };
   // A tap clicks the row without focusing it; the dialog returns focus to whatever had it
   trigger.focus({ preventScroll: true });
   sheet.showModal();
@@ -166,15 +179,27 @@ function showInPanel(
 ): void {
   const data = readRowSheetData(trigger);
   if (!data) return;
+  const opening = panel.hidden;
+  const topBefore = trigger.getBoundingClientRect().top;
   fillRowSheet(panel, trigger, data);
   shownJson.set(panel, trigger.dataset.rowSheet ?? '');
   panel.dataset.rowId = data.id;
   panel.dataset.rowIndex = String(panelRows(panel).indexOf(trigger));
   markExpanded(trigger);
   panel.hidden = false;
+  if (opening) keepInPlace(trigger, topBefore);
   const status = panel.querySelector('[data-row-panel-status]');
   if (status) status.textContent = announce ? `${data.title}, ${data.signedAmount}` : '';
   if (focus) panel.focus({ preventScroll: true });
+}
+
+/** Opening or closing the panel reflows the narrower list; scroll so `row` stays under the pointer. */
+function keepInPlace(row: HTMLElement, topBefore: number): void {
+  const shift = row.getBoundingClientRect().top - topBefore;
+  if (shift === 0) return;
+  const scroller = row.closest<HTMLElement>('[data-scroll-container]');
+  if (scroller) scroller.scrollBy(0, shift);
+  else window.scrollBy(0, shift);
 }
 
 /** The rendered rows the panel's list offers, in order; hidden and pending-delete rows have no box. */
@@ -199,10 +224,12 @@ function shownRow(panel: HTMLElement): HTMLElement | null {
 function closeRowPanel(panel: HTMLElement, { returnFocus = true } = {}): void {
   if (panel.hidden) return;
   const row = shownRow(panel);
+  const topBefore = row?.getBoundingClientRect().top ?? 0;
   panel.hidden = true;
   delete panel.dataset.rowId;
   delete panel.dataset.rowIndex;
   clearExpandedRows();
+  if (row) keepInPlace(row, topBefore);
   if (returnFocus) row?.focus();
 }
 
@@ -213,9 +240,39 @@ export function closeOpenRowPanel(): void {
     .forEach((panel) => closeRowPanel(panel, { returnFocus: false }));
 }
 
+/**
+ * Closes the panel showing `transactionId` once it is deleted, before the list reloads, so a
+ * failed reload can't leave its Edit and Delete live. Focus moves to the row that will replace it.
+ */
+export function closeRowPanelFor(transactionId: string): void {
+  document.querySelectorAll<HTMLElement>('[data-row-panel]:not([hidden])').forEach((panel) => {
+    if (panel.dataset.rowId !== transactionId) return;
+    const hadFocus = panel.contains(document.activeElement);
+    const rows = panelRows(panel);
+    const row = shownRow(panel);
+    const index = row ? rows.indexOf(row) : -1;
+    closeRowPanel(panel, { returnFocus: false });
+    if (!hadFocus || index === -1) return;
+    (rows[index + 1] ?? rows[index - 1])?.focus();
+    // The reload replaces that row too; syncRowPanel then focuses whichever row took this place
+    panel.dataset.refocusIndex = String(index);
+  });
+}
+
+function refocusAfterDelete(panel: HTMLElement): void {
+  const index = panel.dataset.refocusIndex;
+  if (index === undefined) return;
+  delete panel.dataset.refocusIndex;
+  const active = document.activeElement;
+  if (active && active !== document.body && active.isConnected) return;
+  const rows = panelRows(panel);
+  rows[Math.min(Number(index), rows.length - 1)]?.focus();
+}
+
 /** After a list reload: show the same transaction from its new row, or close if it left the list. */
 export function syncRowPanel(): void {
   syncRowDisclosure();
+  document.querySelectorAll<HTMLElement>('[data-row-panel]').forEach(refocusAfterDelete);
   document.querySelectorAll<HTMLElement>('[data-row-panel]:not([hidden])').forEach((panel) => {
     const hadFocus = panel.contains(document.activeElement);
     const row = shownRow(panel);
@@ -287,7 +344,13 @@ export function initRowPanel(): void {
   });
   // Below lg the panel's column is gone; the row opens the sheet again
   window.matchMedia(LG_MEDIA_QUERY).addEventListener('change', (event) => {
-    if (!event.matches) closeOpenRowPanel();
+    if (!event.matches) {
+      document
+        .querySelectorAll<HTMLElement>('[data-row-panel]')
+        .forEach((panel) =>
+          closeRowPanel(panel, { returnFocus: panel.contains(document.activeElement) })
+        );
+    }
     syncRowDisclosure();
   });
   // Rows arrive server-rendered for the sheet, on first load and after each soft navigation

@@ -40,7 +40,7 @@ import {
   showConfirmError,
 } from '@/components/molecules/ConfirmationModal.client';
 import { animateRowCollapse, renderTransactionListHtml } from './TransactionsRenderer.client';
-import { syncRowPanel } from '@/components/molecules/TransactionRowSheet.client';
+import { closeRowPanelFor, syncRowPanel } from '@/components/molecules/TransactionRowSheet.client';
 import { FILTERS_RESET_EVENT, PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
 import { setMemberFilterUI, updateFilterBadges } from './TransactionFilterSheet.client';
 import { monthNavState } from './transactions-month-nav';
@@ -684,6 +684,8 @@ async function executeDelete(confirmBtn: HTMLButtonElement): Promise<void> {
 
     // Close dialog
     closeConfirmationModal(dialog);
+    // Before the reload: if it fails, the panel must not keep offering the deleted row
+    closeRowPanelFor(transactionId);
 
     // Show success toast
     addToast('Transaction deleted successfully', 'success');
