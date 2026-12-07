@@ -187,7 +187,9 @@ test.describe('Money flows', () => {
 
     await fullSwipe();
     await expect(card).toBeHidden();
-    await page.getByRole('button', { name: 'Undo' }).click();
+    // A tap, not a click: an emulated mouse would stay over the spot where the next toast
+    // appears, and hovering a toast pauses it
+    await page.getByRole('button', { name: 'Undo' }).tap();
     await expect(row).toBeVisible();
     expect(deletes).toBe(0);
 
