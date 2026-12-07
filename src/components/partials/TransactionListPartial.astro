@@ -30,6 +30,7 @@ export interface Props {
   type?: 'expense' | 'income';
   /** Set while a search, category, account or member filter is on: the whole filtered set */
   matching?: { count: number; total: number };
+  /** Off under a one-account filter; see filtersOneAccount */
   showAccount?: boolean;
 }
 

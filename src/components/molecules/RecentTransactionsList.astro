@@ -65,7 +65,7 @@ const dateGroups = groupTransactionsByDate(displayTransactions, todayIso);
         aria-label="Loading recent transactions"
       >
         {Array.from({ length: 10 }).map(() => (
-          <TransactionCard loading />
+          <TransactionCard loading inStatus />
         ))}
       </div>
     ) : displayTransactions.length === 0 ? (

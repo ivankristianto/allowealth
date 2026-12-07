@@ -21,6 +21,10 @@ export interface Props {
   todayIso?: string;
   /** Off when the list is filtered to one account, so the one-line row drops that column */
   showAccount?: boolean;
+  /** Off in a one-category list such as a drill-down, where every row repeats it */
+  showCategory?: boolean;
+  /** The skeleton sits inside a parent `role="status"`, so it stays out of the accessibility tree */
+  inStatus?: boolean;
 }
 
 const {
@@ -31,6 +35,8 @@ const {
   className = '',
   todayIso = getCurrentDateISO(),
   showAccount = true,
+  showCategory = true,
+  inStatus = false,
 } = Astro.props;
 
 const row = transaction ? buildTransactionRow(transaction, todayIso) : null;
@@ -43,6 +49,8 @@ const editAttributes = row ? rowActionAttributes('edit', row.id, primaryText) : 
 const deleteAttributes = row ? rowActionAttributes('delete', row.id, primaryText) : {};
 const RowIcon = resolveCategoryIconComponent(row?.categoryIcon);
 const rowIconStyle = row ? `color: ${row.iconColor}; background-color: ${row.iconFill}` : '';
+// Under the hover overlay's left edge when the account column is off, so it never covers the category
+const accountSpacer = !showAccount && showActions;
 const rowMeta = row
   ? [row.meta, row.isRecurring && 'Recurring', isDeleted && 'Deleted'].filter(Boolean).join(' · ')
   : '';
@@ -53,19 +61,24 @@ const hoverActionClass =
   'button button-ghost button-square size-9 min-h-9 rounded-lg invisible pointer-events-auto group-hover/row:visible';
 // The one-line row's columns; the skeleton uses the same widths so nothing jumps on load
 const categoryColumnClass = 'w-28 @min-[52rem]:w-40';
-const accountColumnClass = 'w-[6.5rem] @min-[52rem]:w-36';
-const amountColumnClass = '@min-[39rem]:min-w-[6.5rem] @min-[52rem]:min-w-28';
+const accountColumnClass = 'w-26 @min-[52rem]:w-36';
+const accountSpacerClass = 'hidden w-12 shrink-0 @min-[39rem]:block';
+// `--amount-chars` is the list's longest amount; 1ch per character fits it in whatever font loaded
+const amountWidthClass =
+  '@min-[39rem]:[--amount-w:max(6.5rem,calc(var(--amount-chars,0)*1ch))] @min-[52rem]:[--amount-w:max(7rem,calc(var(--amount-chars,0)*1ch))]';
+const amountColumnClass = '@min-[39rem]:min-w-(--amount-w)';
 ---
 
 {loading ? (
   <div
     class:list={['@container', className]}
-    role="status"
-    aria-label="Loading transaction"
+    role={inStatus ? undefined : 'status'}
+    aria-label={inStatus ? undefined : 'Loading transaction'}
+    aria-hidden={inStatus ? 'true' : undefined}
     data-transaction-card-skeleton
   >
     <div
-      class="flex min-h-16 items-center gap-3 px-4 py-2.5 @lg:min-h-14 @lg:py-2 @min-[39rem]:min-h-12 @min-[52rem]:gap-5"
+      class={`flex min-h-16 items-center gap-3 px-4 py-2.5 motion-safe:animate-pulse @lg:min-h-14 @lg:py-2 @min-[39rem]:min-h-12 @min-[52rem]:gap-5 ${amountWidthClass}`}
       aria-hidden="true"
     >
       <div class="size-10 shrink-0 rounded-full bg-surface-raised @min-[39rem]:size-8" />
@@ -76,13 +89,17 @@ const amountColumnClass = '@min-[39rem]:min-w-[6.5rem] @min-[52rem]:min-w-28';
         </div>
         <div class="h-3 w-1/3 rounded bg-surface-raised @min-[39rem]:hidden" />
       </div>
-      <div class={`hidden shrink-0 @min-[39rem]:block ${categoryColumnClass}`}>
-        <div class="h-3.5 w-3/4 rounded bg-surface-raised" />
-      </div>
-      {showAccount && (
+      {showCategory && (
+        <div class={`hidden shrink-0 @min-[39rem]:block ${categoryColumnClass}`}>
+          <div class="h-3.5 w-3/4 rounded bg-surface-raised" />
+        </div>
+      )}
+      {showAccount ? (
         <div class={`hidden shrink-0 @min-[39rem]:block ${accountColumnClass}`}>
           <div class="h-3.5 w-2/3 rounded bg-surface-raised" />
         </div>
+      ) : (
+        accountSpacer && <div class={accountSpacerClass} />
       )}
       <div class="hidden w-6 shrink-0 @min-[39rem]:block" />
       <div class={`hidden shrink-0 justify-end @min-[39rem]:flex ${amountColumnClass}`}>
@@ -129,7 +146,7 @@ const amountColumnClass = '@min-[39rem]:min-w-[6.5rem] @min-[52rem]:min-w-28';
           </div>
         )}
         <div
-          class="relative flex items-center bg-surface transition-transform duration-300 ease-out touch-pan-y has-checked:bg-surface-raised pointer-fine:group-hover/row:bg-surface-raised motion-reduce:transition-none"
+          class={`relative flex items-center bg-surface transition-transform duration-300 ease-out touch-pan-y has-checked:bg-surface-raised pointer-fine:group-hover/row:bg-surface-raised motion-reduce:transition-none ${amountWidthClass}`}
           data-swipe-content
         >
           <button
@@ -171,11 +188,6 @@ const amountColumnClass = '@min-[39rem]:min-w-[6.5rem] @min-[52rem]:min-w-28';
                       aria-hidden="true"
                     />
                   )}
-                  {isDeleted && (
-                    <span class="badge badge-outline badge-danger badge-sm hidden shrink-0 text-xs @min-[39rem]:inline-flex">
-                      Deleted
-                    </span>
-                  )}
                 </span>
                 <span
                   class:list={[
@@ -196,8 +208,8 @@ const amountColumnClass = '@min-[39rem]:min-w-[6.5rem] @min-[52rem]:min-w-28';
                 {/* Always there from 39rem, so rows without a person keep the amount column in place */}
                 <span
                   class:list={[
-                    'flex shrink-0 justify-center @min-[39rem]:order-4 @min-[39rem]:w-6',
-                    !row.createdByInitial && '@max-[39rem]:hidden',
+                    'shrink-0 justify-center @min-[39rem]:order-4 @min-[39rem]:flex @min-[39rem]:w-6',
+                    row.createdByInitial ? 'flex' : 'hidden',
                   ]}
                 >
                   {row.createdByInitial && (
@@ -208,14 +220,16 @@ const amountColumnClass = '@min-[39rem]:min-w-[6.5rem] @min-[52rem]:min-w-28';
                 </span>
               </span>
             </span>
-            <span
-              class={`hidden shrink-0 truncate text-sm text-ink-muted @min-[39rem]:order-2 @min-[39rem]:block ${categoryColumnClass}`}
-              aria-hidden="true"
-              data-row-category
-            >
-              {row.categoryLabel}
-            </span>
-            {showAccount && (
+            {showCategory && (
+              <span
+                class={`hidden shrink-0 truncate text-sm text-ink-muted @min-[39rem]:order-2 @min-[39rem]:block ${categoryColumnClass}`}
+                aria-hidden="true"
+                data-row-category
+              >
+                {row.categoryLabel}
+              </span>
+            )}
+            {showAccount ? (
               <span
                 class={`hidden shrink-0 truncate text-sm text-ink-muted @min-[39rem]:order-3 @min-[39rem]:block ${accountColumnClass}`}
                 aria-hidden="true"
@@ -223,6 +237,10 @@ const amountColumnClass = '@min-[39rem]:min-w-[6.5rem] @min-[52rem]:min-w-28';
               >
                 {row.accountName}
               </span>
+            ) : (
+              accountSpacer && (
+                <span class={`${accountSpacerClass} @min-[39rem]:order-3`} aria-hidden="true" />
+              )
             )}
           </button>
           {showBulkSelection && (
@@ -239,9 +257,10 @@ const amountColumnClass = '@min-[39rem]:min-w-[6.5rem] @min-[52rem]:min-w-28';
               />
             </label>
           )}
+          {/* `!` because @lg:pointer-fine:flex is emitted later and would show them in select mode */}
           {canChange && (
             <div
-              class="hidden shrink-0 items-center gap-1 pr-3 @lg:pointer-fine:flex @min-[39rem]:pointer-events-none @min-[39rem]:absolute @min-[39rem]:inset-y-0 @min-[39rem]:right-32 @min-[39rem]:pr-0 @min-[39rem]:pl-5 @min-[39rem]:group-hover/row:[background:linear-gradient(to_right,transparent,var(--color-surface-raised)_1.25rem)] @min-[52rem]:right-36"
+              class="hidden shrink-0 items-center gap-1 pr-3 @lg:pointer-fine:flex in-data-[select-mode=true]:hidden! @min-[39rem]:pointer-events-none @min-[39rem]:absolute @min-[39rem]:inset-y-0 @min-[39rem]:right-[calc(var(--amount-w)+1.5rem)] @min-[39rem]:pr-0 @min-[39rem]:pl-5 @min-[39rem]:text-sm @min-[39rem]:font-semibold @min-[39rem]:group-hover/row:[background:linear-gradient(to_right,transparent,var(--color-surface-raised)_1.25rem)] @min-[52rem]:right-[calc(var(--amount-w)+2rem)]"
               data-row-actions
             >
               <button type="button" class={hoverActionClass} tabindex="-1" {...editAttributes}>

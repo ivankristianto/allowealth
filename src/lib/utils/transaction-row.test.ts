@@ -3,6 +3,7 @@ import type { TransactionOutput } from '@/lib/types/transaction';
 import {
   buildTransactionRow,
   formatRowAmount,
+  longestRowAmountChars,
   MINUS_SIGN,
   rowButtonLabel,
   rowSheetData,
@@ -37,6 +38,19 @@ describe('formatRowAmount', () => {
   it('keeps a non-zero fraction', () => {
     expect(formatRowAmount(12.5, 'USD', false)).toBe(`${MINUS_SIGN}12.50`);
     expect(formatRowAmount(1500.5, 'IDR', true)).toBe('+1.500,50');
+  });
+});
+
+describe('longestRowAmountChars', () => {
+  it('counts the longest formatted amount in the list, sign included', () => {
+    const list = [
+      transaction({ amount: '185268.00' }),
+      transaction({ amount: '123456789000.00' }),
+      transaction({ amount: '1234567.89', currency: 'USD', type: 'income' }),
+    ];
+    // −123.456.789.000: a 12-digit IDR amount is the widest realistic one
+    expect(longestRowAmountChars(list)).toBe(16);
+    expect(longestRowAmountChars([])).toBe(0);
   });
 });
 

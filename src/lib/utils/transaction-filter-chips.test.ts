@@ -57,10 +57,14 @@ describe('filtersOneAccount', () => {
     expect(filtersOneAccount({ account_id: 'a1', account_ids: ['a1'] })).toBe(true);
   });
 
+  it('intersects the two parameters, as the service does', () => {
+    expect(filtersOneAccount({ account_id: 'a1', account_ids: ['a1', 'a2'] })).toBe(true);
+    expect(filtersOneAccount({ account_id: 'a1', account_ids: ['a2'] })).toBe(false);
+  });
+
   it('is false with no account filter or with several accounts', () => {
     expect(filtersOneAccount(emptyNarrowingFilters())).toBe(false);
     expect(filtersOneAccount({ account_ids: ['a1', 'a2'] })).toBe(false);
-    expect(filtersOneAccount({ account_id: 'a1', account_ids: ['a2'] })).toBe(false);
   });
 });
 

@@ -62,8 +62,10 @@ export function narrowingFiltersFrom(params: URLSearchParams): Required<ActiveFi
 export function filtersOneAccount(
   filters: Pick<ActiveFilters, 'account_id' | 'account_ids'>
 ): boolean {
-  const ids = new Set([filters.account_id, ...(filters.account_ids ?? [])].filter(Boolean));
-  return ids.size === 1;
+  const listed = new Set(filters.account_ids ?? []);
+  // The service ANDs the two parameters, so both together narrow to their intersection
+  if (filters.account_id) return listed.size === 0 || listed.has(filters.account_id);
+  return listed.size === 1;
 }
 
 function isOn(value: string | string[] | undefined): boolean {

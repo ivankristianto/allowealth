@@ -383,7 +383,7 @@ perf?.recordMilestone('preRender.elapsed');
             />
             <Fragment slot="skeleton">
               {Array.from({ length: 5 }).map(() => (
-                <TransactionCard loading />
+                <TransactionCard loading showAccount={!filtersOneAccount(activeFilters)} />
               ))}
             </Fragment>
           </IslandRegion>

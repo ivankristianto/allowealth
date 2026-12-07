@@ -35,9 +35,28 @@ describe('/transactions rows and select mode', () => {
   it('keeps one row layout, with Edit and Delete on hover from @lg', () => {
     expect(card).not.toContain('@lg:hidden');
     expect(card).not.toContain('popovertarget');
-    expect(card).toMatch(
-      /hidden shrink-0 items-center gap-1 pr-3 @lg:pointer-fine:flex [^"]*"\s+data-row-actions/
-    );
+    const actions = card.match(/class="([^"]*)"\s+data-row-actions/)?.[1].split(/\s+/) ?? [];
+    expect(actions.slice(0, 6)).toEqual([
+      'hidden',
+      'shrink-0',
+      'items-center',
+      'gap-1',
+      'pr-3',
+      '@lg:pointer-fine:flex',
+    ]);
+    // Touch never shows them, and select mode hides them so a click on the row toggles it
+    expect(
+      actions.filter((token) => /(^|:)(hidden|flex|block|inline-flex|grid)!?$/.test(token))
+    ).toEqual(['hidden', '@lg:pointer-fine:flex', 'in-data-[select-mode=true]:hidden!']);
+    // From 39rem they float over the row, clear of the amount, and only their buttons take clicks
+    for (const token of [
+      '@min-[39rem]:absolute',
+      '@min-[39rem]:pointer-events-none',
+      '@min-[39rem]:right-[calc(var(--amount-w)+1.5rem)]',
+      '@min-[52rem]:right-[calc(var(--amount-w)+2rem)]',
+    ]) {
+      expect(actions).toContain(token);
+    }
   });
 
   it('gives the keyboard one stop per row: the checkbox and hover buttons stay out of Tab', () => {
