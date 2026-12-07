@@ -1,8 +1,19 @@
 import { sumDailyTotals, type DailyTotal } from './transaction-grouping';
 
+/** The filters that narrow the list, as URL parameters and store keys; type and month pick it. */
+export const NARROWING_FILTER_KEYS = [
+  'search',
+  'category_ids',
+  'category_id',
+  'account_ids',
+  'account_id',
+  'user_id',
+] as const;
+
+export type NarrowingFilterKey = (typeof NARROWING_FILTER_KEYS)[number];
+
 /** URL parameter a chip removes a value from. */
-export type FilterChipParam =
-  'search' | 'category_ids' | 'category_id' | 'account_ids' | 'account_id' | 'user_id';
+export type FilterChipParam = NarrowingFilterKey;
 
 export interface FilterChip {
   param: FilterChipParam;
@@ -12,13 +23,55 @@ export interface FilterChip {
   name: string;
 }
 
-export interface ActiveFilters {
-  search?: string;
-  categoryIds?: string[];
-  categoryId?: string;
-  accountIds?: string[];
-  accountId?: string;
-  userId?: string;
+/** The `*_ids` filters hold lists; the rest hold one value. */
+export type ActiveFilters = {
+  [K in NarrowingFilterKey]?: K extends `${string}_ids` ? string[] : string;
+};
+
+export function isNarrowingFilterKey(key: string): key is NarrowingFilterKey {
+  return (NARROWING_FILTER_KEYS as readonly string[]).includes(key);
+}
+
+/** Every narrowing filter off, for Clear all and the reset button. */
+export function emptyNarrowingFilters(): Required<ActiveFilters> {
+  return {
+    search: '',
+    category_ids: [],
+    category_id: '',
+    account_ids: [],
+    account_id: '',
+    user_id: '',
+  };
+}
+
+/** The narrowing filters a /transactions URL asks for; the type keeps every key present. */
+export function narrowingFiltersFrom(params: URLSearchParams): Required<ActiveFilters> {
+  const one = (key: NarrowingFilterKey) => params.get(key) ?? '';
+  const list = (key: NarrowingFilterKey) => one(key).split(',').filter(Boolean);
+  return {
+    search: one('search'),
+    category_ids: list('category_ids'),
+    category_id: one('category_id'),
+    account_ids: list('account_ids'),
+    account_id: one('account_id'),
+    user_id: one('user_id'),
+  };
+}
+
+function isOn(value: string | string[] | undefined): boolean {
+  return Array.isArray(value) ? value.length > 0 : Boolean(value);
+}
+
+/** How many of the Filters sheet's groups (search, categories, accounts, member) are on. */
+export function countActiveSheetFilters(values: {
+  search: string;
+  categories: string;
+  accounts: string;
+  member: string;
+}): number {
+  return [values.search, values.categories, values.accounts, values.member].filter(
+    (value) => value !== ''
+  ).length;
 }
 
 interface Named {
@@ -36,7 +89,7 @@ export function buildFilterChips(
   const chips: FilterChip[] = [];
   const search = filters.search?.trim();
   if (search) chips.push({ param: 'search', value: search, label: 'Search', name: search });
-  for (const id of filters.categoryIds ?? []) {
+  for (const id of filters.category_ids ?? []) {
     chips.push({
       param: 'category_ids',
       value: id,
@@ -44,15 +97,15 @@ export function buildFilterChips(
       name: nameOf(names.categories, id),
     });
   }
-  if (filters.categoryId && !filters.categoryIds?.includes(filters.categoryId)) {
+  if (filters.category_id && !filters.category_ids?.includes(filters.category_id)) {
     chips.push({
       param: 'category_id',
-      value: filters.categoryId,
+      value: filters.category_id,
       label: 'Category',
-      name: nameOf(names.categories, filters.categoryId),
+      name: nameOf(names.categories, filters.category_id),
     });
   }
-  for (const id of filters.accountIds ?? []) {
+  for (const id of filters.account_ids ?? []) {
     chips.push({
       param: 'account_ids',
       value: id,
@@ -60,20 +113,20 @@ export function buildFilterChips(
       name: nameOf(names.accounts, id),
     });
   }
-  if (filters.accountId && !filters.accountIds?.includes(filters.accountId)) {
+  if (filters.account_id && !filters.account_ids?.includes(filters.account_id)) {
     chips.push({
       param: 'account_id',
-      value: filters.accountId,
+      value: filters.account_id,
       label: 'Account',
-      name: nameOf(names.accounts, filters.accountId),
+      name: nameOf(names.accounts, filters.account_id),
     });
   }
-  if (filters.userId) {
+  if (filters.user_id) {
     chips.push({
       param: 'user_id',
-      value: filters.userId,
+      value: filters.user_id,
       label: 'Member',
-      name: nameOf(names.members, filters.userId),
+      name: nameOf(names.members, filters.user_id),
     });
   }
   return chips;
@@ -85,13 +138,6 @@ export function matchingSummary(
   count: number,
   dailyTotals: Record<string, DailyTotal> | undefined
 ): { count: number; total: number } | undefined {
-  const narrowed = Boolean(
-    filters.search ||
-    filters.categoryId ||
-    filters.categoryIds?.length ||
-    filters.accountId ||
-    filters.accountIds?.length ||
-    filters.userId
-  );
+  const narrowed = NARROWING_FILTER_KEYS.some((key) => isOn(filters[key]));
   return narrowed && dailyTotals ? { count, total: sumDailyTotals(dailyTotals) } : undefined;
 }

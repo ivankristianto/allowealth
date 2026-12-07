@@ -180,11 +180,11 @@ export const GET: APIRoute = async (context) => {
       const parts: Record<string, string | undefined> = {};
       const activeFilters = {
         search: filters.search,
-        categoryIds: filters.category_ids,
-        categoryId: filters.category_id,
-        accountIds: filters.account_ids,
-        accountId: filters.account_id,
-        userId: filters.created_by_user_id,
+        category_ids: filters.category_ids,
+        category_id: filters.category_id,
+        account_ids: filters.account_ids,
+        account_id: filters.account_id,
+        user_id: filters.created_by_user_id,
       };
 
       if ((partial === 'all' || partial === 'summary') && filters.start_date && filters.end_date) {

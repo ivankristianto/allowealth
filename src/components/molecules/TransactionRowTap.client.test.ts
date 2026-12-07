@@ -59,11 +59,12 @@ describe('phone row tap and sheet', () => {
                 <span id="icon" data-row-icon><svg></svg></span>
                 <span id="text">Milk</span>
               </button>
+              <button id="row-delete" data-delete-transaction="t1">Delete</button>
             </div>
           </div>
         </article>
       </div>
-      <dialog id="transaction-row-sheet" data-row-sheet>
+      <dialog id="transaction-row-sheet" data-row-sheet data-row-details>
         <div data-sheet-icon></div>
         <h2 id="sheet-title" data-sheet-field="title"></h2>
         <p data-sheet-field="amount"></p>
@@ -109,7 +110,7 @@ describe('phone row tap and sheet', () => {
   });
 
   it('fills the sheet from the row and wires the existing edit and delete flows', async () => {
-    const { openRowSheet } = await import('./TransactionRowSheet.client');
+    const { openRowSheet, rowDataForAction } = await import('./TransactionRowSheet.client');
     const sheet = el('transaction-row-sheet') as unknown as HTMLDialogElement;
     let opened = 0;
     sheet.showModal = () => {
@@ -126,18 +127,21 @@ describe('phone row tap and sheet', () => {
       (sheet.querySelector('[data-sheet-row="addedBy"]') as unknown as HTMLElement).hidden
     ).toBe(true);
     expect(el('edit').getAttribute('data-edit-transaction')).toBe('t1');
-    expect(JSON.parse(el('dup').getAttribute('data-transaction-data') ?? '')).toEqual(
-      sheetData.editPayload
-    );
-    expect(JSON.parse(el('del').getAttribute('data-transaction-details') ?? '')).toEqual(
-      sheetData.deleteDetails
-    );
+    expect(el('del').getAttribute('aria-label')).toBe('Delete transaction: Milk');
+    // The actions read the row's one copy of its data, not a payload of their own
+    expect(rowDataForAction(el('dup'))?.editPayload).toEqual(sheetData.editPayload);
+    expect(rowDataForAction(el('del'))?.deleteDetails).toEqual(sheetData.deleteDetails);
     expect((el('history') as unknown as HTMLButtonElement).disabled).toBe(true);
     expect(el('convert').getAttribute('href')).toBe('/recurring?convert=1');
 
     // Already open: a second open does nothing
     openRowSheet(el('row'));
     expect(opened).toBe(1);
+  });
+
+  it("gives an action inside the row that row's data", async () => {
+    const { rowDataForAction } = await import('./TransactionRowSheet.client');
+    expect(rowDataForAction(el('row-delete'))?.deleteDetails).toEqual(sheetData.deleteDetails);
   });
 
   it('hides the change actions on a read-only list', async () => {

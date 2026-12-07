@@ -9,7 +9,7 @@ import { tokenClasses } from '@/lib/tokens';
 import Button from '@/components/atoms/Button.astro';
 import SearchInput from '@/components/atoms/SearchInput.astro';
 import MultiSelectDropdown from '@/components/molecules/MultiSelectDropdown.astro';
-import { countActiveSheetFilters } from './TransactionFilterSheet.client';
+import { countActiveSheetFilters } from '@/lib/utils/transaction-filter-chips';
 
 export interface Props {
   typeFilter?: 'income' | 'expense';

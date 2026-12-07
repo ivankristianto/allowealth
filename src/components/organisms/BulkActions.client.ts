@@ -18,7 +18,7 @@ import { addToast } from '@/lib/stores/toastStore';
 import {
   closeOpenRowPanel,
   syncRowDisclosure,
-} from '@/components/molecules/TransactionRowSheet.client';
+} from '@/components/molecules/TransactionRowPanel.client';
 import {
   clearConfirmError,
   closeConfirmationModal,

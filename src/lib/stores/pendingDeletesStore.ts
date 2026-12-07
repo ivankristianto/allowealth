@@ -7,7 +7,7 @@ export interface PendingDeletesOptions {
   /** Runs as the DELETE goes out, before it settles: from here on Undo can't stop it. */
   onSend?: (id: string) => void;
   /** Runs once per committed id, with the error when the DELETE failed. */
-  onSettled?: (id: string, result: { error: unknown; flushed: boolean }) => void;
+  onSettled?: (id: string, result: { error: unknown }) => void;
 }
 
 export interface PendingDeletes {
@@ -42,7 +42,7 @@ export function createPendingDeletes(options: PendingDeletesOptions): PendingDel
 
   function arm(id: string, ms: number): void {
     waiting.set(id, {
-      timer: setTimeout(() => void send(id, false), ms),
+      timer: setTimeout(() => void send(id), ms),
       endsAt: Date.now() + ms,
       remainingMs: ms,
     });
@@ -57,7 +57,7 @@ export function createPendingDeletes(options: PendingDeletesOptions): PendingDel
     return true;
   }
 
-  async function send(id: string, flushed: boolean): Promise<void> {
+  async function send(id: string): Promise<void> {
     stop(id);
     options.onSend?.(id);
     let error: unknown = null;
@@ -67,7 +67,7 @@ export function createPendingDeletes(options: PendingDeletesOptions): PendingDel
       error = caught ?? new Error('Delete failed');
     }
     remove(id);
-    options.onSettled?.(id, { error, flushed });
+    options.onSettled?.(id, { error });
   }
 
   return {
@@ -95,7 +95,7 @@ export function createPendingDeletes(options: PendingDeletesOptions): PendingDel
       arm(id, entry.remainingMs);
     },
     flush() {
-      for (const id of [...waiting.keys()]) void send(id, true);
+      for (const id of [...waiting.keys()]) void send(id);
     },
   };
 }

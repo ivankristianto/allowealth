@@ -5,7 +5,7 @@
  * It sticks 1rem under the app header, measured from the header's own variables.
  */
 import TransactionRowDetails from './TransactionRowDetails.astro';
-import { ROW_PANEL_ID } from './TransactionRowSheet.client';
+import { ROW_PANEL_ID } from './TransactionRowPanel.client';
 ---
 
 <aside
@@ -22,7 +22,7 @@ import { ROW_PANEL_ID } from './TransactionRowSheet.client';
 </aside>
 
 <script>
-  import { initRowPanel } from './TransactionRowSheet.client';
+  import { initRowPanel } from './TransactionRowPanel.client';
 
   initRowPanel();
 </script>

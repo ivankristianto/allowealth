@@ -1,23 +1,12 @@
 import { FILTERS_RESET_EVENT } from '@/lib/constants/events';
 import { LG_MEDIA_QUERY } from '@/lib/constants/breakpoints';
 import { computePosition } from '@/lib/ui/popover.client';
+import { countActiveSheetFilters } from '@/lib/utils/transaction-filter-chips';
 
 const PANEL_GAP = 8;
 
 const valueOf = (id: string): string =>
   (document.getElementById(id) as HTMLInputElement | null)?.value.trim() ?? '';
-
-/** How many of the sheet's filters (search, categories, accounts, member) are on. */
-export function countActiveSheetFilters(values: {
-  search: string;
-  categories: string;
-  accounts: string;
-  member: string;
-}): number {
-  return [values.search, values.categories, values.accounts, values.member].filter(
-    (value) => value !== ''
-  ).length;
-}
 
 /** Shows `userId` as the chosen member in the Filters dialog ('' is everyone). */
 export function setMemberFilterUI(userId: string): void {

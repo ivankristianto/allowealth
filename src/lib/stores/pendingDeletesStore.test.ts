@@ -6,7 +6,7 @@ describe('createPendingDeletes', () => {
   afterEach(() => vi.useRealTimers());
 
   function setup(commit = vi.fn(async (_id: string) => {})) {
-    const settled: Array<{ id: string; error: unknown; flushed: boolean }> = [];
+    const settled: Array<{ id: string; error: unknown }> = [];
     const sent: string[] = [];
     const pending = createPendingDeletes({
       delayMs: 6000,
@@ -28,7 +28,7 @@ describe('createPendingDeletes', () => {
     expect(commit).toHaveBeenCalledWith('a');
     await Promise.resolve();
     expect(pending.ids.get()).toEqual([]);
-    expect(settled).toEqual([{ id: 'a', error: null, flushed: false }]);
+    expect(settled).toEqual([{ id: 'a', error: null }]);
   });
 
   it('never sends an undone delete', () => {

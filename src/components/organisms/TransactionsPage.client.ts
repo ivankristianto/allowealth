@@ -21,17 +21,15 @@ import {
   initBulkActions,
   initBulkDeleteConfirmation,
   setOnBulkActionComplete,
-  setSelectMode,
   syncCheckboxUI,
 } from './BulkActions.client';
 import { formatCurrency } from '@/lib/formatting/currency-client';
-import { addToast, removeToast } from '@/lib/stores/toastStore';
-import { createPendingDeletes } from '@/lib/stores/pendingDeletesStore';
+import { addToast } from '@/lib/stores/toastStore';
 import {
-  closeSwipeRow,
-  LONG_PRESS_EVENT,
-  SWIPE_DELETE_EVENT,
-} from '@/components/molecules/TransactionSwipe.client';
+  flushSwipeDeletes,
+  hidePendingDeleteRows,
+  initSwipeDelete,
+} from './TransactionSwipeDelete.client';
 import { clearSelection } from '@/lib/stores/transactionSelectionStore';
 import {
   clearConfirmError,
@@ -39,8 +37,16 @@ import {
   setConfirmLoading,
   showConfirmError,
 } from '@/components/molecules/ConfirmationModal.client';
-import { animateRowCollapse, renderTransactionListHtml } from './TransactionsRenderer.client';
-import { closeRowPanelFor, syncRowPanel } from '@/components/molecules/TransactionRowSheet.client';
+import { renderTransactionListHtml } from './TransactionsRenderer.client';
+import { closeRowPanelFor, syncRowPanel } from '@/components/molecules/TransactionRowPanel.client';
+import { rowDataForAction } from '@/components/molecules/TransactionRowSheet.client';
+import type { DeleteDetails } from '@/lib/utils/transaction-row';
+import {
+  emptyNarrowingFilters,
+  isNarrowingFilterKey,
+  NARROWING_FILTER_KEYS,
+  narrowingFiltersFrom,
+} from '@/lib/utils/transaction-filter-chips';
 import { FILTERS_RESET_EVENT, PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
 import { setMemberFilterUI, updateFilterBadges } from './TransactionFilterSheet.client';
 import { monthNavState } from './transactions-month-nav';
@@ -61,39 +67,6 @@ const islands = createIslandGroup({
   currency: () => transactionsDataStore.get().currency,
 });
 const SEARCH_DEBOUNCE_MS = 300;
-
-// A full swipe hides the row and waits this long for Undo before the DELETE goes out.
-const UNDO_DELETE_MS = 6000;
-const undoToastIds = new Map<string, string>();
-const pendingTitles = new Map<string, string>();
-
-function dropUndoToast(transactionId: string): void {
-  const toastId = undoToastIds.get(transactionId);
-  if (toastId) removeToast(toastId);
-  undoToastIds.delete(transactionId);
-}
-
-const pendingDeletes = createPendingDeletes({
-  delayMs: UNDO_DELETE_MS,
-  // Gone the moment the request is: an Undo toast left in the store would come back, still
-  // live, on the next page or when the tab returns
-  onSend: dropUndoToast,
-  // keepalive even on the timer path: a reload or closed tab must not abort a sent delete
-  commit: (id) => deleteTransaction(id, { keepalive: true }),
-  onSettled: (id, { error }) => {
-    const title = pendingTitles.get(id) ?? 'the transaction';
-    pendingTitles.delete(id);
-    // Before the page check, so a delete flushed on the way out still reports its failure
-    if (error) {
-      restoreSwipedRows(id);
-      addToast(`Couldn't delete ${title}. It's back in the list.`, 'error');
-    }
-    if (!initialized) return;
-    if (!error) removeTransaction(id);
-    invalidateAllCache();
-    void fetchAndRender();
-  },
-});
 
 // Track initialization to prevent duplicate event listeners
 let initialized = false;
@@ -234,8 +207,7 @@ async function fetchAndRender(): Promise<void> {
   }
 
   setLoading(true);
-  const liveRegion = document.getElementById('transactions-live-region');
-  if (liveRegion) liveRegion.textContent = 'Loading transactions...';
+  announce('Loading transactions...');
 
   const params = buildTransactionParams({
     type: filters.type,
@@ -428,36 +400,19 @@ function syncFilterControls(): void {
 
 /** A chip's remove button: drop one value of one filter. */
 function removeFilterValue(param: string, value: string): void {
+  if (!isNarrowingFilterKey(param)) return;
   const filters = transactionFiltersStore.get();
-  if (param === 'search') transactionFiltersStore.setKey('search', '');
-  else if (param === 'category_ids') {
-    transactionFiltersStore.setKey(
-      'category_ids',
-      filters.category_ids.filter((id) => id !== value)
-    );
-  } else if (param === 'category_id') transactionFiltersStore.setKey('category_id', '');
-  else if (param === 'account_ids') {
-    transactionFiltersStore.setKey(
-      'account_ids',
-      filters.account_ids.filter((id) => id !== value)
-    );
-  } else if (param === 'account_id') transactionFiltersStore.setKey('account_id', '');
-  else if (param === 'user_id') transactionFiltersStore.setKey('user_id', '');
-  else return;
+  const current = filters[param];
+  transactionFiltersStore.set({
+    ...filters,
+    [param]: Array.isArray(current) ? current.filter((id) => id !== value) : '',
+  });
   applyFilterEdit();
 }
 
 /** Clear all: drops search, category, account and member filters; type and month stay. */
 function clearNarrowingFilters(): void {
-  transactionFiltersStore.set({
-    ...transactionFiltersStore.get(),
-    search: '',
-    category_id: '',
-    category_ids: [],
-    account_id: '',
-    account_ids: [],
-    user_id: '',
-  });
+  transactionFiltersStore.set({ ...transactionFiltersStore.get(), ...emptyNarrowingFilters() });
   applyFilterEdit();
 }
 
@@ -544,7 +499,7 @@ function handlePageChange(page: number): void {
 /**
  * Handle transaction deletion
  */
-async function handleDelete(transactionId: string, transactionDetails: string): Promise<void> {
+async function handleDelete(transactionId: string, details: DeleteDetails): Promise<void> {
   const dialog = document.getElementById('delete-dialog') as HTMLDialogElement | null;
   const deleteDetails = document.getElementById('delete-dialog-details') as HTMLElement | null;
   const deleteError = dialog?.querySelector('[data-confirm-error]') as HTMLElement | null;
@@ -556,12 +511,14 @@ async function handleDelete(transactionId: string, transactionDetails: string): 
   confirmBtn.setAttribute('data-pending-delete-id', transactionId);
 
   // Populate dialog details
-  if (deleteDetails && transactionDetails) {
+  if (deleteDetails) {
     try {
-      const tx = JSON.parse(transactionDetails);
-      const description = tx.description || tx.category?.name || '';
-      const formattedAmount = formatCurrency(Number.parseFloat(tx.amount), tx.currency || 'IDR');
-      const date = new Date(tx.transaction_date).toLocaleDateString();
+      const description = details.description;
+      const formattedAmount = formatCurrency(
+        Number.parseFloat(details.amount),
+        details.currency || 'IDR'
+      );
+      const date = new Date(details.transaction_date).toLocaleDateString();
 
       deleteDetails.innerHTML = '';
       const list = document.createElement('dl');
@@ -606,71 +563,17 @@ function openEditDrawer(data: TransactionFormData, duplicate = false): void {
   );
 }
 
-function rowsOf(transactionId: string): HTMLElement[] {
-  return Array.from(
-    document.querySelectorAll<HTMLElement>(
-      `#transaction-list [data-transaction-card][data-transaction-id="${CSS.escape(transactionId)}"]`
-    )
-  );
-}
-
-/** A list reload brings back rows still waiting for Undo; hide them again. */
-function hidePendingDeleteRows(): void {
-  for (const id of pendingDeletes.ids.get()) {
-    for (const row of rowsOf(id)) row.dataset.pendingDelete = '';
-  }
-}
-
 function announce(message: string): void {
   const liveRegion = document.getElementById('transactions-live-region');
   if (liveRegion) liveRegion.textContent = message;
 }
 
-/** Shows a fully swiped row again, shut. */
-function restoreSwipedRows(transactionId: string): void {
-  for (const row of rowsOf(transactionId)) {
-    delete row.dataset.pendingDelete;
-    const swipeRow = row.querySelector<HTMLElement>('[data-swipe-row]');
-    if (swipeRow) closeSwipeRow(swipeRow);
-  }
-}
-
-function undoSwipeDelete(transactionId: string): void {
-  undoToastIds.delete(transactionId);
-  if (!pendingDeletes.cancel(transactionId)) {
-    const title = pendingTitles.get(transactionId) ?? 'The transaction';
-    addToast(`Too late to undo. ${title} was already deleted.`, 'warning');
-    return;
-  }
-  pendingTitles.delete(transactionId);
-  restoreSwipedRows(transactionId);
-  announce('Transaction restored');
-}
-
-/** A full swipe: hide the row now, send the DELETE only if Undo isn't chosen in time. */
-async function startSwipeDelete(transactionId: string): Promise<void> {
-  const rows = rowsOf(transactionId);
-  if (rows.length === 0) return;
-  const title = rows[0].querySelector('[data-row-title]')?.textContent?.trim() || 'transaction';
-  pendingTitles.set(transactionId, title);
-  pendingDeletes.schedule(transactionId);
-  const toastId = addToast(`Deleted ${title}`, 'info', {
-    duration: UNDO_DELETE_MS,
-    action: { label: 'Undo', onAction: () => undoSwipeDelete(transactionId) },
-    // Undo must still work after a pause on the toast, so the DELETE waits with it
-    onPauseChange: (paused) =>
-      paused ? pendingDeletes.pause(transactionId) : pendingDeletes.resume(transactionId),
-  });
-  undoToastIds.set(transactionId, toastId);
-  await Promise.all(
-    rows.map(async (row) => {
-      await animateRowCollapse(row);
-      // Undo may have come during the animation
-      if (pendingDeletes.ids.get().includes(transactionId)) row.dataset.pendingDelete = '';
-    })
-  );
-  // A touch screen at lg can swipe away the row the docked panel shows
-  syncRowPanel();
+/** A swiped-away row's DELETE settled while this page is open. */
+function onSwipeDeleteSettled(transactionId: string, error: unknown): void {
+  if (!initialized) return;
+  if (!error) removeTransaction(transactionId);
+  invalidateAllCache();
+  void fetchAndRender();
 }
 
 /**
@@ -723,32 +626,15 @@ function updateUrl(): void {
   const filters = transactionFiltersStore.get();
   const url = new URL(window.location.href);
 
-  // Clear all filter params
-  [
-    'type',
-    'search',
-    'user_id',
-    'category_id',
-    'category_ids',
-    'account_id',
-    'account_ids',
-    'month',
-    'page',
-  ].forEach((key) => {
+  for (const key of ['type', ...NARROWING_FILTER_KEYS, 'month', 'page']) {
     url.searchParams.delete(key);
-  });
-
-  // Set active filters
-  url.searchParams.set('type', filters.type);
-  if (filters.search) url.searchParams.set('search', filters.search);
-  if (filters.user_id) url.searchParams.set('user_id', filters.user_id);
-  if (filters.category_id) url.searchParams.set('category_id', filters.category_id);
-  if (filters.category_ids && filters.category_ids.length > 0) {
-    url.searchParams.set('category_ids', filters.category_ids.join(','));
   }
-  if (filters.account_id) url.searchParams.set('account_id', filters.account_id);
-  if (filters.account_ids && filters.account_ids.length > 0) {
-    url.searchParams.set('account_ids', filters.account_ids.join(','));
+
+  url.searchParams.set('type', filters.type);
+  for (const key of NARROWING_FILTER_KEYS) {
+    const value = filters[key];
+    const text = Array.isArray(value) ? value.join(',') : value;
+    if (text) url.searchParams.set(key, text);
   }
   if (filters.month) url.searchParams.set('month', filters.month);
   if (filters.page > 1) url.searchParams.set('page', String(filters.page));
@@ -760,26 +646,13 @@ function updateUrl(): void {
  * Handle browser back/forward navigation
  */
 function handlePopState(): void {
-  const url = new URL(window.location.href);
-  const params = Object.fromEntries(url.searchParams.entries());
-
-  // Parse category_ids from URL
-  const categoryIdsParam = params.category_ids || '';
-  const categoryIds = categoryIdsParam ? categoryIdsParam.split(',').filter(Boolean) : [];
-  const accountIdsParam = params.account_ids || '';
-  const accountIds = accountIdsParam ? accountIdsParam.split(',').filter(Boolean) : [];
-
+  const params = new URL(window.location.href).searchParams;
   transactionFiltersStore.set({
     ...transactionFiltersStore.get(),
-    type: (params.type === 'income' ? 'income' : 'expense') as 'income' | 'expense',
-    search: params.search || '',
-    user_id: params.user_id || '',
-    category_id: params.category_id || '',
-    category_ids: categoryIds,
-    account_id: params.account_id || '',
-    account_ids: accountIds,
-    month: params.month || '',
-    page: parseInt(params.page || '1', 10),
+    ...narrowingFiltersFrom(params),
+    type: params.get('type') === 'income' ? 'income' : 'expense',
+    month: params.get('month') ?? '',
+    page: parseInt(params.get('page') ?? '1', 10),
   });
 
   // Update UI to reflect new state
@@ -797,7 +670,7 @@ function handlePopState(): void {
 
 function cleanupTransactionsPage(): void {
   // A soft navigation never fires pagehide
-  pendingDeletes.flush();
+  flushSwipeDeletes();
   eventController?.abort();
   eventController = null;
   islands.abort();
@@ -917,21 +790,13 @@ function setupEventListeners(): void {
       if (editBtn) {
         e.preventDefault();
         const isDuplicate = editBtn.hasAttribute('data-duplicate-transaction');
-        const transactionData = editBtn.getAttribute('data-transaction-data');
-        if (!transactionData) return;
-
-        try {
-          const parsed = JSON.parse(transactionData);
-          if (!isTransactionFormData(parsed)) {
-            console.error('Invalid transaction payload:', parsed);
-            addToast('Failed to load transaction details', 'error');
-            return;
-          }
-          openEditDrawer(parsed, isDuplicate);
-        } catch (error) {
-          console.error('Failed to parse transaction data:', error);
+        const payload = rowDataForAction(editBtn)?.editPayload;
+        if (!isTransactionFormData(payload)) {
+          console.error('Invalid transaction payload:', payload);
           addToast('Failed to load transaction details', 'error');
+          return;
         }
+        openEditDrawer(payload, isDuplicate);
         return;
       }
 
@@ -939,10 +804,8 @@ function setupEventListeners(): void {
       if (deleteBtn) {
         e.preventDefault();
         const transactionId = deleteBtn.getAttribute('data-delete-transaction');
-        const transactionDetails = deleteBtn.getAttribute('data-transaction-details') || '';
-        if (transactionId) {
-          handleDelete(transactionId, transactionDetails);
-        }
+        const details = rowDataForAction(deleteBtn)?.deleteDetails;
+        if (transactionId && details) handleDelete(transactionId, details);
         return;
       }
 
@@ -1001,13 +864,8 @@ function setupEventListeners(): void {
         const currentMonth = resetBtn.dataset.currentMonth || fallbackMonth;
 
         transactionFiltersStore.set({
+          ...emptyNarrowingFilters(),
           type: 'expense',
-          search: '',
-          user_id: '',
-          category_id: '',
-          category_ids: [],
-          account_id: '',
-          account_ids: [],
           currency: '',
           start_date: '',
           end_date: '',
@@ -1078,33 +936,7 @@ function setupEventListeners(): void {
     { signal }
   );
 
-  document.addEventListener(
-    SWIPE_DELETE_EVENT,
-    ((e: CustomEvent<{ id: string }>) => {
-      void startSwipeDelete(e.detail.id);
-    }) as EventListener,
-    { signal }
-  );
-
-  // A long press on a phone row starts select mode with that row picked
-  document.addEventListener(
-    LONG_PRESS_EVENT,
-    ((e: CustomEvent<{ checkbox: HTMLInputElement }>) => {
-      setSelectMode(true, { focusSelectAll: false });
-      if (!e.detail.checkbox.checked) e.detail.checkbox.click();
-    }) as EventListener,
-    { signal }
-  );
-
-  // Deletes waiting for Undo go out before the page can be closed, frozen or left
-  window.addEventListener('pagehide', () => pendingDeletes.flush(), { signal });
-  document.addEventListener(
-    'visibilitychange',
-    () => {
-      if (document.visibilityState === 'hidden') pendingDeletes.flush();
-    },
-    { signal }
-  );
+  initSwipeDelete(signal, { onSettled: onSwipeDeleteSettled, announce });
 
   // Browser back/forward
   window.addEventListener('popstate', handlePopState, { signal });
@@ -1131,9 +963,6 @@ export function initTransactionsPage(): void {
     // Note: We don't cache SSR data because it's pre-filtered by type.
     // First filter interaction will fetch all month data and cache it.
   }
-
-  // A delete flushed on the way out may still be in flight; the server can render its row again
-  hidePendingDeleteRows();
 
   // Set up event listeners
   setupEventListeners();

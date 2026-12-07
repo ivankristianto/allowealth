@@ -96,14 +96,14 @@ describe('docked row panel', () => {
     );
 
   it('fills the panel instead of the sheet from lg and moves focus into it', async () => {
-    const { openRowSheet } = await import('./TransactionRowSheet.client');
+    const { openRowDetails } = await import('./TransactionRowPanel.client');
     const sheet = el('transaction-row-sheet') as unknown as HTMLDialogElement;
     let modal = 0;
     sheet.showModal = () => {
       modal += 1;
     };
 
-    openRowSheet(el('row-t2'));
+    openRowDetails(el('row-t2'));
     expect(modal).toBe(0);
     expect(el('panel').hidden).toBe(false);
     expect(el('title').textContent).toBe('Bread');
@@ -111,45 +111,45 @@ describe('docked row panel', () => {
     expect(document.activeElement).toBe(el('panel'));
 
     // Another row switches the panel; only that row is marked
-    openRowSheet(el('row-t1'));
+    openRowDetails(el('row-t1'));
     expect(el('title').textContent).toBe('Milk');
     expect(el('row-t2').hasAttribute('aria-expanded')).toBe(false);
   });
 
   it('opens the modal sheet below lg', async () => {
-    const { openRowSheet } = await import('./TransactionRowSheet.client');
+    const { openRowDetails } = await import('./TransactionRowPanel.client');
     wide = false;
     const sheet = el('transaction-row-sheet') as unknown as HTMLDialogElement;
     let modal = 0;
     sheet.showModal = () => {
       modal += 1;
     };
-    openRowSheet(el('row-t1'));
+    openRowDetails(el('row-t1'));
     expect(modal).toBe(1);
     expect(el('panel').hidden).toBe(true);
   });
 
   it('closes on Escape and returns focus to the row', async () => {
-    const { initRowPanel, openRowSheet } = await import('./TransactionRowSheet.client');
+    const { initRowPanel, openRowDetails } = await import('./TransactionRowPanel.client');
     initRowPanel();
-    openRowSheet(el('row-t2'));
+    openRowDetails(el('row-t2'));
     press(el('panel'), 'Escape');
     expect(el('panel').hidden).toBe(true);
     expect(el('row-t2').getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(el('row-t2'));
 
-    openRowSheet(el('row-t3'));
+    openRowDetails(el('row-t3'));
     el('close').click();
     expect(el('panel').hidden).toBe(true);
     expect(document.activeElement).toBe(el('row-t3'));
   });
 
   it('closes on Escape from a field outside the list and leaves focus there', async () => {
-    const { initRowPanel, openRowSheet } = await import('./TransactionRowSheet.client');
+    const { initRowPanel, openRowDetails } = await import('./TransactionRowPanel.client');
     initRowPanel();
     document.body.insertAdjacentHTML('afterbegin', '<input id="search" type="search" />');
     const search = el('search') as HTMLInputElement;
-    openRowSheet(el('row-t1'));
+    openRowDetails(el('row-t1'));
     search.focus();
     search.value = 'milk';
     // The search field clears its text first
@@ -162,10 +162,10 @@ describe('docked row panel', () => {
   });
 
   it('leaves Escape to an open dialog or drawer', async () => {
-    const { initRowPanel, openRowSheet } = await import('./TransactionRowSheet.client');
+    const { initRowPanel, openRowDetails } = await import('./TransactionRowPanel.client');
     initRowPanel();
     document.body.insertAdjacentHTML('beforeend', '<div id="drawer" class="drawer-open"></div>');
-    openRowSheet(el('row-t1'));
+    openRowDetails(el('row-t1'));
     press(el('panel'), 'Escape');
     expect(el('panel').hidden).toBe(false);
     el('drawer').remove();
@@ -175,9 +175,9 @@ describe('docked row panel', () => {
   });
 
   it('moves between rows with the arrow keys and announces the new row', async () => {
-    const { initRowPanel, openRowSheet } = await import('./TransactionRowSheet.client');
+    const { initRowPanel, openRowDetails } = await import('./TransactionRowPanel.client');
     initRowPanel();
-    openRowSheet(el('row-t1'));
+    openRowDetails(el('row-t1'));
     press(el('panel'), 'ArrowDown');
     expect(el('title').textContent).toBe('Bread');
     expect(el('status').textContent).toBe('Bread, −18.500');
@@ -194,8 +194,8 @@ describe('docked row panel', () => {
   });
 
   it('follows the transaction across a list reload and closes when it is gone', async () => {
-    const { openRowSheet, syncRowPanel } = await import('./TransactionRowSheet.client');
-    openRowSheet(el('row-t2'));
+    const { openRowDetails, syncRowPanel } = await import('./TransactionRowPanel.client');
+    openRowDetails(el('row-t2'));
 
     el('list').innerHTML = rowHtml('t2', 'Bread (edited)') + rowHtml('t3', 'Eggs');
     syncRowPanel();
@@ -212,15 +212,15 @@ describe('docked row panel', () => {
   });
 
   it('marks rows as disclosures of the panel from lg and as dialog openers below it', async () => {
-    const { initRowPanel, openRowSheet, syncRowDisclosure } =
-      await import('./TransactionRowSheet.client');
+    const { initRowPanel, openRowDetails, syncRowDisclosure } =
+      await import('./TransactionRowPanel.client');
     initRowPanel();
     const row = el('row-t1');
     expect(row.hasAttribute('aria-haspopup')).toBe(false);
     expect(row.getAttribute('aria-controls')).toBe('panel');
     expect(row.getAttribute('aria-expanded')).toBe('false');
 
-    openRowSheet(row);
+    openRowDetails(row);
     expect(row.getAttribute('aria-expanded')).toBe('true');
     expect(el('row-t2').getAttribute('aria-expanded')).toBe('false');
 
@@ -249,17 +249,17 @@ describe('docked row panel', () => {
   });
 
   it('activating the expanded row collapses the panel and keeps focus on the row', async () => {
-    const { openRowSheet } = await import('./TransactionRowSheet.client');
-    openRowSheet(el('row-t2'));
-    openRowSheet(el('row-t2'));
+    const { openRowDetails } = await import('./TransactionRowPanel.client');
+    openRowDetails(el('row-t2'));
+    openRowDetails(el('row-t2'));
     expect(el('panel').hidden).toBe(true);
     expect(document.activeElement).toBe(el('row-t2'));
   });
 
   it('returns focus to the row when the window drops below lg with focus in the panel', async () => {
-    const { initRowPanel, openRowSheet } = await import('./TransactionRowSheet.client');
+    const { initRowPanel, openRowDetails } = await import('./TransactionRowPanel.client');
     initRowPanel();
-    openRowSheet(el('row-t3'));
+    openRowDetails(el('row-t3'));
     el('close').focus();
     setWide(false);
     expect(el('panel').hidden).toBe(true);
@@ -267,7 +267,7 @@ describe('docked row panel', () => {
   });
 
   it('keeps the clicked row where it was when the panel narrows the list', async () => {
-    const { openRowSheet } = await import('./TransactionRowSheet.client');
+    const { openRowDetails } = await import('./TransactionRowPanel.client');
     const scroller = document.createElement('div');
     scroller.setAttribute('data-scroll-container', '');
     document.body.prepend(scroller);
@@ -279,20 +279,20 @@ describe('docked row panel', () => {
     row.getBoundingClientRect = () =>
       ({ top: el('panel').hidden ? 673 : 724 }) as unknown as DOMRect;
 
-    openRowSheet(row);
+    openRowDetails(row);
     expect(scrolled).toEqual([51]);
     // Switching rows while open moves nothing
-    openRowSheet(el('row-t1'));
+    openRowDetails(el('row-t1'));
     expect(scrolled).toEqual([51]);
   });
 
   it('leaves the row of an open modal sheet alone when the window widens to lg', async () => {
-    const { initRowPanel, openRowSheet } = await import('./TransactionRowSheet.client');
+    const { initRowPanel, openRowDetails } = await import('./TransactionRowPanel.client');
     wide = false;
     initRowPanel();
     const sheet = el('transaction-row-sheet') as unknown as HTMLDialogElement;
     sheet.showModal = () => sheet.setAttribute('open', '');
-    openRowSheet(el('row-t1'));
+    openRowDetails(el('row-t1'));
     expect(el('row-t1').getAttribute('aria-expanded')).toBe('true');
 
     setWide(true);
@@ -302,13 +302,14 @@ describe('docked row panel', () => {
 
     // Once the sheet closes the row joins the others
     sheet.removeAttribute('open');
-    sheet.onclose?.(new testWindow.Event('close') as never);
+    sheet.dispatchEvent(new testWindow.Event('close') as never);
+    await Promise.resolve();
     expect(el('row-t1').getAttribute('aria-controls')).toBe('panel');
     expect(el('row-t1').getAttribute('aria-expanded')).toBe('false');
   });
 
   it('gives rows no disclosure or popup role in select mode', async () => {
-    const { syncRowDisclosure } = await import('./TransactionRowSheet.client');
+    const { syncRowDisclosure } = await import('./TransactionRowPanel.client');
     syncRowDisclosure();
     const host = document.querySelector('[data-row-panel-host]') as unknown as HTMLElement;
     host.setAttribute('data-select-mode', 'true');
@@ -322,9 +323,9 @@ describe('docked row panel', () => {
   });
 
   it('closes the panel for a deleted transaction before the reload, then refocuses after it', async () => {
-    const { closeRowPanelFor, openRowSheet, syncRowPanel } =
-      await import('./TransactionRowSheet.client');
-    openRowSheet(el('row-t2'));
+    const { closeRowPanelFor, openRowDetails, syncRowPanel } =
+      await import('./TransactionRowPanel.client');
+    openRowDetails(el('row-t2'));
     el('close').focus();
     closeRowPanelFor('t1');
     expect(el('panel').hidden).toBe(false);
