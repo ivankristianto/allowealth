@@ -175,8 +175,9 @@ jobs:
 
       # Random order exposes tests that leak state into later files.
       # Reproduce a failure locally with the --seed=<n> printed in the summary.
+      # --parallel runs one worker per core, each with its own test database.
       - name: Run unit tests
-        run: bun test --randomize
+        run: bun test --randomize --parallel
 
   static-sites:
     name: Static Sites

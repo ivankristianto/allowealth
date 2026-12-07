@@ -535,18 +535,23 @@ To connect an MCP client, first seed the OAuth clients with `bun run aw db seed-
 
 ### Unit Tests
 
-| Command                 | Description                                       |
-| ----------------------- | ------------------------------------------------- |
-| `bun run test`          | Run unit tests with dots reporter (failures only) |
-| `bun run tests`         | Alias for `bun run test`                          |
-| `bun run test:watch`    | Run tests in watch mode                           |
-| `bun run test:coverage` | Run tests with coverage report                    |
+| Command                 | Description                                                           |
+| ----------------------- | --------------------------------------------------------------------- |
+| `bun run test`          | Run unit tests in parallel workers with dots reporter (failures only) |
+| `bun run tests`         | Alias for `bun run test`                                              |
+| `bun run test:watch`    | Run tests in watch mode                                               |
+| `bun run test:coverage` | Run tests with coverage report                                        |
 
 ```bash
-bun run test                 # Dots output, failures only
+bun run test                 # Dots output, failures only, one worker per core
 bun run tests                # Alias for bun run test
 bun run test:watch           # Watch mode
+bun test --randomize --parallel   # What CI runs
 ```
+
+Under `--parallel` each worker gets its own test database (`db/.test-w<n>.db`), rebuilt before every file. Password hashing under `bun test` uses Argon2id at low cost (`src/lib/test-helpers/cheap-password-hasher.ts`); `src/lib/auth/password*.test.ts` keep the production parameters.
+
+The pre-commit hook runs lint-staged, `astro check` (only when the commit stages code, JSON or `bun.lock`) and the full unit suite in parallel.
 
 ### E2E Tests (Playwright)
 

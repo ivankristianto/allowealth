@@ -41,7 +41,7 @@
     "db:seed:stress": "bun run src/db/seed/index.ts --stress",
     "db:reset": "bun run aw db reset",
     "db:empty": "bun run src/db/empty.ts",
-    "test": "bun test --only-failures --dots",
+    "test": "bun test --only-failures --dots --parallel",
     "tests": "bun run test",
     "test:watch": "bun test --watch",
     "test:coverage": "bun test --coverage",

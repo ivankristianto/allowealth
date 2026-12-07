@@ -116,13 +116,13 @@ describe('unit test discovery', () => {
     expect(bunfig.test.pathIgnorePatterns).toContain('e2e/**');
   });
 
-  it('CI runs the unit suite in random order', () => {
+  it('CI runs the unit suite in random order, in parallel workers', () => {
     const workflow = readYaml<Workflow>('.github/workflows/quality-gates.yml');
     const runs = (workflow.jobs['unit-tests'].steps ?? [])
       .map((step) => (step as { run?: string }).run ?? '')
       .filter((run) => run.startsWith('bun test'));
 
-    expect(runs).toEqual(['bun test --randomize']);
+    expect(runs).toEqual(['bun test --randomize --parallel']);
   });
 });
 
