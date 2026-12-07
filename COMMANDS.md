@@ -546,7 +546,8 @@ To connect an MCP client, first seed the OAuth clients with `bun run aw db seed-
 bun run test                 # Dots output, failures only, one worker per core
 bun run tests                # Alias for bun run test
 bun run test:watch           # Watch mode
-bun test --randomize --parallel   # What CI runs
+bun test --randomize --parallel   # What CI runs first
+bun test --randomize              # Then this: one shared global, so leaks between files show
 ```
 
 Under `--parallel` each worker gets its own test database (`db/.test-w<n>.db`), rebuilt before every file. Password hashing under `bun test` uses Argon2id at low cost (`src/lib/test-helpers/cheap-password-hasher.ts`); `src/lib/auth/password*.test.ts` keep the production parameters.
@@ -571,8 +572,8 @@ bun run test:e2e:setup       # First time only
 bun run test:e2e             # Run all E2E tests against the production build
 E2E_SERVER=dev bun run test:e2e   # Against astro dev instead: faster, but skips build-time CSP and adapter checks
 E2E_PORT=4391 bun run test:e2e    # Another port, so worktrees running E2E side by side each get their own server
-SNAPSHOT_DIR=before bun run snapshot:html   # HTML snapshots for whitespace diffs (dev server on 4320, db/.e2e.db)
-PARITY_LABEL=branch bun run parity          # Results in test-results/parity/branch/ (dev server on 4320, db/.e2e.db)
+SNAPSHOT_DIR=before bun run snapshot:html   # HTML snapshots for whitespace diffs (dev server on `E2E_PORT`, default 4320, db/.e2e.db)
+PARITY_LABEL=branch bun run parity          # Results in test-results/parity/branch/ (dev server on `E2E_PORT`, default 4320, db/.e2e.db)
 ```
 
 `bun run parity` runs on demand and before releases, not in the E2E gate. At 390px and 1440px it changes each control on /transactions, the three report pages and /budget/history, edits a budget inline on /budget (also at 1100px), changes the month, view, filters and search on /recurring and pauses then resumes a template, changes the filters and range on /recurring/forecast, and reloads /forecast, then compares the visible text of `<main>` with a fresh load of the same URL. It also fails on a `hidden` class toggled on an element with breakpoint display classes, checks the summary skeleton height with the request held open (390, 820, 1100, 1440px), and runs two quick period changes with the first response delayed. On the budget pages it checks the dimmed regions and the history spinner with the request held open, and a slow trends response followed by Monthly. On /recurring it checks that a held template reload dims only the template list.

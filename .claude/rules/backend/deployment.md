@@ -33,7 +33,7 @@ import { argon2id } from 'hash-wasm';
 
 **Rules:**
 
-- ✅ **Use the `hashPassword`/`verifyPassword` facade** — never call the underlying hasher classes directly outside `password.ts`
+- ✅ **Use the `hashPassword`/`verifyPassword` facade** — never call the underlying hasher classes directly outside `password.ts` (the unit-test preload's `cheap-password-hasher.ts` is the one exception: it lowers the cost of the shared instance)
 - ❌ **Add a second hashing algorithm without a migration path** — existing hashes must stay verifiable
 
 ## Environment Variables
