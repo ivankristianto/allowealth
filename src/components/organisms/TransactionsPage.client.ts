@@ -235,6 +235,7 @@ async function fetchAndRender(): Promise<void> {
   const params = buildTransactionParams({
     type: filters.type,
     user_id: filters.user_id || undefined,
+    category_id: filters.category_id || undefined,
     category_ids: filters.category_ids.length > 0 ? filters.category_ids : undefined,
     account_id: filters.account_id || undefined,
     account_ids: filters.account_ids.length > 0 ? filters.account_ids : undefined,
@@ -422,7 +423,6 @@ function removeFilterValue(param: string, value: string): void {
       'category_ids',
       filters.category_ids.filter((id) => id !== value)
     );
-    transactionFiltersStore.setKey('category_id', '');
   } else if (param === 'category_id') transactionFiltersStore.setKey('category_id', '');
   else if (param === 'account_ids') {
     transactionFiltersStore.setKey(
@@ -1017,7 +1017,6 @@ function setupEventListeners(): void {
     { signal }
   );
 
-  // Chips and the Filters dialog's Clear filters
   document.addEventListener(
     'click',
     (e) => {

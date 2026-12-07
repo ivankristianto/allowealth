@@ -22,8 +22,8 @@ import TransactionCard from '@/components/molecules/TransactionCard.astro';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import { tokenClasses } from '@/lib/tokens';
-import { dailyTotalsByKey, sumDailyTotals } from '@/lib/utils/transaction-grouping';
-import { buildFilterChips } from '@/lib/utils/transaction-filter-chips';
+import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
+import { buildFilterChips, matchingSummary } from '@/lib/utils/transaction-filter-chips';
 import {
   transactionService,
   categoryService,
@@ -121,11 +121,15 @@ const dailyTotals =
   transactions.length > 0
     ? dailyTotalsByKey(await transactionService.getDailyTotals(countFilters, perf))
     : undefined;
-const isNarrowed = Boolean(
-  searchValue || categoryId || categoryIds.length || accountId || accountIds.length || userId
-);
-const matching =
-  isNarrowed && dailyTotals ? { count: total, total: sumDailyTotals(dailyTotals) } : undefined;
+const activeFilters = {
+  search: searchValue,
+  categoryIds,
+  categoryId,
+  accountIds,
+  accountId,
+  userId,
+};
+const matching = matchingSummary(activeFilters, total, dailyTotals);
 
 // Fetch categories for filter dropdowns
 const categories = await trackPhase('categoryService.findAll', perf, () =>
@@ -158,12 +162,8 @@ const accountOptions = accounts.map((account: { id: string; name: string; type: 
 // Use SQL aggregation instead of fetching 10K rows (CPU time: ~5ms vs ~30-80ms)
 // Three lightweight queries replace the single 10K-row fetch:
 const [availableMonthsFromDb, monthlySummary, memberRows] = await Promise.all([
-  // 1. Distinct months via GROUP BY (replaces extractAvailableMonths over 10K rows)
-  transactionService.getAvailableMonths(
-    user.workspaceId,
-    { created_by_user_id: userId || undefined, currency: selectedCurrency },
-    perf
-  ),
+  // 1. Every member's months: a member change only reloads the islands, not the navigator
+  transactionService.getAvailableMonths(user.workspaceId, { currency: selectedCurrency }, perf),
   // 2. Whole-month summary; the list's matching line carries the filtered total
   monthDateRange
     ? transactionService.getMonthSummary(
@@ -197,10 +197,11 @@ const memberOptions = Array.from(memberNameMap, ([id, name]) => ({ id, name })).
 );
 const showMemberFilter = memberOptions.length > 1 || Boolean(userId);
 
-const filterChips = buildFilterChips(
-  { search: searchValue, categoryIds, categoryId, accountIds, accountId, userId },
-  { categories, accounts: accountOptions, members: memberOptions }
-);
+const filterChips = buildFilterChips(activeFilters, {
+  categories,
+  accounts: accountOptions,
+  members: memberOptions,
+});
 
 // Build available months from SQL result (already sorted desc)
 const availableMonthsWithLabels = [...availableMonthsFromDb];

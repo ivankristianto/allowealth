@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { buildFilterChips } from './transaction-filter-chips';
+import { buildFilterChips, matchingSummary } from './transaction-filter-chips';
 
 const names = {
   categories: [
@@ -39,5 +39,22 @@ describe('buildFilterChips', () => {
 
   test('names an id the lists do not hold "Unknown"', () => {
     expect(buildFilterChips({ categoryIds: ['gone'] }, names)[0].name).toBe('Unknown');
+  });
+});
+
+describe('matchingSummary', () => {
+  const days = {
+    '2026-12-01': { total: 10.1, count: 2 },
+    '2026-12-02': { total: 0.2, count: 1 },
+  };
+
+  test('sums every day while a filter narrows the list', () => {
+    expect(matchingSummary({ userId: 'u1' }, 3, days)).toEqual({ count: 3, total: 10.3 });
+    expect(matchingSummary({ categoryIds: ['c1'] }, 3, days)).toEqual({ count: 3, total: 10.3 });
+  });
+
+  test('stays off for the whole month or without day totals', () => {
+    expect(matchingSummary({ categoryIds: [], search: '' }, 3, days)).toBeUndefined();
+    expect(matchingSummary({ search: 'bakery' }, 0, undefined)).toBeUndefined();
   });
 });

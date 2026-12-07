@@ -1,3 +1,5 @@
+import { sumDailyTotals, type DailyTotal } from './transaction-grouping';
+
 /** URL parameter a chip removes a value from. */
 export type FilterChipParam =
   'search' | 'category_ids' | 'category_id' | 'account_ids' | 'account_id' | 'user_id';
@@ -75,4 +77,21 @@ export function buildFilterChips(
     });
   }
   return chips;
+}
+
+/** The list's "N matching · total" line, shown only while a narrowing filter is on. */
+export function matchingSummary(
+  filters: ActiveFilters,
+  count: number,
+  dailyTotals: Record<string, DailyTotal> | undefined
+): { count: number; total: number } | undefined {
+  const narrowed = Boolean(
+    filters.search ||
+    filters.categoryId ||
+    filters.categoryIds?.length ||
+    filters.accountId ||
+    filters.accountIds?.length ||
+    filters.userId
+  );
+  return narrowed && dailyTotals ? { count, total: sumDailyTotals(dailyTotals) } : undefined;
 }
