@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test';
 import { Window } from 'happy-dom';
 import { classifyMove, releaseOutcome, SWIPE_OPEN_PX } from './TransactionSwipe.client';
 
@@ -84,9 +84,14 @@ describe('long press', () => {
     document.addEventListener(LONG_PRESS_EVENT, () => pressed++);
     row.addEventListener('click', () => clicks++);
 
-    touch('pointerdown', row);
-    // Held well past the long press plus the old 400 ms click window
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    jest.useFakeTimers();
+    try {
+      touch('pointerdown', row);
+      // Held well past the long press plus the old 400 ms click window
+      jest.advanceTimersByTime(1000);
+    } finally {
+      jest.useRealTimers();
+    }
     expect(pressed).toBe(1);
     touch('pointerup', row);
     row.click();
