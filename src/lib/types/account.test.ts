@@ -3,20 +3,18 @@ import { ACCOUNT_TYPE_LABELS, getAccountTypeLabel } from './account';
 
 describe('account type labels', () => {
   it('labels every account type the form offers', () => {
-    expect(Object.keys(ACCOUNT_TYPE_LABELS).sort()).toEqual(
-      [
-        'bank_account',
-        'bond',
-        'cash',
-        'credit_card',
-        'crypto',
-        'e_wallet',
-        'loan',
-        'mutual_fund',
-        'other',
-        'stock',
-      ].sort()
-    );
+    expect(ACCOUNT_TYPE_LABELS).toEqual({
+      cash: 'Cash',
+      bank_account: 'Bank Account',
+      e_wallet: 'E-Wallet',
+      mutual_fund: 'Mutual Fund',
+      bond: 'Bond',
+      crypto: 'Cryptocurrency',
+      stock: 'Stock',
+      other: 'Other',
+      credit_card: 'Credit Card',
+      loan: 'Loan',
+    });
   });
 
   it('returns the display name for a type', () => {

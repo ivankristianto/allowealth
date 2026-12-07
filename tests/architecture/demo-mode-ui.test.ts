@@ -1,7 +1,6 @@
 /**
- * The server refuses account, sign-in and member changes in demo mode (request-guard.ts);
- * the UI must say so instead of offering forms that fail. Bun can't render .astro, so
- * each rule checks that the guard directly wraps the control or notice it decides.
+ * Demo mode refuses account, sign-in and member changes server-side, so the UI must not offer
+ * them. Bun can't render .astro, so each rule checks the guard wraps the control it decides.
  */
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';

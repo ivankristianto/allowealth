@@ -114,13 +114,12 @@ describe('calculateAllocationDistribution', () => {
     const distribution = calculateAllocationDistribution(categories);
 
     expect(distribution).toHaveLength(3);
-    // Total is 50,000,000
-    expect(distribution[0].name).toBe('Housing'); // Largest first
-    expect(distribution[0].weight).toBe(80); // 40M / 50M * 100
+    expect(distribution[0].name).toBe('Housing');
+    expect(distribution[0].weight).toBe(80);
     expect(distribution[1].name).toBe('Groceries');
-    expect(distribution[1].weight).toBe(16); // 8M / 50M * 100
+    expect(distribution[1].weight).toBe(16);
     expect(distribution[2].name).toBe('Transport');
-    expect(distribution[2].weight).toBe(4); // 2M / 50M * 100
+    expect(distribution[2].weight).toBe(4);
   });
 
   it('should sort distribution by weight descending', () => {
@@ -250,7 +249,7 @@ describe('calculateAllocationDistribution edge cases', () => {
     // Only the valid positive budget should be included
     expect(distribution).toHaveLength(1);
     expect(distribution[0].name).toBe('Valid');
-    expect(distribution[0].weight).toBe(100); // 100% since it's the only valid item
+    expect(distribution[0].weight).toBe(100);
   });
 
   it('should handle NaN string amounts gracefully', () => {

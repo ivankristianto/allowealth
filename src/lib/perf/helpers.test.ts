@@ -21,18 +21,20 @@ import {
 
 describe('helpers', () => {
   // Callers pass Astro.locals.perf, which is absent outside a request
-  const WITHOUT_COLLECTOR: Array<[name: string, run: () => unknown]> = [
-    ['trackQuery', () => trackQuery('q', null, async () => 'result')],
-    ['trackService', () => trackService('S', null, async () => 'result')],
-    ['trackPhase', () => trackPhase('p', null, async () => 'result')],
-    ['trackQuerySync', () => trackQuerySync('q', undefined, () => 'result')],
-    ['trackServiceSync', () => trackServiceSync('S', undefined, () => 'result')],
-    ['trackPhaseSync', () => trackPhaseSync('p', undefined, () => 'result')],
+  const WITHOUT_COLLECTOR: Array<[name: string, run: (perf: null | undefined) => unknown]> = [
+    ['trackQuery', (perf) => trackQuery('q', perf, async () => 'result')],
+    ['trackService', (perf) => trackService('S', perf, async () => 'result')],
+    ['trackPhase', (perf) => trackPhase('p', perf, async () => 'result')],
+    ['trackQuerySync', (perf) => trackQuerySync('q', perf, () => 'result')],
+    ['trackServiceSync', (perf) => trackServiceSync('S', perf, () => 'result')],
+    ['trackPhaseSync', (perf) => trackPhaseSync('p', perf, () => 'result')],
   ];
   for (const [name, run] of WITHOUT_COLLECTOR) {
-    test(`${name} runs the callback without a collector`, async () => {
-      expect(await run()).toBe('result');
-    });
+    for (const perf of [null, undefined]) {
+      test(`${name} runs the callback with a ${perf} collector`, async () => {
+        expect(await run(perf)).toBe('result');
+      });
+    }
   }
 
   let perf: PerfCollector;

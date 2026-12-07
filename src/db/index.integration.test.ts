@@ -23,16 +23,16 @@ import { applyMigrations } from '@/db/test-helpers/migrations';
 import { eq } from 'drizzle-orm';
 import { existsSync, unlinkSync } from 'node:fs';
 import { CATEGORY_COLORS } from '@/lib/category-colors';
-import { resolveTestDatabaseUrl } from '@/lib/test-helpers/test-database-url';
+import { perWorkerDatabaseUrl } from '@/lib/test-helpers/test-database-url';
 
 // Test workspace for all test users
 const TEST_WORKSPACE_ID = 'test-workspace-runtime-agnostic';
 
 // Its own file, one per --parallel worker, so the preload's test DB stays untouched
-const TEST_DB_PATH = resolveTestDatabaseUrl({
-  TEST_DATABASE_URL: 'db/.test-integration.db',
-  BUN_TEST_WORKER_ID: process.env.BUN_TEST_WORKER_ID,
-});
+const TEST_DB_PATH = perWorkerDatabaseUrl(
+  'db/.test-integration.db',
+  process.env.BUN_TEST_WORKER_ID
+);
 
 // Store original process.env values
 const originalEnv = { ...process.env };

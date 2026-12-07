@@ -1,7 +1,6 @@
 /**
- * Client scripts find their elements by data-* attributes (ADR 002). A renamed or removed
+ * Client scripts find elements by data-* attributes (ADR 002); a renamed or removed
  * attribute leaves the selector matching nothing, and the feature dies without an error.
- * This replaces per-component tests that grepped each .astro file for its own hooks.
  */
 import { describe, expect, it } from 'bun:test';
 import { Glob } from 'bun';

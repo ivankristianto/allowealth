@@ -117,17 +117,14 @@ describe('AccountCategoryService cache invalidation', () => {
   it('should invalidate cache on create', async () => {
     const workspaceId = 'workspace-1';
 
-    // Mock insert chain
     const returningMock = mock(() => Promise.resolve([{ id: 'new-1', workspace_id: workspaceId }]));
     const valuesMock = mock(() => ({ returning: returningMock }));
     (mockDb as any).insert = mock(() => ({ values: valuesMock }));
 
-    // Mock existsByName to return false
     (mockDb.query.accountCategories as any).findFirst.mockResolvedValue(null);
 
-    // Mock countCustom: select().from().where() returns array
-    const whereMock = mock(() => Promise.resolve([{ count: 0 }]));
-    const fromMock = mock(() => ({ where: whereMock }));
+    const customCountWhere = mock(() => Promise.resolve([{ count: 0 }]));
+    const fromMock = mock(() => ({ where: customCountWhere }));
     (mockDb as any).select = mock(() => ({ from: fromMock }));
 
     await services.accountCategory.create({
@@ -150,7 +147,6 @@ describe('AccountCategoryService cache invalidation', () => {
     // Mock no existing categories (idempotency guard)
     (mockDb.query.accountCategories as any).findFirst.mockResolvedValue(null);
 
-    // Mock insert (no returning needed for seed)
     (mockDb as any).insert = mock(() => ({
       values: mock(() => Promise.resolve()),
     }));
@@ -167,7 +163,6 @@ describe('CategoryService cache invalidation', () => {
   it('should invalidate cache on create', async () => {
     const workspaceId = 'workspace-1';
 
-    // Mock insert chain
     const returningMock = mock(() =>
       Promise.resolve([createMockCategory({ id: 'new-1', workspace_id: workspaceId })])
     );

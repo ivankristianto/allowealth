@@ -1,8 +1,4 @@
-/**
- * WealthTrajectory Tests
- *
- * Verifies the chart series stay within the focused chart window.
- */
+/** The chart series stay within the focused chart window. */
 
 import { describe, expect, it } from 'bun:test';
 import type { ForecastChartWindow, ForecastTimelinePoint } from '@/lib/forecast';
