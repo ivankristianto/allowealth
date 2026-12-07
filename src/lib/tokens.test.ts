@@ -49,6 +49,12 @@ describe('toBudgetStatusClassName', () => {
     expect(cssClasses).toEqual(['status-ok', 'status-warning', 'status-danger']);
   });
 
+  it('maps every status to its badge colour', () => {
+    expect(getStatusBadgeClasses('status-ok')).toContain('text-success');
+    expect(getStatusBadgeClasses('status-warning')).toContain('text-warning');
+    expect(getStatusBadgeClasses('status-danger')).toContain('text-danger');
+  });
+
   it('should integrate with getStatusBadgeClasses', () => {
     // Business logic flow: BudgetStatus → BudgetStatusClassName → CSS classes
     const status = toBudgetStatusClassName('exceeded');

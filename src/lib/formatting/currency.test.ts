@@ -12,6 +12,12 @@ describe('currency formatting', () => {
     expect(formatCurrency('1234.56', 'USD')).toBe('$1,234.56');
   });
 
+  it('formats zero and ten-digit balances', () => {
+    expect(formatCurrency(0, 'IDR')).toBe('Rp0,00');
+    expect(formatCurrency(0, 'USD')).toBe('$0.00');
+    expect(formatCurrency(1956063000, 'IDR')).toBe('Rp1.956.063.000,00');
+  });
+
   it('places negative sign before symbol', () => {
     expect(formatCurrency(-150000, 'IDR')).toBe('-Rp150.000,00');
     expect(formatCurrency(-2500, 'USD')).toBe('-$2,500.00');
