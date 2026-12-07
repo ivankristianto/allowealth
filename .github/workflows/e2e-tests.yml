@@ -43,7 +43,11 @@ jobs:
 
       - name: Read Playwright version
         id: playwright
-        run: echo "version=$(bun -e "console.log(require('@playwright/test/package.json').version)")" >> "$GITHUB_OUTPUT"
+        # An empty version would collapse the cache key and keep stale browsers across upgrades
+        run: |
+          version=$(bun -e "console.log(require('@playwright/test/package.json').version)")
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       # The browser download took 14-35 s on every run; the cache key changes with Playwright
       - name: Cache Playwright browsers
@@ -51,7 +55,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ steps.playwright.outputs.version }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ steps.playwright.outputs.version }}
 
       - name: Install Playwright browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
