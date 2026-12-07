@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
 
 describe('accounts-table client sorting', () => {
@@ -9,6 +10,7 @@ describe('accounts-table client sorting', () => {
   let originalHTMLTableRowElement: typeof globalThis.HTMLTableRowElement | undefined;
   let originalLocalStorage: typeof globalThis.localStorage | undefined;
   let initAccountsTableClient: typeof import('./accounts-table.client').initAccountsTableClient;
+  let SORT_COLUMNS: typeof import('./accounts-table.client').SORT_COLUMNS;
 
   beforeEach(async () => {
     originalWindow = globalThis.window;
@@ -73,7 +75,7 @@ describe('accounts-table client sorting', () => {
       </section>
     `;
 
-    ({ initAccountsTableClient } = await import('./accounts-table.client'));
+    ({ initAccountsTableClient, SORT_COLUMNS } = await import('./accounts-table.client'));
   });
 
   afterEach(() => {
@@ -220,5 +222,12 @@ describe('accounts-table client sorting', () => {
     expect(document.querySelector<HTMLElement>('[data-active-view]')!.dataset.activeView).toBe(
       'card'
     );
+  });
+
+  // The client sorts by row.dataset.sort<Column>; a row without the attribute sorts as ''
+  it('sorts by values AccountTableRow renders for every column', () => {
+    const row = readFileSync('src/components/molecules/AccountTableRow.astro', 'utf8');
+
+    expect(SORT_COLUMNS.filter((column) => !row.includes(`data-sort-${column}=`))).toEqual([]);
   });
 });

@@ -11,7 +11,14 @@ type SortState = {
 };
 
 const NUMERIC_SORT_COLUMNS = new Set<SortColumn>(['balance', 'updated']);
-const SORT_COLUMNS: SortColumn[] = ['name', 'type', 'category', 'owner', 'balance', 'updated'];
+export const SORT_COLUMNS: SortColumn[] = [
+  'name',
+  'type',
+  'category',
+  'owner',
+  'balance',
+  'updated',
+];
 const DEFAULT_SORT: SortState = { column: 'balance', direction: 'desc' };
 
 let controller: AbortController | null = null;
