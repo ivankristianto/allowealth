@@ -1,8 +1,7 @@
 /**
- * In demo mode the server refuses account, sign-in and member changes
- * (src/lib/auth/request-guard.ts, tested in auth-request-guard.test.ts). The UI must say
- * so instead of offering forms that fail. Bun can't render .astro files, so this checks
- * that each surface reads the flag and carries its notice, without pinning expressions.
+ * The server refuses account, sign-in and member changes in demo mode (request-guard.ts);
+ * the UI must say so instead of offering forms that fail. Bun can't render .astro, so
+ * each rule checks that the guard directly wraps the control or notice it decides.
  */
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -19,11 +18,74 @@ const PAGES_READING_THE_FLAG = [
   'src/components/atoms/DemoBanner.astro',
 ];
 
-const SURFACES_WITH_A_NOTICE: Array<[file: string, notice: string]> = [
-  ['src/components/organisms/settings/SettingsMembersPanel.astro', 'disabled in demo mode'],
-  ['src/components/organisms/ManageAccountForms.astro', 'disabled in demo mode'],
-  ['src/pages/settings/security.astro', 'disabled in demo mode'],
-  ['src/components/molecules/SecurityPasskeysCard.astro', 'Disabled in demo'],
+// (?:(?!demoMode)[\s\S])*? stops a match from borrowing a neighbouring branch's guard
+const ANY = '(?:(?!demoMode)[\\s\\S])*?';
+const guard = (pattern: string) => new RegExp(pattern.replaceAll('~', ANY));
+
+const DEMO_GUARDS: Array<[file: string, what: string, pattern: RegExp]> = [
+  [
+    'src/components/organisms/settings/SettingsMembersPanel.astro',
+    'hides Invite Member',
+    guard(
+      String.raw`\{\s*isAdmin\s*&&\s*!demoMode\s*&&\s*\(~data-open-modal="invite-member-modal"`
+    ),
+  ],
+  [
+    'src/components/organisms/settings/SettingsMembersPanel.astro',
+    'hides pending invitations',
+    guard(
+      String.raw`\{\s*!demoMode\s*&&\s*isAdmin\s*&&\s*invitations\.length > 0~data-cancel-invitation`
+    ),
+  ],
+  [
+    'src/components/organisms/settings/SettingsMembersPanel.astro',
+    'hides the empty-invitations hint',
+    guard(String.raw`\{\s*!demoMode\s*&&\s*isAdmin\s*&&\s*invitations\.length === 0`),
+  ],
+  [
+    'src/components/organisms/settings/SettingsMembersPanel.astro',
+    'shows the invitations notice',
+    guard(
+      String.raw`\{\s*isAdmin\s*&&\s*demoMode\s*&&\s*\(~Member invitations are disabled in demo mode`
+    ),
+  ],
+  [
+    'src/components/organisms/ManageAccountForms.astro',
+    'swaps the profile forms for a notice',
+    guard(String.raw`\{\s*demoMode\s*\?\s*\(~disabled in demo mode~\)\s*:\s*\(~<form`),
+  ],
+  [
+    'src/pages/settings/security.astro',
+    'swaps two-step verification for a notice',
+    guard(String.raw`\{\s*demoMode\s*\?\s*\(~demoNotice\('Two-step~\)\s*:\s*\(\s*<SecurityMfaCard`),
+  ],
+  [
+    'src/pages/settings/security.astro',
+    'swaps the password form for a notice',
+    guard(
+      String.raw`\{\s*demoMode\s*\?\s*\(~demoNotice\('Password changes'\)~\)\s*:\s*\(\s*<PasswordChangeForm`
+    ),
+  ],
+  [
+    'src/pages/settings/security.astro',
+    'hides active sessions',
+    guard(String.raw`\{\s*!demoMode\s*&&\s*<SecuritySessionsCard`),
+  ],
+  [
+    'src/components/molecules/SecurityPasskeysCard.astro',
+    'swaps Add passkey for a notice',
+    guard(String.raw`\{\s*demoMode\s*\?\s*\(~Disabled in demo~\)\s*:\s*\(`),
+  ],
+  [
+    'src/components/molecules/SecurityPasskeysCard.astro',
+    'hides passkey delete',
+    guard(String.raw`\{\s*!demoMode\s*&&\s*\(~data-action="delete-passkey"`),
+  ],
+  [
+    'src/pages/settings/apps.astro',
+    'hides app passwords',
+    guard(String.raw`\{\s*!demoMode\s*&&\s*\(\s*<SecurityAppPasswordsCard`),
+  ],
 ];
 
 describe('demo mode in the UI', () => {
@@ -33,11 +95,9 @@ describe('demo mode in the UI', () => {
     });
   }
 
-  for (const [file, notice] of SURFACES_WITH_A_NOTICE) {
-    it(`${file} branches on demoMode and shows a notice`, () => {
-      const source = read(file);
-      expect(source).toMatch(/\{\s*!?demoMode\s*(\?|&&)|&&\s*!?demoMode\s*&&/);
-      expect(source).toContain(notice);
+  for (const [file, what, pattern] of DEMO_GUARDS) {
+    it(`${file} ${what}`, () => {
+      expect(read(file)).toMatch(pattern);
     });
   }
 
@@ -45,12 +105,5 @@ describe('demo mode in the UI', () => {
     expect(read('src/pages/settings/members.astro')).toContain('demoMode={demoMode}');
     expect(read('src/pages/settings/profile.astro')).toContain('demoMode={demoMode}');
     expect(read('src/pages/settings/security.astro')).toContain('demoMode={demoMode}');
-  });
-
-  it('hides app passwords and active sessions', () => {
-    expect(read('src/pages/settings/apps.astro')).toMatch(/\{\s*!demoMode\s*&&/);
-    expect(read('src/pages/settings/security.astro')).toMatch(
-      /\{\s*!demoMode\s*&&\s*<SecuritySessionsCard/
-    );
   });
 });
