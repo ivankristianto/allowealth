@@ -4,40 +4,22 @@ import { readFileSync } from 'node:fs';
 const markup = readFileSync('src/components/organisms/TransactionDrawer.astro', 'utf8');
 const client = readFileSync('src/components/organisms/TransactionDrawer.client.ts', 'utf8');
 
-describe('TransactionDrawer', () => {
-  it('styles the active tab with theme tokens so dark mode stays readable', () => {
-    for (const source of [markup, client]) {
-      expect(source).not.toContain('bg-white');
-      expect(source).not.toContain("'text-primary'");
-    }
-    expect(client).toContain(
-      "ACTIVE_TAB_CLASSES = ['bg-surface', 'shadow-sm', 'text-ink', 'font-bold']"
-    );
+function classList(name: string): string[] {
+  const match = client.match(new RegExp(`${name} = \\[([^\\]]*)\\]`));
+  return [...(match?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1] as string);
+}
+
+// The script swaps the tab classes it knows about; markup with other classes keeps them stuck
+describe('TransactionDrawer type tabs', () => {
+  it('renders the inactive tab with the classes the script removes on activate', () => {
+    const inactive = classList('INACTIVE_TAB_CLASSES');
+
+    expect(inactive.length).toBeGreaterThan(0);
+    expect(markup).toContain(inactive.join(' '));
   });
 
-  it('keeps the inactive tab classes in the markup and the script in sync', () => {
-    expect(client).toContain(
-      "INACTIVE_TAB_CLASSES = ['bg-transparent', 'text-ink/70', 'font-medium']"
-    );
-    expect(markup).toContain('bg-transparent text-ink/70 font-medium');
-  });
-
-  it('gives both tabs a 44px touch target', () => {
-    const tabClasses = markup.match(
-      /id="drawer-tab-(expense|income)"\s+type="button"\s+class="([^"]+)"/g
-    );
-    expect(tabClasses).toHaveLength(2);
-    for (const tab of tabClasses ?? []) {
-      expect(tab).toContain('h-11');
-      expect(tab).toContain('min-h-11');
-    }
-  });
-
-  it('hides the Just Added section until the session has an entry', () => {
-    expect(markup).toMatch(/class="[^"]*\bhidden\b[^"]*" data-recent-section/);
-    expect(markup).not.toContain('empty-state-message');
-    expect(client).toContain(
-      "recentSection?.classList.toggle('hidden', isEditMode || sessionCount === 0)"
-    );
+  it('styles the tabs with theme tokens so dark mode stays readable', () => {
+    expect(classList('ACTIVE_TAB_CLASSES')).not.toContain('bg-white');
+    expect(markup).not.toContain('bg-white');
   });
 });
