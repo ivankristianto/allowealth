@@ -95,7 +95,7 @@ Click or tap a transaction to see its details. On a computer they open in a pane
 Select multiple transactions to apply changes to all:
 
 1. Open the **⋯** menu next to **New Transaction** and choose **Select transactions**. On a computer you can also point at a row and tick the box that replaces its category icon; on a phone, press and hold a row.
-2. Tick each transaction, or use **Select all**. **Done** leaves select mode.
+2. Tick each transaction, or use **Select all**. With a keyboard, press Enter on a row to tick it. **Done**, or **Done selecting** in the **⋯** menu, leaves select mode, and so does deleting the selection.
 3. Choose an action from the bulk action bar:
    - **Change Category** - Apply a new category to all selected
    - **Change Account** - Move transactions to a different account

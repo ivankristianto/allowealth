@@ -1,7 +1,7 @@
 import { FILTERS_RESET_EVENT } from '@/lib/constants/events';
+import { LG_MEDIA_QUERY } from '@/lib/constants/breakpoints';
 import { computePosition } from '@/lib/ui/popover.client';
 
-const LG_BREAKPOINT = '(min-width: 64rem)';
 const PANEL_GAP = 8;
 
 const valueOf = (id: string): string =>
@@ -58,7 +58,7 @@ export function updateFilterBadges(): void {
 
 /** From lg the dialog drops under its button like a menu; below lg it stays a bottom sheet. */
 function placeUnder(dialog: HTMLDialogElement, trigger: HTMLElement): void {
-  if (!window.matchMedia(LG_BREAKPOINT).matches) {
+  if (!window.matchMedia(LG_MEDIA_QUERY).matches) {
     dialog.style.removeProperty('inset');
     dialog.style.removeProperty('max-height');
     return;
@@ -89,7 +89,7 @@ export function initTransactionFilterSheet(signal: AbortSignal): void {
     'click',
     () => {
       if (sheetSearch) sheetSearch.value = valueOf('search-input');
-      const wide = window.matchMedia(LG_BREAKPOINT).matches;
+      const wide = window.matchMedia(LG_MEDIA_QUERY).matches;
       // The panel shows every group at once; the sheet keeps them folded
       sheet.querySelectorAll('details').forEach((section) => (section.open = wide));
       sheet.showModal();

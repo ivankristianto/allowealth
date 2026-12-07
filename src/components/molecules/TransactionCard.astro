@@ -1,8 +1,7 @@
 ---
 /**
- * One transaction row for every list and width: a button that opens the shared row sheet, with
- * swipe actions behind it on touch and Edit/Delete on hover from @lg. The category circle turns
- * into the row's checkbox on hover and in select mode.
+ * One transaction row for every list and width: it opens the shared row sheet, swipes on touch
+ * and shows Edit/Delete on hover from @lg. Its category circle doubles as the row checkbox.
  */
 
 import { Pencil, Trash } from '@lucide/astro';
@@ -47,10 +46,9 @@ const rowMeta = row
   : '';
 const swipeActionClass =
   'flex shrink-0 flex-col items-center justify-center gap-0.5 text-xs font-semibold';
-// `invisible` keeps a hidden control out of the tab order; hover or focus in the row shows it,
-// so Tab from the row button reaches it
+// Mouse shortcuts only: the keyboard gets one stop per row, and Enter opens the sheet's actions
 const hoverActionClass =
-  'button button-ghost button-square size-9 min-h-9 rounded-lg invisible group-hover/row:visible group-focus-within/row:visible';
+  'button button-ghost button-square size-9 min-h-9 rounded-lg invisible group-hover/row:visible';
 ---
 
 {loading ? (
@@ -163,15 +161,15 @@ const hoverActionClass =
               </span>
             </span>
           </button>
-          {/* After the row button, so Tab from a row reaches its checkbox and then its actions */}
           {showBulkSelection && (
             <label
-              class="invisible absolute top-1/2 left-3.5 z-10 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-surface-raised in-data-[select-mode=true]:visible pointer-fine:group-hover/row:visible pointer-fine:group-focus-within/row:visible"
+              class="invisible absolute top-1/2 left-3.5 z-10 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-surface-raised in-data-[select-mode=true]:visible pointer-fine:group-hover/row:visible"
               data-row-check
             >
               <input
                 type="checkbox"
                 class="size-5 shrink-0 cursor-pointer accent-primary"
+                tabindex="-1"
                 data-bulk-select={row.id}
                 aria-label={`Select transaction: ${primaryText}`}
               />
@@ -185,6 +183,7 @@ const hoverActionClass =
               <button
                 type="button"
                 class={hoverActionClass}
+                tabindex="-1"
                 aria-label={`Edit transaction: ${primaryText}`}
                 data-edit-transaction={row.id}
                 data-transaction-data={transactionDataJson}
@@ -194,6 +193,7 @@ const hoverActionClass =
               <button
                 type="button"
                 class:list={[hoverActionClass, 'text-danger']}
+                tabindex="-1"
                 aria-label={`Delete transaction: ${primaryText}`}
                 data-delete-transaction={row.id}
                 data-transaction-details={transactionDetailsJson}

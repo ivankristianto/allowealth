@@ -44,14 +44,12 @@ test.describe('Overlays', () => {
     const panel = page.locator('dialog#transaction-row-sheet');
     const title = panel.locator('[data-sheet-field="title"]');
 
-    // Keyboard focus on a row reveals its checkbox and hover actions, next in the tab order
+    // One tab stop per row: the checkbox and hover actions are mouse shortcuts
     await firstRow.focus();
     await page.keyboard.press('Tab');
-    await expect(firstCard.locator('[data-bulk-select]')).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(firstCard.locator('[data-row-actions] [data-edit-transaction]')).toBeFocused();
+    expect(await firstCard.evaluate((card) => card.contains(document.activeElement))).toBe(false);
     await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Shift+Tab');
+    await expect(firstRow).toBeFocused();
 
     await page.keyboard.press('Enter');
     await expect(title).toHaveText(`E2E overlay first ${id}`);
@@ -63,6 +61,13 @@ test.describe('Overlays', () => {
         return box ? Math.round(box.x + box.width) : null;
       })
       .toBe(page.viewportSize()?.width);
+
+    // The panel's empty lower part belongs to the panel, not to a row behind it
+    const panelBox = await panel.boundingBox();
+    if (!panelBox) throw new Error('panel has no box');
+    await page.mouse.click(panelBox.x + panelBox.width / 2, panelBox.y + panelBox.height - 20);
+    await expect(panel).toHaveJSProperty('open', true);
+    await expect(title).toHaveText(`E2E overlay first ${id}`);
 
     // A click on another row through the clear backdrop shows that row
     const rowBox = await secondRow.boundingBox();

@@ -1,3 +1,4 @@
+import { LG_MEDIA_QUERY } from '@/lib/constants/breakpoints';
 import type { RowSheetData } from '@/lib/utils/transaction-row';
 
 export const ROW_SHEET_ID = 'transaction-row-sheet';
@@ -117,8 +118,6 @@ export function openRowSheet(trigger: HTMLElement): void {
   sheet.showModal();
 }
 
-const WIDE_PANEL = '(min-width: 64rem)';
-
 /**
  * The row button on top at the point, if any. Call it after the sheet closes: while a modal is
  * open the page is inert and hit-testing skips it. A sticky header over a row hides that row.
@@ -157,7 +156,8 @@ export function initRowSheetSwitch(): void {
         !sheet.matches('[data-row-sheet]')
       )
         return;
-      if (!pressedOnSheetBackdrop || !window.matchMedia(WIDE_PANEL).matches) return;
+      if (!pressedOnSheetBackdrop || !window.matchMedia(LG_MEDIA_QUERY).matches) return;
+      if (event.clientX >= sheet.getBoundingClientRect().left) return;
       // Captured on document, so the backdrop-close listener never sees this click
       event.stopPropagation();
       sheet.close();

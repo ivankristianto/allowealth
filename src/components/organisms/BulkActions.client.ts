@@ -49,6 +49,9 @@ export function setSelectMode(on: boolean, options: { focusSelectAll?: boolean }
   if (!scope) return;
   scope.dataset.selectMode = String(on);
   syncRowPressed(scope, on);
+  document.querySelectorAll('[data-select-mode-label]').forEach((label) => {
+    label.textContent = on ? 'Done selecting' : 'Select transactions';
+  });
   if (!on) {
     clearSelection();
     syncCheckboxUI();
@@ -337,6 +340,8 @@ async function executeBulkAction(payload: BulkActionRequest): Promise<void> {
       );
     }
 
+    // The selection is gone, so rows go back to opening the sheet
+    if (payload.action === 'delete' && result.updated > 0) setSelectMode(false);
     clearSelection();
     syncCheckboxUI();
     invalidateAllCache();

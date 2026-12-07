@@ -38,8 +38,31 @@ describe('/transactions rows and select mode', () => {
     expect(card).toMatch(
       /hidden shrink-0 items-center gap-1 pr-3 @lg:pointer-fine:flex"\s+data-row-actions/
     );
-    expect(card).toContain('pointer-fine:group-focus-within/row:visible');
-    expect(card.indexOf('data-row-check')).toBeGreaterThan(card.indexOf('data-row-open'));
+  });
+
+  it('gives the keyboard one stop per row: the checkbox and hover buttons stay out of Tab', () => {
+    expect(card).not.toContain('group-focus-within/row');
+    expect(card.match(/tabindex="-1"/g)?.length).toBe(5);
+    expect(card).toMatch(/tabindex="-1"\s+data-bulk-select/);
+    expect(card).toMatch(/tabindex="-1"\s+aria-label=\{`Edit transaction/);
+    expect(card).toMatch(/tabindex="-1"\s+aria-label=\{`Delete transaction/);
+  });
+
+  it('labels the menu item by select mode and leaves select mode after a bulk delete', () => {
+    const bulk = read('src/components/organisms/BulkActions.client.ts');
+    expect(read('src/components/molecules/TransactionPageActions.astro')).toContain(
+      '<span data-select-mode-label>Select transactions</span>'
+    );
+    expect(bulk).toContain("on ? 'Done selecting' : 'Select transactions'");
+    expect(bulk).toContain(
+      "payload.action === 'delete' && result.updated > 0) setSelectMode(false)"
+    );
+  });
+
+  it('offers the months of every member, since a member change reloads only the islands', () => {
+    expect(page).toContain(
+      'transactionService.getAvailableMonths(user.workspaceId, { currency: selectedCurrency }, perf)'
+    );
   });
 
   it('keeps the phone list free of clipping ancestors, so day headers can stick', () => {
