@@ -11,6 +11,7 @@ import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
 import TransactionSummaryCards from '@/components/organisms/TransactionSummaryCards.astro';
 import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
+import TransactionFilterChipsPartial from '@/components/partials/TransactionFilterChipsPartial.astro';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import TransactionPageActions from '@/components/molecules/TransactionPageActions.astro';
@@ -22,6 +23,7 @@ import type { TransactionOutput } from '@/lib/types/transaction';
 import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import { tokenClasses } from '@/lib/tokens';
 import { dailyTotalsByKey, sumDailyTotals } from '@/lib/utils/transaction-grouping';
+import { buildFilterChips } from '@/lib/utils/transaction-filter-chips';
 import {
   transactionService,
   categoryService,
@@ -195,6 +197,11 @@ const memberOptions = Array.from(memberNameMap, ([id, name]) => ({ id, name })).
 );
 const showMemberFilter = memberOptions.length > 1 || Boolean(userId);
 
+const filterChips = buildFilterChips(
+  { search: searchValue, categoryIds, categoryId, accountIds, accountId, userId },
+  { categories, accounts: accountOptions, members: memberOptions }
+);
+
 // Build available months from SQL result (already sorted desc)
 const availableMonthsWithLabels = [...availableMonthsFromDb];
 const availableMonths = availableMonthsWithLabels.map((m) => m.key);
@@ -331,7 +338,6 @@ perf?.recordMilestone('preRender.elapsed');
         members={memberOptions}
         showMemberFilter={showMemberFilter}
         selectedMonth={effectiveMonth}
-        currentMonth={currentMonthKey}
         baseUrl={baseUrl}
       >
         <PeriodNavigator
@@ -344,6 +350,10 @@ perf?.recordMilestone('preRender.elapsed');
           dense
         />
       </TransactionFiltersBar>
+
+      <IslandRegion name="chips" class="empty:hidden">
+        <TransactionFilterChipsPartial chips={filterChips} />
+      </IslandRegion>
 
       <!-- Transaction list: a card from sm; full bleed on phones so the day headers can stick -->
       <div

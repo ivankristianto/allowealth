@@ -33,32 +33,45 @@ describe('TransactionFiltersBar', () => {
     expect(source).toContain('filterEventType="account_ids"');
   });
 
-  it('keeps the search form semantics and reset control', () => {
+  it('keeps the search form semantics', () => {
     expect(source).toContain('role="search"');
     expect(source).toContain('aria-label="Filter transactions"');
     expect(source).toContain('data-filter-form');
-    expect(source).toContain('data-reset-filters');
+  });
+
+  it('holds one row: type, inline search from lg, and one Filters button with counts', () => {
+    expect(source).not.toContain('data-reset-filters');
+    expect(source).toMatch(/id="search-input"[\s\S]*?class="hidden min-w-0 flex-1 lg:block"/);
+    expect(source).toContain('data-filter-count="sheet"');
+    expect(source).toContain('data-filter-count="panel"');
+    expect(source).not.toMatch(/variant="popover"|<MultiSelectDropdown\s+id=/);
   });
 });
 
-describe('TransactionFiltersBar below lg', () => {
-  it('keeps search and the dropdowns for lg and up', () => {
-    expect(source).toContain('<div class="hidden lg:flex items-center gap-2 sm:gap-3 w-full">');
-    expect(source).toContain('<div class="hidden lg:contents">');
-  });
-
-  it('opens a native modal filter sheet that closes on a backdrop tap', () => {
+describe('TransactionFiltersBar Filters dialog', () => {
+  it('opens one native modal dialog at every width that closes on a backdrop tap', () => {
     expect(source).toMatch(
-      /<dialog\s+id="transaction-filter-sheet"\s+class="modal modal-sheet lg:hidden"/
+      /<dialog\s+id="transaction-filter-sheet"\s+class="modal modal-sheet lg:/
     );
+    expect(source).not.toMatch(/modal-sheet lg:hidden/);
     expect(source).toContain('data-backdrop-close');
     expect(source).toContain('aria-controls="transaction-filter-sheet"');
     expect(source).toContain('<form method="dialog">');
   });
 
-  it('mirrors the category and account filters in the sheet, synced by group', () => {
-    expect(source).toMatch(/variant="inline"\s+id="category-sheet"\s+group="category"/);
-    expect(source).toMatch(/variant="inline"\s+id="account-sheet"\s+group="account"/);
+  it('renders each filter once, as the only instance of its group', () => {
+    expect(source).toMatch(/variant="inline"\s+id="category"/);
+    expect(source).toMatch(/variant="inline"\s+id="account"/);
+    expect(source.match(/mirror=\{false\}/g)).toHaveLength(2);
+  });
+
+  it('picks a member with buttons the page handles, not links with stale filters', () => {
+    expect(source).toContain('data-member-option={member.id}');
+    expect(source).not.toContain('href={buildFilterUrl({ user_id');
+  });
+
+  it('clears filters without resetting type or month', () => {
+    expect(source).toContain('data-clear-filters');
   });
 
   it('uses a text field for the sheet search, so Escape closes the sheet instead of clearing it', () => {

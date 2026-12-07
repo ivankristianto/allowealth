@@ -58,7 +58,7 @@ The transaction appears immediately in the list.
 
 ## Filtering Transactions
 
-Use the filter bar to find specific transactions.
+The toolbar above the list holds the **Expenses**/**Income** toggle, a search field and a **Filters** button. On a phone the search field is inside **Filters**.
 
 ### Available Filters
 
@@ -69,14 +69,13 @@ Use the filter bar to find specific transactions.
 
 ### Apply Multiple Filters
 
-Combine filters to narrow results:
+1. Click **Filters**. The number on the button shows how many filters are on.
+2. Tick one or more categories and accounts, or pick a member.
+3. Results update as you choose.
 
-1. Enter search text.
-2. Select one or more categories.
-3. Choose specific accounts.
-4. Results update automatically.
+Each active filter shows as a chip under the toolbar. Click the **×** on a chip to remove that filter, or **Clear all** to remove them all. The month and the Expenses/Income choice stay as they are.
 
-Click **Reset Filters** to clear all selections and return to the default view.
+While a filter is on, the list starts with the number of matching transactions and their total. The summary strip above the toolbar always covers the whole month.
 
 ## Editing Transactions
 

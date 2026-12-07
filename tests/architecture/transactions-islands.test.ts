@@ -37,9 +37,19 @@ describe('transactions island regions', () => {
     expect(page).not.toContain('data-pagination-prev');
   });
 
+  it('paints the filter chips with the partial a reload swaps in, named on the server', () => {
+    expect(page).toMatch(/<IslandRegion name="chips"[^>]*>\s+<TransactionFilterChipsPartial/);
+    const api = read('src/pages/api/transactions/index.ts');
+    expect(api).toContain('TransactionFilterChipsPartial');
+    expect(api).toContain('parts.chips =');
+    expect(read('src/components/partials/TransactionFilterChipsPartial.astro')).toContain(
+      'data-remove-filter={chip.param}'
+    );
+  });
+
   it('reloads through one island group with a region per partial', () => {
     expect(client).toContain("endpoint: '/api/transactions'");
-    for (const name of ['list', 'summary', 'pagination']) {
+    for (const name of ['list', 'summary', 'chips', 'pagination']) {
       expect(client).toMatch(new RegExp(`\\b${name}: \\{`));
     }
     expect(client).toContain('islands.abort()');

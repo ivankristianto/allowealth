@@ -1,8 +1,8 @@
 ---
 /**
  * Multi-select filter. `popover` (default) is a trigger with a dropdown panel; `inline` is a
- * <details> section for the phone filter sheet. Instances that share a `group` stay in sync,
- * and only the primary (popover) one reports a reset.
+ * <details> section for a filter sheet. Instances that share a `group` stay in sync, and a
+ * mirror (by default, an inline one) leaves reporting a reset or prune to its primary.
  */
 import Button from '@/components/atoms/Button.astro';
 import { Check, ChevronDown, Search } from '@lucide/astro';
@@ -29,6 +29,8 @@ interface Props {
   group?: string;
   /** Section title for the inline variant */
   heading?: string;
+  /** Follows a primary instance of the same group; pass false for a lone inline filter */
+  mirror?: boolean;
 }
 
 const {
@@ -44,8 +46,10 @@ const {
   variant = 'popover',
   group = id,
   heading = label,
+  mirror,
 } = Astro.props;
 const isInline = variant === 'inline';
+const isMirror = mirror ?? isInline;
 
 const groupedItems = items.reduce<
   Array<{ key: string; label: string | null; items: MultiSelectItem[] }>
@@ -71,10 +75,11 @@ const groupedItems = items.reduce<
     class:list={['group rounded-xl border border-edge bg-surface', className]}
     data-multiselect-id={id}
     data-multiselect-group={group}
-    data-ms-mirror
+    data-ms-mirror={isMirror ? '' : undefined}
   >
     <input
       type="hidden"
+      name={isMirror ? undefined : inputName}
       id={`${id}-filter`}
       value={selectedIds.join(',')}
       data-ms-hidden

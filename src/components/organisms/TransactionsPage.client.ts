@@ -40,7 +40,8 @@ import {
   showConfirmError,
 } from '@/components/molecules/ConfirmationModal.client';
 import { animateRowCollapse, renderTransactionListHtml } from './TransactionsRenderer.client';
-import { FILTERS_RESET_EVENT } from '@/lib/constants/events';
+import { FILTERS_RESET_EVENT, PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
+import { setMemberFilterUI, updateFilterBadges } from './TransactionFilterSheet.client';
 import type { TransactionFormData } from '@/lib/types/transaction';
 import { isValidCurrency } from '@/lib/constants/currency';
 
@@ -52,6 +53,7 @@ const islands = createIslandGroup({
   regions: {
     list: { render: renderTransactionListHtml },
     summary: {},
+    chips: {},
     pagination: { busy: false },
   },
   currency: () => transactionsDataStore.get().currency,
@@ -122,6 +124,8 @@ function processFilterChangeEvent(e: CustomEvent): void {
     handleCategoryIdsFilterChange(value as string[]);
   } else if (type === 'account_ids') {
     handleAccountIdsFilterChange(value as string[]);
+  } else if (type === 'user_id') {
+    handleMemberFilterChange(value as string);
   } else if (type === 'month') {
     handleMonthFilterChange(value);
   }
@@ -309,13 +313,12 @@ function handleTypeFilterChange(type: 'income' | 'expense'): void {
   transactionFiltersStore.setKey('type', type);
   transactionFiltersStore.setKey('page', 1);
   clearSelection();
-
-  // Update URL
   updateUrl();
-
-  // Update UI state for type buttons
   updateTypeFilterUI(type);
-
+  // The category list shows only this type's categories and drops picks of the other type
+  window.dispatchEvent(
+    new CustomEvent('multiselect:filter', { detail: { id: 'category', filterType: type } })
+  );
   fetchAndRender();
 }
 
@@ -323,6 +326,8 @@ function handleTypeFilterChange(type: 'income' | 'expense'): void {
  * Update type filter button UI
  */
 function updateTypeFilterUI(activeType: string): void {
+  const hiddenInput = document.getElementById('type-filter-hidden') as HTMLInputElement | null;
+  if (hiddenInput) hiddenInput.value = activeType;
   const buttons = document.querySelectorAll('[data-filter-type]');
   buttons.forEach((btn) => {
     const btnType = btn.getAttribute('data-filter-type');
@@ -371,6 +376,82 @@ function handleAccountIdsFilterChange(accountIds: string[]): void {
   transactionFiltersStore.setKey('account_id', '');
   transactionFiltersStore.setKey('account_ids', accountIds);
   transactionFiltersStore.setKey('page', 1);
+  clearSelection();
+  updateUrl();
+  fetchAndRender();
+}
+
+function handleMemberFilterChange(userId: string): void {
+  transactionFiltersStore.setKey('user_id', userId);
+  transactionFiltersStore.setKey('page', 1);
+  clearSelection();
+  updateUrl();
+  fetchAndRender();
+}
+
+/** Puts the store's search, category, account and member filters back into their controls. */
+function syncFilterControls(): void {
+  const filters = transactionFiltersStore.get();
+  const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+  if (searchInput) searchInput.value = filters.search;
+  const categoryInput = document.getElementById('category-filter') as HTMLInputElement | null;
+  if (categoryInput) categoryInput.value = filters.category_ids.join(',');
+  const accountInput = document.getElementById('account-filter') as HTMLInputElement | null;
+  if (accountInput) accountInput.value = filters.account_ids.join(',');
+  window.dispatchEvent(
+    new CustomEvent('multiselect:sync', {
+      detail: { id: 'category', selectedIds: filters.category_ids },
+    })
+  );
+  window.dispatchEvent(
+    new CustomEvent('multiselect:sync', {
+      detail: { id: 'account', selectedIds: filters.account_ids },
+    })
+  );
+  setMemberFilterUI(filters.user_id);
+  updateFilterBadges();
+}
+
+/** A chip's remove button: drop one value of one filter. */
+function removeFilterValue(param: string, value: string): void {
+  const filters = transactionFiltersStore.get();
+  if (param === 'search') transactionFiltersStore.setKey('search', '');
+  else if (param === 'category_ids') {
+    transactionFiltersStore.setKey(
+      'category_ids',
+      filters.category_ids.filter((id) => id !== value)
+    );
+    transactionFiltersStore.setKey('category_id', '');
+  } else if (param === 'category_id') transactionFiltersStore.setKey('category_id', '');
+  else if (param === 'account_ids') {
+    transactionFiltersStore.setKey(
+      'account_ids',
+      filters.account_ids.filter((id) => id !== value)
+    );
+  } else if (param === 'account_id') transactionFiltersStore.setKey('account_id', '');
+  else if (param === 'user_id') transactionFiltersStore.setKey('user_id', '');
+  else return;
+  applyFilterEdit();
+}
+
+/** Clear all: drops search, category, account and member filters; type and month stay. */
+function clearNarrowingFilters(): void {
+  transactionFiltersStore.set({
+    ...transactionFiltersStore.get(),
+    search: '',
+    category_id: '',
+    category_ids: [],
+    account_id: '',
+    account_ids: [],
+    user_id: '',
+  });
+  applyFilterEdit();
+}
+
+function applyFilterEdit(): void {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+  transactionFiltersStore.setKey('page', 1);
+  syncFilterControls();
   clearSelection();
   updateUrl();
   fetchAndRender();
@@ -695,26 +776,7 @@ function handlePopState(): void {
   // Update UI to reflect new state
   const filters = transactionFiltersStore.get();
   updateTypeFilterUI(filters.type);
-
-  const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
-  if (searchInput) searchInput.value = filters.search;
-
-  const categoryInput = document.getElementById('category-filter') as HTMLInputElement | null;
-  if (categoryInput) categoryInput.value = filters.category_ids.join(',');
-
-  const accountInput = document.getElementById('account-filter') as HTMLInputElement | null;
-  if (accountInput) accountInput.value = filters.account_ids.join(',');
-
-  window.dispatchEvent(
-    new CustomEvent('multiselect:sync', {
-      detail: { id: 'category', selectedIds: filters.category_ids },
-    })
-  );
-  window.dispatchEvent(
-    new CustomEvent('multiselect:sync', {
-      detail: { id: 'account', selectedIds: filters.account_ids },
-    })
-  );
+  syncFilterControls();
 
   const monthInput = document.getElementById('month-filter') as HTMLInputElement | null;
   if (monthInput && filters.month) monthInput.value = filters.month;
@@ -944,14 +1006,14 @@ function setupEventListeners(): void {
           month: currentMonth,
         });
 
-        // Reset UI
-        const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
-        if (searchInput) searchInput.value = '';
-
-        const categoryInput = document.getElementById('category-filter') as HTMLInputElement | null;
-        if (categoryInput) categoryInput.value = '';
-
+        // Emptied before the reset event, so the filter lists have nothing left to report
         updateTypeFilterUI('expense');
+        syncFilterControls();
+        window.dispatchEvent(
+          new CustomEvent('multiselect:filter', {
+            detail: { id: 'category', filterType: 'expense' },
+          })
+        );
         updateUrl();
         clearSelection();
         fetchAndRender();
@@ -962,6 +1024,36 @@ function setupEventListeners(): void {
         );
       }
     },
+    { signal }
+  );
+
+  // Chips and the Filters dialog's Clear filters
+  document.addEventListener(
+    'click',
+    (e) => {
+      const target = e.target as Element;
+      const remove = target.closest<HTMLElement>('[data-remove-filter]');
+      if (remove) {
+        // The chip goes with the reload; keep focus in the chip row, not on <body>
+        const row = remove.closest('[data-filter-chips]');
+        removeFilterValue(remove.dataset.removeFilter ?? '', remove.dataset.filterValue ?? '');
+        if (row) document.querySelector<HTMLElement>('[data-filter-sheet-open]')?.focus();
+        return;
+      }
+      if (target.closest('[data-clear-filters]')) {
+        const inChips = target.closest('[data-filter-chips]');
+        clearNarrowingFilters();
+        if (inChips) document.querySelector<HTMLElement>('[data-filter-sheet-open]')?.focus();
+      }
+    },
+    { signal }
+  );
+
+  window.addEventListener(
+    PERIOD_CHANGE_EVENT,
+    ((e: CustomEvent<{ period?: string }>) => {
+      if (e.detail?.period) handleMonthFilterChange(e.detail.period);
+    }) as EventListener,
     { signal }
   );
 

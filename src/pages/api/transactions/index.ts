@@ -1,6 +1,12 @@
 import type { APIRoute } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { transactionService, workspaceMetaService, workspaceService } from '@/services';
+import {
+  accountService,
+  categoryService,
+  transactionService,
+  workspaceMetaService,
+  workspaceService,
+} from '@/services';
 import { ServiceError } from '@/services/service-errors';
 import {
   successResponse,
@@ -24,6 +30,8 @@ import {
 import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
 import { dailyTotalsByKey, sumDailyTotals } from '@/lib/utils/transaction-grouping';
 import TransactionSummaryPartial from '@/components/partials/TransactionSummaryPartial.astro';
+import TransactionFilterChipsPartial from '@/components/partials/TransactionFilterChipsPartial.astro';
+import { buildFilterChips } from '@/lib/utils/transaction-filter-chips';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import { isValidCurrency } from '@/lib/constants/currency';
 import { renderPartials } from '@/lib/islands/partials';
@@ -148,7 +156,7 @@ export const GET: APIRoute = async (context) => {
       // Render HTML fragments using Astro Container API
       const container = await AstroContainer.create();
 
-      // Get the requested partial (_partial param: list, summary, pagination, or all)
+      // Get the requested partial (_partial param: list, summary, chips, pagination, or all)
       const partial = url.searchParams.get('_partial') || 'list';
       const page = Math.floor(offset / limit) + 1;
       const totalPages = Math.ceil(total / limit);
@@ -223,6 +231,40 @@ export const GET: APIRoute = async (context) => {
           },
         });
         parts.list = listHtml;
+      }
+
+      if (partial === 'all' || partial === 'chips') {
+        const hasCategories = Boolean(filters.category_id || filters.category_ids?.length);
+        const hasAccounts = Boolean(filters.account_id || filters.account_ids?.length);
+        const [categories, accounts, members] = await Promise.all([
+          hasCategories
+            ? categoryService.findAll(auth.workspaceId, { is_active: true }, perf)
+            : undefined,
+          hasAccounts ? accountService.findAll(auth.workspaceId, undefined, perf) : undefined,
+          filters.created_by_user_id ? workspaceService.getMembers(auth.workspaceId) : undefined,
+        ]);
+        const chips = buildFilterChips(
+          {
+            search: filters.search,
+            categoryIds: filters.category_ids,
+            categoryId: filters.category_id,
+            accountIds: filters.account_ids,
+            accountId: filters.account_id,
+            userId: filters.created_by_user_id,
+          },
+          {
+            categories,
+            accounts,
+            members: members?.map((member) => ({
+              id: member.id,
+              name: member.name || member.email,
+            })),
+          }
+        );
+        // Always sent, so a reload with no filters left clears the old chips
+        parts.chips = await container.renderToString(TransactionFilterChipsPartial, {
+          props: { chips },
+        });
       }
 
       if (partial === 'all' || partial === 'pagination') {
