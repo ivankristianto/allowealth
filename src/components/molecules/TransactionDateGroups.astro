@@ -13,7 +13,7 @@
 
 import TransactionCard from './TransactionCard.astro';
 import type { DailyTotal, DateGroup } from '@/lib/utils/transaction-grouping';
-import { formatRowAmount } from '@/lib/utils/transaction-row';
+import { formatRowAmount, longestRowAmountChars } from '@/lib/utils/transaction-row';
 import type { Currency } from '@/lib/constants/currency';
 
 export interface Props {
@@ -32,6 +32,10 @@ export interface Props {
   type?: 'expense' | 'income';
   /** A matching-total line sits above, so the first bar keeps square top corners */
   afterSummary?: boolean;
+  /** Off under a one-account filter, where every row would repeat the same account */
+  showAccount?: boolean;
+  /** Off in a one-category list, where every row would repeat the same category */
+  showCategory?: boolean;
 }
 
 const {
@@ -46,10 +50,14 @@ const {
   currency,
   type,
   afterSummary = false,
+  showAccount = true,
+  showCategory = true,
 } = Astro.props;
 
 const isCompact = variant === 'compact';
 const roundTop = inCard && !afterSummary;
+// One amount width for the whole list, so its columns line up and the hover overlay clears every amount
+const amountCharsStyle = `--amount-chars: ${longestRowAmountChars(groups.flatMap((group) => group.transactions))}`;
 ---
 
 {
@@ -84,7 +92,12 @@ const roundTop = inCard && !afterSummary;
       </div>
     )}
     {groups.map((group, index) => (
-      <div role="group" aria-label={`Transactions from ${group.label}`} data-day-group>
+      <div
+        role="group"
+        aria-label={`Transactions from ${group.label}`}
+        style={amountCharsStyle}
+        data-day-group
+      >
         {/* A short date bar; on phones in the full-bleed list it sticks under the app header */}
         <div
           class:list={[
@@ -96,7 +109,7 @@ const roundTop = inCard && !afterSummary;
               index === 0 &&
               showBulkSelection &&
               'in-data-[select-mode=true]:rounded-t-none',
-            isCompact ? 'px-3 py-1' : 'px-4 py-1.5',
+            isCompact ? 'px-4 py-1' : 'px-4 py-1.5',
             inCard &&
               'max-sm:sticky max-sm:top-14 max-sm:z-20 max-sm:rounded-none max-sm:border-t-0',
           ]}
@@ -146,6 +159,8 @@ const roundTop = inCard && !afterSummary;
               showActions={showActions}
               showBulkSelection={showBulkSelection}
               todayIso={todayIso}
+              showAccount={showAccount}
+              showCategory={showCategory}
             />
           ))}
         </div>

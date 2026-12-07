@@ -31,7 +31,11 @@ import TransactionListPartial from '@/components/partials/TransactionListPartial
 import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
 import TransactionSummaryPartial from '@/components/partials/TransactionSummaryPartial.astro';
 import TransactionFilterChipsPartial from '@/components/partials/TransactionFilterChipsPartial.astro';
-import { buildFilterChips, matchingSummary } from '@/lib/utils/transaction-filter-chips';
+import {
+  buildFilterChips,
+  filtersOneAccount,
+  matchingSummary,
+} from '@/lib/utils/transaction-filter-chips';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import { isValidCurrency } from '@/lib/constants/currency';
 import { renderPartials } from '@/lib/islands/partials';
@@ -225,6 +229,7 @@ export const GET: APIRoute = async (context) => {
             currency: filters.currency,
             type: filters.type,
             matching,
+            showAccount: !filtersOneAccount(activeFilters),
           },
         });
         parts.list = listHtml;

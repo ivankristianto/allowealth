@@ -78,6 +78,22 @@ export function formatRowAmount(amount: number, currency: string, isIncome: bool
   return `${isIncome ? '+' : MINUS_SIGN}${digits}`;
 }
 
+/** Characters in a list's longest row amount, so its amount column can be sized to fit. */
+export function longestRowAmountChars(transactions: TransactionOutput[]): number {
+  return transactions.reduce(
+    (longest, transaction) =>
+      Math.max(
+        longest,
+        formatRowAmount(
+          parseFloat(transaction.amount) || 0,
+          transaction.currency,
+          transaction.type === 'income'
+        ).length
+      ),
+    0
+  );
+}
+
 function localDate(dateKey: string): Date {
   const [year, month, day] = dateKey.split('-').map(Number);
   return new Date(year, month - 1, day);
@@ -207,7 +223,7 @@ export function buildTransactionRow(
   };
 }
 
-/** The phone row's accessible name: what a sighted user reads across both lines. */
+/** The row's accessible name: what a sighted user reads across its lines or columns. */
 export function rowButtonLabel(row: TransactionRowView): string {
   return [
     row.title,

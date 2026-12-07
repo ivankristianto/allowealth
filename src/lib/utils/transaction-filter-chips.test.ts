@@ -3,6 +3,7 @@ import {
   buildFilterChips,
   countActiveSheetFilters,
   emptyNarrowingFilters,
+  filtersOneAccount,
   matchingSummary,
   NARROWING_FILTER_KEYS,
   narrowingFiltersFrom,
@@ -46,6 +47,24 @@ describe('buildFilterChips', () => {
 
   test('names an id the lists do not hold "Unknown"', () => {
     expect(buildFilterChips({ category_ids: ['gone'] }, names)[0].name).toBe('Unknown');
+  });
+});
+
+describe('filtersOneAccount', () => {
+  it('is true for one account, from either parameter', () => {
+    expect(filtersOneAccount({ account_id: 'a1' })).toBe(true);
+    expect(filtersOneAccount({ account_ids: ['a1'] })).toBe(true);
+    expect(filtersOneAccount({ account_id: 'a1', account_ids: ['a1'] })).toBe(true);
+  });
+
+  it('intersects the two parameters, as the service does', () => {
+    expect(filtersOneAccount({ account_id: 'a1', account_ids: ['a1', 'a2'] })).toBe(true);
+    expect(filtersOneAccount({ account_id: 'a1', account_ids: ['a2'] })).toBe(false);
+  });
+
+  it('is false with no account filter or with several accounts', () => {
+    expect(filtersOneAccount(emptyNarrowingFilters())).toBe(false);
+    expect(filtersOneAccount({ account_ids: ['a1', 'a2'] })).toBe(false);
   });
 });
 
