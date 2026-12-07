@@ -38,9 +38,7 @@ const transactionDetailsJson = row ? JSON.stringify(row.deleteDetails) : '';
 const sheetData = row ? rowSheetData(row, showActions) : null;
 const canChange = !!sheetData?.canChange;
 const RowIcon = resolveCategoryIconComponent(row?.categoryIcon);
-const rowIconStyle = row
-  ? `color: ${row.iconColor}; background-color: color-mix(in srgb, ${row.iconColor} 14%, var(--color-surface))`
-  : '';
+const rowIconStyle = row ? `color: ${row.iconColor}; background-color: ${row.iconFill}` : '';
 const rowMeta = row
   ? [row.meta, row.isRecurring && 'Recurring', isDeleted && 'Deleted'].filter(Boolean).join(' · ')
   : '';
@@ -168,7 +166,7 @@ const hoverActionClass =
             >
               <input
                 type="checkbox"
-                class="size-5 shrink-0 cursor-pointer accent-primary"
+                class="size-5 shrink-0 cursor-pointer accent-accent"
                 tabindex="-1"
                 data-bulk-select={row.id}
                 aria-label={`Select transaction: ${primaryText}`}

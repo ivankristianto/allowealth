@@ -9,6 +9,11 @@
 :root {
   /* Height of the docked mobile tab bar (60px row plus its 1px top border) */
   --app-bottom-nav-h: calc(3.75rem + 1px + env(safe-area-inset-bottom));
+
+  /* The sticky header's offset (the demo banner sits above it) and, from lg, its row's
+     minimum height: 44px controls plus 20px above and below. Its 1px border comes on top. */
+  --app-header-top: 0px;
+  --app-header-h: 5.25rem;
 }
 
 @media (width >= 64rem) {
