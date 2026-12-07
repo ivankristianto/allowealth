@@ -63,7 +63,6 @@ Component patterns for atoms, molecules, and organisms.
 | SummaryStrip                  | `src/components/molecules/SummaryStrip.astro`                   | Page headline figures    |
 | TabSwitcher                   | `src/components/molecules/TabSwitcher.astro`                    | Tab switcher             |
 | ToastContainer                | `src/components/molecules/ToastContainer.astro`                 | Toast container          |
-| TransactionActionsBar         | `src/components/molecules/TransactionActionsBar.astro`          | Transaction action bar   |
 | TransactionCard               | `src/components/molecules/TransactionCard.astro`                | Transaction display      |
 | TransactionEntryForm          | `src/components/molecules/TransactionEntryForm.astro`           | Transaction form         |
 | TransactionFilters            | `src/components/molecules/TransactionFilters.astro`             | Filter controls          |

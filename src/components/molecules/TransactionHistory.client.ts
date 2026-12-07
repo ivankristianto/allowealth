@@ -1,12 +1,6 @@
 /**
- * Transaction History Toggle
- *
- * Shared client-side module for toggling inline transaction history panels.
- * Used wherever TransactionCard is rendered (Transactions page, Dashboard,
- * CategoryDrilldown modal, etc.).
- *
- * Uses document-level event delegation so it works with dynamically injected
- * HTML (e.g. server-rendered partials, modal content).
+ * The row sheet's edit history: `[data-toggle-history]` loads a row's timeline on first open.
+ * Delegated on document, since the sheet is filled from whichever row opened it.
  */
 
 import { addToast } from '@/lib/stores/toastStore';
