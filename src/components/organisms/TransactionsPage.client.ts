@@ -61,20 +61,31 @@ const SEARCH_DEBOUNCE_MS = 300;
 // A full swipe hides the row and waits this long for Undo before the DELETE goes out.
 const UNDO_DELETE_MS = 6000;
 const undoToastIds = new Map<string, string>();
+const pendingTitles = new Map<string, string>();
+
+function dropUndoToast(transactionId: string): void {
+  const toastId = undoToastIds.get(transactionId);
+  if (toastId) removeToast(toastId);
+  undoToastIds.delete(transactionId);
+}
+
 const pendingDeletes = createPendingDeletes({
   delayMs: UNDO_DELETE_MS,
-  commit: (id, { keepalive }) => deleteTransaction(id, { keepalive }),
+  // Gone the moment the request is: an Undo toast left in the store would come back, still
+  // live, on the next page or when the tab returns
+  onSend: dropUndoToast,
+  // keepalive even on the timer path: a reload or closed tab must not abort a sent delete
+  commit: (id) => deleteTransaction(id, { keepalive: true }),
   onSettled: (id, { error }) => {
-    const toastId = undoToastIds.get(id);
-    if (toastId) removeToast(toastId);
-    undoToastIds.delete(id);
-    // Settled after the page was left (flush on navigation): nothing here to update
-    if (!initialized) return;
+    const title = pendingTitles.get(id) ?? 'the transaction';
+    pendingTitles.delete(id);
+    // Before the page check, so a delete flushed on the way out still reports its failure
     if (error) {
-      addToast(error instanceof Error ? error.message : 'Failed to delete transaction', 'error');
-    } else {
-      removeTransaction(id);
+      restoreSwipedRows(id);
+      addToast(`Couldn't delete ${title}. It's back in the list.`, 'error');
     }
+    if (!initialized) return;
+    if (!error) removeTransaction(id);
     invalidateAllCache();
     void fetchAndRender();
   },
@@ -532,14 +543,24 @@ function announce(message: string): void {
   if (liveRegion) liveRegion.textContent = message;
 }
 
-function undoSwipeDelete(transactionId: string): void {
-  if (!pendingDeletes.cancel(transactionId)) return;
-  undoToastIds.delete(transactionId);
+/** Shows a fully swiped row again, shut. */
+function restoreSwipedRows(transactionId: string): void {
   for (const row of rowsOf(transactionId)) {
     delete row.dataset.pendingDelete;
     const swipeRow = row.querySelector<HTMLElement>('[data-swipe-row]');
     if (swipeRow) closeSwipeRow(swipeRow);
   }
+}
+
+function undoSwipeDelete(transactionId: string): void {
+  undoToastIds.delete(transactionId);
+  if (!pendingDeletes.cancel(transactionId)) {
+    const title = pendingTitles.get(transactionId) ?? 'The transaction';
+    addToast(`Too late to undo. ${title} was already deleted.`, 'warning');
+    return;
+  }
+  pendingTitles.delete(transactionId);
+  restoreSwipedRows(transactionId);
   announce('Transaction restored');
 }
 
@@ -548,6 +569,7 @@ async function startSwipeDelete(transactionId: string): Promise<void> {
   const rows = rowsOf(transactionId);
   if (rows.length === 0) return;
   const title = rows[0].querySelector('[data-row-title]')?.textContent?.trim() || 'transaction';
+  pendingTitles.set(transactionId, title);
   pendingDeletes.schedule(transactionId);
   const toastId = addToast(`Deleted ${title}`, 'info', {
     duration: UNDO_DELETE_MS,

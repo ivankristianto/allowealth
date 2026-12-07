@@ -38,9 +38,17 @@ describe('phone row tap and sheet', () => {
   let originals: Record<string, unknown>;
 
   beforeEach(() => {
-    originals = { window: globalThis.window, document: globalThis.document };
+    originals = {
+      window: globalThis.window,
+      document: globalThis.document,
+      Element: globalThis.Element,
+    };
     testWindow = new Window({ url: 'http://localhost/' });
-    Object.assign(globalThis, { window: testWindow, document: testWindow.document });
+    Object.assign(globalThis, {
+      window: testWindow,
+      document: testWindow.document,
+      Element: testWindow.Element,
+    });
     document.body.innerHTML = `
       <div id="scope">
         <article data-transaction-card data-transaction-id="t1">
@@ -143,6 +151,31 @@ describe('phone row tap and sheet', () => {
     expect(
       (sheet.querySelector('[data-sheet-row="convert"]') as unknown as HTMLElement).hidden
     ).toBe(true);
+  });
+
+  it('opens the sheet for a keyboard Enter right after a tap closed a menu', async () => {
+    const { initTransactionRowTap } = await import('./TransactionRowTap.client');
+    initTransactionRowTap();
+    const sheet = el('transaction-row-sheet') as unknown as HTMLDialogElement;
+    let opened = 0;
+    sheet.showModal = () => {
+      opened += 1;
+    };
+    // A popover was open when the last pointer went down, so that tap only closed it
+    const realQuery = document.querySelector.bind(document);
+    document.querySelector = ((selector: string) =>
+      selector === ':popover-open' ? document.body : realQuery(selector)) as never;
+    document.dispatchEvent(new testWindow.Event('pointerdown', { bubbles: true }) as never);
+    document.querySelector = realQuery;
+
+    el('row').dispatchEvent(
+      new testWindow.MouseEvent('click', { bubbles: true, detail: 1 }) as never
+    );
+    expect(opened).toBe(0);
+    el('row').dispatchEvent(
+      new testWindow.MouseEvent('click', { bubbles: true, detail: 0 }) as never
+    );
+    expect(opened).toBe(1);
   });
 
   it('closes the sheet when an action is chosen', async () => {

@@ -59,7 +59,9 @@ export function initTransactionRowTap(): void {
   );
 
   document.addEventListener('click', (event) => {
-    if (!(event.target instanceof Element) || dismissedMenu) return;
+    if (!(event.target instanceof Element)) return;
+    // detail 0 is a keyboard click: no pointerdown came first, so dismissedMenu is stale
+    if (dismissedMenu && event.detail !== 0) return;
     const action = rowTapAction(event.target);
     if (action?.kind === 'select') action.checkbox.click();
     else if (action?.kind === 'sheet') openRowSheet(action.trigger);

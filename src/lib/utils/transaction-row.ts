@@ -211,7 +211,8 @@ export function rowButtonLabel(row: TransactionRowView): string {
     .join(', ');
 }
 
-export function rowSheetData(row: TransactionRowView, canChange: boolean): RowSheetData {
+/** `canChange` here is the one place that decides whether a row offers Edit, Duplicate and Delete. */
+export function rowSheetData(row: TransactionRowView, showActions: boolean): RowSheetData {
   return {
     id: row.id,
     title: row.title,
@@ -223,7 +224,7 @@ export function rowSheetData(row: TransactionRowView, canChange: boolean): RowSh
     addedBy: row.createdByName,
     isRecurring: row.isRecurring,
     hasHistory: row.hasHistory,
-    canChange: canChange && !row.isDeleted && row.editPayload !== null,
+    canChange: showActions && !row.isDeleted && row.editPayload !== null,
     convertToRecurringHref: row.convertToRecurringHref,
     editPayload: row.editPayload,
     deleteDetails: row.deleteDetails,

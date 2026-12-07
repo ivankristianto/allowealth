@@ -47,6 +47,8 @@ let openRow: HTMLElement | null = null;
 let gesture: Gesture | null = null;
 let suppressClickUntil = 0;
 let lastPointerType = '';
+// The pointer whose long press fired; the click its lift makes must not untick the row.
+let longPressPointerId: number | null = null;
 
 function parts(row: HTMLElement) {
   return {
@@ -98,9 +100,11 @@ function onPointerDown(event: PointerEvent): void {
   lastPointerType = event.pointerType;
   // A new touch starts a new tap; only the click from the gesture that ended stays eaten.
   suppressClickUntil = 0;
+  longPressPointerId = null;
   if (event.pointerType === 'mouse' || !event.isPrimary) return;
   const target = event.target instanceof Element ? event.target : null;
-  if (!target || target.closest('dialog')) return;
+  // Undo is on a timer, so a tap on it must not be spent shutting an open row.
+  if (!target || target.closest('dialog, [data-toast-action]')) return;
 
   const row = target.closest<HTMLElement>('[data-swipe-row]');
   if (openRow && !openRow.isConnected) openRow = null;
@@ -138,8 +142,8 @@ function onPointerDown(event: PointerEvent): void {
         // Some browsers throw without a user gesture; the vibration is only a cue.
       }
       document.dispatchEvent(new CustomEvent(LONG_PRESS_EVENT, { detail: { checkbox } }));
-      // After the handler's own checkbox click, so only the click from lifting the finger is eaten
-      suppressNextClick();
+      // The click comes when the finger lifts, however long the hold; onPointerUp eats it
+      longPressPointerId = current.pointerId;
     }, LONG_PRESS_MS);
   }
   gesture = current;
@@ -183,6 +187,11 @@ function onPointerMove(event: PointerEvent): void {
 }
 
 function onPointerUp(event: PointerEvent): void {
+  if (event.pointerId === longPressPointerId) {
+    longPressPointerId = null;
+    suppressNextClick();
+    return;
+  }
   if (!gesture || event.pointerId !== gesture.pointerId) return;
   const ended = endGesture();
   if (!ended || !ended.row.isConnected) return;
@@ -212,6 +221,7 @@ function onPointerUp(event: PointerEvent): void {
 }
 
 function onPointerCancel(event: PointerEvent): void {
+  if (event.pointerId === longPressPointerId) longPressPointerId = null;
   if (!gesture || event.pointerId !== gesture.pointerId) return;
   const ended = endGesture();
   if (ended?.mode !== 'swipe' || !ended.row.isConnected) return;

@@ -29,6 +29,8 @@ export interface Props {
   /** Whole-day totals by date key, from SQL; a page can end mid-day, so rendered rows can't give them */
   dailyTotals?: Record<string, DailyTotal>;
   currency?: Currency;
+  /** The list's type filter; day totals are unsigned sums, so this gives their sign */
+  type?: 'expense' | 'income';
 }
 
 const {
@@ -41,6 +43,7 @@ const {
   todayIso,
   dailyTotals,
   currency,
+  type,
 } = Astro.props;
 
 const isCompact = variant === 'compact';
@@ -115,11 +118,7 @@ const isCompact = variant === 'compact';
               {/* Phones: the muted signed total, the same short form as the rows */}
               <span class="font-medium tabular-nums text-ink-muted sm:hidden">
                 <span class="sr-only">Total </span>
-                {formatRowAmount(
-                  dailyTotals[group.dateKey].total,
-                  currency,
-                  group.transactions[0]?.type === 'income'
-                )}
+                {formatRowAmount(dailyTotals[group.dateKey].total, currency, type === 'income')}
               </span>
               {/* Below sm the count would push the date onto two lines; screen readers still get it */}
               <span class="font-medium text-ink/60 max-sm:sr-only">

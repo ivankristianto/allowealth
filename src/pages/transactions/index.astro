@@ -372,6 +372,7 @@ perf?.recordMilestone('preRender.elapsed');
             todayIso={todayIso}
             dailyTotals={dailyTotals}
             currency={selectedCurrency}
+            type={typeFilter}
           />
           <Fragment slot="skeleton">
             {Array.from({ length: 5 }).map(() => (

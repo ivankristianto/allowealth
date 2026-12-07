@@ -2,8 +2,10 @@ import { atom, type ReadableAtom } from 'nanostores';
 
 export interface PendingDeletesOptions {
   delayMs: number;
-  /** Sends the DELETE; `keepalive` is set when the page is going away. */
-  commit: (id: string, options: { keepalive: boolean }) => Promise<void>;
+  /** Sends the DELETE. It may outlive the page, so it should use `keepalive`. */
+  commit: (id: string) => Promise<void>;
+  /** Runs as the DELETE goes out, before it settles: from here on Undo can't stop it. */
+  onSend?: (id: string) => void;
   /** Runs once per committed id, with the error when the DELETE failed. */
   onSettled?: (id: string, result: { error: unknown; flushed: boolean }) => void;
 }
@@ -14,7 +16,7 @@ export interface PendingDeletes {
   schedule: (id: string) => void;
   /** Undo. False once the DELETE has been sent. */
   cancel: (id: string) => boolean;
-  /** Sends every waiting DELETE now, with keepalive, for pagehide and navigation. */
+  /** Sends every waiting DELETE now, for pagehide and navigation. */
   flush: () => void;
 }
 
@@ -32,9 +34,10 @@ export function createPendingDeletes(options: PendingDeletesOptions): PendingDel
     clearTimeout(timers.get(id));
     // Out of `timers` before the await, so a flush during the request can't send it twice
     timers.delete(id);
+    options.onSend?.(id);
     let error: unknown = null;
     try {
-      await options.commit(id, { keepalive: flushed });
+      await options.commit(id);
     } catch (caught) {
       error = caught ?? new Error('Delete failed');
     }

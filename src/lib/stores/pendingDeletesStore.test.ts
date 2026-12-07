@@ -5,14 +5,16 @@ describe('createPendingDeletes', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  function setup(commit = vi.fn(async () => {})) {
+  function setup(commit = vi.fn(async (_id: string) => {})) {
     const settled: Array<{ id: string; error: unknown; flushed: boolean }> = [];
+    const sent: string[] = [];
     const pending = createPendingDeletes({
       delayMs: 6000,
       commit,
+      onSend: (id) => sent.push(id),
       onSettled: (id, result) => settled.push({ id, ...result }),
     });
-    return { pending, commit, settled };
+    return { pending, commit, settled, sent };
   }
 
   it('sends the DELETE only when the delay ends', async () => {
@@ -23,7 +25,7 @@ describe('createPendingDeletes', () => {
     expect(commit).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     await Promise.resolve();
-    expect(commit).toHaveBeenCalledWith('a', { keepalive: false });
+    expect(commit).toHaveBeenCalledWith('a');
     await Promise.resolve();
     expect(pending.ids.get()).toEqual([]);
     expect(settled).toEqual([{ id: 'a', error: null, flushed: false }]);
@@ -38,7 +40,7 @@ describe('createPendingDeletes', () => {
     expect(pending.ids.get()).toEqual([]);
   });
 
-  it('flushes every waiting delete once, with keepalive', async () => {
+  it('flushes every waiting delete once', async () => {
     const { pending, commit } = setup();
     pending.schedule('a');
     pending.schedule('b');
@@ -47,16 +49,18 @@ describe('createPendingDeletes', () => {
     vi.advanceTimersByTime(10000);
     await Promise.resolve();
     expect(commit).toHaveBeenCalledTimes(2);
-    expect(commit).toHaveBeenCalledWith('a', { keepalive: true });
-    expect(commit).toHaveBeenCalledWith('b', { keepalive: true });
+    expect(commit).toHaveBeenCalledWith('a');
+    expect(commit).toHaveBeenCalledWith('b');
   });
 
   it('keeps the row hidden while the request is in flight, and refuses Undo then', async () => {
     let resolve: () => void = () => {};
-    const commit = vi.fn(() => new Promise<void>((r) => (resolve = r)));
-    const { pending } = setup(commit);
+    const commit = vi.fn((_id: string) => new Promise<void>((r) => (resolve = r)));
+    const { pending, sent } = setup(commit);
     pending.schedule('a');
     vi.advanceTimersByTime(6000);
+    // onSend runs before the request settles, so the Undo toast can go at once
+    expect(sent).toEqual(['a']);
     expect(pending.cancel('a')).toBe(false);
     expect(pending.ids.get()).toEqual(['a']);
     resolve();
@@ -67,7 +71,7 @@ describe('createPendingDeletes', () => {
 
   it('reports a failed DELETE', async () => {
     const { pending, settled } = setup(
-      vi.fn(async () => {
+      vi.fn(async (_id: string) => {
         throw new Error('offline');
       })
     );

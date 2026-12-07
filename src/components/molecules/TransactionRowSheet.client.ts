@@ -47,10 +47,10 @@ export function fillRowSheet(sheet: HTMLElement, trigger: HTMLElement, data: Row
   setText(sheet, 'addedBy', data.addedBy);
   setText(sheet, 'recurring', data.isRecurring ? 'Yes' : '');
 
+  const { canChange } = data;
   const changes = sheet.querySelector<HTMLElement>('[data-sheet-changes]');
-  if (changes) changes.hidden = !data.canChange;
-  const editJson = data.editPayload ? JSON.stringify(data.editPayload) : null;
-  const canChange = data.canChange && editJson !== null;
+  if (changes) changes.hidden = !canChange;
+  const editJson = canChange ? JSON.stringify(data.editPayload) : null;
 
   const edit = sheet.querySelector('[data-sheet-edit]');
   setAttribute(edit, 'data-edit-transaction', canChange ? data.id : null);
@@ -77,7 +77,7 @@ export function fillRowSheet(sheet: HTMLElement, trigger: HTMLElement, data: Row
 
   const convert = sheet.querySelector<HTMLAnchorElement>('[data-sheet-convert]');
   const convertRow = sheet.querySelector<HTMLElement>('[data-sheet-row="convert"]');
-  if (convertRow) convertRow.hidden = !(data.canChange && data.convertToRecurringHref);
+  if (convertRow) convertRow.hidden = !(canChange && data.convertToRecurringHref);
   if (convert) convert.href = data.convertToRecurringHref || '#';
 }
 

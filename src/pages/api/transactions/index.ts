@@ -201,6 +201,7 @@ export const GET: APIRoute = async (context) => {
             todayIso: getCurrentDateISO(timeZone),
             dailyTotals,
             currency: filters.currency,
+            type: filters.type,
           },
         });
         parts.list = listHtml;

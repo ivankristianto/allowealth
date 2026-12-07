@@ -55,7 +55,8 @@ const convertToRecurringHref = row?.convertToRecurringHref ?? '';
 // The same transaction can appear twice on a page, so popover ids get a random suffix.
 const actionsMenuId = row ? `txn-actions-${row.id}-${Math.random().toString(36).slice(2, 7)}` : '';
 
-const canChange = showActions && !isDeleted && !!row?.editPayload;
+const sheetData = row ? rowSheetData(row, showActions) : null;
+const canChange = !!sheetData?.canChange;
 const RowIcon = resolveCategoryIconComponent(row?.categoryIcon);
 const rowIconStyle = row
   ? `color: ${row.iconColor}; background-color: color-mix(in srgb, ${row.iconColor} 14%, var(--color-surface))`
@@ -87,7 +88,12 @@ const swipeActionClass =
   </div>
 ) : (
   <article
-    class:list={['@container group', className]}
+    class:list={[
+      // Set here, read by the desktop row: @xs on the article queries the list's container, as
+      // main's padding did; on the desktop row it would query this article instead
+      '@container group [--row-pad:--spacing(3)] @xs:[--row-pad:--spacing(4)]',
+      className,
+    ]}
     data-transaction-card
     data-transaction-id={row?.id}
     aria-label={row?.ariaLabel}
@@ -150,7 +156,7 @@ const swipeActionClass =
               aria-haspopup="dialog"
               aria-label={rowButtonLabel(row)}
               data-row-open
-              data-row-sheet={JSON.stringify(rowSheetData(row, canChange))}
+              data-row-sheet={JSON.stringify(sheetData)}
             >
               <span
                 class="flex size-10 shrink-0 items-center justify-center rounded-full"
@@ -202,7 +208,7 @@ const swipeActionClass =
     {/* Desktop Layout (horizontal with inline buttons) - shown at @lg container width */}
     <div
       class:list={[
-        'hidden @lg:flex items-center gap-3 @2xl:gap-4 p-3 transition-all border-l-4 border-transparent',
+        'hidden @lg:flex items-center gap-3 @2xl:gap-4 p-(--row-pad) transition-all border-l-4 border-transparent',
         !isDeleted && isExpense && 'hover:border-danger/30 active:border-danger/30',
         !isDeleted && !isExpense && 'hover:border-success/30 active:border-success/30',
         !isDeleted && 'hover:bg-surface-raised/40 active:bg-surface-raised/40',
