@@ -9,7 +9,7 @@ import {
 // Native overlays: popover menus and modal dialogs must close on Escape and outside clicks,
 // and keep keyboard focus where a user expects it.
 test.describe('Overlays', () => {
-  test('transaction row panel docks right, switches rows and returns focus', async ({
+  test('transaction row panel docks beside the list, switches rows and returns focus', async ({
     page,
     request,
   }, testInfo) => {
@@ -41,7 +41,7 @@ test.describe('Overlays', () => {
     const secondCard = page.locator(`[data-transaction-id="${second.id}"]`).first();
     const firstRow = firstCard.locator('[data-row-open]');
     const secondRow = secondCard.locator('[data-row-open]');
-    const panel = page.locator('dialog#transaction-row-sheet');
+    const panel = page.locator('aside#transaction-row-panel');
     const title = panel.locator('[data-sheet-field="title"]');
 
     // One tab stop per row: the checkbox and hover actions are mouse shortcuts
@@ -53,39 +53,37 @@ test.describe('Overlays', () => {
 
     await page.keyboard.press('Enter');
     await expect(title).toHaveText(`E2E overlay first ${id}`);
-    expect(await panel.evaluate((el) => el.matches(':modal'))).toBe(true);
-    // Docked to the right edge once its slide-in ends
-    await expect
-      .poll(async () => {
-        const box = await panel.boundingBox();
-        return box ? Math.round(box.x + box.width) : null;
-      })
-      .toBe(page.viewportSize()?.width);
+    await expect(panel).toBeFocused();
+    // Docked, not modal: the list behind stays live
+    expect(await page.evaluate(() => document.querySelector('dialog:modal'))).toBeNull();
 
-    // The panel's empty lower part belongs to the panel, not to a row behind it
-    const panelBox = await panel.boundingBox();
-    if (!panelBox) throw new Error('panel has no box');
-    await page.mouse.click(panelBox.x + panelBox.width / 2, panelBox.y + panelBox.height - 20);
-    await expect(panel).toHaveJSProperty('open', true);
+    // A click on another row shows that row
+    await secondRow.click();
+    await expect(title).toHaveText(`E2E overlay second ${id}`);
+    await expect(secondRow).toHaveAttribute('aria-expanded', 'true');
+    await expect(firstRow).toHaveAttribute('aria-expanded', 'false');
+
+    // Up and Down walk the rows from inside the panel
+    await expect(panel).toBeFocused();
+    const order = await page
+      .locator('#transaction-list [data-row-open]')
+      .evaluateAll((rows) =>
+        rows.map((row) => row.closest('[data-transaction-id]')?.getAttribute('data-transaction-id'))
+      );
+    const towardFirst =
+      order.indexOf(first.id) < order.indexOf(second.id) ? 'ArrowUp' : 'ArrowDown';
+    await page.keyboard.press(towardFirst);
     await expect(title).toHaveText(`E2E overlay first ${id}`);
 
-    // A click on another row through the clear backdrop shows that row
-    const rowBox = await secondRow.boundingBox();
-    if (!rowBox) throw new Error('second row has no box');
-    await page.mouse.click(rowBox.x + 40, rowBox.y + rowBox.height / 2);
-    await expect(title).toHaveText(`E2E overlay second ${id}`);
-    await expect(panel).toHaveJSProperty('open', true);
-    await expect(secondRow).toHaveAttribute('aria-expanded', 'true');
-
     await page.keyboard.press('Escape');
-    await expect(panel).toHaveJSProperty('open', false);
-    await expect(secondRow).toBeFocused();
-    await expect(secondRow).not.toHaveAttribute('aria-expanded');
+    await expect(panel).toBeHidden();
+    await expect(firstRow).toBeFocused();
+    await expect(firstRow).toHaveAttribute('aria-expanded', 'false');
 
-    // Reduced motion: the panel opens in place, with no slide
+    // Reduced motion: the panel appears with no fade
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.keyboard.press('Enter');
-    await expect(panel).toHaveJSProperty('open', true);
+    await expect(panel).toBeVisible();
     expect(await panel.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s/);
   });
 

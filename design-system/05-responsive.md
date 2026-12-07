@@ -126,7 +126,7 @@ MainLayout provides base padding: `px-4 pt-4 pb-6 lg:px-6 lg:pt-6`. The header i
 - **Header menu:** page actions that don't fit the phone layout (import, export, history) go in a `header-actions` overflow menu, as on `/transactions` and `/budget`. Pass `inMenuBelowLg` to `ActionExpandable` when that menu repeats its expandable actions.
 - **Summaries:** every page's headline figures go through `SummaryStrip`. Below md they sit in one bordered strip (short amounts, exact value in `title` and for screen readers; four figures wrap to 2x2) instead of stacked metric cards; from md they are StatCards. `dense` keeps the `/transactions` strip to one 56px row.
 - **Lists and tables:** below md a wide table becomes a card or summary list (accounts, the forecast ledger) rather than a horizontal scroller.
-- **Row actions:** a tap on a transaction row opens its actions as a `.modal-sheet` dialog (`showModal()`), with focus returned to the row's trigger on close.
+- **Row actions:** a tap on a transaction row opens its actions as a `.modal-sheet` dialog (`showModal()`), with focus returned to the row's trigger on close. From lg the Transactions page docks the same content in an `<aside>` beside the list instead (`TransactionRowPanel.astro`).
 - **Bottom-anchored bars** (bulk actions) sit at `bottom-(--app-bottom-nav-h)` so the tab bar never covers them. `scroll-padding` on `<html>` keeps focused content clear of the header and the tab bar.
 
 **Do NOT add extra horizontal padding on mobile** - use only MainLayout's padding.

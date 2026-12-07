@@ -1,6 +1,6 @@
 /**
- * The row sheet's edit history: `[data-toggle-history]` loads a row's timeline on first open.
- * Delegated on document, since the sheet is filled from whichever row opened it.
+ * The row details' edit history: `[data-toggle-history]` loads a row's timeline on first open.
+ * Delegated on document, since the sheet or panel is filled from whichever row opened it.
  */
 
 import { addToast } from '@/lib/stores/toastStore';
@@ -8,20 +8,22 @@ import { fetchPartial } from '@/lib/islands/fetch-partial.client';
 
 let controller: AbortController | null = null;
 
-/**
- * Toggle transaction history timeline.
- * Fetches history HTML on first expand, shows/hides on subsequent toggles.
- */
-async function toggleHistory(transactionId: string, showAll = false): Promise<void> {
-  const container = document.querySelector(
-    `[data-history-container="${transactionId}"]`
-  ) as HTMLElement | null;
-  if (!container) return;
+/** Shows or hides a row's timeline in the details surface (sheet or panel) that holds `trigger`. */
+async function toggleHistory(
+  trigger: Element,
+  transactionId: string,
+  showAll = false
+): Promise<void> {
+  const details = trigger.closest('[data-row-details]');
+  const container = details?.querySelector<HTMLElement>(
+    `[data-history-container="${CSS.escape(transactionId)}"]`
+  );
+  if (!details || !container) return;
 
   const isVisible = !container.classList.contains('hidden');
   const setExpanded = (expanded: boolean) =>
-    document
-      .querySelectorAll(`[data-toggle-history="${transactionId}"]`)
+    details
+      .querySelectorAll(`[data-toggle-history="${CSS.escape(transactionId)}"]`)
       .forEach((button) => button.setAttribute('aria-expanded', String(expanded)));
   const hasLoaded = container.dataset.historyLoaded === 'true';
   const hasLoadedAll = container.dataset.historyAllLoaded === 'true';
@@ -52,7 +54,7 @@ async function toggleHistory(transactionId: string, showAll = false): Promise<vo
       `/api/transactions/${transactionId}/history`,
       showAll ? { params: { all: 'true' } } : {}
     );
-    // The row sheet may show another row by now; its container then carries that row's id
+    // The sheet or panel may show another row by now; its container then carries that row's id
     if (container.dataset.historyContainer !== transactionId) return;
     container.innerHTML = html;
     container.classList.remove('hidden');
@@ -76,7 +78,7 @@ function handleHistoryToggleClick(e: Event): void {
     e.preventDefault();
     const transactionId = historyBtn.getAttribute('data-toggle-history');
     if (transactionId) {
-      toggleHistory(transactionId);
+      toggleHistory(historyBtn, transactionId);
     }
     return;
   }
@@ -86,7 +88,7 @@ function handleHistoryToggleClick(e: Event): void {
     e.preventDefault();
     const transactionId = showAllBtn.getAttribute('data-show-all-history');
     if (transactionId) {
-      toggleHistory(transactionId, true);
+      toggleHistory(showAllBtn, transactionId, true);
     }
   }
 }

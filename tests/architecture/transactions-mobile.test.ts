@@ -76,15 +76,31 @@ describe('/transactions rows and select mode', () => {
     expect(card).not.toContain('data-history-container');
     expect(read('src/layouts/ProtectedLayout.astro')).toContain('<TransactionRowSheet />');
     const sheet = read('src/components/molecules/TransactionRowSheet.astro');
-    expect(sheet).toContain('data-history-container=""');
+    expect(sheet).toContain('<TransactionRowDetails idPrefix={ROW_SHEET_ID} closeWith="dialog" />');
     expect(sheet).toContain('lg:not-open:[translate:100%_0]');
+    expect(read('src/components/molecules/TransactionRowDetails.astro')).toContain(
+      'data-history-container=""'
+    );
+  });
+
+  it('docks the row details beside the list from lg, outside the list island', () => {
+    const panel = read('src/components/molecules/TransactionRowPanel.astro');
+    expect(panel).toContain('<aside');
+    expect(panel).toContain('<TransactionRowDetails idPrefix={ROW_PANEL_ID} closeWith="panel" />');
+    expect(panel).not.toContain('<dialog');
+    const host = page.slice(page.indexOf('data-row-panel-host'));
+    expect(host.indexOf('<TransactionRowPanel />')).toBeGreaterThan(
+      host.indexOf('</IslandRegion>')
+    );
+    expect(page).toContain(
+      'lg:has-[>[data-row-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_20rem]'
+    );
   });
 
   it('binds row gestures from the layout sheet, so rows fetched as HTML respond too', () => {
     const sheet = read('src/components/molecules/TransactionRowSheet.astro');
     expect(sheet).toContain('initTransactionRowTap();');
     expect(sheet).toContain('initTransactionSwipe();');
-    expect(sheet).toContain('initRowSheetSwitch();');
     expect(sheet).toContain('initTransactionHistory();');
   });
 

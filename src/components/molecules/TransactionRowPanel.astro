@@ -1,0 +1,27 @@
+---
+/**
+ * The row details docked beside the Transactions list from lg, so the list narrows instead of
+ * being covered. Place it in a `data-row-panel-host` grid next to the list, outside its island.
+ */
+import TransactionRowDetails from './TransactionRowDetails.astro';
+import { ROW_PANEL_ID } from './TransactionRowSheet.client';
+---
+
+<aside
+  id={ROW_PANEL_ID}
+  class="sticky top-25 flex max-h-[calc(100dvh-7.25rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-card border border-edge bg-surface p-4 shadow-sm motion-safe:transition-opacity motion-safe:duration-200 starting:opacity-0"
+  aria-labelledby={`${ROW_PANEL_ID}-title`}
+  tabindex="-1"
+  hidden
+  data-row-panel
+  data-row-details
+>
+  <TransactionRowDetails idPrefix={ROW_PANEL_ID} closeWith="panel" />
+  <p class="sr-only" aria-live="polite" data-row-panel-status></p>
+</aside>
+
+<script>
+  import { initRowPanel } from './TransactionRowSheet.client';
+
+  initRowPanel();
+</script>
