@@ -173,9 +173,14 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # Random order exposes tests that leak state into later files.
-      # Reproduce a failure locally with the --seed=<n> printed in the summary.
+      # --parallel runs one worker per core, each with its own test database.
+      # It implies --isolate, so a file that leaks a global can't break the next one here.
       - name: Run unit tests
+        run: bun test --randomize --parallel
+
+      # One shared global in random order, as test:coverage and test:watch run, catches those leaks.
+      # Reproduce a failure locally with the --seed=<n> printed in the summary.
+      - name: Check for state leaking between files
         run: bun test --randomize
 
   static-sites:

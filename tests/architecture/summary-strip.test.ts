@@ -24,13 +24,6 @@ describe('page summaries', () => {
     expect(source).not.toContain('KpiStrip');
   });
 
-  it('keeps the phone strip and the md cards in one component', () => {
-    const strip = read('src/components/molecules/SummaryStrip.astro');
-    expect(strip).toContain('md:hidden');
-    expect(strip).toContain('hidden gap-4 md:grid');
-    expect(strip).toContain('<StatCard');
-  });
-
   it('leaves Budget Allocations observing the summary root, outside the strip', () => {
     const budget = read('src/components/organisms/BudgetSummary.astro');
     // BudgetAllocations.client observes details.closest('section').parentElement

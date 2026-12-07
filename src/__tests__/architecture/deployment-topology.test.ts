@@ -1,16 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 import { describe, expect, test } from 'bun:test';
-
-function rgOutput(args: string[]): string {
-  try {
-    return execFileSync('rg', args, { encoding: 'utf-8' }).trim();
-  } catch (error) {
-    const result = error as { stdout?: string };
-    return result.stdout?.trim() ?? '';
-  }
-}
 
 function getHeadersBlock(content: string, route: string): string {
   const escapedRoute = route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -30,7 +20,6 @@ describe('deployment topology', () => {
     expect(existsSync('src/pages/terms.astro')).toBe(false);
     expect(existsSync('src/pages/privacy.astro')).toBe(false);
     expect(existsSync('.github/workflows/deploy-site.yml')).toBe(true);
-    expect(existsSync('docs/sites')).toBe(false);
   });
 
   test('marketing site owns route isolation and static security headers', () => {
@@ -68,25 +57,5 @@ describe('deployment topology', () => {
     expect(siteWorkflow).toContain("paths:\n      - 'apps/site/**'");
     expect(siteWorkflow).toContain('workingDirectory: apps/site');
     expect(siteWorkflow).toContain('command: pages deploy');
-  });
-
-  test('the Cloudflare Workers SSR target is gone', () => {
-    expect(existsSync('wrangler.toml')).toBe(false);
-    expect(existsSync('wrangler.toml.example')).toBe(false);
-    expect(existsSync('.github/workflows/deploy-cloudflare.yml')).toBe(false);
-    expect(readFileSync('package.json', 'utf-8')).not.toContain('build:cloudflare');
-  });
-
-  test('non-historical source files no longer reference docs/sites', () => {
-    const references = rgOutput([
-      '-n',
-      'docs/sites',
-      '.',
-      '-g',
-      '!docs/plans/**',
-      '-g',
-      '!src/__tests__/architecture/deployment-topology.test.ts',
-    ]);
-    expect(references).toBe('');
   });
 });

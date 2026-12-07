@@ -1,7 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-
-const E2E_PORT = 4320;
-const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
+import { E2E_BASE_URL, E2E_PORT } from '../helpers/server-url';
 
 /**
  * Isolated config for the on-demand tools (HTML snapshots, reload parity). Kept separate

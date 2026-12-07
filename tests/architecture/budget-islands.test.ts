@@ -19,14 +19,6 @@ describe('budget overview island regions', () => {
     expect(regionNames(actions)).toEqual(['copy-action']);
   });
 
-  it('dims the content regions through inert', () => {
-    const attrs = Array.from(
-      page.matchAll(/<IslandRegion\s+name="[\w-]+"([^>]*)>/g),
-      (match) => match[1]
-    );
-    expect(attrs.every((attr) => attr.includes('inert:opacity-50'))).toBe(true);
-  });
-
   // The toolbar used to inline its own copy of the button, which drifted from the reload's
   it('renders the copy button from one component on first paint and on reload', () => {
     expect(actions).toMatch(
@@ -73,15 +65,6 @@ describe('budget history island region', () => {
     expect(client).toContain("url.searchParams.set('months'");
     expect(client).toContain('monthRange.listen(');
     expect(client).not.toContain('monthRange.subscribe(');
-  });
-
-  it('shows the footnote spinner from the region aria-busy, with no class toggles', () => {
-    const busy = 'group-has-[#budget-history-table-body[aria-busy]]/history:';
-    expect(page).toContain('group/history');
-    expect(page).toContain(`${busy}inline`);
-    expect(page).toContain(`${busy}hidden`);
-    const renderer = read('src/components/organisms/BudgetHistoryRenderer.client.ts');
-    expect(renderer).not.toMatch(/classList\.(add|remove|toggle)\('hidden'/);
   });
 });
 

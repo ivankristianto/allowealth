@@ -116,13 +116,13 @@ describe('unit test discovery', () => {
     expect(bunfig.test.pathIgnorePatterns).toContain('e2e/**');
   });
 
-  it('CI runs the unit suite in random order', () => {
+  it('CI runs the unit suite in parallel workers, then in one shared global to catch leaks', () => {
     const workflow = readYaml<Workflow>('.github/workflows/quality-gates.yml');
     const runs = (workflow.jobs['unit-tests'].steps ?? [])
       .map((step) => (step as { run?: string }).run ?? '')
       .filter((run) => run.startsWith('bun test'));
 
-    expect(runs).toEqual(['bun test --randomize']);
+    expect(runs).toEqual(['bun test --randomize --parallel', 'bun test --randomize']);
   });
 });
 
@@ -137,6 +137,7 @@ function playwrightWebServer(env: Record<string, string> = {}) {
   return JSON.parse(result.stdout.toString()) as {
     command: string;
     cwd?: string;
+    url: string;
     env: Record<string, string>;
   };
 }
@@ -156,6 +157,15 @@ describe('e2e server', () => {
 
     expect(server.command).toStartWith('bun run dev');
     expect(server.env.DATABASE_URL).toBe('db/.e2e.db');
+  });
+
+  // Worktrees that reused another checkout's server on a hardcoded port tested the wrong build
+  it('serves and checks the port named by E2E_PORT', () => {
+    const server = playwrightWebServer({ E2E_PORT: '4391' });
+
+    expect(server.url).toBe('http://localhost:4391');
+    expect(server.env.PORT).toBe('4391');
+    expect(server.env.PUBLIC_URL).toBe('http://localhost:4391');
   });
 });
 

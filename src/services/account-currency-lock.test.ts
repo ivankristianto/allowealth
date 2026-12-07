@@ -13,7 +13,7 @@ import {
 import { AccountService } from './account.service';
 import { ServiceErrorCode } from './service-errors';
 
-describe('AccountService.update() currency lock on a real database', () => {
+describe('AccountService.update() currency lock', () => {
   let memory: MemoryDb;
   let service: AccountService;
   const date = midMonth();
@@ -35,6 +35,43 @@ describe('AccountService.update() currency lock on a real database', () => {
   });
 
   const changeToUsd = () => service.update('acc', FIXTURE_WORKSPACE, { currency: 'USD' });
+
+  // Every account starts with one history row for its opening balance; later rows are updates
+  function seedHistory(rows: number): void {
+    for (let i = 0; i < rows; i++) {
+      memory.raw.run('INSERT INTO account_history (id, account_id, balance) VALUES (?, ?, ?)', [
+        `h${i}`,
+        'acc',
+        String(1000 * (i + 1)),
+      ]);
+    }
+  }
+
+  it('locks the currency once the balance has been updated after opening', async () => {
+    seedHistory(2);
+
+    expect(await changeToUsd().catch((e: unknown) => e)).toMatchObject({
+      code: ServiceErrorCode.CURRENCY_LOCKED,
+      statusCode: 400,
+    });
+  });
+
+  it('allows the change with only the opening balance in history', async () => {
+    seedHistory(1);
+
+    expect((await changeToUsd())?.currency).toBe('USD');
+  });
+
+  it('allows other edits on a locked account when the currency stays the same', async () => {
+    seedHistory(2);
+
+    const updated = await service.update('acc', FIXTURE_WORKSPACE, {
+      currency: 'IDR',
+      name: 'Renamed',
+    });
+
+    expect(updated?.name).toBe('Renamed');
+  });
 
   it('locks the currency of an account with transactions and no history rows', async () => {
     seedTransaction(memory.raw, 'tx', {

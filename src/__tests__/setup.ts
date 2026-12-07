@@ -1,12 +1,13 @@
 /**
  * Test preload: points DATABASE_URL at the test database, builds it from the
- * real migrations, and silences console.error from error-path tests.
+ * real migrations, installs a low-cost password hasher, and silences console.error.
  */
 
 import { Database } from 'bun:sqlite';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { applyMigrations } from '@/db/test-helpers/migrations';
+import { installCheapPasswordHasher } from '@/lib/test-helpers/cheap-password-hasher';
 import { resolveTestDatabaseUrl } from '@/lib/test-helpers/test-database-url';
 
 // Must run before any test imports @/db, which opens DATABASE_URL on first use
@@ -19,7 +20,8 @@ function setupTestDatabase() {
     mkdirSync(dbDir, { recursive: true });
   }
 
-  // Start fresh: an older test DB may lack migration history, which the migrator refuses
+  // Start fresh: an older test DB may lack migration history, which the migrator refuses.
+  // Under --parallel this runs before every file, so each file gets an empty DB (about 10 ms).
   for (const suffix of ['', '-wal', '-shm']) {
     rmSync(`${TEST_DB_PATH}${suffix}`, { force: true });
   }
@@ -33,6 +35,7 @@ function setupTestDatabase() {
 }
 
 setupTestDatabase();
+installCheapPasswordHasher();
 
 // Replace console.error with a no-op during tests
 // This prevents noisy output when testing error handling paths

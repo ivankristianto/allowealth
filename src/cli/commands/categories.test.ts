@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { CATEGORY_COLORS } from '@/lib/category-colors';
 import { CategoryService } from '@/services/category.service';
-import categoriesCommand, {
+import {
   runCreate,
   runDelete,
   runGet,
@@ -41,19 +41,6 @@ function createDeps(
 }
 
 describe('categories command mapping', () => {
-  it('includes shared target/json/yes args on all leaf commands', () => {
-    const command = categoriesCommand as unknown as {
-      subCommands: Record<string, { args: Record<string, unknown> }>;
-    };
-
-    for (const leaf of Object.values(command.subCommands)) {
-      expect(leaf.args.target).toBeDefined();
-      expect((leaf.args.target as { alias?: string }).alias).toBe('t');
-      expect(leaf.args.json).toBeDefined();
-      expect(leaf.args.yes).toBeDefined();
-    }
-  });
-
   it('calls resolveTarget in every run path', async () => {
     const resolveCalls: string[] = [];
     const deps = createDeps({

@@ -1,13 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_BASE_URL, E2E_PORT } from './helpers/server-url';
 
 // @TODO: P2 - Consider adding Firefox/WebKit projects for cross-browser testing
 // The app mixes UTC and local dates (#428). Pin the runner, the dev server it spawns and the
 // browser to one zone so a run near midnight or on the 1st can't land them on different days.
 process.env.TZ = 'UTC';
-
-const E2E_PORT = 4320;
-const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
 
 // Tests run against the production build by default, as Docker serves it, so build-time CSP
 // and adapter regressions show up. E2E_SERVER=dev runs against `astro dev` for a faster loop.

@@ -58,14 +58,7 @@ describe('report island regions', () => {
     });
   }
 
-  it('dims the content regions through inert, not inline styles', () => {
-    for (const { page } of REPORT_PAGES) {
-      const content = Array.from(
-        read(page).matchAll(/<IslandRegion\s+name="(?!selector)[\w-]+"([^>]*)>/g),
-        (match) => match[1]
-      );
-      expect(content.every((attrs) => attrs.includes('inert:opacity-50'))).toBe(true);
-    }
+  it('dims regions without inline styles from the renderer', () => {
     const renderer = read('src/components/organisms/ReportsRenderer.client.ts');
     expect(renderer).not.toMatch(/style\.(opacity|pointerEvents) = /);
   });

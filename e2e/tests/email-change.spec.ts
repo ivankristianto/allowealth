@@ -4,6 +4,7 @@ import {
   createExpiredVerificationToken,
   getEmailState,
 } from '../helpers/email-verification';
+import { E2E_BASE_URL } from '../helpers/server-url';
 
 /**
  * Email Verification E2E Tests
@@ -16,7 +17,6 @@ import {
  * These tests start WITHOUT authentication (unauthenticated browser context).
  */
 
-const E2E_BASE_URL = 'http://localhost:4320';
 const E2E_CAPTCHA_TOKEN = process.env.E2E_TURNSTILE_TOKEN;
 
 // Use unauthenticated browser context for all tests in this file

@@ -20,6 +20,23 @@ import {
 } from './helpers';
 
 describe('helpers', () => {
+  // Callers pass Astro.locals.perf, which is absent outside a request
+  const WITHOUT_COLLECTOR: Array<[name: string, run: (perf: null | undefined) => unknown]> = [
+    ['trackQuery', (perf) => trackQuery('q', perf, async () => 'result')],
+    ['trackService', (perf) => trackService('S', perf, async () => 'result')],
+    ['trackPhase', (perf) => trackPhase('p', perf, async () => 'result')],
+    ['trackQuerySync', (perf) => trackQuerySync('q', perf, () => 'result')],
+    ['trackServiceSync', (perf) => trackServiceSync('S', perf, () => 'result')],
+    ['trackPhaseSync', (perf) => trackPhaseSync('p', perf, () => 'result')],
+  ];
+  for (const [name, run] of WITHOUT_COLLECTOR) {
+    for (const perf of [null, undefined]) {
+      test(`${name} runs the callback with a ${perf} collector`, async () => {
+        expect(await run(perf)).toBe('result');
+      });
+    }
+  }
+
   let perf: PerfCollector;
 
   beforeEach(() => {
@@ -45,22 +62,6 @@ describe('helpers', () => {
       expect(queries).toHaveLength(1);
       expect(queries[0].name).toBe('slowQuery');
       expect(queries[0].durationMs).toBeGreaterThan(0);
-    });
-
-    test('handles null perf gracefully', async () => {
-      const result = await trackQuery('testQuery', null, async () => {
-        return 'result';
-      });
-
-      expect(result).toBe('result');
-    });
-
-    test('handles undefined perf gracefully', async () => {
-      const result = await trackQuery('testQuery', undefined, async () => {
-        return 'result';
-      });
-
-      expect(result).toBe('result');
     });
 
     test('propagates errors', async () => {
@@ -120,22 +121,6 @@ describe('helpers', () => {
       expect(services[0].durationMs).toBeGreaterThan(0);
     });
 
-    test('handles null perf gracefully', async () => {
-      const result = await trackService('TestService', null, async () => {
-        return 'result';
-      });
-
-      expect(result).toBe('result');
-    });
-
-    test('handles undefined perf gracefully', async () => {
-      const result = await trackService('TestService', undefined, async () => {
-        return 'result';
-      });
-
-      expect(result).toBe('result');
-    });
-
     test('propagates errors', async () => {
       await expect(
         trackService('FailingService', perf, async () => {
@@ -185,16 +170,6 @@ describe('helpers', () => {
       expect(queries[0].durationMs).toBeGreaterThanOrEqual(0);
     });
 
-    test('handles null perf gracefully', () => {
-      const result = trackQuerySync('testQuery', null, () => 'result');
-      expect(result).toBe('result');
-    });
-
-    test('handles undefined perf gracefully', () => {
-      const result = trackQuerySync('testQuery', undefined, () => 'result');
-      expect(result).toBe('result');
-    });
-
     test('propagates errors', () => {
       expect(() =>
         trackQuerySync('failingQuery', perf, () => {
@@ -242,16 +217,6 @@ describe('helpers', () => {
       expect(services[0].durationMs).toBeGreaterThanOrEqual(0);
     });
 
-    test('handles null perf gracefully', () => {
-      const result = trackServiceSync('TestService', null, () => 'result');
-      expect(result).toBe('result');
-    });
-
-    test('handles undefined perf gracefully', () => {
-      const result = trackServiceSync('TestService', undefined, () => 'result');
-      expect(result).toBe('result');
-    });
-
     test('propagates errors', () => {
       expect(() =>
         trackServiceSync('FailingService', perf, () => {
@@ -294,16 +259,6 @@ describe('helpers', () => {
       expect(phases).toHaveLength(1);
       expect(phases[0].name).toBe('slowPhase');
       expect(phases[0].durationMs).toBeGreaterThan(0);
-    });
-
-    test('handles null perf gracefully', async () => {
-      const result = await trackPhase('testPhase', null, async () => 'result');
-      expect(result).toBe('result');
-    });
-
-    test('handles undefined perf gracefully', async () => {
-      const result = await trackPhase('testPhase', undefined, async () => 'result');
-      expect(result).toBe('result');
     });
 
     test('propagates errors', async () => {
@@ -351,16 +306,6 @@ describe('helpers', () => {
       expect(phases).toHaveLength(1);
       expect(phases[0].name).toBe('computePhase');
       expect(phases[0].durationMs).toBeGreaterThanOrEqual(0);
-    });
-
-    test('handles null perf gracefully', () => {
-      const result = trackPhaseSync('testPhase', null, () => 'result');
-      expect(result).toBe('result');
-    });
-
-    test('handles undefined perf gracefully', () => {
-      const result = trackPhaseSync('testPhase', undefined, () => 'result');
-      expect(result).toBe('result');
     });
 
     test('propagates errors', () => {

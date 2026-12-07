@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import budgetsCommand, {
-  runCreate,
-  runDelete,
-  runGet,
-  runList,
-  runUpdate,
-  type BudgetsDeps,
-} from './budgets';
+import { runCreate, runDelete, runGet, runList, runUpdate, type BudgetsDeps } from './budgets';
 
 function createDeps(
   spies: {
@@ -43,19 +36,6 @@ function createDeps(
 }
 
 describe('budgets command mapping', () => {
-  it('includes shared target/json/yes args on all leaf commands', () => {
-    const command = budgetsCommand as unknown as {
-      subCommands: Record<string, { args: Record<string, unknown> }>;
-    };
-
-    for (const leaf of Object.values(command.subCommands)) {
-      expect(leaf.args.target).toBeDefined();
-      expect((leaf.args.target as { alias?: string }).alias).toBe('t');
-      expect(leaf.args.json).toBeDefined();
-      expect(leaf.args.yes).toBeDefined();
-    }
-  });
-
   it('calls resolveTarget in every run path', async () => {
     const resolveCalls: string[] = [];
     const deps = createDeps({

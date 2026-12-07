@@ -59,5 +59,5 @@ echo -e "${GREEN}E2E database ready${NC}\n"
 
 echo -e "${GREEN}=== E2E Environment Ready ===${NC}"
 echo -e "E2E tests will use: ${YELLOW}db/.e2e.db${NC}"
-echo -e "Server will run on: ${YELLOW}http://localhost:4320${NC}"
+echo -e "Server will run on: ${YELLOW}http://localhost:${E2E_PORT:-4320}${NC} (set E2E_PORT to change it)"
 echo -e "\nYour .env file was NOT modified."

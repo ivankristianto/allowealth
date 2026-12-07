@@ -2,8 +2,8 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import { execFileSync } from 'child_process';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { E2E_BASE_URL } from '../helpers/server-url';
 
-const E2E_BASE_URL = 'http://localhost:4320';
 const E2E_CAPTCHA_TOKEN = process.env.E2E_TURNSTILE_TOKEN;
 const E2E_USER_EMAIL = process.env.E2E_USER_EMAIL || 'demo@example.com';
 const E2E_USER_PASSWORD = process.env.E2E_USER_PASSWORD || 'demo123456789';

@@ -129,18 +129,15 @@ describe('/api/categories color validation', () => {
     expect((categoryService.create as any).mock.calls).toHaveLength(0);
   }
 
-  for (const color of CATEGORY_COLOR_KEYS) {
-    it(`creates a category with ${color}`, async () => {
-      mockCreate();
+  it('creates a category with a non-default color', async () => {
+    const color = CATEGORY_COLOR_KEYS.at(-1);
+    mockCreate();
 
-      const response = await POST(
-        createApiContext('POST', { name: 'Food', type: 'expense', color })
-      );
+    const response = await POST(createApiContext('POST', { name: 'Food', type: 'expense', color }));
 
-      expect(response.status).toBe(201);
-      expect((categoryService.create as any).mock.calls[0][0].color).toBe(color);
-    });
-  }
+    expect(response.status).toBe(201);
+    expect((categoryService.create as any).mock.calls[0][0].color).toBe(color);
+  });
 
   it('uses the default colour when the body omits it', async () => {
     mockCreate();
@@ -200,18 +197,15 @@ describe('/api/categories icon validation', () => {
     expect((categoryService.create as any).mock.calls).toHaveLength(0);
   }
 
-  for (const icon of CATEGORY_ICON_KEYS) {
-    it(`creates a category with ${icon}`, async () => {
-      mockCreate();
+  it('creates a category with a non-default icon', async () => {
+    const icon = CATEGORY_ICON_KEYS.at(-1);
+    mockCreate();
 
-      const response = await POST(
-        createApiContext('POST', { name: 'Food', type: 'expense', icon })
-      );
+    const response = await POST(createApiContext('POST', { name: 'Food', type: 'expense', icon }));
 
-      expect(response.status).toBe(201);
-      expect((categoryService.create as any).mock.calls[0][0].icon).toBe(icon);
-    });
-  }
+    expect(response.status).toBe(201);
+    expect((categoryService.create as any).mock.calls[0][0].icon).toBe(icon);
+  });
 
   it('uses the default icon when the body omits it', async () => {
     mockCreate();

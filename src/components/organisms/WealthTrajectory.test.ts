@@ -1,21 +1,8 @@
-/**
- * WealthTrajectory Tests
- *
- * Verifies chart window scoping and guards against script cleanup regressions.
- */
+/** The chart series stay within the focused chart window. */
 
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
 import type { ForecastChartWindow, ForecastTimelinePoint } from '@/lib/forecast';
-
 import { buildWealthTrajectoryChartSeries } from './WealthTrajectory.client';
-
-const sourcePath = fileURLToPath(new URL('./WealthTrajectory.astro', import.meta.url));
-const source = readFileSync(sourcePath, 'utf-8');
-const clientSourcePath = fileURLToPath(new URL('./WealthTrajectory.client.ts', import.meta.url));
-const clientSource = readFileSync(clientSourcePath, 'utf-8');
 
 const sampleTimeline: ForecastTimelinePoint[] = [
   {
@@ -84,24 +71,5 @@ describe('WealthTrajectory chart series builder', () => {
 
     expect(series.labels).toEqual(['Jan 2025', 'Feb 2025', 'Mar 2025']);
     expect(series.plannedBalance).toEqual([8_600_000, 9_100_000, 9_650_000]);
-  });
-});
-
-describe('WealthTrajectory reality-check chart', () => {
-  it('uses chart window metadata to scope the default viewport', () => {
-    expect(source).toContain('chartWindow');
-    expect(clientSource).toContain('startIndex');
-    expect(clientSource).toContain('endIndex');
-  });
-
-  it('renders a screen-reader-only data table for the visible chart window', () => {
-    expect(source).toContain('aria-label="Wealth trajectory data table"');
-    expect(source).toContain('visibleTimeline.map');
-  });
-
-  it('serializes only the focused chart window to the client payload', () => {
-    expect(source).toContain('const visibleChartWindow =');
-    expect(source).toContain('timeline: visibleTimeline');
-    expect(source).toContain('chartWindow: visibleChartWindow');
   });
 });

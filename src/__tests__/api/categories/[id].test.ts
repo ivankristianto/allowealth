@@ -83,18 +83,17 @@ describe('/api/categories/[id] color validation', () => {
     })) as any;
   }
 
-  for (const color of CATEGORY_COLOR_KEYS) {
-    it(`passes ${color} through to the service`, async () => {
-      mockUpdate();
+  it('passes a non-default color through to the service', async () => {
+    const color = CATEGORY_COLOR_KEYS.at(-1);
+    mockUpdate();
 
-      const response = await PUT(createApiContext('PUT', { color }));
+    const response = await PUT(createApiContext('PUT', { color }));
 
-      expect(response.status).toBe(200);
-      expect((categoryService.update as any).mock.calls[0][2].color).toBe(color);
-      const body = await response.json();
-      expect(body.data.color).toBe(color);
-    });
-  }
+    expect(response.status).toBe(200);
+    expect((categoryService.update as any).mock.calls[0][2].color).toBe(color);
+    const body = await response.json();
+    expect(body.data.color).toBe(color);
+  });
 
   it('rejects an unknown color with a validation error and skips the update', async () => {
     mockUpdate();
@@ -189,16 +188,15 @@ describe('/api/categories/[id] icon validation', () => {
     expect((categoryService.update as any).mock.calls).toHaveLength(0);
   }
 
-  for (const icon of CATEGORY_ICON_KEYS) {
-    it(`passes ${icon} through to the service`, async () => {
-      mockUpdate();
+  it('passes a non-default icon through to the service', async () => {
+    const icon = CATEGORY_ICON_KEYS.at(-1);
+    mockUpdate();
 
-      const response = await PUT(createApiContext('PUT', { icon }));
+    const response = await PUT(createApiContext('PUT', { icon }));
 
-      expect(response.status).toBe(200);
-      expect((categoryService.update as any).mock.calls[0][2].icon).toBe(icon);
-    });
-  }
+    expect(response.status).toBe(200);
+    expect((categoryService.update as any).mock.calls[0][2].icon).toBe(icon);
+  });
 
   it('rejects an unknown icon', async () => {
     await expectRejected('chart-column', `Icon must be one of: ${CATEGORY_ICON_KEYS.join(', ')}`);

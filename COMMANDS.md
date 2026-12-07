@@ -535,25 +535,31 @@ To connect an MCP client, first seed the OAuth clients with `bun run aw db seed-
 
 ### Unit Tests
 
-| Command                 | Description                                       |
-| ----------------------- | ------------------------------------------------- |
-| `bun run test`          | Run unit tests with dots reporter (failures only) |
-| `bun run tests`         | Alias for `bun run test`                          |
-| `bun run test:watch`    | Run tests in watch mode                           |
-| `bun run test:coverage` | Run tests with coverage report                    |
+| Command                 | Description                                                           |
+| ----------------------- | --------------------------------------------------------------------- |
+| `bun run test`          | Run unit tests in parallel workers with dots reporter (failures only) |
+| `bun run tests`         | Alias for `bun run test`                                              |
+| `bun run test:watch`    | Run tests in watch mode                                               |
+| `bun run test:coverage` | Run tests with coverage report                                        |
 
 ```bash
-bun run test                 # Dots output, failures only
+bun run test                 # Dots output, failures only, one worker per core
 bun run tests                # Alias for bun run test
 bun run test:watch           # Watch mode
+bun test --randomize --parallel   # What CI runs first
+bun test --randomize              # Then this: one shared global, so leaks between files show
 ```
+
+Under `--parallel` each worker gets its own test database (`db/.test-w<n>.db`), rebuilt before every file. Password hashing under `bun test` uses Argon2id at low cost (`src/lib/test-helpers/cheap-password-hasher.ts`); `src/lib/auth/password*.test.ts` keep the production parameters.
+
+The pre-commit hook runs lint-staged, `astro check` (only when the commit stages code, JSON or `bun.lock`) and the full unit suite in parallel.
 
 ### E2E Tests (Playwright)
 
 | Command                   | Description                                                                         |
 | ------------------------- | ----------------------------------------------------------------------------------- |
 | `bun run test:e2e:setup`  | Install Playwright browsers                                                         |
-| `bun run test:e2e`        | Build the app, serve the build on 4320, run all E2E tests headless                  |
+| `bun run test:e2e`        | Build the app, serve the build on `E2E_PORT` (4320), run all E2E tests headless     |
 | `bun run test:e2e:ui`     | Open Playwright UI mode                                                             |
 | `bun run test:e2e:headed` | Run E2E tests in visible browser                                                    |
 | `bun run test:e2e:debug`  | Run E2E tests in debug mode                                                         |
@@ -565,8 +571,9 @@ bun run test:watch           # Watch mode
 bun run test:e2e:setup       # First time only
 bun run test:e2e             # Run all E2E tests against the production build
 E2E_SERVER=dev bun run test:e2e   # Against astro dev instead: faster, but skips build-time CSP and adapter checks
-SNAPSHOT_DIR=before bun run snapshot:html   # HTML snapshots for whitespace diffs (dev server on 4320, db/.e2e.db)
-PARITY_LABEL=branch bun run parity          # Results in test-results/parity/branch/ (dev server on 4320, db/.e2e.db)
+E2E_PORT=4391 bun run test:e2e    # Another port, so worktrees running E2E side by side each get their own server
+SNAPSHOT_DIR=before bun run snapshot:html   # HTML snapshots for whitespace diffs (dev server on `E2E_PORT`, default 4320, db/.e2e.db)
+PARITY_LABEL=branch bun run parity          # Results in test-results/parity/branch/ (dev server on `E2E_PORT`, default 4320, db/.e2e.db)
 ```
 
 `bun run parity` runs on demand and before releases, not in the E2E gate. At 390px and 1440px it changes each control on /transactions, the three report pages and /budget/history, edits a budget inline on /budget (also at 1100px), changes the month, view, filters and search on /recurring and pauses then resumes a template, changes the filters and range on /recurring/forecast, and reloads /forecast, then compares the visible text of `<main>` with a fresh load of the same URL. It also fails on a `hidden` class toggled on an element with breakpoint display classes, checks the summary skeleton height with the request held open (390, 820, 1100, 1440px), and runs two quick period changes with the first response delayed. On the budget pages it checks the dimmed regions and the history spinner with the request held open, and a slow trends response followed by Monthly. On /recurring it checks that a held template reload dims only the template list.

@@ -33,30 +33,36 @@ function createMockContext(): APIContext {
   } as unknown as APIContext;
 }
 
+async function productionCspDirectives(): Promise<Map<string, string>> {
+  const response = await securityHeaders(
+    createMockContext(),
+    async () => new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } })
+  );
+  if (!(response instanceof Response)) throw new Error('expected a Response');
+  const header = response.headers.get('Content-Security-Policy') ?? '';
+  return new Map(
+    header.split(';').map((directive) => {
+      const [name = '', ...sources] = directive.trim().split(/\s+/);
+      return [name, sources.join(' ')];
+    })
+  );
+}
+
+// bun test runs without import.meta.env.DEV, so these read the production policy
 describe('CSP directives for Turnstile', () => {
-  test('production CSP includes challenges.cloudflare.com in script-src', () => {
-    const content = readFileSync('src/middleware/security-headers.ts', 'utf-8');
-    expect(content).toContain('challenges.cloudflare.com');
+  test('allows the Turnstile script, iframe and API, and nothing else off-site for scripts', async () => {
+    const csp = await productionCspDirectives();
+
+    expect(csp.get('script-src')).toStartWith("'self' https://challenges.cloudflare.com 'nonce-");
+    expect(csp.get('frame-src')).toBe('https://challenges.cloudflare.com');
+    expect(csp.get('connect-src')).toBe("'self' https://challenges.cloudflare.com");
   });
 
-  test('CSP includes frame-src for Turnstile iframes', () => {
-    const content = readFileSync('src/middleware/security-headers.ts', 'utf-8');
-    expect(content).toContain('frame-src');
-  });
+  test('production CSP does not allow unsafe-eval or unsafe-inline scripts', async () => {
+    const csp = await productionCspDirectives();
 
-  test('CSP includes connect-src for Turnstile API', () => {
-    const content = readFileSync('src/middleware/security-headers.ts', 'utf-8');
-    expect(content).toContain("'connect-src'");
-    expect(content).toContain('challenges.cloudflare.com');
-  });
-
-  test('production CSP does not allow unsafe-eval', () => {
-    const content = readFileSync('src/middleware/security-headers.ts', 'utf-8');
-    const prodBlock = content.match(/const CSP_DIRECTIVES_PROD[\s\S]*?as const;/);
-    expect(prodBlock).not.toBeNull();
-    if (prodBlock) {
-      expect(prodBlock[0]).not.toContain('unsafe-eval');
-    }
+    expect(csp.get('script-src')).not.toContain('unsafe-eval');
+    expect(csp.get('script-src')).not.toContain('unsafe-inline');
   });
 
   test('HTML responses do not buffer through response.text()', async () => {
