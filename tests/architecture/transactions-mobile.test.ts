@@ -35,8 +35,11 @@ describe('/transactions rows and select mode', () => {
   it('keeps one row layout, with Edit and Delete on hover from @lg', () => {
     expect(card).not.toContain('@lg:hidden');
     expect(card).not.toContain('popovertarget');
-    expect(card).toMatch(/hidden shrink-0 items-center gap-1 pr-3 @lg:flex" data-row-actions/);
-    expect(card).toContain('group-focus-within/row:visible');
+    expect(card).toMatch(
+      /hidden shrink-0 items-center gap-1 pr-3 @lg:pointer-fine:flex"\s+data-row-actions/
+    );
+    expect(card).toContain('pointer-fine:group-focus-within/row:visible');
+    expect(card.indexOf('data-row-check')).toBeGreaterThan(card.indexOf('data-row-open'));
   });
 
   it('keeps the phone list free of clipping ancestors, so day headers can stick', () => {

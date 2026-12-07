@@ -44,10 +44,13 @@ test.describe('Overlays', () => {
     const panel = page.locator('dialog#transaction-row-sheet');
     const title = panel.locator('[data-sheet-field="title"]');
 
-    // The hover actions follow the row button in the tab order
+    // Keyboard focus on a row reveals its checkbox and hover actions, next in the tab order
     await firstRow.focus();
     await page.keyboard.press('Tab');
+    await expect(firstCard.locator('[data-bulk-select]')).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(firstCard.locator('[data-row-actions] [data-edit-transaction]')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab');
 
     await page.keyboard.press('Enter');
@@ -73,6 +76,12 @@ test.describe('Overlays', () => {
     await expect(panel).toHaveJSProperty('open', false);
     await expect(secondRow).toBeFocused();
     await expect(secondRow).not.toHaveAttribute('aria-expanded');
+
+    // Reduced motion: the panel opens in place, with no slide
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.keyboard.press('Enter');
+    await expect(panel).toHaveJSProperty('open', true);
+    expect(await panel.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s/);
   });
 
   test('the circle on a hovered row is its checkbox and starts select mode', async ({

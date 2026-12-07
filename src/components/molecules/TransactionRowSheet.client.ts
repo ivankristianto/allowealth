@@ -119,17 +119,17 @@ export function openRowSheet(trigger: HTMLElement): void {
 
 const WIDE_PANEL = '(min-width: 64rem)';
 
-/** The row button whose box holds the point, if any. */
-export function rowAtPoint(x: number, y: number): HTMLElement | null {
-  return (
-    Array.from(document.querySelectorAll<HTMLElement>('[data-row-open]')).find((trigger) => {
-      const box = trigger.getBoundingClientRect();
-      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
-    }) ?? null
-  );
+/**
+ * The row button on top at the point, if any. Call it after the sheet closes: while a modal is
+ * open the page is inert and hit-testing skips it. A sticky header over a row hides that row.
+ */
+export function rowAtPoint(sheet: Element, x: number, y: number): HTMLElement | null {
+  const topmost = document.elementsFromPoint(x, y).find((el) => !sheet.contains(el));
+  return topmost?.closest<HTMLElement>('[data-row-open]') ?? null;
 }
 
 let switchInitialized = false;
+let pressedOnSheetBackdrop = false;
 
 /**
  * From lg the panel leaves the list in view, so a click on another row through the clear
@@ -138,6 +138,15 @@ let switchInitialized = false;
 export function initRowSheetSwitch(): void {
   if (switchInitialized) return;
   switchInitialized = true;
+  // A press that starts in the panel and ends over the list is a text selection, not a click
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      pressedOnSheetBackdrop =
+        event.target instanceof HTMLDialogElement && event.target.matches('[data-row-sheet]');
+    },
+    { capture: true }
+  );
   document.addEventListener(
     'click',
     (event) => {
@@ -148,13 +157,12 @@ export function initRowSheetSwitch(): void {
         !sheet.matches('[data-row-sheet]')
       )
         return;
-      if (!window.matchMedia(WIDE_PANEL).matches) return;
-      const trigger = rowAtPoint(event.clientX, event.clientY);
-      if (!trigger || trigger.closest('[data-select-mode="true"]')) return;
+      if (!pressedOnSheetBackdrop || !window.matchMedia(WIDE_PANEL).matches) return;
       // Captured on document, so the backdrop-close listener never sees this click
       event.stopPropagation();
       sheet.close();
-      openRowSheet(trigger);
+      const trigger = rowAtPoint(sheet, event.clientX, event.clientY);
+      if (trigger && !trigger.closest('[data-select-mode="true"]')) openRowSheet(trigger);
     },
     { capture: true }
   );
