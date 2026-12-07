@@ -2,9 +2,8 @@ import { test as setup, expect, type Page } from '@playwright/test';
 import { execSync } from 'child_process';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { E2E_BASE_URL } from '../helpers/server-url';
 
-const E2E_PORT = 4320;
-const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
 const E2E_CAPTCHA_TOKEN = process.env.E2E_TURNSTILE_TOKEN;
 
 function getCaptchaHeaders(): Record<string, string> {

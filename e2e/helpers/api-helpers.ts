@@ -2,6 +2,7 @@ import type { APIRequestContext } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import { DEFAULT_CATEGORY_COLOR } from '../../src/lib/category-colors';
+import { E2E_BASE_URL } from './server-url';
 
 /**
  * API helper functions for E2E test setup and teardown.
@@ -23,7 +24,6 @@ import { DEFAULT_CATEGORY_COLOR } from '../../src/lib/category-colors';
  *   const { id } = await createTransactionViaAPI(page.request, {...});
  */
 
-const E2E_BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:4320';
 const AUTH_STATE_PATH = path.resolve(process.cwd(), 'e2e/.auth/user.json');
 
 /**

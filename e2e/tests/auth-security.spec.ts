@@ -3,9 +3,9 @@ import { execFileSync } from 'child_process';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { DEFAULT_CATEGORY_COLOR } from '../../src/lib/category-colors';
+import { E2E_BASE_URL } from '../helpers/server-url';
 
 const DEFAULT_PASSWORD = 'TestPassword123!';
-const E2E_BASE_URL = 'http://localhost:4320';
 const E2E_CAPTCHA_TOKEN = process.env.E2E_TURNSTILE_TOKEN;
 
 const __filename = fileURLToPath(import.meta.url);
