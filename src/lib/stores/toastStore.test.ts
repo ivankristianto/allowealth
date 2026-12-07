@@ -125,6 +125,16 @@ describe('toastStore', () => {
     });
   });
 
+  describe('action', () => {
+    it('keeps the action on the toast', () => {
+      const onAction = vi.fn();
+      addToast('Deleted Milk', 'info', { action: { label: 'Undo', onAction } });
+      expect(toasts.get()[0]?.action?.label).toBe('Undo');
+      toasts.get()[0]?.action?.onAction();
+      expect(onAction).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('removeToast', () => {
     it('should remove a toast by ID', () => {
       const id = addToast('To remove', 'info');

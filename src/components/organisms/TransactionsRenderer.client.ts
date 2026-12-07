@@ -44,6 +44,20 @@ export async function animateRowRemoval(row: HTMLElement): Promise<void> {
   row.remove();
 }
 
+/** Folds a row to nothing without removing it, so Undo can bring it back. */
+export async function animateRowCollapse(row: HTMLElement): Promise<void> {
+  if (prefersReducedMotion) return;
+  row.style.overflow = 'hidden';
+  await animate(
+    row,
+    { height: [row.offsetHeight, 0], opacity: [1, 0] },
+    { duration: ANIMATION_DURATION }
+  ).finished;
+  row.style.removeProperty('overflow');
+  row.style.removeProperty('height');
+  row.style.removeProperty('opacity');
+}
+
 // =============================================================================
 // HTML INJECTION FUNCTIONS (Server-rendered HTML)
 // =============================================================================

@@ -21,10 +21,17 @@ import {
   initBulkActions,
   initBulkDeleteConfirmation,
   setOnBulkActionComplete,
+  setSelectMode,
   syncCheckboxUI,
 } from './BulkActions.client';
 import { formatCurrency } from '@/lib/formatting/currency-client';
-import { addToast } from '@/lib/stores/toastStore';
+import { addToast, removeToast } from '@/lib/stores/toastStore';
+import { createPendingDeletes } from '@/lib/stores/pendingDeletesStore';
+import {
+  closeSwipeRow,
+  LONG_PRESS_EVENT,
+  SWIPE_DELETE_EVENT,
+} from '@/components/molecules/TransactionSwipe.client';
 import { clearSelection } from '@/lib/stores/transactionSelectionStore';
 import {
   clearConfirmError,
@@ -32,7 +39,7 @@ import {
   setConfirmLoading,
   showConfirmError,
 } from '@/components/molecules/ConfirmationModal.client';
-import { renderTransactionListHtml } from './TransactionsRenderer.client';
+import { animateRowCollapse, renderTransactionListHtml } from './TransactionsRenderer.client';
 import { FILTERS_RESET_EVENT } from '@/lib/constants/events';
 import type { TransactionFormData } from '@/lib/types/transaction';
 import { isValidCurrency } from '@/lib/constants/currency';
@@ -50,6 +57,39 @@ const islands = createIslandGroup({
   currency: () => transactionsDataStore.get().currency,
 });
 const SEARCH_DEBOUNCE_MS = 300;
+
+// A full swipe hides the row and waits this long for Undo before the DELETE goes out.
+const UNDO_DELETE_MS = 6000;
+const undoToastIds = new Map<string, string>();
+const pendingTitles = new Map<string, string>();
+
+function dropUndoToast(transactionId: string): void {
+  const toastId = undoToastIds.get(transactionId);
+  if (toastId) removeToast(toastId);
+  undoToastIds.delete(transactionId);
+}
+
+const pendingDeletes = createPendingDeletes({
+  delayMs: UNDO_DELETE_MS,
+  // Gone the moment the request is: an Undo toast left in the store would come back, still
+  // live, on the next page or when the tab returns
+  onSend: dropUndoToast,
+  // keepalive even on the timer path: a reload or closed tab must not abort a sent delete
+  commit: (id) => deleteTransaction(id, { keepalive: true }),
+  onSettled: (id, { error }) => {
+    const title = pendingTitles.get(id) ?? 'the transaction';
+    pendingTitles.delete(id);
+    // Before the page check, so a delete flushed on the way out still reports its failure
+    if (error) {
+      restoreSwipedRows(id);
+      addToast(`Couldn't delete ${title}. It's back in the list.`, 'error');
+    }
+    if (!initialized) return;
+    if (!error) removeTransaction(id);
+    invalidateAllCache();
+    void fetchAndRender();
+  },
+});
 
 // Track initialization to prevent duplicate event listeners
 let initialized = false;
@@ -203,6 +243,7 @@ async function fetchAndRender(): Promise<void> {
   try {
     const result = await islands.refresh(params);
     if (result.status === 'superseded') return;
+    hidePendingDeleteRows();
     reattachPaginationListeners();
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
@@ -474,10 +515,74 @@ async function handleDelete(transactionId: string, transactionDetails: string): 
 }
 
 /**
- * Open edit transaction via the drawer.
+ * Open edit transaction via the drawer; `duplicate` prefills it for a new entry instead.
  */
-function openEditDrawer(data: TransactionFormData): void {
-  document.dispatchEvent(new CustomEvent('edit-transaction-drawer', { detail: data }));
+function openEditDrawer(data: TransactionFormData, duplicate = false): void {
+  document.dispatchEvent(
+    new CustomEvent('edit-transaction-drawer', { detail: { ...data, duplicate } })
+  );
+}
+
+function rowsOf(transactionId: string): HTMLElement[] {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(
+      `#transaction-list [data-transaction-card][data-transaction-id="${CSS.escape(transactionId)}"]`
+    )
+  );
+}
+
+/** A list reload brings back rows still waiting for Undo; hide them again. */
+function hidePendingDeleteRows(): void {
+  for (const id of pendingDeletes.ids.get()) {
+    for (const row of rowsOf(id)) row.dataset.pendingDelete = '';
+  }
+}
+
+function announce(message: string): void {
+  const liveRegion = document.getElementById('transactions-live-region');
+  if (liveRegion) liveRegion.textContent = message;
+}
+
+/** Shows a fully swiped row again, shut. */
+function restoreSwipedRows(transactionId: string): void {
+  for (const row of rowsOf(transactionId)) {
+    delete row.dataset.pendingDelete;
+    const swipeRow = row.querySelector<HTMLElement>('[data-swipe-row]');
+    if (swipeRow) closeSwipeRow(swipeRow);
+  }
+}
+
+function undoSwipeDelete(transactionId: string): void {
+  undoToastIds.delete(transactionId);
+  if (!pendingDeletes.cancel(transactionId)) {
+    const title = pendingTitles.get(transactionId) ?? 'The transaction';
+    addToast(`Too late to undo. ${title} was already deleted.`, 'warning');
+    return;
+  }
+  pendingTitles.delete(transactionId);
+  restoreSwipedRows(transactionId);
+  announce('Transaction restored');
+}
+
+/** A full swipe: hide the row now, send the DELETE only if Undo isn't chosen in time. */
+async function startSwipeDelete(transactionId: string): Promise<void> {
+  const rows = rowsOf(transactionId);
+  if (rows.length === 0) return;
+  const title = rows[0].querySelector('[data-row-title]')?.textContent?.trim() || 'transaction';
+  pendingTitles.set(transactionId, title);
+  pendingDeletes.schedule(transactionId);
+  const toastId = addToast(`Deleted ${title}`, 'info', {
+    duration: UNDO_DELETE_MS,
+    action: { label: 'Undo', onAction: () => undoSwipeDelete(transactionId) },
+  });
+  undoToastIds.set(transactionId, toastId);
+  await Promise.all(
+    rows.map(async (row) => {
+      await animateRowCollapse(row);
+      // Undo may have come during the animation
+      if (pendingDeletes.ids.get().includes(transactionId)) row.dataset.pendingDelete = '';
+    })
+  );
 }
 
 /**
@@ -620,6 +725,8 @@ function handlePopState(): void {
 }
 
 function cleanupTransactionsPage(): void {
+  // A soft navigation never fires pagehide
+  pendingDeletes.flush();
   eventController?.abort();
   eventController = null;
   islands.abort();
@@ -734,9 +841,11 @@ function setupEventListeners(): void {
     (e) => {
       const target = e.target as HTMLElement;
 
-      const editBtn = target.closest('[data-edit-transaction]');
+      const editBtn =
+        target.closest('[data-edit-transaction]') ?? target.closest('[data-duplicate-transaction]');
       if (editBtn) {
         e.preventDefault();
+        const isDuplicate = editBtn.hasAttribute('data-duplicate-transaction');
         const transactionData = editBtn.getAttribute('data-transaction-data');
         if (!transactionData) return;
 
@@ -747,7 +856,7 @@ function setupEventListeners(): void {
             addToast('Failed to load transaction details', 'error');
             return;
           }
-          openEditDrawer(parsed);
+          openEditDrawer(parsed, isDuplicate);
         } catch (error) {
           console.error('Failed to parse transaction data:', error);
           addToast('Failed to load transaction details', 'error');
@@ -865,6 +974,34 @@ function setupEventListeners(): void {
       clearSelection();
       updateUrl();
       fetchAndRender();
+    },
+    { signal }
+  );
+
+  document.addEventListener(
+    SWIPE_DELETE_EVENT,
+    ((e: CustomEvent<{ id: string }>) => {
+      void startSwipeDelete(e.detail.id);
+    }) as EventListener,
+    { signal }
+  );
+
+  // A long press on a phone row starts select mode with that row picked
+  document.addEventListener(
+    LONG_PRESS_EVENT,
+    ((e: CustomEvent<{ checkbox: HTMLInputElement }>) => {
+      setSelectMode(true, { focusSelectAll: false });
+      if (!e.detail.checkbox.checked) e.detail.checkbox.click();
+    }) as EventListener,
+    { signal }
+  );
+
+  // Deletes waiting for Undo go out before the page can be closed, frozen or left
+  window.addEventListener('pagehide', () => pendingDeletes.flush(), { signal });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.visibilityState === 'hidden') pendingDeletes.flush();
     },
     { signal }
   );

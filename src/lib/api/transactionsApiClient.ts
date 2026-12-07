@@ -79,11 +79,15 @@ export function buildTransactionParams(
 }
 
 /**
- * Delete a transaction by ID
+ * Delete a transaction by ID. `keepalive` lets the request finish after the page is gone.
  */
-export async function deleteTransaction(id: string): Promise<void> {
+export async function deleteTransaction(
+  id: string,
+  options: { keepalive?: boolean } = {}
+): Promise<void> {
   const response = await fetch(`/api/transactions/${id}`, {
     method: 'DELETE',
+    keepalive: options.keepalive,
     headers: getCsrfHeaders({
       Accept: 'application/json',
     }),

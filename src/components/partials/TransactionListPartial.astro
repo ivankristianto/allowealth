@@ -26,6 +26,7 @@ export interface Props {
   todayIso?: string;
   dailyTotals?: Record<string, DailyTotal>;
   currency?: Currency;
+  type?: 'expense' | 'income';
 }
 
 const {
@@ -36,6 +37,7 @@ const {
   todayIso,
   dailyTotals,
   currency,
+  type,
 } = Astro.props;
 const dateGroups = groupTransactionsByDate(transactions, todayIso);
 ---
@@ -49,6 +51,7 @@ const dateGroups = groupTransactionsByDate(transactions, todayIso);
     todayIso={todayIso}
     dailyTotals={dailyTotals}
     currency={currency}
+    type={type}
   />
 ) : (
   <div id="empty-state" class="py-24 text-center" data-island-empty>

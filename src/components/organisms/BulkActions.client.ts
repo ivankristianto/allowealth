@@ -44,7 +44,7 @@ export function setOnBulkActionComplete(callback: () => Promise<void>): void {
  * Below lg the row checkboxes show only in select mode (CSS on [data-bulk-scope]).
  * Leaving it drops the selection, so no hidden rows stay selected.
  */
-export function setSelectMode(on: boolean): void {
+export function setSelectMode(on: boolean, options: { focusSelectAll?: boolean } = {}): void {
   const scope = document.querySelector<HTMLElement>('[data-bulk-scope]');
   if (!scope) return;
   scope.dataset.selectMode = String(on);
@@ -53,6 +53,8 @@ export function setSelectMode(on: boolean): void {
     syncCheckboxUI();
     return;
   }
+  // A long press on a row keeps the page where it is; the select-all box sits at the top.
+  if (options.focusSelectAll === false) return;
   // After the menu that started select mode has closed and returned focus to its trigger.
   requestAnimationFrame(() => {
     scope.querySelector<HTMLInputElement>('[data-bulk-select-all]')?.focus();
@@ -80,9 +82,7 @@ export function initBulkActions(signal: AbortSignal): void {
 
       if (target.matches('[data-bulk-select-all]')) {
         if (target.checked) {
-          const allIds = Array.from(
-            document.querySelectorAll<HTMLInputElement>('[data-bulk-select]')
-          )
+          const allIds = selectableCheckboxes()
             .map((checkbox) => checkbox.getAttribute('data-bulk-select'))
             .filter((id): id is string => Boolean(id));
           selectAll(Array.from(new Set(allIds)));
@@ -201,12 +201,19 @@ export function initBulkDeleteConfirmation(signal: AbortSignal): void {
   );
 }
 
+/** Row checkboxes, minus rows hidden while a swipe delete waits for Undo. */
+function selectableCheckboxes(): HTMLInputElement[] {
+  return Array.from(document.querySelectorAll<HTMLInputElement>('[data-bulk-select]')).filter(
+    (checkbox) => !checkbox.closest('[data-pending-delete]')
+  );
+}
+
 /**
  * Sync checkbox UI state with current store selection.
  */
 export function syncCheckboxUI(): void {
   const selected = selectedTransactionIds.get();
-  const checkboxes = Array.from(document.querySelectorAll<HTMLInputElement>('[data-bulk-select]'));
+  const checkboxes = selectableCheckboxes();
 
   checkboxes.forEach((checkbox) => {
     const id = checkbox.getAttribute('data-bulk-select');

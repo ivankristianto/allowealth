@@ -14,15 +14,23 @@ function generateId(): string {
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
+/** One button beside the message, such as Undo; choosing it also dismisses the toast. */
+export interface ToastAction {
+  label: string;
+  onAction: () => void;
+}
+
 export interface ToastMessage {
   id: string;
   message: string;
   type: ToastType;
   duration: number;
+  action?: ToastAction;
 }
 
 export interface ToastOptions {
   duration?: number;
+  action?: ToastAction;
 }
 
 const MAX_VISIBLE_TOASTS = 5;
@@ -40,7 +48,7 @@ export function addToast(
   const id = generateId();
   const duration = options?.duration ?? getDefaultDuration(type);
 
-  const toast: ToastMessage = { id, message, type, duration };
+  const toast: ToastMessage = { id, message, type, duration, action: options?.action };
 
   const currentToasts = toasts.get();
   const updatedToasts = [...currentToasts.slice(-MAX_VISIBLE_TOASTS + 1), toast];

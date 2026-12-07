@@ -142,6 +142,67 @@ test.describe('Money flows', () => {
     await expect(transactionCard(page, editedTitle)).toHaveCount(0);
   });
 
+  test('swipe an expense away, undo it, then delete it for good @mobile', async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-chrome', 'swipe is the phone row layout');
+    const title = `E2E Swipe ${generateTestId()}`;
+    await createTransactionViaAPI(request, {
+      type: 'expense',
+      amount: TEST_AMOUNTS.SMALL_EXPENSE,
+      categoryId: expenseCategory.id,
+      accountId: account.id,
+      description: title,
+      date: today(),
+    });
+    await page.goto(`/transactions?type=expense&search=${encodeURIComponent(title)}`);
+    const card = transactionCard(page, title);
+    const row = card.locator('[data-row-open]:visible');
+    await expect(row).toBeVisible();
+
+    // Real touch input, so the page's pointer handlers see a finger, not a mouse
+    const cdp = await page.context().newCDPSession(page);
+    const fullSwipe = async () => {
+      const box = await row.boundingBox();
+      if (!box) throw new Error('row has no box');
+      const y = box.y + box.height / 2;
+      const touch = (type: string, x?: number) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: x === undefined ? [] : [{ x, y }],
+        });
+      await touch('touchStart', box.x + box.width - 20);
+      for (let step = 1; step <= 12; step++) {
+        await touch('touchMove', box.x + box.width - 20 - (box.width - 60) * (step / 12));
+      }
+      await touch('touchEnd');
+    };
+
+    let deletes = 0;
+    page.on('request', (req) => {
+      if (req.method() === 'DELETE' && req.url().includes('/api/transactions/')) deletes += 1;
+    });
+
+    await fullSwipe();
+    await expect(card).toBeHidden();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(row).toBeVisible();
+    expect(deletes).toBe(0);
+
+    await fullSwipe();
+    await expect(card).toBeHidden();
+    const deleteResponse = await page.waitForResponse(
+      (resp) => resp.url().includes('/api/transactions/') && resp.request().method() === 'DELETE',
+      { timeout: 10000 }
+    );
+    expect(deleteResponse.ok()).toBe(true);
+    expect(deletes).toBe(1);
+
+    await page.reload();
+    await expect(transactionCard(page, title)).toHaveCount(0);
+  });
+
   test('add an income', async ({ page, addTransactionPage }) => {
     const title = `E2E Income ${generateTestId()}`;
 

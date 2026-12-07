@@ -77,10 +77,12 @@ test.describe('Overlays', () => {
 
     await page.goto('/transactions');
     const card = page.locator(`[data-transaction-id="${transaction.id}"]`).first();
-    const trigger = card.locator('[data-row-sheet-open]:visible');
-    const sheet = card.locator('dialog[data-row-sheet]');
+    // The phone row is itself the button; one shared sheet serves every row
+    const trigger = card.locator('[data-row-open]:visible');
+    const sheet = page.locator('dialog#transaction-row-sheet');
 
     await trigger.click();
+    await expect(sheet.locator('[data-sheet-field="title"]')).toHaveText(`E2E sheet ${id}`);
     await expect(sheet).toHaveJSProperty('open', true);
     expect(await sheet.evaluate((el) => el.matches(':modal'))).toBe(true);
 
@@ -98,7 +100,7 @@ test.describe('Overlays', () => {
     await expect(sheet).toHaveJSProperty('open', false);
     expect(await trigger.evaluate((el) => el === document.activeElement)).toBe(true);
 
-    // A tap on the row body opens it too, and a tap on the dimmed page closes it
+    // A tap on the row text opens it too, and a tap on the dimmed page closes it
     await card.locator('[data-row-title]:visible').click();
     await expect(sheet).toHaveJSProperty('open', true);
     await page.mouse.click(5, 5);

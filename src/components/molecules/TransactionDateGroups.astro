@@ -14,6 +14,7 @@
 import TransactionCard from './TransactionCard.astro';
 import type { DailyTotal, DateGroup } from '@/lib/utils/transaction-grouping';
 import { formatCurrency } from '@/lib/formatting';
+import { formatRowAmount } from '@/lib/utils/transaction-row';
 import type { Currency } from '@/lib/constants/currency';
 
 export interface Props {
@@ -28,6 +29,8 @@ export interface Props {
   /** Whole-day totals by date key, from SQL; a page can end mid-day, so rendered rows can't give them */
   dailyTotals?: Record<string, DailyTotal>;
   currency?: Currency;
+  /** The list's type filter; day totals are unsigned sums, so this gives their sign */
+  type?: 'expense' | 'income';
 }
 
 const {
@@ -40,6 +43,7 @@ const {
   todayIso,
   dailyTotals,
   currency,
+  type,
 } = Astro.props;
 
 const isCompact = variant === 'compact';
@@ -51,7 +55,7 @@ const isCompact = variant === 'compact';
       <div
         class:list={[
           'flex items-center gap-3 px-4 md:px-6 py-3 border-b border-edge/50 bg-surface',
-          inCard && 'rounded-t-[var(--radius-card)]',
+          inCard && 'rounded-t-[var(--radius-card)] max-sm:rounded-none',
         ]}
         id="bulk-select-all-bar"
         data-bulk-only
@@ -80,16 +84,20 @@ const isCompact = variant === 'compact';
       <div
         role="group"
         aria-label={`Transactions from ${group.label}`}
-        class:list={[index > 0 && 'mt-3']}
+        class:list={[index > 0 && 'mt-3', inCard && 'max-sm:mt-0']}
+        data-day-group
       >
-        {/* Date header */}
+        {/* Date header; on phones in the full-bleed list it is a short bar that sticks under the app header */}
         <div
           class:list={[
             'flex items-center justify-between gap-3 bg-surface-strong/60 border-b border-edge',
             index === 0 && !showBulkSelection && 'border-t',
             inCard && index === 0 && !showBulkSelection && 'rounded-t-[var(--radius-card)]',
             isCompact ? 'py-2 px-3' : 'py-3 px-4 md:py-4 md:px-6',
+            inCard &&
+              'max-sm:sticky max-sm:top-14 max-sm:z-20 max-sm:min-h-8 max-sm:rounded-none max-sm:border-t-0 max-sm:border-edge-subtle max-sm:bg-surface-raised max-sm:py-1.5',
           ]}
+          data-day-header
         >
           <div class="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
             {group.relativeLabel ? (
@@ -107,6 +115,11 @@ const isCompact = variant === 'compact';
           </div>
           {dailyTotals?.[group.dateKey] && currency ? (
             <span class="shrink-0 whitespace-nowrap text-xs" data-day-total>
+              {/* Phones: the muted signed total, the same short form as the rows */}
+              <span class="font-medium tabular-nums text-ink-muted sm:hidden">
+                <span class="sr-only">Total </span>
+                {formatRowAmount(dailyTotals[group.dateKey].total, currency, type === 'income')}
+              </span>
               {/* Below sm the count would push the date onto two lines; screen readers still get it */}
               <span class="font-medium text-ink/60 max-sm:sr-only">
                 {dailyTotals[group.dateKey].count}{' '}
@@ -115,7 +128,7 @@ const isCompact = variant === 'compact';
               <span class="text-ink/40 max-sm:hidden" aria-hidden="true">
                 {' · '}
               </span>
-              <span class="font-bold tabular-nums text-ink">
+              <span class="font-bold tabular-nums text-ink max-sm:hidden">
                 <span class="sr-only">, total </span>
                 {formatCurrency(dailyTotals[group.dateKey].total, currency)}
               </span>
