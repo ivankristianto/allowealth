@@ -20,7 +20,8 @@ function setupTestDatabase() {
     mkdirSync(dbDir, { recursive: true });
   }
 
-  // Start fresh: an older test DB may lack migration history, which the migrator refuses
+  // Start fresh: an older test DB may lack migration history, which the migrator refuses.
+  // Under --parallel this runs before every file, so each file gets an empty DB (about 10 ms).
   for (const suffix of ['', '-wal', '-shm']) {
     rmSync(`${TEST_DB_PATH}${suffix}`, { force: true });
   }
