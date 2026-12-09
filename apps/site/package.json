@@ -9,12 +9,12 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.6",
-    "@lucide/astro": "^1.84.0",
+    "@astrojs/sitemap": "^3.7.7",
+    "@lucide/astro": "^1.88.0",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "7.4.4",
+    "astro": "7.4.14",
     "tailwindcss": "^4.3.5",
-    "wrangler": "^4.169.1"
+    "wrangler": "^4.171.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
