@@ -9,6 +9,7 @@ import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { PERIOD_SELECTOR_MONTH_LIMIT } from '@/lib/constants/period';
 import { formatMonthYear, getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
 import { getAccountsPageData } from './account-page-data.service';
+import { accountChecks, type AccountCheck } from '@/lib/accounts/account-checks';
 import {
   accountCategoryService,
   accountService,
@@ -79,6 +80,40 @@ function hrefWithout(basePath: string, query: URLSearchParams, keys: string[]): 
   return search ? `${basePath}?${search}` : basePath;
 }
 
+/** This month's checks: last month's closing balances moved by this month's transactions. */
+async function loadChecks(
+  workspaceId: string,
+  accounts: Parameters<typeof accountChecks>[0],
+  filters: Parameters<typeof accountService.getSnapshotForMonth>[3],
+  selected: { year: number; month: number },
+  now: Date,
+  perf?: PerfCollector
+): Promise<AccountCheck[]> {
+  if (accounts.length === 0) return [];
+  const monthStart = new Date(selected.year, selected.month - 1, 1);
+  // A balance is true as of its last update; only one updated this month can show a gap
+  const updatedThisMonth = new Map(
+    accounts
+      .map((account) => [account.id, new Date(account.last_updated ?? 0)] as const)
+      .filter(([, updated]) => updated >= monthStart && updated <= now)
+  );
+  const [lastMonth, netFlows] = await Promise.all([
+    // getSnapshotForMonth rolls month 0 back to December
+    accountService.getSnapshotForMonth(
+      workspaceId,
+      selected.year,
+      selected.month - 1,
+      filters,
+      perf
+    ),
+    transactionService.getAccountNetFlows(workspaceId, updatedThisMonth, monthStart, now, perf),
+  ]);
+  const startBalances = new Map(
+    lastMonth.map((snapshot) => [snapshot.id, Number.parseFloat(snapshot.snapshot_balance || '0')])
+  );
+  return accountChecks(accounts, startBalances, netFlows, now);
+}
+
 export async function loadAccountsView(input: AccountsViewInput) {
   const { workspaceId, userId, query, perf } = input;
   const basePath = input.basePath ?? '/accounts';
@@ -140,6 +175,9 @@ export async function loadAccountsView(input: AccountsViewInput) {
 
   return {
     ...pageData,
+    checks: selected.isCurrent
+      ? await loadChecks(workspaceId, pageData.accounts, filters, selected, now, perf)
+      : [],
     transferAccounts: (liveAccounts ?? pageData.accounts).map((account) => ({
       id: account.id,
       name: account.name,

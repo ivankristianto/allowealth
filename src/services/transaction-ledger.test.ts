@@ -118,3 +118,82 @@ describe('TransactionService ledger filter', () => {
     expect(dailyTotalsByKey(rows)).toEqual({ [dateKeyOf(nextDay)]: { total: 260, count: 2 } });
   });
 });
+
+describe('TransactionService.getAccountNetFlows', () => {
+  let memory: MemoryDb;
+  const day = midMonth();
+  const start = new Date(day.getFullYear(), day.getMonth(), 1);
+  const end = new Date(day.getFullYear(), day.getMonth() + 1, 0, 23, 59, 59);
+
+  beforeEach(() => {
+    resetCacheManager();
+    memory = createMemoryDb();
+    seedWorkspaceOwner(memory.raw, FIXTURE_WORKSPACE, FIXTURE_USER);
+    const { raw } = memory;
+    seedAccount(raw, 'bank');
+    seedAccount(raw, 'card');
+    seedAccount(raw, 'idle');
+    seedCategory(raw, 'food');
+    seedCategory(raw, 'salary', 'income');
+    seedTransaction(raw, 'pay', {
+      amount: '1000',
+      accountId: 'bank',
+      date: day,
+      categoryId: 'salary',
+      type: 'income',
+    });
+    seedTransaction(raw, 'lunch', {
+      amount: '25.50',
+      accountId: 'card',
+      date: day,
+      categoryId: 'food',
+    });
+    seedTransaction(raw, 'payoff', {
+      amount: '300',
+      accountId: 'bank',
+      toAccountId: 'card',
+      date: day,
+      type: 'transfer',
+    });
+    seedTransaction(raw, 'gone', {
+      amount: '99',
+      accountId: 'bank',
+      date: day,
+      categoryId: 'food',
+      deleted: true,
+    });
+  });
+
+  it('nets each account up to its own cutoff, and leaves out accounts with no transactions', async () => {
+    const later = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 3, 12);
+    seedTransaction(memory.raw, 'after', {
+      amount: '50',
+      accountId: 'bank',
+      date: later,
+      categoryId: 'food',
+    });
+    const flows = await new TransactionService(memory.db).getAccountNetFlows(
+      FIXTURE_WORKSPACE,
+      new Map([
+        ['bank', day],
+        ['card', end],
+        ['idle', end],
+      ]),
+      start,
+      end
+    );
+    // bank stops before the later expense but still counts as active; idle had nothing this month
+    expect(Object.fromEntries(flows)).toEqual({ bank: 700, card: 274.5 });
+  });
+
+  it('counts an account whose only transactions come after its update as active, with nothing to net', async () => {
+    const before = new Date(day.getFullYear(), day.getMonth(), 2, 12);
+    const flows = await new TransactionService(memory.db).getAccountNetFlows(
+      FIXTURE_WORKSPACE,
+      new Map([['bank', before]]),
+      start,
+      end
+    );
+    expect(Object.fromEntries(flows)).toEqual({ bank: 0 });
+  });
+});

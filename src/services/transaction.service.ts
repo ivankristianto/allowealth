@@ -566,6 +566,68 @@ export class TransactionService {
     }));
   }
 
+  /**
+   * Each account's net movement from `startDate` up to its own cutoff, from its own side:
+   * income and transfers in count up, the rest down. Only accounts with a transaction between
+   * `startDate` and `periodEnd` get an entry; the rest have nothing to check against.
+   */
+  async getAccountNetFlows(
+    workspaceId: string,
+    untilByAccount: Map<string, Date>,
+    startDate: Date,
+    periodEnd: Date,
+    perf?: PerfCollector
+  ): Promise<Map<string, number>> {
+    const accountIds = [...untilByAccount.keys()];
+    if (accountIds.length === 0) return new Map();
+    const tx = this.schema.transactions;
+    const inPeriod = [
+      eq(tx.workspace_id, workspaceId),
+      sql`${tx.deleted_at} IS NULL`,
+      gte(tx.transaction_date, startDate),
+      lte(tx.transaction_date, periodEnd),
+    ];
+    const cents = sql`ABS(${moneyCents(tx.amount)})`;
+    // Per day, so each account can stop at its own cutoff
+    const [paid, received] = await trackQuery('TransactionService.getAccountNetFlows', perf, () =>
+      Promise.all([
+        (this.db as any)
+          .select({
+            accountId: tx.account_id,
+            date: tx.transaction_date,
+            net: sumMoney(sql`CASE WHEN ${tx.type} = 'income' THEN ${cents} ELSE -${cents} END`),
+          })
+          .from(tx)
+          .where(and(...inPeriod, inArray(tx.account_id, accountIds)))
+          .groupBy(tx.account_id, tx.transaction_date),
+        (this.db as any)
+          .select({ accountId: tx.to_account_id, date: tx.transaction_date, net: sumMoney(cents) })
+          .from(tx)
+          .where(
+            and(
+              ...inPeriod,
+              eq(tx.type, 'transfer'),
+              inArray(tx.to_account_id, accountIds),
+              sql`${tx.to_account_id} != ${tx.account_id}`
+            )
+          )
+          .groupBy(tx.to_account_id, tx.transaction_date),
+      ])
+    );
+    const totals = new Map<string, number>();
+    for (const row of [...paid, ...received] as Array<{
+      accountId: string;
+      date: Date;
+      net: string;
+    }>) {
+      const until = untilByAccount.get(row.accountId);
+      if (!until) continue;
+      const counted = new Date(row.date) <= until ? Math.round(Number(row.net) * 100) : 0;
+      totals.set(row.accountId, (totals.get(row.accountId) ?? 0) + counted);
+    }
+    return new Map([...totals].map(([id, total]) => [id, total / 100]));
+  }
+
   /** Signed net per day for one account's ledger: money in is positive, money out negative. */
   async getLedgerDailyTotals(
     filters: Omit<TransactionFilters, 'limit' | 'offset'> & { ledger_account_id: string },

@@ -23,6 +23,7 @@ const loadAccountsView = mock(async (input: { query: URLSearchParams }) => ({
   periodStart: new Date(2026, 9, 31),
   periodEnd: new Date(2026, 10, 30),
   closedCount: 2,
+  checks: [],
 }));
 mockModuleForFile('@/services/accounts-view.service', realView, () => ({ loadAccountsView }));
 
@@ -55,6 +56,7 @@ describe('GET /api/accounts?_render=html', () => {
       const parts = parsePartials(await response.text());
       expect(Object.keys(parts).sort()).toEqual([
         'actions',
+        'checks',
         'list',
         'notice',
         'reconciliation',

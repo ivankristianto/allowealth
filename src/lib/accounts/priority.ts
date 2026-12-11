@@ -41,7 +41,10 @@ export interface PriorityResult {
  * calculateAccountPriority(new Date()) // Today
  * // Returns { priority: 'none', daysSinceUpdate: 0, needsUpdate: false, lastUpdated: Date }
  */
-export function calculateAccountPriority(lastUpdated: Date | null | undefined): PriorityResult {
+export function calculateAccountPriority(
+  lastUpdated: Date | null | undefined,
+  now: Date = new Date()
+): PriorityResult {
   // Handle null or undefined lastUpdated
   if (!lastUpdated) {
     // Treat never-updated accounts as high priority
@@ -54,7 +57,6 @@ export function calculateAccountPriority(lastUpdated: Date | null | undefined): 
   }
 
   // Calculate days since update
-  const now = new Date();
   const daysSinceUpdate = Math.floor(
     (now.getTime() - lastUpdated.getTime()) / (1000 * 60 * 60 * 24)
   );

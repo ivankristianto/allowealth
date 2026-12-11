@@ -39,6 +39,7 @@ import { loadAccountsView } from '@/services/accounts-view.service';
 import type { PerfCollector } from '@/lib/perf';
 import AccountNoticePartial from '@/components/partials/AccountNoticePartial.astro';
 import AccountSummaryPartial from '@/components/partials/AccountSummaryPartial.astro';
+import AccountChecksPartial from '@/components/partials/AccountChecksPartial.astro';
 import AccountListPartial from '@/components/partials/AccountListPartial.astro';
 import AccountReconciliationPartial from '@/components/partials/AccountReconciliationPartial.astro';
 import AccountPageActions from '@/components/molecules/AccountPageActions.astro';
@@ -82,7 +83,7 @@ async function renderAccountsPartials(
     perf,
   });
   const container = await AstroContainer.create();
-  const [notice, summary, list, reconciliation, actions] = await Promise.all([
+  const [notice, summary, checks, list, reconciliation, actions] = await Promise.all([
     container.renderToString(AccountNoticePartial, {
       props: {
         isCurrentMonth: view.isCurrentMonth,
@@ -98,6 +99,7 @@ async function renderAccountsPartials(
         debtTotals: view.debtTotalsByCurrency,
       },
     }),
+    container.renderToString(AccountChecksPartial, { props: { checks: view.checks } }),
     container.renderToString(AccountListPartial, {
       props: {
         groups: view.sortedGroups,
@@ -126,7 +128,7 @@ async function renderAccountsPartials(
       },
     }),
   ]);
-  return renderPartials({ notice, summary, list, reconciliation, actions });
+  return renderPartials({ notice, summary, checks, list, reconciliation, actions });
 }
 
 /**
