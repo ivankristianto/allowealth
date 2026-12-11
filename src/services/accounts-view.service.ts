@@ -90,6 +90,13 @@ async function loadChecks(
   perf?: PerfCollector
 ): Promise<AccountCheck[]> {
   if (accounts.length === 0) return [];
+  const monthStart = new Date(selected.year, selected.month - 1, 1);
+  // A balance is true as of its last update; only one updated this month can show a gap
+  const updatedThisMonth = new Map(
+    accounts
+      .map((account) => [account.id, new Date(account.last_updated ?? 0)] as const)
+      .filter(([, updated]) => updated >= monthStart && updated <= now)
+  );
   const [lastMonth, netFlows] = await Promise.all([
     // getSnapshotForMonth rolls month 0 back to December
     accountService.getSnapshotForMonth(
@@ -99,13 +106,7 @@ async function loadChecks(
       filters,
       perf
     ),
-    transactionService.getAccountNetFlows(
-      workspaceId,
-      accounts.map((account) => account.id),
-      new Date(selected.year, selected.month - 1, 1),
-      now,
-      perf
-    ),
+    transactionService.getAccountNetFlows(workspaceId, updatedThisMonth, monthStart, perf),
   ]);
   const startBalances = new Map(
     lastMonth.map((snapshot) => [snapshot.id, Number.parseFloat(snapshot.snapshot_balance || '0')])

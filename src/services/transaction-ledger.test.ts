@@ -164,13 +164,24 @@ describe('TransactionService.getAccountNetFlows', () => {
     });
   });
 
-  it('nets each account from its own side and leaves quiet accounts out', async () => {
+  it('nets each account from its own side, up to its own cutoff', async () => {
+    const later = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 3, 12);
+    seedTransaction(memory.raw, 'after', {
+      amount: '50',
+      accountId: 'bank',
+      date: later,
+      categoryId: 'food',
+    });
     const flows = await new TransactionService(memory.db).getAccountNetFlows(
       FIXTURE_WORKSPACE,
-      ['bank', 'card', 'idle'],
-      start,
-      end
+      new Map([
+        ['bank', day],
+        ['card', end],
+        ['idle', end],
+      ]),
+      start
     );
-    expect(Object.fromEntries(flows)).toEqual({ bank: 700, card: 274.5 });
+    // bank stops before the later expense; idle had nothing and still gets an entry
+    expect(Object.fromEntries(flows)).toEqual({ bank: 700, card: 274.5, idle: 0 });
   });
 });

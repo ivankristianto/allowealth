@@ -26,7 +26,11 @@ describe('accountChecks', () => {
         ['big', 1000],
         ['fine', 1000],
       ]),
-      new Map([['fine', -100]]),
+      new Map([
+        ['small', 0],
+        ['big', 0],
+        ['fine', -100],
+      ]),
       now
     );
     expect(checks).toEqual([
@@ -45,7 +49,20 @@ describe('accountChecks', () => {
         ['card', 1000],
         ['stocks', 1000],
       ]),
-      new Map([['card', -300]]),
+      new Map([
+        ['card', -300],
+        ['stocks', 0],
+      ]),
+      now
+    );
+    expect(checks).toEqual([]);
+  });
+
+  it('never gaps a balance not updated this month', () => {
+    const checks = accountChecks(
+      [account({ id: 'quiet', balance: '500', last_updated: daysAgo(20) })],
+      new Map([['quiet', 1000]]),
+      new Map(),
       now
     );
     expect(checks).toEqual([]);

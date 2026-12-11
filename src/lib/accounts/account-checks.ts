@@ -29,7 +29,8 @@ export interface CheckedAccount {
 }
 
 /**
- * Gaps first, largest first: a recorded balance that the month's transactions don't explain.
+ * Gaps first, largest first: a balance updated this month that last month's close plus the
+ * transactions up to that update don't explain (`netFlows` holds only those accounts).
  * Then balances last updated more than 30 days ago, the dashboard's high-priority reminder.
  */
 export function accountChecks(
@@ -42,11 +43,12 @@ export function accountChecks(
   const stale: StaleCheck[] = [];
 
   for (const account of accounts) {
-    const expected = expectedBalance(
-      startBalances.get(account.id) ?? null,
-      netFlows.get(account.id) ?? 0,
-      account.account_class
-    );
+    // Only balances updated this month have flows to compare; the rest can only be stale
+    const net = netFlows.get(account.id);
+    const expected =
+      net === undefined
+        ? null
+        : expectedBalance(startBalances.get(account.id) ?? null, net, account.account_class);
     const gap = balanceGap(Number.parseFloat(account.balance || '0'), expected);
     if (gap !== 0) {
       gaps.push({

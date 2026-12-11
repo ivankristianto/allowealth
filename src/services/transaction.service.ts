@@ -566,36 +566,44 @@ export class TransactionService {
     }));
   }
 
-  /** Each account's net movement in a period: income and transfers in count up, the rest down. */
+  /**
+   * Each account's net movement from `startDate` up to its own cutoff, from its own side:
+   * income and transfers in count up, the rest down. Every account in the map gets an entry.
+   */
   async getAccountNetFlows(
     workspaceId: string,
-    accountIds: string[],
+    untilByAccount: Map<string, Date>,
     startDate: Date,
-    endDate: Date,
     perf?: PerfCollector
   ): Promise<Map<string, number>> {
-    const flows = new Map<string, number>();
+    const accountIds = [...untilByAccount.keys()];
+    const flows = new Map(accountIds.map((id) => [id, 0]));
     if (accountIds.length === 0) return flows;
+    const latest = new Date(
+      Math.max(...[...untilByAccount.values()].map((date) => date.getTime()))
+    );
     const tx = this.schema.transactions;
     const inPeriod = [
       eq(tx.workspace_id, workspaceId),
       sql`${tx.deleted_at} IS NULL`,
       gte(tx.transaction_date, startDate),
-      lte(tx.transaction_date, endDate),
+      lte(tx.transaction_date, latest),
     ];
     const cents = sql`ABS(${moneyCents(tx.amount)})`;
+    // Per day, so each account can stop at its own cutoff
     const [paid, received] = await trackQuery('TransactionService.getAccountNetFlows', perf, () =>
       Promise.all([
         (this.db as any)
           .select({
             accountId: tx.account_id,
+            date: tx.transaction_date,
             net: sumMoney(sql`CASE WHEN ${tx.type} = 'income' THEN ${cents} ELSE -${cents} END`),
           })
           .from(tx)
           .where(and(...inPeriod, inArray(tx.account_id, accountIds)))
-          .groupBy(tx.account_id),
+          .groupBy(tx.account_id, tx.transaction_date),
         (this.db as any)
-          .select({ accountId: tx.to_account_id, net: sumMoney(cents) })
+          .select({ accountId: tx.to_account_id, date: tx.transaction_date, net: sumMoney(cents) })
           .from(tx)
           .where(
             and(
@@ -605,14 +613,23 @@ export class TransactionService {
               sql`${tx.to_account_id} != ${tx.account_id}`
             )
           )
-          .groupBy(tx.to_account_id),
+          .groupBy(tx.to_account_id, tx.transaction_date),
       ])
     );
-    for (const row of [...paid, ...received] as Array<{ accountId: string; net: string }>) {
-      const cents =
-        Math.round(Number(row.net) * 100) + Math.round((flows.get(row.accountId) ?? 0) * 100);
-      flows.set(row.accountId, cents / 100);
+    const totals = new Map(accountIds.map((id) => [id, 0]));
+    for (const row of [...paid, ...received] as Array<{
+      accountId: string;
+      date: Date;
+      net: string;
+    }>) {
+      const until = untilByAccount.get(row.accountId);
+      if (!until || new Date(row.date) > until) continue;
+      totals.set(
+        row.accountId,
+        (totals.get(row.accountId) ?? 0) + Math.round(Number(row.net) * 100)
+      );
     }
+    for (const [id, total] of totals) flows.set(id, total / 100);
     return flows;
   }
 
