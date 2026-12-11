@@ -1,0 +1,278 @@
+---
+/**
+ * One account row for every width: two lines on phones, one line with columns from a 39rem list.
+ * Swipes on touch to Update, Edit and Deactivate; shows the same actions on hover from @lg.
+ */
+
+import {
+  Bitcoin,
+  ChartLine,
+  ChartPie,
+  Clock,
+  CircleDashed,
+  CreditCard,
+  Ellipsis,
+  HandCoins,
+  Landmark,
+  Pencil,
+  PowerOff,
+  ScrollText,
+  Smartphone,
+  TrendingUp,
+  Wallet,
+} from '@lucide/astro';
+import type { AccountRowView } from '@/lib/utils/account-row';
+import type { AccountType } from '@/lib/types/account';
+
+export interface Props {
+  row: AccountRowView;
+  type: AccountType;
+  categoryId?: string | null;
+  categoryName?: string | null;
+  ownerUserId?: string;
+  /** Past months show snapshots, so nothing on the row can change */
+  readOnly?: boolean;
+}
+
+const {
+  row,
+  type,
+  categoryId = null,
+  categoryName = null,
+  ownerUserId = '',
+  readOnly,
+} = Astro.props;
+
+const TYPE_ICONS = {
+  cash: Wallet,
+  bank_account: Landmark,
+  e_wallet: Smartphone,
+  credit_card: CreditCard,
+  loan: HandCoins,
+  stock: ChartLine,
+  mutual_fund: ChartPie,
+  bond: ScrollText,
+  crypto: Bitcoin,
+  other: CircleDashed,
+} satisfies Record<AccountType, unknown>;
+const TypeIcon = TYPE_ICONS[type] ?? CircleDashed;
+
+const canChange = !readOnly;
+const categoryLabel = categoryName || row.typeLabel;
+// The modals read these from whichever button opened them
+const accountData = {
+  'data-account-name': row.name,
+  'data-account-currency': row.currency,
+  'data-account-balance': row.balance,
+};
+const updateAttributes = {
+  ...accountData,
+  'data-update-value-account': row.id,
+  'aria-label': `Update ${row.name} balance`,
+  'data-testid': 'account-update-value-btn',
+};
+const editAttributes = {
+  ...accountData,
+  'data-edit-account': row.id,
+  'data-account-type': type,
+  'data-account-category-id': categoryId || '',
+  'data-account-category-name': categoryLabel,
+  'data-account-owner-id': ownerUserId,
+  'aria-label': `Edit ${row.name} details`,
+  'data-testid': 'account-edit-btn',
+};
+const closeAttributes = {
+  ...accountData,
+  'data-close-account': row.id,
+  'data-account-type': categoryLabel,
+  'aria-label': `Deactivate ${row.name}`,
+  'data-testid': 'account-close-btn',
+};
+const historyAttributes = {
+  ...accountData,
+  'data-history-account': row.id,
+  'data-account-type': categoryLabel,
+  'aria-label': `View ${row.name} timeline`,
+  'data-testid': 'account-history-btn',
+};
+const menuId = `account-row-menu-${row.id}-${Math.random().toString(36).slice(2, 7)}`;
+
+const swipeActionClass =
+  'flex w-18 shrink-0 flex-col items-center justify-center gap-0.5 text-xs font-semibold';
+const hoverActionClass =
+  'button button-ghost button-square size-9 min-h-9 rounded-lg invisible pointer-events-auto group-hover/row:visible has-[+[popover]:popover-open]:visible';
+const typeColumnClass = 'w-32 @min-[52rem]:w-40';
+const updatedColumnClass = 'w-20';
+// `--amount-chars` is the list's longest balance, so every row's balance column lines up
+const balanceWidthClass =
+  '@min-[39rem]:[--amount-w:max(8rem,calc(var(--amount-chars,0)*1ch))] @min-[52rem]:[--amount-w:max(9rem,calc(var(--amount-chars,0)*1ch))]';
+---
+
+<article
+  class="@container"
+  data-account-row={row.id}
+  data-account-id={row.id}
+  data-account-name={row.name.toLowerCase()}
+  data-testid="account-item"
+>
+  <div
+    class="group/row relative overflow-clip"
+    data-swipe-row={canChange ? '' : undefined}
+    data-swipe-width={canChange ? '216' : undefined}
+    data-swipe-no-full={canChange ? '' : undefined}
+  >
+    {canChange && (
+      <div
+        class="absolute inset-y-0 right-0 flex w-0 justify-end overflow-hidden transition-[width] duration-300 ease-out motion-reduce:transition-none"
+        data-swipe-actions
+        aria-hidden="true"
+      >
+        <button
+          type="button"
+          class:list={[swipeActionClass, 'bg-primary text-on-primary']}
+          tabindex="-1"
+          {...updateAttributes}
+        >
+          <TrendingUp size={18} aria-hidden="true" />
+          Update
+        </button>
+        <button
+          type="button"
+          class:list={[swipeActionClass, 'bg-surface-strong text-ink']}
+          tabindex="-1"
+          {...editAttributes}
+        >
+          <Pencil size={18} aria-hidden="true" />
+          Edit
+        </button>
+        <button
+          type="button"
+          class:list={[swipeActionClass, 'bg-warning text-on-warning']}
+          tabindex="-1"
+          {...closeAttributes}
+        >
+          <PowerOff size={18} aria-hidden="true" />
+          Deactivate
+        </button>
+      </div>
+    )}
+    <div
+      class={`relative flex items-center bg-surface transition-transform duration-300 ease-out touch-pan-y pointer-fine:group-hover/row:bg-surface-raised motion-reduce:transition-none ${balanceWidthClass}`}
+      data-swipe-content
+    >
+      <a
+        href={`/accounts/${row.id}`}
+        class="flex min-h-16 min-w-0 flex-1 select-none items-center gap-3 px-4 py-2.5 text-left [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:-outline-offset-2 active:bg-surface-raised @lg:min-h-14 @lg:py-2 @min-[39rem]:min-h-12 @min-[52rem]:gap-5"
+        aria-label={row.ariaLabel}
+        data-account-link
+      >
+        <span
+          class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-raised text-ink-muted @min-[39rem]:size-8"
+          aria-hidden="true"
+        >
+          <TypeIcon size={20} class="@min-[39rem]:size-4" aria-hidden="true" />
+        </span>
+        {/* From a 39rem list the line wrappers dissolve and `order` lays their parts out as columns */}
+        <span class="flex min-w-0 flex-1 flex-col gap-0.5 @min-[39rem]:contents" aria-hidden="true">
+          <span class="flex min-w-0 items-center gap-2 @min-[39rem]:contents">
+            <span
+              class="min-w-0 flex-1 truncate text-base font-semibold leading-snug text-ink @lg:text-sm @min-[39rem]:order-1"
+              data-testid="account-name"
+            >
+              {row.name}
+            </span>
+            <span
+              class="shrink-0 text-right text-base font-semibold leading-snug tabular-nums text-ink @lg:text-sm @min-[39rem]:order-5 @min-[39rem]:min-w-(--amount-w)"
+              data-testid="account-balance"
+            >
+              {row.balanceLabel}
+            </span>
+          </span>
+          <span class="min-w-0 truncate text-xs leading-snug text-ink-muted @min-[39rem]:hidden">
+            {row.meta}
+          </span>
+        </span>
+        <span
+          class={`hidden shrink-0 truncate text-sm text-ink-muted @min-[39rem]:order-2 @min-[39rem]:block ${typeColumnClass}`}
+          aria-hidden="true"
+        >
+          {row.typeLabel}
+        </span>
+        <span
+          class="hidden w-6 shrink-0 justify-center @min-[39rem]:order-3 @min-[39rem]:flex"
+          aria-hidden="true"
+        >
+          {row.ownerInitial && (
+            <span
+              class="flex size-5 items-center justify-center rounded-full bg-surface-strong text-xs font-bold leading-none text-ink-muted"
+              title={row.ownerName}
+              data-testid="account-owner"
+            >
+              {row.ownerInitial}
+            </span>
+          )}
+        </span>
+        <span
+          class={`hidden shrink-0 text-sm tabular-nums text-ink-muted @min-[39rem]:order-4 @min-[39rem]:block ${updatedColumnClass}`}
+          aria-hidden="true"
+        >
+          {row.updatedLabel}
+        </span>
+      </a>
+      {/* Mouse shortcuts over the type and date columns; touch has swipe, the keyboard has the account page */}
+      {canChange && (
+        <div
+          class="hidden shrink-0 items-center gap-1 pr-3 @lg:pointer-fine:flex @min-[39rem]:pointer-events-none @min-[39rem]:absolute @min-[39rem]:inset-y-0 @min-[39rem]:right-[calc(var(--amount-w)+1.5rem)] @min-[39rem]:pr-0 @min-[39rem]:pl-10 @min-[39rem]:group-hover/row:[background:linear-gradient(to_right,transparent,var(--color-surface-raised)_2rem)] @min-[52rem]:right-[calc(var(--amount-w)+2rem)]"
+          data-row-actions
+        >
+          <button type="button" class={hoverActionClass} tabindex="-1" {...updateAttributes}>
+            <TrendingUp size={16} aria-hidden="true" />
+          </button>
+          <button type="button" class={hoverActionClass} tabindex="-1" {...editAttributes}>
+            <Pencil size={16} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class={hoverActionClass}
+            tabindex="-1"
+            popovertarget={menuId}
+            aria-haspopup="menu"
+            aria-label={`More actions for ${row.name}`}
+          >
+            <Ellipsis size={16} aria-hidden="true" />
+          </button>
+          <ul
+            id={menuId}
+            popover
+            data-placement="bottom-end"
+            role="menu"
+            class="popover-panel menu mt-2 w-48 rounded-xl border border-edge bg-surface p-2 shadow-lg"
+          >
+            <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                class="flex items-center gap-2 rounded-xl"
+                {...historyAttributes}
+              >
+                <Clock size={16} aria-hidden="true" />
+                Timeline
+              </button>
+            </li>
+            <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                class="flex items-center gap-2 rounded-xl text-warning"
+                {...closeAttributes}
+              >
+                <PowerOff size={16} aria-hidden="true" />
+                Deactivate
+              </button>
+            </li>
+          </ul>
+        </div>
+      )}
+    </div>
+  </div>
+</article>
