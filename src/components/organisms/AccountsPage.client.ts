@@ -55,7 +55,10 @@ async function showMonth(period: string): Promise<void> {
     const result = await islands.refresh(requestQueryFor(pageQuery));
     if (result.status === 'rendered') reapplyAccountSearch();
   } catch {
-    addToast("Couldn't load that month. Try again.", 'error');
+    // The URL and controls already show the new month; load it whole rather than leave old rows
+    addToast("Couldn't refresh in place. Loading the month again.", 'error');
+    const { navigate } = await import('astro:transitions/client');
+    void navigate(search ? `/accounts?${search}` : '/accounts');
   }
 }
 
