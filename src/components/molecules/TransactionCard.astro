@@ -25,6 +25,8 @@ export interface Props {
   showCategory?: boolean;
   /** The skeleton sits inside a parent `role="status"`, so it stays out of the accessibility tree */
   inStatus?: boolean;
+  /** Read the row from this account's side; see TransactionListPartial's ledger mode */
+  ledgerAccountId?: string;
 }
 
 const {
@@ -37,9 +39,10 @@ const {
   showAccount = true,
   showCategory = true,
   inStatus = false,
+  ledgerAccountId,
 } = Astro.props;
 
-const row = transaction ? buildTransactionRow(transaction, todayIso) : null;
+const row = transaction ? buildTransactionRow(transaction, todayIso, { ledgerAccountId }) : null;
 const isDeleted = !!row?.isDeleted;
 const primaryText = row?.title ?? '';
 

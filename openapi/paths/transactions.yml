@@ -16,10 +16,10 @@ paths:
       parameters:
         - name: type
           in: query
-          description: Filter by type. Only `expense` and `income` are honored; any other value (including `transfer`) is ignored.
+          description: Filter by type. `expense` and `income` are always honored; `transfer` only together with `ledger_account_id`. Any other value is ignored.
           schema:
             type: string
-            enum: [expense, income]
+            enum: [expense, income, transfer]
         - name: category_id
           in: query
           description: Filter by one category ID
@@ -42,6 +42,15 @@ paths:
           schema:
             type: string
             example: accA,accB
+        - name: ledger_account_id
+          in: query
+          description: >-
+            One account's ledger: every row it pays from, plus transfers it receives. With
+            `_render=html` the list partial reads rows from this account's side (transfers in
+            are money in), signs each day total as a net, and hides the account column.
+            Responds 404 when the account is not in the workspace.
+          schema:
+            type: string
         - name: user_id
           in: query
           description: Only transactions created by this workspace member

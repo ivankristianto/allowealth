@@ -13,7 +13,11 @@
 
 import TransactionCard from './TransactionCard.astro';
 import type { DailyTotal, DateGroup } from '@/lib/utils/transaction-grouping';
-import { formatRowAmount, longestRowAmountChars } from '@/lib/utils/transaction-row';
+import {
+  formatNetAmount,
+  formatRowAmount,
+  longestRowAmountChars,
+} from '@/lib/utils/transaction-row';
 import type { Currency } from '@/lib/constants/currency';
 
 export interface Props {
@@ -36,6 +40,8 @@ export interface Props {
   showAccount?: boolean;
   /** Off in a one-category list, where every row would repeat the same category */
   showCategory?: boolean;
+  /** One account's ledger: rows read from its side and day totals are signed nets */
+  ledgerAccountId?: string;
 }
 
 const {
@@ -52,6 +58,7 @@ const {
   afterSummary = false,
   showAccount = true,
   showCategory = true,
+  ledgerAccountId,
 } = Astro.props;
 
 const isCompact = variant === 'compact';
@@ -138,7 +145,9 @@ const amountCharsStyle = `--amount-chars: ${longestRowAmountChars(groups.flatMap
                 total{' '}
               </span>
               <span class="font-medium tabular-nums text-ink-muted">
-                {formatRowAmount(dailyTotals[group.dateKey].total, currency, type === 'income')}
+                {ledgerAccountId
+                  ? formatNetAmount(dailyTotals[group.dateKey].total, currency)
+                  : formatRowAmount(dailyTotals[group.dateKey].total, currency, type === 'income')}
               </span>
             </span>
           ) : (
@@ -161,6 +170,7 @@ const amountCharsStyle = `--amount-chars: ${longestRowAmountChars(groups.flatMap
               todayIso={todayIso}
               showAccount={showAccount}
               showCategory={showCategory}
+              ledgerAccountId={ledgerAccountId}
             />
           ))}
         </div>

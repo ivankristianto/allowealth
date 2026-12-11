@@ -43,6 +43,12 @@ export interface TransactionRowView {
   signedAmount: string;
   fullAmount: string;
   isIncome: boolean;
+  /** Money into the account the list is about; for a plain list, the same as isIncome */
+  isInflow: boolean;
+  /** What the row is, for its accessible names: "expense", "income", "transfer in", "transfer out" */
+  kindLabel: string;
+  /** Built for one account's ledger, where the account is the page and rows don't repeat it */
+  inLedger: boolean;
   isDeleted: boolean;
   isRecurring: boolean;
   hasHistory: boolean;
@@ -76,6 +82,12 @@ export function formatRowAmount(amount: number, currency: string, isIncome: bool
     symbol: false,
   });
   return `${isIncome ? '+' : MINUS_SIGN}${digits}`;
+}
+
+/** A signed net such as a ledger day total: "+986.917", "−1.514.922", or "0". */
+export function formatNetAmount(total: number, currency: string): string {
+  if (total === 0) return formatRowAmount(0, currency, true).slice(1);
+  return formatRowAmount(total, currency, total > 0);
 }
 
 /** Characters in a list's longest row amount, so its amount column can be sized to fit. */
@@ -153,17 +165,53 @@ function rowIconColors(categoryColor: string): { iconColor: string; iconFill: st
   };
 }
 
+/** A transfer seen from one account: money in when it lands there from another account. */
+function isTransferIn(transaction: TransactionOutput, ledgerAccountId: string): boolean {
+  return (
+    transaction.type === 'transfer' &&
+    transaction.toAccount?.id === ledgerAccountId &&
+    transaction.account.id !== ledgerAccountId
+  );
+}
+
+/** "To Car loan" or "From BCA - 2332": a transfer's other side, from the ledger account's view. */
+function transferCounterparty(transaction: TransactionOutput, transferIn: boolean): string {
+  const other = transferIn ? transaction.account.name : transaction.toAccount?.name;
+  if (!other) return 'Transfer';
+  return `${transferIn ? 'From' : 'To'} ${other}`;
+}
+
+export interface TransactionRowOptions {
+  /** Read the row from this account's side: transfers into it count as money in */
+  ledgerAccountId?: string;
+}
+
 /** Display data for one transaction row, shared by the phone and desktop layouts. */
 export function buildTransactionRow(
   transaction: TransactionOutput,
-  todayIso: string
+  todayIso: string,
+  { ledgerAccountId }: TransactionRowOptions = {}
 ): TransactionRowView {
   const amount = parseFloat(transaction.amount) || 0;
   const isIncome = transaction.type === 'income';
   const isTransfer = transaction.type === 'transfer';
+  const inLedger = Boolean(ledgerAccountId);
+  const transferIn = inLedger && isTransferIn(transaction, ledgerAccountId!);
+  const isInflow = isIncome || transferIn;
   const dateKey = dateKeyOf(transaction.transaction_date);
-  const categoryLabel = transaction.category?.name || (isTransfer ? 'Transfer' : '');
+  const categoryLabel =
+    inLedger && isTransfer
+      ? transferCounterparty(transaction, transferIn)
+      : transaction.category?.name || (isTransfer ? 'Transfer' : '');
   const title = transaction.description?.trim() || categoryLabel;
+  const kindLabel =
+    inLedger && isTransfer
+      ? transferIn
+        ? 'transfer in'
+        : 'transfer out'
+      : isIncome
+        ? 'income'
+        : 'expense';
   const categoryColor = transaction.category?.color || UNCATEGORIZED_BG;
   const accountName = transaction.account?.name ?? '';
   const createdByName = transaction.created_by_user_name ?? '';
@@ -189,9 +237,12 @@ export function buildTransactionRow(
     title,
     amount,
     currency: transaction.currency,
-    signedAmount: formatRowAmount(amount, transaction.currency, isIncome),
+    signedAmount: formatRowAmount(amount, transaction.currency, isInflow),
     fullAmount,
     isIncome,
+    isInflow,
+    kindLabel,
+    inLedger,
     isDeleted: !!transaction.deleted_at,
     isRecurring: !!transaction.is_recurring,
     hasHistory: !!transaction.has_history,
@@ -202,7 +253,8 @@ export function buildTransactionRow(
     accountName,
     createdByName,
     createdByInitial: createdByName.trim().charAt(0).toUpperCase(),
-    meta: [categoryLabel, accountName].filter(Boolean).join(' · '),
+    // A ledger is one account's list, so its rows don't repeat that account
+    meta: [categoryLabel, inLedger ? '' : accountName].filter(Boolean).join(' · '),
     shortDate: shortDateLabel(dateKey, todayIso),
     longDate: localDate(dateKey).toLocaleDateString('en-GB', {
       weekday: 'short',
@@ -211,7 +263,7 @@ export function buildTransactionRow(
       year: 'numeric',
     }),
     dateKey,
-    ariaLabel: `${isIncome ? 'Income' : 'Expense'}: ${title}, ${fullAmount}`,
+    ariaLabel: `${kindLabel.charAt(0).toUpperCase()}${kindLabel.slice(1)}: ${title}, ${fullAmount}`,
     editPayload,
     deleteDetails: {
       description: title,
@@ -227,9 +279,9 @@ export function buildTransactionRow(
 export function rowButtonLabel(row: TransactionRowView): string {
   return [
     row.title,
-    `${row.isIncome ? 'income' : 'expense'} ${row.fullAmount}`,
+    `${row.kindLabel} ${row.fullAmount}`,
     row.categoryLabel,
-    row.accountName,
+    !row.inLedger && row.accountName,
     row.createdByName && `added by ${row.createdByName}`,
     row.isRecurring && 'recurring',
   ]

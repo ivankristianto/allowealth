@@ -32,19 +32,26 @@ export interface Props {
   matching?: { count: number; total: number };
   /** Off under a one-account filter; see filtersOneAccount */
   showAccount?: boolean;
+  /**
+   * Ledger mode: one account's money in and out, transfers included, signed from its side.
+   * Drops the account column, bulk selection and the reset-filters link.
+   */
+  ledgerAccountId?: string;
 }
 
+const { ledgerAccountId } = Astro.props;
+const inLedger = Boolean(ledgerAccountId);
 const {
   transactions,
   showActions = true,
-  showBulkSelection = showActions,
+  showBulkSelection = showActions && !inLedger,
   currentMonth = '',
   todayIso,
   dailyTotals,
   currency,
   type,
   matching,
-  showAccount = true,
+  showAccount = !inLedger,
 } = Astro.props;
 const dateGroups = groupTransactionsByDate(transactions, todayIso);
 ---
@@ -77,7 +84,18 @@ const dateGroups = groupTransactionsByDate(transactions, todayIso);
     type={type}
     afterSummary={Boolean(matching)}
     showAccount={showAccount}
+    ledgerAccountId={ledgerAccountId}
   />
+) : inLedger ? (
+  <div id="empty-state" class="py-16 text-center" data-island-empty>
+    <EmptyState
+      title="No transactions"
+      message="Nothing went in or out of this account in this period."
+      iconName="receipt"
+      variant="centered"
+      className="py-0"
+    />
+  </div>
 ) : (
   <div id="empty-state" class="py-24 text-center" data-island-empty>
     <EmptyState
