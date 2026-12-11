@@ -1,0 +1,78 @@
+/**
+ * The accounts page's island group: a month change reloads the notice, strip, list, menu and
+ * reconciliation in place, with the old rows dimmed and stale responses dropped.
+ */
+
+import { PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
+import { createIslandGroup } from '@/lib/islands/island-group.client';
+import { onPageReady } from '@/lib/page-lifecycle.client';
+import { addToast } from '@/lib/stores/toastStore';
+import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
+import { reapplyAccountSearch } from './AccountSearch.client';
+import { pageQueryFor, requestQueryFor } from './accounts-page-query';
+
+const islands = createIslandGroup({
+  endpoint: '/api/accounts',
+  regions: {
+    notice: {},
+    summary: {},
+    list: {},
+    // The menu and the dialog stay usable while the month loads
+    actions: { busy: false },
+    reconciliation: { busy: false },
+  },
+  // Balances are listed in each account's own currency; the switcher doesn't apply here
+  currency: () => 'IDR',
+});
+
+/** Owner links keep the month on screen, which the server rendered before the reload. */
+function syncOwnerLinks(pageQuery: URLSearchParams): void {
+  document.querySelectorAll<HTMLAnchorElement>('[data-owner-filter-link]').forEach((link) => {
+    const url = new URL(link.href, window.location.origin);
+    for (const key of ['year', 'month']) {
+      const value = pageQuery.get(key);
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    link.href = `${url.pathname}${url.search}`;
+  });
+}
+
+async function showMonth(period: string): Promise<void> {
+  const pageQuery = pageQueryFor(
+    period,
+    new URLSearchParams(window.location.search),
+    getWorkspaceMonth()
+  );
+  const search = pageQuery.toString();
+  window.history.replaceState(
+    window.history.state,
+    '',
+    search ? `/accounts?${search}` : '/accounts'
+  );
+  syncOwnerLinks(pageQuery);
+  try {
+    const result = await islands.refresh(requestQueryFor(pageQuery));
+    if (result.status === 'rendered') reapplyAccountSearch();
+  } catch {
+    // The URL and controls already show the new month; load it whole rather than leave old rows
+    addToast("Couldn't refresh in place. Loading the month again.", 'error');
+    const { navigate } = await import('astro:transitions/client');
+    void navigate(search ? `/accounts?${search}` : '/accounts');
+  }
+}
+
+export function initAccountsPage(): void {
+  onPageReady((signal) => {
+    if (!document.getElementById('accounts-page')) return;
+    window.addEventListener(
+      PERIOD_CHANGE_EVENT,
+      (event) => {
+        const period = (event as CustomEvent<{ period?: string }>).detail?.period;
+        if (period && /^\d{4}-\d{2}$/.test(period)) void showMonth(period);
+      },
+      { signal }
+    );
+    signal.addEventListener('abort', () => islands.abort());
+  });
+}

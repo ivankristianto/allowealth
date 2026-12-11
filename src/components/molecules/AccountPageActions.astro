@@ -19,11 +19,9 @@ export interface Props {
   closedCount: number;
   /** Past months show snapshots, so nothing can be added or moved */
   readOnly?: boolean;
-  /** Off when no account moved this month; there is nothing to reconcile */
-  hasReconciliation?: boolean;
 }
 
-const { defaultCategoryId, closedCount, readOnly = false, hasReconciliation = false } = Astro.props;
+const { defaultCategoryId, closedCount, readOnly = false } = Astro.props;
 const menuId = `account-page-actions-${Math.random().toString(36).slice(2, 7)}`;
 const itemClass = 'flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium';
 ---
@@ -109,19 +107,17 @@ const itemClass = 'flex min-h-11 items-center gap-3 rounded-xl text-sm font-medi
         Closed accounts{closedCount > 0 && <span class="text-ink-muted">({closedCount})</span>}
       </a>
     </li>
-    {hasReconciliation && (
-      <li role="none">
-        <button
-          type="button"
-          role="menuitem"
-          class={itemClass}
-          data-open-dialog="account-reconciliation-modal"
-          data-testid="account-reconciliation-btn"
-        >
-          <Scale size={18} aria-hidden="true" />
-          Monthly reconciliation
-        </button>
-      </li>
-    )}
+    <li role="none">
+      <button
+        type="button"
+        role="menuitem"
+        class={itemClass}
+        data-open-dialog="account-reconciliation-modal"
+        data-testid="account-reconciliation-btn"
+      >
+        <Scale size={18} aria-hidden="true" />
+        Monthly reconciliation
+      </button>
+    </li>
   </ul>
 </div>

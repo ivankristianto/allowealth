@@ -28,6 +28,20 @@ import {
 } from '@/lib/constants/account-categories';
 import { getCacheManager, CacheTags } from '@/lib/cache';
 import { AVAILABLE_CURRENCIES, isValidCurrency } from '@/lib/constants/currency';
+import {
+  HTML_RENDER_REQUEST_REQUIRED_MESSAGE,
+  createRenderHelper,
+  isRejectedHtmlRenderRequest,
+} from '@/lib/api/renderResponse';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { renderPartials } from '@/lib/islands/partials';
+import { loadAccountsView } from '@/services/accounts-view.service';
+import type { PerfCollector } from '@/lib/perf';
+import AccountNoticePartial from '@/components/partials/AccountNoticePartial.astro';
+import AccountSummaryPartial from '@/components/partials/AccountSummaryPartial.astro';
+import AccountListPartial from '@/components/partials/AccountListPartial.astro';
+import AccountReconciliationPartial from '@/components/partials/AccountReconciliationPartial.astro';
+import AccountPageActions from '@/components/molecules/AccountPageActions.astro';
 
 // Valid account types derived from the canonical source of truth
 const VALID_ACCOUNT_TYPES = Object.keys(ACCOUNT_TYPE_LABELS) as [AccountType, ...AccountType[]];
@@ -49,6 +63,72 @@ const createAccountSchema = pipe(
   )
 );
 
+/** The accounts page's regions for the month and owner in the query, as the page renders them. */
+async function renderAccountsPartials(
+  url: URL,
+  auth: { workspaceId: string; userId: string },
+  perf?: PerfCollector
+): Promise<string> {
+  // The island group sends its own `currency`; the page's currency filter travels as `account_currency`
+  const query = new URLSearchParams(url.searchParams);
+  query.delete('currency');
+  const accountCurrency = url.searchParams.get('account_currency');
+  if (accountCurrency) query.set('currency', accountCurrency);
+
+  const view = await loadAccountsView({
+    workspaceId: auth.workspaceId,
+    userId: auth.userId,
+    query,
+    perf,
+  });
+  const container = await AstroContainer.create();
+  const [notice, summary, list, reconciliation, actions] = await Promise.all([
+    container.renderToString(AccountNoticePartial, {
+      props: {
+        isCurrentMonth: view.isCurrentMonth,
+        periodLabel: view.periodLabel,
+        currentMonthHref: view.currentMonthHref,
+        isPersonalView: view.isPersonalView,
+        allAccountsHref: view.allAccountsHref,
+      },
+    }),
+    container.renderToString(AccountSummaryPartial, {
+      props: {
+        accountTotals: view.accountTotalsByCurrency,
+        debtTotals: view.debtTotalsByCurrency,
+      },
+    }),
+    container.renderToString(AccountListPartial, {
+      props: {
+        groups: view.sortedGroups,
+        currencies: view.currencies,
+        ownerNames: view.ownerNames,
+        todayIso: view.todayIso,
+        readOnly: !view.isCurrentMonth,
+        hasActiveFilters: view.hasActiveFilters,
+        allAccountsHref: view.allAccountsHref,
+        defaultCategoryId: view.defaultCategoryId,
+      },
+    }),
+    container.renderToString(AccountReconciliationPartial, {
+      props: {
+        reconciliation: view.reconciliation,
+        periodLabel: view.periodLabel,
+        periodStart: view.periodStart,
+        periodEnd: view.periodEnd,
+      },
+    }),
+    container.renderToString(AccountPageActions, {
+      props: {
+        defaultCategoryId: view.defaultCategoryId,
+        closedCount: view.closedCount,
+        readOnly: !view.isCurrentMonth,
+      },
+    }),
+  ]);
+  return renderPartials({ notice, summary, list, reconciliation, actions });
+}
+
 /**
  * GET /api/accounts
  * List all accounts for the user
@@ -58,6 +138,20 @@ export const GET: APIRoute = async (context) => {
     const auth = getWorkspaceUser(context);
     const perf = context.locals.perf;
     const { url } = context;
+
+    // The accounts page's island group: same query as the page, partials back
+    const render = createRenderHelper(url, context.request);
+    if (isRejectedHtmlRenderRequest(url, context.request)) {
+      return render.error(HTML_RENDER_REQUEST_REQUIRED_MESSAGE, 403);
+    }
+    if (render.wantsHtml()) {
+      // The page regions carry transaction totals and member names, beyond `accounts:read`;
+      // they are for the signed-in page, never for an app password
+      if (context.locals.appPassword) {
+        return render.error('HTML partials need a browser session', 403);
+      }
+      return render.html(await renderAccountsPartials(url, auth, perf));
+    }
 
     const type = url.searchParams.get('type');
     const categoryId = url.searchParams.get('categoryId');

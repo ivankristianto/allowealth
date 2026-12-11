@@ -8,6 +8,11 @@ paths:
         Active (not closed, not deleted) accounts in the caller's workspace, sorted by name. The
         list is a bare array in `data`, with no pagination. Unknown `type` or `currency` values
         are ignored rather than rejected. Closed accounts are at GET /api/accounts/closed.
+        With `_render=html` (and the `X-Requested-With: XMLHttpRequest` header) it returns the
+        /accounts page regions instead (`notice`, `summary`, `list`, `actions`, `reconciliation`)
+        for the page query: `year`, `month`, `user_id`, `type`, `categoryId`, and the currency
+        filter as `account_currency`. An app password gets 403 for `_render=html`: the regions
+        include transaction totals and member names.
       x-required-permission: accounts:read
       security:
         - sessionAuth: []
@@ -30,6 +35,32 @@ paths:
           schema:
             type: string
             enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+        - name: _render
+          in: query
+          description: '`html` returns the /accounts page regions as partials; see the description.'
+          schema:
+            type: string
+            enum: [html, json]
+        - name: year
+          in: query
+          description: With `_render=html`, the month to show; without year and month, the live current month.
+          schema:
+            type: integer
+        - name: month
+          in: query
+          description: With `_render=html`, 1 to 12.
+          schema:
+            type: integer
+        - name: user_id
+          in: query
+          description: With `_render=html`, one workspace member's accounts; an unknown ID shows everyone's.
+          schema:
+            type: string
+        - name: account_currency
+          in: query
+          description: With `_render=html`, the page's currency filter (the island request uses `currency` for itself).
+          schema:
+            type: string
         - name: owner
           in: query
           description: >-

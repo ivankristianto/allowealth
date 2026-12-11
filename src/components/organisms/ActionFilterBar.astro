@@ -82,6 +82,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       <li role="none">
         <a
           role="menuitem"
+          data-owner-filter-link
           aria-current={!userId ? 'page' : undefined}
           href={buildFilterUrl({ user_id: '' })}
           class:list={['rounded-lg', !userId && 'active']}
@@ -93,6 +94,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
         <li role="none">
           <a
             role="menuitem"
+            data-owner-filter-link
             aria-current={isPersonalView ? 'page' : undefined}
             href={buildFilterUrl({ user_id: currentUserId })}
             class:list={['rounded-lg', isPersonalView && 'active']}
@@ -107,6 +109,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           <li role="none">
             <a
               role="menuitem"
+              data-owner-filter-link
               aria-current={userId === member.id ? 'page' : undefined}
               href={buildFilterUrl({ user_id: member.id })}
               class:list={['rounded-lg', userId === member.id && 'active']}

@@ -73,6 +73,12 @@ function cleanupAccountSearch(): void {
   debounceTimer = null;
 }
 
-export { initAccountSearch };
+/** Runs the current search again, e.g. after the list region was swapped by a reload. */
+function reapplyAccountSearch(): void {
+  const input = document.querySelector<HTMLInputElement>('[data-account-search]');
+  if (input?.value) filterAccounts(input.value);
+}
+
+export { initAccountSearch, reapplyAccountSearch };
 document.addEventListener('astro:page-load', initAccountSearch);
 document.addEventListener('astro:before-swap', cleanupAccountSearch);
