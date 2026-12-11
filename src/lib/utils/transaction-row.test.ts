@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import {
   buildTransactionRow,
+  formatNetAmount,
   formatRowAmount,
   longestRowAmountChars,
   MINUS_SIGN,
@@ -124,5 +125,65 @@ describe('rowSheetData', () => {
     expect(rowSheetData(row, false).canChange).toBe(false);
     const deleted = buildTransactionRow(transaction({ deleted_at: new Date() }), '2026-12-06');
     expect(rowSheetData(deleted, true).canChange).toBe(false);
+  });
+});
+
+describe('formatNetAmount', () => {
+  it('signs a net by its own sign and leaves zero bare', () => {
+    expect(formatNetAmount(986917, 'IDR')).toBe('+986.917');
+    expect(formatNetAmount(-1514922, 'IDR')).toBe(`${MINUS_SIGN}1.514.922`);
+    expect(formatNetAmount(0, 'IDR')).toBe('0');
+  });
+});
+
+describe('buildTransactionRow in a ledger', () => {
+  const bca = { id: 'acc-1', name: 'BCA - 2332', type: 'bank_account' };
+  const loan = { id: 'acc-2', name: 'Car loan', type: 'loan' };
+  const transfer = (overrides: Partial<TransactionOutput>) =>
+    transaction({ type: 'transfer', category: null, description: null, ...overrides });
+
+  it('reads a transfer out as money out, named after where it went', () => {
+    const row = buildTransactionRow(transfer({ account: bca, toAccount: loan }), '2026-12-06', {
+      ledgerAccountId: 'acc-1',
+    });
+    expect(row.isInflow).toBe(false);
+    expect(row.signedAmount).toBe(`${MINUS_SIGN}185.268`);
+    expect(row.title).toBe('To Car loan');
+    expect(row.meta).toBe('To Car loan');
+    expect(row.ariaLabel).toBe('Transfer out: To Car loan, Rp185.268,00');
+  });
+
+  it('reads a transfer in as money in, green like income in the sheet', () => {
+    const row = buildTransactionRow(
+      transfer({ account: loan, toAccount: bca, description: 'Refund' }),
+      '2026-12-06',
+      { ledgerAccountId: 'acc-1' }
+    );
+    expect(row.isInflow).toBe(true);
+    expect(row.isIncome).toBe(false);
+    expect(rowSheetData(row, false).isIncome).toBe(true);
+    expect(row.signedAmount).toBe('+185.268');
+    expect(row.title).toBe('Refund');
+    expect(row.categoryLabel).toBe('From Car loan');
+    expect(rowButtonLabel(row)).toBe(
+      'Refund, transfer in Rp185.268,00, From Car loan, added by Dana'
+    );
+  });
+
+  it('drops the account from line two and keeps income and expense signs', () => {
+    const expense = buildTransactionRow(transaction(), '2026-12-06', { ledgerAccountId: 'acc-1' });
+    expect(expense.meta).toBe('Entertainment');
+    expect(expense.signedAmount).toBe(`${MINUS_SIGN}185.268`);
+    const income = buildTransactionRow(transaction({ type: 'income' }), '2026-12-06', {
+      ledgerAccountId: 'acc-1',
+    });
+    expect(income.signedAmount).toBe('+185.268');
+  });
+
+  it('leaves a plain list unchanged', () => {
+    const row = buildTransactionRow(transfer({ account: bca, toAccount: loan }), '2026-12-06');
+    expect(row.title).toBe('Transfer');
+    expect(row.meta).toBe('Transfer · BCA - 2332');
+    expect(row.ariaLabel).toBe('Expense: Transfer, Rp185.268,00');
   });
 });
