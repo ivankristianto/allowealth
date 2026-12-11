@@ -10,3 +10,13 @@ describe('/accounts list', () => {
     expect(page).not.toMatch(/data-view="(card|table)"/);
   });
 });
+
+describe('/accounts/[id] ledger', () => {
+  const detail = readFileSync('src/pages/accounts/[id].astro', 'utf8');
+
+  // The account's rows are the Transactions list in ledger mode, not a hand-built list
+  it('renders the ledger through TransactionListPartial for this account', () => {
+    expect(detail).toMatch(/<TransactionListPartial\b[^/]*?ledgerAccountId=\{account\.id\}/);
+    expect(detail).toContain('ledger_account_id: account.id');
+  });
+});

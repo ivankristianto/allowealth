@@ -33,3 +33,34 @@ export function accountSummaryItems(
     ...(debt.length > 0 ? [{ key: 'debt', label: 'Debt', amounts: debt }] : []),
   ];
 }
+
+/** How far the recorded balance is from what the month's transactions add up to; 0 when they agree or nothing to compare. */
+export function balanceGap(recorded: number, calculated: number | null): number {
+  if (calculated === null) return 0;
+  const cents = Math.round(recorded * 100) - Math.round(calculated * 100);
+  return cents / 100;
+}
+
+/** The account page strip: the balance, then the month's money in and out. */
+export function accountDetailItems(
+  balance: number,
+  moneyIn: number,
+  moneyOut: number,
+  currency: Currency,
+  isDebt: boolean
+): SummaryStripItem[] {
+  return [
+    {
+      key: 'balance',
+      label: isDebt ? 'Owed' : 'Balance',
+      amounts: [{ currency, amount: isDebt ? -Math.abs(balance) : balance }],
+    },
+    { key: 'in', label: 'Money in', shortLabel: 'In', amounts: [{ currency, amount: moneyIn }] },
+    {
+      key: 'out',
+      label: 'Money out',
+      shortLabel: 'Out',
+      amounts: [{ currency, amount: -Math.abs(moneyOut) }],
+    },
+  ];
+}
