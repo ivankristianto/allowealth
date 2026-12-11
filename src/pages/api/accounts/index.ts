@@ -145,6 +145,11 @@ export const GET: APIRoute = async (context) => {
       return render.error(HTML_RENDER_REQUEST_REQUIRED_MESSAGE, 403);
     }
     if (render.wantsHtml()) {
+      // The page regions carry transaction totals and member names, beyond `accounts:read`;
+      // they are for the signed-in page, never for an app password
+      if (context.locals.appPassword) {
+        return render.error('HTML partials need a browser session', 403);
+      }
       return render.html(await renderAccountsPartials(url, auth, perf));
     }
 

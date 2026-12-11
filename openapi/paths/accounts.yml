@@ -11,7 +11,8 @@ paths:
         With `_render=html` (and the `X-Requested-With: XMLHttpRequest` header) it returns the
         /accounts page regions instead (`notice`, `summary`, `list`, `actions`, `reconciliation`)
         for the page query: `year`, `month`, `user_id`, `type`, `categoryId`, and the currency
-        filter as `account_currency`.
+        filter as `account_currency`. An app password gets 403 for `_render=html`: the regions
+        include transaction totals and member names.
       x-required-permission: accounts:read
       security:
         - sessionAuth: []

@@ -77,6 +77,13 @@ describe('GET /api/accounts?_render=html', () => {
     }
   });
 
+  it('refuses the page regions to an app password', async () => {
+    const context = htmlContext('year=2026&month=11');
+    context.locals.appPassword = { tokenId: 't1', permissions: ['accounts:read'] };
+    const response = await GET(context);
+    expect(response.status).toBe(403);
+  });
+
   it('refuses an HTML render without the XHR header', async () => {
     const url = new URL('http://localhost/api/accounts?_render=html');
     const response = await GET({
