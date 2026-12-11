@@ -10,7 +10,10 @@ import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
 import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
 import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
 import AccountUpdateValueModal from '@components/organisms/AccountUpdateValueModal.astro';
+import AccountFormModal from '@components/organisms/AccountFormModal.astro';
+import AccountDeleteConfirmModal from '@components/organisms/AccountDeleteConfirmModal.astro';
 import {
+  accountCategoryService,
   accountService,
   transactionService,
   workspaceMetaService,
@@ -35,6 +38,8 @@ import {
   Clock,
   EllipsisVertical,
   List,
+  Pencil,
+  PowerOff,
   TrendingUp,
   TriangleAlert,
   UserRoundCog,
@@ -85,6 +90,8 @@ const [
   balanceHistory,
   endOfMonthBalance,
   previousMonthBalance,
+  categories,
+  currencyConfig,
 ] = await Promise.all([
   isAdmin ? workspaceService.getMembers(user.workspaceId) : Promise.resolve([]),
   transactionService.getTransactionsByAccount(id, user.workspaceId, selected.year, selected.month),
@@ -96,7 +103,13 @@ const [
     ? Promise.resolve(null)
     : accountService.getLastBalanceBefore(id, user.workspaceId, nextMonthYear, nextMonth),
   accountService.getLastBalanceBefore(id, user.workspaceId, selected.year, selected.month),
+  accountCategoryService.findAll(user.workspaceId),
+  workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
 ]);
+const currencies = [currencyConfig.primary, currencyConfig.secondary].filter(
+  (value): value is NonNullable<typeof value> => Boolean(value)
+);
+const categoryName = categories.find((category) => category.id === account.category_id)?.name;
 const ledger = ledgerRows.map(transformTransaction);
 
 const isDebt = account.account_class === 'debt';
@@ -182,6 +195,26 @@ const tabClass =
           Update balance
         </button>
       </li>
+      <li role="none" class:list={[!isCurrentMonth && 'disabled']}>
+        <button
+          type="button"
+          role="menuitem"
+          class={itemClass}
+          disabled={!isCurrentMonth}
+          data-edit-account={account.id}
+          data-account-name={account.name}
+          data-account-currency={account.currency}
+          data-account-balance={recordedBalance}
+          data-account-type={account.type}
+          data-account-category-id={account.category_id || ''}
+          data-account-category-name={categoryName || typeLabel}
+          data-account-owner-id={account.created_by_user_id || ''}
+          data-testid="account-edit-btn"
+        >
+          <Pencil size={18} aria-hidden="true" />
+          Edit details
+        </button>
+      </li>
       <li role="none">
         <button type="button" role="menuitem" class={itemClass} data-tab-target="balance-history">
           <Clock size={18} aria-hidden="true" />
@@ -207,6 +240,24 @@ const tabClass =
           </button>
         </li>
       )}
+      <li role="none" aria-hidden="true" class="my-1 border-t border-edge-subtle"></li>
+      <li role="none" class:list={[!isCurrentMonth && 'disabled']}>
+        <button
+          type="button"
+          role="menuitem"
+          class:list={[itemClass, 'text-warning']}
+          disabled={!isCurrentMonth}
+          data-close-account={account.id}
+          data-account-name={account.name}
+          data-account-currency={account.currency}
+          data-account-balance={recordedBalance}
+          data-account-type={categoryName || typeLabel}
+          data-testid="account-close-btn"
+        >
+          <PowerOff size={18} aria-hidden="true" />
+          Deactivate
+        </button>
+      </li>
     </ul>
   </div>
 
@@ -382,6 +433,17 @@ const tabClass =
   </div>
 
   <AccountUpdateValueModal id="account-update-value-modal" />
+  <AccountFormModal
+    id="account-form-modal"
+    mode="add"
+    availableCurrencies={currencies}
+    categories={categories}
+    members={
+      isAdmin ? workspaceMembers.map((member) => ({ id: member.id, name: member.name })) : []
+    }
+    isAdmin={isAdmin}
+  />
+  <AccountDeleteConfirmModal id="account-delete-modal" />
 
   {isAdmin && workspaceMembers.length > 1 && (
     <dialog
