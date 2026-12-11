@@ -1,0 +1,113 @@
+/**
+ * The single account page: month changes, the Transactions / Balance history switch,
+ * the account actions (update balance, edit, deactivate) and the transfer-ownership dialog.
+ */
+
+import { PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
+import { onPageReady } from '@/lib/page-lifecycle.client';
+import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
+import { accountActionEvent } from '@/components/molecules/AccountRowActions.client';
+import { pageQueryFor } from './accounts-page-query';
+
+function showTab(root: HTMLElement, tabId: string): void {
+  root.querySelectorAll<HTMLButtonElement>('[data-tab-btn]').forEach((button) => {
+    button.setAttribute('aria-selected', String(button.dataset.tabBtn === tabId));
+  });
+  root.querySelectorAll<HTMLElement>('[data-tab-panel]').forEach((panel) => {
+    panel.hidden = panel.dataset.tabPanel !== tabId;
+  });
+}
+
+async function transferOwnership(dialog: HTMLDialogElement): Promise<void> {
+  const select = dialog.querySelector<HTMLSelectElement>('[data-transfer-owner-select]');
+  const button = dialog.querySelector<HTMLButtonElement>('[data-transfer-owner-btn]');
+  if (!select || !button) return;
+  const { csrfFetch } = await import('@/lib/csrf-client');
+  const { addToast } = await import('@/lib/stores/toastStore');
+  button.disabled = true;
+  try {
+    const response = await csrfFetch(`/api/accounts/${select.dataset.accountId}/transfer-owner`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ owner_user_id: select.value }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result?.error?.message || 'Transfer failed');
+    addToast('Ownership transferred', 'success');
+    dialog.close();
+    window.location.reload();
+  } catch (error) {
+    addToast(error instanceof Error ? error.message : 'Transfer failed', 'error');
+    button.disabled = false;
+  }
+}
+
+export function initAccountDetailPage(): void {
+  onPageReady((signal) => {
+    const page = document.querySelector<HTMLElement>('[data-account-detail]');
+    if (!page) return;
+
+    // A month is a different snapshot of every figure here, so the page loads it whole;
+    // a soft navigation keeps the nav progress cue on screen while it does
+    window.addEventListener(
+      PERIOD_CHANGE_EVENT,
+      (event) => {
+        const period = (event as CustomEvent<{ period?: string }>).detail?.period;
+        if (!period || !/^\d{4}-\d{2}$/.test(period)) return;
+        const query = pageQueryFor(
+          period,
+          new URLSearchParams(window.location.search),
+          getWorkspaceMonth()
+        );
+        const search = query.toString();
+        void import('astro:transitions/client').then(({ navigate }) =>
+          navigate(`${window.location.pathname}${search ? `?${search}` : ''}`)
+        );
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      'click',
+      (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const tabButton = target?.closest<HTMLButtonElement>('[data-tab-btn], [data-tab-target]');
+        if (tabButton) {
+          const tabId = tabButton.dataset.tabBtn || tabButton.dataset.tabTarget;
+          if (tabId) showTab(page, tabId);
+          if (tabButton.dataset.tabTarget) {
+            page.querySelector('[data-account-tabs]')?.scrollIntoView({ block: 'start' });
+          }
+          return;
+        }
+        const actionButton = target?.closest<HTMLElement>(
+          '[data-update-value-account], [data-edit-account], [data-close-account]'
+        );
+        const action = actionButton ? accountActionEvent(actionButton) : null;
+        if (action) {
+          event.preventDefault();
+          document.dispatchEvent(new CustomEvent(action.name, { detail: action.detail }));
+          return;
+        }
+        if (target?.closest('[data-transfer-owner-btn]')) {
+          const dialog = target.closest<HTMLDialogElement>('dialog');
+          if (dialog) void transferOwnership(dialog);
+        }
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      'change',
+      (event) => {
+        const select = event.target instanceof HTMLSelectElement ? event.target : null;
+        if (!select?.matches('[data-transfer-owner-select]')) return;
+        const button = select
+          .closest('dialog')
+          ?.querySelector<HTMLButtonElement>('[data-transfer-owner-btn]');
+        if (button) button.disabled = select.value === select.dataset.currentOwner;
+      },
+      { signal }
+    );
+  });
+}

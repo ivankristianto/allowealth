@@ -33,3 +33,76 @@ export function accountSummaryItems(
     ...(debt.length > 0 ? [{ key: 'debt', label: 'Debt', amounts: debt }] : []),
   ];
 }
+
+/**
+ * The balance the month's transactions lead to from last month's close. A debt runs the other
+ * way: spending on a card raises what is owed and a payment into it lowers it. Investments move
+ * with prices, not transactions, so they have no expected balance.
+ */
+export function expectedBalance(
+  start: number | null,
+  net: number,
+  accountClass: 'liquid' | 'debt' | 'non_liquid'
+): number | null {
+  if (start === null || accountClass === 'non_liquid') return null;
+  const cents =
+    Math.round(start * 100) + (accountClass === 'debt' ? -1 : 1) * Math.round(net * 100);
+  return cents / 100;
+}
+
+/** How far the recorded balance is from what the month's transactions add up to; 0 when they agree or nothing to compare. */
+export function balanceGap(recorded: number, calculated: number | null): number {
+  if (calculated === null) return 0;
+  const cents = Math.round(recorded * 100) - Math.round(calculated * 100);
+  return cents / 100;
+}
+
+/** The account page strip: the balance, then the month's money in and out. */
+export function accountDetailItems(
+  balance: number,
+  moneyIn: number,
+  moneyOut: number,
+  currency: Currency,
+  isDebt: boolean
+): SummaryStripItem[] {
+  return [
+    {
+      key: 'balance',
+      label: isDebt ? 'Owed' : 'Balance',
+      amounts: [{ currency, amount: isDebt ? -Math.abs(balance) : balance }],
+    },
+    { key: 'in', label: 'Money in', shortLabel: 'In', amounts: [{ currency, amount: moneyIn }] },
+    {
+      key: 'out',
+      label: 'Money out',
+      shortLabel: 'Out',
+      amounts: [{ currency, amount: -Math.abs(moneyOut) }],
+    },
+  ];
+}
+
+/** A ledger's net from the account's side, counting only transactions dated on or before `until`. */
+export function ledgerNetUntil(
+  transactions: Array<{
+    type: string;
+    amount: string;
+    transaction_date: Date | string;
+    account: { id: string };
+    toAccount?: { id: string } | null;
+  }>,
+  accountId: string,
+  until: Date
+): number {
+  let cents = 0;
+  for (const transaction of transactions) {
+    if (new Date(transaction.transaction_date) > until) continue;
+    const amount = Math.round(Math.abs(Number.parseFloat(transaction.amount) || 0) * 100);
+    const comesIn =
+      transaction.type === 'income' ||
+      (transaction.type === 'transfer' &&
+        transaction.toAccount?.id === accountId &&
+        transaction.account.id !== accountId);
+    cents += comesIn ? amount : -amount;
+  }
+  return cents / 100;
+}
