@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
   accountChecks,
+  describeCheck,
   isNotableGap,
   STALE_AFTER_DAYS,
   type CheckedAccount,
@@ -117,5 +118,19 @@ describe('stale rule', () => {
       now
     );
     expect(checks.map((check) => check.accountId)).toEqual(['older', 'old']);
+  });
+});
+
+describe('describeCheck', () => {
+  it('says a gap and a stale balance in words', () => {
+    expect(
+      describeCheck({ kind: 'gap', accountId: 'a', name: 'A', currency: 'IDR', gap: 500_000 })
+    ).toBe('Rp500.000 above its transactions');
+    expect(
+      describeCheck({ kind: 'gap', accountId: 'a', name: 'A', currency: 'USD', gap: -4.5 })
+    ).toBe('$4.50 below its transactions');
+    expect(describeCheck({ kind: 'stale', accountId: 'a', name: 'A', days: 47 })).toBe(
+      'Not updated in 47 days'
+    );
   });
 });

@@ -110,6 +110,7 @@ async function renderAccountsPartials(
         hasActiveFilters: view.hasActiveFilters,
         allAccountsHref: view.allAccountsHref,
         defaultCategoryId: view.defaultCategoryId,
+        checks: view.checks,
       },
     }),
     container.renderToString(AccountReconciliationPartial, {

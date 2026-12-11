@@ -77,3 +77,50 @@ export function buildAccountRow(
       .join(', '),
   };
 }
+
+/** Everything the account panel and sheet show, read from the row's `data-account-sheet`. */
+export interface AccountSheetData {
+  id: string;
+  name: string;
+  /** "Bank Account · Dad · IDR · updated 10 Dec" */
+  meta: string;
+  balanceLabel: string;
+  href: string;
+  /** Past months show snapshots, so the panel offers no changes */
+  canChange: boolean;
+  /** "Rp500.000 above its transactions", or null when nothing needs a look */
+  check: string | null;
+  /** What the update, edit, timeline and deactivate dialogs read */
+  balance: number;
+  currency: Currency;
+  type: string;
+  categoryId: string;
+  categoryLabel: string;
+  ownerId: string;
+}
+
+export function accountSheetData(
+  row: AccountRowView,
+  account: { type: string; category_id?: string | null; created_by_user_id?: string },
+  categoryLabel: string,
+  canChange: boolean,
+  check: string | null
+): AccountSheetData {
+  return {
+    id: row.id,
+    name: row.name,
+    meta: [row.typeLabel, row.ownerName, row.currency, `updated ${row.updatedLabel}`]
+      .filter(Boolean)
+      .join(' · '),
+    balanceLabel: row.balanceLabel,
+    href: `/accounts/${row.id}`,
+    canChange,
+    check,
+    balance: row.balance,
+    currency: row.currency,
+    type: account.type,
+    categoryId: account.category_id || '',
+    categoryLabel,
+    ownerId: account.created_by_user_id || '',
+  };
+}

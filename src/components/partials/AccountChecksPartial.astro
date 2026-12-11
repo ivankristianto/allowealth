@@ -5,8 +5,7 @@
  */
 
 import { ChevronDown, ScanEye } from '@lucide/astro';
-import type { AccountCheck } from '@/lib/accounts/account-checks';
-import { formatCurrency } from '@/lib/formatting';
+import { describeCheck, type AccountCheck } from '@/lib/accounts/account-checks';
 
 export interface Props {
   checks: AccountCheck[];
@@ -16,10 +15,7 @@ const { checks } = Astro.props;
 const named = checks.slice(0, 2).map((check) => check.name);
 const others = checks.length - named.length;
 const headline = `${named.join(', ')}${others > 0 ? ` and ${others} more` : ''}`;
-const describe = (check: AccountCheck) =>
-  check.kind === 'gap'
-    ? `${formatCurrency(Math.abs(check.gap), check.currency, { trimZeroFraction: true })} ${check.gap > 0 ? 'above' : 'below'} its transactions`
-    : `Not updated in ${check.days} days`;
+const describe = describeCheck;
 ---
 
 {checks.length > 0 && (

@@ -6,6 +6,7 @@
 
 import AccountRow from '../molecules/AccountRow.astro';
 import EmptyState from '../atoms/EmptyState.astro';
+import { describeCheck, type AccountCheck } from '@/lib/accounts/account-checks';
 import { buildAccountRow, formatAccountBalance } from '@/lib/utils/account-row';
 import { calculateGroupTotalsByCurrency } from '@/lib/utils/account';
 import type { AccountClass, AccountOutput } from '@/lib/types/account';
@@ -29,6 +30,8 @@ export interface Props {
   hasActiveFilters?: boolean;
   allAccountsHref?: string;
   defaultCategoryId?: string;
+  /** This month's "Needs a look" checks; each row's panel repeats its own */
+  checks?: AccountCheck[];
 }
 
 const {
@@ -40,7 +43,9 @@ const {
   hasActiveFilters = false,
   allAccountsHref = '/accounts',
   defaultCategoryId = '',
+  checks = [],
 } = Astro.props;
+const checkByAccount = new Map(checks.map((check) => [check.accountId, describeCheck(check)]));
 
 const rendered = groups.map((group) => ({
   ...group,
@@ -133,6 +138,7 @@ const amountChars = Math.max(
             categoryName={account.category_name}
             ownerUserId={account.created_by_user_id}
             readOnly={readOnly}
+            check={checkByAccount.get(account.id) ?? null}
           />
         ))}
       </div>

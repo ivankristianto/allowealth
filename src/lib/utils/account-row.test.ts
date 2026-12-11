@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { buildAccountRow, formatAccountBalance, formatUpdatedDate } from './account-row';
+import {
+  accountSheetData,
+  buildAccountRow,
+  formatAccountBalance,
+  formatUpdatedDate,
+} from './account-row';
 import { MINUS_SIGN } from './transaction-row';
 
 const account = {
@@ -52,5 +57,26 @@ describe('buildAccountRow', () => {
     expect(row.balance).toBe(431700000);
     expect(row.meta).toBe('Loan · 10 Dec');
     expect(row.ariaLabel).toContain(`owed ${MINUS_SIGN}Rp431.700.000`);
+  });
+});
+
+describe('accountSheetData', () => {
+  it('carries what the panel shows and what its dialogs read', () => {
+    const row = buildAccountRow(account, 'Dad', '2026-12-11');
+    const sheet = accountSheetData(
+      row,
+      { type: 'bank_account', category_id: 'c1', created_by_user_id: 'u1' },
+      'Bank',
+      true,
+      null
+    );
+    expect(sheet).toMatchObject({
+      meta: 'Bank Account · Dad · IDR · updated 10 Dec',
+      balanceLabel: 'Rp18.450.000',
+      href: '/accounts/acc-1',
+      categoryId: 'c1',
+      ownerId: 'u1',
+      check: null,
+    });
   });
 });
