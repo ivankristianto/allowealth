@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { accountDetailItems, accountSummaryItems, balanceGap } from './account-summary';
+import {
+  accountDetailItems,
+  accountSummaryItems,
+  balanceGap,
+  expectedBalance,
+} from './account-summary';
 
 describe('accountSummaryItems', () => {
   it('leads with net worth per currency, then assets and debt in ink', () => {
@@ -43,5 +48,18 @@ describe('accountDetailItems', () => {
       ['Money in', 1_000],
       ['Money out', -9_000],
     ]);
+  });
+});
+
+describe('expectedBalance', () => {
+  it('adds the net to a cash account and subtracts it from a debt', () => {
+    expect(expectedBalance(1_000, -300, 'liquid')).toBe(700);
+    // Card spending (net −300) raises what is owed
+    expect(expectedBalance(1_000, -300, 'debt')).toBe(1_300);
+  });
+
+  it('has nothing to expect for investments or without a starting balance', () => {
+    expect(expectedBalance(1_000, -300, 'non_liquid')).toBeNull();
+    expect(expectedBalance(null, -300, 'liquid')).toBeNull();
   });
 });

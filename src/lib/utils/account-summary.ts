@@ -34,6 +34,22 @@ export function accountSummaryItems(
   ];
 }
 
+/**
+ * The balance the month's transactions lead to from last month's close. A debt runs the other
+ * way: spending on a card raises what is owed and a payment into it lowers it. Investments move
+ * with prices, not transactions, so they have no expected balance.
+ */
+export function expectedBalance(
+  start: number | null,
+  net: number,
+  accountClass: 'liquid' | 'debt' | 'non_liquid'
+): number | null {
+  if (start === null || accountClass === 'non_liquid') return null;
+  const cents =
+    Math.round(start * 100) + (accountClass === 'debt' ? -1 : 1) * Math.round(net * 100);
+  return cents / 100;
+}
+
 /** How far the recorded balance is from what the month's transactions add up to; 0 when they agree or nothing to compare. */
 export function balanceGap(recorded: number, calculated: number | null): number {
   if (calculated === null) return 0;

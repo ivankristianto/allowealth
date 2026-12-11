@@ -23,7 +23,7 @@ import { formatMonthYear, getCurrentDateISO, getDatePartsInTimeZone } from '@/li
 import { transformTransaction } from '@/lib/utils/transaction';
 import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
 import { formatAccountBalance, formatUpdatedDate } from '@/lib/utils/account-row';
-import { accountDetailItems, balanceGap } from '@/lib/utils/account-summary';
+import { accountDetailItems, balanceGap, expectedBalance } from '@/lib/utils/account-summary';
 import {
   ArrowRightLeft,
   CalendarDays,
@@ -102,9 +102,12 @@ const recordedBalance = isCurrentMonth
   : parseFloat(endOfMonthBalance ?? account.balance ?? '0');
 const moneyIn = parseFloat(summary.totalIncome) + parseFloat(summary.totalTransfersIn);
 const moneyOut = parseFloat(summary.totalExpenses) + parseFloat(summary.totalTransfersOut);
-// Last month's closing balance plus this month's movement
-const calculatedBalance =
-  previousMonthBalance !== null ? parseFloat(previousMonthBalance) + moneyIn - moneyOut : null;
+// Last month's closing balance moved by this month's transactions
+const calculatedBalance = expectedBalance(
+  previousMonthBalance !== null ? parseFloat(previousMonthBalance) : null,
+  moneyIn - moneyOut,
+  account.account_class
+);
 const gap = balanceGap(recordedBalance, calculatedBalance);
 const subtitle = [typeLabel, ownerName, account.currency].filter(Boolean).join(' · ');
 const menuId = `account-detail-actions-${account.id}`;
