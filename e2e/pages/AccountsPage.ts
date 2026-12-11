@@ -194,7 +194,7 @@ export class AccountsPage extends BasePage {
 
     // Desktop shows Edit on hover; the swipe copy of the button stays hidden off-screen
     await accountItem.hover();
-    await accountItem.locator('[data-row-actions] [data-edit-account]').click();
+    await accountItem.locator('[data-row-actions] > [data-edit-account]').click();
 
     // Wait for edit modal dialog to have the 'open' attribute (native dialog API)
     const modal = this.page.locator('dialog#account-form-modal[open]');
