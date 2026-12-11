@@ -40,7 +40,11 @@ export function accountActionEvent(
   return { name, detail };
 }
 
-const SELECTOR = ACTIONS.map(([attribute]) => `[data-account-row] [${attribute}]`).join(', ');
+// A row's own buttons, and the same buttons in its docked panel or sheet
+const SELECTOR = ACTIONS.flatMap(([attribute]) => [
+  `[data-account-row] [${attribute}]`,
+  `[data-account-details] [${attribute}]`,
+]).join(', ');
 
 export function initAccountRowActions(): void {
   onPageReady((signal) => {

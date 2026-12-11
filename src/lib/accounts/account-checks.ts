@@ -1,4 +1,5 @@
 import { calculateAccountPriority } from './priority';
+import { formatCurrency } from '@/lib/formatting/currency-core';
 import { balanceGap, expectedBalance } from '@/lib/utils/account-summary';
 import type { AccountClass } from '@/lib/types/account';
 import type { Currency } from '@/lib/constants/currency';
@@ -75,4 +76,11 @@ export function accountChecks(
   gaps.sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
   stale.sort((a, b) => b.days - a.days);
   return [...gaps, ...stale];
+}
+
+/** One check in words: "Rp500.000 above its transactions" or "Not updated in 47 days". */
+export function describeCheck(check: AccountCheck): string {
+  if (check.kind === 'stale') return `Not updated in ${check.days} days`;
+  const amount = formatCurrency(Math.abs(check.gap), check.currency, { trimZeroFraction: true });
+  return `${amount} ${check.gap > 0 ? 'above' : 'below'} its transactions`;
 }

@@ -9,6 +9,8 @@ import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
 import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
 import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
+import TransactionRowPanel from '@/components/molecules/TransactionRowPanel.astro';
+import TransactionDeleteDialog from '@/components/molecules/TransactionDeleteDialog.astro';
 import AccountUpdateValueModal from '@components/organisms/AccountUpdateValueModal.astro';
 import AccountFormModal from '@components/organisms/AccountFormModal.astro';
 import AccountDeleteConfirmModal from '@components/organisms/AccountDeleteConfirmModal.astro';
@@ -365,30 +367,37 @@ const tabClass =
         </button>
       </div>
 
-      {/* A card from sm; full bleed on phones so the day headers can stick */}
+      {/* From lg a row opens the docked details beside the list, as on Transactions; phones get the sheet */}
       <div
         id="panel-transactions"
         role="tabpanel"
         aria-labelledby="tab-transactions"
         data-tab-panel="transactions"
-        class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none"
+        class="lg:grid lg:grid-cols-[minmax(0,1fr)] lg:items-start lg:gap-4 lg:has-[>[data-row-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_20rem] xl:has-[>[data-row-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_26rem]"
+        data-row-panel-host
       >
-        <TransactionListPartial
-          transactions={ledger}
-          showActions={false}
-          todayIso={todayIso}
-          dailyTotals={ledger.length > 0 ? dailyTotalsByKey(ledgerDailyTotals) : undefined}
-          currency={account.currency}
-          ledgerAccountId={account.id}
-        />
-        {ledgerCount > ledger.length && (
-          <p class="border-t border-edge-subtle px-4 py-3 text-sm text-ink-muted">
-            Showing the latest {ledger.length} of {ledgerCount}.{' '}
-            <a class="font-semibold underline" href={transactionsHref}>
-              See all in Transactions
-            </a>
-          </p>
-        )}
+        {/* A card from sm; full bleed on phones so the day headers can stick */}
+        <div
+          id="transaction-list"
+          class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none sm:max-lg:overflow-hidden lg:overflow-visible"
+        >
+          <TransactionListPartial
+            transactions={ledger}
+            todayIso={todayIso}
+            dailyTotals={ledger.length > 0 ? dailyTotalsByKey(ledgerDailyTotals) : undefined}
+            currency={account.currency}
+            ledgerAccountId={account.id}
+          />
+          {ledgerCount > ledger.length && (
+            <p class="border-t border-edge-subtle px-4 py-3 text-sm text-ink-muted">
+              Showing the latest {ledger.length} of {ledgerCount}.{' '}
+              <a class="font-semibold underline" href={transactionsHref}>
+                See all in Transactions
+              </a>
+            </p>
+          )}
+        </div>
+        <TransactionRowPanel />
       </div>
 
       <div
@@ -433,6 +442,8 @@ const tabClass =
   </div>
 
   <AccountUpdateValueModal id="account-update-value-modal" />
+  <TransactionDeleteDialog />
+  <p id="account-ledger-live" class="sr-only" aria-live="polite"></p>
   <AccountFormModal
     id="account-form-modal"
     mode="add"

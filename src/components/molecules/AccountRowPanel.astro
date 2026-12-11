@@ -1,0 +1,20 @@
+---
+/**
+ * An account's details docked beside the accounts list from lg, so the list narrows, not covered.
+ * Place it in a `data-account-panel-host` grid next to the list card, outside the list's island.
+ */
+import AccountRowDetails from './AccountRowDetails.astro';
+import { ACCOUNT_PANEL_ID } from './AccountRowPanel.client';
+---
+
+<aside
+  id={ACCOUNT_PANEL_ID}
+  class="sticky top-[calc(var(--app-header-top)+var(--app-header-h)+1px+1rem)] flex max-h-[calc(100dvh-var(--app-header-top)-var(--app-header-h)-1px-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-card border border-edge bg-surface p-4 shadow-sm motion-safe:transition-opacity motion-safe:duration-200 starting:opacity-0"
+  aria-labelledby={`${ACCOUNT_PANEL_ID}-title`}
+  tabindex="-1"
+  hidden
+  data-account-panel
+  data-account-details
+>
+  <AccountRowDetails idPrefix={ACCOUNT_PANEL_ID} closeWith="panel" />
+</aside>

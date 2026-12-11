@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { accountChecks, type CheckedAccount } from './account-checks';
+import { accountChecks, describeCheck, type CheckedAccount } from './account-checks';
 
 const now = new Date(2026, 11, 11);
 const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
@@ -84,5 +84,19 @@ describe('accountChecks', () => {
       { kind: 'stale', accountId: 'older', name: 'Older', days: 90 },
       { kind: 'stale', accountId: 'old', name: 'Old', days: 47 },
     ]);
+  });
+});
+
+describe('describeCheck', () => {
+  it('says a gap and a stale balance in words', () => {
+    expect(
+      describeCheck({ kind: 'gap', accountId: 'a', name: 'A', currency: 'IDR', gap: 500_000 })
+    ).toBe('Rp500.000 above its transactions');
+    expect(
+      describeCheck({ kind: 'gap', accountId: 'a', name: 'A', currency: 'USD', gap: -4.5 })
+    ).toBe('$4.50 below its transactions');
+    expect(describeCheck({ kind: 'stale', accountId: 'a', name: 'A', days: 47 })).toBe(
+      'Not updated in 47 days'
+    );
   });
 });

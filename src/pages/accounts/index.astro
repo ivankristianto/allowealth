@@ -14,6 +14,8 @@ import AccountChecksPartial from '@/components/partials/AccountChecksPartial.ast
 import AccountReconciliationPartial from '@/components/partials/AccountReconciliationPartial.astro';
 import ActionFilterBar from '@/components/organisms/ActionFilterBar.astro';
 import AccountListPartial from '@/components/partials/AccountListPartial.astro';
+import AccountRowPanel from '@/components/molecules/AccountRowPanel.astro';
+import AccountRowSheet from '@/components/molecules/AccountRowSheet.astro';
 import AccountFormModal from '@components/organisms/AccountFormModal.astro';
 import AccountTransferModal from '@components/organisms/AccountTransferModal.astro';
 import AccountDeleteConfirmModal from '@components/organisms/AccountDeleteConfirmModal.astro';
@@ -103,23 +105,31 @@ const workspaceMembers = view.members.map((member) => ({ id: member.id, name: me
       />
     </ActionFilterBar>
 
-    {/* A card from sm; full bleed on phones so the group headers can stick. Old rows dim while a month loads */}
+    {/* From lg an account opens its details docked beside the list, as on Transactions */}
     <div
-      class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none"
-      data-testid="account-list"
+      class="lg:grid lg:grid-cols-[minmax(0,1fr)] lg:items-start lg:gap-4 lg:has-[>[data-account-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_20rem] xl:has-[>[data-account-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_24rem]"
+      data-account-panel-host
     >
-      <IslandRegion name="list" class="inert:opacity-50 transition-opacity">
-        <AccountListPartial
-          groups={view.sortedGroups}
-          currencies={view.currencies}
-          ownerNames={view.ownerNames}
-          todayIso={view.todayIso}
-          readOnly={!view.isCurrentMonth}
-          hasActiveFilters={view.hasActiveFilters}
-          allAccountsHref={view.allAccountsHref}
-          defaultCategoryId={view.defaultCategoryId}
-        />
-      </IslandRegion>
+      {/* A card from sm; full bleed on phones so the group headers can stick. Old rows dim while a month loads */}
+      <div
+        class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none"
+        data-testid="account-list"
+      >
+        <IslandRegion name="list" class="inert:opacity-50 transition-opacity">
+          <AccountListPartial
+            groups={view.sortedGroups}
+            currencies={view.currencies}
+            ownerNames={view.ownerNames}
+            todayIso={view.todayIso}
+            readOnly={!view.isCurrentMonth}
+            hasActiveFilters={view.hasActiveFilters}
+            allAccountsHref={view.allAccountsHref}
+            defaultCategoryId={view.defaultCategoryId}
+            checks={view.checks}
+          />
+        </IslandRegion>
+      </div>
+      <AccountRowPanel />
     </div>
 
     <p
@@ -129,6 +139,8 @@ const workspaceMembers = view.members.map((member) => ({ id: member.id, name: me
       No accounts match your search.
     </p>
   </div>
+
+  <AccountRowSheet />
 
   {/* Account Modals */}
   <dialog
@@ -272,12 +284,14 @@ const workspaceMembers = view.members.map((member) => ({ id: member.id, name: me
   import { initAccountRowActions } from '@/components/molecules/AccountRowActions.client';
   import { initAccountSearch } from '@/components/organisms/AccountSearch.client';
   import { initAccountsPage } from '@/components/organisms/AccountsPage.client';
+  import { initAccountRowPanel } from '@/components/molecules/AccountRowPanel.client';
   import { initBulkAddAccounts } from '@/components/organisms/BulkAddAccounts.client';
   import { onPageReady } from '@/lib/page-lifecycle.client';
 
   initAccountRowActions();
   initAccountPageActions();
   initAccountsPage();
+  initAccountRowPanel();
   onPageReady(() => {
     initAccountSearch();
     initBulkAddAccounts();

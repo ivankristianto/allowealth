@@ -21,7 +21,7 @@ import {
   TrendingUp,
   Wallet,
 } from '@lucide/astro';
-import type { AccountRowView } from '@/lib/utils/account-row';
+import { accountSheetData, type AccountRowView } from '@/lib/utils/account-row';
 import type { AccountType } from '@/lib/types/account';
 
 export interface Props {
@@ -32,6 +32,8 @@ export interface Props {
   ownerUserId?: string;
   /** Past months show snapshots, so nothing on the row can change */
   readOnly?: boolean;
+  /** What needs a look about this account this month, in words; shown in its panel */
+  check?: string | null;
 }
 
 const {
@@ -41,6 +43,7 @@ const {
   categoryName = null,
   ownerUserId = '',
   readOnly,
+  check = null,
 } = Astro.props;
 
 const TYPE_ICONS = {
@@ -59,6 +62,13 @@ const TypeIcon = TYPE_ICONS[type] ?? CircleDashed;
 
 const canChange = !readOnly;
 const categoryLabel = categoryName || row.typeLabel;
+const sheetData = accountSheetData(
+  row,
+  { type, category_id: categoryId, created_by_user_id: ownerUserId },
+  categoryLabel,
+  canChange,
+  check
+);
 // The modals read these from whichever button opened them
 const accountData = {
   'data-account-name': row.name,
@@ -160,11 +170,15 @@ const balanceWidthClass =
       class={`relative flex items-center bg-surface transition-transform duration-300 ease-out touch-pan-y pointer-fine:group-hover/row:bg-surface-raised motion-reduce:transition-none ${balanceWidthClass}`}
       data-swipe-content
     >
-      <a
-        href={`/accounts/${row.id}`}
-        class="flex min-h-16 min-w-0 flex-1 select-none items-center gap-3 px-4 py-2.5 text-left [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:-outline-offset-2 active:bg-surface-raised @lg:min-h-14 @lg:py-2 @min-[39rem]:min-h-12 @min-[52rem]:gap-5"
+      {/* Opens the account's panel (lg) or sheet; the account page is one tap further, from there */}
+      <button
+        type="button"
+        class="flex min-h-16 min-w-0 flex-1 select-none items-center gap-3 px-4 py-2.5 text-left [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:-outline-offset-2 active:bg-surface-raised aria-expanded:bg-surface-raised @lg:min-h-14 @lg:py-2 @min-[39rem]:min-h-12 @min-[52rem]:gap-5"
         aria-label={row.ariaLabel}
+        aria-haspopup="dialog"
         data-account-link
+        data-account-open
+        data-account-sheet={JSON.stringify(sheetData)}
       >
         <span
           class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-raised text-ink-muted @min-[39rem]:size-8"
@@ -218,7 +232,7 @@ const balanceWidthClass =
         >
           {row.updatedLabel}
         </span>
-      </a>
+      </button>
       {/* Mouse shortcuts over the type and date columns; touch has swipe, the keyboard has the account page */}
       {canChange && (
         <div

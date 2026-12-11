@@ -9,6 +9,7 @@ import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 import { reapplyAccountSearch } from './AccountSearch.client';
+import { closeAccountPanel } from '@/components/molecules/AccountRowPanel.client';
 import { pageQueryFor, requestQueryFor } from './accounts-page-query';
 
 const islands = createIslandGroup({
@@ -54,7 +55,11 @@ async function showMonth(period: string): Promise<void> {
   syncOwnerLinks(pageQuery);
   try {
     const result = await islands.refresh(requestQueryFor(pageQuery));
-    if (result.status === 'rendered') reapplyAccountSearch();
+    if (result.status === 'rendered') {
+      reapplyAccountSearch();
+      // Its rows were swapped, so the panel would show the last month's figures
+      closeAccountPanel({ restoreFocus: false });
+    }
   } catch {
     // The URL and controls already show the new month; load it whole rather than leave old rows
     addToast("Couldn't refresh in place. Loading the month again.", 'error');

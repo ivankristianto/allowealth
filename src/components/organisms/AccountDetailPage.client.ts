@@ -8,6 +8,14 @@ import { onPageReady } from '@/lib/page-lifecycle.client';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 import { accountActionEvent } from '@/components/molecules/AccountRowActions.client';
 import { pageQueryFor } from './accounts-page-query';
+import { initTransactionRowActions } from './TransactionRowActions.client';
+
+/** Every figure here moves with a transaction, so a change reloads the page in place. */
+function reloadPage(): void {
+  void import('astro:transitions/client').then(({ navigate }) =>
+    navigate(`${window.location.pathname}${window.location.search}`, { history: 'replace' })
+  );
+}
 
 function showTab(root: HTMLElement, tabId: string): void {
   root.querySelectorAll<HTMLButtonElement>('[data-tab-btn]').forEach((button) => {
@@ -46,6 +54,19 @@ export function initAccountDetailPage(): void {
   onPageReady((signal) => {
     const page = document.querySelector<HTMLElement>('[data-account-detail]');
     if (!page) return;
+
+    initTransactionRowActions(signal, {
+      onDeleted: reloadPage,
+      onSwipeSettled: (_transactionId, error) => {
+        if (!error) reloadPage();
+      },
+      announce: (message) => {
+        const live = document.getElementById('account-ledger-live');
+        if (live) live.textContent = message;
+      },
+    });
+    // The drawer saved an edit, a duplicate or a new transaction
+    document.addEventListener('transactions-changed', reloadPage, { signal });
 
     // A month is a different snapshot of every figure here, so the page loads it whole;
     // a soft navigation keeps the nav progress cue on screen while it does
