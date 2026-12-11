@@ -1,6 +1,6 @@
 /**
  * The single account page: month changes, the Transactions / Balance history switch,
- * the balance update button and the transfer-ownership dialog.
+ * the account actions (update balance, edit, deactivate) and the transfer-ownership dialog.
  */
 
 import { PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
@@ -80,8 +80,10 @@ export function initAccountDetailPage(): void {
           }
           return;
         }
-        const updateButton = target?.closest<HTMLElement>('[data-update-value-account]');
-        const action = updateButton ? accountActionEvent(updateButton) : null;
+        const actionButton = target?.closest<HTMLElement>(
+          '[data-update-value-account], [data-edit-account], [data-close-account]'
+        );
+        const action = actionButton ? accountActionEvent(actionButton) : null;
         if (action) {
           event.preventDefault();
           document.dispatchEvent(new CustomEvent(action.name, { detail: action.detail }));

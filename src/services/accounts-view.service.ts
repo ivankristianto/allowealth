@@ -152,7 +152,7 @@ export async function loadAccountsView(input: AccountsViewInput) {
     (value): value is Currency => Boolean(value) && isValidCurrency(value as string)
   );
 
-  const [pageData, closedCount] = await Promise.all([
+  const [pageData, closedCount, liveAccounts] = await Promise.all([
     getAccountsPageData(
       {
         workspaceId,
@@ -169,6 +169,8 @@ export async function loadAccountsView(input: AccountsViewInput) {
       { accountService, transactionService }
     ),
     accountService.countClosed(workspaceId, ownerUserId),
+    // A past month lists snapshots; transfers always move today's accounts
+    selected.isCurrent ? null : accountService.findAll(workspaceId, filters, perf),
   ]);
 
   return {
@@ -176,6 +178,12 @@ export async function loadAccountsView(input: AccountsViewInput) {
     checks: selected.isCurrent
       ? await loadChecks(workspaceId, pageData.accounts, filters, selected, now, perf)
       : [],
+    transferAccounts: (liveAccounts ?? pageData.accounts).map((account) => ({
+      id: account.id,
+      name: account.name,
+      currency: account.currency,
+      balance: account.balance,
+    })),
     members,
     categories,
     currencies,

@@ -156,15 +156,7 @@ const workspaceMembers = view.members.map((member) => ({ id: member.id, name: me
       </IslandRegion>
     </div>
   </dialog>
-  <AccountTransferModal
-    id="account-transfer-modal"
-    accounts={view.accounts.map((a) => ({
-      id: a.id,
-      name: a.name,
-      currency: a.currency,
-      balance: a.balance,
-    }))}
-  />
+  <AccountTransferModal id="account-transfer-modal" accounts={view.transferAccounts} />
   <AccountFormModal
     id="account-form-modal"
     mode="add"
