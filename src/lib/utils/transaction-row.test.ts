@@ -153,7 +153,7 @@ describe('buildTransactionRow in a ledger', () => {
     expect(row.ariaLabel).toBe('Transfer out: To Car loan, Rp185.268,00');
   });
 
-  it('reads a transfer in as money in, without the success colour of income', () => {
+  it('reads a transfer in as money in, green like income in the sheet', () => {
     const row = buildTransactionRow(
       transfer({ account: loan, toAccount: bca, description: 'Refund' }),
       '2026-12-06',
@@ -161,6 +161,7 @@ describe('buildTransactionRow in a ledger', () => {
     );
     expect(row.isInflow).toBe(true);
     expect(row.isIncome).toBe(false);
+    expect(rowSheetData(row, false).isIncome).toBe(true);
     expect(row.signedAmount).toBe('+185.268');
     expect(row.title).toBe('Refund');
     expect(row.categoryLabel).toBe('From Car loan');
