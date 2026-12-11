@@ -106,7 +106,7 @@ async function loadChecks(
       filters,
       perf
     ),
-    transactionService.getAccountNetFlows(workspaceId, updatedThisMonth, monthStart, perf),
+    transactionService.getAccountNetFlows(workspaceId, updatedThisMonth, monthStart, now, perf),
   ]);
   const startBalances = new Map(
     lastMonth.map((snapshot) => [snapshot.id, Number.parseFloat(snapshot.snapshot_balance || '0')])
