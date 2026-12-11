@@ -70,8 +70,22 @@ export const GET: APIRoute = async (context) => {
       offset,
     };
 
+    // Ledger mode: one account's rows, transfers in and out included
+    const ledgerAccountId = url.searchParams.get('ledger_account_id') || undefined;
+    const ledgerAccount = ledgerAccountId
+      ? await accountService.findByIdIncludingClosed(ledgerAccountId, auth.workspaceId)
+      : undefined;
+    if (ledgerAccountId && !ledgerAccount) {
+      return errorResponse('Account not found', 404);
+    }
+    if (ledgerAccountId) {
+      filters.ledger_account_id = ledgerAccountId;
+    }
+
     const type = url.searchParams.get('type');
     if (type && (type === 'expense' || type === 'income')) {
+      filters.type = type;
+    } else if (type === 'transfer' && ledgerAccountId) {
       filters.type = type;
     }
 
@@ -213,12 +227,21 @@ export const GET: APIRoute = async (context) => {
 
       if (partial === 'all' || partial === 'list') {
         const timeZone = await workspaceMetaService.getTimezone(auth.workspaceId);
-        // Day totals only mean something for one type in one currency
-        const dailyTotals =
-          filters.type && filters.currency && transactions.length > 0
-            ? dailyTotalsByKey(await transactionService.getDailyTotals(filters, perf))
-            : undefined;
-        const matching = matchingSummary(activeFilters, total, dailyTotals);
+        // Day totals only mean something for one type in one currency; a ledger is one account, so one currency
+        let dailyTotals: ReturnType<typeof dailyTotalsByKey> | undefined;
+        if (transactions.length > 0 && ledgerAccountId) {
+          dailyTotals = dailyTotalsByKey(
+            await transactionService.getLedgerDailyTotals(
+              { ...filters, ledger_account_id: ledgerAccountId },
+              perf
+            )
+          );
+        } else if (transactions.length > 0 && filters.type && filters.currency) {
+          dailyTotals = dailyTotalsByKey(await transactionService.getDailyTotals(filters, perf));
+        }
+        const matching = ledgerAccountId
+          ? undefined
+          : matchingSummary(activeFilters, total, dailyTotals);
         const listHtml = await container.renderToString(TransactionListPartial, {
           props: {
             transactions,
@@ -226,10 +249,11 @@ export const GET: APIRoute = async (context) => {
             currentMonth: getCurrentMonthKey(timeZone),
             todayIso: getCurrentDateISO(timeZone),
             dailyTotals,
-            currency: filters.currency,
+            currency: filters.currency ?? ledgerAccount?.currency,
             type: filters.type,
             matching,
-            showAccount: !filtersOneAccount(activeFilters),
+            showAccount: !ledgerAccountId && !filtersOneAccount(activeFilters),
+            ledgerAccountId,
           },
         });
         parts.list = listHtml;
