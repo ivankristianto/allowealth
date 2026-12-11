@@ -1,0 +1,21 @@
+---
+/** The accounts page strip: net worth, assets and debt for the month shown. */
+
+import SummaryStrip from '../molecules/SummaryStrip.astro';
+import { accountSummaryItems } from '@/lib/utils/account-summary';
+import type { Currency } from '@/lib/constants/currency';
+
+export interface Props {
+  accountTotals: Array<{ currency: Currency; amount: number }>;
+  debtTotals: Array<{ currency: Currency; amount: number }>;
+}
+
+const { accountTotals, debtTotals } = Astro.props;
+---
+
+<SummaryStrip
+  items={accountSummaryItems(accountTotals, debtTotals)}
+  ariaLabel="Account totals"
+  testId="account-summary-strip"
+  slim
+/>

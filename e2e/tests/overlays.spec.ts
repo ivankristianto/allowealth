@@ -182,10 +182,24 @@ test.describe('Overlays', () => {
     page,
   }) => {
     await page.goto('/accounts');
-    const openButton = page.locator('[data-add-account-btn]:visible').first();
     const dialog = page.locator('dialog#account-form-modal');
 
-    await openButton.click();
+    // Add account sits in the header menu, or on the empty list. A menu that just closed can
+    // still be fading out, so wait for the popover itself to be open before choosing the item.
+    const menu = page.locator('[popover]:has([data-add-account-btn])');
+    const openForm = async () => {
+      const emptyState = page.locator('[data-add-account-btn]:not([role="menuitem"]):visible');
+      if (await emptyState.count()) return emptyState.first().click();
+      await expect(async () => {
+        if (!(await menu.evaluate((el) => el.matches(':popover-open')))) {
+          await page.locator('[data-testid="account-page-actions"]').click();
+        }
+        expect(await menu.evaluate((el) => el.matches(':popover-open'))).toBe(true);
+      }).toPass();
+      await menu.locator('[data-add-account-btn]').click();
+    };
+
+    await openForm();
     await expect(dialog).toHaveJSProperty('open', true);
     expect(await dialog.evaluate((el) => el.matches(':modal'))).toBe(true);
 
@@ -201,7 +215,7 @@ test.describe('Overlays', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveJSProperty('open', false);
 
-    await openButton.click();
+    await openForm();
     await expect(dialog).toHaveJSProperty('open', true);
     await page.mouse.click(4, 4);
     await expect(dialog).toHaveJSProperty('open', false);

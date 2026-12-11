@@ -39,6 +39,7 @@ Component patterns for atoms, molecules, and organisms.
 | AllocationBar                 | `src/components/molecules/AllocationBar.astro`                  | Allocation bar chart     |
 | AccountForm                   | `src/components/molecules/AccountForm.astro`                    | Account form fields      |
 | AccountRow                    | `src/components/molecules/AccountRow.astro`                     | Account row, every width |
+| AccountPageActions            | `src/components/molecules/AccountPageActions.astro`             | Accounts header menu     |
 | AccountPageHeader             | `src/components/molecules/AccountPageHeader.astro`              | Account page header      |
 | BudgetActions                 | `src/components/molecules/BudgetActions.astro`                  | Budget action buttons    |
 | CalculatorResultCard          | `src/components/molecules/CalculatorResultCard.astro`           | Calculator result card   |
@@ -75,7 +76,6 @@ Component patterns for atoms, molecules, and organisms.
 
 | Component                   | Path                                                         | Purpose                   |
 | --------------------------- | ------------------------------------------------------------ | ------------------------- |
-| AccountActions              | `src/components/organisms/AccountActions.astro`              | Account page actions      |
 | AccountCategoryDeleteDialog | `src/components/organisms/AccountCategoryDeleteDialog.astro` | Delete dialog             |
 | AccountCategoryModal        | `src/components/organisms/AccountCategoryModal.astro`        | Account category modal    |
 | AccountDeleteConfirmModal   | `src/components/organisms/AccountDeleteConfirmModal.astro`   | Account delete modal      |
