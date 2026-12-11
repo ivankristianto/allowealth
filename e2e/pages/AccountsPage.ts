@@ -18,7 +18,6 @@ export interface AccountFormData {
  */
 export class AccountsPage extends BasePage {
   // Locators for account page elements
-  private readonly addAccountBtn = '[data-testid="add-account-btn"]';
   private readonly accountRow = '[data-account-row]';
 
   /**
@@ -55,14 +54,20 @@ export class AccountsPage extends BasePage {
       await expect(existingModal).not.toBeVisible();
     }
 
-    // Try the add account button (data-testid or data-add-account-btn)
-    const addBtn = this.page
-      .locator(this.addAccountBtn)
-      .or(this.page.locator('[data-add-account-btn]'));
-
-    // Wait for button to be visible and enabled
-    await expect(addBtn.first()).toBeVisible();
-    await expect(addBtn.first()).toBeEnabled();
+    // Add account lives in the header menu; an empty list also shows its own button.
+    // A menu that just closed can still be fading out, so wait for the popover itself.
+    const menu = this.page.locator('[popover]:has([data-add-account-btn])');
+    const emptyState = this.page.locator('[data-add-account-btn]:not([role="menuitem"]):visible');
+    let addBtn = emptyState.first();
+    if ((await emptyState.count()) === 0) {
+      await expect(async () => {
+        if (!(await menu.evaluate((el) => el.matches(':popover-open')))) {
+          await this.page.locator('[data-testid="account-page-actions"]').click();
+        }
+        expect(await menu.evaluate((el) => el.matches(':popover-open'))).toBe(true);
+      }).toPass();
+      addBtn = menu.locator('[data-add-account-btn]');
+    }
 
     // Click the button and wait for modal
     const modal = this.page.locator('dialog#account-form-modal[open]');
@@ -154,11 +159,10 @@ export class AccountsPage extends BasePage {
     // Wait for the page to be fully loaded after reload
     await this.waitForPageLoad();
 
-    // Wait for the add account button to be visible again (indicates page is ready)
-    const addBtn = this.page
-      .locator(this.addAccountBtn)
-      .or(this.page.locator('[data-add-account-btn]'));
-    await expect(addBtn.first()).toBeVisible({ timeout: 10000 });
+    // The header menu trigger is on the page whether or not the list is empty
+    await expect(this.page.locator('[data-testid="account-page-actions"]')).toBeVisible({
+      timeout: 10000,
+    });
   }
 
   /**

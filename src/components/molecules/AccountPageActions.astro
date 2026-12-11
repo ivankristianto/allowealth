@@ -1,0 +1,127 @@
+---
+/**
+ * The /accounts overflow menu after New Transaction: account setup, transfers and the
+ * monthly bookkeeping that used to fill an action bar and the first screen.
+ */
+
+import {
+  Archive,
+  ArrowRightLeft,
+  EllipsisVertical,
+  ListPlus,
+  Plus,
+  Scale,
+  Tags,
+} from '@lucide/astro';
+
+export interface Props {
+  defaultCategoryId: string;
+  closedCount: number;
+  /** Past months show snapshots, so nothing can be added or moved */
+  readOnly?: boolean;
+  /** Off when no account moved this month; there is nothing to reconcile */
+  hasReconciliation?: boolean;
+}
+
+const { defaultCategoryId, closedCount, readOnly = false, hasReconciliation = false } = Astro.props;
+const menuId = `account-page-actions-${Math.random().toString(36).slice(2, 7)}`;
+const itemClass = 'flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium';
+---
+
+<div>
+  <button
+    type="button"
+    class="button button-ghost button-square size-11 min-h-11 rounded-xl lg:border lg:border-edge"
+    popovertarget={menuId}
+    aria-haspopup="menu"
+    aria-label="More account actions"
+    data-testid="account-page-actions"
+  >
+    <EllipsisVertical size={20} aria-hidden="true" />
+  </button>
+  <ul
+    id={menuId}
+    popover
+    data-placement="bottom-end"
+    role="menu"
+    class="popover-panel menu mt-2 w-64 rounded-xl border border-edge bg-surface p-2 shadow-lg"
+  >
+    <li role="none" class:list={[readOnly && 'disabled']}>
+      <button
+        type="button"
+        role="menuitem"
+        class={itemClass}
+        disabled={readOnly}
+        data-add-account-btn
+        data-default-category-id={defaultCategoryId}
+        data-testid="add-account-btn"
+      >
+        <Plus size={18} aria-hidden="true" />
+        Add account
+      </button>
+    </li>
+    <li role="none" class:list={[readOnly && 'disabled']}>
+      <button
+        type="button"
+        role="menuitem"
+        class={itemClass}
+        disabled={readOnly}
+        data-open-dialog="bulk-add-accounts-modal"
+        data-testid="bulk-add-accounts-btn"
+      >
+        <ListPlus size={18} aria-hidden="true" />
+        Add several accounts
+      </button>
+    </li>
+    <li role="none" class:list={[readOnly && 'disabled']}>
+      <button
+        type="button"
+        role="menuitem"
+        class={itemClass}
+        disabled={readOnly}
+        data-open-dialog="account-transfer-modal"
+        data-testid="account-transfer-btn"
+      >
+        <ArrowRightLeft size={18} aria-hidden="true" />
+        Transfer between accounts
+      </button>
+    </li>
+    <li role="none" aria-hidden="true" class="my-1 border-t border-edge-subtle"></li>
+    <li role="none">
+      <a
+        role="menuitem"
+        href="/accounts/categories"
+        class={itemClass}
+        data-testid="manage-account-categories-btn"
+      >
+        <Tags size={18} aria-hidden="true" />
+        Account categories
+      </a>
+    </li>
+    <li role="none">
+      <a
+        role="menuitem"
+        href="/accounts/closed"
+        class={itemClass}
+        data-testid="view-closed-accounts-btn"
+      >
+        <Archive size={18} aria-hidden="true" />
+        Closed accounts{closedCount > 0 && <span class="text-ink-muted">({closedCount})</span>}
+      </a>
+    </li>
+    {hasReconciliation && (
+      <li role="none">
+        <button
+          type="button"
+          role="menuitem"
+          class={itemClass}
+          data-open-dialog="account-reconciliation-modal"
+          data-testid="account-reconciliation-btn"
+        >
+          <Scale size={18} aria-hidden="true" />
+          Monthly reconciliation
+        </button>
+      </li>
+    )}
+  </ul>
+</div>
