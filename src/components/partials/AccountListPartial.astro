@@ -5,6 +5,7 @@
  */
 
 import AccountRow from '../molecules/AccountRow.astro';
+import EmptyState from '../atoms/EmptyState.astro';
 import { buildAccountRow, formatAccountBalance } from '@/lib/utils/account-row';
 import { calculateGroupTotalsByCurrency } from '@/lib/utils/account';
 import type { AccountClass, AccountOutput } from '@/lib/types/account';
@@ -24,9 +25,22 @@ export interface Props {
   /** Today (YYYY-MM-DD) in the workspace zone */
   todayIso: string;
   readOnly?: boolean;
+  /** For the empty state: filters on point to "View all", none to adding a first account */
+  hasActiveFilters?: boolean;
+  allAccountsHref?: string;
+  defaultCategoryId?: string;
 }
 
-const { groups, currencies, ownerNames, todayIso, readOnly = false } = Astro.props;
+const {
+  groups,
+  currencies,
+  ownerNames,
+  todayIso,
+  readOnly = false,
+  hasActiveFilters = false,
+  allAccountsHref = '/accounts',
+  defaultCategoryId = '',
+} = Astro.props;
 
 const rendered = groups.map((group) => ({
   ...group,
@@ -50,6 +64,36 @@ const amountChars = Math.max(
 );
 ---
 
+{rendered.length === 0 && (
+  <div class="px-4 py-12 text-center" data-island-empty data-testid="accounts-empty">
+    <EmptyState
+      title={hasActiveFilters ? 'No accounts match these filters' : 'No accounts yet'}
+      message={
+        hasActiveFilters
+          ? 'Try another owner, or clear the filters to see every account.'
+          : 'Add your first account to start tracking what you have and what you owe.'
+      }
+      variant="centered"
+      className="py-0"
+    />
+    {hasActiveFilters ? (
+      <a href={allAccountsHref} class="button button-outline mt-6 gap-2 rounded-xl">
+        View all accounts
+      </a>
+    ) : (
+      !readOnly && (
+        <button
+          type="button"
+          class="button button-accent mt-6 gap-2 rounded-xl"
+          data-add-account-btn
+          data-default-category-id={defaultCategoryId}
+        >
+          Add your first account
+        </button>
+      )
+    )}
+  </div>
+)}
 <div style={`--amount-chars: ${amountChars}`} data-account-list>
   {rendered.map((group, index) => (
     <section

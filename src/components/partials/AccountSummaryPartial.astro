@@ -11,11 +11,15 @@ export interface Props {
 }
 
 const { accountTotals, debtTotals } = Astro.props;
+// Nothing to total on an empty list; the region collapses
+const hasTotals = accountTotals.length > 0 || debtTotals.length > 0;
 ---
 
-<SummaryStrip
-  items={accountSummaryItems(accountTotals, debtTotals)}
-  ariaLabel="Account totals"
-  testId="account-summary-strip"
-  slim
-/>
+{hasTotals && (
+  <SummaryStrip
+    items={accountSummaryItems(accountTotals, debtTotals)}
+    ariaLabel="Account totals"
+    testId="account-summary-strip"
+    slim
+  />
+)}

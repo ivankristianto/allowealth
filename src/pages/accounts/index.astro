@@ -1,17 +1,16 @@
 ---
 /**
- * Accounts List Page (Global Accounts)
- *
- * Main page for viewing and managing accounts with portfolio summary.
- * Redesigned as part of the Global Accounts page update.
- * Includes modals for add, edit, delete, and history actions.
+ * Accounts list: a strip of totals, then every account grouped by class.
+ * A month change reloads the regions in place through the island group in AccountsPage.client.
  */
 
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
-import AccountReconciliationCard from '@components/organisms/AccountReconciliationCard.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import AccountPageActions from '@/components/molecules/AccountPageActions.astro';
+import AccountNoticePartial from '@/components/partials/AccountNoticePartial.astro';
 import AccountSummaryPartial from '@/components/partials/AccountSummaryPartial.astro';
+import AccountReconciliationPartial from '@/components/partials/AccountReconciliationPartial.astro';
 import ActionFilterBar from '@/components/organisms/ActionFilterBar.astro';
 import AccountListPartial from '@/components/partials/AccountListPartial.astro';
 import AccountFormModal from '@components/organisms/AccountFormModal.astro';
@@ -20,360 +19,141 @@ import AccountDeleteConfirmModal from '@components/organisms/AccountDeleteConfir
 import AccountHistoryModal from '@components/organisms/AccountHistoryModal.astro';
 import AccountUpdateValueModal from '@components/organisms/AccountUpdateValueModal.astro';
 import AccountCategoryModal from '@components/organisms/AccountCategoryModal.astro';
-import PeriodNavigator, { type PeriodOption } from '@/components/molecules/PeriodNavigator.astro';
-import EmptyState from '@components/atoms/EmptyState.astro';
+import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
 import Button from '@/components/atoms/Button.astro';
-import { CalendarDays, Info, ListPlus, Plus, X } from '@lucide/astro';
-import {
-  accountService,
-  accountCategoryService,
-  transactionService,
-  workspaceMetaService,
-  workspaceService,
-} from '@/services';
-import type { AccountType } from '@/lib/types/account';
-import { formatAccountType } from '@/lib/types/account';
-import { getAccountsPageData } from '@/services/account-page-data.service';
-import { formatMonthYear, getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
-import { PERIOD_SELECTOR_MONTH_LIMIT } from '@/lib/constants/period';
-import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { ListPlus, Plus, X } from '@lucide/astro';
+import { formatAccountType, ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
+import { loadAccountsView } from '@/services/accounts-view.service';
 
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) return Astro.redirect('/login');
-const currentPath = '/accounts';
-
-// Valid account types for filtering
-const VALID_ACCOUNT_TYPES = [
-  'cash',
-  'bank_account',
-  'e_wallet',
-  'mutual_fund',
-  'bond',
-  'crypto',
-  'stock',
-  'other',
-  'credit_card',
-  'loan',
-] as const;
-
-// Get query parameters for filtering
-const url = new URL(Astro.url);
-const searchParams = Object.fromEntries(url.searchParams.entries());
-const workspaceMembers = await workspaceService.getMembers(user.workspaceId);
-const ownerUserIdParam = url.searchParams.get('user_id');
-const isLegacyPersonalView = url.searchParams.get('view') === 'mine';
-const ownerUserIdRaw = ownerUserIdParam || (isLegacyPersonalView ? user.id : undefined);
-const ownerUserId = ownerUserIdRaw
-  ? workspaceMembers.some((member) => member.id === ownerUserIdRaw)
-    ? ownerUserIdRaw
-    : undefined
-  : undefined;
-const isPersonalView = ownerUserId === user.id;
-
-// Build filters for service with validation
-const filters: {
-  user_id: string;
-  type?: AccountType;
-  category_id?: string;
-  currency?: Currency;
-  owner_user_id?: string;
-} = {
-  user_id: user.workspaceId,
-};
-
-// Validate account type parameter before assignment
-if (searchParams.type && VALID_ACCOUNT_TYPES.includes(searchParams.type as AccountType)) {
-  filters.type = searchParams.type as AccountType;
-}
-if (searchParams.categoryId) {
-  filters.category_id = searchParams.categoryId;
-}
-if (searchParams.currency && isValidCurrency(searchParams.currency)) {
-  filters.currency = searchParams.currency;
-}
-if (ownerUserId) {
-  filters.owner_user_id = ownerUserId;
-}
-
-// Month navigation parameters
-const yearParam = url.searchParams.get('year');
-const monthParam = url.searchParams.get('month');
-const now = new Date();
-const timeZone = await workspaceMetaService.getTimezone(user.workspaceId);
-const today = getDatePartsInTimeZone(timeZone, now);
-const todayIso = getCurrentDateISO(timeZone);
-const selectedYear = yearParam ? parseInt(yearParam, 10) : today.year;
-const selectedMonth = monthParam ? parseInt(monthParam, 10) : today.month;
-const isViewingCurrentMonth = !yearParam && !monthParam;
-
-// Format current month for display
-const currentMonthDisplay = new Date(selectedYear, selectedMonth - 1).toLocaleDateString('en-US', {
-  month: 'long',
-  year: 'numeric',
-});
-const selectedPeriod = `${selectedYear}-${selectedMonth.toString().padStart(2, '0')}`;
-const periodEndDate = new Date(selectedYear, selectedMonth, 0, 23, 59, 59, 999);
-const currentMonthUrl = new URL(url);
-currentMonthUrl.searchParams.delete('year');
-currentMonthUrl.searchParams.delete('month');
-const currentMonthHref = `${currentMonthUrl.pathname}${currentMonthUrl.search}`;
-
-// Build "view all accounts" URL while preserving active filters and period.
-const allAccountsUrl = new URL(url);
-allAccountsUrl.searchParams.delete('user_id');
-allAccountsUrl.searchParams.delete('view');
-const allAccountsHref = `${allAccountsUrl.pathname}${allAccountsUrl.search}`;
-const hasActiveAccountFilters = Boolean(
-  searchParams.search ||
-  searchParams.type ||
-  searchParams.categoryId ||
-  searchParams.currency ||
-  ownerUserIdParam ||
-  isLegacyPersonalView
-);
-
-// Generate monthly period options (latest -> oldest, capped by shared selector window)
-const monthlyPeriodOptions: PeriodOption[] = Array.from(
-  { length: PERIOD_SELECTOR_MONTH_LIMIT },
-  (_, i) => {
-    const monthsBack = i;
-    const date = new Date(today.year, today.month - 1 - monthsBack, 1);
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
-    const monthStr = month.toString().padStart(2, '0');
-
-    return {
-      value: `${year}-${monthStr}`,
-      label: formatMonthYear(date),
-    };
-  }
-);
-
-if (!monthlyPeriodOptions.some((period) => period.value === selectedPeriod)) {
-  monthlyPeriodOptions.push({
-    value: selectedPeriod,
-    label: currentMonthDisplay,
-  });
-  monthlyPeriodOptions.sort((a, b) => b.value.localeCompare(a.value));
-}
-
-// Get closed account count for navigation link
-const closedCount = await accountService.countClosed(user.workspaceId, ownerUserId);
-
-// Fetch accounts and categories from database
-const categories = await accountCategoryService.findAll(user.workspaceId);
 const isAdmin = user.role === 'admin';
-const ownerNames = Object.fromEntries(workspaceMembers.map((m) => [m.id, m.name]));
-const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(user.workspaceId);
-const workspaceCurrencies = [
-  workspaceCurrencyConfig.primary,
-  ...(workspaceCurrencyConfig.secondary ? [workspaceCurrencyConfig.secondary] : []),
-];
-const orderedWorkspaceCurrencies = workspaceCurrencies.filter((currency): currency is Currency =>
-  isValidCurrency(currency)
-);
-const categoryNamesById = new Map(categories.map((category) => [category.id, category.name]));
-const defaultCategoryId =
-  categories.find((category) => category.is_system && !category.is_liability)?.id ||
-  categories[0]?.id ||
-  '';
-
-// Historical months read balance snapshots; the current month reads live balances.
-const { accounts, reconciliation, accountTotalsByCurrency, debtTotalsByCurrency, sortedGroups } =
-  await getAccountsPageData(
-    {
-      workspaceId: user.workspaceId,
-      filters,
-      ownerUserId,
-      year: selectedYear,
-      month: selectedMonth,
-      isViewingCurrentMonth,
-      now,
-      currencies: orderedWorkspaceCurrencies,
-      categoryNamesById,
-      perf: Astro.locals.perf,
-    },
-    { accountService, transactionService }
-  );
+const url = new URL(Astro.url);
+const view = await loadAccountsView({
+  workspaceId: user.workspaceId,
+  userId: user.id,
+  query: url.searchParams,
+  perf: Astro.locals.perf,
+});
+const VALID_ACCOUNT_TYPES = Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[];
+const workspaceMembers = view.members.map((member) => ({ id: member.id, name: member.name }));
 ---
 
-<ProtectedLayout
-  title="Accounts"
-  currentPath={currentPath}
-  subtitle={currentMonthDisplay}
-  headerSlotOnMobile={false}
->
-  <AccountPageActions
-    slot="header-actions"
-    defaultCategoryId={defaultCategoryId}
-    closedCount={closedCount}
-    readOnly={!isViewingCurrentMonth}
-    hasReconciliation={reconciliation.length > 0}
-  />
-  <div slot="header" class="flex items-center gap-2" data-account-header-controls>
-    <PeriodNavigator
-      options={monthlyPeriodOptions}
-      selected={selectedPeriod}
-      ariaLabel="Select month"
-      inputName="account-period"
-      newestFirst
+<ProtectedLayout title="Accounts" currentPath="/accounts" headerSlotOnMobile={false}>
+  <IslandRegion slot="header-actions" name="actions">
+    <AccountPageActions
+      defaultCategoryId={view.defaultCategoryId}
+      closedCount={view.closedCount}
+      readOnly={!view.isCurrentMonth}
     />
-    {!isViewingCurrentMonth && (
-      <a
-        href={currentMonthHref}
-        class="button button-sm gap-1 rounded-xl border border-edge bg-surface hover:border-accent/30 hover:text-accent"
-        aria-label="Go to current month"
-        data-testid="account-current-month-btn"
-      >
-        <CalendarDays size={16} class="stroke-current" aria-hidden="true" />
-        <span class="text-xs">Today</span>
-      </a>
-    )}
-  </div>
+  </IslandRegion>
+  <PeriodNavigator
+    slot="header"
+    options={view.monthOptions}
+    selected={view.selectedPeriod}
+    ariaLabel="Select month"
+    inputName="account-period"
+    newestFirst
+  />
 
-  <div class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-3 sm:space-y-4" data-testid="accounts-page">
-    {/* Historical view indicator */}
-    {!isViewingCurrentMonth && (
-      <div class="bg-warning/10 border border-warning/20 rounded-card px-4 py-3 text-sm text-warning font-medium flex items-center gap-2">
-        <CalendarDays size={16} class="stroke-current shrink-0" />
-        Showing portfolio values as of {currentMonthDisplay}. Update actions are disabled for
-        historical views.
-      </div>
-    )}
+  <div
+    id="accounts-page"
+    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-3 sm:space-y-4"
+    data-testid="accounts-page"
+  >
+    <IslandRegion name="notice" class="space-y-2 empty:hidden">
+      <AccountNoticePartial
+        isCurrentMonth={view.isCurrentMonth}
+        periodLabel={view.periodLabel}
+        currentMonthHref={view.currentMonthHref}
+        isPersonalView={view.isPersonalView}
+        allAccountsHref={view.allAccountsHref}
+      />
+    </IslandRegion>
 
-    {/* Personal view indicator */}
-    {isPersonalView && (
-      <div
-        class="bg-info/10 border border-info/20 rounded-card px-4 py-3 text-sm text-info font-medium flex items-center gap-2"
-        data-testid="personal-view-banner"
-      >
-        <Info size={16} class="stroke-current shrink-0" />
-        <span>
-          Showing your accounts only. Values reflect your portfolio.{' '}
-          <a href={allAccountsHref} class="underline font-bold ml-1">
-            View all accounts &rarr;
-          </a>
-        </span>
-      </div>
-    )}
+    <IslandRegion name="summary" class="empty:hidden inert:opacity-60">
+      <AccountSummaryPartial
+        accountTotals={view.accountTotalsByCurrency}
+        debtTotals={view.debtTotalsByCurrency}
+      />
+    </IslandRegion>
 
-    {accounts.length > 0 ? (
-      <>
-        <AccountSummaryPartial
-          accountTotals={accountTotalsByCurrency}
-          debtTotals={debtTotalsByCurrency}
+    <ActionFilterBar
+      searchValue={url.searchParams.get('search') || ''}
+      members={workspaceMembers}
+      userId={view.ownerUserId || ''}
+      currentUserId={user.id}
+      currentSearchParams={url.search}
+      baseUrl="/accounts"
+      className="w-full"
+    >
+      <PeriodNavigator
+        slot="period"
+        options={view.monthOptions}
+        selected={view.selectedPeriod}
+        ariaLabel="Select month"
+        inputName="account-period-mobile"
+        newestFirst
+        dense
+      />
+    </ActionFilterBar>
+
+    {/* A card from sm; full bleed on phones so the group headers can stick. Old rows dim while a month loads */}
+    <div
+      class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none"
+      data-testid="account-list"
+    >
+      <IslandRegion name="list" class="inert:opacity-50 transition-opacity">
+        <AccountListPartial
+          groups={view.sortedGroups}
+          currencies={view.currencies}
+          ownerNames={view.ownerNames}
+          todayIso={view.todayIso}
+          readOnly={!view.isCurrentMonth}
+          hasActiveFilters={view.hasActiveFilters}
+          allAccountsHref={view.allAccountsHref}
+          defaultCategoryId={view.defaultCategoryId}
         />
+      </IslandRegion>
+    </div>
 
-        <ActionFilterBar
-          searchValue={searchParams.search || ''}
-          members={workspaceMembers.map((member) => ({ id: member.id, name: member.name }))}
-          userId={ownerUserId || ''}
-          currentUserId={user.id}
-          currentSearchParams={url.search}
-          baseUrl="/accounts"
-          className="w-full"
-        >
-          <PeriodNavigator
-            slot="period"
-            options={monthlyPeriodOptions}
-            selected={selectedPeriod}
-            ariaLabel="Select month"
-            inputName="account-period-mobile"
-            newestFirst
-            dense
-          />
-        </ActionFilterBar>
-
-        {/* A card from sm; full bleed on phones so the group headers can stick */}
-        <div
-          class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none"
-          data-testid="account-list"
-        >
-          <AccountListPartial
-            groups={sortedGroups}
-            currencies={orderedWorkspaceCurrencies}
-            ownerNames={ownerNames}
-            todayIso={todayIso}
-            readOnly={!isViewingCurrentMonth}
-          />
-        </div>
-
-        {/* No results message (hidden by default, shown by client script) */}
-        <div
-          data-account-search-no-results
-          class="text-center py-8 text-ink/50 text-sm font-medium hidden"
-        >
-          No accounts match your search.
-        </div>
-      </>
-    ) : (
-      <div class="card bg-surface shadow border border-edge rounded-card">
-        <div class="card-section">
-          <EmptyState
-            title={
-              hasActiveAccountFilters
-                ? 'No accounts match current filters'
-                : 'No accounts tracked yet'
-            }
-            message={
-              hasActiveAccountFilters
-                ? 'Try changing owner or filter criteria to view matching accounts.'
-                : 'Add your first account to start tracking your net worth across different types and currencies.'
-            }
-          />
-          {hasActiveAccountFilters ? (
-            <div class="flex justify-center mt-4">
-              <a href={allAccountsHref} class="button button-outline gap-2 rounded-2xl">
-                View all accounts
-              </a>
-            </div>
-          ) : (
-            <div class="flex justify-center mt-4">
-              <Button
-                type="button"
-                variant="primary"
-                className="gap-2"
-                data-add-account-btn
-                data-default-category-id={defaultCategoryId}
-              >
-                Add Your First Account
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
-    )}
+    <p
+      data-account-search-no-results
+      class="hidden py-8 text-center text-sm font-medium text-ink/50"
+    >
+      No accounts match your search.
+    </p>
   </div>
 
   {/* Account Modals */}
-  {reconciliation.length > 0 && (
-    <dialog
-      id="account-reconciliation-modal"
-      class="modal max-w-4xl rounded-card border border-edge"
-      aria-label="Monthly reconciliation"
-      data-backdrop-close
-    >
-      <div class="modal-body relative p-5 sm:p-6">
-        <form method="dialog" class="absolute top-3 right-3">
-          <button
-            class="button button-ghost button-square size-11 rounded-lg"
-            aria-label="Close reconciliation"
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
-        </form>
-        <AccountReconciliationCard
-          reconciliation={reconciliation}
-          periodLabel={currentMonthDisplay}
-          periodStart={new Date(selectedYear, selectedMonth - 1, 0)}
-          periodEnd={isViewingCurrentMonth ? now : periodEndDate}
+  <dialog
+    id="account-reconciliation-modal"
+    class="modal max-w-4xl rounded-card border border-edge"
+    aria-label="Monthly reconciliation"
+    data-backdrop-close
+  >
+    <div class="modal-body relative p-5 sm:p-6">
+      <form method="dialog" class="absolute top-3 right-3">
+        <button
+          class="button button-ghost button-square size-11 rounded-lg"
+          aria-label="Close reconciliation"
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+      </form>
+      <IslandRegion name="reconciliation">
+        <AccountReconciliationPartial
+          reconciliation={view.reconciliation}
+          periodLabel={view.periodLabel}
+          periodStart={view.periodStart}
+          periodEnd={view.periodEnd}
         />
-      </div>
-    </dialog>
-  )}
+      </IslandRegion>
+    </div>
+  </dialog>
   <AccountTransferModal
     id="account-transfer-modal"
-    accounts={accounts.map((a) => ({
+    accounts={view.accounts.map((a) => ({
       id: a.id,
       name: a.name,
       currency: a.currency,
@@ -383,11 +163,9 @@ const { accounts, reconciliation, accountTotalsByCurrency, debtTotalsByCurrency,
   <AccountFormModal
     id="account-form-modal"
     mode="add"
-    availableCurrencies={workspaceCurrencies}
-    categories={categories}
-    members={
-      isAdmin ? workspaceMembers.map((member) => ({ id: member.id, name: member.name })) : []
-    }
+    availableCurrencies={view.currencies}
+    categories={view.categories}
+    members={isAdmin ? workspaceMembers : []}
     isAdmin={isAdmin}
   />
   <AccountCategoryModal id="account-category-modal" />
@@ -434,7 +212,7 @@ const { accounts, reconciliation, accountTotalsByCurrency, debtTotalsByCurrency,
               </thead>
               <tbody
                 data-bulk-rows
-                data-valid-currencies={orderedWorkspaceCurrencies.join(',')}
+                data-valid-currencies={view.currencies.join(',')}
                 data-account-types={JSON.stringify(
                   VALID_ACCOUNT_TYPES.map((t) => ({
                     value: t,
@@ -493,73 +271,18 @@ const { accounts, reconciliation, accountTotalsByCurrency, debtTotalsByCurrency,
 </ProtectedLayout>
 
 <script>
-  import { navigate } from 'astro:transitions/client';
-  import { PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
-  import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
   import { initAccountPageActions } from '@/components/molecules/AccountPageActions.client';
   import { initAccountRowActions } from '@/components/molecules/AccountRowActions.client';
   import { initAccountSearch } from '@/components/organisms/AccountSearch.client';
+  import { initAccountsPage } from '@/components/organisms/AccountsPage.client';
   import { initBulkAddAccounts } from '@/components/organisms/BulkAddAccounts.client';
-
-  let periodChangeController: AbortController | null = null;
-
-  function initAccountPeriodSelector() {
-    periodChangeController?.abort();
-    periodChangeController = new AbortController();
-
-    const controls = document.querySelector('[data-account-header-controls]');
-    if (!controls) return;
-
-    window.addEventListener(
-      PERIOD_CHANGE_EVENT,
-      (event: Event) => {
-        const period = (event as CustomEvent<{ period?: string }>).detail?.period;
-        if (!period || !/^\d{4}-\d{2}$/.test(period)) return;
-
-        const [year, month] = period.split('-');
-        const periodYear = parseInt(year, 10);
-        const periodMonth = parseInt(month, 10);
-        const [currentYear, currentMonth] = getWorkspaceMonth().split('-').map(Number);
-        const nextUrl = new URL(window.location.href);
-
-        if (periodYear === currentYear && periodMonth === currentMonth) {
-          nextUrl.searchParams.delete('year');
-          nextUrl.searchParams.delete('month');
-        } else {
-          nextUrl.searchParams.set('year', String(periodYear));
-          nextUrl.searchParams.set('month', String(periodMonth));
-        }
-
-        // A soft navigation shows the nav progress cue; the island reload replaces this later
-        if (nextUrl.toString() !== window.location.href) {
-          void navigate(`${nextUrl.pathname}${nextUrl.search}`);
-        }
-      },
-      { signal: periodChangeController.signal }
-    );
-  }
-
-  function init() {
-    initAccountSearch();
-    initAccountPeriodSelector();
-    initBulkAddAccounts();
-  }
+  import { onPageReady } from '@/lib/page-lifecycle.client';
 
   initAccountRowActions();
   initAccountPageActions();
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-
-  document.addEventListener('astro:page-load', init);
-  document.addEventListener(
-    'astro:before-swap',
-    () => {
-      periodChangeController?.abort();
-    },
-    { once: true }
-  );
+  initAccountsPage();
+  onPageReady(() => {
+    initAccountSearch();
+    initBulkAddAccounts();
+  });
 </script>

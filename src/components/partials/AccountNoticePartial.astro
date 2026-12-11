@@ -1,0 +1,46 @@
+---
+/** One line above the accounts strip when the view isn't the plain present: a past month, one owner. */
+
+import { CalendarDays, Info } from '@lucide/astro';
+
+export interface Props {
+  isCurrentMonth: boolean;
+  periodLabel: string;
+  currentMonthHref: string;
+  isPersonalView: boolean;
+  allAccountsHref: string;
+}
+
+const { isCurrentMonth, periodLabel, currentMonthHref, isPersonalView, allAccountsHref } =
+  Astro.props;
+const noticeClass = 'flex items-center gap-2 rounded-card border px-4 py-2.5 text-sm font-medium';
+---
+
+{!isCurrentMonth && (
+  <p
+    class:list={[noticeClass, 'border-info/20 bg-info/5 text-ink']}
+    data-testid="historical-banner"
+  >
+    <CalendarDays size={16} class="shrink-0 text-info" aria-hidden="true" />
+    <span>
+      Balances as of the end of {periodLabel}. Past months can't be changed.{' '}
+      <a href={currentMonthHref} class="font-bold underline">
+        Back to this month
+      </a>
+    </span>
+  </p>
+)}
+{isPersonalView && (
+  <p
+    class:list={[noticeClass, 'border-info/20 bg-info/5 text-ink']}
+    data-testid="personal-view-banner"
+  >
+    <Info size={16} class="shrink-0 text-info" aria-hidden="true" />
+    <span>
+      Showing your accounts only.{' '}
+      <a href={allAccountsHref} class="font-bold underline">
+        View all accounts
+      </a>
+    </span>
+  </p>
+)}

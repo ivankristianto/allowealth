@@ -1,0 +1,169 @@
+/**
+ * Everything the /accounts page and its `_render=html` reload need, read from one URL query.
+ * The page paints its first load from this and the API renders the same partials from it.
+ */
+
+import type { PerfCollector } from '@/lib/perf';
+import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
+import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { PERIOD_SELECTOR_MONTH_LIMIT } from '@/lib/constants/period';
+import { formatMonthYear, getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
+import { getAccountsPageData } from './account-page-data.service';
+import {
+  accountCategoryService,
+  accountService,
+  transactionService,
+  workspaceMetaService,
+  workspaceService,
+} from '@/services';
+
+export interface PeriodOption {
+  value: string;
+  label: string;
+}
+
+export interface AccountsViewInput {
+  workspaceId: string;
+  userId: string;
+  query: URLSearchParams;
+  /** Where links that drop a filter point; the page's own path */
+  basePath?: string;
+  perf?: PerfCollector;
+  now?: Date;
+}
+
+const VALID_ACCOUNT_TYPES = Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[];
+
+/** The month the query asks for; no year and month means the live current month. */
+export function selectedMonthFrom(
+  query: URLSearchParams,
+  today: { year: number; month: number }
+): { year: number; month: number; isCurrent: boolean } {
+  const year = Number.parseInt(query.get('year') ?? '', 10);
+  const month = Number.parseInt(query.get('month') ?? '', 10);
+  if (!Number.isFinite(year) || !Number.isFinite(month) || month < 1 || month > 12) {
+    return { ...today, isCurrent: true };
+  }
+  return { year, month, isCurrent: year === today.year && month === today.month };
+}
+
+/** Newest first, capped like every other month picker, plus the selected month if older. */
+export function monthOptions(
+  today: { year: number; month: number },
+  selected: { year: number; month: number }
+): PeriodOption[] {
+  const options = Array.from({ length: PERIOD_SELECTOR_MONTH_LIMIT }, (_, monthsBack) => {
+    const date = new Date(today.year, today.month - 1 - monthsBack, 1);
+    return {
+      value: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
+      label: formatMonthYear(date),
+    };
+  });
+  const selectedValue = `${selected.year}-${String(selected.month).padStart(2, '0')}`;
+  if (!options.some((option) => option.value === selectedValue)) {
+    options.push({
+      value: selectedValue,
+      label: formatMonthYear(new Date(selected.year, selected.month - 1, 1)),
+    });
+    options.sort((a, b) => b.value.localeCompare(a.value));
+  }
+  return options;
+}
+
+function hrefWithout(basePath: string, query: URLSearchParams, keys: string[]): string {
+  const next = new URLSearchParams(query);
+  for (const key of keys) next.delete(key);
+  // `_render` and `_partial` belong to the island request, not to a link on the page
+  for (const key of [...next.keys()]) if (key.startsWith('_')) next.delete(key);
+  const search = next.toString();
+  return search ? `${basePath}?${search}` : basePath;
+}
+
+export async function loadAccountsView(input: AccountsViewInput) {
+  const { workspaceId, userId, query, perf } = input;
+  const basePath = input.basePath ?? '/accounts';
+  const now = input.now ?? new Date();
+
+  const [members, timeZone, categories, currencyConfig] = await Promise.all([
+    workspaceService.getMembers(workspaceId),
+    workspaceMetaService.getTimezone(workspaceId),
+    accountCategoryService.findAll(workspaceId),
+    workspaceMetaService.getWorkspaceCurrencies(workspaceId),
+  ]);
+
+  // The legacy `view=mine` link still means the signed-in member's accounts
+  const ownerParam = query.get('user_id') || (query.get('view') === 'mine' ? userId : '');
+  const ownerUserId = members.some((member) => member.id === ownerParam) ? ownerParam : undefined;
+
+  const filters: {
+    user_id: string;
+    type?: AccountType;
+    category_id?: string;
+    currency?: Currency;
+    owner_user_id?: string;
+  } = { user_id: workspaceId };
+  const type = query.get('type');
+  if (type && VALID_ACCOUNT_TYPES.includes(type as AccountType)) filters.type = type as AccountType;
+  const categoryId = query.get('categoryId');
+  if (categoryId) filters.category_id = categoryId;
+  const currency = query.get('currency');
+  if (currency && isValidCurrency(currency)) filters.currency = currency;
+  if (ownerUserId) filters.owner_user_id = ownerUserId;
+
+  const today = getDatePartsInTimeZone(timeZone, now);
+  const selected = selectedMonthFrom(query, today);
+  const periodLabel = formatMonthYear(new Date(selected.year, selected.month - 1, 1));
+  const currencies = [currencyConfig.primary, currencyConfig.secondary].filter(
+    (value): value is Currency => Boolean(value) && isValidCurrency(value as string)
+  );
+
+  const [pageData, closedCount] = await Promise.all([
+    getAccountsPageData(
+      {
+        workspaceId,
+        filters,
+        ownerUserId,
+        year: selected.year,
+        month: selected.month,
+        isViewingCurrentMonth: selected.isCurrent,
+        now,
+        currencies,
+        categoryNamesById: new Map(categories.map((category) => [category.id, category.name])),
+        perf,
+      },
+      { accountService, transactionService }
+    ),
+    accountService.countClosed(workspaceId, ownerUserId),
+  ]);
+
+  return {
+    ...pageData,
+    members,
+    categories,
+    currencies,
+    ownerUserId,
+    isPersonalView: ownerUserId === userId,
+    ownerNames: Object.fromEntries(members.map((member) => [member.id, member.name])),
+    todayIso: getCurrentDateISO(timeZone, now),
+    isCurrentMonth: selected.isCurrent,
+    selectedPeriod: `${selected.year}-${String(selected.month).padStart(2, '0')}`,
+    periodLabel,
+    periodStart: new Date(selected.year, selected.month - 1, 0),
+    periodEnd: selected.isCurrent
+      ? now
+      : new Date(selected.year, selected.month, 0, 23, 59, 59, 999),
+    monthOptions: monthOptions(today, selected),
+    closedCount,
+    defaultCategoryId:
+      categories.find((category) => category.is_system && !category.is_liability)?.id ||
+      categories[0]?.id ||
+      '',
+    hasActiveFilters: Boolean(
+      query.get('search') || filters.type || filters.category_id || filters.currency || ownerParam
+    ),
+    currentMonthHref: hrefWithout(basePath, query, ['year', 'month']),
+    allAccountsHref: hrefWithout(basePath, query, ['user_id', 'view']),
+  };
+}
+
+export type AccountsView = Awaited<ReturnType<typeof loadAccountsView>>;
