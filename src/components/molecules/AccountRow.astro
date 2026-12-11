@@ -231,10 +231,10 @@ const balanceWidthClass =
           <button type="button" class={hoverActionClass} tabindex="-1" {...editAttributes}>
             <Pencil size={16} aria-hidden="true" />
           </button>
+          {/* The row's one keyboard way to its actions; swipe and the hover buttons are mouse and touch shortcuts */}
           <button
             type="button"
-            class={hoverActionClass}
-            tabindex="-1"
+            class="button button-ghost button-square size-9 min-h-9 rounded-lg pointer-events-auto opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 has-[+[popover]:popover-open]:opacity-100"
             popovertarget={menuId}
             aria-haspopup="menu"
             aria-label={`More actions for ${row.name}`}
@@ -248,6 +248,30 @@ const balanceWidthClass =
             role="menu"
             class="popover-panel menu mt-2 w-48 rounded-xl border border-edge bg-surface p-2 shadow-lg"
           >
+            <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                class="flex items-center gap-2 rounded-xl"
+                {...updateAttributes}
+                data-testid="account-menu-update"
+              >
+                <TrendingUp size={16} aria-hidden="true" />
+                Update balance
+              </button>
+            </li>
+            <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                class="flex items-center gap-2 rounded-xl"
+                {...editAttributes}
+                data-testid="account-menu-edit"
+              >
+                <Pencil size={16} aria-hidden="true" />
+                Edit details
+              </button>
+            </li>
             <li role="none">
               <button
                 type="button"
