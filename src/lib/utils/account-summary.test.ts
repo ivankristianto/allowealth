@@ -4,6 +4,7 @@ import {
   accountSummaryItems,
   balanceGap,
   expectedBalance,
+  ledgerNetUntil,
 } from './account-summary';
 
 describe('accountSummaryItems', () => {
@@ -61,5 +62,32 @@ describe('expectedBalance', () => {
   it('has nothing to expect for investments or without a starting balance', () => {
     expect(expectedBalance(1_000, -300, 'non_liquid')).toBeNull();
     expect(expectedBalance(null, -300, 'liquid')).toBeNull();
+  });
+});
+
+describe('ledgerNetUntil', () => {
+  const tx = (
+    type: string,
+    amount: string,
+    day: number,
+    from = 'bank',
+    to: string | null = null
+  ) => ({
+    type,
+    amount,
+    transaction_date: new Date(2026, 11, day),
+    account: { id: from },
+    toAccount: to ? { id: to } : null,
+  });
+
+  it('nets from the account side and stops at the balance update', () => {
+    const rows = [
+      tx('income', '1000', 2),
+      tx('expense', '200', 5),
+      tx('transfer', '50', 6, 'cash', 'bank'),
+      tx('transfer', '30', 7, 'bank', 'card'),
+      tx('expense', '999', 12),
+    ];
+    expect(ledgerNetUntil(rows, 'bank', new Date(2026, 11, 10, 23, 33))).toBe(820);
   });
 });
