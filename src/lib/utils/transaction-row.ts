@@ -19,6 +19,7 @@ export interface RowSheetData {
   id: string;
   title: string;
   signedAmount: string;
+  /** Money in: income, or in a ledger a transfer into the account; colours the amount green */
   isIncome: boolean;
   date: string;
   category: string;
@@ -295,7 +296,7 @@ export function rowSheetData(row: TransactionRowView, showActions: boolean): Row
     id: row.id,
     title: row.title,
     signedAmount: row.signedAmount,
-    isIncome: row.isIncome,
+    isIncome: row.isInflow,
     date: row.longDate,
     category: row.categoryLabel,
     account: row.accountName,
