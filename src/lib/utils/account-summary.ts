@@ -80,3 +80,29 @@ export function accountDetailItems(
     },
   ];
 }
+
+/** A ledger's net from the account's side, counting only transactions dated on or before `until`. */
+export function ledgerNetUntil(
+  transactions: Array<{
+    type: string;
+    amount: string;
+    transaction_date: Date | string;
+    account: { id: string };
+    toAccount?: { id: string } | null;
+  }>,
+  accountId: string,
+  until: Date
+): number {
+  let cents = 0;
+  for (const transaction of transactions) {
+    if (new Date(transaction.transaction_date) > until) continue;
+    const amount = Math.round(Math.abs(Number.parseFloat(transaction.amount) || 0) * 100);
+    const comesIn =
+      transaction.type === 'income' ||
+      (transaction.type === 'transfer' &&
+        transaction.toAccount?.id === accountId &&
+        transaction.account.id !== accountId);
+    cents += comesIn ? amount : -amount;
+  }
+  return cents / 100;
+}
