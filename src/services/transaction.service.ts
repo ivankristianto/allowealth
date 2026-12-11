@@ -4,7 +4,7 @@ import { createLogger } from '@/lib/logger';
 import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
 
 const log = createLogger('transaction');
-import { eq, and, gte, lte, desc, asc, sql, like, inArray, isNull } from 'drizzle-orm';
+import { eq, and, or, gte, lte, desc, asc, sql, like, inArray, isNull } from 'drizzle-orm';
 import { moneyCents, sumMoney } from './base/money-sql';
 import { nanoid } from 'nanoid';
 import { parse } from 'valibot';
@@ -92,6 +92,8 @@ export interface TransactionFilters {
   category_ids?: string[]; // Multiple category filter
   account_id?: string;
   account_ids?: string[]; // Multiple account filter
+  /** One account's ledger: rows it pays from or, for transfers, receives into */
+  ledger_account_id?: string;
   created_by_user_id?: string;
   currency?: Currency;
   start_date?: Date;
@@ -413,6 +415,15 @@ export class TransactionService {
       conditions.push(inArray(this.schema.transactions.account_id, filters.account_ids));
     }
 
+    if (filters.ledger_account_id) {
+      conditions.push(
+        or(
+          eq(this.schema.transactions.account_id, filters.ledger_account_id),
+          eq(this.schema.transactions.to_account_id, filters.ledger_account_id)
+        )!
+      );
+    }
+
     if (filters.created_by_user_id) {
       conditions.push(eq(this.schema.transactions.created_by_user_id, filters.created_by_user_id));
     }
@@ -541,6 +552,35 @@ export class TransactionService {
         .select({
           date: tx.transaction_date,
           total: sumMoney(sql`ABS(${moneyCents(tx.amount)})`),
+          count: sql<number>`count(*)`,
+        })
+        .from(tx)
+        .where(and(...conditions))
+        .groupBy(tx.transaction_date)
+    );
+
+    return (rows as Array<{ date: Date; total: string; count: number }>).map((row) => ({
+      date: row.date,
+      total: Number(row.total),
+      count: Number(row.count),
+    }));
+  }
+
+  /** Signed net per day for one account's ledger: money in is positive, money out negative. */
+  async getLedgerDailyTotals(
+    filters: Omit<TransactionFilters, 'limit' | 'offset'> & { ledger_account_id: string },
+    perf?: PerfCollector
+  ): Promise<Array<{ date: Date; total: number; count: number }>> {
+    const conditions = this.buildFilterConditions(filters);
+    const tx = this.schema.transactions;
+    const cents = sql`ABS(${moneyCents(tx.amount)})`;
+    // A transfer to itself counts as money out, as the row shows it
+    const isInflow = sql`(${tx.type} = 'income' OR (${tx.type} = 'transfer' AND ${tx.to_account_id} = ${filters.ledger_account_id} AND ${tx.account_id} != ${filters.ledger_account_id}))`;
+    const rows = await trackQuery('TransactionService.getLedgerDailyTotals', perf, () =>
+      (this.db as any)
+        .select({
+          date: tx.transaction_date,
+          total: sumMoney(sql`CASE WHEN ${isInflow} THEN ${cents} ELSE -${cents} END`),
           count: sql<number>`count(*)`,
         })
         .from(tx)
