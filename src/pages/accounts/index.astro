@@ -12,10 +12,8 @@ import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import AccountPortfolioSummary from '@components/organisms/AccountPortfolioSummary.astro';
 import AccountReconciliationCard from '@components/organisms/AccountReconciliationCard.astro';
 import AccountActions from '@components/organisms/AccountActions.astro';
-import AccountTable from '@/components/organisms/AccountTable.astro';
-import AccountGroupCard from '@components/organisms/AccountGroupCard.astro';
-import AccountFilterControls from '@/components/molecules/AccountFilterControls.astro';
-import AccountItemRow from '@components/molecules/AccountItemRow.astro';
+import ActionFilterBar from '@/components/organisms/ActionFilterBar.astro';
+import AccountListPartial from '@/components/partials/AccountListPartial.astro';
 import AccountFormModal from '@components/organisms/AccountFormModal.astro';
 import AccountTransferModal from '@components/organisms/AccountTransferModal.astro';
 import AccountDeleteConfirmModal from '@components/organisms/AccountDeleteConfirmModal.astro';
@@ -35,16 +33,14 @@ import {
 } from '@/services';
 import type { AccountType } from '@/lib/types/account';
 import { formatAccountType } from '@/lib/types/account';
-import { getAccountsPageData, pickTableCurrency } from '@/services/account-page-data.service';
-import { formatMonthYear, getDatePartsInTimeZone } from '@/lib/utils/date';
+import { getAccountsPageData } from '@/services/account-page-data.service';
+import { formatMonthYear, getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
 import { PERIOD_SELECTOR_MONTH_LIMIT } from '@/lib/constants/period';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
-import { calculateGroupTotalsByCurrency } from '@/lib/utils/account';
 
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) return Astro.redirect('/login');
 const currentPath = '/accounts';
-const DEFAULT_ACCOUNT_VIEW = 'table';
 
 // Valid account types for filtering
 const VALID_ACCOUNT_TYPES = [
@@ -103,7 +99,9 @@ if (ownerUserId) {
 const yearParam = url.searchParams.get('year');
 const monthParam = url.searchParams.get('month');
 const now = new Date();
-const today = getDatePartsInTimeZone(await workspaceMetaService.getTimezone(user.workspaceId), now);
+const timeZone = await workspaceMetaService.getTimezone(user.workspaceId);
+const today = getDatePartsInTimeZone(timeZone, now);
+const todayIso = getCurrentDateISO(timeZone);
 const selectedYear = yearParam ? parseInt(yearParam, 10) : today.year;
 const selectedMonth = monthParam ? parseInt(monthParam, 10) : today.month;
 const isViewingCurrentMonth = !yearParam && !monthParam;
@@ -165,9 +163,7 @@ const closedCount = await accountService.countClosed(user.workspaceId, ownerUser
 // Fetch accounts and categories from database
 const categories = await accountCategoryService.findAll(user.workspaceId);
 const isAdmin = user.role === 'admin';
-const memberNamesById = new Map(workspaceMembers.map((m) => [m.id, m.name]));
-const ownerNameFor = (ownerId: string | undefined) =>
-  ownerId ? memberNamesById.get(ownerId) : undefined;
+const ownerNames = Object.fromEntries(workspaceMembers.map((m) => [m.id, m.name]));
 const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(user.workspaceId);
 const workspaceCurrencies = [
   workspaceCurrencyConfig.primary,
@@ -188,7 +184,6 @@ const {
   reconciliation,
   accountTotalsByCurrency,
   debtTotalsByCurrency,
-  allocationCurrency,
   accountAllocation,
   latestUpdate,
   sortedGroups,
@@ -207,12 +202,6 @@ const {
   },
   { accountService, transactionService }
 );
-
-const accountsWithDisplay = accounts.map((account) => ({
-  ...account,
-  category_name: account.category_id ? account.category_name : null,
-  owner_name: ownerNameFor(account.created_by_user_id),
-}));
 ---
 
 <ProtectedLayout title="Accounts" currentPath={currentPath} subtitle={currentMonthDisplay}>
@@ -246,7 +235,6 @@ const accountsWithDisplay = accounts.map((account) => ({
   <div
     class="group/accounts max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8"
     data-testid="accounts-page"
-    data-active-view={DEFAULT_ACCOUNT_VIEW}
   >
     {/* Historical view indicator */}
     {!isViewingCurrentMonth && (
@@ -298,71 +286,27 @@ const accountsWithDisplay = accounts.map((account) => ({
           closedCount={closedCount}
         />
 
-        {/* Filter Bar */}
-        <AccountFilterControls
+        <ActionFilterBar
           searchValue={searchParams.search || ''}
           members={workspaceMembers.map((member) => ({ id: member.id, name: member.name }))}
           userId={ownerUserId || ''}
           currentUserId={user.id}
           currentSearchParams={url.search}
           baseUrl="/accounts"
-          defaultView={DEFAULT_ACCOUNT_VIEW}
+          className="w-full"
         />
 
-        {/* Below md the card view always shows; from md `data-active-view` on the page picks one */}
-        <div data-view="card" class="md:group-data-[active-view=table]/accounts:hidden">
-          <div class="space-y-6">
-            {sortedGroups.map((group) => {
-              const groupTotals = calculateGroupTotalsByCurrency(
-                group.accounts,
-                orderedWorkspaceCurrencies
-              );
-
-              return (
-                <AccountGroupCard
-                  type={group.label}
-                  accountClass={group.groupKey}
-                  count={group.accounts.length}
-                  totals={groupTotals}
-                  groupId={group.groupKey}
-                  isDebt={group.groupKey === 'debt'}
-                  defaultExpanded={true}
-                >
-                  {group.accounts.map((account) => (
-                    <AccountItemRow
-                      id={account.id}
-                      name={account.name}
-                      type={account.type}
-                      accountClass={account.account_class}
-                      categoryId={account.category_id}
-                      categoryName={account.category_name}
-                      currency={account.currency}
-                      balance={parseFloat(account.balance)}
-                      initialBalance={
-                        account.initial_balance ? parseFloat(account.initial_balance) : undefined
-                      }
-                      ownerUserId={account.created_by_user_id}
-                      ownerName={ownerNameFor(account.created_by_user_id)}
-                      lastUpdated={account.last_updated}
-                      isHistoricalView={!isViewingCurrentMonth}
-                    />
-                  ))}
-                </AccountGroupCard>
-              );
-            })}
-          </div>
-        </div>
-
-        <div data-view="table" class="max-md:hidden group-data-[active-view=card]/accounts:hidden">
-          <AccountTable
-            accounts={accountsWithDisplay}
-            primaryCurrency={pickTableCurrency(
-              filters.currency,
-              allocationCurrency,
-              orderedWorkspaceCurrencies
-            )}
-            currencyOrder={orderedWorkspaceCurrencies}
-            isHistoricalView={!isViewingCurrentMonth}
+        {/* A card from sm; full bleed on phones so the group headers can stick */}
+        <div
+          class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none"
+          data-testid="account-list"
+        >
+          <AccountListPartial
+            groups={sortedGroups}
+            currencies={orderedWorkspaceCurrencies}
+            ownerNames={ownerNames}
+            todayIso={todayIso}
+            readOnly={!isViewingCurrentMonth}
           />
         </div>
 
@@ -539,9 +483,8 @@ const accountsWithDisplay = accounts.map((account) => ({
 <script>
   import { PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
   import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
-  import { initInlineHistory } from '@/components/molecules/AccountInlineHistory.client';
+  import { initAccountRowActions } from '@/components/molecules/AccountRowActions.client';
   import { initAccountSearch } from '@/components/organisms/AccountSearch.client';
-  import { initAccountsTableClient } from '@/components/organisms/accounts-table.client';
   import { initBulkAddAccounts } from '@/components/organisms/BulkAddAccounts.client';
 
   const firstAccountButtonHandlers = new WeakMap<HTMLElement, (event: Event) => void>();
@@ -619,13 +562,13 @@ const accountsWithDisplay = accounts.map((account) => ({
   }
 
   function init() {
-    initInlineHistory();
     initAccountSearch();
-    initAccountsTableClient();
     initFirstAccountButton();
     initAccountPeriodSelector();
     initBulkAddAccounts();
   }
+
+  initAccountRowActions();
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

@@ -38,7 +38,7 @@ Component patterns for atoms, molecules, and organisms.
 | ----------------------------- | --------------------------------------------------------------- | ------------------------ |
 | AllocationBar                 | `src/components/molecules/AllocationBar.astro`                  | Allocation bar chart     |
 | AccountForm                   | `src/components/molecules/AccountForm.astro`                    | Account form fields      |
-| AccountItemRow                | `src/components/molecules/AccountItemRow.astro`                 | Account row display      |
+| AccountRow                    | `src/components/molecules/AccountRow.astro`                     | Account row, every width |
 | AccountPageHeader             | `src/components/molecules/AccountPageHeader.astro`              | Account page header      |
 | BudgetActions                 | `src/components/molecules/BudgetActions.astro`                  | Budget action buttons    |
 | CalculatorResultCard          | `src/components/molecules/CalculatorResultCard.astro`           | Calculator result card   |
@@ -80,7 +80,6 @@ Component patterns for atoms, molecules, and organisms.
 | AccountCategoryModal        | `src/components/organisms/AccountCategoryModal.astro`        | Account category modal    |
 | AccountDeleteConfirmModal   | `src/components/organisms/AccountDeleteConfirmModal.astro`   | Account delete modal      |
 | AccountFormModal            | `src/components/organisms/AccountFormModal.astro`            | Account form modal        |
-| AccountGroupCard            | `src/components/organisms/AccountGroupCard.astro`            | Account group card        |
 | AccountHistoryModal         | `src/components/organisms/AccountHistoryModal.astro`         | Account history modal     |
 | AccountPortfolioSummary     | `src/components/organisms/AccountPortfolioSummary.astro`     | Portfolio summary         |
 | AccountUpdateValueModal     | `src/components/organisms/AccountUpdateValueModal.astro`     | Update value modal        |

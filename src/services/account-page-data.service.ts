@@ -122,15 +122,6 @@ export function pickAllocationCurrency(
   );
 }
 
-/** The table's allocation currency: a currency filter wins, so its rows aren't dimmed. */
-export function pickTableCurrency(
-  filterCurrency: Currency | undefined,
-  allocationCurrency: Currency | undefined,
-  currencies: Currency[]
-): Currency {
-  return filterCurrency ?? allocationCurrency ?? currencies[0] ?? 'IDR';
-}
-
 export function summarizeAccounts(accounts: AccountOutput[], currencies: Currency[]) {
   const allocationCurrency = pickAllocationCurrency(accounts, currencies);
   const accountsByClass = groupAccountsByClass(accounts);

@@ -373,27 +373,9 @@ const CALCULATOR_STEPS: Step[] = [
   { name: 'tab: compound', run: (p) => visible(p, '[data-tab-id="compound"]').click() },
 ];
 
-// The toggle shows from md; below it the card view is the only view
-const ACCOUNT_VIEW_STEPS: Step[] = [
-  {
-    name: 'view: card',
-    run: async (p) => {
-      const toggle = visible(p, '[data-view-mode="card"]');
-      if (await toggle.count()) await toggle.click();
-    },
-  },
-  {
-    name: 'view: table',
-    run: async (p) => {
-      const toggle = visible(p, '[data-view-mode="table"]');
-      if (await toggle.count()) await toggle.click();
-    },
-  },
-];
-
 const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
   { path: '/calculators', steps: CALCULATOR_STEPS },
-  { path: '/accounts', steps: ACCOUNT_VIEW_STEPS },
+  { path: '/accounts', steps: [] },
   { path: '/transactions', steps: TRANSACTION_STEPS },
   { path: '/reports', steps: REPORT_STEPS },
   { path: '/reports/expenses', steps: REPORT_STEPS },

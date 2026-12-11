@@ -26,10 +26,24 @@ export function classifyMove(dx: number, dy: number, isOpen: boolean): 'swipe' |
 }
 
 /** Distance alone decides a full-swipe delete, so a quick flick only opens the actions. */
-export function releaseOutcome(offset: number, rowWidth: number): 'delete' | 'open' | 'close' {
-  if (-offset > rowWidth * FULL_SWIPE_RATIO) return 'delete';
+export function releaseOutcome(
+  offset: number,
+  rowWidth: number,
+  allowFullSwipe = true
+): 'delete' | 'open' | 'close' {
+  if (allowFullSwipe && -offset > rowWidth * FULL_SWIPE_RATIO) return 'delete';
   if (-offset > OPEN_MIN_PX) return 'open';
   return 'close';
+}
+
+/** How far a row opens: `data-swipe-width` for rows with more than two actions. */
+export function swipeOpenWidth(row: HTMLElement): number {
+  return Number(row.dataset.swipeWidth) || SWIPE_OPEN_PX;
+}
+
+/** Rows marked `data-swipe-no-full` (accounts) only open; a long drag never deletes them. */
+function allowsFullSwipe(row: HTMLElement): boolean {
+  return !('swipeNoFull' in row.dataset);
 }
 
 interface Gesture {
@@ -79,7 +93,7 @@ export function closeSwipeRow(row: HTMLElement): void {
 
 function open(row: HTMLElement): void {
   if (openRow && openRow !== row) closeSwipeRow(openRow);
-  setOffset(row, -SWIPE_OPEN_PX, false);
+  setOffset(row, -swipeOpenWidth(row), false);
   delete row.dataset.armed;
   row.dataset.open = '';
   openRow = row;
@@ -124,8 +138,8 @@ function onPointerDown(event: PointerEvent): void {
     pointerId: event.pointerId,
     startX: event.clientX,
     startY: event.clientY,
-    base: isOpen ? -SWIPE_OPEN_PX : 0,
-    offset: isOpen ? -SWIPE_OPEN_PX : 0,
+    base: isOpen ? -swipeOpenWidth(row) : 0,
+    offset: isOpen ? -swipeOpenWidth(row) : 0,
     mode: 'pending',
     longPress: null,
   };
@@ -182,8 +196,9 @@ function onPointerMove(event: PointerEvent): void {
   const offset = Math.min(0, Math.max(-width, gesture.base + dx));
   gesture.offset = offset;
   setOffset(gesture.row, offset, true);
-  if (releaseOutcome(offset, width) === 'delete') gesture.row.dataset.armed = '';
-  else delete gesture.row.dataset.armed;
+  if (releaseOutcome(offset, width, allowsFullSwipe(gesture.row)) === 'delete') {
+    gesture.row.dataset.armed = '';
+  } else delete gesture.row.dataset.armed;
 }
 
 function onPointerUp(event: PointerEvent): void {
@@ -206,7 +221,7 @@ function onPointerUp(event: PointerEvent): void {
   if (ended.mode !== 'swipe') return;
   suppressNextClick();
 
-  const outcome = releaseOutcome(ended.offset, row.offsetWidth);
+  const outcome = releaseOutcome(ended.offset, row.offsetWidth, allowsFullSwipe(row));
   if (outcome === 'delete') {
     setOffset(row, -row.offsetWidth, false);
     delete row.dataset.open;

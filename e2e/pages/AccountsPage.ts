@@ -19,7 +19,7 @@ export interface AccountFormData {
 export class AccountsPage extends BasePage {
   // Locators for account page elements
   private readonly addAccountBtn = '[data-testid="add-account-btn"]';
-  private readonly accountRow = '[data-account-table-row]';
+  private readonly accountRow = '[data-account-row]';
 
   /**
    * Navigate to the accounts page.
@@ -29,19 +29,18 @@ export class AccountsPage extends BasePage {
   }
 
   /**
-   * Get an account table row by account ID.
-   * The accounts page renders the table view; the older card view stays in the DOM but hidden.
+   * Get an account row by account ID. One row component renders at every width.
    */
   private getAccountItem(accountId: string) {
     return this.page.locator(`${this.accountRow}[data-account-id="${accountId}"]`);
   }
 
   /**
-   * Get an account table row by its exact account name.
+   * Get an account row by its exact account name.
    */
   getAccountItemByName(name: string): Locator {
     return this.page.locator(this.accountRow).filter({
-      has: this.page.getByRole('link', { name, exact: true }),
+      has: this.page.getByTestId('account-name').getByText(name, { exact: true }),
     });
   }
 
@@ -189,10 +188,9 @@ export class AccountsPage extends BasePage {
     const accountItem = this.getAccountItem(accountId);
     await this.waitForVisible(accountItem);
 
-    const editBtn = accountItem
-      .locator('[data-edit-account]')
-      .or(accountItem.locator('[data-testid="account-edit-btn"]'));
-    await editBtn.click();
+    // Desktop shows Edit on hover; the swipe copy of the button stays hidden off-screen
+    await accountItem.hover();
+    await accountItem.locator('[data-row-actions] > [data-edit-account]').click();
 
     // Wait for edit modal dialog to have the 'open' attribute (native dialog API)
     const modal = this.page.locator('dialog#account-form-modal[open]');
