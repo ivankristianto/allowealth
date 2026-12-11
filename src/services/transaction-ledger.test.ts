@@ -164,7 +164,7 @@ describe('TransactionService.getAccountNetFlows', () => {
     });
   });
 
-  it('nets each account from its own side, up to its own cutoff', async () => {
+  it('nets each account up to its own cutoff, and leaves out accounts with no transactions', async () => {
     const later = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 3, 12);
     seedTransaction(memory.raw, 'after', {
       amount: '50',
@@ -179,9 +179,21 @@ describe('TransactionService.getAccountNetFlows', () => {
         ['card', end],
         ['idle', end],
       ]),
-      start
+      start,
+      end
     );
-    // bank stops before the later expense; idle had nothing and still gets an entry
-    expect(Object.fromEntries(flows)).toEqual({ bank: 700, card: 274.5, idle: 0 });
+    // bank stops before the later expense but still counts as active; idle had nothing this month
+    expect(Object.fromEntries(flows)).toEqual({ bank: 700, card: 274.5 });
+  });
+
+  it('counts an account whose only transactions come after its update as active, with nothing to net', async () => {
+    const before = new Date(day.getFullYear(), day.getMonth(), 2, 12);
+    const flows = await new TransactionService(memory.db).getAccountNetFlows(
+      FIXTURE_WORKSPACE,
+      new Map([['bank', before]]),
+      start,
+      end
+    );
+    expect(Object.fromEntries(flows)).toEqual({ bank: 0 });
   });
 });

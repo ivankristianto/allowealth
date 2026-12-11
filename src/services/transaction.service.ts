@@ -568,26 +568,24 @@ export class TransactionService {
 
   /**
    * Each account's net movement from `startDate` up to its own cutoff, from its own side:
-   * income and transfers in count up, the rest down. Every account in the map gets an entry.
+   * income and transfers in count up, the rest down. Only accounts with a transaction between
+   * `startDate` and `periodEnd` get an entry; the rest have nothing to check against.
    */
   async getAccountNetFlows(
     workspaceId: string,
     untilByAccount: Map<string, Date>,
     startDate: Date,
+    periodEnd: Date,
     perf?: PerfCollector
   ): Promise<Map<string, number>> {
     const accountIds = [...untilByAccount.keys()];
-    const flows = new Map(accountIds.map((id) => [id, 0]));
-    if (accountIds.length === 0) return flows;
-    const latest = new Date(
-      Math.max(...[...untilByAccount.values()].map((date) => date.getTime()))
-    );
+    if (accountIds.length === 0) return new Map();
     const tx = this.schema.transactions;
     const inPeriod = [
       eq(tx.workspace_id, workspaceId),
       sql`${tx.deleted_at} IS NULL`,
       gte(tx.transaction_date, startDate),
-      lte(tx.transaction_date, latest),
+      lte(tx.transaction_date, periodEnd),
     ];
     const cents = sql`ABS(${moneyCents(tx.amount)})`;
     // Per day, so each account can stop at its own cutoff
@@ -616,21 +614,18 @@ export class TransactionService {
           .groupBy(tx.to_account_id, tx.transaction_date),
       ])
     );
-    const totals = new Map(accountIds.map((id) => [id, 0]));
+    const totals = new Map<string, number>();
     for (const row of [...paid, ...received] as Array<{
       accountId: string;
       date: Date;
       net: string;
     }>) {
       const until = untilByAccount.get(row.accountId);
-      if (!until || new Date(row.date) > until) continue;
-      totals.set(
-        row.accountId,
-        (totals.get(row.accountId) ?? 0) + Math.round(Number(row.net) * 100)
-      );
+      if (!until) continue;
+      const counted = new Date(row.date) <= until ? Math.round(Number(row.net) * 100) : 0;
+      totals.set(row.accountId, (totals.get(row.accountId) ?? 0) + counted);
     }
-    for (const [id, total] of totals) flows.set(id, total / 100);
-    return flows;
+    return new Map([...totals].map(([id, total]) => [id, total / 100]));
   }
 
   /** Signed net per day for one account's ledger: money in is positive, money out negative. */
