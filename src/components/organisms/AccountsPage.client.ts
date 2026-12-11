@@ -16,6 +16,7 @@ const islands = createIslandGroup({
   regions: {
     notice: {},
     summary: {},
+    checks: {},
     list: {},
     // The menu and the dialog stay usable while the month loads
     actions: { busy: false },

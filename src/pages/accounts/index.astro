@@ -10,6 +10,7 @@ import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import AccountPageActions from '@/components/molecules/AccountPageActions.astro';
 import AccountNoticePartial from '@/components/partials/AccountNoticePartial.astro';
 import AccountSummaryPartial from '@/components/partials/AccountSummaryPartial.astro';
+import AccountChecksPartial from '@/components/partials/AccountChecksPartial.astro';
 import AccountReconciliationPartial from '@/components/partials/AccountReconciliationPartial.astro';
 import ActionFilterBar from '@/components/organisms/ActionFilterBar.astro';
 import AccountListPartial from '@/components/partials/AccountListPartial.astro';
@@ -76,6 +77,10 @@ const workspaceMembers = view.members.map((member) => ({ id: member.id, name: me
         accountTotals={view.accountTotalsByCurrency}
         debtTotals={view.debtTotalsByCurrency}
       />
+    </IslandRegion>
+
+    <IslandRegion name="checks" class="empty:hidden">
+      <AccountChecksPartial checks={view.checks} />
     </IslandRegion>
 
     <ActionFilterBar

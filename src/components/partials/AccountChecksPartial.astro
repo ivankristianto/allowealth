@@ -1,0 +1,56 @@
+---
+/**
+ * "Needs a look": one line under the accounts strip naming the accounts whose balance the month's
+ * transactions don't explain, or that haven't been updated in over a month. Opens into the list.
+ */
+
+import { ChevronDown, ScanEye } from '@lucide/astro';
+import type { AccountCheck } from '@/lib/accounts/account-checks';
+import { formatCurrency } from '@/lib/formatting';
+
+export interface Props {
+  checks: AccountCheck[];
+}
+
+const { checks } = Astro.props;
+const named = checks.slice(0, 2).map((check) => check.name);
+const others = checks.length - named.length;
+const headline = `${named.join(', ')}${others > 0 ? ` and ${others} more` : ''}`;
+const describe = (check: AccountCheck) =>
+  check.kind === 'gap'
+    ? `${formatCurrency(Math.abs(check.gap), check.currency, { trimZeroFraction: true })} ${check.gap > 0 ? 'above' : 'below'} its transactions`
+    : `Not updated in ${check.days} days`;
+---
+
+{checks.length > 0 && (
+  <details
+    class="group rounded-card border border-edge bg-surface text-sm text-ink"
+    data-testid="accounts-needs-a-look"
+  >
+    <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 [&::-webkit-details-marker]:hidden">
+      <ScanEye size={16} class="shrink-0 text-warning" aria-hidden="true" />
+      <span class="min-w-0 flex-1 truncate">
+        <span class="font-semibold">Needs a look</span>
+        <span class="text-ink-muted"> · {headline}</span>
+      </span>
+      <ChevronDown
+        size={16}
+        class="shrink-0 text-ink-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+        aria-hidden="true"
+      />
+    </summary>
+    <ul class="divide-y divide-edge-subtle border-t border-edge-subtle">
+      {checks.map((check) => (
+        <li>
+          <a
+            href={`/accounts/${check.accountId}`}
+            class="flex min-h-11 flex-col justify-center gap-0.5 px-4 py-2 hover:bg-surface-raised sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+          >
+            <span class="font-semibold">{check.name}</span>
+            <span class="text-ink-muted tabular-nums">{describe(check)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </details>
+)}

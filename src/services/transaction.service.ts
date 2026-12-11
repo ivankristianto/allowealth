@@ -566,6 +566,56 @@ export class TransactionService {
     }));
   }
 
+  /** Each account's net movement in a period: income and transfers in count up, the rest down. */
+  async getAccountNetFlows(
+    workspaceId: string,
+    accountIds: string[],
+    startDate: Date,
+    endDate: Date,
+    perf?: PerfCollector
+  ): Promise<Map<string, number>> {
+    const flows = new Map<string, number>();
+    if (accountIds.length === 0) return flows;
+    const tx = this.schema.transactions;
+    const inPeriod = [
+      eq(tx.workspace_id, workspaceId),
+      sql`${tx.deleted_at} IS NULL`,
+      gte(tx.transaction_date, startDate),
+      lte(tx.transaction_date, endDate),
+    ];
+    const cents = sql`ABS(${moneyCents(tx.amount)})`;
+    const [paid, received] = await trackQuery('TransactionService.getAccountNetFlows', perf, () =>
+      Promise.all([
+        (this.db as any)
+          .select({
+            accountId: tx.account_id,
+            net: sumMoney(sql`CASE WHEN ${tx.type} = 'income' THEN ${cents} ELSE -${cents} END`),
+          })
+          .from(tx)
+          .where(and(...inPeriod, inArray(tx.account_id, accountIds)))
+          .groupBy(tx.account_id),
+        (this.db as any)
+          .select({ accountId: tx.to_account_id, net: sumMoney(cents) })
+          .from(tx)
+          .where(
+            and(
+              ...inPeriod,
+              eq(tx.type, 'transfer'),
+              inArray(tx.to_account_id, accountIds),
+              sql`${tx.to_account_id} != ${tx.account_id}`
+            )
+          )
+          .groupBy(tx.to_account_id),
+      ])
+    );
+    for (const row of [...paid, ...received] as Array<{ accountId: string; net: string }>) {
+      const cents =
+        Math.round(Number(row.net) * 100) + Math.round((flows.get(row.accountId) ?? 0) * 100);
+      flows.set(row.accountId, cents / 100);
+    }
+    return flows;
+  }
+
   /** Signed net per day for one account's ledger: money in is positive, money out negative. */
   async getLedgerDailyTotals(
     filters: Omit<TransactionFilters, 'limit' | 'offset'> & { ledger_account_id: string },
