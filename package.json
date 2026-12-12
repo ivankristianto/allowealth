@@ -71,7 +71,7 @@
     "consola": "^3.4.2",
     "decimal.js": "^10.6.0",
     "drizzle-orm": "^0.45.4",
-    "motion": "^14.14.0",
+    "motion": "^15.0.1",
     "nanoid": "^6.0.2",
     "nanostores": "^1.5.5",
     "qrcode": "^1.5.4",
