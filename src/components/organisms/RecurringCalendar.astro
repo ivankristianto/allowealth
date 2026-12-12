@@ -112,7 +112,7 @@ import Button from '@/components/atoms/Button.astro';
                 >
                   {cell.day}
                 </div>
-                <div class="space-y-1 max-h-44 overflow-y-auto">
+                <div class="space-y-1">
                   {occurrences.map((occurrence) => {
                     const icon = statusIcon(occurrence.status, occurrence.due_date);
                     const payload = JSON.stringify(occurrence);
@@ -149,13 +149,13 @@ import Button from '@/components/atoms/Button.astro';
                               aria-hidden="true"
                             />
                           )}
-                          <span class="truncate font-medium">{occurrence.templateName}</span>
+                          <span class="wrap-anywhere font-medium">{occurrence.templateName}</span>
                         </div>
-                        <div class="text-xs text-ink/50 font-medium">
+                        <div class="text-xs text-ink-muted font-medium wrap-anywhere">
                           {formatCurrency(occurrence.templateAmount, occurrence.currency)}
                         </div>
                         {canAct && (
-                          <div class="flex items-center gap-1 pt-0.5">
+                          <div class="flex flex-wrap items-center gap-1 pt-0.5">
                             <Button
                               type="button"
                               variant="primary"
@@ -251,7 +251,7 @@ import Button from '@/components/atoms/Button.astro';
                               aria-hidden="true"
                             />
                           )}
-                          <span class="truncate text-sm font-medium">
+                          <span class="wrap-anywhere text-sm font-medium">
                             {occurrence.templateName}
                           </span>
                         </div>

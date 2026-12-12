@@ -1,117 +1,77 @@
 ---
-import { CircleAlert, CircleCheckBig, CircleMinus, CirclePlus } from '@lucide/astro';
-import Button from '@/components/atoms/Button.astro';
-import { formatCurrency } from '@/lib/formatting';
+import RecurringPendingActions from './RecurringPendingActions.astro';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
 
 export interface Props {
   occurrence: RecurringOccurrenceOutput;
-  /** Today (YYYY-MM-DD) in the workspace zone */
-  todayIso: string;
-  /** The queue's type filter hides this card */
-  hidden?: boolean;
+  typeLabel: string;
+  amountLabel: string;
+  amountClass: string;
+  timing: string;
+  timingClass: string;
+  canAct: boolean;
+  dueLabel: string;
+  schedule: string;
+  hidden: boolean;
+  tableRow?: boolean;
 }
 
-const { occurrence, todayIso, hidden = false } = Astro.props;
+const {
+  occurrence,
+  typeLabel,
+  amountLabel,
+  amountClass,
+  timing,
+  timingClass,
+  canAct,
+  dueLabel,
+  schedule,
+  hidden,
+  tableRow = false,
+} = Astro.props;
 
-const isOverdue = occurrence.status === 'pending' && occurrence.due_date < todayIso;
-const canAct = occurrence.status === 'pending' && occurrence.due_date <= todayIso;
-const isExpense = occurrence.templateType === 'expense';
-const typeLabel = isExpense ? 'Expense' : 'Income';
-const borderClass = isExpense ? 'border-l-danger' : 'border-l-success';
-const typeBadgeClass = isExpense ? 'badge-danger' : 'badge-success';
-const typeIconWrapClass = isExpense ? 'bg-danger/10' : 'bg-success/10';
-const amountClass = isExpense ? 'text-danger' : 'text-success';
-const dueDate = new Date(`${occurrence.due_date}T00:00:00`);
-const dueDateLabel = dueDate.toLocaleDateString('en-US', {
-  month: 'short',
-  day: 'numeric',
-});
-const dueBadgeClass = isOverdue ? 'badge-danger' : canAct ? 'badge-warning' : 'badge-ghost';
-const dueBadgeLabel = isOverdue
-  ? `Overdue · ${dueDateLabel}`
-  : isExpense
-    ? `Due ${dueDateLabel}`
-    : `Expected ${dueDateLabel}`;
+const rowAttributes = {
+  'data-testid': 'recurring-pending-card',
+  'data-occurrence-id': occurrence.id,
+  'data-occurrence-type': occurrence.templateType,
+  hidden,
+  'aria-hidden': hidden,
+};
 
-const occurrencePayload = JSON.stringify(occurrence);
-const amountLabel = formatCurrency(occurrence.templateAmount, occurrence.currency);
-
-const installmentLabel =
-  occurrence.isInstallment && occurrence.totalOccurrences
-    ? `${String(occurrence.occurrence_number).padStart(2, '0')}/${String(occurrence.totalOccurrences).padStart(2, '0')}`
-    : null;
+const details = `${typeLabel} · ${occurrence.category.name} · ${occurrence.account.name}`;
 ---
 
-<article
-  class:list={[
-    'rounded-2xl border border-edge bg-surface shadow-sm border-l-4 px-3 sm:px-4 py-3',
-    borderClass,
-  ]}
-  data-testid="recurring-pending-card"
-  data-occurrence-id={occurrence.id}
-  data-occurrence-type={occurrence.templateType}
-  hidden={hidden}
-  aria-hidden={hidden ? 'true' : 'false'}
->
-  <div class="space-y-3">
-    <div class="flex min-w-0 items-start gap-3">
-      <div
-        class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${typeIconWrapClass}`}
-      >
-        {isExpense ? (
-          <CircleMinus size={14} class="text-danger" aria-hidden="true" />
-        ) : (
-          <CirclePlus size={14} class="text-success" aria-hidden="true" />
-        )}
-      </div>
-
-      <div class="min-w-0 flex-1 space-y-1.5">
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="truncate text-sm font-semibold text-ink" title={occurrence.templateName}>
-            {occurrence.templateName}
-          </h3>
-          <span class={`badge badge-sm font-bold ${typeBadgeClass}`}>{typeLabel}</span>
-          {isOverdue && <CircleAlert size={14} class="text-danger shrink-0" aria-hidden="true" />}
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class={`text-sm font-bold ${amountClass}`}>{amountLabel}</span>
-          <span class={`badge badge-sm font-semibold ${dueBadgeClass}`}>{dueBadgeLabel}</span>
-          {installmentLabel && (
-            <span class="badge badge-outline badge-sm font-medium">{installmentLabel}</span>
-          )}
-        </div>
-      </div>
-    </div>
-
-    {canAct ? (
-      <div class="grid grid-cols-1 gap-2 sm:ml-auto sm:max-w-sm sm:grid-cols-2">
-        <Button
-          type="button"
-          variant="primary"
-          className="h-11 min-h-11 w-full rounded-lg font-semibold sm:h-10 sm:min-h-10 sm:rounded-xl"
-          data-open-confirm-modal
-          data-occurrence={occurrencePayload}
-        >
-          <CircleCheckBig size={14} aria-hidden="true" />
-          Confirm
-        </Button>
-        <Button
-          type="button"
-          variant="warning"
-          className="button-outline h-11 min-h-11 w-full rounded-lg font-semibold sm:h-10 sm:min-h-10 sm:rounded-xl"
-          data-open-skip-modal
-          data-occurrence={occurrencePayload}
-        >
-          <CircleMinus size={14} aria-hidden="true" />
-          Skip
-        </Button>
-      </div>
-    ) : (
-      <p class="text-xs text-ink/70">
-        {isExpense ? 'Due' : 'Expected'} {dueDateLabel}
+{tableRow ? (
+  <tr {...rowAttributes}>
+    <td class="wrap-anywhere">
+      <p class="font-semibold text-ink">{occurrence.templateName}</p>
+      <p class="text-xs text-ink-muted">{details}</p>
+      <p class="text-xs text-ink-muted">{schedule}</p>
+    </td>
+    <td class="whitespace-nowrap">
+      <time datetime={occurrence.due_date}>{dueLabel}</time>
+      <p class:list={['text-xs font-semibold', timingClass]}>{timing}</p>
+    </td>
+    <td class:list={['text-right font-semibold whitespace-nowrap tabular-nums', amountClass]}>
+      {amountLabel}
+    </td>
+    <td>{canAct && <RecurringPendingActions occurrence={occurrence} />}</td>
+  </tr>
+) : (
+  <article {...rowAttributes} class="px-3 py-2.5">
+    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 text-sm">
+      <h3 class="font-semibold wrap-anywhere text-ink">{occurrence.templateName}</h3>
+      <p class:list={['text-right font-semibold whitespace-nowrap tabular-nums', amountClass]}>
+        {amountLabel}
       </p>
-    )}
-  </div>
-</article>
+      <p class="col-span-2 text-xs wrap-anywhere text-ink-muted">
+        {details} · {schedule}
+      </p>
+      <p class="col-span-2 mt-1 flex flex-wrap gap-x-2 text-xs text-ink-muted">
+        <time datetime={occurrence.due_date}>{dueLabel}</time>
+        <span class:list={['font-semibold', timingClass]}>{timing}</span>
+      </p>
+    </div>
+    {canAct && <RecurringPendingActions occurrence={occurrence} />}
+  </article>
+)}

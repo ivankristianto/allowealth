@@ -212,7 +212,7 @@ const RECURRING_STEPS: Step[] = [
   { name: 'view: calendar', run: (p) => visible(p, '[data-recurring-view="calendar"]').click() },
   { name: 'period: previous', run: (p) => visible(p, '[data-period-nav="prev"]').click() },
   { name: 'view: list', run: (p) => visible(p, '[data-recurring-view="list"]').click() },
-  { name: 'queue: both', run: (p) => visible(p, '[data-pending-filter="income"]').click() },
+  { name: 'queue: all', run: (p) => visible(p, '[data-pending-filter="all"]').click() },
   { name: 'templates: income', run: (p) => visible(p, '[data-filter-type="income"]').click() },
   {
     name: 'templates: search "a"',
