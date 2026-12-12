@@ -13,9 +13,7 @@ import RecurringStatsPartial from '@/components/partials/RecurringStatsPartial.a
 import RecurringTemplateFilterBar from '@/components/molecules/RecurringTemplateFilterBar.astro';
 import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import Button from '@/components/atoms/Button.astro';
-import { CalendarDays, Info, List, Plus, TrendingUp } from '@lucide/astro';
-import { tokenClasses } from '@/lib/tokens';
-import { accentGhostBtn } from '@/lib/ui/action-button-classes';
+import { CalendarDays, List, Plus, TrendingUp } from '@lucide/astro';
 import { DEFAULT_CURRENCY, isValidCurrency } from '@/lib/constants/currency';
 import { loadRecurringOverview } from '@/lib/recurring/overview';
 import {
@@ -52,19 +50,6 @@ for (let offset = -1; offset <= 18; offset += 1) {
 
 const selectedPeriod = `${String(month).padStart(2, '0')}-${year}`;
 const selectedMonthLabel = formatRecurringMonthLabel(safeMonth);
-const currentMonthHeadingLabel = new Date(
-  currentYearNum,
-  currentMonthNum - 1,
-  1
-).toLocaleDateString('en-US', {
-  month: 'long',
-  year: 'numeric',
-});
-const actionInboxTitle =
-  selectedMonthLabel === currentMonthHeadingLabel
-    ? 'Due This Month'
-    : `Due in ${selectedMonthLabel.split(' ')[0].toUpperCase()}`;
-
 interface RecurringTemplatePrefill {
   name: string;
   type: 'expense' | 'income';
@@ -140,36 +125,10 @@ const activeCurrency = isValidCurrency(activeCurrencyCookie)
 const convertPrefill = parseRecurringTemplatePrefill(url);
 
 const currencies = Array.from(new Set(accounts.map((account) => account.currency))).filter(Boolean);
-const viewButtonClass =
-  'button button-sm button-ghost h-10 min-h-11 gap-1.5 px-3 rounded-lg sm:rounded-xl text-sm font-semibold';
-const infoButtonClass =
-  'button button-ghost button-sm button-square h-11 min-h-11 w-11 min-w-11 rounded-lg text-ink/60 hover:text-ink';
-const commandCenterHelpId = 'recurring-command-center-help';
-const actionInboxHelpId = 'recurring-action-inbox-help';
-const templatesHelpId = 'recurring-templates-help';
-
-const recurringViewButtonClassName = viewButtonClass
-  .split(' ')
-  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
-  .concat('border-0')
-  .join(' ');
-
-const recurringInfoButtonClassName = infoButtonClass
-  .split(' ')
-  .filter(
-    (className) => !['button', 'button-ghost', 'button-sm', 'button-square'].includes(className)
-  )
-  .concat('border-0')
-  .join(' ');
-
-const recurringActionClassName = accentGhostBtn
-  .split(' ')
-  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
-  .concat('border-0')
-  .join(' ');
+const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
 ---
 
-<ProtectedLayout title="Recurring" currentPath="/recurring" subtitle={selectedMonthLabel}>
+<ProtectedLayout title="Recurring" currentPath="/recurring">
   <PeriodNavigator
     slot="header"
     options={periodOptions}
@@ -183,256 +142,129 @@ const recurringActionClassName = accentGhostBtn
 
   <div
     id="recurring-page"
-    class="mx-auto max-w-7xl space-y-5 px-1 pb-10 sm:px-2 sm:space-y-6 lg:px-6"
+    class="mx-auto max-w-7xl space-y-4 px-1 pb-10 sm:px-2 lg:px-6"
     data-initial-month={safeMonth}
-    data-initial-month-label={selectedMonthLabel}
     data-currency={activeCurrency}
     data-convert-prefill={convertPrefill ? JSON.stringify(convertPrefill) : undefined}
   >
-    {/* Below md this is not a card: the strip inside the stats partial is the only box */}
-    <section class="md:rounded-3xl md:border md:border-edge md:bg-surface md:p-5 md:shadow-sm">
-      <div class="flex items-center justify-between gap-3 md:items-start">
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h1 class="text-lg font-bold text-ink sm:text-xl">Recurring Payments</h1>
-            <div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                shape="square"
-                className={recurringInfoButtonClassName}
-                aria-label="About recurring payments"
-                popovertarget={commandCenterHelpId}
-                aria-describedby={commandCenterHelpId}
-              >
-                <Info size={14} class="stroke-current" aria-hidden="true" />
-              </Button>
-              <div
-                id={commandCenterHelpId}
-                popover
-                data-placement="bottom-start"
-                role="tooltip"
-                class:list={[
-                  'popover-panel w-64 rounded-xl border border-edge bg-surface p-3 text-ink/70 shadow-lg',
-                  tokenClasses.textXs,
-                ]}
-              >
-                Schedule summary of recurring income and expenses with quick actions.
-              </div>
-            </div>
-          </div>
-          <p class="mt-1 hidden text-sm text-ink/60 md:block">
-            Review and manage your recurring transactions across any schedule.
-          </p>
-        </div>
-        <a href="/recurring/forecast" class={`${accentGhostBtn} shrink-0 px-3`}>
-          <TrendingUp size={16} class="stroke-current" aria-hidden="true" />
-          <span class="text-xs font-semibold">Forecast</span>
-        </a>
-      </div>
-
-      <IslandRegion
-        name="stats"
-        id="recurring-stats-container"
-        class="mt-2 md:mt-4 inert:opacity-50"
-      >
-        <RecurringStatsPartial summary={summary} />
+    <div aria-live="polite" aria-atomic="true">
+      <IslandRegion name="stats" id="recurring-stats-container" class="inert:opacity-50">
+        <RecurringStatsPartial summary={summary} monthLabel={selectedMonthLabel} />
       </IslandRegion>
-    </section>
+    </div>
 
-    <div class="space-y-5">
-      <section class="md:rounded-3xl md:border md:border-edge md:bg-surface md:p-5 md:shadow-sm">
-        <div class="flex flex-col gap-3 border-b border-edge-subtle pb-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <div class="flex items-center gap-1.5">
-              <h2
-                class="text-sm font-bold uppercase tracking-wide text-ink/70"
-                data-action-inbox-title
-              >
-                {actionInboxTitle}
-              </h2>
-              <div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  shape="square"
-                  className={recurringInfoButtonClassName}
-                  aria-label="About upcoming items"
-                  popovertarget={actionInboxHelpId}
-                  aria-describedby={actionInboxHelpId}
-                >
-                  <Info size={14} class="stroke-current" aria-hidden="true" />
-                </Button>
-                <div
-                  id={actionInboxHelpId}
-                  popover
-                  data-placement="bottom-start"
-                  role="tooltip"
-                  class:list={[
-                    'popover-panel w-64 rounded-xl border border-edge bg-surface p-3 text-ink/70 shadow-lg',
-                    tokenClasses.textXs,
-                  ]}
-                >
-                  Upcoming recurring income and expenses, sorted by scheduled date.
-                </div>
-              </div>
-            </div>
-            <p class="mt-1 text-sm text-ink/60">Confirm occurrences or view them on calendar.</p>
-          </div>
-          <div
-            class="inline-flex items-center gap-1 rounded-xl border border-edge bg-surface p-1"
-            role="group"
-            aria-label="Action inbox mode"
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={[recurringViewButtonClassName, view === 'list' && 'button-active']
-                .filter(Boolean)
-                .join(' ')}
-              data-recurring-view="list"
-              aria-label="Queue mode"
-              aria-pressed={view === 'list'}
-            >
-              <List size={16} class="stroke-current" aria-hidden="true" />
-              Queue
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={[recurringViewButtonClassName, view === 'calendar' && 'button-active']
-                .filter(Boolean)
-                .join(' ')}
-              data-recurring-view="calendar"
-              aria-label="Calendar mode"
-              aria-pressed={view === 'calendar'}
-            >
-              <CalendarDays size={16} class="stroke-current" aria-hidden="true" />
-              Calendar
-            </Button>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <div
-            id="recurring-list-view"
-            role="region"
-            aria-label="Recurring action queue"
-            hidden={view !== 'list'}
-            aria-hidden={view !== 'list'}
-          >
-            <IslandRegion
-              name="pending"
-              id="recurring-pending-list-container"
-              class="inert:opacity-50"
-            >
-              <RecurringPendingList
-                occurrences={pending.occurrences}
-                hasTemplates={pending.hasTemplates}
-                monthLabel={selectedMonthLabel}
-                todayIso={todayIso}
-                typeFilter={overviewParams.pending}
-              />
-            </IslandRegion>
-          </div>
-
-          <div
-            id="recurring-calendar-view"
-            role="region"
-            aria-label="Recurring action calendar"
-            hidden={view !== 'calendar'}
-            aria-hidden={view !== 'calendar'}
-          >
-            <IslandRegion
-              name="calendar"
-              id="recurring-calendar-container"
-              class="inert:opacity-50"
-            >
-              <RecurringCalendar
-                calendarData={calendar}
-                year={year}
-                month={month}
-                todayIso={todayIso}
-              />
-            </IslandRegion>
-          </div>
-        </div>
-      </section>
-
-      <section class="rounded-3xl border border-edge bg-surface p-4 shadow-sm sm:p-5">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <div class="flex items-center gap-1.5">
-              <h2 class="text-sm font-bold uppercase tracking-wide text-ink/70">
-                Your Recurring Transactions
-              </h2>
-              <div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  shape="square"
-                  className={recurringInfoButtonClassName}
-                  aria-label="About your recurring transactions"
-                  popovertarget={templatesHelpId}
-                  aria-describedby={templatesHelpId}
-                >
-                  <Info size={14} class="stroke-current" aria-hidden="true" />
-                </Button>
-                <div
-                  id={templatesHelpId}
-                  popover
-                  data-placement="bottom-end"
-                  role="tooltip"
-                  class:list={[
-                    'popover-panel w-64 rounded-xl border border-edge bg-surface p-3 text-ink/70 shadow-lg',
-                    tokenClasses.textXs,
-                  ]}
-                >
-                  Edit, pause, resume, or cancel any recurring transaction.
-                </div>
-              </div>
-            </div>
-            <p class="mt-1 text-sm text-ink/60">View and manage all your recurring payments.</p>
-          </div>
+    <section aria-label="Recurring occurrences" class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <div
+          class="inline-flex items-center rounded-xl border border-edge bg-surface p-0.5"
+          role="group"
+          aria-label="Recurring view"
+        >
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className={recurringActionClassName}
-            data-open-recurring-template
-            aria-label="Create new recurring transaction"
+            className={`${viewButtonClass} ${view === 'list' ? 'button-active' : ''}`}
+            data-recurring-view="list"
+            aria-controls="recurring-list-view"
+            aria-pressed={view === 'list'}
           >
-            <Plus size={16} class="stroke-current md:hidden" aria-hidden="true" />
-            <Plus size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-            <span class="text-xs md:text-sm">New Recurring</span>
+            <List size={14} aria-hidden="true" />
+            Queue
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={`${viewButtonClass} ${view === 'calendar' ? 'button-active' : ''}`}
+            data-recurring-view="calendar"
+            aria-controls="recurring-calendar-view"
+            aria-pressed={view === 'calendar'}
+          >
+            <CalendarDays size={14} aria-hidden="true" />
+            Calendar
           </Button>
         </div>
-
-        {/* Outside the island region, so the search box keeps focus while the list reloads */}
-        <div class="mt-4 space-y-3 sm:space-y-4">
-          <div class="alert alert-subtle alert-info rounded-xl">
-            <Info size={20} class="shrink-0 stroke-current" aria-hidden="true" />
-            <span>
-              You can create a recurring transaction from scratch or convert any existing
-              transaction to recurring. Use the "Make Recurring" option in any transaction's menu.
-            </span>
-          </div>
-          <RecurringTemplateFilterBar type={overviewParams.type} search={overviewParams.search} />
-          <IslandRegion
-            name="templates"
-            id="recurring-template-list-container"
-            class="inert:opacity-50"
-          >
-            <RecurringTemplateList {...templates} search={overviewParams.search} />
-          </IslandRegion>
+        <div class="flex flex-wrap items-center gap-1">
+          <Button variant="ghost" size="sm" href="#recurring-schedules" className={viewButtonClass}>
+            Schedules
+          </Button>
+          <Button variant="ghost" size="sm" href="/recurring/forecast" className={viewButtonClass}>
+            <TrendingUp size={14} class="hidden sm:block" aria-hidden="true" />
+            Forecast
+          </Button>
         </div>
-      </section>
-    </div>
+      </div>
+
+      <div
+        id="recurring-list-view"
+        role="region"
+        aria-label="Recurring queue"
+        hidden={view !== 'list'}
+        aria-hidden={view !== 'list'}
+      >
+        <IslandRegion name="pending" id="recurring-pending-list-container" class="inert:opacity-50">
+          <RecurringPendingList
+            occurrences={pending.occurrences}
+            hasTemplates={pending.hasTemplates}
+            monthLabel={selectedMonthLabel}
+            todayIso={todayIso}
+            typeFilter={overviewParams.pending}
+          />
+        </IslandRegion>
+      </div>
+
+      <div
+        id="recurring-calendar-view"
+        role="region"
+        aria-label="Recurring calendar"
+        hidden={view !== 'calendar'}
+        aria-hidden={view !== 'calendar'}
+      >
+        <IslandRegion name="calendar" id="recurring-calendar-container" class="inert:opacity-50">
+          <RecurringCalendar
+            calendarData={calendar}
+            year={year}
+            month={month}
+            todayIso={todayIso}
+          />
+        </IslandRegion>
+      </div>
+    </section>
+
+    <section
+      id="recurring-schedules"
+      tabindex="-1"
+      aria-labelledby="recurring-schedules-title"
+      class="scroll-mt-24 space-y-3 border-t border-edge pt-3"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-x-3">
+        <h2 id="recurring-schedules-title" class="text-base font-semibold text-ink">
+          Schedules
+        </h2>
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          className="min-h-11 rounded-xl"
+          data-open-recurring-template
+          aria-label="Create new recurring transaction"
+        >
+          <Plus size={16} aria-hidden="true" />
+          New Recurring
+        </Button>
+      </div>
+
+      {/* Keep search focus while the list reloads. */}
+      <RecurringTemplateFilterBar type={overviewParams.type} search={overviewParams.search} />
+      <IslandRegion
+        name="templates"
+        id="recurring-template-list-container"
+        class="inert:opacity-50"
+      >
+        <RecurringTemplateList {...templates} search={overviewParams.search} />
+      </IslandRegion>
+    </section>
   </div>
 
   <RecurringTemplateForm categories={categories} accounts={accounts} currencies={currencies} />

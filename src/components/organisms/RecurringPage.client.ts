@@ -10,13 +10,11 @@ import {
   showConfirmError,
 } from '@/components/molecules/ConfirmationModal.client';
 import {
-  getActionInboxTitle,
   getOccurrenceActionWarning,
   getOccurrenceDateLabel,
 } from '@/components/organisms/recurring-ui';
 import { createIslandGroup } from '@/lib/islands/island-group.client';
 import {
-  formatRecurringMonthLabel,
   parseRecurringOverviewParams,
   writeRecurringOverviewParams,
   type RecurringOverviewParams,
@@ -69,16 +67,6 @@ function parseMonthToYearMonth(period: string): string | null {
   return match ? `${match[2]}-${match[1]}` : null;
 }
 
-function getCurrentMonthHeadingLabel(): string {
-  return formatRecurringMonthLabel(getWorkspaceMonth());
-}
-
-function updateActionInboxTitle(monthLabel: string): void {
-  const heading = document.querySelector<HTMLElement>('[data-action-inbox-title]');
-  if (!heading) return;
-  heading.textContent = getActionInboxTitle(monthLabel, getCurrentMonthHeadingLabel());
-}
-
 function updateUrl(): void {
   const url = new URL(window.location.href);
   writeRecurringOverviewParams(url.searchParams, state);
@@ -106,6 +94,7 @@ async function reload(partial: OverviewPartial, failure: string): Promise<void> 
       }
     );
     if (result.status === 'superseded') return;
+    if (partial !== 'templates') applyPendingQueueFilter();
     syncRenderedPage();
   } catch (error) {
     addToast(error instanceof Error ? error.message : failure, 'error');
@@ -117,7 +106,6 @@ function syncPendingFilterButtons(): void {
     const isActive = state.pending === button.dataset.pendingFilter;
     button.setAttribute('aria-pressed', String(isActive));
     button.classList.toggle('button-active', isActive);
-    button.classList.toggle('button-outline', !isActive);
   });
 }
 
@@ -128,6 +116,14 @@ function applyPendingQueueFilter(): void {
     item.hidden = filteredOut;
     item.setAttribute('aria-hidden', String(filteredOut));
   });
+  const empty = document.querySelector<HTMLElement>('[data-pending-filter-empty]');
+  if (empty) {
+    const hasMatches = !!document.querySelector('[data-occurrence-type]:not([hidden])');
+    empty.hidden = hasMatches;
+    document.querySelectorAll<HTMLElement>('[data-pending-rows]').forEach((list) => {
+      list.hidden = !hasMatches;
+    });
+  }
   syncPendingFilterButtons();
 }
 
@@ -157,7 +153,6 @@ function setView(view: RecurringView): void {
     const isActive = button.dataset.recurringView === view;
     button.classList.toggle('button-active', isActive);
     button.setAttribute('aria-pressed', String(isActive));
-    button.setAttribute('aria-selected', String(isActive));
   });
 
   updateUrl();
@@ -283,10 +278,6 @@ function initRecurringPage(): void {
   );
   const currency = pageRoot.dataset.currency;
   pageCurrency = currency && isValidCurrency(currency) ? currency : DEFAULT_CURRENCY;
-  updateActionInboxTitle(
-    pageRoot.dataset.initialMonthLabel || formatRecurringMonthLabel(state.month)
-  );
-
   const cancelModal = document.getElementById('recurring-cancel-modal') as HTMLDialogElement | null;
 
   setView(state.view);
@@ -346,14 +337,13 @@ function initRecurringPage(): void {
   window.addEventListener(
     PERIOD_CHANGE_EVENT,
     ((event: Event) => {
-      const detail = (event as CustomEvent<{ period: string; label?: string }>).detail;
+      const detail = (event as CustomEvent<{ period: string }>).detail;
       if (!detail?.period) return;
 
       const nextMonth = parseMonthToYearMonth(detail.period);
       if (!nextMonth || nextMonth === state.month) return;
 
       state.month = nextMonth;
-      updateActionInboxTitle(detail.label || formatRecurringMonthLabel(nextMonth));
       updateUrl();
       void reload('month', 'Failed to load this month');
     }) as EventListener,
@@ -462,15 +452,14 @@ function initRecurringPage(): void {
     { signal }
   );
 
-  // Upcoming queue filter: a second click on the active type shows both again
   document.addEventListener(
     'click',
     (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-pending-filter]');
       const requested = button?.dataset.pendingFilter;
-      if (requested !== 'income' && requested !== 'expense') return;
+      if (requested !== 'all' && requested !== 'income' && requested !== 'expense') return;
 
-      state.pending = state.pending === requested ? 'all' : requested;
+      state.pending = requested;
       applyPendingQueueFilter();
       updateUrl();
     },

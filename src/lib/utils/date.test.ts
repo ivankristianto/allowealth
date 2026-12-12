@@ -163,10 +163,14 @@ describe('date utilities', () => {
       expect(result).toContain('2026');
     });
 
-    test('formats date in ISO format', () => {
-      const date = new Date(2026, 0, 15);
-      const result = formatDate(date, 'iso');
-      expect(result).toBe('2026-01-15');
+    test('formats an instant on the UTC date boundary', () => {
+      const date = new Date('2026-01-15T07:00:00+07:00');
+      expect(formatDate(date, 'iso')).toBe('2026-01-15');
+    });
+
+    test('formats Jakarta midnight as the previous ISO date', () => {
+      const date = new Date('2026-01-15T00:00:00+07:00');
+      expect(formatDate(date, 'iso')).toBe('2026-01-14');
     });
 
     test('handles string input', () => {
