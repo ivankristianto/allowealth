@@ -1,6 +1,6 @@
 .dashboard-summary {
   display: grid;
-  gap: var(--spacing-4);
+  gap: var(--spacing-3);
   align-items: start;
 }
 
@@ -8,7 +8,7 @@
   display: grid;
   min-inline-size: 0;
   gap: var(--spacing-2);
-  padding: var(--spacing-3) var(--spacing-4);
+  padding: var(--spacing-2_5) var(--spacing-4);
 }
 
 .dashboard-summary-heading {
@@ -251,6 +251,16 @@
   .dashboard-rank-bar {
     grid-row: 2;
     grid-column: 1 / -1;
+  }
+}
+
+@media (width >= 48rem) {
+  .dashboard-summary {
+    gap: var(--spacing-4);
+  }
+
+  .dashboard-summary-card {
+    padding-block: var(--spacing-3);
   }
 }
 
