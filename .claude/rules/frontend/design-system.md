@@ -303,7 +303,7 @@ Native controls and helpers:
 ### Currency Display
 
 ```astro
-<Currency amount={150000} currency="IDR" className="currency-idr" />
+<Currency amount={150000} currency="IDR" />
 ```
 
 ### Loading State

@@ -302,7 +302,7 @@ Contrast is WCAG 2.1 against the background named in the last column.
 | `info`                                          | `#0369a1` | `#38bdf8` | Neutral notices, USD amounts                          | 5.9 / 8.3 on `surface`                                          |
 | `on-success` `on-warning` `on-danger` `on-info` | `#ffffff` | `#111827` | Text on the matching fill                             | same ratios as the row above                                    |
 
-`accent-hover`, `danger-hover` and `danger-light` are the only hover and tint companions; other states mix the base colour (`hover:bg-accent/90`, `bg-danger/10`). Currency and budget-status colours (`currency-idr`, `currency-usd`, `status-ok`, `status-warning`, `status-danger`) back the `.currency-*` and `.status-*` helpers.
+`accent-hover`, `danger-hover` and `danger-light` are the only hover and tint companions; other states mix the base colour (`hover:bg-accent/90`, `bg-danger/10`). The `status-ok`, `status-warning` and `status-danger` colours back the `.status-*` helpers.
 
 Rules of thumb:
 
@@ -322,22 +322,21 @@ Tailwind's scale, with `rounded-sm` at 2px. Fields are square (0). Buttons decla
 
 ### Spacing
 
-Tailwind's 4px scale. Named presets: `spacing-form` 16px between fields, `spacing-card` 24px card padding, `spacing-card-lg` 32px, `spacing-section` 32px between sections.
+Tailwind's 4px scale. Named presets: `spacing-form` 16px between fields, `spacing-card` 24px card padding, `spacing-section` 32px between sections.
 
 ### Shadow
 
-| Token                   | Value                                                          | Use                         |
-| ----------------------- | -------------------------------------------------------------- | --------------------------- |
-| `shadow-card`           | `0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.03)` | Cards at rest               |
-| `shadow-overlay`        | `0 20px 25px -5px rgb(0 0 0 / 0.1)`                            | Floating panels, hover lift |
-| `shadow-accent-glow`    | `0 10px 15px -3px rgb(21 128 61 / 0.25)`                       | The primary CTA only        |
-| `shadow-accent-glow-lg` | `0 25px 50px -12px rgb(21 128 61 / 0.3)`                       | Hero CTA only               |
+| Token                | Value                                                          | Use                         |
+| -------------------- | -------------------------------------------------------------- | --------------------------- |
+| `shadow-card`        | `0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.03)` | Cards at rest               |
+| `shadow-overlay`     | `0 20px 25px -5px rgb(0 0 0 / 0.1)`                            | Floating panels, hover lift |
+| `shadow-accent-glow` | `0 10px 15px -3px rgb(21 128 61 / 0.25)`                       | The primary CTA only        |
 
 Tailwind's `shadow-sm` to `shadow-2xl` remain for transient layers (dropdowns, popovers).
 
 ### Motion
 
-`--anim-duration-fast` 150ms, `--anim-duration-normal` 300ms, `--anim-duration-slow` 500ms and `--anim-duration-slower` 1s, on `--anim-easing-default` (`cubic-bezier(0.4, 0, 0.2, 1)`) or `--anim-easing-out`. Components such as `.button` use 200ms. Ease-out only, no bounce. Every animation sits behind `prefers-reduced-motion: no-preference`.
+Navigation and scroll hints use `--duration-fast` (150ms), `--duration-normal` (300ms), `--ease-default` and `--ease-in-out`. Progress bars use `--anim-duration-slower` (1s) and `--anim-easing-default`. Components such as `.button` use 200ms. Honor `prefers-reduced-motion`.
 
 ### Component classes
 
@@ -440,4 +439,4 @@ Create and update accept only these eight keys (`CATEGORY_COLOR_KEYS`). A row sa
 The rename keeps every value but two, both contrast fixes:
 
 - Dark-mode `on-accent` is `#052e16`. The marketing site already used it; in the app it replaces white (including text hardcoded `text-white` on accent fills), which measured 2.3:1 on `#22c55e`. Measured in Chrome, the new pair is 6.5:1 at rest, 5.4:1 on the hover fill, 5.7:1 pressed and 4.5:1 on `accent-hover`.
-- Light-mode `info` and `currency-usd` are sky-700 `#0369a1` instead of sky-600 `#0284c7`: 5.9:1 on white instead of 4.1:1, as text and under white `on-info` text.
+- Light-mode `info` is sky-700 `#0369a1` instead of sky-600 `#0284c7`: 5.9:1 on white instead of 4.1:1, as text and under white `on-info` text.
