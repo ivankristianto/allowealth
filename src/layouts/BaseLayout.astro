@@ -1,6 +1,7 @@
 ---
 import '../styles/globals.css';
 import { ClientRouter } from 'astro:transitions';
+import AppInstallMetadata from '@/components/atoms/AppInstallMetadata.astro';
 import ToastContainer from '@/components/molecules/ToastContainer.astro';
 import { getEnv } from '@/lib/env';
 import { isPerfDebugEnabled } from '@/lib/perf/debug';
@@ -49,12 +50,15 @@ const perfDebugComment =
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{browserTitle}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <AppInstallMetadata />
     <!-- Keep theme bootstrap external so prerendered pages can use static CSP headers. -->
     <script src="/scripts/theme-init.js" is:inline></script>
     <script>
       // Must run before ClientRouter's script so Back can close a drawer without a page swap
+      import { initAppInstall } from '@/lib/app-install.client';
       import { initOverlayHistory } from '@/lib/ui/overlay-history.client';
       initOverlayHistory();
+      initAppInstall();
     </script>
     <ClientRouter />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

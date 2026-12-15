@@ -6,6 +6,7 @@ import {
   SETTINGS_SECTION_ICONS,
   type SettingsIconKey,
 } from '@/components/organisms/settings/settings-icons';
+import InstallHelp from '@/components/organisms/settings/InstallHelp.astro';
 import SettingsLayout from '@/components/organisms/settings/SettingsLayout.astro';
 import { auth } from '@/lib/auth/server';
 import { isTwoFactorEnabled } from '@/lib/auth/two-factor-status';
@@ -132,6 +133,7 @@ const iconTileClass =
         </ul>
       </section>
     ))}
+    <InstallHelp />
   </div>
 </SettingsLayout>
 
