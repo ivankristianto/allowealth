@@ -6,14 +6,12 @@
 
 import { animate } from 'motion/mini';
 import { animationDuration } from '@/lib/tokens';
-import { dispatchReinitEvent } from '@/lib/utils/dom';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 
 const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const ANIMATION_DURATION = prefersReducedMotion() ? 0 : animationDuration.normal;
-const STAGGER_DELAY = prefersReducedMotion() ? 0 : 0.05;
 
 function getLiveRegion(): HTMLElement {
   let liveRegion = document.getElementById('budget-live-region');
@@ -49,26 +47,7 @@ function fadeIn(region: HTMLElement, keyframes: Parameters<typeof animate>[1], d
 export function renderBudgetSummary(region: HTMLElement, html: string): void {
   replaceWithSanitizedHtml(region, html);
   fadeIn(region, { opacity: [0.5, 1] }, ANIMATION_DURATION);
-  // BudgetSummary re-reads its Budget Allocations panel
-  dispatchReinitEvent('budget-summary:reinit');
   announceToScreenReader('Budget summary updated');
-}
-
-export function renderBudgetCards(region: HTMLElement, html: string): void {
-  replaceWithSanitizedHtml(region, html);
-  const cards = region.querySelectorAll<HTMLElement>('[data-budget-card]');
-  if (!prefersReducedMotion()) {
-    cards.forEach((card, index) => {
-      animate(
-        card,
-        { opacity: [0, 1], y: [10, 0] },
-        { duration: ANIMATION_DURATION, delay: index * STAGGER_DELAY }
-      );
-    });
-  }
-  announceToScreenReader(
-    cards.length > 0 ? `${cards.length} budget cards loaded` : 'No budget categories found'
-  );
 }
 
 export function renderBudgetAdvice(region: HTMLElement, html: string): void {
@@ -91,6 +70,20 @@ export function updateCategoryBudgetMeta(metaJson: string): void {
     // Validate JSON is parseable before setting attribute
     const meta = JSON.parse(metaJson) as Array<{ id: string; budget_id: string }>;
     if (!Array.isArray(meta)) return;
+    const select = document.querySelector<HTMLSelectElement>('#set-new-budget-modal-category');
+    if (select) {
+      const budgeted = new Set(meta.map((category) => category.id));
+      for (const option of select.options) {
+        const disabled = budgeted.has(option.value);
+        if (option.disabled === disabled) continue;
+        const name = option.textContent.trim().replace(/ \(already set\)$/, '');
+        option.disabled = disabled;
+        option.textContent = disabled ? `${name} (already set)` : name;
+      }
+      if (!select.selectedOptions[0] || select.selectedOptions[0].disabled) {
+        select.value = Array.from(select.options).find((option) => !option.disabled)?.value ?? '';
+      }
+    }
 
     // Merge with existing categories to preserve fields not in meta (e.g., name, type)
     const existingJson = container.getAttribute('data-expense-categories');

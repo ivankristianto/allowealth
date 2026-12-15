@@ -90,6 +90,10 @@ describe('stripAmountFormatting', () => {
 });
 
 describe('formatAmountForDisplay', () => {
+  test('preserves exact IDR fractions even with a 15-digit integer part', () => {
+    expect(formatAmountForDisplay('987.654.321.234.567,89', 'IDR')).toBe('987.654.321.234.567,89');
+  });
+
   describe('IDR', () => {
     test('formats with dot thousand separators', () => {
       expect(formatAmountForDisplay('2400000', 'IDR')).toBe('2.400.000');

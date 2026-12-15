@@ -1,201 +1,256 @@
 ---
-/**
- * BudgetTable Component
- *
- * Table view for budget data as an alternative to BudgetCardGrid.
- * Shows categories with budget, spent, remaining, percentage, status, and actions.
- * Follows the CategoryIntelligenceTable design pattern.
- *
- * @param {BudgetData[]} budgets - Array of budget data
- * @param {string} currency - Currency code (IDR or USD)
- * @param {number} month - Current month (1-12) for See Details link
- * @param {number} year - Current year for See Details link
- */
+import { Pencil } from '@lucide/astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { BudgetOverview } from '@/services/budget.service';
+import {
+  formatBudgetMoney,
+  formatBudgetPercent,
+  getBudgetBalance,
+  needsBudgetReview,
+} from '@/lib/budget/ledger';
 
-import type { BudgetData } from './BudgetCardGrid.astro';
-import { Wallet, Eye, Pencil } from '@lucide/astro';
-import { formatCurrency } from '@/lib/formatting';
-
-export interface Props {
-  budgets: BudgetData[];
-  currency?: Currency;
-  month?: number;
-  year?: number;
+interface Props {
+  budgets: BudgetOverview[];
+  currency: Currency;
+  month: number;
+  year: number;
 }
 
-const { budgets = [], currency = 'IDR', month, year } = Astro.props;
-
-// Sort budgets by percentage_used in descending order (highest usage first — triage order)
-const sortedBudgets = [...budgets].sort((a, b) => b.percentage_used - a.percentage_used);
-import Button from '@/components/atoms/Button.astro';
+const { budgets, currency, month, year } = Astro.props;
+const period = `${year}-${String(month).padStart(2, '0')}`;
+const usage = (budget: BudgetOverview) =>
+  Number(budget.budget_amount) === 0 && Number(budget.spent_amount) > 0
+    ? Number.MAX_VALUE
+    : budget.percentage_used;
+const sorted = [...budgets].sort(
+  (a, b) => usage(b) - usage(a) || a.category_name.localeCompare(b.category_name)
+);
+const hasAllocation = budgets.some((category) => Number(category.budget_amount) > 0);
 ---
 
-{budgets.length === 0 ? (
-  <div class="flex flex-col items-center justify-center py-16 text-center">
-    <div class="w-16 h-16 rounded-2xl bg-surface-raised flex items-center justify-center mb-4">
-      <Wallet size={32} class="stroke-ink/40" aria-hidden="true" />
-    </div>
-    <h2 class="text-lg font-bold text-ink mb-2">No budgets set</h2>
-    <p class="text-sm text-ink-muted max-w-sm">
-      Set up spending limits for your expense categories to start tracking your budget progress.
-    </p>
-  </div>
-) : (
-  <div class="bg-surface rounded-card border border-edge shadow-sm" data-budget-table>
-    <div class="overflow-hidden">
-      <div class="table-scroll-hint">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-surface-raised/50 border-b border-edge">
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest">
-                  Category
-                </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
-                  Budget
-                </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
-                  Spent
-                </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
-                  Remaining
-                </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-center">
-                  Status
-                </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-edge">
-              {sortedBudgets.map((budget) => {
-                const budgetAmt =
-                  typeof budget.budget_amount === 'string'
-                    ? Number(budget.budget_amount)
-                    : budget.budget_amount;
-                const spentAmt =
-                  typeof budget.spent_amount === 'string'
-                    ? Number(budget.spent_amount)
-                    : budget.spent_amount;
-                const remaining = Math.round((budgetAmt - spentAmt) * 100) / 100 || 0;
-                const percentage = budget.percentage_used;
-                // Build period string for drilldown modal (YYYY-MM)
-                const period =
-                  month && year ? `${year}-${String(month).padStart(2, '0')}` : undefined;
-
-                return (
-                  <tr
-                    class="group hover:bg-surface-raised/30 transition-colors"
-                    data-budget-table-row
-                    data-category-name={budget.category_name}
+<section
+  class="budget-ledger min-w-0 rounded-xl border border-edge bg-surface"
+  aria-labelledby="budget-categories-heading"
+>
+  <h2 id="budget-categories-heading" class="sr-only" tabindex="-1">
+    Budget categories
+  </h2>
+  {sorted.length ? (
+    <div
+      class="overflow-x-auto rounded-xl focus-visible:outline-offset-[-2px]"
+      role="region"
+      aria-label="Budget category table"
+      tabindex="0"
+      data-budget-scroll
+    >
+      <table class="w-full border-collapse text-sm" data-budget-table>
+        <caption class="sr-only">
+          Monthly category budgets. Share compares category allocation with the total allocated this
+          month. Used compares spending with that category’s allocation.
+        </caption>
+        <thead class="bg-surface-raised text-xs text-ink-muted">
+          <tr>
+            <th scope="col" class="px-2 py-1.5 text-left sm:px-3.5">
+              Category
+            </th>
+            <th scope="col" class="budget-wide-column px-3.5 py-1.5 text-right">
+              Allocated
+            </th>
+            <th scope="col" class="budget-wide-column px-3.5 py-1.5 text-right">
+              Spent
+            </th>
+            <th scope="col" class="budget-wide-column px-3.5 py-1.5 text-right">
+              Used
+            </th>
+            <th scope="col" class="px-2 py-1.5 text-right sm:px-3.5">
+              Balance
+            </th>
+            <th scope="col" class="w-px px-1 py-1.5 text-right sm:px-3.5">
+              Edit
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((budget) => {
+            const allocated = formatBudgetMoney(budget.budget_amount, currency);
+            const balance = getBudgetBalance(budget.budget_amount, budget.spent_amount);
+            const balanceAmount = formatBudgetMoney(balance.amount, currency);
+            const balanceParts =
+              balanceAmount.length > 21 && currency === 'IDR'
+                ? balanceAmount.split('.')
+                : [balanceAmount];
+            const usageText =
+              Number(budget.budget_amount) > 0 ? formatBudgetPercent(budget.percentage_used) : '—';
+            const share = hasAllocation
+              ? `${formatBudgetPercent(Number(budget.percentage))} share`
+              : 'No allocation share';
+            return (
+              <tr
+                class="border-t border-edge hover:bg-surface-raised"
+                data-budget-table-row
+                data-testid="budget-table-row"
+                data-category-id={budget.category_id}
+                data-category-name={budget.category_name}
+                data-budget-status={budget.status}
+                data-budget-review={needsBudgetReview(budget)}
+                data-sort-title={budget.category_name}
+                data-sort-budget={budget.budget_amount}
+                data-sort-spent={budget.spent_amount}
+                data-sort-usage={usage(budget)}
+              >
+                <th scope="row" class="px-2 py-1 text-left align-middle sm:px-3.5">
+                  <button
+                    type="button"
+                    class="budget-category flex min-h-11 w-full flex-wrap content-center items-baseline gap-x-2 rounded-md py-1 text-left leading-tight hover:underline"
+                    data-view-details
                     data-category-id={budget.category_id}
-                    data-sort-title={budget.category_name}
-                    data-sort-budget={budgetAmt}
-                    data-sort-spent={spentAmt}
-                    data-sort-usage={budget.percentage_used}
-                    data-budget-status={budget.status}
+                    data-category-name={budget.category_name}
+                    data-category-icon={budget.category_icon}
+                    data-category-color={budget.category_color}
+                    data-spent={budget.spent_amount}
+                    data-budget-limit={budget.budget_amount}
+                    data-period={period}
                   >
-                    <td class="px-6 md:px-8 py-5 md:py-6">
-                      <span class="text-sm font-bold text-ink">{budget.category_name}</span>
-                    </td>
-                    <td class="px-6 md:px-8 py-5 md:py-6 text-right">
-                      <div class="inline-flex items-center gap-1.5">
-                        <span class="text-sm font-bold text-ink" data-testid="budget-table-amount">
-                          {formatCurrency(budgetAmt, currency)}
-                        </span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          shape="square"
-                          className="min-h-[44px] min-w-[44px] rounded-md border-0 text-ink/40 hover:bg-accent/10 hover:text-accent"
-                          data-budget-editable={budget.category_id}
-                          data-budget-raw={budgetAmt}
-                          data-testid="budget-table-edit-btn"
-                          aria-label={`Edit ${budget.category_name} budget: ${formatCurrency(budgetAmt, currency)}`}
-                        >
-                          <Pencil size={14} class="stroke-current" aria-hidden="true" />
-                        </Button>
-                      </div>
-                    </td>
-                    <td class="px-6 md:px-8 py-5 md:py-6 text-right">
-                      <span class="text-sm font-bold text-ink">
-                        {formatCurrency(spentAmt, currency)}
+                    <span class="font-bold [overflow-wrap:anywhere]">{budget.category_name}</span>
+                    <span
+                      class="text-xs font-medium text-ink-muted font-mono tabular-nums"
+                      data-budget-share
+                    >
+                      {share}
+                    </span>
+                    <span class="sr-only">details</span>
+                    {budget.isRecurringOverBudget && (
+                      <span class="basis-full text-xs font-medium text-warning">
+                        Recurring exceeds allocation
                       </span>
-                    </td>
-                    <td class="px-6 md:px-8 py-5 md:py-6 text-right">
-                      <span
-                        class:list={[
-                          'text-sm font-bold',
-                          remaining < 0 ? 'text-danger' : 'text-ink/60',
-                        ]}
-                      >
-                        {formatCurrency(remaining, currency)}
-                      </span>
-                    </td>
-                    <td class="px-6 md:px-8 py-5 md:py-6 text-center">
-                      <div class="inline-flex flex-col items-center gap-2">
-                        <div class="w-16 h-1.5 bg-surface-raised rounded-full overflow-hidden">
-                          <div
-                            class={`h-full ${percentage > 100 ? 'bg-danger' : percentage > 80 ? 'bg-warning' : 'bg-accent'} transition-all duration-300`}
-                            style={`width: ${Math.min(percentage, 100)}%`}
-                            role="progressbar"
-                            aria-valuenow={Math.round(percentage)}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            aria-label={`${Math.round(percentage)}% of budget used`}
-                          />
-                        </div>
-                        <span
-                          class={`text-xs font-bold ${percentage > 100 ? 'text-danger' : 'text-ink/60'}`}
-                        >
-                          {Math.round(percentage)}%
-                        </span>
-                        {budget.isRecurringOverBudget && (
-                          <span class="badge badge-warning badge-xs">Recurring exceeds budget</span>
+                    )}
+                  </button>
+                </th>
+                <td
+                  class="budget-wide-column px-3.5 py-1 text-right font-mono tabular-nums"
+                  data-testid="budget-amount"
+                >
+                  {allocated}
+                </td>
+                <td
+                  class="budget-wide-column px-3.5 py-1 text-right font-mono tabular-nums"
+                  data-testid="budget-spent"
+                >
+                  {formatBudgetMoney(budget.spent_amount, currency)}
+                </td>
+                <td
+                  class:list={[
+                    'budget-wide-column px-3.5 py-1 text-right font-mono tabular-nums',
+                    { 'text-danger': balance.overspent },
+                  ]}
+                  data-testid="budget-percentage"
+                >
+                  {usageText}
+                </td>
+                <td
+                  class:list={[
+                    'budget-row-balance px-2 py-1 text-right whitespace-nowrap font-mono tabular-nums sm:px-3.5',
+                    balance.overspent ? 'text-danger' : 'text-success',
+                  ]}
+                >
+                  <strong
+                    data-budget-balance
+                    class:list={{ 'budget-long-value': balanceParts.length > 1 }}
+                  >
+                    {balanceParts.map((part, index) => (
+                      <>
+                        {part}
+                        {index < balanceParts.length - 1 && (
+                          <>
+                            .<wbr />
+                          </>
                         )}
-                      </div>
-                    </td>
-                    <td class="px-6 md:px-8 py-5 md:py-6 text-right">
-                      <div class="inline-flex items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="gap-1.5 rounded-xl border-0 px-3 py-2 max-lg:min-h-11 text-xs font-bold uppercase tracking-widest text-ink/40 hover:bg-surface-raised/50 hover:text-ink"
-                          aria-label={`View transactions for ${budget.category_name}`}
-                          data-view-details
-                          data-category-id={budget.category_id}
-                          data-category-name={budget.category_name}
-                          data-category-icon={budget.category_icon || budget.icon}
-                          data-category-color={budget.category_color}
-                          data-spent={spentAmt}
-                          data-budget-limit={budgetAmt}
-                          data-period={period}
-                        >
-                          <Eye size={12} class="stroke-current" aria-hidden="true" />
-                          <span>Details</span>
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Hidden "no results" element for client-side filter */}
-      <div
-        data-table-filter-no-results
-        class="hidden text-center py-12 text-ink/60"
-        aria-live="polite"
-      >
-        <p class="text-lg font-medium">No budgets match your filter</p>
-        <p class="text-sm mt-1">Try a different search term</p>
-      </div>
+                      </>
+                    ))}
+                  </strong>
+                  <span class="budget-row-status text-xs font-medium">{balance.label}</span>
+                </td>
+                <td class="px-1 py-1 text-right sm:px-3.5">
+                  <button
+                    type="button"
+                    class="button button-ghost rounded-lg min-h-11 min-w-11 gap-1.5 px-1.5 text-sm font-semibold"
+                    data-budget-editable={budget.category_id}
+                    data-budget-raw={budget.budget_amount}
+                    data-testid="budget-table-edit-btn"
+                    aria-label={`Edit ${budget.category_name}`}
+                  >
+                    <Pencil size={14} class="budget-wide-column" aria-hidden="true" />
+                    Edit
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
+  ) : (
+    <div class="px-4 py-6" data-budget-no-allocations>
+      <h3 class="text-sm font-bold">No budgets set</h3>
+      <p class="mt-0.5 text-sm text-ink-muted">Set an allocation or choose another month.</p>
+    </div>
+  )}
+  <div data-table-filter-no-results class="px-4 py-6" hidden>
+    <h3 class="text-sm font-bold">No matching categories</h3>
+    <p class="mt-0.5 text-sm text-ink-muted">Try a different name or clear the filters.</p>
+    <button
+      type="button"
+      class="button button-ghost mt-2 min-h-11 rounded-lg px-2 text-sm font-semibold"
+      data-budget-clear-all
+    >
+      Clear filters
+    </button>
   </div>
-)}
+</section>
+
+<style>
+  .budget-ledger {
+    container: ledger / inline-size;
+  }
+  :is([data-view-details], [data-budget-editable]) {
+    scroll-margin-block-start: 7rem;
+  }
+  .budget-row-status {
+    margin-inline-start: 0.35rem;
+  }
+
+  @container ledger (width < 46rem) {
+    .budget-wide-column {
+      display: none;
+    }
+  }
+
+  @container ledger (width < 34rem) {
+    .budget-category {
+      min-block-size: 2.95rem;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 0.1rem;
+    }
+    .budget-row-status {
+      display: block;
+      margin-inline-start: 0;
+      line-height: 1.15;
+    }
+    .budget-row-balance {
+      font-size: var(--text-xs);
+    }
+  }
+
+  @container ledger (width < 22rem) {
+    :is(th, td) {
+      padding-inline: 0.3rem;
+    }
+    .budget-row-balance {
+      letter-spacing: -0.014em;
+    }
+    .budget-long-value {
+      white-space: normal;
+    }
+  }
+</style>

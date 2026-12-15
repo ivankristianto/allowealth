@@ -9,12 +9,12 @@ const regionNames = (source: string) =>
 // A name that differs between page, client and route makes the group skip that region silently
 describe('budget overview island regions', () => {
   const page = read('src/pages/budget/index.astro');
-  const actions = read('src/components/molecules/BudgetActions.astro');
+  const actions = read('src/components/molecules/BudgetPageActions.astro');
   const client = read('src/components/organisms/BudgetOverviewIslands.client.ts');
   const route = read('src/pages/api/budget/overview.ts');
-  const contentRegions = ['advice', 'cards', 'summary', 'table'];
+  const contentRegions = ['advice', 'allocation', 'summary', 'table'];
 
-  it('paints the content regions on the page and the copy button in the toolbar', () => {
+  it('paints the content regions on the page and the copy button in the header menu', () => {
     expect(regionNames(page)).toEqual(contentRegions);
     expect(regionNames(actions)).toEqual(['copy-action']);
   });

@@ -693,13 +693,13 @@ paths:
             default: bg-base-300
         - name: spent
           in: query
-          description: Display only. Parsed as a number and echoed in `spent`; the server does not compute it.
+          description: Display only. A finite decimal. HTML retains its precision; JSON echoes it as a number.
           schema:
             type: number
             default: 0
         - name: budgetLimit
           in: query
-          description: Display only. Parsed as a number and echoed in `budgetLimit`; null when omitted.
+          description: Display only. A finite decimal. HTML retains its precision; JSON echoes it as a number or null.
           schema:
             type: number
         - name: _render

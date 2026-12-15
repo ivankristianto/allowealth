@@ -56,12 +56,14 @@ paths:
           description: |
             Which fragments to render. Only used when `_render=html`.
             - summary: summary section, followed by the `copy-action` fragment
-            - cards: card grid, followed by the `table` fragment and a `meta` JSON line
+            - allocation: allocation mix, category shares and review
+            - table: category ledger followed by a `meta` JSON line
+            - cards: legacy alias for table
             - advice: advice banner
             - all: everything (default)
           schema:
             type: string
-            enum: [summary, cards, advice, all]
+            enum: [summary, allocation, table, cards, advice, all]
             default: all
       responses:
         '200':
@@ -75,14 +77,17 @@ paths:
                 type: string
                 description: |
                   Server-rendered HTML fragments, each prefixed with a marker comment such as
-                  `<!-- PARTIAL:summary -->`. Markers: summary, copy-action, cards, table, advice,
+                  `<!-- PARTIAL:summary -->`. Markers: summary, copy-action, allocation, table, advice,
                   meta (a JSON array of `{ id, budget_id, budget_amount }`).
                 example: |
                   <!-- PARTIAL:summary -->
                   <section class="bg-base-100 rounded-card...">...</section>
 
-                  <!-- PARTIAL:cards -->
-                  <div class="grid grid-cols-1 md:grid-cols-2...">...</div>
+                  <!-- PARTIAL:allocation -->
+                  <figure>...</figure>
+
+                  <!-- PARTIAL:table -->
+                  <section><table>...</table></section>
 
                   <!-- PARTIAL:advice -->
                   <aside class="bg-info/5 border...">...</aside>
@@ -402,14 +407,19 @@ paths:
               description: File download attachment with filename
               schema:
                 type: string
-                example: 'attachment; filename="budget_2024_Jan.csv"'
+                example: 'attachment; filename="budget-2024-01.csv"'
+            Cache-Control:
+              description: Budget exports must not be cached.
+              schema:
+                type: string
+                example: private, no-store
           content:
             text/csv:
               schema:
                 type: string
                 example: |
-                  category_name,budget_amount,expense_amount,balance,percentage,status
-                  Food,5000000.00,3500000.00,1500000.00,70.0,ok
+                  budget_id,budget_name,budget_amount
+                  abcdefghijklmnopqrstu,Food,5000000.00
         '400':
           $ref: '../responses/common.yml#/BadRequest'
         '401':

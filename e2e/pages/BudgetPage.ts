@@ -1,15 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 
-/**
- * Page Object Model for the Budget page (/budget).
- * Handles budget management including setting budgets and viewing spending.
- *
- * The budget page uses inline editing for existing budgets:
- * - Budget cards display current budget and spent amounts
- * - Clicking the budget amount opens an inline input with Save/Cancel
- * - New budgets are created via the SetNewBudgetModal
- */
 export class BudgetPage extends BasePage {
   /**
    * Navigate to the budget page.
@@ -19,12 +10,12 @@ export class BudgetPage extends BasePage {
   }
 
   /**
-   * Get the budget card locator for a specific category.
+   * Get the budget row locator for a specific category.
    * @param categoryId - The category ID to locate
-   * @returns Locator for the budget card element
+   * @returns Locator for the budget row element
    */
-  private getBudgetCard(categoryId: string): Locator {
-    return this.page.locator(`[data-testid="budget-card"][data-category-id="${categoryId}"]`);
+  private getBudgetRow(categoryId: string): Locator {
+    return this.page.locator(`[data-testid="budget-table-row"][data-category-id="${categoryId}"]`);
   }
 
   /**
@@ -33,7 +24,7 @@ export class BudgetPage extends BasePage {
    * @returns Locator for the spent amount element
    */
   private getSpentElement(categoryId: string): Locator {
-    return this.getBudgetCard(categoryId).locator('[data-testid="budget-spent"]');
+    return this.getBudgetRow(categoryId).locator('[data-testid="budget-spent"]');
   }
 
   /**
@@ -42,7 +33,7 @@ export class BudgetPage extends BasePage {
    * @returns Locator for the percentage element
    */
   private getPercentageElement(categoryId: string): Locator {
-    return this.getBudgetCard(categoryId).locator('[data-testid="budget-percentage"]');
+    return this.getBudgetRow(categoryId).locator('[data-testid="budget-percentage"]');
   }
 
   /**
@@ -51,7 +42,7 @@ export class BudgetPage extends BasePage {
    * @returns Locator for the budget amount element
    */
   private getBudgetAmountElement(categoryId: string): Locator {
-    return this.getBudgetCard(categoryId).locator('[data-testid="budget-amount"]');
+    return this.getBudgetRow(categoryId).locator('[data-testid="budget-amount"]');
   }
 
   /**
@@ -60,10 +51,8 @@ export class BudgetPage extends BasePage {
    * @param amount - The budget amount to set
    */
   async setBudget(categoryId: string, amount: number): Promise<void> {
-    // Click the edit button inside the visible budget card for this category.
-    // This avoids matching hidden table-view edit buttons that share the same category ID.
-    const budgetEditButton = this.getBudgetCard(categoryId)
-      .locator('[data-testid="budget-edit-btn"]:visible')
+    const budgetEditButton = this.getBudgetRow(categoryId)
+      .locator('[data-testid="budget-table-edit-btn"]:visible')
       .first();
     await expect(budgetEditButton).toBeVisible();
 
@@ -78,11 +67,7 @@ export class BudgetPage extends BasePage {
       element.scrollIntoView({ block: 'center', inline: 'nearest' });
     });
 
-    // Trigger click on the edit button directly so fixed mobile overlays
-    // (period navigator, bottom nav) cannot steal the pointer target.
-    await budgetEditButton.evaluate((element) => {
-      (element as HTMLButtonElement).click();
-    });
+    await budgetEditButton.click();
 
     // Wait for input to appear
     const input = this.page.locator('[data-inline-edit-input]');
@@ -98,9 +83,8 @@ export class BudgetPage extends BasePage {
 
     // Wait for the page to refresh (inline edit disappears)
     await expect(input).toBeHidden({ timeout: 10000 });
-    // The island reload replaces the cards; a JS click ignores inert, so a next edit
-    // opened mid-reload gets wiped.
-    await expect(this.page.locator('[data-island-region="cards"]')).not.toHaveAttribute(
+    // Wait for the server-rendered table before issuing another edit.
+    await expect(this.page.locator('[data-island-region="table"]')).not.toHaveAttribute(
       'aria-busy',
       'true',
       { timeout: 10000 }
@@ -115,7 +99,7 @@ export class BudgetPage extends BasePage {
    */
   async expectCategorySpent(categoryId: string, amount: number): Promise<void> {
     const spent = this.getSpentElement(categoryId);
-    await expect(spent).toContainText(this.formatCurrency(amount));
+    await expect(spent).toContainText(this.formatCurrency(amount).replace(/,00$|\.00$/, ''));
   }
 
   /**
@@ -125,7 +109,7 @@ export class BudgetPage extends BasePage {
    */
   async expectCategoryPercentage(categoryId: string, percentage: number): Promise<void> {
     const percentageElement = this.getPercentageElement(categoryId);
-    await expect(percentageElement).toContainText(`${percentage}%`);
+    await expect(percentageElement).toHaveText(`${percentage}%`);
   }
 
   /**
@@ -135,6 +119,6 @@ export class BudgetPage extends BasePage {
    */
   async expectBudgetSet(categoryId: string, amount: number): Promise<void> {
     const budgetAmount = this.getBudgetAmountElement(categoryId);
-    await expect(budgetAmount).toContainText(this.formatCurrency(amount));
+    await expect(budgetAmount).toContainText(this.formatCurrency(amount).replace(/,00$|\.00$/, ''));
   }
 }

@@ -23,6 +23,7 @@ export interface Props {
   showLabel?: boolean;
   animate?: boolean;
   ariaLabel?: string;
+  ariaValueText?: string;
   className?: string;
 }
 
@@ -33,6 +34,7 @@ const {
   showLabel = false,
   animate = true,
   ariaLabel,
+  ariaValueText,
   className = '',
 } = Astro.props;
 
@@ -76,7 +78,7 @@ const progressBarId = `progress-bar-${Math.random().toString(36).slice(2, 11)}`;
     aria-valuenow={clampedValue}
     aria-valuemin="0"
     aria-valuemax="100"
-    aria-valuetext={`${clampedValue} percent`}
+    aria-valuetext={ariaValueText ?? `${clampedValue} percent`}
     aria-label={ariaLabel}
   >
     <div

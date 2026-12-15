@@ -14,8 +14,14 @@ import EmptyState from '../atoms/EmptyState.astro';
 import ProgressBar from '../atoms/ProgressBar.astro';
 import TransactionDateGroups from '../molecules/TransactionDateGroups.astro';
 import { TrendingUp, TrendingDown, TriangleAlert } from '@lucide/astro';
-import { formatCurrency } from '@/lib/formatting';
+import {
+  formatBudgetMoney,
+  formatBudgetPercent,
+  getBudgetBalance,
+  getBudgetUsage,
+} from '@/lib/budget/ledger';
 import { getBudgetStatus } from '@/lib/utils/budget';
+import { decimalCompare } from '@/lib/utils/decimal';
 import { formatPeriodLabel } from '@/lib/utils/date';
 import { groupTransactionsByDate } from '@/lib/utils/transaction-grouping';
 
@@ -27,8 +33,8 @@ export interface Props {
   categoryName: string;
   categoryIcon: string;
   categoryColor: string;
-  spent: number;
-  budgetLimit?: number | null;
+  spent: string;
+  budgetLimit?: string | null;
   period: string;
   currency: Currency;
   transactions: TransactionOutput[];
@@ -61,10 +67,15 @@ const displayPeriod = formatPeriodLabel(period);
 const dateGroups = groupTransactionsByDate(transactions, todayIso);
 
 // Budget calculations
-const hasBudget = typeof budgetLimit === 'number' && budgetLimit > 0;
-const resolvedBudgetLimit = hasBudget ? budgetLimit : 0;
-const percentage = hasBudget ? (spent / resolvedBudgetLimit) * 100 : 0;
-const remaining = hasBudget ? resolvedBudgetLimit - spent : 0;
+const hasAllocation =
+  budgetLimit != null &&
+  Number.isFinite(Number(budgetLimit)) &&
+  decimalCompare(budgetLimit, '0') >= 0;
+const resolvedBudgetLimit = hasAllocation ? budgetLimit : '0';
+const usage = getBudgetUsage(resolvedBudgetLimit, spent);
+const hasBudget = usage !== null;
+const percentage = usage ?? 0;
+const balance = getBudgetBalance(resolvedBudgetLimit, spent);
 const budgetStatus = hasBudget ? getBudgetStatus(percentage) : null;
 
 // Badge styling
@@ -76,32 +87,25 @@ let showTrendingUpIcon = false;
 let showTrendingDownIcon = false;
 
 if (!hasBudget) {
-  badgeVariant = 'neutral';
-  badgeClassName = `${badgeClassName} bg-surface-strong text-ink/60`;
-  badgeText = 'NOT SET';
+  badgeVariant = hasAllocation && balance.overspent ? 'exceeded' : 'neutral';
+  badgeClassName = `${badgeClassName} bg-surface-strong text-ink-muted`;
+  badgeText = hasAllocation && balance.overspent ? 'Overspent · No allocation' : 'No allocation';
 } else if (budgetStatus) {
-  badgeVariant = budgetStatus.badgeVariant;
-  if (budgetStatus.status === 'danger') {
-    badgeText = `OVER BY ${percentage.toFixed(1)}%`;
+  badgeVariant = balance.overspent ? 'exceeded' : budgetStatus.badgeVariant;
+  badgeText = `${formatBudgetPercent(percentage)} used`;
+  if (balance.overspent) {
     showAlertIcon = true;
   } else {
-    badgeText = `${percentage.toFixed(1)}% USED`;
     showTrendingUpIcon = budgetStatus.status === 'warning';
     showTrendingDownIcon = budgetStatus.status === 'ok';
   }
 }
 
 // Progress bar
-const progressStatus: 'ok' | 'warning' | 'danger' = budgetStatus?.status ?? 'ok';
-const remainingColorClass = !hasBudget
-  ? 'text-ink/60'
-  : remaining < 0
-    ? 'text-danger'
-    : progressStatus === 'danger'
-      ? 'text-danger'
-      : progressStatus === 'warning'
-        ? 'text-warning'
-        : 'text-success';
+const progressStatus: 'ok' | 'warning' | 'danger' = balance.overspent
+  ? 'danger'
+  : (budgetStatus?.status ?? 'ok');
+const remainingColorClass = balance.overspent ? 'text-danger' : 'text-success';
 import Button from '@/components/atoms/Button.astro';
 ---
 
@@ -118,16 +122,22 @@ import Button from '@/components/atoms/Button.astro';
     <div class="flex items-center gap-4">
       <CategoryIcon icon={categoryIcon} color={categoryColor} size="lg" />
       <div>
-        <h2 class="text-2xl font-bold tracking-tight text-primary leading-none">{categoryName}</h2>
-        <p class="text-ink/60 text-sm mt-2 font-medium uppercase tracking-widest">
+        <h2
+          class="text-2xl font-bold tracking-tight text-primary leading-none"
+          data-drilldown-title
+          tabindex="-1"
+        >
+          {categoryName}
+        </h2>
+        <p class="text-ink-muted text-sm mt-2 font-medium uppercase tracking-widest">
           {displayPeriod.toUpperCase()}
         </p>
       </div>
     </div>
 
     <div class="flex flex-col items-start md:items-end">
-      <p class="text-2xl md:text-3xl font-bold text-ink tracking-tight">
-        {formatCurrency(spent, currency)}
+      <p class="text-2xl md:text-3xl font-mono tabular-nums font-bold text-ink tracking-tight">
+        {formatBudgetMoney(spent, currency)}
       </p>
       <div class="mt-2">
         <Badge variant={badgeVariant} size="sm" className={badgeClassName}>
@@ -145,42 +155,55 @@ import Button from '@/components/atoms/Button.astro';
   {/* Budget Progress Section */}
   <div class="bg-surface-raised/50 rounded-card p-6 border border-edge/50">
     <div class="flex justify-between items-center mb-4">
-      <h3 class="text-sm font-bold text-ink/60 uppercase tracking-widest">Budget Overview</h3>
+      <h3 class="text-sm font-bold text-ink-muted uppercase tracking-widest">Budget Overview</h3>
     </div>
 
     <div class="space-y-3">
       <div class="flex justify-between items-center text-sm">
-        <span class="text-ink/60">Spent</span>
-        <span class="font-bold">{formatCurrency(spent, currency)}</span>
+        <span class="text-ink-muted">Spent</span>
+        <span class="font-mono tabular-nums font-bold">{formatBudgetMoney(spent, currency)}</span>
       </div>
-      <div class="flex justify-between items-center text-sm">
-        <span class="text-ink/60">Budget Limit</span>
-        <span class="font-bold">
-          {hasBudget ? formatCurrency(resolvedBudgetLimit, currency) : 'Not Set'}
+      <div class="flex justify-between items-center gap-2 text-sm">
+        <span class="text-ink-muted">Budget Limit</span>
+        <span class="min-w-0 text-right font-mono tabular-nums font-bold [overflow-wrap:anywhere]">
+          {hasAllocation ? formatBudgetMoney(resolvedBudgetLimit, currency) : 'Not set'}
         </span>
       </div>
-      <div class="flex justify-between items-center text-sm">
-        <span class="text-ink/60">Remaining</span>
-        <span class={`font-bold ${remainingColorClass}`}>
-          {hasBudget ? formatCurrency(Math.abs(remaining), currency) : '-'}
+      <div class="flex justify-between items-center gap-2 text-sm">
+        <span class="text-ink-muted">{hasAllocation ? balance.label : 'Remaining'}</span>
+        <span
+          class={`min-w-0 text-right font-mono tabular-nums font-bold [overflow-wrap:anywhere] ${remainingColorClass}`}
+        >
+          {hasAllocation ? formatBudgetMoney(balance.amount, currency) : '—'}
         </span>
       </div>
 
       {/* Progress Bar */}
-      <ProgressBar
-        value={percentage}
-        status={progressStatus}
-        size="sm"
-        ariaLabel={`Budget progress for ${categoryName}`}
-      />
+      {hasBudget && (
+        <ProgressBar
+          value={percentage}
+          status={progressStatus}
+          size="sm"
+          ariaLabel={`Spending against ${categoryName} allocation`}
+          ariaValueText={`${formatBudgetPercent(percentage)} used`}
+        />
+      )}
     </div>
   </div>
 
   {/* Transactions Section */}
   <div class="bg-surface-raised/50 rounded-card border border-edge/50 overflow-hidden">
-    <div class="flex justify-between items-center px-6 pt-6 pb-4">
-      <h3 class="text-sm font-bold text-ink/60 uppercase tracking-widest">
-        Transactions (<span>{transactions.length}</span>)
+    <div class="px-6 pt-6 pb-4">
+      <h3
+        class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-bold text-ink-muted"
+        data-drilldown-page-status
+        tabindex="-1"
+      >
+        <span class="uppercase tracking-widest">Transactions</span>
+        <span class="text-xs">
+          Showing {transactions.length === 0 ? 0 : offset + 1}–
+          {Math.min(offset + transactions.length, total)} of {total}
+        </span>
       </h3>
     </div>
 
@@ -204,11 +227,7 @@ import Button from '@/components/atoms/Button.astro';
       />
     )}
 
-    <div class="flex items-center justify-between border-t border-edge-subtle px-6 py-2">
-      <span class="text-xs font-bold uppercase tracking-widest text-ink/50">
-        Showing {transactions.length === 0 ? 0 : offset + 1}-
-        {Math.min(offset + transactions.length, total)} of {total}
-      </span>
+    <div class="flex justify-end border-t border-edge-subtle px-6 py-2">
       <div class="flex gap-2">
         <Button
           type="button"
@@ -240,7 +259,7 @@ import Button from '@/components/atoms/Button.astro';
   <form method="dialog" class="flex justify-center pt-2 pb-16 border-t border-edge/50">
     <button
       type="submit"
-      class="button button-ghost button-wide rounded-2xl font-bold text-ink/60"
+      class="button button-ghost button-wide rounded-2xl font-bold text-ink-muted"
       aria-label="Close modal"
     >
       Close

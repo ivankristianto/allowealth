@@ -1,0 +1,220 @@
+---
+import { ChevronDown, TriangleAlert, X } from '@lucide/astro';
+import {
+  formatBudgetMoney,
+  formatBudgetPercent,
+  getBudgetBalance,
+  isBudgetNearLimit,
+  needsBudgetReview,
+} from '@/lib/budget/ledger';
+import { decimalCompare, decimalPercentage } from '@/lib/utils/decimal';
+import type { Currency } from '@/lib/constants/currency';
+import type { BudgetSummary } from '@/services/budget.service';
+
+interface Props {
+  budget: BudgetSummary;
+  currency: Currency;
+}
+
+const { budget, currency } = Astro.props;
+const ordered = [...budget.categories].sort(
+  (a, b) =>
+    decimalCompare(b.budget_amount, a.budget_amount) ||
+    a.category_name.localeCompare(b.category_name)
+);
+const distribution = ordered
+  .filter((category) => decimalCompare(category.budget_amount, '0') > 0)
+  .map((category) => ({
+    name: category.category_name,
+    weight: Number(decimalPercentage(category.budget_amount, budget.total_budget, 8)),
+  }));
+const colors = ['var(--color-info)', 'var(--color-accent)', 'var(--color-success)'];
+const legend = distribution.slice(0, 3).map((entry, index) => ({ ...entry, color: colors[index] }));
+const others = distribution.slice(3);
+if (others.length) {
+  legend.push({
+    name: 'Other',
+    weight: others.reduce((sum, entry) => sum + entry.weight, 0),
+    color: 'var(--color-ink-muted)',
+  });
+}
+const review = budget.categories.filter(needsBudgetReview);
+const near = review.filter(isBudgetNearLimit).length;
+const recurringOnly = review.length - budget.categories_exceeded - near;
+const checks = [
+  budget.categories_exceeded && `${budget.categories_exceeded} overspent`,
+  near && `${near} near limit`,
+  recurringOnly && `${recurringOnly} recurring`,
+]
+  .filter(Boolean)
+  .join(' · ');
+---
+
+<figure
+  class="rounded-xl border border-edge bg-surface px-2.5 py-1.5 sm:px-3.5"
+  aria-labelledby="budget-allocation-title"
+>
+  <figcaption class="flex items-center justify-between gap-2">
+    <div class="min-w-0 py-1">
+      <h2 id="budget-allocation-title" class="text-sm font-bold">
+        Allocation mix
+      </h2>
+      <p class="text-xs text-ink-muted">Share of total allocated</p>
+    </div>
+    {legend.length > 0 && (
+      <button
+        type="button"
+        class="button button-ghost rounded-lg min-h-11 shrink-0 px-2 text-xs font-semibold"
+        data-budget-open-shares
+      >
+        All shares
+      </button>
+    )}
+  </figcaption>
+  {legend.length ? (
+    <>
+      <div class="flex h-2 overflow-hidden rounded bg-surface-strong" aria-hidden="true">
+        {legend.map((entry) => (
+          <span class="h-full" style={`width:${entry.weight}%;background-color:${entry.color}`} />
+        ))}
+      </div>
+      <ul
+        aria-label="Allocation mix legend"
+        class="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs leading-tight text-ink-muted"
+      >
+        {legend.map((entry) => (
+          <li class="inline-flex min-w-0 items-center gap-1">
+            <span
+              class="size-2 rounded-sm"
+              aria-hidden="true"
+              style={`background-color:${entry.color}`}
+            />
+            <span class="[overflow-wrap:anywhere]">
+              {entry.name}{' '}
+              <strong class="text-ink font-mono tabular-nums">
+                {formatBudgetPercent(entry.weight)}
+              </strong>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  ) : (
+    <p class="pb-1 text-xs text-ink-muted">No allocations this month.</p>
+  )}
+</figure>
+
+{review.length > 0 && (
+  <details class="group mt-2 rounded-xl border border-edge bg-surface" data-budget-review>
+    <summary class="flex min-h-11 cursor-pointer items-center gap-2 px-2.5 text-xs marker:content-none sm:px-3.5">
+      <TriangleAlert size={16} class="shrink-0 text-warning" aria-hidden="true" />
+      <strong class="shrink-0">Needs a look</strong>
+      <span class="min-w-0 text-ink-muted">{checks}</span>
+      <ChevronDown
+        size={15}
+        class="ml-auto shrink-0 text-ink-muted group-open:rotate-180"
+        aria-hidden="true"
+      />
+    </summary>
+    <div class="border-t border-edge px-2.5 py-2 sm:px-3.5">
+      <ul class="space-y-1">
+        {review.map((category) => {
+          const balance = getBudgetBalance(category.budget_amount, category.spent_amount);
+          return (
+            <li class="flex items-baseline justify-between gap-2 text-xs">
+              <strong>{category.category_name}</strong>
+              <span
+                class:list={[
+                  'text-right font-mono tabular-nums',
+                  balance.overspent ? 'text-danger' : 'text-ink-muted',
+                ]}
+              >
+                {balance.overspent
+                  ? `${formatBudgetMoney(balance.amount, currency)} overspent`
+                  : category.isRecurringOverBudget
+                    ? 'Recurring exceeds allocation'
+                    : `${formatBudgetPercent(category.percentage_used)} used`}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <div class="flex flex-wrap gap-1 pt-1">
+        <button
+          type="button"
+          class="button button-ghost rounded-lg min-h-11 px-2 text-xs font-semibold"
+          data-budget-review-filter="attention"
+        >
+          Show these categories
+        </button>
+        {budget.categories_exceeded > 0 && (
+          <button
+            type="button"
+            class="button button-ghost rounded-lg min-h-11 px-2 text-xs font-semibold"
+            data-budget-review-filter="exceeded"
+          >
+            Show overspent only
+          </button>
+        )}
+      </div>
+    </div>
+  </details>
+)}
+
+{legend.length > 0 && (
+  <dialog
+    id="budget-all-shares"
+    aria-labelledby="budget-all-shares-title"
+    class="modal m-auto max-h-[85dvh] w-[min(34rem,calc(100%-1.5rem))] overflow-y-auto rounded-xl border border-edge bg-surface p-0 text-ink"
+  >
+    <div class="flex items-center justify-between gap-3 border-b border-edge px-3 py-1">
+      <h2 id="budget-all-shares-title" class="text-base font-bold">
+        Allocation shares
+      </h2>
+      <button
+        type="button"
+        data-budget-close-shares
+        aria-label="Close allocation shares"
+        class="button button-ghost button-square rounded-lg min-h-11 min-w-11"
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
+    </div>
+    <div class="px-3 pb-3">
+      <p class="py-2 text-xs text-ink-muted">
+        Each allocation divided by the monthly total. Shares are rounded to two decimal places.
+      </p>
+      <table class="w-full border-collapse text-xs">
+        <caption class="sr-only">Allocated amounts and shares by category</caption>
+        <thead class="text-ink-muted">
+          <tr>
+            <th scope="col" class="py-1 text-left">
+              Category
+            </th>
+            <th scope="col" class="py-1 text-right">
+              Allocated
+            </th>
+            <th scope="col" class="py-1 text-right">
+              Share
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {ordered.map((category) => (
+            <tr class="border-t border-edge">
+              <th scope="row" class="py-1.5 pr-2 text-left font-semibold">
+                {category.category_name}
+              </th>
+              <td class="py-1.5 text-right font-mono tabular-nums [overflow-wrap:anywhere]">
+                {formatBudgetMoney(category.budget_amount, currency)}
+              </td>
+              <td class="py-1.5 pl-2 text-right font-mono tabular-nums">
+                {formatBudgetPercent(Number(category.percentage))}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </dialog>
+)}

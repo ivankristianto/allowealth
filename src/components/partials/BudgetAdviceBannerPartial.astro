@@ -22,9 +22,11 @@ export interface AdviceData {
 
 export interface Props {
   adviceData: AdviceData | null;
+  period: string;
 }
 
-const { adviceData } = Astro.props;
+const { adviceData, period } = Astro.props;
+const [year, month] = period.split('-');
 ---
 
 {adviceData && (
@@ -34,7 +36,7 @@ const { adviceData } = Astro.props;
     amount={adviceData.amount}
     percentageUsed={adviceData.percentageUsed}
     ctaText="Review spending"
-    ctaUrl="/transactions"
+    ctaUrl={`/transactions?month=${month}-${year}`}
     show={true}
     dismissible={true}
   />

@@ -6,7 +6,7 @@ import {
   formatRowAmount,
   longestRowAmountChars,
   MINUS_SIGN,
-  rowButtonLabel,
+  rowButtonContext,
   rowSheetData,
 } from './transaction-row';
 
@@ -110,11 +110,9 @@ describe('buildTransactionRow', () => {
     expect(params.get('tx_description')).toBe('Streaming rental');
   });
 
-  it('names the row button with everything both lines show', () => {
+  it('adds currency and author context to what the row already displays', () => {
     const row = buildTransactionRow(transaction({ is_recurring: true }), '2026-12-06');
-    expect(rowButtonLabel(row)).toBe(
-      'Streaming rental, expense Rp185.268,00, Entertainment, BCA - 2332, added by Dana, recurring'
-    );
+    expect(rowButtonContext(row)).toBe('expense, IDR, added by Dana');
   });
 });
 
@@ -165,9 +163,7 @@ describe('buildTransactionRow in a ledger', () => {
     expect(row.signedAmount).toBe('+185.268');
     expect(row.title).toBe('Refund');
     expect(row.categoryLabel).toBe('From Car loan');
-    expect(rowButtonLabel(row)).toBe(
-      'Refund, transfer in Rp185.268,00, From Car loan, added by Dana'
-    );
+    expect(rowButtonContext(row)).toBe('transfer in, IDR, added by Dana');
   });
 
   it('drops the account from line two and keeps income and expense signs', () => {
