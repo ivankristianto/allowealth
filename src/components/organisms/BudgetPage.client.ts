@@ -1,23 +1,14 @@
-/**
- * Budget Page Orchestrator
- *
- * Coordinates fetching, rendering, and event handling for the budget page.
- * Manages budget updates, copy operations, and data refresh.
- *
- * Part of the Interactive Page Architecture pattern.
- * See: docs/architecture/002-interactive-pages.md
- */
-
-import { createBudgetOverviewIslands } from './BudgetOverviewIslands.client';
-import type { Currency } from '@/lib/enums';
-import { addToast } from '@/lib/stores/toastStore';
+import { createBudgetOverviewIslands, type BudgetPeriod } from './BudgetOverviewIslands.client';
 import {
   setupInlineEditHandlers,
   cleanupInlineEdit,
   cancelEditMode,
 } from './BudgetInlineEdit.client';
 import { navigate } from 'astro:transitions/client';
-import { isValidCurrency } from '@/lib/constants/currency';
+import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { addToast } from '@/lib/stores/toastStore';
+import { claimOverlayEntry } from '@/lib/ui/overlay-history.client';
+import { decimalCompare } from '@/lib/utils/decimal';
 
 interface BudgetUpdatedDetail {
   categoryId: string;
@@ -26,12 +17,9 @@ interface BudgetUpdatedDetail {
 }
 
 interface BudgetsCopiedDetail {
-  sourceMonth: number;
-  sourceYear: number;
   targetMonth: number;
   targetYear: number;
   copiedCount: number;
-  skippedCount: number;
 }
 
 interface BudgetsInitializedDetail {
@@ -49,550 +37,237 @@ declare global {
   }
 }
 
-// =============================================================================
-// STATE MANAGEMENT
-// =============================================================================
+let page: HTMLElement | null = null;
+let period: BudgetPeriod | null = null;
+let listeners: AbortController | null = null;
+let reviewFilter: 'attention' | 'exceeded' | null = null;
+let filterTimer: ReturnType<typeof setTimeout> | undefined;
+let closeShares: (() => void) | null = null;
+const islands = createBudgetOverviewIslands(() => period);
 
-interface PageState {
-  year: number;
-  month: number;
-  currency: Currency;
-}
+const filterInput = () => page?.querySelector<HTMLInputElement>('#budget-filter-input');
+const sortSelect = () => page?.querySelector<HTMLSelectElement>('#budget-sort-select');
 
-let state: PageState | null = null;
-let isCleanedUp = false;
-let initialized = false;
+function applyFilters(announce = true): void {
+  if (!page) return;
+  const input = filterInput();
+  const query = input?.value.toLowerCase().trim() ?? '';
+  const rows = [...page.querySelectorAll<HTMLElement>('[data-budget-table-row]')];
+  let count = 0;
 
-// Preserved filter/sort state across DOM replacements
-let savedFilterQuery = '';
-let savedSortKey = '';
-
-/**
- * Validate and parse currency value (P1: runtime validation)
- */
-function getValidCurrency(value: string | null): Currency {
-  if (value && isValidCurrency(value)) return value;
-  return 'IDR';
-}
-
-/**
- * Get page state from DOM data attributes
- */
-function getPageState(): PageState | null {
-  const container = document.querySelector('[data-budget-page]');
-  if (!container) return null;
-
-  const year = parseInt(container.getAttribute('data-year') || '0', 10);
-  const month = parseInt(container.getAttribute('data-month') || '0', 10);
-  const currency = getValidCurrency(container.getAttribute('data-currency'));
-
-  if (!year || !month) return null;
-
-  return { year, month, currency };
-}
-
-// =============================================================================
-// DATA FETCHING
-// =============================================================================
-
-const islands = createBudgetOverviewIslands(() => state);
-
-/** Reloads every region; the island group keeps loading state with the newest request. */
-export async function refreshBudgetData(): Promise<void> {
-  if (!state) {
-    console.error('[BudgetPage] Cannot refresh - state not initialized');
-    return;
+  for (const row of rows) {
+    const matchesName = (row.dataset.categoryName ?? '').toLowerCase().includes(query);
+    const matchesReview =
+      reviewFilter === null ||
+      (reviewFilter === 'exceeded'
+        ? row.dataset.budgetStatus === 'exceeded'
+        : row.dataset.budgetReview === 'true');
+    row.hidden = !matchesName || !matchesReview;
+    if (!row.hidden) count += 1;
   }
 
-  // Capture filter/sort state before DOM replacement
-  const filterInput = document.getElementById('budget-filter-input') as HTMLInputElement | null;
-  const sortSelect = document.getElementById('budget-sort-select') as HTMLSelectElement | null;
-  savedFilterQuery = filterInput?.value || '';
-  savedSortKey = sortSelect?.value || '';
+  const table = page.querySelector<HTMLElement>('[data-budget-scroll]');
+  if (table) table.hidden = count === 0;
+  const empty = page.querySelector<HTMLElement>('[data-table-filter-no-results]');
+  if (empty) empty.hidden = count > 0 || (!query && reviewFilter === null);
+  const unallocated = page.querySelector<HTMLElement>('[data-budget-no-allocations]');
+  if (unallocated) unallocated.hidden = !!query || reviewFilter !== null;
+  const note = page.querySelector<HTMLElement>('[data-budget-review-note]');
+  if (note) note.hidden = reviewFilter === null;
+  const label = page.querySelector<HTMLElement>('[data-budget-review-label]');
+  if (label)
+    label.textContent =
+      reviewFilter === 'exceeded'
+        ? 'Showing overspent categories'
+        : 'Showing categories that need a look';
+  const clear = page.querySelector<HTMLElement>('[data-budget-clear-search]');
+  if (clear) clear.hidden = !input?.value;
+  const status = page.querySelector<HTMLElement>('[data-budget-filter-status]');
+  if (announce && status) status.textContent = `${count} of ${rows.length} categories`;
+}
 
+function sortBudgets(): void {
+  const select = sortSelect();
+  const body = page?.querySelector('[data-budget-table] tbody');
+  if (!select || !body) return;
+  const sortKey = select.value;
+  const rows = [...body.querySelectorAll<HTMLElement>('[data-budget-table-row]')];
+  rows.sort((a, b) => {
+    const title = (a.dataset.sortTitle ?? '').localeCompare(b.dataset.sortTitle ?? '');
+    switch (sortKey) {
+      case 'title-asc':
+        return title;
+      case 'title-desc':
+        return -title;
+      case 'budget-desc':
+        return decimalCompare(b.dataset.sortBudget ?? '0', a.dataset.sortBudget ?? '0') || title;
+      case 'spent-desc':
+        return decimalCompare(b.dataset.sortSpent ?? '0', a.dataset.sortSpent ?? '0') || title;
+      default:
+        return Number(b.dataset.sortUsage) - Number(a.dataset.sortUsage) || title;
+    }
+  });
+  body.append(...rows);
+}
+
+function clearSearch(): void {
+  clearTimeout(filterTimer);
+  const input = filterInput();
+  if (input) input.value = '';
+  applyFilters();
+  input?.focus();
+}
+
+function handleClick(event: MouseEvent): void {
+  const target = (event.target as Element).closest<HTMLButtonElement>('button');
+  if (!target) return;
+  const shares = page?.querySelector<HTMLDialogElement>('#budget-all-shares');
+  const filter = target.dataset.budgetReviewFilter;
+  if (target.hasAttribute('data-budget-open-shares') && shares && !shares.open) {
+    shares.showModal();
+    const release = claimOverlayEntry(() => shares.close());
+    const finish = () => {
+      release();
+      if (closeShares === close) closeShares = null;
+    };
+    const close = () => {
+      shares.close();
+      finish();
+    };
+    closeShares = close;
+    shares.addEventListener('close', finish, { once: true });
+  }
+  if (target.hasAttribute('data-budget-close-shares')) shares?.close();
+  if (filter === 'attention' || filter === 'exceeded') {
+    reviewFilter = filter;
+    const review = target.closest('details');
+    if (review) review.open = false;
+    applyFilters();
+    page?.querySelector<HTMLElement>('[data-budget-clear-review]')?.focus();
+  }
+  if (
+    target.hasAttribute('data-budget-clear-review') ||
+    target.hasAttribute('data-budget-clear-all')
+  ) {
+    reviewFilter = null;
+    if (target.hasAttribute('data-budget-clear-all')) clearSearch();
+    else {
+      applyFilters();
+      filterInput()?.focus();
+    }
+  }
+  if (target.hasAttribute('data-budget-clear-search')) clearSearch();
+  if (target.hasAttribute('data-dismiss-advice')) {
+    const advice = target.closest<HTMLElement>('[data-advice-banner]');
+    if (advice) advice.hidden = true;
+    filterInput()?.focus();
+  }
+}
+
+function handleContentUpdated(): void {
+  closeShares?.();
+  cancelEditMode();
+  sortBudgets();
+  applyFilters();
+}
+
+async function handleBudgetUpdated(event: CustomEvent<BudgetUpdatedDetail>): Promise<void> {
+  const active = document.activeElement as HTMLElement | null;
+  const categoryId = event.detail.categoryId;
+  const edited = active?.dataset.budgetEditable === categoryId;
+  const originalPage = page;
   try {
-    await islands.refresh();
+    const updated = await islands.refresh();
+    if (!updated || page !== originalPage || !edited) return;
+    // A refresh removes the old trigger. Keep focus if the user already moved it elsewhere.
+    if (document.activeElement !== document.body && document.activeElement !== active) return;
+    const replacement = page?.querySelector<HTMLElement>(
+      `[data-budget-table-row]:not([hidden]) [data-budget-editable="${CSS.escape(categoryId)}"]`
+    );
+    const fallback = reviewFilter
+      ? page?.querySelector<HTMLElement>('[data-budget-clear-review]')
+      : filterInput();
+    (
+      replacement ??
+      fallback ??
+      page?.querySelector<HTMLElement>('#budget-categories-heading')
+    )?.focus();
   } catch (error) {
-    if (isCleanedUp) return;
-    const message = error instanceof Error ? error.message : 'Failed to refresh budget data';
-    addToast(message, 'error');
-    console.error('[BudgetPage] Refresh error:', error);
+    if (page !== originalPage) return;
+    addToast(error instanceof Error ? error.message : 'Failed to refresh budget data', 'error');
+    if (edited && document.activeElement === document.body) active?.focus();
   }
 }
 
-// =============================================================================
-// EVENT HANDLERS
-// =============================================================================
-
-/**
- * Handle budget-updated event
- *
- * Fired when a budget is created via modal or updated via inline editing.
- * Refreshes the entire budget view to ensure consistency.
- */
-async function handleBudgetUpdated(_event: CustomEvent<BudgetUpdatedDetail>): Promise<void> {
-  // Refresh all data to ensure consistency
-  await refreshBudgetData();
-}
-
-/**
- * Handle budgets-copied event
- *
- * Fired when budgets are copied from current month to another month.
- * Navigates to the target month if budgets were actually copied.
- */
 function handleBudgetsCopied(event: CustomEvent<BudgetsCopiedDetail>): void {
   const { targetMonth, targetYear, copiedCount } = event.detail;
-
-  // Only navigate if budgets were actually copied
-  if (copiedCount > 0 && state) {
-    const params = new URLSearchParams();
-    params.set('year', targetYear.toString());
-    params.set('month', targetMonth.toString());
-    params.set('currency', state.currency);
-    navigate(`/budget?${params.toString()}`);
-  }
-}
-
-/**
- * Handle budgets-initialized event
- *
- * Fired when all uninitialized budgets are created with amount=0.
- * Reloads the page to refresh button state, modal, and data attributes.
- */
-function handleBudgetsInitialized(_event: CustomEvent<BudgetsInitializedDetail>): void {
-  // Always reload on successful initialize — another session may have
-  // initialized first, leaving initialized_count=0 but stale UI.
-  window.location.reload();
-}
-
-/**
- * Handle content-updated event
- *
- * Re-initializes edit button handlers and filter after new content is injected.
- */
-function handleContentUpdated(): void {
-  // Cancel any active inline edit before re-initializing — DOM was replaced,
-  // so the edit UI is gone but module state (activeEditCategoryId) may linger.
-  cancelEditMode();
-  setupInlineEditHandlers();
-  setupFilterHandler();
-  setupSortHandler();
-  setupOverbudgetFilterToggle();
-  overbudgetFilterActive = false; // Reset filter on content update
-
-  // Restore filter state from before DOM replacement
-  if (savedFilterQuery) {
-    const filterInput = document.getElementById('budget-filter-input') as HTMLInputElement | null;
-    if (filterInput) {
-      filterInput.value = savedFilterQuery;
-    }
-    filterBudgetCards(savedFilterQuery);
-  }
-
-  // Restore sort state from before DOM replacement
-  if (savedSortKey) {
-    const sortSelect = document.getElementById('budget-sort-select') as HTMLSelectElement | null;
-    if (sortSelect) {
-      sortSelect.value = savedSortKey;
-    }
-    sortBudgets(savedSortKey);
-  }
-}
-
-// =============================================================================
-// CLIENT-SIDE FILTERING
-// =============================================================================
-
-let filterDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-
-/**
- * Filter budget cards by category name
- *
- * Performs client-side filtering without API calls.
- * Shows/hides cards based on the search query.
- */
-function filterBudgetCards(query: string): void {
-  const normalizedQuery = query.toLowerCase().trim();
-
-  // Match on the list item's attribute, not the card heading: the heading level changed once
-  // (h3 to h2) and silently hid every card
-  const cards = document.querySelectorAll<HTMLElement>('[role="listitem"][data-category-name]');
-  cards.forEach((cardElement) => {
-    const categoryName = (cardElement.dataset.categoryName || '').toLowerCase();
-    const matchesText = !normalizedQuery || categoryName.includes(normalizedQuery);
-
-    // Compose with overbudget filter: if overbudget filter is active,
-    // only cards with status="exceeded" can be visible
-    const status = cardElement.getAttribute('data-budget-status');
-    const matchesOverbudget = !overbudgetFilterActive || status === 'exceeded';
-
-    if (matchesText && matchesOverbudget) {
-      cardElement.style.display = '';
-      cardElement.removeAttribute('aria-hidden');
-    } else {
-      cardElement.style.display = 'none';
-      cardElement.setAttribute('aria-hidden', 'true');
-    }
+  if (!period || copiedCount <= 0) return;
+  const params = new URLSearchParams({
+    year: String(targetYear),
+    month: String(targetMonth),
+    currency: period.currency,
   });
-
-  // Filter table view
-  const tableRows = document.querySelectorAll('[data-budget-table-row]');
-  tableRows.forEach((row) => {
-    const categoryName = (row.getAttribute('data-category-name') || '').toLowerCase();
-    const matchesText = !normalizedQuery || categoryName.includes(normalizedQuery);
-
-    // Compose with overbudget filter
-    const status = (row as HTMLElement).getAttribute('data-budget-status');
-    const matchesOverbudget = !overbudgetFilterActive || status === 'exceeded';
-
-    if (matchesText && matchesOverbudget) {
-      (row as HTMLElement).style.display = '';
-      (row as HTMLElement).removeAttribute('aria-hidden');
-    } else {
-      (row as HTMLElement).style.display = 'none';
-      (row as HTMLElement).setAttribute('aria-hidden', 'true');
-    }
-  });
-
-  // Update empty state visibility for both views
-  updateFilterEmptyState(normalizedQuery, cards.length, tableRows.length);
+  navigate(`/budget?${params}`);
 }
 
-/**
- * Show/hide empty state when all items are filtered out
- *
- * Handles both card and table views. Uses server-rendered "no results"
- * elements (hidden by default) to comply with Interactive Page Architecture.
- */
-function updateFilterEmptyState(query: string, totalCards: number, totalTableRows: number): void {
-  // Card view empty state
-  const cardContainer = document.getElementById('budget-cards-container');
-  if (cardContainer) {
-    const visibleCards = cardContainer.querySelectorAll(
-      '[role="listitem"]:not([style*="display: none"])'
-    ).length;
-    const noResultsEl = cardContainer.querySelector('[data-filter-no-results]');
-    if (noResultsEl) {
-      const shouldShow = query && visibleCards === 0 && totalCards > 0;
-      noResultsEl.classList.toggle('hidden', !shouldShow);
-    }
-  }
-
-  // Table view empty state
-  const tableContainer = document.querySelector('[data-view="table"]');
-  if (tableContainer) {
-    const visibleRows = tableContainer.querySelectorAll(
-      '[data-budget-table-row]:not([style*="display: none"])'
-    ).length;
-    const noResultsEl = tableContainer.querySelector('[data-table-filter-no-results]');
-    if (noResultsEl) {
-      const shouldShow = query && visibleRows === 0 && totalTableRows > 0;
-      (noResultsEl as HTMLElement).classList.toggle('hidden', !shouldShow);
-    }
-  }
-}
-
-/**
- * Set up filter input handler with debounce
- */
-function setupFilterHandler(): void {
-  const filterInput = document.getElementById('budget-filter-input') as HTMLInputElement | null;
-  if (!filterInput) return;
-
-  // Remove existing listener by cloning
-  const newInput = filterInput.cloneNode(true) as HTMLInputElement;
-  filterInput.parentNode?.replaceChild(newInput, filterInput);
-
-  newInput.addEventListener('input', (e: Event) => {
-    const query = (e.target as HTMLInputElement).value;
-
-    // Debounce for performance (200ms for smoother typing)
-    if (filterDebounceTimer) {
-      clearTimeout(filterDebounceTimer);
-    }
-
-    filterDebounceTimer = setTimeout(() => {
-      filterBudgetCards(query);
-    }, 200);
-  });
-
-  // Handle clear (when user clicks X in search input)
-  newInput.addEventListener('search', () => {
-    filterBudgetCards(newInput.value);
-  });
-
-  // Handle Escape key to clear filter (keyboard accessibility)
-  newInput.addEventListener('keydown', (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      newInput.value = '';
-      filterBudgetCards('');
-      newInput.blur();
-    }
-  });
-}
-
-// =============================================================================
-// OVERBUDGET FILTER TOGGLE
-// =============================================================================
-
-let overbudgetFilterActive = false;
-
-/**
- * Toggle overbudget-only filter
- *
- * Shows/hides cards based on data-budget-status attribute.
- * When active, only shows cards with status="exceeded".
- */
-function toggleOverbudgetFilter(): void {
-  overbudgetFilterActive = !overbudgetFilterActive;
-
-  // Update button text and ARIA state
-  const toggleBtn = document.querySelector('[data-overbudget-filter-toggle]');
-  if (toggleBtn) {
-    toggleBtn.textContent = overbudgetFilterActive ? 'Show all categories' : 'Show overbudget only';
-    toggleBtn.setAttribute('aria-pressed', String(overbudgetFilterActive));
-  }
-
-  // Filter card view
-  const cards = document.querySelectorAll<HTMLElement>('[role="listitem"][data-budget-status]');
-  cards.forEach((card) => {
-    if (!overbudgetFilterActive) {
-      card.style.display = '';
-      card.removeAttribute('aria-hidden');
-    } else {
-      const status = card.getAttribute('data-budget-status');
-      if (status === 'exceeded') {
-        card.style.display = '';
-        card.removeAttribute('aria-hidden');
-      } else {
-        card.style.display = 'none';
-        card.setAttribute('aria-hidden', 'true');
-      }
-    }
-  });
-
-  // Filter table view
-  const tableRows = document.querySelectorAll<HTMLElement>(
-    '[data-budget-table-row][data-budget-status]'
-  );
-  tableRows.forEach((row) => {
-    if (!overbudgetFilterActive) {
-      row.style.display = '';
-      row.removeAttribute('aria-hidden');
-    } else {
-      const status = row.getAttribute('data-budget-status');
-      if (status === 'exceeded') {
-        row.style.display = '';
-        row.removeAttribute('aria-hidden');
-      } else {
-        row.style.display = 'none';
-        row.setAttribute('aria-hidden', 'true');
-      }
-    }
-  });
-
-  // Re-apply text filter to compose with overbudget filter
-  const filterInput = document.querySelector<HTMLInputElement>('#budget-filter-input');
-  if (filterInput && filterInput.value) {
-    filterBudgetCards(filterInput.value);
-  }
-
-  // Update empty state
-  const cardGrid = document.getElementById('budget-cards-container');
-  if (cardGrid) {
-    const visibleCards = cardGrid.querySelectorAll(
-      '[role="listitem"]:not([style*="display: none"])'
-    ).length;
-    const noResultsEl = cardGrid.querySelector('[data-filter-no-results]');
-    if (noResultsEl) {
-      noResultsEl.classList.toggle('hidden', visibleCards > 0);
-    }
-  }
-}
-
-/**
- * Set up overbudget filter toggle handler
- */
-function setupOverbudgetFilterToggle(): void {
-  const toggleBtn = document.querySelector('[data-overbudget-filter-toggle]');
-  if (!toggleBtn) return;
-
-  // Remove existing listener by cloning (same pattern as setupFilterHandler/setupSortHandler)
-  const newBtn = toggleBtn.cloneNode(true) as Element;
-  toggleBtn.parentNode?.replaceChild(newBtn, toggleBtn);
-  newBtn.addEventListener('click', toggleOverbudgetFilter);
-}
-
-// =============================================================================
-// CLIENT-SIDE SORTING
-// =============================================================================
-
-/**
- * Sort budget cards and table rows based on selected criteria
- */
-function sortBudgets(sortKey: string): void {
-  // Sort card view
-  const cardGrid = document.querySelector('[role="list"][aria-label="Budget categories"]');
-  if (cardGrid) {
-    const items = Array.from(
-      cardGrid.querySelectorAll<HTMLElement>('[role="listitem"][data-sort-title]')
-    );
-    items.sort((a, b) => {
-      if (sortKey === 'usage-desc') {
-        return parseFloat(b.dataset.sortUsage || '0') - parseFloat(a.dataset.sortUsage || '0');
-      }
-      if (sortKey === 'title-asc') {
-        return (a.dataset.sortTitle || '').localeCompare(b.dataset.sortTitle || '');
-      }
-      if (sortKey === 'title-desc') {
-        return (b.dataset.sortTitle || '').localeCompare(a.dataset.sortTitle || '');
-      }
-      if (sortKey === 'spent-desc') {
-        return parseFloat(b.dataset.sortSpent || '0') - parseFloat(a.dataset.sortSpent || '0');
-      }
-      // Default: budget-desc
-      return parseFloat(b.dataset.sortBudget || '0') - parseFloat(a.dataset.sortBudget || '0');
-    });
-    for (const item of items) {
-      cardGrid.appendChild(item);
-    }
-  }
-
-  // Sort table view
-  const tableBody = document.querySelector('[data-budget-table] tbody');
-  if (tableBody) {
-    const rows = Array.from(tableBody.querySelectorAll<HTMLElement>('[data-budget-table-row]'));
-    rows.sort((a, b) => {
-      if (sortKey === 'usage-desc') {
-        return parseFloat(b.dataset.sortUsage || '0') - parseFloat(a.dataset.sortUsage || '0');
-      }
-      if (sortKey === 'title-asc') {
-        return (a.dataset.sortTitle || '').localeCompare(b.dataset.sortTitle || '');
-      }
-      if (sortKey === 'title-desc') {
-        return (b.dataset.sortTitle || '').localeCompare(a.dataset.sortTitle || '');
-      }
-      if (sortKey === 'spent-desc') {
-        return parseFloat(b.dataset.sortSpent || '0') - parseFloat(a.dataset.sortSpent || '0');
-      }
-      // budget-desc
-      return parseFloat(b.dataset.sortBudget || '0') - parseFloat(a.dataset.sortBudget || '0');
-    });
-    for (const row of rows) {
-      tableBody.appendChild(row);
-    }
-  }
-}
-
-/**
- * Set up sort select handler
- */
-function setupSortHandler(): void {
-  const sortSelect = document.getElementById('budget-sort-select') as HTMLSelectElement | null;
-  if (!sortSelect) return;
-
-  // Remove existing listener by cloning
-  const newSelect = sortSelect.cloneNode(true) as HTMLSelectElement;
-  sortSelect.parentNode?.replaceChild(newSelect, sortSelect);
-
-  newSelect.addEventListener('change', () => {
-    sortBudgets(newSelect.value);
-  });
-}
-
-// =============================================================================
-// CATEGORY ORDER FOR MODAL NAVIGATION
-// =============================================================================
-
-// Re-export from dedicated module to avoid leaking side effects
-// when other pages (reports) import only getOrderedCategories.
-export { getOrderedCategories, type CategoryNavItem } from './BudgetCategoryNav.client';
-
-// =============================================================================
-// INITIALIZATION
-// =============================================================================
-
-/**
- * Initialize the budget page orchestrator
- *
- * Sets up state, event listeners, and prepares for dynamic updates.
- */
 export function initBudgetPage(): void {
-  if (initialized) return;
-
-  // Guard: Only initialize if we're on the budget page
-  if (!document.querySelector('[data-budget-page]')) return;
-
-  state = getPageState();
-  if (!state) {
-    console.error('[BudgetPage] Failed to initialize - page state not found');
-    return;
-  }
-
-  initialized = true;
-
-  // Reset cleanup flag on initialization
-  isCleanedUp = false;
-
-  // Set up inline edit handlers for editing existing budgets
+  if (listeners) return;
+  const container = document.querySelector<HTMLElement>('[data-budget-page]');
+  if (!container) return;
+  const { year, month, currency } = container.dataset;
+  if (!year || !month) return;
+  page = container;
+  period = {
+    year: Number(year),
+    month: Number(month),
+    currency: currency && isValidCurrency(currency) ? currency : 'IDR',
+  };
+  listeners = new AbortController();
+  const { signal } = listeners;
   setupInlineEditHandlers();
-
-  // Set up filter input handler
-  setupFilterHandler();
-
-  // Set up sort handler
-  setupSortHandler();
-
-  // Set up overbudget filter toggle
-  setupOverbudgetFilterToggle();
-
-  // Listen for budget updates
-  document.addEventListener('budget-updated', handleBudgetUpdated);
-
-  // Listen for budgets copied
-  document.addEventListener('budgets-copied', handleBudgetsCopied);
-
-  // Listen for budgets initialized
-  document.addEventListener('budgets-initialized', handleBudgetsInitialized);
-  // Listen for content updates (for re-initializing handlers)
-  document.addEventListener('budget-content-updated', handleContentUpdated);
+  page.addEventListener('click', handleClick, { signal });
+  page.addEventListener(
+    'input',
+    (event) => {
+      if (event.target !== filterInput()) return;
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(applyFilters, 150);
+    },
+    { signal }
+  );
+  page.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.target === filterInput() && event.key === 'Escape') {
+        event.preventDefault();
+        clearSearch();
+      }
+    },
+    { signal }
+  );
+  page.addEventListener(
+    'change',
+    (event) => {
+      if (event.target === sortSelect()) sortBudgets();
+    },
+    { signal }
+  );
+  document.addEventListener('budget-updated', handleBudgetUpdated, { signal });
+  document.addEventListener('budgets-copied', handleBudgetsCopied, { signal });
+  document.addEventListener('budgets-initialized', () => window.location.reload(), { signal });
+  document.addEventListener('budget-content-updated', handleContentUpdated, { signal });
+  applyFilters(false);
 }
 
-/**
- * Cleanup function for page transitions
- *
- * Removes event listeners, cancels pending requests, and clears timers.
- */
 export function cleanup(): void {
-  if (isCleanedUp) return;
-  isCleanedUp = true;
-  initialized = false;
+  if (!listeners) return;
+  closeShares?.();
   cleanupInlineEdit();
+  listeners.abort();
+  listeners = null;
   islands.abort();
-
-  // Clear debounce timer to prevent stale DOM operations after navigation
-  if (filterDebounceTimer) {
-    clearTimeout(filterDebounceTimer);
-    filterDebounceTimer = null;
-  }
-
-  // Clear saved filter/sort state to prevent stale values on re-init
-  savedFilterQuery = '';
-  savedSortKey = '';
-  overbudgetFilterActive = false;
-
-  document.removeEventListener('budget-updated', handleBudgetUpdated);
-  document.removeEventListener('budgets-copied', handleBudgetsCopied);
-  document.removeEventListener('budget-content-updated', handleContentUpdated);
-  document.removeEventListener('budgets-initialized', handleBudgetsInitialized);
-  state = null;
+  clearTimeout(filterTimer);
+  page = null;
+  period = null;
+  reviewFilter = null;
 }
-
-/**
- * Re-export for use in inline scripts
- */
-export { initBudgetPage as init };
-
-document.addEventListener('astro:page-load', initBudgetPage);
-document.addEventListener('astro:before-swap', cleanup);

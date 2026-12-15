@@ -35,6 +35,18 @@ describe('/api/reports/category-drilldown income support', () => {
     workspaceMetaService.getWorkspaceCurrencies = originalGetWorkspaceCurrencies;
   });
 
+  for (const query of ['spent=12abc', 'budgetLimit=Infinity&_render=html']) {
+    it(`rejects an invalid amount in ${query}`, async () => {
+      const response = await GET(
+        createApiContext(
+          `http://localhost/api/reports/category-drilldown?categoryId=abcdefghijklmnopqrstu&period=2026-02&range=monthly&currency=IDR&${query}`
+        )
+      );
+
+      expect(response.status).toBe(400);
+    });
+  }
+
   it('returns drilldown data for income categories', async () => {
     workspaceMetaService.getWorkspaceCurrencies = mock(async () => ({
       primary: 'IDR',

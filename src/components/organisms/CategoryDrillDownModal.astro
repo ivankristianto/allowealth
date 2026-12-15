@@ -72,8 +72,8 @@ const { id } = Astro.props;
     categoryName: string;
     categoryIcon?: string;
     categoryColor?: string;
-    spent: number;
-    budgetLimit?: number | null;
+    spent: number | string;
+    budgetLimit?: number | string | null;
     period: string;
     currency: string;
   }
@@ -163,7 +163,7 @@ const { id } = Astro.props;
               categoryId: target.categoryId,
               categoryName: target.categoryName,
               categoryIcon: target.categoryIcon,
-              categoryColor: '', // Drilldown API defaults to bg-surface-strong; hex from cards is not compatible
+              categoryColor: '', // The drilldown defaults to a shared surface token.
               spent: target.spent,
               budgetLimit: target.budgetLimit ?? null,
               period: target.period,
@@ -200,6 +200,7 @@ const { id } = Astro.props;
       }
 
       const handleOpenDrillDown = async (e: CustomEvent<CategoryDrillDownData>) => {
+        const changingCategory = modal.open && currentData?.categoryId !== e.detail.categoryId;
         currentData = e.detail;
         currentLimit = 100;
         currentOffset = 0;
@@ -229,6 +230,9 @@ const { id } = Astro.props;
           contentContainer?.classList.remove('hidden');
           syncPaginationStateFromContent();
           syncNavButtons();
+          if (changingCategory) {
+            contentContainer?.querySelector<HTMLElement>('[data-drilldown-title]')?.focus();
+          }
         } catch (error) {
           // Silently ignore aborted requests — a newer navigation superseded this one
           if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -261,6 +265,10 @@ const { id } = Astro.props;
         if (action === 'prev' && currentOffset <= 0) return;
         if (action === 'next' && !currentHasMore) return;
 
+        const restoreFocus = document.activeElement === button;
+        const canRestoreFocus = () =>
+          restoreFocus && modal.open && document.activeElement === document.body;
+
         const nextOffset =
           action === 'next'
             ? currentOffset + currentLimit
@@ -287,11 +295,15 @@ const { id } = Astro.props;
           contentContainer?.classList.remove('hidden');
           syncPaginationStateFromContent();
           syncNavButtons();
+          if (canRestoreFocus()) {
+            contentContainer?.querySelector<HTMLElement>('[data-drilldown-page-status]')?.focus();
+          }
         } catch (error) {
           if (error instanceof DOMException && error.name === 'AbortError') return;
           console.error('Error paginating category drilldown:', error);
           loadingContainer?.classList.add('hidden');
           contentContainer?.classList.remove('hidden');
+          if (canRestoreFocus()) button.focus();
         }
       }) as EventListener;
 

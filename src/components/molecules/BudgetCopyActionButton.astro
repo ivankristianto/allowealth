@@ -1,12 +1,5 @@
 ---
-/**
- * Copy-to-next-month action in the budget action bar. BudgetActions paints it on first load
- * and BudgetCopyActionPartial renders it for a reload, so both come from this one file.
- */
-
 import { Copy } from '@lucide/astro';
-import Button from '@/components/atoms/Button.astro';
-import { ghostBtn } from '@/lib/ui/action-button-classes';
 
 export interface Props {
   showCopyAction?: boolean;
@@ -15,35 +8,19 @@ export interface Props {
 }
 
 const { showCopyAction = false, disableCopyAction = false, copyActionTooltip = '' } = Astro.props;
-
-// Button adds the button, ghost and size classes itself
-const buttonClass = ghostBtn
-  .split(' ')
-  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
-  .concat('border-0')
-  .join(' ');
 ---
 
 {showCopyAction && (
-  <div
-    class="inline-block"
-    data-tip={disableCopyAction ? copyActionTooltip : 'Copy budget'}
-    data-tip-side="bottom"
+  <button
+    type="button"
+    role="menuitem"
+    class="flex min-h-11 w-full items-center gap-3 rounded-xl text-sm font-medium"
+    disabled={disableCopyAction}
+    title={disableCopyAction ? copyActionTooltip : undefined}
+    data-action-id="copy-budget"
+    data-testid="copy-budget-btn"
   >
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      className={buttonClass}
-      disabled={disableCopyAction}
-      title={disableCopyAction ? copyActionTooltip : undefined}
-      data-action-id="copy-budget"
-      data-testid="copy-budget-btn"
-      aria-label="Copy budget"
-    >
-      <Copy size={16} class="stroke-current md:hidden" aria-hidden="true" />
-      <Copy size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-      <span class="text-xs md:text-sm">Copy</span>
-    </Button>
-  </div>
+    <Copy size={18} aria-hidden="true" />
+    Copy budget
+  </button>
 )}

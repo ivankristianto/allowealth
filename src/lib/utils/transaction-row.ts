@@ -276,16 +276,9 @@ export function buildTransactionRow(
   };
 }
 
-/** The row's accessible name: what a sighted user reads across its lines or columns. */
-export function rowButtonLabel(row: TransactionRowView): string {
-  return [
-    row.title,
-    `${row.kindLabel} ${row.fullAmount}`,
-    row.categoryLabel,
-    !row.inLedger && row.accountName,
-    row.createdByName && `added by ${row.createdByName}`,
-    row.isRecurring && 'recurring',
-  ]
+/** Spoken context for the signed amount and the author’s visible initials. */
+export function rowButtonContext(row: TransactionRowView): string {
+  return [row.kindLabel, row.currency, row.createdByName && `added by ${row.createdByName}`]
     .filter(Boolean)
     .join(', ');
 }

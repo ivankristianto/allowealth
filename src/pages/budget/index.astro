@@ -6,7 +6,6 @@
  * Displays premium card grid with categories, spending, and progress.
  * Protected by authentication.
  *
- * Redesigned as part of Task 15 & 16 (Budget Page - Card Grid & Header).
  */
 
 import { getDatePartsInTimeZone } from '@/lib/utils/date';
@@ -25,8 +24,9 @@ import BudgetTable from '@components/organisms/BudgetTable.astro';
 import IslandRegion from '@components/atoms/IslandRegion.astro';
 
 // Partials for Interactive Page Architecture
-import BudgetSummaryPartial from '@components/partials/BudgetSummaryPartial.astro';
-import BudgetCardGridPartial from '@components/partials/BudgetCardGridPartial.astro';
+import BudgetLedgerSummary from '@components/partials/BudgetLedgerSummary.astro';
+import BudgetAllocationMix from '@components/partials/BudgetAllocationMix.astro';
+import { getBudgetAdvice } from '@/lib/budget/ledger';
 import BudgetAdviceBannerPartial from '@components/partials/BudgetAdviceBannerPartial.astro';
 import {
   budgetService,
@@ -34,8 +34,6 @@ import {
   workspaceMetaService,
   type BudgetSummary as BudgetSummaryType,
 } from '@/services';
-import { formatCurrency } from '@/lib/formatting';
-import { calculateAllocationDistribution } from '@/lib/utils/budget';
 import { getCopyBudgetAvailability } from '@/lib/utils/budget-copy';
 import { getMonthName } from '@/lib/utils/date';
 import { buildBudgetPeriodOptions } from '@/lib/utils/budget-period';
@@ -117,18 +115,6 @@ try {
   error = err instanceof Error ? err.message : 'Failed to fetch budget data';
 }
 
-// Calculate allocation distribution for BudgetSummary component
-// @TODO: Wire with backend - consider moving this calculation to the service layer
-const allocationDistribution = budgetData
-  ? calculateAllocationDistribution(
-      budgetData.categories.map((cat) => ({
-        name: cat.category_name,
-        budget_amount: cat.budget_amount,
-        spent_amount: cat.spent_amount,
-      }))
-    )
-  : [];
-
 const currentMonthName = getMonthName(selectedMonth);
 const currentMonthDisplay = `${currentMonthName} ${selectedYear}`;
 
@@ -167,76 +153,7 @@ const periodOptions = buildBudgetPeriodOptions({
   allowNextMonthNavigation,
 });
 
-// Get budget alerts for generating advice
-let alerts: Awaited<ReturnType<typeof budgetService.getAlerts>> = [];
-if (budgetData) {
-  try {
-    alerts = await budgetService.getAlerts(user.workspaceId, selectedCurrency);
-  } catch (err) {
-    console.error('Error fetching budget alerts:', err);
-    alerts = [];
-  }
-}
-
-// Generate structured advice data based on alerts (XSS-safe)
-interface AdviceData {
-  categoryName: string;
-  status: 'exceeded' | 'warning';
-  amount: string;
-  percentageUsed?: number;
-}
-
-const generateAdviceData = (): AdviceData | null => {
-  if (alerts.length === 0) return null;
-
-  const exceededCategories = alerts.filter((a) => a.status === 'exceeded');
-  const warningCategories = alerts.filter((a) => a.status === 'warning');
-
-  if (exceededCategories.length > 0) {
-    // Sort by worst overspend first (highest spent/budget ratio)
-    exceededCategories.sort((a, b) => {
-      const ratioA =
-        Number(a.budget_amount) > 0 ? Number(a.spent_amount) / Number(a.budget_amount) : 0;
-      const ratioB =
-        Number(b.budget_amount) > 0 ? Number(b.spent_amount) / Number(b.budget_amount) : 0;
-      return ratioB - ratioA;
-    });
-    const category = exceededCategories[0];
-    const overage = formatCurrency(category.overage, selectedCurrency);
-    return {
-      categoryName: category.category_name,
-      status: 'exceeded',
-      amount: overage,
-    };
-  }
-
-  if (warningCategories.length > 0) {
-    // Sort by closest to exceeding first (highest percentage used)
-    warningCategories.sort((a, b) => {
-      const ratioA =
-        Number(a.budget_amount) > 0 ? Number(a.spent_amount) / Number(a.budget_amount) : 0;
-      const ratioB =
-        Number(b.budget_amount) > 0 ? Number(b.spent_amount) / Number(b.budget_amount) : 0;
-      return ratioB - ratioA;
-    });
-    const category = warningCategories[0];
-    const budgetAmount = Number(category.budget_amount);
-    const spentAmount = Number(category.spent_amount);
-    const percentageUsed = budgetAmount > 0 ? Math.round((spentAmount / budgetAmount) * 100) : 0;
-    const remaining = budgetAmount - spentAmount;
-    const remainingFormatted = formatCurrency(Math.max(0, remaining), selectedCurrency);
-    return {
-      categoryName: category.category_name,
-      status: 'warning',
-      amount: remainingFormatted,
-      percentageUsed,
-    };
-  }
-
-  return null;
-};
-
-const adviceData = generateAdviceData();
+const adviceData = getBudgetAdvice(budgetData?.categories ?? [], selectedCurrency);
 
 // Fetch all categories for the edit modal
 const allCategories = await categoryService.findAll(user.workspaceId, { is_active: true });
@@ -292,10 +209,16 @@ const copyDisabledTooltip =
     periodOptions={periodOptions}
     selectedPeriod={selectedPeriod}
   />
-  <BudgetPageActions slot="header-actions" uninitializedCount={uninitializedCategories.length} />
+  <BudgetPageActions
+    slot="header-actions"
+    uninitializedCount={uninitializedCategories.length}
+    showCopyAction={copyBudgetAvailability.isVisible}
+    disableCopyAction={copyBudgetAvailability.isDisabled}
+    copyActionTooltip={copyDisabledTooltip}
+  />
 
   <div
-    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8"
+    class="budget-page max-w-7xl mx-auto space-y-2 sm:px-2 lg:px-6"
     data-budget-page
     data-testid="budget-page"
     data-budget-container
@@ -312,63 +235,45 @@ const copyDisabledTooltip =
       </div>
     ) : (
       <>
-        {/* Budget Summary Overview - island region */}
-        <IslandRegion name="summary" id="budget-summary-container" class="inert:opacity-50">
+        <IslandRegion
+          name="summary"
+          id="budget-summary-container"
+          class="budget-sticky-summary inert:opacity-50"
+        >
+          {budgetData && <BudgetLedgerSummary budget={budgetData} currency={selectedCurrency} />}
+        </IslandRegion>
+        <IslandRegion name="allocation" class="inert:opacity-50">
+          {budgetData && <BudgetAllocationMix budget={budgetData} currency={selectedCurrency} />}
+        </IslandRegion>
+        <div class="flex items-center gap-1.5">
+          <BudgetFilterControls />
+          <BudgetActions />
+        </div>
+        <div class="flex items-center gap-2 text-xs text-ink-muted" data-budget-review-note hidden>
+          <span data-budget-review-label></span>
+          <button
+            type="button"
+            class="button button-ghost rounded-lg min-h-11 px-2 text-xs font-semibold"
+            data-budget-clear-review
+          >
+            Show all
+          </button>
+        </div>
+        <p class="sr-only" role="status" data-budget-filter-status></p>
+        <IslandRegion name="table" class="inert:opacity-50">
           {budgetData && (
-            <BudgetSummaryPartial
-              totalAllocated={Number(budgetData.total_budget || '0')}
-              totalSpent={Number(budgetData.total_spent || '0')}
-              distribution={allocationDistribution}
+            <BudgetTable
+              budgets={budgetData.categories}
               currency={selectedCurrency}
-              totalCategories={budgetData.categories.length}
-              overBudgetCount={
-                budgetData.categories.filter((cat) => cat.status === 'exceeded').length
-              }
-              criticalCount={
-                budgetData.categories.filter((cat) => cat.percentage_used >= 150).length
-              }
+              month={selectedMonth}
+              year={selectedYear}
             />
           )}
         </IslandRegion>
 
-        {/* Budget Actions Bar */}
-        <BudgetActions
-          uninitializedCount={uninitializedCategories.length}
-          showCopyAction={copyBudgetAvailability.isVisible}
-          disableCopyAction={copyBudgetAvailability.isDisabled}
-          copyActionTooltip={copyDisabledTooltip}
-        />
-
-        {/* Budget Filter and View Toggle */}
-        {budgetData && budgetData.categories.length > 0 && <BudgetFilterControls />}
-
-        {/* Budget Card Grid - island region */}
-        <div id="budget-cards-container">
-          <div data-view="card">
-            <IslandRegion name="cards" class="inert:opacity-50">
-              <BudgetCardGridPartial
-                budgets={budgetData?.categories || []}
-                currency={selectedCurrency}
-                month={selectedMonth}
-                year={selectedYear}
-              />
-            </IslandRegion>
-          </div>
-          <div data-view="table" class="hidden">
-            <IslandRegion name="table" class="inert:opacity-50">
-              <BudgetTable
-                budgets={budgetData?.categories || []}
-                currency={selectedCurrency}
-                month={selectedMonth}
-                year={selectedYear}
-              />
-            </IslandRegion>
-          </div>
-        </div>
-
         {/* AI Advice Banner - island region */}
         <IslandRegion name="advice" id="budget-advice-container" class="inert:opacity-50">
-          <BudgetAdviceBannerPartial adviceData={adviceData} />
+          <BudgetAdviceBannerPartial adviceData={adviceData} period={selectedPeriod} />
         </IslandRegion>
       </>
     )}
@@ -478,47 +383,6 @@ const copyDisabledTooltip =
     }
   }
 
-  function initBudgetExtras() {
-    showPendingInitializeToast();
-
-    // View toggle (Card/Table)
-    const viewToggle = document.querySelector('[data-view-toggle]');
-    if (viewToggle && !(viewToggle as HTMLElement).dataset.initialized) {
-      (viewToggle as HTMLElement).dataset.initialized = 'true';
-      viewToggle.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const mode = btn.dataset.viewMode;
-          const cardView = document.querySelector('[data-view="card"]') as HTMLElement;
-          const tableView = document.querySelector('[data-view="table"]') as HTMLElement;
-
-          if (mode === 'table') {
-            cardView?.classList.add('hidden');
-            tableView?.classList.remove('hidden');
-          } else {
-            cardView?.classList.remove('hidden');
-            tableView?.classList.add('hidden');
-          }
-
-          // Update aria-pressed and active state
-          viewToggle.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
-            b.setAttribute('aria-pressed', b.dataset.viewMode === mode ? 'true' : 'false');
-            b.classList.toggle('button-active', b.dataset.viewMode === mode);
-          });
-
-          // Persist preference
-          localStorage.setItem('budget-view-mode', mode || 'card');
-        });
-      });
-
-      // Restore preference
-      const savedMode = localStorage.getItem('budget-view-mode');
-      if (savedMode === 'table') {
-        const tableBtn = viewToggle.querySelector('[data-view-mode="table"]') as HTMLButtonElement;
-        tableBtn?.click();
-      }
-    }
-  }
-
   async function exportBudget() {
     const container = document.querySelector('[data-budget-page]') as HTMLElement;
     const year = container?.dataset.year;
@@ -544,7 +408,6 @@ const copyDisabledTooltip =
     }
   }
 
-  // Delegated, because the header menu (below lg) and the action bar both carry these buttons
   function initBudgetFileActions() {
     const scopedWindow = window as BudgetWindow;
     if (scopedWindow[FILE_ACTIONS_HANDLER_KEY]) return;
@@ -552,8 +415,10 @@ const copyDisabledTooltip =
     const handler = (event: Event) => {
       const target = event.target as HTMLElement;
       if (target.closest('[data-budget-import-btn]')) {
+        target.closest<HTMLElement>('[popover]')?.hidePopover();
         (document.getElementById('budget-import-modal') as HTMLDialogElement | null)?.showModal();
       } else if (target.closest('[data-budget-export-btn]')) {
+        target.closest<HTMLElement>('[popover]')?.hidePopover();
         void exportBudget();
       }
     };
@@ -594,9 +459,9 @@ const copyDisabledTooltip =
             categoryId,
             categoryName,
             categoryIcon: btn.dataset.categoryIcon || 'tag',
-            categoryColor: '', // Budget data uses hex; drilldown API defaults to bg-surface-strong
-            spent: parseFloat(btn.dataset.spent || '0'),
-            budgetLimit: btn.dataset.budgetLimit ? parseFloat(btn.dataset.budgetLimit) : null,
+            categoryColor: '',
+            spent: btn.dataset.spent || '0',
+            budgetLimit: btn.dataset.budgetLimit || null,
             period,
             currency,
           },
@@ -657,7 +522,7 @@ const copyDisabledTooltip =
   function initBudgetFeaturesForCurrentPage() {
     if (!isBudgetPage()) return;
     initBudgetPage();
-    initBudgetExtras();
+    showPendingInitializeToast();
     initBudgetPeriodNavigation();
     initBudgetDrillDown();
     initBudgetFileActions();
@@ -697,3 +562,23 @@ const copyDisabledTooltip =
     });
   }
 </script>
+
+<style is:global>
+  [data-budget-page] .budget-sticky-summary {
+    position: sticky;
+    top: calc(var(--app-header-top) + 6.125rem + 0.25rem);
+    z-index: 15;
+  }
+
+  @media (width < 64rem) {
+    [data-budget-page] .budget-sticky-summary {
+      top: calc(var(--app-header-top) + 3.5625rem + 0.25rem);
+    }
+  }
+
+  @media (height < 34rem) {
+    [data-budget-page] .budget-sticky-summary {
+      position: static;
+    }
+  }
+</style>

@@ -102,6 +102,12 @@ export function formatAmountForDisplay(value: string, currency: Currency = 'IDR'
     useGrouping: true,
   });
 
+  const canonical = stripped.match(/^(-?)(\d+)(?:\.(\d+))?$/);
+  if (canonical && (canonical[3]?.length ?? 0) <= meta.decimals) {
+    const [, sign, integer, fraction] = canonical;
+    const digits = fraction?.replace(/0+$/, '');
+    return `${sign}${formatter.format(BigInt(integer))}${digits ? meta.decimalSeparator + digits : ''}`;
+  }
   return formatter.format(num);
 }
 
