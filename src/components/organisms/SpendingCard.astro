@@ -36,7 +36,11 @@ const net = decimalSubtract(income, spent);
 const incomeLabel = formatBudgetMoney(income, currency);
 const netLabel = formatBudgetMoney(net, currency);
 const hasUnbudgetedExpenses = decimalCompare(spent, budgetedSpent) !== 0;
-const usageLabel = usage === null ? null : `${formatBudgetPercent(usage)} used`;
+const warningLabel = balance.label === 'On budget' ? balance.label : 'Near budget limit';
+const usageLabel =
+  usage === null
+    ? null
+    : `${formatBudgetPercent(usage)} used${status === 'warning' ? ` (${warningLabel})` : ''}`;
 ---
 
 <section
