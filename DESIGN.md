@@ -326,11 +326,11 @@ Tailwind's 4px scale. Named presets: `spacing-form` 16px between fields, `spacin
 
 ### Shadow
 
-| Token                   | Value                                                          | Use                         |
-| ----------------------- | -------------------------------------------------------------- | --------------------------- |
-| `shadow-card`           | `0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.03)` | Cards at rest               |
-| `shadow-overlay`        | `0 20px 25px -5px rgb(0 0 0 / 0.1)`                            | Floating panels, hover lift |
-| `shadow-accent-glow`    | `0 10px 15px -3px rgb(21 128 61 / 0.25)`                       | The primary CTA only        |
+| Token                | Value                                                          | Use                         |
+| -------------------- | -------------------------------------------------------------- | --------------------------- |
+| `shadow-card`        | `0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.03)` | Cards at rest               |
+| `shadow-overlay`     | `0 20px 25px -5px rgb(0 0 0 / 0.1)`                            | Floating panels, hover lift |
+| `shadow-accent-glow` | `0 10px 15px -3px rgb(21 128 61 / 0.25)`                       | The primary CTA only        |
 
 Tailwind's `shadow-sm` to `shadow-2xl` remain for transient layers (dropdowns, popovers).
 
