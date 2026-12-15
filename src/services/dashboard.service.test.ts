@@ -172,8 +172,8 @@ describe('DashboardService', () => {
         total: '225.25',
         budgetedTotal: '90',
         budget: '100',
-        percentage: 90,
-        remaining: '10',
+        percentage: 225.3,
+        remaining: '-125.25',
       });
       expect(result.monthlyIncome.total).toBe('300');
       const [food, housing, travel, dining, other] = result.topCategoryExpenses;
@@ -198,6 +198,38 @@ describe('DashboardService', () => {
         100,
         8
       );
+    });
+
+    it('keeps cents and rank order when amounts exceed Number precision', async () => {
+      seedCategory(memory.raw, 'first');
+      seedCategory(memory.raw, 'second');
+      seedTransaction(memory.raw, 'lower', {
+        categoryId: 'first',
+        accountId: 'acc',
+        date,
+        amount: '100000000000000.01',
+      });
+      seedTransaction(memory.raw, 'higher', {
+        categoryId: 'second',
+        accountId: 'acc',
+        date,
+        amount: '100000000000000.02',
+      });
+      seedTransaction(memory.raw, 'large-income', {
+        accountId: 'acc',
+        date,
+        type: 'income',
+        amount: '999999999999999.99',
+      });
+
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+
+      expect(result.monthlySpent.total).toBe('200000000000090.03');
+      expect(result.topCategoryExpenses.slice(0, 2).map(({ amount }) => amount)).toEqual([
+        '100000000000000.02',
+        '100000000000000.01',
+      ]);
+      expect(result.monthlyIncome.total).toBe('999999999999999.99');
     });
 
     it('returns no share rows for a month without expenses', async () => {

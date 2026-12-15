@@ -19,7 +19,10 @@ const share =
     : formatBudgetPercent(Math.round(row.percentage * 10) / 10);
 ---
 
-<Tag class="dashboard-rank-row">
+<Tag
+  class="dashboard-rank-row"
+  data-testid={categoryCount ? 'dashboard-spending-other' : undefined}
+>
   <span class="dashboard-rank-name">
     {row.category}
     {categoryCount && (

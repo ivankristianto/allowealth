@@ -15,11 +15,17 @@
 
 import { type Database, type IDatabase, getActiveSchema } from '@/db';
 import { eq, and, gte, lt, desc, sql } from 'drizzle-orm';
-import { moneyCents, sumCents, sumAmount } from './base/money-sql';
+import { sumExactMoneyCents } from './base/money-sql';
 import type { Currency } from '@/lib/constants/currency';
 import { calculateBudgetAlert } from '@/lib/budget/alerts';
 import { calculateAccountPriority } from '@/lib/accounts/priority';
-import { decimalSubtract, decimalPercentage, decimalSum, decimalIsZero } from '@/lib/utils/decimal';
+import {
+  decimalSubtract,
+  decimalPercentage,
+  decimalSum,
+  decimalIsZero,
+  decimalMultiply,
+} from '@/lib/utils/decimal';
 import { getCacheManager, CacheKeys, CacheTags } from '@/lib/cache';
 import { type PerfCollector, trackQuery, trackService } from '@/lib/perf';
 import { getDatePartsInTimeZone } from '@/lib/utils/date';
@@ -146,6 +152,13 @@ export interface DashboardData {
   }>;
 }
 
+interface DashboardPeriod {
+  month: number;
+  year: number;
+  startDate: Date;
+  endDate: Date;
+}
+
 /**
  * Dashboard data aggregation service
  */
@@ -209,8 +222,12 @@ export class DashboardService {
 
       // Cache miss - fetch from database
       // Transaction date inputs store calendar days as UTC timestamps.
-      const startDate = new Date(Date.UTC(currentYear, currentMonth - 1, 1));
-      const endDate = new Date(Date.UTC(currentYear, currentMonth, 1));
+      const period: DashboardPeriod = {
+        month: currentMonth,
+        year: currentYear,
+        startDate: new Date(Date.UTC(currentYear, currentMonth - 1, 1)),
+        endDate: new Date(Date.UTC(currentYear, currentMonth, 1)),
+      };
 
       // Run all independent queries in parallel (maximum parallelism)
       // Group 1: Account-related (single query handles both totalAccounts and accountReminders)
@@ -222,25 +239,9 @@ export class DashboardService {
           // Combined accounts query
           this.getAccountsOptimized(workspaceId, perf),
           // Combined transaction aggregates (budget, spent, income, top categories)
-          this.getTransactionAggregatesOptimized(
-            workspaceId,
-            currentMonth,
-            currentYear,
-            startDate,
-            endDate,
-            currency,
-            perf
-          ),
+          this.getTransactionAggregatesOptimized(workspaceId, period, currency, perf),
           // Budget health (requires budgets + spending per category)
-          this.getBudgetHealthOptimized(
-            workspaceId,
-            currentMonth,
-            currentYear,
-            startDate,
-            endDate,
-            currency,
-            perf
-          ),
+          this.getBudgetHealthOptimized(workspaceId, period, currency, perf),
           // Recent transactions
           this.getRecentTransactionsOptimized(workspaceId, currency, 10, perf),
         ]);
@@ -358,10 +359,7 @@ export class DashboardService {
    */
   private async getTransactionAggregatesOptimized(
     workspaceId: string,
-    month: number,
-    year: number,
-    startDate: Date,
-    endDate: Date,
+    { month, year, startDate, endDate }: DashboardPeriod,
     currency: Currency,
     perf?: PerfCollector
   ): Promise<{
@@ -379,7 +377,8 @@ export class DashboardService {
       sql`${transactions.deleted_at} IS NULL`
     );
 
-    const [allocations, incomeResult, expenses] = await Promise.all([
+    const expenseCents = sumExactMoneyCents(transactions.amount);
+    const [allocations, incomeResult, expenseRows] = await Promise.all([
       trackQuery('DashboardService.getBudgetTotal', perf, async () =>
         db
           .select({ categoryId: budgets.category_id, amount: budgets.budget_amount })
@@ -399,7 +398,7 @@ export class DashboardService {
       ),
       trackQuery('DashboardService.getIncome', perf, async () =>
         db
-          .select({ total: sumAmount(transactions.amount) })
+          .select({ cents: sumExactMoneyCents(transactions.amount) })
           .from(transactions)
           .where(and(monthFilter, eq(transactions.type, 'income')))
       ),
@@ -408,7 +407,7 @@ export class DashboardService {
           .select({
             categoryId: categories.id,
             name: categories.name,
-            total: sumAmount(transactions.amount),
+            cents: expenseCents,
           })
           .from(transactions)
           .leftJoin(
@@ -420,17 +419,22 @@ export class DashboardService {
           )
           .where(and(monthFilter, eq(transactions.type, 'expense')))
           .groupBy(categories.id, categories.name)
-          .orderBy(desc(sumCents(moneyCents(transactions.amount))), categories.name, categories.id)
+          .orderBy(desc(sql`CAST(${expenseCents} AS INTEGER)`), categories.name, categories.id)
       ),
     ]);
 
     const allocatedCategories = new Set(allocations.map(({ categoryId }) => categoryId));
     const budget = decimalSum(allocations.map(({ amount }) => amount));
-    const total = decimalSum(expenses.map(({ total }) => String(total)));
+    const expenses = expenseRows.map(({ categoryId, name, cents }) => ({
+      categoryId,
+      name,
+      total: decimalMultiply(cents, '0.01'),
+    }));
+    const total = decimalSum(expenses.map(({ total }) => total));
     const budgetedTotal = decimalSum(
       expenses
         .filter(({ categoryId }) => categoryId !== null && allocatedCategories.has(categoryId))
-        .map(({ total }) => String(total))
+        .map(({ total }) => total)
     );
 
     return {
@@ -438,10 +442,10 @@ export class DashboardService {
         total,
         budgetedTotal,
         budget,
-        percentage: Number(decimalPercentage(budgetedTotal, budget, 1)),
-        remaining: decimalSubtract(budget, budgetedTotal),
+        percentage: Number(decimalPercentage(total, budget, 1)),
+        remaining: decimalSubtract(budget, total),
       },
-      monthlyIncome: { total: String(incomeResult[0]?.total ?? 0) },
+      monthlyIncome: { total: decimalMultiply(incomeResult[0]?.cents ?? '0', '0.01') },
       topCategoryExpenses: this.processTopCategories(expenses, total),
     };
   }
@@ -451,10 +455,7 @@ export class DashboardService {
    */
   private async getBudgetHealthOptimized(
     workspaceId: string,
-    month: number,
-    year: number,
-    startDate: Date,
-    endDate: Date,
+    { month, year, startDate, endDate }: DashboardPeriod,
     currency: Currency,
     perf?: PerfCollector
   ): Promise<BudgetHealth> {
@@ -485,7 +486,7 @@ export class DashboardService {
         (this.db as any)
           .select({
             category_id: this.schema.transactions.category_id,
-            total: sumAmount(this.schema.transactions.amount),
+            cents: sumExactMoneyCents(this.schema.transactions.amount),
           })
           .from(this.schema.transactions)
           .where(
@@ -510,7 +511,7 @@ export class DashboardService {
     // Create map of spending by category
     const spendingByCategory = new Map<string, string>();
     for (const spending of categorySpending) {
-      spendingByCategory.set(spending.category_id, String(spending.total));
+      spendingByCategory.set(spending.category_id, decimalMultiply(spending.cents, '0.01'));
     }
 
     // Calculate alerts for each budget
@@ -627,11 +628,11 @@ export class DashboardService {
     const asExpense = (category: string, amount: string): DashboardCategoryExpense => ({
       category,
       amount,
-      percentage: Number(decimalPercentage(amount, total, 12)),
+      percentage: Number(decimalPercentage(amount, total, 24)),
     });
     const ranked = expenses
-      .filter((expense) => !decimalIsZero(String(expense.total)))
-      .map((expense) => asExpense(expense.name ?? 'Uncategorized', String(expense.total)));
+      .filter((expense) => !decimalIsZero(expense.total))
+      .map((expense) => asExpense(expense.name ?? 'Uncategorized', expense.total));
     const top: TopCategoryExpense[] = ranked.slice(0, 4);
     const breakdown = ranked.slice(4);
     if (breakdown.length > 0) {

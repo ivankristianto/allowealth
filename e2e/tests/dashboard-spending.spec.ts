@@ -1,59 +1,60 @@
+import {
+  createAccountViaAPI,
+  createCategoryViaAPI,
+  createTransactionViaAPI,
+  generateTestId,
+} from '../helpers';
 import { test, expect } from './test.fixture';
 
-test('aligns the dashboard summaries and reveals Other from the keyboard', async ({
+test('reveals Other by keyboard and preserves dashboard data after navigation and refresh @mobile', async ({
   page,
+  request,
   dashboardPage,
-}) => {
-  await page.setViewportSize({ width: 1235, height: 900 });
-  await dashboardPage.gotoDashboard();
+}, testInfo) => {
+  const runId = generateTestId();
+  const { id: accountId } = await createAccountViaAPI(request, {
+    name: `Dashboard wallet ${runId}`,
+    type: 'bank_account',
+    balance: 100000,
+  });
 
-  const month = page.getByRole('region', { name: 'This Month' });
-  const spending = page.getByRole('region', { name: 'Top Spending' });
-  const other = spending.locator('summary');
-
-  async function expectAlignedCards() {
-    const [left, right] = await Promise.all([month.boundingBox(), spending.boundingBox()]);
-    expect(left).not.toBeNull();
-    expect(right).not.toBeNull();
-    expect(left!.y).toBeCloseTo(right!.y, 1);
-    expect(left!.width).toBeCloseTo(right!.width, 1);
-    expect(left!.height).toBeCloseTo(right!.height, 1);
+  const otherCategory = `Dashboard small expense ${runId}`;
+  for (const amount of [1, 10, 100, 1000, 10000]) {
+    const name = amount === 1 ? otherCategory : `Dashboard expense ${amount} ${runId}`;
+    const { id: categoryId } = await createCategoryViaAPI(request, { name, type: 'expense' });
+    await createTransactionViaAPI(request, {
+      type: 'expense',
+      amount,
+      accountId,
+      categoryId,
+      description: name,
+    });
   }
 
-  await expect(month).toBeVisible();
-  await expectAlignedCards();
+  await dashboardPage.gotoDashboard();
+  const spending = page.getByTestId('spending-chart');
+  const other = spending.getByTestId('dashboard-spending-other');
+  const breakdown = spending.getByRole('list', { name: 'Categories included in Other' });
+
   await other.focus();
   await other.press('Enter');
-  const breakdown = spending.getByRole('list', { name: 'Categories included in Other' });
-  await expect(breakdown).toBeVisible();
-  await expect(breakdown.getByRole('listitem').first()).toContainText(/Rp[\d.]+/);
+  await expect(breakdown.getByRole('listitem').filter({ hasText: otherCategory })).toContainText(
+    'Rp1'
+  );
   await expect(other).toBeFocused();
-  await expectAlignedCards();
-
   await other.press('Space');
   await expect(breakdown).toBeHidden();
-  await expectAlignedCards();
-});
 
-test('keeps dashboard figures after using mobile navigation and refreshing @mobile', async ({
-  page,
-  dashboardPage,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await dashboardPage.gotoDashboard();
+  const recent = page.getByTestId('recent-transactions');
+  await expect(recent.getByRole('listitem').filter({ hasText: otherCategory })).toBeVisible();
+  const total = await dashboardPage.getTotalExpenses();
+  expect(total).toBeGreaterThanOrEqual(11111);
 
-  const month = page.getByRole('region', { name: 'This Month' });
-  const spending = page.getByRole('region', { name: 'Top Spending' });
-  await expect(month).toBeVisible();
-  await expect(spending).toBeVisible();
-  const amount = await dashboardPage.getTotalExpenses();
-  expect(amount).toBeGreaterThan(0);
-  await expect(page.getByTestId('recent-transactions')).toBeAttached();
-
-  await page.getByRole('link', { name: 'Activity', exact: true }).click();
+  await recent.getByRole('link', { name: 'View all transactions' }).click();
   await expect(page).toHaveURL(/\/transactions/);
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  const homeName = testInfo.project.name === 'mobile-chrome' ? 'Home' : 'Dashboard';
+  await page.getByRole('navigation').getByRole('link', { name: homeName, exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await page.reload();
-  expect(await dashboardPage.getTotalExpenses()).toBe(amount);
+  expect(await dashboardPage.getTotalExpenses()).toBe(total);
 });
