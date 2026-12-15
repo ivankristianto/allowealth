@@ -254,6 +254,16 @@
   }
 }
 
+@media (width < 48rem) {
+  .dashboard-summary {
+    gap: var(--spacing-3);
+  }
+
+  .dashboard-summary-card {
+    padding-block: var(--spacing-2_5);
+  }
+}
+
 @media (width >= 56rem) {
   .dashboard-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
