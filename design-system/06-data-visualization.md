@@ -183,7 +183,10 @@ import { spinnerClass } from '@/lib/ui/spinner';
 
 <Skeleton variant="rectangular" width="60%" height="16px" />
 
-<span class={`${spinnerClass('lg')} text-accent`} aria-label="Loading" aria-busy="true" />
+<span role="status">
+  <span class={`${spinnerClass('lg')} text-accent`} aria-hidden="true" />
+  <span class="sr-only">Loading</span>
+</span>
 ```
 
 ## Checklist

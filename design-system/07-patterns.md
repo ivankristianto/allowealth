@@ -332,7 +332,10 @@ import { spinnerClass } from '@/lib/ui/spinner';
 </div>
 
 <div class="flex items-center justify-center py-12">
-  <span class={`${spinnerClass('lg')} text-accent`} aria-label="Loading" aria-busy="true" />
+  <span role="status">
+    <span class={`${spinnerClass('lg')} text-accent`} aria-hidden="true" />
+    <span class="sr-only">Loading</span>
+  </span>
 </div>
 ```
 

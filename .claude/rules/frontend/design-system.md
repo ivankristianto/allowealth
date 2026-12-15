@@ -309,8 +309,16 @@ Native controls and helpers:
 ### Loading State
 
 ```astro
+---
+import Skeleton from '@/components/atoms/Skeleton.astro';
+import { spinnerClass } from '@/lib/ui/spinner';
+---
+
 <Skeleton variant="rectangular" width="33%" height="16px" />
-<Spinner size="sm" />
+<span role="status">
+  <span class={`${spinnerClass('sm')} text-accent`} aria-hidden="true" />
+  <span class="sr-only">Loading</span>
+</span>
 ```
 
 ## Common Mistakes to Avoid
