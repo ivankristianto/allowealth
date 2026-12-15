@@ -62,7 +62,8 @@ and layer digests before rollout. Use the published tag only for the independent
 registry observation.
 
 Before starting either image, confirm the target mounts the intended existing
-volume at `/data` and the approved migration window is open. The container
+volume at `/data`, the effective `DATABASE_URL` points to the expected SQLite
+file on that volume, and the approved migration window is open. The container
 runs migrations during startup.
 
 Run the offline gate from the repository root immediately before starting an
@@ -84,6 +85,11 @@ Include `dokploy.pullAccess` as `anonymous` when the provider uses no credential
 and the image is public. Use `read-only` when trusted access metadata confirms
 the provider credential can pull and lacks package write access. Unknown access
 blocks the gate.
+
+Include `dokploy.targetPlatforms` with the OS and architecture of every
+eligible Swarm node after applying placement constraints. This gate verifies
+the linux/amd64 image and requires every eligible node to use that platform.
+Keep those constraints in place during rollout and rollback.
 
 Use the Registry HTTP API V2 manifest endpoint with Accept headers for OCI
 indexes and OCI or Docker v2 image manifests. Preserve the response bytes when
@@ -116,6 +122,11 @@ configured rollback image and pull-only settings before starting the rollback.
 Run `rollback-postflight` with fresh registry, settings, and runtime evidence
 afterward. Verify the existing volume mount and health. Leave any drifted source
 tag in the incident record for separate review.
+
+```sh
+bun run aw verify-release-image --phase rollback-preflight < rollback-before.json
+bun run aw verify-release-image --phase rollback-postflight < rollback-after.json
+```
 
 ## Database preparation
 

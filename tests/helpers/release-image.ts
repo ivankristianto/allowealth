@@ -69,6 +69,7 @@ export function fixture(duplicatePlatform = false, layerType?: string) {
       rollbackRegistryId: null,
       rollbackActive: false,
       pullAccess: 'anonymous',
+      targetPlatforms: ['linux/amd64'],
     },
     runtime: { imageId: configDigest, revision },
   };

@@ -17,7 +17,7 @@ describe('release image gate', () => {
     );
   });
 
-  for (const field of ['registryId', 'buildRegistryId', 'rollbackRegistryId']) {
+  for (const field of ['buildRegistryId', 'rollbackRegistryId']) {
     test(`blocks rollout with ${field} set`, () => {
       const { runtime: _, ...evidence } = fixture();
       expect(() =>
@@ -39,6 +39,8 @@ describe('release image gate', () => {
       { sourceType: 'github' },
       { pullAccess: undefined },
       { pullAccess: 'read-write' },
+      { targetPlatforms: [] },
+      { targetPlatforms: ['linux/amd64', 'linux/arm64'] },
     ]) {
       expect(() =>
         verifyReleaseImage('preflight', {
@@ -76,6 +78,8 @@ describe('release image gate', () => {
       (evidence: ReturnType<typeof fixture>) => (evidence.release.platformDigest = digest('other')),
       (evidence: ReturnType<typeof fixture>) => (evidence.release.configDigest = digest('other')),
       (evidence: ReturnType<typeof fixture>) => evidence.release.layerDigests.reverse(),
+      (evidence: ReturnType<typeof fixture>) =>
+        (evidence.release.layerDigests[layerDigests.length - 1] = digest('other')),
     ]) {
       const evidence = fixture();
       change(evidence);

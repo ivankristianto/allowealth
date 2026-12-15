@@ -60,6 +60,7 @@ const evidenceSchema = v.strictObject({
     rollbackRegistryId: registryId,
     rollbackActive: v.boolean(),
     pullAccess: v.picklist(['anonymous', 'read-only']),
+    targetPlatforms: v.pipe(v.array(v.literal('linux/amd64')), v.minLength(1)),
   }),
   runtime: v.optional(v.strictObject({ imageId: digest, revision })),
 });
@@ -73,13 +74,13 @@ const phaseSchema = v.picklist([
 type Evidence = v.InferOutput<typeof evidenceSchema>;
 type Release = Evidence['release'];
 
-function sha256(bytes: string): string {
-  return 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+function sha256(rawText: string): string {
+  return 'sha256:' + createHash('sha256').update(rawText, 'utf8').digest('hex');
 }
 
-export function parseJson(bytes: string): unknown {
+export function parseJson(rawText: string): unknown {
   try {
-    return JSON.parse(bytes);
+    return JSON.parse(rawText);
   } catch {
     return undefined;
   }
