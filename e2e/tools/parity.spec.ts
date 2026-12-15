@@ -1,6 +1,12 @@
 import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  createAccountViaAPI,
+  createCategoryViaAPI,
+  generateTestId,
+  setBudgetViaAPI,
+} from '../helpers';
 
 /**
  * Reload parity: after each control change, the visible text of <main> must equal a fresh
@@ -9,6 +15,8 @@ import { join } from 'node:path';
  */
 
 const WIDTHS = [390, 1440];
+const BUDGET_PERIOD = { month: 1, year: 2020 };
+const BUDGET_URL = `/budget?year=${BUDGET_PERIOD.year}&month=${BUDGET_PERIOD.month}`;
 const BUDGET_REGIONS = ['summary', 'allocation', 'table', 'advice'] as const;
 const SKELETON_WIDTHS = [390, 820, 1100, 1440];
 const outDir = join(process.cwd(), 'test-results', 'parity');
@@ -175,31 +183,43 @@ const REPORT_STEPS: Step[] = [
   { name: 'range: monthly', run: (p) => visible(p, '[data-range="monthly"]').click() },
 ];
 
-// Inline edits change the data, so each one also proves the reload shows what a fresh load does
-async function editFirstBudget(page: Page, amount: number): Promise<void> {
-  const ledger = page.locator('[data-island-region="table"]');
+async function seedParityBudget(page: Page): Promise<string> {
+  const { id } = await createCategoryViaAPI(page.request, {
+    name: `Parity budget ${generateTestId()}`,
+    type: 'expense',
+  });
+  await setBudgetViaAPI(page.request, id, 900_000, 'IDR', BUDGET_PERIOD.month, BUDGET_PERIOD.year);
+  return id;
+}
+
+async function editBudget(page: Page, categoryId: string, amount: number): Promise<void> {
+  const ledger = budgetRegion(page, 'table');
   await expect(ledger).toHaveCount(1);
-  const edit = ledger.getByTestId('budget-table-edit-btn').first();
-  const category = await edit.getAttribute('data-budget-editable');
-  expect(category).toBeTruthy();
+  const edit = ledger
+    .getByTestId('budget-table-edit-btn')
+    .and(page.locator(`[data-budget-editable="${categoryId}"]`));
   await edit.click();
   const input = page.locator('[data-inline-edit-input]');
   await expect(input).toBeVisible();
   await input.fill(String(amount));
   await page.locator('[data-inline-edit-save]').click();
   await expect(input).toBeHidden({ timeout: 10_000 });
-  const updatedEdit = ledger.locator(`[data-budget-editable="${category}"]`);
-  await expect(updatedEdit).toHaveAttribute('data-budget-raw', new RegExp(`^${amount}(?:[.]0+)?$`));
-  await expect(updatedEdit).toBeFocused();
-  await expect(page.locator('[data-budget-filter-status]')).toHaveText(
-    /^[1-9]\d* of [1-9]\d* categories$/
-  );
+  await expect(edit).toHaveAttribute('data-budget-raw', new RegExp(`^${amount}(?:[.]0+)?$`));
+  await expect(edit).toBeFocused();
+  const rows = ledger.getByTestId('budget-table-row');
+  const visibleRows = await rows.filter({ visible: true }).count();
+  await expect(
+    page.getByRole('status').and(page.locator('[data-budget-filter-status]'))
+  ).toHaveText(`${visibleRows} of ${await rows.count()} categories`);
 }
 
-const BUDGET_STEPS: Step[] = [
-  { name: 'edit: first budget', run: (p) => editFirstBudget(p, 1_234_000) },
-  { name: 'edit: first budget again', run: (p) => editFirstBudget(p, 2_345_000) },
-];
+async function budgetSteps(page: Page): Promise<Step[]> {
+  const id = await seedParityBudget(page);
+  return [
+    { name: 'edit: test budget', run: (p) => editBudget(p, id, 1_234_000) },
+    { name: 'edit: test budget again', run: (p) => editBudget(p, id, 2_345_000) },
+  ];
+}
 
 const HISTORY_STEPS: Step[] = [
   { name: 'view: trends', run: (p) => visible(p, '[data-view-tab="trends"]').click() },
@@ -383,7 +403,11 @@ const CALCULATOR_STEPS: Step[] = [
   { name: 'tab: compound', run: (p) => visible(p, '[data-tab-id="compound"]').click() },
 ];
 
-const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
+const PAGES: Array<{
+  path: string;
+  steps: Step[] | ((page: Page) => Promise<Step[]>);
+  widths?: number[];
+}> = [
   { path: '/calculators', steps: CALCULATOR_STEPS },
   { path: '/accounts', steps: [] },
   { path: '/transactions', steps: TRANSACTION_STEPS },
@@ -391,7 +415,7 @@ const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
   { path: '/reports/expenses', steps: REPORT_STEPS },
   { path: '/reports/income', steps: REPORT_STEPS },
   // 1100px: Budget Allocations opens from the summary's width, which a reload must re-read
-  { path: '/budget', steps: BUDGET_STEPS, widths: [390, 1100, 1440] },
+  { path: '/budget', steps: budgetSteps, widths: [390, 1100, 1440] },
   { path: '/budget/history', steps: HISTORY_STEPS },
   { path: '/recurring', steps: RECURRING_STEPS },
   { path: '/recurring/forecast', steps: RECURRING_FORECAST_STEPS },
@@ -402,19 +426,20 @@ const PAGES: Array<{ path: string; steps: Step[]; widths?: number[] }> = [
 for (const { path, steps, widths = WIDTHS } of PAGES) {
   for (const width of widths) {
     test(`${path} at ${width}px: every reload matches a fresh load`, async ({ page, context }) => {
-      test.setTimeout(steps.length * 30_000);
+      const activeSteps = typeof steps === 'function' ? await steps(page) : steps;
+      test.setTimeout(activeSteps.length * 30_000);
       await page.addInitScript(HIDDEN_TOGGLE_HOOK);
       if (path === '/budget') {
         await page.addInitScript(() => localStorage.setItem('budget-view-mode', 'table'));
       }
       await page.setViewportSize({ width, height: 900 });
       const inflight = trackRequests(page);
-      await page.goto(path, { waitUntil: 'load' });
+      await page.goto(path === '/budget' ? BUDGET_URL : path, { waitUntil: 'load' });
       await settle(page, inflight);
 
       const failures: string[] = [];
       const results: StepResult[] = [];
-      for (const step of steps) {
+      for (const step of activeSteps) {
         await step.run(page);
         await settle(page, inflight);
         const url = page.url();
@@ -705,8 +730,9 @@ const updateBudget = (page: Page) =>
 for (const width of WIDTHS) {
   test(`/budget at ${width}px: an aborted reload keeps the regions busy`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
+    await seedParityBudget(page);
     const inflight = trackRequests(page);
-    await page.goto('/budget', { waitUntil: 'load' });
+    await page.goto(BUDGET_URL, { waitUntil: 'load' });
     await settle(page, inflight);
     await expectBudgetRegionsBusy(page, false);
 
@@ -725,6 +751,7 @@ for (const width of WIDTHS) {
     await hold.release();
     await settle(page, inflight);
     await expectBudgetRegionsBusy(page, false);
+    await expect(page.locator('main [data-island-region][inert]')).toHaveCount(0);
     record(`loading budget ${width}`, {
       checks: [
         {
@@ -747,6 +774,17 @@ for (const width of WIDTHS) {
         (stored) => window.localStorage.setItem('accounts-view-mode', stored),
         mode
       );
+      const name = `Parity account ${generateTestId()}`;
+      const { id } = await createAccountViaAPI(page.request, {
+        name,
+        type: 'cash',
+        balance: 200_000,
+      });
+      const { id: secondId } = await createAccountViaAPI(page.request, {
+        name: `Parity account ${generateTestId()}`,
+        type: 'cash',
+        balance: 400_000,
+      });
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/accounts', { waitUntil: 'load' });
 
@@ -757,12 +795,12 @@ for (const width of WIDTHS) {
       const ids = await rows.evaluateAll((items) =>
         items.map((item) => item.getAttribute('data-account-row'))
       );
-      expect(ids.length).toBeGreaterThan(1);
+      expect(ids).toEqual(expect.arrayContaining([id, secondId]));
       expect(new Set(ids).size).toBe(ids.length);
       await expect(page.locator('[data-view="card"], [data-view="table"]')).toHaveCount(0);
 
-      const row = rows.first();
-      const name = await row.getByTestId('account-name').innerText();
+      const row = rows.and(page.locator(`[data-account-row="${id}"]`));
+      await expect(row.getByTestId('account-name')).toHaveText(name);
       await row.locator('[data-account-open]').click();
       const details = page.locator(
         width < 1024 ? 'dialog[data-account-sheet]' : '[data-account-panel]'
@@ -829,8 +867,9 @@ test('/budget: a held reload dims the content regions and leaves the copy button
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await seedParityBudget(page);
   const inflight = trackRequests(page);
-  await page.goto('/budget', { waitUntil: 'load' });
+  await page.goto(BUDGET_URL, { waitUntil: 'load' });
   await settle(page, inflight);
   await expectBudgetRegionsBusy(page, false);
 
@@ -847,20 +886,26 @@ test('/budget: a held reload dims the content regions and leaves the copy button
   await expect(copyRegion).toHaveJSProperty('inert', false);
   await expect(copyRegion).not.toHaveAttribute('aria-busy', 'true');
   await page.getByRole('button', { name: 'More budget actions' }).click();
-  const copyButton = copyRegion.getByRole('menuitem', { name: 'Copy budget' });
+  const copyButton = copyRegion.getByTestId('copy-budget-btn');
   await expect(copyButton).toBeEnabled();
-  await copyButton.click({ trial: true });
+  await copyButton.click();
+  const copyDialog = page.locator('dialog#copy-budget-modal');
+  await expect(copyDialog).toBeVisible();
+  await expectBudgetRegionsBusy(page, true);
+  await page.keyboard.press('Escape');
+  await expect(copyDialog).toBeHidden();
 
   await hold.release();
   await settle(page, inflight);
   await expectBudgetRegionsBusy(page, false);
+  await expect(page.locator('main [data-island-region][inert]')).toHaveCount(0);
   for (const name of BUDGET_REGIONS) {
     await expect(budgetRegion(page, name)).toHaveCSS('opacity', '1');
   }
   record('loading budget', {
     checks: [
       {
-        check: 'held request dims all four content regions and leaves Copy budget actionable',
+        check: 'held request dims all four content regions and opens the Copy budget dialog',
         width: 1440,
         detail: BUDGET_REGIONS.join(', '),
         pass: true,
