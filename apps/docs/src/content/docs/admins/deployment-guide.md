@@ -103,17 +103,29 @@ ownership can change between readback and rollout, stop until the release can
 run in a controlled window with overlapping deployments excluded.
 
 After rollout, refresh the registry bodies and settings. Add a `runtime` object
-with `imageId` from the running container's Docker `.Image` field and
-`revision` from that image's `org.opencontainers.image.revision` label.
+with `imageId` set to the running image's config digest and `revision` set to
+the config's `org.opencontainers.image.revision` label. Collect the identity
+on the node running each replica:
+
+- With Docker's classic image store, use the running container's `.Image`
+  config digest and inspect that exact image for its revision label.
+- With Docker's containerd image store, `.Image` may identify the index or a
+  manifest. Use the running container's `.ImageManifestDescriptor.digest` and
+  require an exact match to the verified platform manifest digest. From the
+  Docker-managed containerd content store, read that manifest by digest and
+  read the config blob named by its `config.digest`. Verify each blob's digest
+  and record the config digest and its revision label. Neither the index digest
+  nor the platform manifest digest belongs in `runtime.imageId`.
+
 Run the check for each running replica:
 
 ```sh
 bun run aw verify-release-image --phase postflight < evidence.json
 ```
 
-The container image ID identifies the config. The registry index and platform
-manifest each have their own digest. Compare the ordered compressed layer
-digests from the platform manifest. A replacement manifest with identical
+The registry index, platform manifest, and image config each have their own
+digest. Compare the ordered compressed layer digests from the platform
+manifest. A replacement manifest with identical
 config and layers still fails the release tag check. Continue with health,
 mount, and application checks after the gate passes.
 
