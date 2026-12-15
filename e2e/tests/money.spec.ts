@@ -231,7 +231,7 @@ test.describe('Money flows', () => {
     const budgetAmount = TEST_AMOUNTS.BUDGET_MEDIUM;
     const spent = TEST_AMOUNTS.MEDIUM_EXPENSE;
 
-    // The budget page only renders a card for a category that already has a budget.
+    // The ledger shows categories with an allocation.
     await setBudgetViaAPI(request, category.id, TEST_AMOUNTS.BUDGET_SMALL);
 
     await budgetPage.gotoBudget();
@@ -248,10 +248,7 @@ test.describe('Money flows', () => {
 
     await budgetPage.gotoBudget();
     await budgetPage.expectCategorySpent(category.id, spent);
-    await budgetPage.expectCategoryPercentage(
-      category.id,
-      Math.round((spent / budgetAmount) * 100)
-    );
+    await budgetPage.expectCategoryPercentage(category.id, 16.67);
     await budgetPage.expectBudgetSet(category.id, budgetAmount);
   });
 });

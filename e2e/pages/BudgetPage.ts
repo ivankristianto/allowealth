@@ -109,7 +109,7 @@ export class BudgetPage extends BasePage {
    */
   async expectCategoryPercentage(categoryId: string, percentage: number): Promise<void> {
     const percentageElement = this.getPercentageElement(categoryId);
-    await expect(percentageElement).toContainText(`${percentage}%`);
+    await expect(percentageElement).toHaveText(`${percentage}%`);
   }
 
   /**
