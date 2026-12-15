@@ -52,7 +52,7 @@ docker compose -f docker/docker-compose.prod.yml pull
 docker compose -f docker/docker-compose.prod.yml up -d
 ```
 
-`bun run docker:start` is only used the first time to scaffold `.env` and generate `BETTER_AUTH_SECRET`, `EMAIL_ENCRYPTION_KEY`, and `INSTALLER_SECRET`. After secrets are in place you run `docker compose` directly against the prod file. Setup may also populate the legacy `COOKIE_SIGNING_SECRET` entry. Better Auth signs cookies with `BETTER_AUTH_SECRET`.
+`bun run docker:start` is only used the first time to scaffold `.env` and generate `BETTER_AUTH_SECRET`, `EMAIL_ENCRYPTION_KEY`, and `INSTALLER_SECRET`. After secrets are in place you run `docker compose` directly against the prod file. When setup creates a new `.env`, it also writes the optional legacy `COOKIE_SIGNING_SECRET` entry. Better Auth signs cookies with `BETTER_AUTH_SECRET`.
 
 The app runs at `http://localhost:3000` by default.
 
