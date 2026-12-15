@@ -587,3 +587,9 @@ PARITY_LABEL=branch bun run parity          # Results in test-results/parity/bra
 ```bash
 bun run release
 ```
+
+Use `bun run aw verify-release-image --phase preflight < evidence.json` to verify
+a prebuilt image and its pull-only settings before rollout. The other phases
+are `postflight`, `rollback-preflight`, and `rollback-postflight`. See the
+[Deployment Guide](apps/docs/src/content/docs/admins/deployment-guide.md) for
+the evidence fields and when to collect them.
