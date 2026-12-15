@@ -26,16 +26,7 @@ formatPercentage(85.5, 2); // "85.50%"
 ### Component
 
 ```astro
-<Currency amount={150000} currency="IDR" className="currency-idr" />
-```
-
-### Colors
-
-```html
-<span class="currency-idr">Rp 150.000</span>
-<!-- green -->
-<span class="currency-usd">$99.99</span>
-<!-- blue -->
+<Currency amount={150000} currency="IDR" />
 ```
 
 ## Budget Status
@@ -188,7 +179,6 @@ import Skeleton from '@/components/atoms/Skeleton.astro';
 ## Checklist
 
 - [ ] Use formatting functions (never format inline)
-- [ ] Apply currency colors (currency-idr, currency-usd)
 - [ ] Use budget status colors (status-ok, status-warning, status-danger)
 - [ ] Right-align numeric data
 - [ ] Monospace font for numbers
