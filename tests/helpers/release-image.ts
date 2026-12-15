@@ -9,17 +9,24 @@ const configDigest = digest('config');
 export const layerDigests = ['base', 'app'].map(digest);
 const revision = 'a'.repeat(40);
 
-export function manifest(mediaType: string, layers = layerDigests, config = configDigest) {
+export function manifest(
+  mediaType: string,
+  layers = layerDigests,
+  config = configDigest,
+  layerType = mediaType === dockerManifestType
+    ? 'application/vnd.docker.image.rootfs.diff.tar.gzip'
+    : 'application/vnd.oci.image.layer.v1.tar+gzip'
+) {
   return JSON.stringify({
     schemaVersion: 2,
     mediaType,
     config: { digest: config },
-    layers: layers.map((digest) => ({ digest })),
+    layers: layers.map((digest) => ({ digest, mediaType: layerType })),
   });
 }
 
-export function fixture(duplicatePlatform = false) {
-  const platformManifest = manifest(ociManifestType);
+export function fixture(duplicatePlatform = false, layerType?: string) {
+  const platformManifest = manifest(ociManifestType, layerDigests, configDigest, layerType);
   const platform = {
     mediaType: ociManifestType,
     digest: digest(platformManifest),

@@ -9,11 +9,19 @@ const IMAGE_MANIFESTS = [
 const digest = v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/));
 const revision = v.pipe(v.string(), v.regex(/^[a-f0-9]{40}$/));
 const descriptor = v.object({ digest });
+const compressedLayer = v.object({
+  digest,
+  mediaType: v.picklist([
+    'application/vnd.oci.image.layer.v1.tar+gzip',
+    'application/vnd.oci.image.layer.v1.tar+zstd',
+    'application/vnd.docker.image.rootfs.diff.tar.gzip',
+  ]),
+});
 const imageManifest = v.object({
   schemaVersion: v.literal(2),
   mediaType: v.picklist(IMAGE_MANIFESTS),
   config: descriptor,
-  layers: v.array(descriptor),
+  layers: v.array(compressedLayer),
 });
 const imageIndex = v.object({
   schemaVersion: v.literal(2),
@@ -113,12 +121,12 @@ function verifyRegistry(
     throw new Error('Registry observation is for a different image reference');
   }
 
-  const indexDocument = parseJson(registry.manifest);
+  const registryDocument = parseJson(registry.manifest);
   if (sha256(registry.manifest) !== release.indexDigest) {
     if (rollback) {
       throw new Error('Rollback index digest differs from the release record');
     }
-    const replacement = v.safeParse(imageManifest, indexDocument);
+    const replacement = v.safeParse(imageManifest, registryDocument);
     const detail = replacement.success
       ? contentMatches(replacement.output, release)
         ? 'platform manifest content matches'
@@ -126,7 +134,7 @@ function verifyRegistry(
       : 'published index digest differs';
     throw new Error(`Registry tag drift (${detail})`);
   }
-  const index = v.safeParse(imageIndex, indexDocument);
+  const index = v.safeParse(imageIndex, registryDocument);
   if (!index.success) {
     throw new Error('Image reference must resolve to an OCI index');
   }
@@ -160,12 +168,12 @@ export function verifyReleaseImage(phase: string, input: unknown): string {
   }
   const { release, registry, dokploy, runtime } = evidence.output;
   const image = `${release.repository}@${release.indexDigest}`;
-  const rollback = phase === 'rollback-preflight' || phase === 'rollback-postflight';
+  const rollback = phase.startsWith('rollback-');
 
   verifyPullSettings(dokploy, image);
   verifyRegistry(registry, release, image, rollback);
   if (
-    (phase === 'postflight' || phase === 'rollback-postflight') &&
+    phase.endsWith('postflight') &&
     (!runtime || runtime.imageId !== release.configDigest || runtime.revision !== release.revision)
   ) {
     throw new Error('Runtime image config or revision does not match the release');

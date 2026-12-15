@@ -88,6 +88,14 @@ describe('release image gate', () => {
     expect(() => verifyReleaseImage('postflight', evidence)).toThrow(/exactly one linux\/amd64/);
   });
 
+  test('rejects uncompressed or unknown media types even when the layer hashes match', () => {
+    for (const mediaType of ['application/vnd.oci.image.layer.v1.tar', 'application/unknown']) {
+      expect(() => verifyReleaseImage('preflight', fixture(false, mediaType))).toThrow(
+        /platform manifest/i
+      );
+    }
+  });
+
   test('requires runtime config identity and revision after rollout', () => {
     const evidence = fixture();
     for (const runtime of [

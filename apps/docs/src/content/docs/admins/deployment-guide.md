@@ -54,6 +54,13 @@ open the database after the planned migrations. Verify a backup before rollout.
 If the previous image cannot open the migrated database, approve a compatible
 recovery procedure before rollout.
 
+For this repository, take the index digest from the Build and push Docker
+image step's Buildx output in the successful Publish Docker Image workflow run
+for the reviewed release tag and source commit. Fetch that index by digest and
+fetch the linux/amd64 child by its descriptor digest. Record the child's config
+and layer digests before rollout. Use the published tag only for the independent
+registry observation.
+
 Before starting either image, confirm the target mounts the intended existing
 volume at `/data` and the approved migration window is open. The container
 runs migrations during startup.
@@ -112,6 +119,10 @@ tag in the incident record for separate review.
 
 ## Database preparation
 
+For the prebuilt Dokploy path, follow the startup migration and backup checks
+above. Use the manual migration step below for environments that apply
+migrations separately.
+
 1. Confirm target environment: `sqlite`
 2. Apply migrations before deploying code:
    ```bash
@@ -140,6 +151,10 @@ Monitor for 30-60 minutes:
 - Document the release with owner and rollback steps
 
 ## Rollback triggers
+
+For the prebuilt Dokploy path, stop the rollout and confirm the rollback image
+is compatible with the current database before starting it. If it is
+incompatible, follow the approved recovery procedure.
 
 Rollback immediately if:
 
