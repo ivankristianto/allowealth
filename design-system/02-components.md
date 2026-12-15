@@ -23,14 +23,11 @@ Component patterns for atoms, molecules, and organisms.
 | Input          | `src/components/atoms/Input.astro`          | Text input                  |
 | Label          | `src/components/atoms/Label.astro`          | Form label                  |
 | PasswordField  | `src/components/atoms/PasswordField.astro`  | Password input with toggle  |
-| Percentage     | `src/components/atoms/Percentage.astro`     | Percentage display          |
 | ProgressBar    | `src/components/atoms/ProgressBar.astro`    | Progress bar display        |
 | Skeleton       | `src/components/atoms/Skeleton.astro`       | Loading placeholder         |
-| Spinner        | `src/components/atoms/Spinner.astro`        | Loading spinner             |
 | StatCard       | `src/components/atoms/StatCard.astro`       | Metric card                 |
 | StatLabel      | `src/components/atoms/StatLabel.astro`      | Uppercase stat labels       |
 | TabToggle      | `src/components/atoms/TabToggle.astro`      | Tab toggle                  |
-| ThemeToggle    | `src/components/atoms/ThemeToggle.astro`    | Theme switcher              |
 
 ### Molecules
 

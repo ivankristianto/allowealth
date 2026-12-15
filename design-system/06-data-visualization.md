@@ -178,11 +178,15 @@ import EmptyState from '@/components/atoms/EmptyState.astro';
 ```astro
 ---
 import Skeleton from '@/components/atoms/Skeleton.astro';
+import { spinnerClass } from '@/lib/ui/spinner';
 ---
 
 <Skeleton variant="rectangular" width="60%" height="16px" />
 
-<Spinner size="lg" color="primary" />
+<span role="status">
+  <span class={`${spinnerClass('lg')} text-accent`} aria-hidden="true" />
+  <span class="sr-only">Loading</span>
+</span>
 ```
 
 ## Checklist

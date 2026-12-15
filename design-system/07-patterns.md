@@ -323,6 +323,7 @@ Toasts use CSS transitions for smooth enter/exit animations:
 ```astro
 ---
 import Skeleton from '@/components/atoms/Skeleton.astro';
+import { spinnerClass } from '@/lib/ui/spinner';
 ---
 
 <div class="space-y-4">
@@ -331,7 +332,10 @@ import Skeleton from '@/components/atoms/Skeleton.astro';
 </div>
 
 <div class="flex items-center justify-center py-12">
-  <Spinner size="lg" color="primary" />
+  <span role="status">
+    <span class={`${spinnerClass('lg')} text-accent`} aria-hidden="true" />
+    <span class="sr-only">Loading</span>
+  </span>
 </div>
 ```
 
