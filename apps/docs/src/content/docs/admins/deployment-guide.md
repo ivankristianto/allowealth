@@ -64,7 +64,10 @@ registry observation.
 Before starting either image, confirm the target mounts the intended existing
 volume at `/data`, the effective `DATABASE_URL` points to the expected SQLite
 file on that volume, and the approved migration window is open. The container
-runs migrations during startup.
+runs migrations during startup. For a node-local SQLite volume, constrain the
+service to the volume-owning Swarm node and use a single replica for rollout
+and rollback. A volume with the same name on another node can hold a different
+database.
 
 Run the offline gate from the repository root immediately before starting an
 approved deployment:
