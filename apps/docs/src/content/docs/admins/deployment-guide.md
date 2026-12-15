@@ -33,6 +33,83 @@ bun run docs:check
 bun run docs:build
 ```
 
+## Prebuilt images on Dokploy
+
+For Dokploy v0.31.12, use the Application Docker provider with the published
+`registry/namespace/image@sha256:…` index reference. Use provider pull access
+only. For a private image, confirm the provider credential can read the package
+and lacks package write access. Clear the Swarm, build, and rollback registry
+selections and disable registry-based rollback. Swarm and build registry uploads
+can reuse the source image tag. Review the version-specific behavior again
+before using this procedure on a different Dokploy version. See the
+[Docker provider](https://docs.dokploy.com/docs/core/providers#docker-applications),
+[rollback settings](https://docs.dokploy.com/docs/core/applications/rollbacks), and
+[v0.31.12 upload implementation](https://github.com/Dokploy/dokploy/blob/v0.31.12/packages/server/src/utils/cluster/upload.ts).
+
+Keep a release record from the publisher with the repository and version tag,
+index digest, linux/amd64 manifest digest, config digest, ordered compressed
+layer digests, and source revision. Keep the same record for the last healthy
+release. Preserve the immutable artifacts and confirm the previous image can
+open the database after the planned migrations. Verify a backup before rollout.
+If the previous image cannot open the migrated database, approve a compatible
+recovery procedure before rollout.
+
+Before starting either image, confirm the target mounts the intended existing
+volume at `/data` and the approved migration window is open. The container
+runs migrations during startup.
+
+Run the offline gate from the repository root immediately before starting an
+approved deployment:
+
+```sh
+bun run aw verify-release-image --phase preflight < evidence.json
+```
+
+Prepare the evidence file from these sources:
+
+| Object     | Fields                                                                                                                                                                                                                                                         |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release`  | `repository` without tag, `tag` without repository, `indexDigest`, `platformDigest`, `configDigest`, `layerDigests` in order, and full Git `revision` from the trusted release record                                                                          |
+| `registry` | `reference` as `repository:tag`, `manifest` as the raw registry response body for that reference, and `platformManifest` as the raw body fetched by the recorded child digest                                                                                  |
+| `dokploy`  | Approved secret-free readback with `version` (including the leading `v`), `sourceType`, `dockerImage`, `registryId`, `buildRegistryId`, `rollbackRegistryId`, and `rollbackActive`. Record cleared selections as JSON `null` and disabled rollback as `false`. |
+
+Include `dokploy.pullAccess` as `anonymous` when the provider uses no credential
+and the image is public. Use `read-only` when trusted access metadata confirms
+the provider credential can pull and lacks package write access. Unknown access
+blocks the gate.
+
+Use the Registry HTTP API V2 manifest endpoint with Accept headers for OCI
+indexes and OCI or Docker v2 image manifests. Preserve the response bytes when
+embedding them as JSON strings. Keep the release record fixed and refresh the
+registry observations and settings readback before each check. Include only the
+listed fields in the file. A nonzero exit blocks rollout. If settings or tag
+ownership can change between readback and rollout, stop until the release can
+run in a controlled window with overlapping deployments excluded.
+
+After rollout, refresh the registry bodies and settings. Add a `runtime` object
+with `imageId` from the running container's Docker `.Image` field and
+`revision` from that image's `org.opencontainers.image.revision` label.
+Run the check for each running replica:
+
+```sh
+bun run aw verify-release-image --phase postflight < evidence.json
+```
+
+The container image ID identifies the config. The registry index and platform
+manifest each have their own digest. Compare the ordered compressed layer
+digests from the platform manifest. A replacement manifest with identical
+config and layers still fails the release tag check. Continue with health,
+mount, and application checks after the gate passes.
+
+If the rollout fails, use the same pull-only Application path with the
+previously verified index digest. Use the previous release record and fetch the
+root manifest from `repository@sha256:…`, recording that exact reference in
+`registry.reference`. Run `rollback-preflight` with a fresh readback of the
+configured rollback image and pull-only settings before starting the rollback.
+Run `rollback-postflight` with fresh registry, settings, and runtime evidence
+afterward. Verify the existing volume mount and health. Leave any drifted source
+tag in the incident record for separate review.
+
 ## Database preparation
 
 1. Confirm target environment: `sqlite`

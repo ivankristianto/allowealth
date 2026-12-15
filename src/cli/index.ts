@@ -34,6 +34,7 @@ const main = defineCommand({
     release: () => import('./commands/release').then((m) => m.default),
     transactions: () => import('./commands/transactions').then((m) => m.default),
     tx: () => import('./commands/tx').then((m) => m.default),
+    'verify-release-image': () => import('./commands/verify-release-image').then((m) => m.default),
     workspace: () => import('./commands/workspace').then((m) => m.default),
   },
 });
