@@ -31,4 +31,26 @@ describe('report period selection', () => {
       periodUnavailable: false,
     });
   });
+
+  test('rejects a monthly period for a yearly view and keeps the cookie currency', () => {
+    const { monthlyPeriods, yearlyPeriods } = getReportPeriods(timeZone);
+    expect(
+      resolve(`range=yearly&period=${monthlyPeriods[0].key}&currency=XXX`, 'USD')
+    ).toMatchObject({
+      range: 'yearly',
+      period: yearlyPeriods[0].key,
+      currency: 'USD',
+      periodUnavailable: true,
+    });
+  });
+
+  test('defaults to the current monthly period and workspace currency without URL preferences', () => {
+    const { monthlyPeriods } = getReportPeriods(timeZone);
+    expect(resolve('')).toMatchObject({
+      range: 'monthly',
+      period: monthlyPeriods[0].key,
+      currency: 'IDR',
+      periodUnavailable: false,
+    });
+  });
 });

@@ -1,5 +1,3 @@
-import type { Currency } from '@/lib/enums';
-import { formatCurrency } from '@/lib/formatting/currency';
 import { subtractCurrency, multiplyCurrency } from './currency';
 import { decimalCompare, decimalIsZero, decimalDivide } from './decimal';
 
@@ -101,85 +99,6 @@ export function calculateBudgetStatus(
     status,
     overage,
   };
-}
-
-/**
- * Get CSS class for budget status
- * @param status - Budget status
- * @returns CSS class string
- */
-export function getBudgetStatusClass(status: BudgetStatus): string {
-  switch (status) {
-    case 'ok':
-      return 'text-success bg-success/10';
-    case 'warning':
-      return 'text-warning bg-warning/10';
-    case 'exceeded':
-      return 'text-danger bg-danger/10';
-    default:
-      return '';
-  }
-}
-
-/**
- * Get badge icon/emoji for budget status
- * @param status - Budget status
- * @returns Icon or emoji string
- */
-export function getBudgetStatusIcon(status: BudgetStatus): string {
-  switch (status) {
-    case 'ok':
-      return '🟢';
-    case 'warning':
-      return '🟡';
-    case 'exceeded':
-      return '🔴';
-    default:
-      return '⚪';
-  }
-}
-
-/**
- * Format budget status for display
- * @param result - Budget status result
- * @param currency - Currency code
- * @returns Formatted string for display
- */
-export function formatBudgetStatus(result: BudgetStatusResult, currency: Currency): string {
-  if (result.status === 'exceeded') {
-    return `Exceeded by ${formatCurrency(result.overage, currency)}`;
-  } else if (result.status === 'warning') {
-    return `${result.percentage_used}% used`;
-  } else {
-    return `${formatCurrency(result.remaining, currency)} remaining`;
-  }
-}
-
-/**
- * Get budget progress bar width percentage
- * @param status - Budget status result
- * @returns Width percentage (clamped to 0-100)
- */
-export function getBudgetProgressWidth(status: BudgetStatusResult): number {
-  return Math.min(Math.max(status.percentage_used, 0), 100);
-}
-
-/**
- * Get budget progress bar color class
- * @param status - Budget status
- * @returns CSS class for progress bar
- */
-export function getBudgetProgressClass(status: BudgetStatus): string {
-  switch (status) {
-    case 'ok':
-      return 'bg-success';
-    case 'warning':
-      return 'bg-warning';
-    case 'exceeded':
-      return 'bg-danger';
-    default:
-      return 'bg-ink-muted';
-  }
 }
 
 /**
