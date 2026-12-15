@@ -148,11 +148,12 @@ per-request nonces.
 ## Database URL
 
 ```typescript
-// ❌ Wrong: silent sqlite fallback in prod config
-const dbUrl = getEnv('DATABASE_URL') || 'sqlite:local.db';
+import { getEnv } from '@/lib/env';
 
-// ✅ Correct: fail fast if missing
-const dbUrl = requireEnv('DATABASE_URL');
+const dbUrl = getEnv('DATABASE_URL');
+if (!dbUrl) {
+  throw new Error('DATABASE_URL is required in production');
+}
 ```
 
 **Rules:**
