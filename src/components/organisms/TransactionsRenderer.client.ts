@@ -15,35 +15,6 @@ const prefersReducedMotion =
 const ANIMATION_DURATION = prefersReducedMotion ? 0 : animationDuration.normal;
 const STAGGER_DELAY = prefersReducedMotion ? 0 : 0.05;
 
-// =============================================================================
-// ANIMATION HELPERS
-// =============================================================================
-
-/**
- * Animate row removal with collapse effect
- */
-export async function animateRowRemoval(row: HTMLElement): Promise<void> {
-  if (prefersReducedMotion) {
-    row.remove();
-    return;
-  }
-
-  await animate(
-    row,
-    {
-      opacity: [1, 0],
-      height: [row.offsetHeight, 0],
-      marginTop: 0,
-      marginBottom: 0,
-      paddingTop: 0,
-      paddingBottom: 0,
-    },
-    { duration: ANIMATION_DURATION }
-  ).finished;
-
-  row.remove();
-}
-
 /** Folds a row to nothing without removing it, so Undo can bring it back. */
 export async function animateRowCollapse(row: HTMLElement): Promise<void> {
   if (prefersReducedMotion) return;

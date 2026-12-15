@@ -13,7 +13,6 @@ import {
   setLoading,
   setError,
   removeTransaction,
-  invalidateAllCache,
 } from '@/lib/stores/transactionsDataStore';
 import { buildTransactionParams } from '@/lib/api/transactionsApiClient';
 import { createIslandGroup } from '@/lib/islands/island-group.client';
@@ -473,7 +472,6 @@ function announce(message: string): void {
 function onSwipeDeleteSettled(transactionId: string, error: unknown): void {
   if (!initialized) return;
   if (!error) removeTransaction(transactionId);
-  invalidateAllCache();
   void fetchAndRender();
 }
 
@@ -723,7 +721,6 @@ function setupEventListeners(): void {
   document.addEventListener(
     'transactions-changed',
     () => {
-      invalidateAllCache();
       transactionFiltersStore.setKey('page', 1);
       clearSelection();
       updateUrl();
@@ -734,7 +731,6 @@ function setupEventListeners(): void {
 
   initTransactionRowActions(signal, {
     onDeleted: async (transactionId) => {
-      invalidateAllCache();
       removeTransaction(transactionId);
       await fetchAndRender();
     },
@@ -764,8 +760,6 @@ export function initTransactionsPage(): void {
   if (ssrData) {
     initializeFromSSR(ssrData);
     initFiltersFromSSR(ssrData.filters);
-    // Note: We don't cache SSR data because it's pre-filtered by type.
-    // First filter interaction will fetch all month data and cache it.
   }
 
   // Set up event listeners
