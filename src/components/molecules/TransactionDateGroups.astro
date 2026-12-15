@@ -22,6 +22,7 @@ import type { Currency } from '@/lib/constants/currency';
 
 export interface Props {
   groups: DateGroup[];
+  listRows?: boolean;
   showActions?: boolean;
   showBulkSelection?: boolean;
   showCount?: boolean;
@@ -46,6 +47,7 @@ export interface Props {
 
 const {
   groups,
+  listRows = false,
   showActions = false,
   showBulkSelection = false,
   showCount = true,
@@ -61,6 +63,7 @@ const {
   ledgerAccountId,
 } = Astro.props;
 
+const Rows = listRows ? 'ol' : 'div';
 const isCompact = variant === 'compact';
 const roundTop = inCard && !afterSummary;
 // One amount width for the whole list, so its columns line up and the hover overlay clears every amount
@@ -163,19 +166,26 @@ const amountCharsStyle = `--amount-chars: ${longestRowAmountChars(groups.flatMap
           )}
         </div>
         {/* Transaction cards */}
-        <div class="divide-y divide-edge-subtle">
-          {group.transactions.map((transaction) => (
-            <TransactionCard
-              transaction={transaction}
-              showActions={showActions}
-              showBulkSelection={showBulkSelection}
-              todayIso={todayIso}
-              showAccount={showAccount}
-              showCategory={showCategory}
-              ledgerAccountId={ledgerAccountId}
-            />
-          ))}
-        </div>
+        <Rows
+          class="divide-y divide-edge-subtle"
+          role={listRows ? 'list' : undefined}
+          aria-label={listRows ? group.label : undefined}
+        >
+          {group.transactions.map((transaction) => {
+            const card = (
+              <TransactionCard
+                transaction={transaction}
+                showActions={showActions}
+                showBulkSelection={showBulkSelection}
+                todayIso={todayIso}
+                showAccount={showAccount}
+                showCategory={showCategory}
+                ledgerAccountId={ledgerAccountId}
+              />
+            );
+            return listRows ? <li>{card}</li> : card;
+          })}
+        </Rows>
       </div>
     ))}
   </>
