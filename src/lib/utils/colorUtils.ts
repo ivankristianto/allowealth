@@ -55,37 +55,3 @@ export function toHexColor(color: string | null | undefined, fallback: string = 
   // Return fallback for unknown colors
   return fallback;
 }
-
-/**
- * Get the semantic color name from a class or hex
- *
- * @param color - Color value
- * @returns Semantic color name (e.g., 'primary') or null if not found
- */
-export function getSemanticColorName(color: string): string | null {
-  if (!color) return null;
-
-  const normalized = color.toLowerCase().trim();
-
-  // Direct match with bg- prefix
-  if (normalized.startsWith('bg-')) {
-    const name = normalized.replace('bg-', '');
-    if (SEMANTIC_COLOR_HEX[name]) {
-      return name;
-    }
-  }
-
-  // Direct match without prefix
-  if (SEMANTIC_COLOR_HEX[normalized]) {
-    return normalized;
-  }
-
-  // Reverse lookup from hex
-  for (const [name, hex] of Object.entries(SEMANTIC_COLOR_HEX)) {
-    if (!name.startsWith('bg-') && hex.toLowerCase() === normalized) {
-      return name;
-    }
-  }
-
-  return null;
-}

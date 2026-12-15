@@ -130,9 +130,7 @@ export class AccountsPage extends BasePage {
 
     // Fill initial balance if provided - scoped within modal
     if (data.initialBalance !== undefined) {
-      const balanceInput = modal
-        .locator('[data-testid="account-balance-input"]')
-        .or(modal.locator('[name="balance"]'));
+      const balanceInput = modal.locator('[name="balance"]');
       await balanceInput.clear();
       await balanceInput.fill(String(data.initialBalance));
     }

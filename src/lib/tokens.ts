@@ -331,19 +331,6 @@ export function getStatusBadgeClasses(status: BudgetStatusClassName): string {
 }
 
 /**
- * Get account update priority
- * Returns: 'high' (>30 days), 'medium' (>14 days), 'low' (>7 days), 'none' (<=7 days)
- */
-export function getAccountUpdatePriority(
-  daysSinceUpdate: number
-): 'high' | 'medium' | 'low' | 'none' {
-  if (daysSinceUpdate > 30) return 'high';
-  if (daysSinceUpdate > 14) return 'medium';
-  if (daysSinceUpdate > 7) return 'low';
-  return 'none';
-}
-
-/**
  * Format account type for display
  */
 export function formatAccountType(type: string): string {

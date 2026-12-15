@@ -17,11 +17,6 @@ export {
 // Budget utilities
 export {
   calculateBudgetStatus,
-  getBudgetStatusClass,
-  getBudgetStatusIcon,
-  formatBudgetStatus,
-  getBudgetProgressWidth,
-  getBudgetProgressClass,
   getCategoryColor,
   calculateAllocationDistribution,
   isValidHexColor,

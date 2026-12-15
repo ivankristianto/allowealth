@@ -31,29 +31,12 @@ export abstract class BasePage {
   }
 
   /**
-   * Get a locator by data-testid attribute.
-   * Uses Playwright's built-in getByTestId for proper escaping.
-   * @param testId - The data-testid value
-   */
-  getByTestId(testId: string): Locator {
-    return this.page.getByTestId(testId);
-  }
-
-  /**
    * Wait for an element to be visible.
    * @param locator - The element locator
    * @param timeout - Optional timeout in milliseconds
    */
   async waitForVisible(locator: Locator, timeout?: number): Promise<void> {
     await locator.waitFor({ state: 'visible', timeout });
-  }
-
-  /**
-   * Wait for navigation to a URL matching the pattern.
-   * @param urlPattern - URL string or regex pattern
-   */
-  async waitForNavigation(urlPattern: string | RegExp): Promise<void> {
-    await this.page.waitForURL(urlPattern);
   }
 
   /**

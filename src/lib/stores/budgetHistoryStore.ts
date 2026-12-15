@@ -1,4 +1,4 @@
-import { atom, computed } from 'nanostores';
+import { atom } from 'nanostores';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 
 const getWorkspaceYear = (): number => Number(getWorkspaceMonth().slice(0, 4));
@@ -26,9 +26,6 @@ export const availableYears = atom<number[]>([]);
 export const currency = atom<Currency>('IDR');
 export const viewMode = atom<HistoryViewMode>('monthly');
 export const monthRange = atom<3 | 6 | 12>(6);
-
-// Computed value for checking if current year is selected
-export const isCurrentYear = computed(selectedYear, (year) => year === getWorkspaceYear());
 
 /**
  * Initialize the store with SSR data

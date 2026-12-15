@@ -189,7 +189,7 @@ Use shared class presets from `@/lib/ui/action-button-classes` for ActionBar/too
 Native controls and helpers:
 
 - **Checkbox / radio**: native input, `size-5 shrink-0 cursor-pointer accent-accent` (`size-6` for the default size)
-- **Switch**: `switchClass` / `switchSmClass` from `@/lib/ui/switch` on a checkbox with `role="switch"`
+- **Switch**: `switchSmClass` from `@/lib/ui/switch` on a checkbox with `role="switch"`
 - **Spinner**: `spinnerClass(size)` from `@/lib/ui/spinner`; buttons use `setButtonLoading` from `@/lib/client-utils`
 - **Divider**: `divider` from `@/lib/ui/divider`, plus `gap-4` when it has a label
 - **Hint bubble**: `data-tip="…"` plus `data-tip-side="top|bottom|left|right"` on a wrapper; it shows on hover and on keyboard focus of a control inside. Touch users never see it, so use a popover for anything they must read

@@ -111,16 +111,6 @@ export function getPublicSiteOrigin(): string {
   return import.meta.env.PUBLIC_SITE_URL || 'https://allowealth.io';
 }
 
-/**
- * Build a full public site URL from a path.
- *
- * @param path - The public site path (for example: '/terms')
- * @returns The full public site URL
- */
-export function getPublicSiteUrl(path = '/'): string {
-  return buildUrl(getPublicSiteOrigin(), path);
-}
-
 function buildUrl(baseUrl: string, path: string): string {
   const cleanBaseUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
   const cleanPath = path.startsWith('/') ? path.slice(1) : path;

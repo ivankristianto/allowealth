@@ -135,11 +135,3 @@ function escapeHtml(str: string): string {
   };
   return str.replace(/[&<>"']/g, (char) => htmlEscapes[char]);
 }
-
-/**
- * Check if a URL requests HTML rendering
- * Convenience function for quick checks
- */
-export function wantsHtmlRender(url: URL, request?: Request): boolean {
-  return createRenderHelper(url, request).wantsHtml();
-}

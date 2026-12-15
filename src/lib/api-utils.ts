@@ -254,20 +254,6 @@ export function getWorkspaceUser(context: APIContext): WorkspaceUser {
 }
 
 /**
- * Get user ID from session
- *
- * @deprecated Use `getAuthenticatedUser(context)` instead. This function is
- * redundant since the middleware already validates the session and sets
- * `context.locals.user`.
- *
- * @param context - Astro API context containing request cookies
- * @returns User ID string if session is valid, null otherwise
- */
-export async function getUserId(context: APIContext): Promise<string | null> {
-  return context.locals.user?.id ?? null;
-}
-
-/**
  * Require authentication for API routes
  *
  * @deprecated Use `getAuthenticatedUser(context)` instead. This function makes
