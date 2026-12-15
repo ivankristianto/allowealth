@@ -760,8 +760,6 @@ export function initTransactionsPage(): void {
   if (ssrData) {
     initializeFromSSR(ssrData);
     initFiltersFromSSR(ssrData.filters);
-    // Note: We don't cache SSR data because it's pre-filtered by type.
-    // First filter interaction will fetch all month data and cache it.
   }
 
   // Set up event listeners
