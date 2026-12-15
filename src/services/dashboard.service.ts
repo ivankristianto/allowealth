@@ -13,20 +13,13 @@
  * database error is never cached as a zero balance.
  */
 
-import { type IDatabase, getActiveSchema } from '@/db';
-import { eq, and, gte, lte, desc, sql } from 'drizzle-orm';
-import { moneyCents, sumCents, sumMoney, sumAmount } from './base/money-sql';
+import { type Database, type IDatabase, getActiveSchema } from '@/db';
+import { eq, and, gte, lt, desc, sql } from 'drizzle-orm';
+import { moneyCents, sumCents, sumAmount } from './base/money-sql';
 import type { Currency } from '@/lib/constants/currency';
 import { calculateBudgetAlert } from '@/lib/budget/alerts';
 import { calculateAccountPriority } from '@/lib/accounts/priority';
-import {
-  decimalSubtract,
-  decimalDivide,
-  decimalMultiply,
-  decimalSum,
-  decimalIsZero,
-} from '@/lib/utils/decimal';
-import { toHexColor } from '@/lib/utils/colorUtils';
+import { decimalSubtract, decimalPercentage, decimalSum, decimalIsZero } from '@/lib/utils/decimal';
 import { getCacheManager, CacheKeys, CacheTags } from '@/lib/cache';
 import { type PerfCollector, trackQuery, trackService } from '@/lib/perf';
 import { getDatePartsInTimeZone } from '@/lib/utils/date';
@@ -56,6 +49,7 @@ export interface TotalDebt {
  */
 export interface MonthlySpent {
   total: string;
+  budgetedTotal: string;
   budget: string;
   percentage: number;
   remaining: string;
@@ -71,12 +65,14 @@ export interface MonthlyIncome {
 /**
  * Top category expense for spending chart
  */
-export interface TopCategoryExpense {
+export interface DashboardCategoryExpense {
   category: string;
   percentage: number;
-  color: string;
   amount: string;
-  otherCategoryNames?: string[];
+}
+
+export interface TopCategoryExpense extends DashboardCategoryExpense {
+  breakdown?: DashboardCategoryExpense[];
 }
 
 /**
@@ -207,13 +203,14 @@ export class DashboardService {
       const cacheKey = CacheKeys.dashboard(workspaceId, currentYear, currentMonth, currency);
 
       const cached = await cache.get<DashboardData>(cacheKey, perf);
-      if (cached) {
+      if (cached?.monthlySpent.budgetedTotal !== undefined) {
         return cached;
       }
 
       // Cache miss - fetch from database
-      const startDate = new Date(currentYear, currentMonth - 1, 1);
-      const endDate = new Date(currentYear, currentMonth, 0, 23, 59, 59);
+      // Transaction date inputs store calendar days as UTC timestamps.
+      const startDate = new Date(Date.UTC(currentYear, currentMonth - 1, 1));
+      const endDate = new Date(Date.UTC(currentYear, currentMonth, 1));
 
       // Run all independent queries in parallel (maximum parallelism)
       // Group 1: Account-related (single query handles both totalAccounts and accountReminders)
@@ -235,7 +232,15 @@ export class DashboardService {
             perf
           ),
           // Budget health (requires budgets + spending per category)
-          this.getBudgetHealthOptimized(workspaceId, currentMonth, currentYear, currency, perf),
+          this.getBudgetHealthOptimized(
+            workspaceId,
+            currentMonth,
+            currentYear,
+            startDate,
+            endDate,
+            currency,
+            perf
+          ),
           // Recent transactions
           this.getRecentTransactionsOptimized(workspaceId, currency, 10, perf),
         ]);
@@ -364,112 +369,80 @@ export class DashboardService {
     monthlyIncome: MonthlyIncome;
     topCategoryExpenses: TopCategoryExpense[];
   }> {
-    // Run all transaction queries in parallel (they are independent)
-    const [budgetResult, aggregateResult, categoryExpenses] = await Promise.all([
-      // Budget total
+    const db = this.db as Database;
+    const { budgets, categories, transactions } = this.schema;
+    const monthFilter = and(
+      eq(transactions.workspace_id, workspaceId),
+      eq(transactions.currency, currency),
+      gte(transactions.transaction_date, startDate),
+      lt(transactions.transaction_date, endDate),
+      sql`${transactions.deleted_at} IS NULL`
+    );
+
+    const [allocations, incomeResult, expenses] = await Promise.all([
       trackQuery('DashboardService.getBudgetTotal', perf, async () =>
-        (this.db as any)
-          .select({
-            total: sumAmount(this.schema.budgets.budget_amount),
-          })
-          .from(this.schema.budgets)
-          .innerJoin(
-            this.schema.categories,
-            eq(this.schema.budgets.category_id, this.schema.categories.id)
-          )
+        db
+          .select({ categoryId: budgets.category_id, amount: budgets.budget_amount })
+          .from(budgets)
+          .innerJoin(categories, eq(budgets.category_id, categories.id))
           .where(
             and(
-              eq(this.schema.budgets.workspace_id, workspaceId),
-              eq(this.schema.budgets.month, month),
-              eq(this.schema.budgets.year, year),
-              eq(this.schema.budgets.currency, currency),
-              eq(this.schema.categories.type, 'expense'),
-              eq(this.schema.categories.is_active, true)
+              eq(budgets.workspace_id, workspaceId),
+              eq(categories.workspace_id, workspaceId),
+              eq(budgets.month, month),
+              eq(budgets.year, year),
+              eq(budgets.currency, currency),
+              eq(categories.type, 'expense'),
+              eq(categories.is_active, true)
             )
           )
       ),
-
-      // Combined spent + income query (single query with CASE statements)
-      trackQuery('DashboardService.getSpentIncome', perf, async () =>
-        (this.db as any)
-          .select({
-            spent: sumMoney(
-              sql`CASE WHEN ${this.schema.transactions.type} = 'expense' THEN ${moneyCents(this.schema.transactions.amount)} ELSE 0 END`
-            ),
-            income: sumMoney(
-              sql`CASE WHEN ${this.schema.transactions.type} = 'income' THEN ${moneyCents(this.schema.transactions.amount)} ELSE 0 END`
-            ),
-          })
-          .from(this.schema.transactions)
-          .where(
-            and(
-              eq(this.schema.transactions.workspace_id, workspaceId),
-              eq(this.schema.transactions.currency, currency),
-              gte(this.schema.transactions.transaction_date, startDate),
-              lte(this.schema.transactions.transaction_date, endDate),
-              sql`${this.schema.transactions.deleted_at} IS NULL`
-            )
-          )
+      trackQuery('DashboardService.getIncome', perf, async () =>
+        db
+          .select({ total: sumAmount(transactions.amount) })
+          .from(transactions)
+          .where(and(monthFilter, eq(transactions.type, 'income')))
       ),
-
-      // Top categories
       trackQuery('DashboardService.getTopCategories', perf, async () =>
-        (this.db as any)
+        db
           .select({
-            category_id: this.schema.transactions.category_id,
-            category_name: this.schema.categories.name,
-            category_color: this.schema.categories.color,
-            total: sumAmount(this.schema.transactions.amount),
+            categoryId: categories.id,
+            name: categories.name,
+            total: sumAmount(transactions.amount),
           })
-          .from(this.schema.transactions)
-          .innerJoin(
-            this.schema.categories,
-            eq(this.schema.transactions.category_id, this.schema.categories.id)
-          )
-          .where(
+          .from(transactions)
+          .leftJoin(
+            categories,
             and(
-              eq(this.schema.transactions.workspace_id, workspaceId),
-              eq(this.schema.transactions.type, 'expense'),
-              eq(this.schema.transactions.currency, currency),
-              gte(this.schema.transactions.transaction_date, startDate),
-              lte(this.schema.transactions.transaction_date, endDate),
-              sql`${this.schema.transactions.deleted_at} IS NULL`
+              eq(transactions.category_id, categories.id),
+              eq(categories.workspace_id, workspaceId)
             )
           )
-          .groupBy(
-            this.schema.transactions.category_id,
-            this.schema.categories.name,
-            this.schema.categories.color
-          )
-          .orderBy(sql`${sumCents(moneyCents(this.schema.transactions.amount))} DESC`)
+          .where(and(monthFilter, eq(transactions.type, 'expense')))
+          .groupBy(categories.id, categories.name)
+          .orderBy(desc(sumCents(moneyCents(transactions.amount))), categories.name, categories.id)
       ),
     ]);
 
-    // SQLite returns the sums as numbers despite the sql<string> annotation.
-    const totalBudget = String(budgetResult[0]?.total ?? 0);
-    const totalSpent = String(aggregateResult[0]?.spent ?? 0);
-    const totalIncome = String(aggregateResult[0]?.income ?? 0);
-
-    // Calculate percentage and remaining
-    const percentage = !decimalIsZero(totalBudget)
-      ? parseFloat(decimalDivide(decimalMultiply(totalSpent, 100), totalBudget))
-      : 0;
-    const remaining = decimalSubtract(totalBudget, totalSpent);
-
-    // Process top categories
-    const topCategoryExpenses = this.processTopCategories(categoryExpenses);
+    const allocatedCategories = new Set(allocations.map(({ categoryId }) => categoryId));
+    const budget = decimalSum(allocations.map(({ amount }) => amount));
+    const total = decimalSum(expenses.map(({ total }) => String(total)));
+    const budgetedTotal = decimalSum(
+      expenses
+        .filter(({ categoryId }) => categoryId !== null && allocatedCategories.has(categoryId))
+        .map(({ total }) => String(total))
+    );
 
     return {
       monthlySpent: {
-        total: totalSpent,
-        budget: totalBudget,
-        percentage: Math.round(percentage * 10) / 10,
-        remaining,
+        total,
+        budgetedTotal,
+        budget,
+        percentage: Number(decimalPercentage(budgetedTotal, budget, 1)),
+        remaining: decimalSubtract(budget, budgetedTotal),
       },
-      monthlyIncome: {
-        total: totalIncome,
-      },
-      topCategoryExpenses,
+      monthlyIncome: { total: String(incomeResult[0]?.total ?? 0) },
+      topCategoryExpenses: this.processTopCategories(expenses, total),
     };
   }
 
@@ -480,6 +453,8 @@ export class DashboardService {
     workspaceId: string,
     month: number,
     year: number,
+    startDate: Date,
+    endDate: Date,
     currency: Currency,
     perf?: PerfCollector
   ): Promise<BudgetHealth> {
@@ -490,10 +465,6 @@ export class DashboardService {
     if (year < 2000 || year > 2100) {
       throw new Error(`Invalid year: ${year}. Must be between 2000 and 2100.`);
     }
-
-    // Calculate date range for the month
-    const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 0, 23, 59, 59);
 
     // Get all budgets for the month and total spent per category in parallel
     const [monthBudgets, categorySpending] = await Promise.all([
@@ -523,7 +494,7 @@ export class DashboardService {
               eq(this.schema.transactions.type, 'expense'),
               eq(this.schema.transactions.currency, currency),
               gte(this.schema.transactions.transaction_date, startDate),
-              lte(this.schema.transactions.transaction_date, endDate),
+              lt(this.schema.transactions.transaction_date, endDate),
               sql`${this.schema.transactions.deleted_at} IS NULL`
             )
           )
@@ -647,47 +618,26 @@ export class DashboardService {
     }));
   }
 
-  /**
-   * Process top category expenses from query result
-   */
-  private processTopCategories(categoryExpenses: any[]): TopCategoryExpense[] {
-    if (categoryExpenses.length === 0) {
-      return [];
+  private processTopCategories(
+    expenses: { name: string | null; total: string }[],
+    total: string
+  ): TopCategoryExpense[] {
+    if (decimalIsZero(total)) return [];
+
+    const asExpense = (category: string, amount: string): DashboardCategoryExpense => ({
+      category,
+      amount,
+      percentage: Number(decimalPercentage(amount, total, 12)),
+    });
+    const ranked = expenses
+      .filter((expense) => !decimalIsZero(String(expense.total)))
+      .map((expense) => asExpense(expense.name ?? 'Uncategorized', String(expense.total)));
+    const top: TopCategoryExpense[] = ranked.slice(0, 4);
+    const breakdown = ranked.slice(4);
+    if (breakdown.length > 0) {
+      const amount = decimalSum(breakdown.map((row) => row.amount));
+      top.push({ ...asExpense('Other', amount), breakdown });
     }
-
-    const totalSpent = categoryExpenses.reduce(
-      (sum: number, cat: any) => sum + parseFloat(cat.total || '0'),
-      0
-    );
-
-    if (totalSpent === 0) {
-      return [];
-    }
-
-    const defaultColors = ['#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#10b981'];
-
-    const top4 = categoryExpenses.slice(0, 4);
-    const result: TopCategoryExpense[] = top4.map((cat: any, index: number) => ({
-      category: cat.category_name,
-      percentage: Math.round((parseFloat(cat.total) / totalSpent) * 100),
-      color: toHexColor(cat.category_color, defaultColors[index % defaultColors.length]),
-      amount: String(cat.total),
-    }));
-
-    if (categoryExpenses.length > 4) {
-      const otherCategories = categoryExpenses.slice(4);
-      const otherTotal = decimalSum(otherCategories.map((cat: any) => String(cat.total ?? 0)));
-      const otherPercentage = Math.round((Number(otherTotal) / totalSpent) * 100);
-
-      result.push({
-        category: 'Other',
-        percentage: otherPercentage,
-        color: '#6b7280',
-        amount: otherTotal,
-        otherCategoryNames: otherCategories.map((cat: any) => cat.category_name),
-      });
-    }
-
-    return result;
+    return top;
   }
 }

@@ -1,0 +1,284 @@
+.dashboard-summary {
+  display: grid;
+  gap: var(--spacing-4);
+  align-items: start;
+}
+
+.dashboard-summary-card {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
+}
+
+.dashboard-summary-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-1) var(--spacing-2);
+}
+
+.dashboard-summary-heading h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.023em;
+}
+
+.dashboard-summary-heading p,
+.dashboard-progress-labels,
+.dashboard-cashflow dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.dashboard-month {
+  container: dashboard-month / inline-size;
+}
+
+.dashboard-month-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--spacing-2_5);
+}
+
+.dashboard-balance {
+  margin-block-start: var(--spacing-0_5);
+  font-size: 1.625rem;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-progress-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-1) var(--spacing-3);
+}
+
+.dashboard-progress-labels p {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-progress-labels strong {
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.dashboard-progress,
+.dashboard-rank-bar {
+  display: block;
+  inline-size: 100%;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  background: var(--color-surface-strong);
+}
+
+.dashboard-progress {
+  block-size: var(--spacing-1_5);
+  margin-block-start: var(--spacing-1_5);
+  border-radius: 999px;
+}
+
+.dashboard-progress::-webkit-progress-bar,
+.dashboard-rank-bar::-webkit-progress-bar {
+  background: transparent;
+}
+
+.dashboard-progress::-webkit-progress-value,
+.dashboard-rank-bar::-webkit-progress-value {
+  background: currentcolor;
+}
+
+.dashboard-progress::-moz-progress-bar,
+.dashboard-rank-bar::-moz-progress-bar {
+  background: currentcolor;
+}
+
+.dashboard-cashflow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-1) var(--spacing-4);
+  padding-block-start: var(--spacing-2);
+  border-block-start: 1px solid var(--color-edge);
+}
+
+.dashboard-cashflow dd {
+  margin-block-start: var(--spacing-0_5);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-spending {
+  container: dashboard-spending / inline-size;
+}
+
+.dashboard-ranked {
+  --dashboard-amount: 5.625rem;
+  --dashboard-share: 2.625rem;
+}
+
+.dashboard-ranked-long {
+  --dashboard-amount: 8rem;
+}
+
+.dashboard-rank-row {
+  display: grid;
+  grid-template-columns:
+    minmax(4.625rem, 0.75fr) minmax(0.75rem, 1.4fr) var(--dashboard-amount)
+    var(--dashboard-share);
+  align-items: center;
+  gap: var(--spacing-1) var(--spacing-2);
+  padding: var(--spacing-1) var(--spacing-0_5);
+  font-size: var(--text-xs);
+}
+
+.dashboard-ranked > li + li,
+.dashboard-rank-breakdown > li + li {
+  border-block-start: 1px solid var(--color-edge);
+}
+
+.dashboard-rank-name {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-rank-bar {
+  block-size: var(--spacing-1);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-muted);
+}
+
+.dashboard-rank-amount,
+.dashboard-rank-share {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  text-align: end;
+}
+
+.dashboard-rank-share {
+  color: var(--color-ink-muted);
+}
+
+.dashboard-rank-other > summary {
+  min-block-size: var(--spacing-11);
+  cursor: pointer;
+  border-radius: var(--radius-card);
+  list-style: none;
+}
+
+.dashboard-rank-other > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dashboard-rank-other > summary:hover {
+  background: var(--color-surface-raised);
+}
+
+.dashboard-rank-other > summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.dashboard-rank-chevron {
+  display: inline;
+  vertical-align: text-bottom;
+}
+
+.dashboard-rank-other[open] .dashboard-rank-chevron {
+  rotate: 180deg;
+}
+
+.dashboard-rank-breakdown {
+  margin-block: var(--spacing-0_5) var(--spacing-1);
+  padding-inline-start: var(--spacing-2_5);
+  border-inline-start: 1px solid var(--color-edge);
+}
+
+.dashboard-rank-breakdown .dashboard-rank-row {
+  grid-template-columns: minmax(0, 1fr) fit-content(var(--dashboard-amount)) var(--dashboard-share);
+  padding-block: var(--spacing-1_5);
+}
+
+.dashboard-rank-breakdown .dashboard-rank-name {
+  font-weight: 500;
+}
+
+@container dashboard-month (width < 20rem) {
+  .dashboard-cashflow-long {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-cashflow-long > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-2);
+  }
+
+  .dashboard-cashflow-long dd {
+    min-inline-size: 0;
+  }
+}
+
+@container dashboard-spending (width < 18rem) {
+  .dashboard-ranked-long > .dashboard-rank-row,
+  .dashboard-ranked-long .dashboard-rank-other > summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--dashboard-amount)) var(--dashboard-share);
+    column-gap: var(--spacing-1_5);
+  }
+
+  .dashboard-ranked-long .dashboard-rank-bar {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+@container dashboard-spending (width < 15.5rem) {
+  .dashboard-ranked > .dashboard-rank-row,
+  .dashboard-rank-other > summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--dashboard-amount)) var(--dashboard-share);
+  }
+
+  .dashboard-rank-bar {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width >= 56rem) {
+  .dashboard-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--spacing-3) var(--spacing-6);
+  }
+
+  .dashboard-summary-card {
+    grid-template-rows: auto 1fr;
+    gap: var(--spacing-3);
+    padding: var(--spacing-4) var(--spacing-5);
+  }
+
+  .dashboard-rank-row {
+    padding-block: var(--spacing-1_5);
+  }
+
+  @supports (grid-template-rows: subgrid) {
+    .dashboard-summary {
+      grid-template-rows: auto 1fr;
+    }
+
+    .dashboard-summary-card {
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+    }
+  }
+}

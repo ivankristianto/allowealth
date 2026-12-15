@@ -154,6 +154,7 @@ function generateMockMonthlySpent(
     month,
     year,
     total: String(Math.round(total)),
+    budgetedTotal: String(Math.round(total)),
     budget: String(Math.round(budget)),
     percentage: Math.round(percentage * 100 * 10) / 10, // Round to 1 decimal
     remaining: String(Math.round(remaining)),

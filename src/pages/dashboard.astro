@@ -24,6 +24,7 @@ import { auth } from '@/lib/auth/server';
 import { isTwoFactorEnabled } from '@/lib/auth/two-factor-status';
 import type { DashboardData } from '@/services/dashboard.service';
 import type { OnboardingStatus } from '@/services/workspace.service';
+import '@/styles/dashboard-summary.css';
 import SpendingCard from '@/components/organisms/SpendingCard.astro';
 import SpendingChart from '@/components/organisms/SpendingChart.astro';
 import AccountsWidget from '@/components/organisms/AccountsWidget.astro';
@@ -176,14 +177,7 @@ const debtTotalsByCurrency = (dashboardData?.totalDebt.byCurrency ?? []).map((ro
   amount: safeParseFloat(row.amount),
 }));
 
-// Get spending categories from dashboard data (top 4 + Other)
-const spendingCategories =
-  dashboardData?.topCategoryExpenses.map((cat) => ({
-    category: cat.category,
-    percentage: cat.percentage,
-    color: cat.color,
-    otherCategoryNames: cat.otherCategoryNames,
-  })) ?? [];
+const periodLabel = `${currentMonthName} ${currentYear}`;
 ---
 
 <ProtectedLayout
@@ -211,19 +205,21 @@ const spendingCategories =
     {!error && primaryCurrency && (
       <>
         {/* Spending Summary Card & Spending Analysis Chart (side by side) */}
-        <div class="grid grid-cols-1 @3xl:grid-cols-2 gap-4 md:gap-8">
+        <div class="dashboard-summary">
           <SpendingCard
-            spent={safeParseFloat(dashboardData?.monthlySpent.total)}
-            budget={safeParseFloat(dashboardData?.monthlySpent.budget)}
-            income={safeParseFloat(dashboardData?.monthlyIncome.total)}
+            spent={dashboardData?.monthlySpent.total ?? '0'}
+            budgetedSpent={dashboardData?.monthlySpent.budgetedTotal ?? '0'}
+            budget={dashboardData?.monthlySpent.budget ?? '0'}
+            income={dashboardData?.monthlyIncome.total ?? '0'}
             currency={selectedDetailCurrency || primaryCurrency}
-            remainingLabel={`Budget Remaining for ${currentMonthName}`}
+            periodLabel={periodLabel}
             loading={!dashboardData}
           />
           <SpendingChart
-            data={spendingCategories}
-            totalSpent={safeParseFloat(dashboardData?.monthlySpent.total)}
-            totalBudget={safeParseFloat(dashboardData?.monthlySpent.budget)}
+            data={dashboardData?.topCategoryExpenses ?? []}
+            totalSpent={dashboardData?.monthlySpent.total ?? '0'}
+            currency={selectedDetailCurrency || primaryCurrency}
+            periodLabel={periodLabel}
             loading={!dashboardData}
           />
         </div>

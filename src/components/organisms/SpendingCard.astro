@@ -1,207 +1,124 @@
 ---
-/**
- * SpendingCard Component
- *
- * Monthly spending overview card with progress bar, income, and net savings.
- */
-import { Scale } from '@lucide/astro';
-import { formatCurrency } from '@/lib/formatting';
-import { getBudgetStatusClass, type BudgetStatusClassName } from '@/lib/tokens';
-import ProgressBar from '@/components/atoms/ProgressBar.astro';
-import IconBadge from '@/components/atoms/IconBadge.astro';
-import StatLabel from '@/components/atoms/StatLabel.astro';
-import DashboardWidget from '@/components/organisms/DashboardWidget.astro';
+import {
+  formatBudgetMoney,
+  formatBudgetPercent,
+  getBudgetBalance,
+  getBudgetUsage,
+} from '@/lib/budget/ledger';
+import type { Currency } from '@/lib/constants/currency';
+import { decimalCompare, decimalSubtract } from '@/lib/utils/decimal';
 import Skeleton from '@/components/atoms/Skeleton.astro';
 
-export interface Props {
-  spent: number;
-  budget: number;
-  income?: number;
-  currency?: Currency;
-  remainingLabel?: string;
+interface Props {
+  spent: string;
+  budgetedSpent: string;
+  budget: string;
+  income: string;
+  currency: Currency;
+  periodLabel: string;
   loading?: boolean;
-  error?: string;
-  className?: string;
 }
 
 const {
-  spent: rawSpent,
-  budget: rawBudget,
-  income: rawIncome = 0,
-  currency = 'IDR',
-  remainingLabel = 'Remaining',
+  spent,
+  budgetedSpent,
+  budget,
+  income,
+  currency,
+  periodLabel,
   loading = false,
-  error,
-  className = '',
 } = Astro.props;
-
-const spent = Number.isFinite(rawSpent) ? rawSpent : 0;
-const budget = Number.isFinite(rawBudget) ? rawBudget : 0;
-const income = Number.isFinite(rawIncome) ? rawIncome : 0;
-
-const percentage = budget > 0 ? (spent / budget) * 100 : 0;
-const percentageRounded = Math.round(percentage);
-const remaining = budget - spent;
-const status = getBudgetStatusClass(percentage);
-
-const netSavings = income - spent;
-const savingsPercentage = income > 0 ? (netSavings / income) * 100 : 0;
-
-const getProgressBarStatus = (statusClass: BudgetStatusClassName): 'ok' | 'warning' | 'danger' => {
-  if (statusClass === 'status-ok') return 'ok';
-  if (statusClass === 'status-warning') return 'warning';
-  return 'danger';
-};
-
-const getIconBadgeVariant = (
-  statusClass: BudgetStatusClassName
-): 'success' | 'warning' | 'error' => {
-  if (statusClass === 'status-ok') return 'success';
-  if (statusClass === 'status-warning') return 'warning';
-  return 'error';
-};
-
-const progressBarStatus = getProgressBarStatus(status);
-const iconBadgeVariant = getIconBadgeVariant(status);
-
-const trimmed = { trimZeroFraction: true };
-const spentFormatted = formatCurrency(spent, currency, trimmed);
-const budgetFormatted = formatCurrency(budget, currency, trimmed);
-const remainingFormatted = formatCurrency(remaining, currency, trimmed);
-const incomeFormatted = formatCurrency(income, currency, trimmed);
-const netSavingsFormatted = formatCurrency(Math.abs(netSavings), currency, trimmed);
-
-const uniqueId = `spending-card-${Math.random().toString(36).slice(2, 11)}`;
+const usage = getBudgetUsage(budget, budgetedSpent);
+const balance = getBudgetBalance(budget, budgetedSpent);
+const net = decimalSubtract(income, spent);
+const incomeLabel = formatBudgetMoney(income, currency);
+const netLabel = formatBudgetMoney(net, currency);
+const hasUnbudgetedExpenses = decimalCompare(spent, budgetedSpent) !== 0;
+const usageLabel = usage === null ? null : `${formatBudgetPercent(usage)} used`;
 ---
 
-<DashboardWidget
-  loading={loading}
-  error={error}
-  role="status"
-  ariaLive="polite"
-  ariaLabel={loading ? 'Loading spending data...' : undefined}
-  ariaLabelledBy={!loading && !error ? uniqueId : undefined}
-  class={`h-full ${className}`}
-  testId="dashboard-spending-card"
+<section
+  class="card dashboard-summary-card dashboard-month rounded-card border border-edge bg-surface"
+  aria-labelledby="dashboard-month-title"
+  aria-busy={loading || undefined}
+  data-testid="dashboard-spending-card"
 >
-  <!-- Loading skeleton -->
-  <div slot="loading" aria-hidden="true">
-    <div class="flex justify-between items-start">
-      <div class="flex items-center gap-4">
-        <Skeleton variant="rectangular" width="3rem" height="3rem" className="rounded-2xl" />
-        <div class="space-y-3">
-          <Skeleton variant="text" width="6rem" />
-          <Skeleton variant="heading" width="12rem" />
-        </div>
-      </div>
-      <Skeleton variant="text" width="4rem" />
+  <header class="dashboard-summary-heading">
+    <h2 id="dashboard-month-title">This Month</h2>
+    <p>{periodLabel}</p>
+  </header>
+  {loading ? (
+    <div class="space-y-3" role="status">
+      <span class="sr-only">Loading this month</span>
+      <Skeleton variant="heading" width="12rem" />
+      <Skeleton variant="rectangular" width="100%" height="0.5rem" />
+      <Skeleton variant="text" width="10rem" />
     </div>
-    <div class="space-y-2 mt-6">
-      <Skeleton variant="rectangular" width="100%" height="12px" className="rounded-full" />
-      <div class="flex justify-between">
-        <Skeleton variant="text" width="7rem" />
-        <Skeleton variant="text" width="2.5rem" />
-      </div>
-    </div>
-    <Skeleton variant="text" width="10rem" className="mt-6" />
-    <div class="border-t border-edge pt-4 mt-6">
-      <div class="grid grid-cols-2 gap-4">
-        <div class="space-y-2">
-          <Skeleton variant="text" width="3.5rem" />
-          <Skeleton variant="heading" width="6rem" />
-        </div>
-        <div class="space-y-2">
-          <Skeleton variant="text" width="5rem" />
-          <Skeleton variant="heading" width="7rem" />
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Error state -->
-  <div slot="error" class="p-6 text-center">
-    <p class="text-danger font-medium">{error}</p>
-  </div>
-
-  <!-- Normal content -->
-  <div class="@container flex flex-col h-full">
-    <div class="flex flex-col gap-4 md:gap-6">
-      <div class="flex flex-col @xs:flex-row @xs:justify-between @xs:items-start gap-3 @xs:gap-4">
-        <div class="flex items-center gap-3 @xs:gap-4">
-          <IconBadge variant={iconBadgeVariant} size="md">
-            <Scale size={24} class="stroke-current" aria-hidden="true" />
-          </IconBadge>
-          <div class="min-w-0">
-            <StatLabel size="md" color="neutral">
-              This Month
-            </StatLabel>
-            <div
-              id={uniqueId}
-              class="flex items-baseline gap-1.5 flex-wrap mt-1.5"
-              data-testid="dashboard-total-expenses"
-            >
-              <span class="text-xl @2xs:text-2xl @sm:text-3xl font-bold tracking-tight leading-none tabular-nums">
-                {spentFormatted}
-              </span>
-              <span class="text-sm @sm:text-base text-ink-muted font-medium tracking-normal whitespace-nowrap">
-                / {budgetFormatted}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="space-y-2">
-        <ProgressBar
-          value={percentage}
-          status={progressBarStatus}
-          size="md"
-          ariaLabel="Monthly budget usage"
-        />
-        <div class="flex justify-between items-center text-sm">
-          <span class="text-ink-muted">Budget Used</span>
-          <span class="font-semibold text-ink">{percentageRounded}%</span>
-        </div>
-      </div>
-
-      <p class="text-base font-medium text-ink-muted">
-        {remainingLabel}: <span class="font-bold text-ink">{remainingFormatted}</span>
-      </p>
-    </div>
-
-    <div class="border-t border-edge pt-4 mt-4">
-      <div class="grid grid-cols-2 gap-3 @2xs:gap-4">
-        <div class="min-w-0">
-          <StatLabel size="sm" color="neutral">
-            Income
-          </StatLabel>
-          <p
-            class="text-sm @2xs:text-lg font-bold tracking-tight @2xs:tracking-normal text-success mt-1 truncate tabular-nums"
-            title={incomeFormatted}
-            data-testid="dashboard-total-income"
-          >
-            {incomeFormatted}
+  ) : (
+    <div class="dashboard-month-content">
+      <dl>
+        <dt class="text-xs font-semibold text-ink-muted">
+          {usage === null ? 'Spent so far' : balance.overspent ? 'Overspent' : 'Budget remaining'}
+        </dt>
+        <dd
+          class:list={[
+            'dashboard-balance font-mono font-bold tabular-nums',
+            usage !== null && balance.overspent && 'text-danger',
+          ]}
+          data-testid="dashboard-budget-balance"
+        >
+          {formatBudgetMoney(usage === null ? spent : balance.amount, currency)}
+        </dd>
+      </dl>
+      <div>
+        <div class="dashboard-progress-labels">
+          <p>
+            {usage === null ? (
+              'No budget allocated'
+            ) : (
+              <>
+                {hasUnbudgetedExpenses && 'Budgeted spend '}
+                <span class="font-mono">{formatBudgetMoney(budgetedSpent, currency)}</span>
+                {hasUnbudgetedExpenses ? ' of ' : ' spent of '}
+                <span class="font-mono">{formatBudgetMoney(budget, currency)}</span>
+              </>
+            )}
           </p>
+          {usageLabel && <strong>{usageLabel}</strong>}
         </div>
-        <div class="min-w-0">
-          <StatLabel size="sm" color="neutral">
-            Net Savings
-          </StatLabel>
-          <p
+        {usage !== null && (
+          <progress
             class:list={[
-              'text-sm @2xs:text-lg font-bold tracking-tight @2xs:tracking-normal mt-1 truncate tabular-nums',
-              netSavings >= 0 ? 'text-success' : 'text-danger',
+              'dashboard-progress',
+              balance.overspent ? 'text-danger' : usage >= 80 ? 'text-warning' : 'text-accent',
             ]}
-            title={`${netSavings < 0 ? '-' : ''}${netSavingsFormatted} (${netSavings >= 0 ? '+' : ''}${Math.round(savingsPercentage)}%)`}
-          >
-            {netSavings < 0 ? '-' : ''}
-            {netSavingsFormatted}
-          </p>
-          <p class="text-xs font-medium text-ink-muted mt-0.5">
-            {Math.abs(Math.round(savingsPercentage))}% of income
-          </p>
-        </div>
+            max={100}
+            value={Math.max(0, Math.min(usage, 100))}
+            aria-label="Monthly budget usage"
+            aria-valuetext={usageLabel ?? undefined}
+          />
+        )}
       </div>
+      <dl
+        class:list={[
+          'dashboard-cashflow',
+          Math.max(incomeLabel.length, netLabel.length) > 13 && 'dashboard-cashflow-long',
+        ]}
+      >
+        <div>
+          <dt>Income</dt>
+          <dd data-testid="dashboard-total-income">{incomeLabel}</dd>
+        </div>
+        <div>
+          <dt>Net cash flow</dt>
+          <dd
+            class:list={[decimalCompare(net, '0') < 0 && 'text-danger']}
+            data-testid="dashboard-net-cash-flow"
+          >
+            {netLabel}
+          </dd>
+        </div>
+      </dl>
     </div>
-  </div>
-</DashboardWidget>
+  )}
+</section>
