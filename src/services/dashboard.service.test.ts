@@ -262,6 +262,24 @@ describe('DashboardService', () => {
       expect(result.monthlyIncome.total).toBe('92999999999999999.07');
     });
 
+    it('excludes zero-allocation placeholders from the dashboard subtotal', async () => {
+      seedCategory(memory.raw, 'travel');
+      seedBudget(memory.raw, 'travel-placeholder', 'travel', date, '0');
+      seedTransaction(memory.raw, 'trip', {
+        accountId: 'acc',
+        categoryId: 'travel',
+        amount: '119.49',
+        date,
+      });
+      memory.raw.run("UPDATE budgets SET budget_amount = '1000' WHERE id = 'b-food'");
+
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+      expect(result.monthlySpent.budgetedTotal).toBe('90');
+      expect(result.monthlySpent.total).toBe('209.49');
+      expect(result.monthlySpent.percentage).toBe(21);
+      expect(result.topSpending[0]?.amount).toBe('119.49');
+    });
+
     it('returns no share rows for a month without expenses', async () => {
       memory.raw.run('DELETE FROM transactions');
       const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');

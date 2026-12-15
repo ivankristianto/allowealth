@@ -26,7 +26,7 @@ const longAmounts = data.some((row) => formatBudgetMoney(row.amount, currency).l
   <header class="dashboard-summary-heading">
     <h2 id="dashboard-top-spending-title">Top Spending</h2>
     {!loading && (
-      <p class:list={[data.length === 0 && 'sr-only']}>
+      <p id="dashboard-spending-caption" class:list={[data.length === 0 && 'sr-only']}>
         Share of spending
         <span class="sr-only">
           in {periodLabel},{' '}
@@ -51,7 +51,7 @@ const longAmounts = data.some((row) => formatBudgetMoney(row.amount, currency).l
     <ul
       class:list={['dashboard-ranked', longAmounts && 'dashboard-ranked-long']}
       role="list"
-      aria-label="Ranked spending categories"
+      aria-labelledby="dashboard-spending-caption"
     >
       {data.map((row) =>
         row.breakdown ? (

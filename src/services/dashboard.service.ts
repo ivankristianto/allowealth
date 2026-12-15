@@ -429,7 +429,9 @@ export class DashboardService {
     const budget = decimalSum(allocations.map(({ amount }) => amount));
     const total = decimalSum(expenses.map((expense) => expense.total));
     const budgetedTotal = decimalSum(
-      allocations.map(({ categoryId }) => spentByCategory.get(categoryId) ?? '0')
+      allocations
+        .filter(({ amount }) => decimalCompare(amount, '0') > 0)
+        .map(({ categoryId }) => spentByCategory.get(categoryId) ?? '0')
     );
     const alerts = allocations.flatMap(({ categoryId, name, amount }) => {
       const alert = calculateBudgetAlert(name, amount, spentByCategory.get(categoryId) ?? '0');
@@ -457,7 +459,7 @@ export class DashboardService {
         total,
         budgetedTotal,
         budget,
-        percentage: Number(decimalPercentage(total, budget, 1)),
+        percentage: Math.round(Number(decimalPercentage(total, budget)) * 10) / 10,
         remaining: decimalSubtract(budget, total),
       },
       monthlyIncome: { total: incomeResult[0] ? exactMoneyPartsTotal(incomeResult[0]) : '0' },

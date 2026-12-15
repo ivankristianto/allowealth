@@ -5,6 +5,7 @@ import {
   getBudgetBalance,
   getBudgetUsage,
 } from '@/lib/budget/ledger';
+import { calculateBudgetStatus } from '@/lib/budget/alerts';
 import type { Currency } from '@/lib/constants/currency';
 import { decimalCompare, decimalSubtract } from '@/lib/utils/decimal';
 import Skeleton from '@/components/atoms/Skeleton.astro';
@@ -29,6 +30,7 @@ const {
   loading = false,
 } = Astro.props;
 const usage = getBudgetUsage(budget, budgetedSpent);
+const status = calculateBudgetStatus(budget, budgetedSpent);
 const balance = getBudgetBalance(budget, budgetedSpent);
 const net = decimalSubtract(income, spent);
 const incomeLabel = formatBudgetMoney(income, currency);
@@ -90,7 +92,11 @@ const usageLabel = usage === null ? null : `${formatBudgetPercent(usage)} used`;
           <progress
             class:list={[
               'dashboard-progress rounded-full',
-              balance.overspent ? 'text-danger' : usage >= 80 ? 'text-warning' : 'text-accent',
+              status === 'exceeded'
+                ? 'text-danger'
+                : status === 'warning'
+                  ? 'text-warning'
+                  : 'text-accent',
             ]}
             max={100}
             value={Math.max(0, Math.min(usage, 100))}

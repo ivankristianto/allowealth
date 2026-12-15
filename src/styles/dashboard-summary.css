@@ -121,6 +121,7 @@
 }
 
 .dashboard-ranked {
+  /* Keep the amount and share rails aligned with the tabular figures in each row. */
   --dashboard-amount: 5.625rem;
   --dashboard-share: 2.625rem;
 }
@@ -132,7 +133,7 @@
 .dashboard-rank-row {
   display: grid;
   grid-template-columns:
-    minmax(4.625rem, 0.75fr) minmax(0.75rem, 1.4fr) var(--dashboard-amount)
+    minmax(4.625rem, 0.75fr) minmax(var(--spacing-3), 1.4fr) var(--dashboard-amount)
     var(--dashboard-share);
   align-items: center;
   gap: var(--spacing-1) var(--spacing-2);
