@@ -7,11 +7,7 @@
 
 import { resetFilters } from './transactionFiltersStore';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
-import {
-  transactionsDataStore,
-  isLoading as transactionsLoading,
-  invalidateAllCache,
-} from './transactionsDataStore';
+import { transactionsDataStore, isLoading as transactionsLoading } from './transactionsDataStore';
 import { selectedYear, availableYears, currency as budgetCurrency } from './budgetHistoryStore';
 
 function resetPageStores(): void {
@@ -28,7 +24,6 @@ function resetPageStores(): void {
     currency: 'IDR',
   });
   transactionsLoading.set(false);
-  invalidateAllCache();
 
   selectedYear.set(Number(getWorkspaceMonth().slice(0, 4)));
   availableYears.set([]);

@@ -99,6 +99,32 @@ describe('TransactionService ledger filter', () => {
     expect(rows.map((row: { id: string }) => row.id).sort()).toEqual(['refund', 'to-loan']);
   });
 
+  it('excludes uncategorized transfers when filtering a ledger by category', async () => {
+    const service = new TransactionService(memory.db);
+    const filters = { ...range, ledger_account_id: 'bank', category_ids: ['food'] };
+
+    const rows = await service.findAll(filters);
+    expect(rows.map((row) => row.id)).toEqual(['lunch']);
+    expect(await service.count(filters)).toBe(1);
+  });
+
+  it('searches descriptions in a ledger that also includes uncategorized transfers', async () => {
+    memory.raw.run('UPDATE transactions SET description = ? WHERE id = ?', [
+      'Lunch receipt',
+      'lunch',
+    ]);
+    memory.raw.run('UPDATE transactions SET description = ? WHERE id = ?', [
+      'Loan receipt',
+      'to-loan',
+    ]);
+    const service = new TransactionService(memory.db);
+    const filters = { ...range, ledger_account_id: 'bank', search: 'receipt' };
+
+    const rows = await service.findAll(filters);
+    expect(rows.map((row) => row.id).sort()).toEqual(['lunch', 'to-loan']);
+    expect(await service.count(filters)).toBe(2);
+  });
+
   it('nets each day from the account side: income and transfers in up, the rest down', async () => {
     const rows = await new TransactionService(memory.db).getLedgerDailyTotals({
       ...range,
