@@ -9,6 +9,7 @@ import { join } from 'node:path';
  */
 
 const WIDTHS = [390, 1440];
+const BUDGET_REGIONS = ['summary', 'allocation', 'table', 'advice'] as const;
 const SKELETON_WIDTHS = [390, 820, 1100, 1440];
 const outDir = join(process.cwd(), 'test-results', 'parity');
 
@@ -75,7 +76,9 @@ async function mainText(page: Page): Promise<string> {
     const main = document.querySelector('main');
     if (!main) return '';
     // Live regions say "Loading…" or "Showing N" after a reload and nothing on a fresh load
-    const live = Array.from(main.querySelectorAll<HTMLElement>('[aria-live]'));
+    const live = Array.from(
+      main.querySelectorAll<HTMLElement>('[aria-live], .sr-only[role="status"]')
+    );
     const saved = live.map((el) => el.textContent);
     live.forEach((el) => (el.textContent = ''));
     const text = main.innerText.replace(/\s+/g, ' ').trim();
@@ -174,16 +177,23 @@ const REPORT_STEPS: Step[] = [
 
 // Inline edits change the data, so each one also proves the reload shows what a fresh load does
 async function editFirstBudget(page: Page, amount: number): Promise<void> {
-  const edit = visible(page, '[data-testid="budget-edit-btn"]');
-  await edit.evaluate((element) => {
-    element.scrollIntoView({ block: 'center' });
-    (element as HTMLButtonElement).click();
-  });
+  const ledger = page.locator('[data-island-region="table"]');
+  await expect(ledger).toHaveCount(1);
+  const edit = ledger.getByTestId('budget-table-edit-btn').first();
+  const category = await edit.getAttribute('data-budget-editable');
+  expect(category).toBeTruthy();
+  await edit.click();
   const input = page.locator('[data-inline-edit-input]');
   await expect(input).toBeVisible();
   await input.fill(String(amount));
   await page.locator('[data-inline-edit-save]').click();
   await expect(input).toBeHidden({ timeout: 10_000 });
+  const updatedEdit = ledger.locator(`[data-budget-editable="${category}"]`);
+  await expect(updatedEdit).toHaveAttribute('data-budget-raw', new RegExp(`^${amount}(?:[.]0+)?$`));
+  await expect(updatedEdit).toBeFocused();
+  await expect(page.locator('[data-budget-filter-status]')).toHaveText(
+    /^[1-9]\d* of [1-9]\d* categories$/
+  );
 }
 
 const BUDGET_STEPS: Step[] = [
@@ -394,6 +404,9 @@ for (const { path, steps, widths = WIDTHS } of PAGES) {
     test(`${path} at ${width}px: every reload matches a fresh load`, async ({ page, context }) => {
       test.setTimeout(steps.length * 30_000);
       await page.addInitScript(HIDDEN_TOGGLE_HOOK);
+      if (path === '/budget') {
+        await page.addInitScript(() => localStorage.setItem('budget-view-mode', 'table'));
+      }
       await page.setViewportSize({ width, height: 900 });
       const inflight = trackRequests(page);
       await page.goto(path, { waitUntil: 'load' });
@@ -441,6 +454,7 @@ async function holdRequests(page: Page, pattern: string) {
   });
   return {
     count: () => held.length,
+    requestAt: (index: number) => held[index]?.request(),
     release: async () => {
       holding = false;
       for (const route of held) await route.continue().catch(() => {});
@@ -671,85 +685,100 @@ for (const width of WIDTHS) {
   });
 }
 
-// The old page cleared its loading state in `finally`, so an aborted reload un-dimmed the cards
+function budgetRegion(page: Page, name: (typeof BUDGET_REGIONS)[number] | 'copy-action') {
+  return page.locator(`[data-island-region="${name}"]`);
+}
+
+async function expectBudgetRegionsBusy(page: Page, busy: boolean) {
+  for (const name of BUDGET_REGIONS) {
+    const region = budgetRegion(page, name);
+    await expect(region).toHaveCount(1);
+    await expect(region).toHaveJSProperty('inert', busy);
+    if (busy) await expect(region).toHaveAttribute('aria-busy', 'true');
+    else await expect(region).not.toHaveAttribute('aria-busy', 'true');
+  }
+}
+
+const updateBudget = (page: Page) =>
+  page.evaluate(() => document.dispatchEvent(new CustomEvent('budget-updated', { detail: {} })));
+
 for (const width of WIDTHS) {
   test(`/budget at ${width}px: an aborted reload keeps the regions busy`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const inflight = trackRequests(page);
     await page.goto('/budget', { waitUntil: 'load' });
     await settle(page, inflight);
+    await expectBudgetRegionsBusy(page, false);
 
     const hold = await holdRequests(page, '**/api/budget/overview?*_render=html*');
-    const busy = () =>
-      page.evaluate(() =>
-        ['summary', 'cards', 'table', 'advice'].map((name) => {
-          const region = document.querySelector<HTMLElement>(`[data-island-region="${name}"]`);
-          return region ? region.inert && region.getAttribute('aria-busy') === 'true' : true;
-        })
-      );
-    const update = () =>
-      page.evaluate(() =>
-        document.dispatchEvent(new CustomEvent('budget-updated', { detail: {} }))
-      );
-    await update();
+    await updateBudget(page);
     await expect.poll(hold.count).toBe(1);
-    await update();
+    await expectBudgetRegionsBusy(page, true);
+
+    const first = hold.requestAt(0);
+    const aborted = page.waitForEvent('requestfailed', (request) => request === first);
+    await updateBudget(page);
     await expect.poll(hold.count).toBe(2);
-    // The first request is aborted by now; give its rejection time to run
-    await page.waitForTimeout(300);
-    const held = await busy();
+    await aborted;
+    await expectBudgetRegionsBusy(page, true);
+
     await hold.release();
     await settle(page, inflight);
-    const after = await page.evaluate(
-      () => document.querySelectorAll('main [data-island-region][inert]').length
-    );
-
-    const pass = held.every(Boolean) && after === 0;
+    await expectBudgetRegionsBusy(page, false);
     record(`loading budget ${width}`, {
       checks: [
         {
-          check: 'budget reload aborted by a newer one, second request held open',
+          check: 'all four regions remain busy after the first request aborts',
           width,
-          detail: JSON.stringify({ held, inertAfter: after }),
-          pass,
+          detail: BUDGET_REGIONS.join(', '),
+          pass: true,
         },
       ],
     });
-    expect(pass, JSON.stringify({ held, after })).toBe(true);
   });
 }
 
 for (const width of WIDTHS) {
   for (const mode of ['card', 'table'] as const) {
-    test(`/accounts at ${width}px: stored ${mode} view shows the right view`, async ({ page }) => {
-      await page.addInitScript((stored) => {
-        try {
-          window.localStorage.setItem('accounts-view-mode', stored);
-        } catch {
-          // Storage can be blocked; the page then falls back to its default view
-        }
-      }, mode);
+    test(`/accounts at ${width}px: stored ${mode} view opens the current ledger`, async ({
+      page,
+    }) => {
+      await page.addInitScript(
+        (stored) => window.localStorage.setItem('accounts-view-mode', stored),
+        mode
+      );
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/accounts', { waitUntil: 'load' });
-      await page.waitForLoadState('domcontentloaded');
 
-      const shown = await page.evaluate(() => ({
-        card: !!document.querySelector('[data-view="card"]')?.getClientRects().length,
-        table: !!document.querySelector('[data-view="table"]')?.getClientRects().length,
-      }));
-      const phone = width < 768;
-      const expected = { card: phone || mode === 'card', table: !phone && mode === 'table' };
+      expect(await page.evaluate(() => localStorage.getItem('accounts-view-mode'))).toBe(mode);
+      const ledger = page.getByTestId('account-list');
+      await expect(ledger).toHaveCount(1);
+      const rows = ledger.locator('[data-account-row]');
+      const ids = await rows.evaluateAll((items) =>
+        items.map((item) => item.getAttribute('data-account-row'))
+      );
+      expect(ids.length).toBeGreaterThan(1);
+      expect(new Set(ids).size).toBe(ids.length);
+      await expect(page.locator('[data-view="card"], [data-view="table"]')).toHaveCount(0);
+
+      const row = rows.first();
+      const name = await row.getByTestId('account-name').innerText();
+      await row.locator('[data-account-open]').click();
+      const details = page.locator(
+        width < 1024 ? 'dialog[data-account-sheet]' : '[data-account-panel]'
+      );
+      await expect(details).toBeVisible();
+      await expect(details.getByText(name, { exact: true }).first()).toBeVisible();
       record(`accounts view ${width} ${mode}`, {
         checks: [
           {
-            check: `stored ${mode} view`,
+            check: `stored ${mode} view still opens the current ledger details`,
             width,
-            detail: JSON.stringify({ shown, expected }),
-            pass: JSON.stringify(shown) === JSON.stringify(expected),
+            detail: `${ids.length} unique accounts`,
+            pass: true,
           },
         ],
       });
-      expect(shown).toEqual(expected);
     });
   }
 }
@@ -803,47 +832,41 @@ test('/budget: a held reload dims the content regions and leaves the copy button
   const inflight = trackRequests(page);
   await page.goto('/budget', { waitUntil: 'load' });
   await settle(page, inflight);
+  await expectBudgetRegionsBusy(page, false);
 
   const hold = await holdRequests(page, '**/api/budget/overview?*_render=html*');
-  await page.evaluate(() =>
-    document.dispatchEvent(new CustomEvent('budget-updated', { detail: {} }))
-  );
+  await updateBudget(page);
   await expect.poll(hold.count).toBe(1);
-  const held = await page.evaluate(() => {
-    const region = (name: string) =>
-      document.querySelector<HTMLElement>(`[data-island-region="${name}"]`)!;
-    return {
-      cardsBusy: region('cards').getAttribute('aria-busy'),
-      cardsInert: region('cards').inert,
-      cardsOpacity: Number(getComputedStyle(region('cards')).opacity),
-      summaryInert: region('summary').inert,
-      copyActionInert: region('copy-action').inert,
-    };
-  });
+  await expectBudgetRegionsBusy(page, true);
+  for (const name of BUDGET_REGIONS) {
+    await expect(budgetRegion(page, name)).toHaveCSS('opacity', '0.5');
+  }
+
+  const copyRegion = budgetRegion(page, 'copy-action');
+  await expect(copyRegion).toHaveCount(1);
+  await expect(copyRegion).toHaveJSProperty('inert', false);
+  await expect(copyRegion).not.toHaveAttribute('aria-busy', 'true');
+  await page.getByRole('button', { name: 'More budget actions' }).click();
+  const copyButton = copyRegion.getByRole('menuitem', { name: 'Copy budget' });
+  await expect(copyButton).toBeEnabled();
+  await copyButton.click({ trial: true });
+
   await hold.release();
   await settle(page, inflight);
-  const after = await page.evaluate(
-    () => document.querySelectorAll('main [data-island-region][inert]').length
-  );
-
-  const pass =
-    held.cardsBusy === 'true' &&
-    held.cardsInert &&
-    held.cardsOpacity === 0.5 &&
-    held.summaryInert &&
-    !held.copyActionInert &&
-    after === 0;
+  await expectBudgetRegionsBusy(page, false);
+  for (const name of BUDGET_REGIONS) {
+    await expect(budgetRegion(page, name)).toHaveCSS('opacity', '1');
+  }
   record('loading budget', {
     checks: [
       {
-        check: 'budget loading state, request held open',
+        check: 'held request dims all four content regions and leaves Copy budget actionable',
         width: 1440,
-        detail: JSON.stringify({ held, inertAfter: after }),
-        pass,
+        detail: BUDGET_REGIONS.join(', '),
+        pass: true,
       },
     ],
   });
-  expect(pass, JSON.stringify({ held, after })).toBe(true);
 });
 
 test('/recurring: a held template reload dims only the template list', async ({ page }) => {
