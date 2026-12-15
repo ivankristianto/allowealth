@@ -430,6 +430,7 @@ for (const { path, steps, widths = WIDTHS } of PAGES) {
       test.setTimeout(activeSteps.length * 30_000);
       await page.addInitScript(HIDDEN_TOGGLE_HOOK);
       if (path === '/budget') {
+        // Exercise the current ledger with a saved preference from the old views.
         await page.addInitScript(() => localStorage.setItem('budget-view-mode', 'table'));
       }
       await page.setViewportSize({ width, height: 900 });
@@ -727,6 +728,17 @@ async function expectBudgetRegionsBusy(page: Page, busy: boolean) {
 const updateBudget = (page: Page) =>
   page.evaluate(() => document.dispatchEvent(new CustomEvent('budget-updated', { detail: {} })));
 
+async function releaseBudgetRefresh(
+  page: Page,
+  hold: Awaited<ReturnType<typeof holdRequests>>,
+  index: number
+) {
+  const resumed = hold.requestAt(index);
+  const response = page.waitForResponse((candidate) => candidate.request() === resumed);
+  await hold.release();
+  expect((await response).ok()).toBe(true);
+}
+
 for (const width of WIDTHS) {
   test(`/budget at ${width}px: an aborted reload keeps the regions busy`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -748,7 +760,7 @@ for (const width of WIDTHS) {
     await aborted;
     await expectBudgetRegionsBusy(page, true);
 
-    await hold.release();
+    await releaseBudgetRefresh(page, hold, 1);
     await settle(page, inflight);
     await expectBudgetRegionsBusy(page, false);
     await expect(page.locator('main [data-island-region][inert]')).toHaveCount(0);
@@ -888,6 +900,7 @@ test('/budget: a held reload dims the content regions and leaves the copy button
   await page.getByRole('button', { name: 'More budget actions' }).click();
   const copyButton = copyRegion.getByTestId('copy-budget-btn');
   await expect(copyButton).toBeEnabled();
+  await copyButton.evaluate((button) => button.setAttribute('data-parity-before-refresh', 'true'));
   await copyButton.click();
   const copyDialog = page.locator('dialog#copy-budget-modal');
   await expect(copyDialog).toBeVisible();
@@ -895,13 +908,20 @@ test('/budget: a held reload dims the content regions and leaves the copy button
   await page.keyboard.press('Escape');
   await expect(copyDialog).toBeHidden();
 
-  await hold.release();
+  await releaseBudgetRefresh(page, hold, 0);
   await settle(page, inflight);
   await expectBudgetRegionsBusy(page, false);
   await expect(page.locator('main [data-island-region][inert]')).toHaveCount(0);
   for (const name of BUDGET_REGIONS) {
     await expect(budgetRegion(page, name)).toHaveCSS('opacity', '1');
   }
+  await page.getByRole('button', { name: 'More budget actions' }).click();
+  await expect(copyButton).not.toHaveAttribute('data-parity-before-refresh', 'true');
+  await copyButton.click();
+  await expect(copyDialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(copyDialog).toBeHidden();
+
   record('loading budget', {
     checks: [
       {
