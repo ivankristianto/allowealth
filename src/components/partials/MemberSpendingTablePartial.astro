@@ -12,6 +12,7 @@
  * @param {string} period - Current period key
  */
 
+import { buildReportUrl } from '@/lib/reporting/report-state';
 import { formatCurrency } from '@/lib/formatting';
 import { safeParseDecimal } from '@/lib/utils/decimal';
 import type { MemberSummaryRow } from '@/services/report.service';
@@ -97,7 +98,12 @@ const getMemberColor = (name: string) => {
             const expenses = safeParseDecimal(row.totalExpenses) || 0;
             const net = safeParseDecimal(row.netSavings) || 0;
             const expenseShare = totals.expenses > 0 ? (expenses / totals.expenses) * 100 : 0;
-            const drillUrl = `/reports/members?user_id=${row.userId}&range=${range}&period=${period}`;
+            const drillUrl = buildReportUrl('/reports/members', {
+              userId: row.userId,
+              range,
+              period,
+              currency,
+            });
 
             return (
               <tr

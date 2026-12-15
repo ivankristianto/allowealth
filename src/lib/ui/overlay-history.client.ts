@@ -129,7 +129,7 @@ export function initOverlayHistory(): void {
   onPageLoad();
   // Window listeners fire in the order they were added, and stopImmediatePropagation only hides
   // the step from those added later: BaseLayout binds this before ClientRouter loads its router
-  window.addEventListener('popstate', onPopState);
+  window.addEventListener('popstate', onPopState, true);
   document.addEventListener('astro:before-preparation', onBeforePreparation);
   document.addEventListener('astro:page-load', onPageLoad);
 }

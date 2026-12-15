@@ -24,3 +24,14 @@ export function sumMoney(cents: SQLWrapper): SQL<string> {
 export function sumAmount(amount: SQLWrapper): SQL<string> {
   return sumMoney(moneyCents(amount));
 }
+
+/** Sum stored decimal text in integer cents and read the sum without driver Number conversion. */
+export function sumExactMoneyCents(amount: SQLWrapper): SQL<string> {
+  const dot = sql<number>`INSTR(${amount}, '.')`;
+  const fraction = sql<number>`CASE WHEN ${dot} = 0 THEN 0
+    ELSE CAST(SUBSTR(${amount} || '00', ${dot} + 1, 2) AS INTEGER) END`;
+  const signedFraction = sql<number>`CASE WHEN SUBSTR(${amount}, 1, 1) = '-' THEN -${fraction}
+    ELSE ${fraction} END`;
+  const cents = sql<number>`CAST(${amount} AS INTEGER) * ${sql.raw(String(MINOR_UNITS))} + ${signedFraction}`;
+  return sql<string>`CAST(${sumCents(cents)} AS TEXT)`;
+}

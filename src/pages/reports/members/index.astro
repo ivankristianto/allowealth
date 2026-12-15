@@ -1,20 +1,16 @@
 ---
-import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
+import { resolveReportView } from '@/lib/reporting/report-view';
+import { buildReportUrl } from '@/lib/reporting/report-state';
+import ReportUpdateStatus from '@/components/partials/ReportUpdateStatus.astro';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import ReportSelector from '@/components/molecules/ReportSelector.astro';
-import ReportChartsPartial from '@/components/partials/ReportChartsPartial.astro';
-import CategoryTablePartial from '@/components/partials/CategoryTablePartial.astro';
 import CategoryDrillDownModal from '@/components/organisms/CategoryDrillDownModal.astro';
-import MemberSpendingTablePartial from '@/components/partials/MemberSpendingTablePartial.astro';
-import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
-import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
 import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
-import { reportService, workspaceMetaService, workspaceService } from '@/services';
-import type { MemberSummaryRow, ReportData } from '@/services/report.service';
-import { formatMonthYear } from '@/lib/utils/date';
-import { safeParseDecimal } from '@/lib/utils/decimal';
-import { isValidCurrency } from '@/lib/constants/currency';
+import { workspaceMetaService } from '@/services';
+import { loadMemberReport } from '@/lib/reporting/member-report';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import MemberReportPartial from '@/components/partials/MemberReportPartial.astro';
 
 const currentPath = '/reports/members';
 
@@ -23,209 +19,34 @@ if (!hasWorkspace(user)) {
   return Astro.redirect('/login');
 }
 
-const url = Astro.url;
-const urlRange = url.searchParams.get('range');
-const urlPeriod = url.searchParams.get('period');
-const urlUserId = url.searchParams.get('user_id') || '';
-
-const range: 'monthly' | 'yearly' = urlRange === 'yearly' ? 'yearly' : 'monthly';
-
-const { year: currentYear, month: currentMonth } = getDatePartsInTimeZone(
-  await workspaceMetaService.getTimezone(user.workspaceId)
-);
-
-const monthlyPeriods = Array.from({ length: 12 }, (_, i) => {
-  const date = new Date(currentYear, currentMonth - 1 - i, 1);
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1;
-  return {
-    key: `${year}-${month.toString().padStart(2, '0')}`,
-    label: formatMonthYear(date),
-  };
-});
-
-const yearlyPeriods = Array.from({ length: 4 }, (_, i) => ({
-  key: (currentYear - i).toString(),
-  label: (currentYear - i).toString(),
-}));
-
-let defaultPeriod: string;
-if (urlPeriod) {
-  const isMonthly = /^\d{4}-\d{2}$/.test(urlPeriod);
-  const isYearly = /^\d{4}$/.test(urlPeriod);
-  if (range === 'monthly' && isMonthly) defaultPeriod = urlPeriod;
-  else if (range === 'yearly' && isYearly) defaultPeriod = urlPeriod;
-  else defaultPeriod = range === 'monthly' ? monthlyPeriods[0].key : yearlyPeriods[0].key;
-} else {
-  defaultPeriod = range === 'monthly' ? monthlyPeriods[0].key : yearlyPeriods[0].key;
-}
-
 const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(user.workspaceId);
 const workspaceCurrencies = [
   workspaceCurrencyConfig.primary,
   ...(workspaceCurrencyConfig.secondary ? [workspaceCurrencyConfig.secondary] : []),
 ];
-const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value || '';
-const currency =
-  activeCurrencyCookie &&
-  isValidCurrency(activeCurrencyCookie) &&
-  workspaceCurrencies.includes(activeCurrencyCookie)
-    ? activeCurrencyCookie
-    : workspaceCurrencyConfig.primary;
+const {
+  range,
+  period: defaultPeriod,
+  currency,
+  monthlyPeriods,
+  yearlyPeriods,
+  periodUnavailable,
+} = resolveReportView(
+  Astro.url,
+  await workspaceMetaService.getTimezone(user.workspaceId),
+  workspaceCurrencies,
+  Astro.cookies.get('activeCurrency')?.value
+);
+const urlUserId = Astro.url.searchParams.get('user_id') || '';
 
-// Period label for header subtitle
-const selectedPeriodLabel =
-  range === 'monthly'
-    ? monthlyPeriods.find((p) => p.key === defaultPeriod)?.label || defaultPeriod
-    : yearlyPeriods.find((p) => p.key === defaultPeriod)?.label || defaultPeriod;
-
-let selectedMemberName = '';
-let memberSummary: MemberSummaryRow[] = [];
-let totals = { income: 0, expenses: 0, count: 0 };
-
-if (urlUserId) {
-  const workspaceMembers = await workspaceService.getMembers(user.workspaceId);
-  const memberNameMap = new Map(
-    workspaceMembers.map((member) => [member.id, member.name || member.email || 'Unknown'])
-  );
-  selectedMemberName = memberNameMap.get(urlUserId) || 'Unknown';
-} else {
-  memberSummary = await reportService.getMemberSummary(
-    user.workspaceId,
-    defaultPeriod,
-    range,
-    currency
-  );
-  totals = memberSummary.reduce(
-    (acc, row) => ({
-      income: acc.income + (safeParseDecimal(row.totalIncome) || 0),
-      expenses: acc.expenses + (safeParseDecimal(row.totalExpenses) || 0),
-      count: acc.count + row.transactionCount,
-    }),
-    { income: 0, expenses: 0, count: 0 }
-  );
-}
-
-let userReportData: ReportData | null = null;
-if (urlUserId) {
-  if (range === 'monthly') {
-    userReportData = await reportService.getMonthlyReport(
-      user.workspaceId,
-      defaultPeriod,
-      currency,
-      urlUserId
-    );
-  } else {
-    const year = parseInt(defaultPeriod, 10);
-    userReportData = await reportService.getYearlyReport(
-      user.workspaceId,
-      year,
-      currency,
-      urlUserId
-    );
-  }
-}
-
-const userReportForPartials = userReportData
-  ? {
-      totalIncome: userReportData.totalIncome,
-      totalExpenses: userReportData.totalExpenses,
-      netSavings: userReportData.netSavings,
-      budgetHealth: userReportData.budgetHealth,
-      expenseCategories: userReportData.expenseCategories,
-      expenseByCategory: userReportData.expenseByCategory.map((category) => ({
-        name: category.name,
-        value: safeParseDecimal(category.value),
-      })),
-      trendData: userReportData.trendData.map((trend) => ({
-        name: trend.name,
-        income: safeParseDecimal(trend.income),
-        expenses: safeParseDecimal(trend.expenses),
-      })),
-      categoryIntelligence: userReportData.categoryIntelligence.map((category) => ({
-        id: category.id,
-        name: category.name,
-        spent: safeParseDecimal(category.spent),
-        budgetLimit: category.budgetLimit ? safeParseDecimal(category.budgetLimit) : null,
-        icon: category.icon,
-        color: category.color,
-      })),
-    }
-  : null;
-
-const overviewUrl = `/reports/members?range=${range}&period=${defaultPeriod}`;
-
-// Header subtitle: member name for detail, period for overview
-const subtitleText = urlUserId
-  ? `${selectedMemberName} · ${selectedPeriodLabel}`
-  : selectedPeriodLabel;
-
-const totalNet = totals.income - totals.expenses;
-
-const overviewItems: SummaryStripItem[] = [
-  {
-    key: 'income',
-    label: 'Total Income',
-    shortLabel: 'Income',
-    amounts: [{ amount: totals.income, currency }],
-    tone: 'success',
-  },
-  {
-    key: 'expenses',
-    label: 'Total Expenses',
-    shortLabel: 'Expenses',
-    amounts: [{ amount: totals.expenses, currency }],
-    tone: 'danger',
-    hint: `${totals.count} ${totals.count === 1 ? 'transaction' : 'transactions'}`,
-  },
-  {
-    key: 'net',
-    label: 'Net Savings',
-    shortLabel: 'Net',
-    amounts: [{ amount: totalNet, currency }],
-    tone: signTone(totalNet),
-  },
-];
-
-const memberNet = userReportForPartials ? safeParseDecimal(userReportForPartials.netSavings) : 0;
-const memberBudgetHealth = userReportForPartials?.budgetHealth ?? 0;
-const memberItems: SummaryStripItem[] = userReportForPartials
-  ? [
-      {
-        key: 'income',
-        label: 'Total Income',
-        shortLabel: 'Income',
-        amounts: [{ amount: safeParseDecimal(userReportForPartials.totalIncome), currency }],
-        tone: 'success',
-      },
-      {
-        key: 'expenses',
-        label: 'Total Expenses',
-        shortLabel: 'Expenses',
-        amounts: [{ amount: safeParseDecimal(userReportForPartials.totalExpenses), currency }],
-        tone: 'danger',
-        hint: `${userReportForPartials.expenseCategories} ${userReportForPartials.expenseCategories === 1 ? 'category' : 'categories'}`,
-      },
-      {
-        key: 'net',
-        label: 'Net Savings',
-        shortLabel: 'Net',
-        amounts: [{ amount: memberNet, currency }],
-        tone: signTone(memberNet),
-      },
-      {
-        key: 'budget-health',
-        label: 'Budget Health',
-        value: `${memberBudgetHealth}%`,
-        tone: memberBudgetHealth > 100 ? 'danger' : 'success',
-        progress: memberBudgetHealth,
-        info: 'Total budget used vs. allocated this period. Under 100% means within budget.',
-      },
-    ]
-  : [];
+const memberState = { range, period: defaultPeriod, currency };
+const data = await loadMemberReport(user.workspaceId, memberState, urlUserId || undefined);
+if (!data) return Astro.redirect(buildReportUrl(currentPath, memberState));
+const overviewUrl = buildReportUrl(currentPath, memberState);
+const expenseUrl = buildReportUrl('/reports/expenses', memberState);
 ---
 
-<ProtectedLayout title="Member Spending" currentPath={currentPath} subtitle={subtitleText}>
+<ProtectedLayout title="Member Spending" currentPath={currentPath}>
   <div slot="header">
     <ReportSelector
       selectedRange={range}
@@ -234,178 +55,33 @@ const memberItems: SummaryStripItem[] = userReportForPartials
       yearlyPeriods={yearlyPeriods}
     />
   </div>
-
-  {urlUserId && userReportForPartials ? (
-    <div
-      class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 md:space-y-8 pb-10"
-      data-reports-members-page
-      data-current-range={range}
-      data-current-period={defaultPeriod}
-      data-current-currency={currency}
-      data-current-user-id={urlUserId}
-    >
-      <Breadcrumb
-        items={[
-          { label: 'Expenses', href: '/reports/expenses' },
-          { label: 'Member Spending', href: overviewUrl },
-          { label: selectedMemberName },
-        ]}
-      />
-
-      <SummaryStrip items={memberItems} ariaLabel={`${selectedMemberName} summary`} />
-
-      <ReportChartsPartial
-        expenseByCategory={userReportForPartials.expenseByCategory}
-        trendData={userReportForPartials.trendData}
-        currency={currency}
-        resourceAllocationSubtitle={range === 'monthly' ? 'EXPENSE MIX' : 'YEARLY EXPENSE MIX'}
-        financialVelocitySubtitle={range === 'monthly' ? 'LAST 3 MONTHS' : 'MONTHLY BREAKDOWN'}
-      />
-
-      <CategoryTablePartial
-        categories={userReportForPartials.categoryIntelligence}
-        subtitle="SORTED BY AMOUNT SPENT"
-        range={range}
-      />
-
-      <CategoryDrillDownModal id="member-category-drilldown-modal" />
-    </div>
-  ) : (
-    <div
-      class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 md:space-y-8 pb-10"
-      data-reports-members-page
-      data-current-range={range}
-      data-current-period={defaultPeriod}
-      data-current-currency={currency}
-      data-current-user-id=""
-    >
-      <Breadcrumb
-        items={[{ label: 'Expenses', href: '/reports/expenses' }, { label: 'Member Spending' }]}
-      />
-
-      <SummaryStrip items={overviewItems} ariaLabel="Member spending summary" />
-
-      {/* Member Spending Table */}
-      <MemberSpendingTablePartial
-        members={memberSummary}
-        totals={totals}
-        currency={currency}
-        range={range}
-        period={defaultPeriod}
-      />
-    </div>
-  )}
+  <div
+    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-4 pb-10"
+    data-report-page="members"
+    data-current-range={range}
+    data-current-period={defaultPeriod}
+    data-current-currency={currency}
+    data-current-user-id={urlUserId}
+  >
+    <Breadcrumb
+      items={
+        data.member
+          ? [
+              { label: 'Expenses', href: expenseUrl },
+              { label: 'Member Spending', href: overviewUrl },
+              { label: data.member.name },
+            ]
+          : [{ label: 'Expenses', href: expenseUrl }, { label: 'Member Spending' }]
+      }
+    />
+    <ReportUpdateStatus periodUnavailable={periodUnavailable} />
+    <IslandRegion name="members" class="inert:opacity-50">
+      <MemberReportPartial data={data} currency={currency} range={range} period={defaultPeriod} />
+    </IslandRegion>
+  </div>
+  {data.member && <CategoryDrillDownModal id="member-category-drilldown-modal" />}
 </ProtectedLayout>
 
 <script>
-  import { navigate } from 'astro:transitions/client';
-
-  let controller: AbortController | null = null;
-
-  function initMembersPage() {
-    controller?.abort();
-    controller = new AbortController();
-    const { signal } = controller;
-
-    const container = document.querySelector('[data-reports-members-page]') as HTMLElement | null;
-    if (!container) return;
-
-    let currentRange = (container.dataset.currentRange as 'monthly' | 'yearly') || 'monthly';
-    let currentPeriod = container.dataset.currentPeriod || '';
-    const currency = container.dataset.currentCurrency || 'IDR';
-    const userId = container.dataset.currentUserId || '';
-
-    const navigateWithFilters = () => {
-      const nextUrl = new URL(window.location.href);
-      nextUrl.searchParams.set('range', currentRange);
-      nextUrl.searchParams.set('period', currentPeriod);
-      nextUrl.searchParams.set('currency', currency);
-      if (userId) {
-        nextUrl.searchParams.set('user_id', userId);
-      } else {
-        nextUrl.searchParams.delete('user_id');
-      }
-      navigate(nextUrl.toString());
-    };
-
-    window.addEventListener(
-      'reportRangeChange',
-      (event: Event) => {
-        const customEvent = event as CustomEvent<{ range: 'monthly' | 'yearly' }>;
-        currentRange = customEvent.detail.range;
-
-        if (currentRange === 'yearly') {
-          currentPeriod = currentPeriod.split('-')[0];
-        } else if (/^\d{4}$/.test(currentPeriod)) {
-          currentPeriod = `${currentPeriod}-01`;
-        }
-
-        navigateWithFilters();
-      },
-      { signal }
-    );
-
-    window.addEventListener(
-      'reportPeriodChange',
-      (event: Event) => {
-        const customEvent = event as CustomEvent<{ period: string }>;
-        currentPeriod = customEvent.detail.period;
-        navigateWithFilters();
-      },
-      { signal }
-    );
-
-    // Clickable rows — navigate on click unless clicking an interactive element
-    document.querySelectorAll<HTMLTableRowElement>('tr[data-href]').forEach((row) => {
-      row.addEventListener(
-        'click',
-        (e) => {
-          if ((e.target as HTMLElement).closest('a, button')) return;
-          const href = row.dataset.href;
-          if (href) navigate(href);
-        },
-        { signal }
-      );
-    });
-
-    // Category drill-down — handle [data-view-details] clicks via event delegation
-    document.addEventListener(
-      'click',
-      (event: MouseEvent) => {
-        const target = event.target as HTMLElement;
-        const btn = target.closest('[data-view-details]') as HTMLElement;
-        if (!btn) return;
-
-        const categoryId = btn.getAttribute('data-category-id');
-        const categoryName = btn.getAttribute('data-category-name');
-        const categoryIcon = btn.getAttribute('data-category-icon');
-        const categoryColor = btn.getAttribute('data-category-color');
-        const spent = parseFloat(btn.getAttribute('data-spent') || '0');
-        const budgetLimitAttr = btn.getAttribute('data-budget-limit');
-
-        if (categoryId && categoryName) {
-          const customEvent = new CustomEvent('open-category-drilldown', {
-            detail: {
-              categoryId,
-              categoryName,
-              categoryIcon,
-              categoryColor,
-              spent,
-              budgetLimit: budgetLimitAttr ? parseFloat(budgetLimitAttr) : null,
-              period: currentPeriod,
-              currency,
-            },
-          });
-          document.dispatchEvent(customEvent);
-        }
-      },
-      { signal }
-    );
-  }
-
-  initMembersPage();
-  document.addEventListener('astro:page-load', initMembersPage);
-  document.addEventListener('astro:before-swap', () => {
-    controller?.abort();
-  });
+  import '@/components/organisms/MemberReportsPage.client';
 </script>

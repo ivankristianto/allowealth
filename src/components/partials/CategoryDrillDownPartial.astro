@@ -21,6 +21,7 @@ import {
   getBudgetUsage,
 } from '@/lib/budget/ledger';
 import { getBudgetStatus } from '@/lib/utils/budget';
+import { formatExactCurrency } from '@/lib/formatting/currency';
 import { decimalCompare } from '@/lib/utils/decimal';
 import { formatPeriodLabel } from '@/lib/utils/date';
 import { groupTransactionsByDate } from '@/lib/utils/transaction-grouping';
@@ -33,6 +34,7 @@ export interface Props {
   categoryName: string;
   categoryIcon: string;
   categoryColor: string;
+  categoryType?: 'income' | 'expense';
   spent: string;
   budgetLimit?: string | null;
   period: string;
@@ -50,6 +52,7 @@ const {
   categoryName,
   categoryIcon,
   categoryColor,
+  categoryType = 'expense',
   spent,
   budgetLimit,
   period,
@@ -130,66 +133,76 @@ import Button from '@/components/atoms/Button.astro';
           {categoryName}
         </h2>
         <p class="text-ink-muted text-sm mt-2 font-medium uppercase tracking-widest">
-          {displayPeriod.toUpperCase()}
+          {displayPeriod.toUpperCase()} · {currency}
         </p>
       </div>
     </div>
 
     <div class="flex flex-col items-start md:items-end">
       <p class="text-2xl md:text-3xl font-mono tabular-nums font-bold text-ink tracking-tight">
-        {formatBudgetMoney(spent, currency)}
+        {formatExactCurrency(spent, currency)}
       </p>
-      <div class="mt-2">
-        <Badge variant={badgeVariant} size="sm" className={badgeClassName}>
-          {showAlertIcon && <TriangleAlert size={12} class="stroke-current" aria-hidden="true" />}
-          {showTrendingUpIcon && <TrendingUp size={12} class="stroke-current" aria-hidden="true" />}
-          {showTrendingDownIcon && (
-            <TrendingDown size={12} class="stroke-current" aria-hidden="true" />
-          )}
-          <span>{badgeText}</span>
-        </Badge>
-      </div>
+      {categoryType === 'income' ? (
+        <p class="text-sm text-ink-muted">Total income</p>
+      ) : (
+        <div class="mt-2">
+          <Badge variant={badgeVariant} size="sm" className={badgeClassName}>
+            {showAlertIcon && <TriangleAlert size={12} class="stroke-current" aria-hidden="true" />}
+            {showTrendingUpIcon && (
+              <TrendingUp size={12} class="stroke-current" aria-hidden="true" />
+            )}
+            {showTrendingDownIcon && (
+              <TrendingDown size={12} class="stroke-current" aria-hidden="true" />
+            )}
+            <span>{badgeText}</span>
+          </Badge>
+        </div>
+      )}
     </div>
   </div>
 
   {/* Budget Progress Section */}
-  <div class="bg-surface-raised/50 rounded-card p-6 border border-edge/50">
-    <div class="flex justify-between items-center mb-4">
-      <h3 class="text-sm font-bold text-ink-muted uppercase tracking-widest">Budget Overview</h3>
-    </div>
-
-    <div class="space-y-3">
-      <div class="flex justify-between items-center text-sm">
-        <span class="text-ink-muted">Spent</span>
-        <span class="font-mono tabular-nums font-bold">{formatBudgetMoney(spent, currency)}</span>
-      </div>
-      <div class="flex justify-between items-center gap-2 text-sm">
-        <span class="text-ink-muted">Budget Limit</span>
-        <span class="min-w-0 text-right font-mono tabular-nums font-bold [overflow-wrap:anywhere]">
-          {hasAllocation ? formatBudgetMoney(resolvedBudgetLimit, currency) : 'Not set'}
-        </span>
-      </div>
-      <div class="flex justify-between items-center gap-2 text-sm">
-        <span class="text-ink-muted">{hasAllocation ? balance.label : 'Remaining'}</span>
-        <span
-          class={`min-w-0 text-right font-mono tabular-nums font-bold [overflow-wrap:anywhere] ${remainingColorClass}`}
-        >
-          {hasAllocation ? formatBudgetMoney(balance.amount, currency) : '—'}
-        </span>
+  {categoryType === 'expense' && (
+    <div class="bg-surface-raised/50 rounded-card p-6 border border-edge/50">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-sm font-bold text-ink-muted uppercase tracking-widest">Budget Overview</h3>
       </div>
 
-      {/* Progress Bar */}
-      {hasBudget && (
-        <ProgressBar
-          value={percentage}
-          status={progressStatus}
-          size="sm"
-          ariaLabel={`Spending against ${categoryName} allocation`}
-          ariaValueText={`${formatBudgetPercent(percentage)} used`}
-        />
-      )}
+      <div class="space-y-3">
+        <div class="flex justify-between items-center text-sm">
+          <span class="text-ink-muted">Spent</span>
+          <span class="font-mono tabular-nums font-bold">
+            {formatExactCurrency(spent, currency)}
+          </span>
+        </div>
+        <div class="flex justify-between items-center gap-2 text-sm">
+          <span class="text-ink-muted">Budget Limit</span>
+          <span class="min-w-0 text-right font-mono tabular-nums font-bold [overflow-wrap:anywhere]">
+            {hasAllocation ? formatBudgetMoney(resolvedBudgetLimit, currency) : 'Not set'}
+          </span>
+        </div>
+        <div class="flex justify-between items-center gap-2 text-sm">
+          <span class="text-ink-muted">{hasAllocation ? balance.label : 'Remaining'}</span>
+          <span
+            class={`min-w-0 text-right font-mono tabular-nums font-bold [overflow-wrap:anywhere] ${remainingColorClass}`}
+          >
+            {hasAllocation ? formatBudgetMoney(balance.amount, currency) : '—'}
+          </span>
+        </div>
+
+        {/* Progress Bar */}
+        {hasBudget && (
+          <ProgressBar
+            value={percentage}
+            status={progressStatus}
+            size="sm"
+            ariaLabel={`Spending against ${categoryName} allocation`}
+            ariaValueText={`${formatBudgetPercent(percentage)} used`}
+          />
+        )}
+      </div>
     </div>
-  </div>
+  )}
 
   {/* Transactions Section */}
   <div class="bg-surface-raised/50 rounded-card border border-edge/50 overflow-hidden">

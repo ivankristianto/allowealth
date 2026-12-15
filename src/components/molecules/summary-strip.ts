@@ -7,7 +7,7 @@ export interface SummaryStripItem {
   label: string;
   /** Phone label when `label` is too long for a third of 390px */
   shortLabel?: string;
-  amounts?: Array<{ amount: number; currency: Currency }>;
+  amounts?: Array<{ amount: number | string; currency: Currency }>;
   /** A figure that is not money, such as a percentage; wins over `amounts` */
   value?: string;
   tone?: SummaryTone;

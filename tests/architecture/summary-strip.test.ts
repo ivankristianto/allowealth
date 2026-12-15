@@ -13,7 +13,7 @@ const SUMMARY_SOURCES = [
   'src/components/organisms/AccountPortfolioSummary.astro',
   'src/components/organisms/ForecastSummary.astro',
   'src/components/partials/ForecastTrajectorySummaryPartial.astro',
-  'src/pages/reports/members/index.astro',
+  'src/components/partials/MemberReportPartial.astro',
 ];
 
 describe('page summaries', () => {
