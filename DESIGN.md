@@ -336,7 +336,7 @@ Tailwind's `shadow-sm` to `shadow-2xl` remain for transient layers (dropdowns, p
 
 ### Motion
 
-`--anim-duration-fast` 150ms, `--anim-duration-normal` 300ms, `--anim-duration-slow` 500ms and `--anim-duration-slower` 1s, on `--anim-easing-default` (`cubic-bezier(0.4, 0, 0.2, 1)`) or `--anim-easing-out`. Components such as `.button` use 200ms. Ease-out only, no bounce. Every animation sits behind `prefers-reduced-motion: no-preference`.
+Navigation and scroll hints use `--duration-fast` (150ms), `--duration-normal` (300ms), `--ease-default` and `--ease-in-out`. Progress bars use `--anim-duration-slower` (1s) and `--anim-easing-default`. Components such as `.button` use 200ms. Honor `prefers-reduced-motion`.
 
 ### Component classes
 
