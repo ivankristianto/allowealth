@@ -83,7 +83,6 @@
 .dashboard-progress {
   block-size: var(--spacing-1_5);
   margin-block-start: var(--spacing-1_5);
-  border-radius: 999px;
 }
 
 .dashboard-progress::-webkit-progress-bar,
@@ -127,7 +126,7 @@
 }
 
 .dashboard-ranked-long {
-  --dashboard-amount: 8rem;
+  --dashboard-amount: var(--spacing-32);
 }
 
 .dashboard-rank-row {

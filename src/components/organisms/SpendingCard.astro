@@ -89,7 +89,7 @@ const usageLabel = usage === null ? null : `${formatBudgetPercent(usage)} used`;
         {usage !== null && (
           <progress
             class:list={[
-              'dashboard-progress',
+              'dashboard-progress rounded-full',
               balance.overspent ? 'text-danger' : usage >= 80 ? 'text-warning' : 'text-accent',
             ]}
             max={100}

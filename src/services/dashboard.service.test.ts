@@ -176,7 +176,7 @@ describe('DashboardService', () => {
         remaining: '-125.25',
       });
       expect(result.monthlyIncome.total).toBe('300');
-      const [food, housing, travel, dining, other] = result.topCategoryExpenses;
+      const [food, housing, travel, dining, other] = result.topSpending;
       expect([food, housing, travel, dining].map(({ amount }) => amount)).toEqual([
         '90',
         '60',
@@ -185,19 +185,26 @@ describe('DashboardService', () => {
       ]);
       expect(other.category).toBe('Other');
       expect(other.amount).toBe('25.25');
+      expect(
+        result.topCategoryExpenses.map(({ category, percentage }) => [category, percentage])
+      ).toEqual([
+        ['Category food', 42],
+        ['Category housing', 28],
+        ['Category travel', 14],
+        ['Category dining', 9],
+        ['Other', 7],
+      ]);
+      expect(result.topCategoryExpenses.at(-1)?.amount).toBe('15');
       expect(other.breakdown?.map(({ category, amount }) => [category, amount])).toEqual([
         ['Uncategorized', '10.25'],
         ['Category health', '10.25'],
         ['Category utilities', '4.75'],
       ]);
-      expect(decimalSum(result.topCategoryExpenses.map(({ amount }) => amount))).toBe(
+      expect(decimalSum(result.topSpending.map(({ amount }) => amount))).toBe(
         result.monthlySpent.total
       );
       expect(food.percentage).toBeCloseTo((90 / 225.25) * 100, 8);
-      expect(result.topCategoryExpenses.reduce((sum, row) => sum + row.percentage, 0)).toBeCloseTo(
-        100,
-        8
-      );
+      expect(result.topSpending.reduce((sum, row) => sum + row.percentage, 0)).toBeCloseTo(100, 8);
     });
 
     it('keeps cents and rank order when amounts exceed Number precision', async () => {
@@ -225,17 +232,40 @@ describe('DashboardService', () => {
       const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
 
       expect(result.monthlySpent.total).toBe('200000000000090.03');
-      expect(result.topCategoryExpenses.slice(0, 2).map(({ amount }) => amount)).toEqual([
+      expect(result.topSpending.slice(0, 2).map(({ amount }) => amount)).toEqual([
         '100000000000000.02',
         '100000000000000.01',
       ]);
       expect(result.monthlyIncome.total).toBe('999999999999999.99');
     });
 
+    it('sums a category and income beyond the SQLite integer-cent limit', async () => {
+      for (let n = 0; n < 93; n++) {
+        const amount = '999999999999999.99';
+        seedTransaction(memory.raw, `large-expense-${n}`, {
+          accountId: 'acc',
+          categoryId: 'food',
+          date,
+          amount,
+        });
+        seedTransaction(memory.raw, `large-income-${n}`, {
+          accountId: 'acc',
+          type: 'income',
+          date,
+          amount,
+        });
+      }
+
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+      expect(result.monthlySpent.budgetedTotal).toBe('93000000000000089.07');
+      expect(result.topSpending[0]?.amount).toBe('93000000000000089.07');
+      expect(result.monthlyIncome.total).toBe('92999999999999999.07');
+    });
+
     it('returns no share rows for a month without expenses', async () => {
       memory.raw.run('DELETE FROM transactions');
       const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
-      expect(result.topCategoryExpenses).toEqual([]);
+      expect(result.topSpending).toEqual([]);
       expect(result.monthlySpent.remaining).toBe('100');
     });
 
@@ -247,9 +277,10 @@ describe('DashboardService', () => {
       expect(result.monthlySpent.budget).toBe('0');
       expect(result.monthlySpent.budgetedTotal).toBe('0');
       expect(result.monthlyIncome.total).toBe('0');
-      expect(result.topCategoryExpenses).toEqual([
+      expect(result.topSpending).toEqual([
         { category: 'Uncategorized', amount: '90', percentage: 100 },
       ]);
+      expect(result.topCategoryExpenses).toEqual([]);
     });
   });
 });

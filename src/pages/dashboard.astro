@@ -216,7 +216,7 @@ const periodLabel = `${currentMonthName} ${currentYear}`;
             loading={!dashboardData}
           />
           <SpendingChart
-            data={dashboardData?.topCategoryExpenses ?? []}
+            data={dashboardData?.topSpending ?? []}
             totalSpent={dashboardData?.monthlySpent.total ?? '0'}
             currency={selectedDetailCurrency || primaryCurrency}
             periodLabel={periodLabel}
