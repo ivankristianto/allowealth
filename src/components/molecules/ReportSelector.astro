@@ -1,19 +1,6 @@
 ---
-/**
- * Report Selector Component
- *
- * Toggle between Monthly and Yearly reports with period selector dropdown.
- * Dynamically switches between monthly and yearly period options.
- * Follows TransactionFiltersBar month selector pattern for consistency.
- *
- * @param {string} selectedRange - Current range ('monthly' | 'yearly')
- * @param {string} selectedPeriod - Current period (e.g., "2024-02" for monthly, "2024" for yearly)
- * @param {Array} monthlyPeriods - Available monthly periods with key and label
- * @param {Array} yearlyPeriods - Available yearly periods with key and label
- * @param {string} className - Additional CSS classes
- */
-
-import PeriodicSelector from '@/components/molecules/PeriodicSelector.astro';
+/** Keeps both period menus mounted so range changes retain keyboard focus. */
+import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
 import Button from '@/components/atoms/Button.astro';
 
 export interface PeriodOption {
@@ -49,7 +36,7 @@ const yearlyOptions = yearlyPeriods.map((period) => ({
 ---
 
 <div
-  class={`flex w-full flex-wrap items-center gap-2 py-1 sm:flex-nowrap lg:w-auto ${className}`}
+  class={`flex w-full flex-wrap items-center gap-2 py-1 lg:w-auto ${className}`}
   data-report-selector
   data-monthly-periods={JSON.stringify(monthlyPeriods)}
   data-yearly-periods={JSON.stringify(yearlyPeriods)}
@@ -95,106 +82,25 @@ const yearlyOptions = yearlyPeriods.map((period) => ({
     </Button>
   </div>
 
-  <!-- Period Selector: PeriodNavigator for monthly/yearly -->
-  {selectedRange === 'monthly' && monthlyOptions.length > 0 ? (
-    <PeriodicSelector
-      options={monthlyOptions}
-      selected={selectedPeriod}
-      ariaLabel="Select month"
-      className="shrink-0"
-      compactMobile
-      newestFirst
-    />
-  ) : selectedRange === 'yearly' && yearlyOptions.length > 0 ? (
-    <PeriodicSelector
-      options={yearlyOptions}
-      selected={selectedPeriod}
-      ariaLabel="Select year"
-      className="shrink-0"
-      compactMobile
-      newestFirst
-    />
-  ) : null}
+  {(
+    [
+      ['monthly', monthlyOptions],
+      ['yearly', yearlyOptions],
+    ] as const
+  ).map(([range, options]) => (
+    <div data-period-range={range} hidden={range !== selectedRange}>
+      <PeriodNavigator
+        options={[...options]}
+        selected={range === selectedRange ? selectedPeriod : options[0]?.value}
+        ariaLabel={range === 'monthly' ? 'Select month' : 'Select year'}
+        compactMobile
+        newestFirst
+        deferSelection
+      />
+    </div>
+  ))}
 </div>
 
 <script>
-  import { PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
-  // Store references to event listeners for cleanup
-  const rangeClickHandlers = new Map<Element, () => void>();
-
-  // Listen for period changes from PeriodNavigator component
-  function handlePeriodChange(e: Event) {
-    const customEvent = e as CustomEvent;
-    const { period, label } = customEvent.detail;
-
-    // Dispatch period change event
-    window.dispatchEvent(
-      new CustomEvent('reportPeriodChange', {
-        detail: { period, label },
-      })
-    );
-  }
-
-  // Initialize report selector
-  function initReportSelector() {
-    // Cleanup previous listeners first
-    cleanupReportSelector();
-
-    // Listen for period changes from PeriodNavigator
-    window.addEventListener(PERIOD_CHANGE_EVENT, handlePeriodChange);
-
-    // Handle range toggle button clicks
-    document.querySelectorAll('[data-range]').forEach((btn) => {
-      const handler = () => {
-        const rangeButton = btn as HTMLElement;
-        const range = rangeButton.getAttribute('data-range') as 'monthly' | 'yearly';
-
-        // Update aria-pressed states on all buttons
-        document.querySelectorAll('[data-range]').forEach((b) => {
-          b.setAttribute('aria-pressed', b.getAttribute('data-range') === range ? 'true' : 'false');
-
-          // Update visual styles
-          const isActive = b.getAttribute('data-range') === range;
-          b.classList.toggle('bg-surface', isActive);
-          b.classList.toggle('shadow', isActive);
-          b.classList.toggle('text-primary', isActive);
-          b.classList.toggle('text-ink-muted', !isActive);
-          b.classList.toggle('hover:text-ink', !isActive);
-        });
-
-        // Dispatch custom event for range change
-        window.dispatchEvent(
-          new CustomEvent('reportRangeChange', {
-            detail: { range },
-          })
-        );
-      };
-      btn.addEventListener('click', handler);
-      rangeClickHandlers.set(btn, handler);
-    });
-  }
-
-  // Cleanup event listeners
-  function cleanupReportSelector() {
-    rangeClickHandlers.forEach((handler, btn) => {
-      btn.removeEventListener('click', handler);
-    });
-    rangeClickHandlers.clear();
-
-    // Remove change listeners
-    window.removeEventListener(PERIOD_CHANGE_EVENT, handlePeriodChange);
-  }
-
-  // Initialize on DOM ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initReportSelector);
-  } else {
-    initReportSelector();
-  }
-
-  // Re-initialize on Astro page transitions
-  document.addEventListener('astro:page-load', initReportSelector);
-
-  // Cleanup on page navigation
-  document.addEventListener('astro:before-swap', cleanupReportSelector);
+  import './ReportSelector.client';
 </script>

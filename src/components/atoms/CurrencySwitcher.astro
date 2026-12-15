@@ -19,11 +19,16 @@ interface Props {
 
 const { primaryCurrency, secondaryCurrency } = Astro.props;
 const showSwitcher = !!secondaryCurrency;
+const reportPage = /^\/reports(?:\/|$)/.test(Astro.url.pathname);
 
 // Determine active currency from cookie
 let activeCurrency: Currency = primaryCurrency;
 if (showSwitcher) {
-  const cookieValue = Astro.cookies.get('activeCurrency')?.value;
+  const requested = reportPage ? Astro.url.searchParams.get('currency') : null;
+  const cookieValue =
+    requested && (requested === primaryCurrency || requested === secondaryCurrency)
+      ? requested
+      : Astro.cookies.get('activeCurrency')?.value;
   if (
     cookieValue &&
     isValidCurrency(cookieValue) &&
@@ -39,20 +44,28 @@ const inactiveCurrency = activeCurrency === primaryCurrency ? secondaryCurrency 
 {/* Desktop: segmented pill with both currencies */}
 {showSwitcher && (
   <div
-    class="hidden sm:flex bg-surface-raised/80 rounded-full p-0.5 w-fit"
+    class:list={[
+      'bg-surface-raised/80 rounded-full p-0.5 w-fit',
+      reportPage ? 'flex' : 'hidden sm:flex',
+    ]}
     data-currency-switcher
+    data-report-currency={reportPage ? true : undefined}
     role="radiogroup"
     aria-label="Currency selector"
   >
     <button
       type="button"
       class:list={[
-        'rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition-all duration-150 cursor-pointer leading-none',
+        'rounded-full py-1.5 text-xs font-bold tracking-wide cursor-pointer leading-none',
+        reportPage ? 'min-h-11 min-w-11 px-2.5' : 'px-3.5 transition-all duration-150',
         activeCurrency === primaryCurrency
           ? 'bg-accent text-on-accent shadow-sm'
-          : 'text-ink-muted hover:text-ink',
+          : reportPage
+            ? 'text-ink'
+            : 'text-ink-muted hover:text-ink',
       ]}
       data-currency-value={primaryCurrency}
+      tabindex={reportPage ? (activeCurrency === primaryCurrency ? 0 : -1) : undefined}
       role="radio"
       aria-checked={activeCurrency === primaryCurrency ? 'true' : 'false'}
       aria-label={`${primaryCurrency} (primary currency)`}
@@ -62,12 +75,16 @@ const inactiveCurrency = activeCurrency === primaryCurrency ? secondaryCurrency 
     <button
       type="button"
       class:list={[
-        'rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition-all duration-150 cursor-pointer leading-none',
+        'rounded-full py-1.5 text-xs font-bold tracking-wide cursor-pointer leading-none',
+        reportPage ? 'min-h-11 min-w-11 px-2.5' : 'px-3.5 transition-all duration-150',
         activeCurrency === secondaryCurrency
           ? 'bg-accent text-on-accent shadow-sm'
-          : 'text-ink-muted hover:text-ink',
+          : reportPage
+            ? 'text-ink'
+            : 'text-ink-muted hover:text-ink',
       ]}
       data-currency-value={secondaryCurrency}
+      tabindex={reportPage ? (activeCurrency === secondaryCurrency ? 0 : -1) : undefined}
       role="radio"
       aria-checked={activeCurrency === secondaryCurrency ? 'true' : 'false'}
       aria-label={`${secondaryCurrency} (secondary currency)`}
@@ -78,7 +95,7 @@ const inactiveCurrency = activeCurrency === primaryCurrency ? secondaryCurrency 
 )}
 
 {/* Mobile: single toggle button (like ThemeToggle) */}
-{showSwitcher && (
+{showSwitcher && !reportPage && (
   <div class="sm:hidden" data-currency-switcher>
     <button
       type="button"

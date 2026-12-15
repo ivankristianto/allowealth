@@ -1,17 +1,16 @@
 import type { APIRoute } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { reportService, workspaceMetaService, workspaceService, accountService } from '@/services';
+import { reportService, workspaceMetaService, workspaceService } from '@/services';
 import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
-import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import {
   HTML_RENDER_REQUEST_REQUIRED_MESSAGE,
   createRenderHelper,
   isRejectedHtmlRenderRequest,
 } from '@/lib/api/renderResponse';
-import { safeParseDecimal } from '@/lib/utils/decimal';
+import { loadOverviewWealth } from '@/lib/reporting/overview-wealth';
 import { validatePeriod } from '@/lib/utils/period-validation';
-import { formatMonthYear } from '@/lib/utils/date';
+import { getReportPeriods, isAvailableReportPeriod } from '@/lib/reporting/report-view';
 import { isValidCurrency } from '@/lib/constants/currency';
 
 import OverviewSummaryCardsPartial from '@/components/partials/OverviewSummaryCardsPartial.astro';
@@ -19,11 +18,6 @@ import OverviewChartsPartial from '@/components/partials/OverviewChartsPartial.a
 import OverviewPreviewCardsPartial from '@/components/partials/OverviewPreviewCardsPartial.astro';
 import OverviewWealthPartial from '@/components/partials/OverviewWealthPartial.astro';
 import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
-import {
-  calculateAccountTotalsByCurrency,
-  calculateDebtTotalsByCurrency,
-  calculateAccountAllocation,
-} from '@/lib/utils/account';
 import { renderPartials } from '@/lib/islands/partials';
 
 /**
@@ -104,6 +98,14 @@ export const GET: APIRoute = async (context) => {
         : errorResponse(errorMsg, 400, errorCode);
     }
 
+    const timeZone = render.wantsHtml()
+      ? await workspaceMetaService.getTimezone(auth.workspaceId)
+      : undefined;
+    const availablePeriods = timeZone ? getReportPeriods(timeZone) : null;
+    if (availablePeriods && !isAvailableReportPeriod(period, range, availablePeriods)) {
+      return render.error('The requested report period is unavailable.', 400);
+    }
+
     // Validate currency
     if (
       currencyParam &&
@@ -134,39 +136,12 @@ export const GET: APIRoute = async (context) => {
       period,
       range,
       currency,
-      userId
+      userId,
+      render.wantsHtml()
     );
 
-    // Fetch account data for wealth partial (non-blocking for other overview partials)
-    let accountTotals: ReturnType<typeof calculateAccountTotalsByCurrency> = [];
-    let debtTotals: ReturnType<typeof calculateDebtTotalsByCurrency> = [];
-    let accountAllocation: ReturnType<typeof calculateAccountAllocation> = [];
-    let latestAccountUpdate: Date | null = null;
-    let wealthUnavailable = false;
-
-    if (partial === 'all' || partial === 'wealth') {
-      try {
-        const accounts = await accountService.findAll(auth.workspaceId);
-        const workspaceCurrenciesList = allowedCurrencies;
-        accountTotals = calculateAccountTotalsByCurrency(accounts, workspaceCurrenciesList);
-        debtTotals = calculateDebtTotalsByCurrency(accounts, workspaceCurrenciesList);
-        const allocationCurrency =
-          workspaceCurrenciesList.find((c) =>
-            accounts.some(
-              (a) =>
-                a.account_class !== 'debt' && a.currency === c && parseFloat(a.balance || '0') > 0
-            )
-          ) ?? workspaceCurrenciesList[0];
-        accountAllocation = calculateAccountAllocation(accounts, allocationCurrency);
-        latestAccountUpdate = accounts.reduce<Date | null>((latest, a) => {
-          const d = new Date(a.last_updated);
-          return !latest || d > latest ? d : latest;
-        }, null);
-      } catch (error) {
-        wealthUnavailable = true;
-        logError('Error fetching wealth data for reports overview', error);
-      }
-    }
+    const wantsWealth = render.wantsHtml() && (partial === 'all' || partial === 'wealth');
+    const wealth = wantsWealth ? await loadOverviewWealth(auth.workspaceId, currency) : null;
 
     // Return HTML partials
     if (render.wantsHtml()) {
@@ -179,25 +154,19 @@ export const GET: APIRoute = async (context) => {
             totalIncome: overviewData.totalIncome,
             totalExpenses: overviewData.totalExpenses,
             netSavings: overviewData.netSavings,
-            savingsRate: overviewData.savingsRate,
             currency,
-            state: { range, period, currency },
           },
         });
         parts.summary = summaryHtml;
       }
 
       if (partial === 'all' || partial === 'charts') {
-        const trendData = overviewData.trendData.map((trend) => ({
-          name: trend.name,
-          income: safeParseDecimal(trend.income),
-          expenses: safeParseDecimal(trend.expenses),
-        }));
         const chartsHtml = await container.renderToString(OverviewChartsPartial, {
           props: {
-            trendData,
+            trendData: overviewData.trendData,
             currency,
-            subtitle: range === 'monthly' ? 'LAST 3 MONTHS' : 'LAST 3 YEARS',
+            period,
+            timeZone,
           },
         });
         parts.charts = chartsHtml;
@@ -215,35 +184,12 @@ export const GET: APIRoute = async (context) => {
         parts.previews = previewsHtml;
       }
 
-      if ((partial === 'all' || partial === 'wealth') && !wealthUnavailable) {
-        const wealthHtml = await container.renderToString(OverviewWealthPartial, {
-          props: {
-            accountTotals,
-            debtTotals,
-            distribution: accountAllocation,
-            latestUpdate: latestAccountUpdate,
-          },
-        });
-        parts.wealth = wealthHtml;
+      if (wantsWealth) {
+        parts.wealth = await container.renderToString(OverviewWealthPartial, { props: { wealth } });
       }
 
-      if (partial === 'selector') {
-        const { year: currentYear, month: currentMonth } = getDatePartsInTimeZone(
-          await workspaceMetaService.getTimezone(auth.workspaceId)
-        );
-        const monthlyPeriods = Array.from({ length: 12 }, (_, i) => {
-          const date = new Date(currentYear, currentMonth - 1 - i, 1);
-          const year = date.getFullYear();
-          const month = date.getMonth() + 1;
-          return {
-            key: `${year}-${month.toString().padStart(2, '0')}`,
-            label: formatMonthYear(date),
-          };
-        });
-        const yearlyPeriods = Array.from({ length: 4 }, (_, i) => {
-          const year = currentYear - i;
-          return { key: year.toString(), label: year.toString() };
-        });
+      if (partial === 'selector' && availablePeriods) {
+        const { monthlyPeriods, yearlyPeriods } = availablePeriods;
         const selectorHtml = await container.renderToString(ReportSelectorPartial, {
           props: {
             selectedRange: range,

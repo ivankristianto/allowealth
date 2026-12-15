@@ -32,6 +32,7 @@ export interface Props {
   className?: string;
   latestUpdate?: Date | string | null;
   isHistoricalView?: boolean;
+  currentWealthCurrency?: Currency;
 }
 
 const {
@@ -41,24 +42,28 @@ const {
   className = '',
   latestUpdate,
   isHistoricalView = false,
+  currentWealthCurrency,
 } = Astro.props;
 
-const currencyOrder = [
-  ...new Set([
-    ...accountTotals.map((row) => row.currency),
-    ...debtTotals.map((row) => row.currency),
-  ]),
-];
+const currentWealth = currentWealthCurrency !== undefined;
+const currencyOrder = currentWealthCurrency
+  ? [currentWealthCurrency]
+  : [
+      ...new Set([
+        ...accountTotals.map((row) => row.currency),
+        ...debtTotals.map((row) => row.currency),
+      ]),
+    ];
 const accountTotalsMap = new Map(accountTotals.map((row) => [row.currency, row.amount]));
 const debtTotalsMap = new Map(debtTotals.map((row) => [row.currency, row.amount]));
 
 const visibleAccountTotals = currencyOrder
   .map((currency) => ({ currency, amount: accountTotalsMap.get(currency) || 0 }))
-  .filter((row) => row.amount > 0);
+  .filter((row) => currentWealth || row.amount > 0);
 
 const visibleDebtTotals = currencyOrder
   .map((currency) => ({ currency, amount: debtTotalsMap.get(currency) || 0 }))
-  .filter((row) => row.amount > 0);
+  .filter((row) => currentWealth || row.amount > 0);
 
 const netWorthTotals = currencyOrder
   .map((currency) => ({
@@ -67,7 +72,9 @@ const netWorthTotals = currencyOrder
   }))
   .filter(
     (row) =>
-      (accountTotalsMap.get(row.currency) || 0) > 0 || (debtTotalsMap.get(row.currency) || 0) > 0
+      currentWealth ||
+      (accountTotalsMap.get(row.currency) || 0) > 0 ||
+      (debtTotalsMap.get(row.currency) || 0) > 0
   );
 
 const hasDebt = visibleDebtTotals.length > 0;
@@ -132,14 +139,30 @@ const allocationDescription = sortedDistribution
 // Allocation card classes
 const allocationCard = 'bg-surface border border-edge rounded-card shadow-sm p-5 lg:p-6';
 
-const wrapperClasses = ['space-y-4', className].filter(Boolean).join(' ');
+const wrapperClasses = [currentWealth ? 'space-y-3' : 'space-y-4', className]
+  .filter(Boolean)
+  .join(' ');
 ---
 
 <div class={wrapperClasses} aria-label="Accounts overview summary" data-testid="portfolio-total">
-  <SummaryStrip items={summaryItems} ariaLabel="Accounts summary" testId="portfolio-summary" />
+  {currentWealth && (
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="text-lg font-bold">Current wealth</h2>
+      <p class="text-xs text-ink-muted">
+        {formattedLatestUpdate ? `As of ${formattedLatestUpdate}` : 'Snapshot date unavailable'} ·{' '}
+        {currentWealthCurrency}
+      </p>
+    </div>
+  )}
+  <SummaryStrip
+    items={summaryItems}
+    ariaLabel={currentWealth ? 'Current wealth summary' : 'Accounts summary'}
+    testId="portfolio-summary"
+    slim={currentWealth}
+  />
 
   {/* Latest Update — floating metadata between sections */}
-  {formattedLatestUpdate && (
+  {formattedLatestUpdate && !currentWealth && (
     <div class="flex items-center gap-2 text-xs text-ink/40 font-medium px-1">
       <Clock size={12} class="stroke-current shrink-0" aria-hidden="true" />
       <span>

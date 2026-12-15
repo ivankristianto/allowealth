@@ -7,7 +7,7 @@
 import { Info } from '@lucide/astro';
 import StatCard from '@/components/atoms/StatCard.astro';
 import { formatCurrency } from '@/lib/formatting';
-import type { Currency } from '@/lib/constants/currency';
+import { formatExactCurrency } from '@/lib/formatting/currency';
 import {
   summaryCardColumns,
   summaryPhoneColumns,
@@ -44,12 +44,14 @@ const {
 const uid = Math.random().toString(36).slice(2, 8);
 
 const formatAmounts = (
-  amounts: Array<{ amount: number; currency: Currency }>,
+  amounts: NonNullable<SummaryStripItem['amounts']>,
   compact: boolean,
   trimZeroFraction = false
 ): string[] =>
   amounts.map(({ amount, currency }) =>
-    formatCurrency(amount, currency, { compact, trimZeroFraction })
+    !compact && typeof amount === 'string'
+      ? formatExactCurrency(amount, currency)
+      : formatCurrency(amount, currency, { compact, trimZeroFraction })
   );
 ---
 

@@ -1,64 +1,41 @@
 ---
 import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
 import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
-import { accentGhostBtn } from '@/lib/ui/action-button-classes';
 import type { Currency } from '@/lib/constants/currency';
-import {
-  buildReportUrl,
-  REPORT_SECTION_PATHS,
-  type ReportState,
-} from '@/lib/reporting/report-state';
-import { TrendingUp, TrendingDown } from '@lucide/astro';
+import { safeParseDecimal } from '@/lib/utils/decimal';
 
 export interface Props {
   totalIncome: string;
   totalExpenses: string;
   netSavings: string;
-  savingsRate: string;
   currency: Currency;
-  state: ReportState;
 }
 
-const { totalIncome, totalExpenses, netSavings, currency, state } = Astro.props;
-
-const netSavingsNum = parseFloat(netSavings) || 0;
-const incomeHref = buildReportUrl(REPORT_SECTION_PATHS.income, state);
-const expensesHref = buildReportUrl(REPORT_SECTION_PATHS.expenses, state);
-
+const { totalIncome, totalExpenses, netSavings, currency } = Astro.props;
+const net = safeParseDecimal(netSavings);
 const items: SummaryStripItem[] = [
+  { key: 'net', label: 'Net', amounts: [{ amount: netSavings, currency }], tone: signTone(net) },
   {
     key: 'income',
     label: 'Income',
-    amounts: [{ amount: parseFloat(totalIncome) || 0, currency }],
-    tone: 'success',
+    amounts: [{ amount: totalIncome, currency }],
   },
   {
     key: 'expenses',
     label: 'Spending',
-    amounts: [{ amount: parseFloat(totalExpenses) || 0, currency }],
-    tone: 'danger',
-  },
-  {
-    key: 'net',
-    label: 'Net',
-    amounts: [{ amount: netSavingsNum, currency }],
-    tone: signTone(netSavingsNum),
+    amounts: [{ amount: totalExpenses, currency }],
   },
 ];
+const empty = safeParseDecimal(totalIncome) === 0 && safeParseDecimal(totalExpenses) === 0;
 ---
 
-<div class="space-y-3" data-summary-cards>
-  <SummaryStrip items={items} ariaLabel="Period summary" testId="reports-overview-summary" />
-  <div class="flex flex-wrap items-center gap-2">
-    <a href={incomeHref} class={accentGhostBtn}>
-      <TrendingUp size={16} class="stroke-current md:hidden" aria-hidden="true" />
-      <TrendingUp size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-      <span class="text-xs md:text-sm">Income Report</span>
-    </a>
-    <a href={expensesHref} class={accentGhostBtn}>
-      <TrendingDown size={16} class="stroke-current md:hidden" aria-hidden="true" />
-      <TrendingDown size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-      <span class="text-xs md:text-sm">Expense Report</span>
-    </a>
-  </div>
+<div data-summary-cards class="space-y-2">
+  <SummaryStrip
+    items={items}
+    ariaLabel="Period summary"
+    testId="reports-overview-summary"
+    className="[&_[data-summary-item=net]]:bg-success/5"
+    slim
+  />
+  {empty && <p class="text-sm text-ink-muted">No {currency} income or spending in this period.</p>}
 </div>

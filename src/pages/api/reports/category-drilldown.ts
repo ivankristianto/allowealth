@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { reportService, workspaceMetaService } from '@/services';
+import { reportService, workspaceMetaService, workspaceService } from '@/services';
 import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
 import { getCurrentDateISO } from '@/lib/utils/date';
@@ -143,6 +143,14 @@ export const GET: APIRoute = async (context) => {
       return errorResponse(errorMsg, 400, errorCode);
     }
 
+    const userId = url.searchParams.get('user_id') || undefined;
+    if (
+      userId &&
+      !(await workspaceService.getMembers(auth.workspaceId)).some(({ id }) => id === userId)
+    ) {
+      return errorResponse('The selected member is unavailable.', 400, 'INVALID_USER_ID');
+    }
+
     // 3. Fetch category transactions
     const categoryTransactionsData = await reportService.getCategoryTransactions(
       auth.workspaceId,
@@ -154,6 +162,7 @@ export const GET: APIRoute = async (context) => {
         limit,
         offset,
         type: categoryType || undefined,
+        userId,
       }
     );
 
@@ -200,6 +209,7 @@ export const GET: APIRoute = async (context) => {
           categoryName,
           categoryIcon,
           categoryColor,
+          categoryType: resolvedType,
           spent,
           budgetLimit,
           period,

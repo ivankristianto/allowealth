@@ -1,33 +1,313 @@
 ---
-import FinancialVelocityChart from '@/components/organisms/FinancialVelocityChart.astro';
+import { ChevronDown } from '@lucide/astro';
 import type { Currency } from '@/lib/constants/currency';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import { decimalSubtract } from '@/lib/utils/decimal';
+import {
+  formatPeriodLabel,
+  getCurrentDateISO,
+  getRuntimeTimeZone,
+  shortPeriodLabel,
+} from '@/lib/utils/date';
 
-export interface TrendData {
+import { getReportPeriods, isAvailableReportPeriod } from '@/lib/reporting/report-view';
+
+interface TrendData {
   name: string;
-  income: number;
-  expenses: number;
+  income: string;
+  expenses: string;
 }
 
 export interface Props {
   trendData: TrendData[];
   currency: Currency;
-  subtitle?: string;
-  description?: string;
+  period: string;
+  timeZone?: string;
 }
 
-const {
-  trendData,
-  currency,
-  subtitle = 'INCOME VS. EXPENSES',
-  description = 'Compare income and expenses to spot trends.',
-} = Astro.props;
+const { trendData, currency, period, timeZone = getRuntimeTimeZone() } = Astro.props;
+const monthly = period.includes('-');
+const [year, month] = period.split('-').map(Number);
+const availablePeriods = getReportPeriods(timeZone);
+const rows = trendData.map((row, index) => {
+  const offset = index - trendData.length + 1;
+  const key = monthly
+    ? new Date(Date.UTC(year, month + offset - 1, 1)).toISOString().slice(0, 7)
+    : String(year + offset);
+  const dateLabel = formatPeriodLabel(key);
+  return {
+    ...row,
+    key,
+    available: isAvailableReportPeriod(key, monthly ? 'monthly' : 'yearly', availablePeriods),
+    short: shortPeriodLabel(dateLabel),
+  };
+});
+
+const shown = rows
+  .filter(({ available }) => available)
+  .flatMap(({ income, expenses }) => [Number(income), Number(expenses)]);
+const max = Math.max(0, ...shown);
+const min = Math.min(0, ...shown);
+const unit = Math.max(max, -min) >= 1_000_000 ? 1_000_000 : Math.max(max, -min) >= 1000 ? 1000 : 1;
+const step = unit * Math.max(1, Math.ceil((max - min) / (unit * 20)) * 5);
+const high = step * Math.ceil(max / step);
+const low = step * Math.floor(min / step);
+const span = high - low;
+const ticks = Array.from({ length: span / step + 1 }, (_, index) => high - index * step);
+const toOffset = (value: number) => ((value - low) / span) * 100;
+const scaleLabel = unit === 1_000_000 ? 'millions' : unit === 1000 ? 'thousands' : 'units';
+const displayAmount = (amount: string) => formatExactCurrency(amount, currency);
+const periodRange =
+  rows.length > 1 ? `${rows[0].short} to ${rows.at(-1)?.short}` : formatPeriodLabel(period);
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone,
+});
+const now = new Date();
+const monthKey = getCurrentDateISO(timeZone, now).slice(0, 7);
+const currentPeriod = monthly ? monthKey : monthKey.slice(0, 4);
 ---
 
-<div class="@container" data-report-charts>
-  <FinancialVelocityChart
-    data={trendData}
-    currency={currency}
-    subtitle={subtitle}
-    description={description}
-  />
-</div>
+<section
+  class="rounded-card border border-edge bg-surface"
+  aria-label="Cash flow"
+  data-report-charts
+>
+  <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 pt-3 pb-2 sm:px-4">
+    <h2 class="text-lg font-bold">Cash flow</h2>
+    <p class="text-xs text-ink-muted">
+      {periodRange}
+      {period === currentPeriod && ` · Through ${dateFormat.format(now)}`}
+    </p>
+  </div>
+  {span > 0 ? (
+    <div class="px-3 pb-3 sm:px-4">
+      <p class="mb-2 text-xs text-ink-muted">
+        {currency} · {scaleLabel}
+      </p>
+      <div
+        class="cash-visual"
+        role="img"
+        aria-label={`Income and spending in ${currency} ${scaleLabel}, ${periodRange}. Exact values follow.`}
+      >
+        <div class="cash-axis" aria-hidden="true">
+          {ticks.map((tick) => (
+            <span style={{ bottom: `${toOffset(tick)}%` }}>{tick / unit}</span>
+          ))}
+        </div>
+        <div class="cash-plot" aria-hidden="true" style={{ '--period-count': rows.length }}>
+          <div class="cash-grid">
+            {ticks.map((tick) => (
+              <span style={{ bottom: `${toOffset(tick)}%` }} />
+            ))}
+          </div>
+          {rows.map((row) => (
+            <div class="min-w-0 text-center">
+              <div class="cash-bars">
+                {row.available &&
+                  [Number(row.income), Number(row.expenses)].map((amount, index) => (
+                    <span
+                      class:list={['cash-bar', index === 1 && 'cash-spend']}
+                      style={{
+                        bottom: `${toOffset(Math.min(0, amount))}%`,
+                        height: `${(Math.abs(amount) / span) * 100}%`,
+                      }}
+                    />
+                  ))}
+              </div>
+              {row.available ? (
+                <div class="flex justify-center gap-1 pt-1 text-xs sm:gap-2">
+                  <span class="min-[375px]:hidden">In</span>
+                  <span class="min-[375px]:hidden">Out</span>
+                  <span class="hidden min-[375px]:inline">Income</span>
+                  <span class="hidden min-[375px]:inline">Spent</span>
+                </div>
+              ) : (
+                <p class="pt-1 text-xs text-ink-muted">Unavailable</p>
+              )}
+              <div
+                class:list={[
+                  'mt-1 text-xs',
+                  row.key === period ? 'font-bold text-ink' : 'text-ink-muted',
+                ]}
+              >
+                <span class="sm:hidden">{monthly ? row.name : row.short}</span>
+                <span class="hidden sm:inline">{row.short}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  ) : (
+    <p class="px-3 pt-2 pb-4 text-sm text-ink-muted sm:px-4">
+      No {currency} income or spending in the periods shown.
+    </p>
+  )}
+  {rows.length > 0 && (
+    <details class="border-t border-edge">
+      <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-ink sm:px-4">
+        <ChevronDown size={16} aria-hidden="true" /> Exact values
+      </summary>
+      <table class="hidden w-full table-fixed text-xs sm:table">
+        <caption class="sr-only">Cash flow in {currency}</caption>
+        <thead>
+          <tr class="text-ink-muted">
+            {['Period', 'Income', 'Spending', 'Net'].map((label) => (
+              <th scope="col" class="px-1.5 py-2 text-right first:text-left sm:px-4">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr class="border-t border-edge" data-cash-period={row.key}>
+              <th scope="row" class="px-1.5 py-2 text-left font-semibold sm:px-4">
+                {row.short}
+                {row.key === period && <span class="sr-only"> (selected)</span>}
+              </th>
+              {row.available ? (
+                [row.income, row.expenses, decimalSubtract(row.income, row.expenses)].map(
+                  (value) => (
+                    <td class="px-1.5 py-2 text-right font-mono tabular-nums wrap-anywhere sm:px-4">
+                      {displayAmount(value)}
+                    </td>
+                  )
+                )
+              ) : (
+                <td colspan="3" class="px-1.5 py-2 text-right text-ink-muted sm:px-4">
+                  Unavailable
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <table class="w-full text-xs sm:hidden">
+        <caption class="sr-only">Cash flow in {currency}</caption>
+        <thead class="sr-only">
+          <tr>
+            <th scope="col">Measure</th>
+            <th scope="col">Amount</th>
+          </tr>
+        </thead>
+        {rows.map((row) => (
+          <tbody>
+            <tr class="border-t border-edge bg-surface-raised">
+              <th scope="rowgroup" colspan="2" class="px-3 py-1.5 text-left font-semibold">
+                {row.short}
+                {row.key === period && <span class="sr-only"> (selected)</span>}
+              </th>
+            </tr>
+            {row.available ? (
+              (
+                [
+                  ['Income', row.income],
+                  ['Spending', row.expenses],
+                  ['Net', decimalSubtract(row.income, row.expenses)],
+                ] as const
+              ).map(([label, value]) => (
+                <tr class="border-t border-edge">
+                  <th scope="row" class="px-3 py-1.5 text-left font-medium">
+                    {label}
+                  </th>
+                  <td class="px-3 py-1.5 text-right font-mono tabular-nums">
+                    {displayAmount(value)}
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colspan="2" class="px-3 py-1.5 text-ink-muted">
+                  Unavailable
+                </td>
+              </tr>
+            )}
+          </tbody>
+        ))}
+      </table>
+    </details>
+  )}
+</section>
+
+<style>
+  .cash-visual {
+    --plot-height: 8.5rem;
+
+    display: grid;
+    grid-template-columns: minmax(2.4rem, auto) minmax(0, 1fr);
+    gap: 0.375rem;
+    padding-block-start: 0.45rem;
+  }
+
+  .cash-axis,
+  .cash-grid,
+  .cash-bars {
+    position: relative;
+    height: var(--plot-height);
+  }
+
+  .cash-axis > span {
+    position: absolute;
+    inset-inline-end: 0;
+    transform: translateY(50%);
+    color: var(--color-ink-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cash-plot {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--period-count), minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  .cash-grid {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+
+  .cash-grid > span {
+    position: absolute;
+    inset-inline: 0;
+    border-block-start: 1px solid var(--color-edge);
+  }
+
+  .cash-bar {
+    position: absolute;
+    inset-inline-end: calc(50% + 0.14rem);
+    width: min(42%, 4.2rem);
+    background: var(--color-success);
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  }
+
+  .cash-spend {
+    inset-inline: calc(50% + 0.14rem) auto;
+    background: repeating-linear-gradient(
+      135deg,
+      var(--color-danger) 0 0.3rem,
+      var(--color-surface) 0.3rem 0.37rem
+    );
+  }
+
+  @media (width >= 40rem) {
+    .cash-visual {
+      --plot-height: 9.25rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .cash-bar {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+
+    .cash-spend {
+      background: repeating-linear-gradient(135deg, CanvasText 0 0.3rem, Canvas 0.3rem 0.37rem);
+    }
+  }
+</style>

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import { formatCurrency, formatPercentage } from '@/lib/formatting';
+import { formatExactCurrency } from './currency';
 
 describe('currency formatting', () => {
+  it('keeps the last cent in exact report values above floating-point precision', () => {
+    expect(formatExactCurrency('999999999999999.99', 'USD')).toBe('$999,999,999,999,999.99');
+    expect(formatExactCurrency('-999999999999999.01', 'IDR')).toBe('-Rp999.999.999.999.999,01');
+    expect(formatExactCurrency('150000', 'IDR')).toBe('Rp150.000');
+  });
+
   it('formats IDR with dot thousands and 2 decimals', () => {
     expect(formatCurrency(150000, 'IDR')).toBe('Rp150.000,00');
     expect(formatCurrency('150000', 'IDR')).toBe('Rp150.000,00');

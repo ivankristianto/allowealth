@@ -1,4 +1,5 @@
 ---
+import { ArrowRight, ChevronDown } from '@lucide/astro';
 import { formatCurrency } from '@/lib/formatting';
 import type { Currency } from '@/lib/constants/currency';
 import {
@@ -6,27 +7,11 @@ import {
   REPORT_SECTION_PATHS,
   type ReportState,
 } from '@/lib/reporting/report-state';
-import { TrendingUp, TrendingDown, ArrowRight } from '@lucide/astro';
-import { accentGhostBtn } from '@/lib/ui/action-button-classes';
 
 interface PreviewCategory {
+  id?: string;
   name: string;
   value: string;
-}
-
-interface PreviewCard {
-  title: string;
-  description: string;
-  totalLabel: string;
-  cta: string;
-  href: string;
-  categories: PreviewCategory[];
-  total: string;
-  totalValue: number;
-  emptyState: string;
-  testId: string;
-  icon: typeof TrendingUp;
-  iconClass: string;
 }
 
 export interface Props {
@@ -37,122 +22,101 @@ export interface Props {
 }
 
 const { incomePreview, expensePreview, currency, state } = Astro.props;
-
-const incomeHref = buildReportUrl(REPORT_SECTION_PATHS.income, state);
-const expensesHref = buildReportUrl(REPORT_SECTION_PATHS.expenses, state);
-const toNumber = (value: string) => Number.parseFloat(value) || 0;
-const incomeCategories = [...incomePreview.topCategories].sort(
-  (left, right) => toNumber(right.value) - toNumber(left.value)
-);
-const expenseCategories = [...expensePreview.topCategories].sort(
-  (left, right) => toNumber(right.value) - toNumber(left.value)
-);
-const incomeTotal = toNumber(incomePreview.total);
-const expenseTotal = toNumber(expensePreview.total);
-const getShare = (value: string, total: number) =>
-  total > 0 ? `${((toNumber(value) / total) * 100).toFixed(1)}% of total` : '0.0% of total';
-
-const previewCards: PreviewCard[] = [
+const cards = [
   {
-    title: 'Income',
-    description: 'Where your money came from this period.',
-    totalLabel: 'Total income',
-    cta: 'View breakdown',
-    href: incomeHref,
-    categories: incomeCategories,
-    total: incomePreview.total,
-    totalValue: incomeTotal,
-    emptyState: 'No income recorded this period.',
+    title: 'Income sources',
+    label: 'Income Report',
+    type: 'income',
+    href: buildReportUrl(REPORT_SECTION_PATHS.income, state),
     testId: 'reports-overview-income-sources',
-    icon: TrendingUp,
-    iconClass: 'text-success',
+    ...incomePreview,
   },
   {
-    title: 'Spending',
-    description: 'Where your money went this period.',
-    totalLabel: 'Total spent',
-    cta: 'View breakdown',
-    href: expensesHref,
-    categories: expenseCategories,
-    total: expensePreview.total,
-    totalValue: expenseTotal,
-    emptyState: 'No spending recorded this period.',
+    title: 'Expense categories',
+    label: 'Expense Report',
+    type: 'expense',
+    href: buildReportUrl(REPORT_SECTION_PATHS.expenses, state),
     testId: 'reports-overview-expense-categories',
-    icon: TrendingDown,
-    iconClass: 'text-danger',
+    ...expensePreview,
   },
 ];
+const format = (value: string) => formatCurrency(value, currency, { trimZeroFraction: true });
+const initialCount = 5;
 ---
 
-<div class="@container" data-overview-previews>
-  <div class="grid grid-cols-1 @3xl:grid-cols-2 gap-6">
-    {previewCards.map((card) => {
-      const Icon = card.icon;
-
+<div class="grid gap-3 md:grid-cols-2 md:items-start" data-overview-previews>
+  {cards.map((card) => {
+    const total = Number(card.total);
+    const categories = card.topCategories.toSorted(
+      (left, right) => Number(right.value) - Number(left.value)
+    );
+    const row = (category: PreviewCategory) => {
+      const share = total > 0 ? `${((100 * Number(category.value)) / total).toFixed(1)}%` : null;
+      const Tag = category.id ? 'button' : 'div';
       return (
-        <div class="card bg-surface" data-testid={card.testId}>
-          <div class="card-section flex flex-col gap-5 p-5 sm:p-6">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div class="space-y-2">
-                <div class="flex items-center gap-2">
-                  <Icon size={18} class={card.iconClass} aria-hidden="true" />
-                  <h3 class="text-lg font-semibold text-primary">{card.title}</h3>
-                </div>
-                <p class="max-w-xl text-sm text-ink/70">{card.description}</p>
-              </div>
-              <div class="rounded-xl border border-edge bg-surface-raised px-4 py-3 sm:min-w-44 sm:text-right">
-                <p class="text-xs font-semibold uppercase tracking-wide text-ink/60">
-                  {card.totalLabel}
-                </p>
-                <p class="mt-1 text-base font-semibold text-ink">
-                  {formatCurrency(card.total, currency)}
-                </p>
-              </div>
-            </div>
-
-            <div class="flex-1">
-              {card.categories.length > 0 ? (
-                <ol class="overflow-hidden rounded-xl border border-edge bg-surface divide-y divide-edge">
-                  {card.categories.map((category, index) => (
-                    <li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 px-4 py-3 sm:items-center">
-                      <span
-                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface-raised text-sm font-semibold text-ink/70"
-                        aria-hidden="true"
-                      >
-                        {index + 1}
-                      </span>
-                      <div class="min-w-0">
-                        <p class="truncate font-medium text-ink">{category.name}</p>
-                        <p class="mt-1 text-xs font-medium uppercase tracking-wide text-ink/50">
-                          {getShare(category.value, card.totalValue)}
-                        </p>
-                      </div>
-                      <p class="whitespace-nowrap text-right font-semibold text-ink">
-                        {formatCurrency(category.value, currency)}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p class="rounded-xl border border-edge bg-surface-raised px-4 py-4 text-sm text-ink/60">
-                  {card.emptyState}
-                </p>
+        <li class="border-t border-edge">
+          <Tag
+            type={category.id ? 'button' : undefined}
+            class:list={[
+              'grid min-h-11 w-full grid-cols-[minmax(0,1fr)_minmax(0,auto)_1rem] items-center gap-2 px-3 py-2 text-left sm:px-4',
+              category.id &&
+                'cursor-pointer hover:bg-surface-raised focus-visible:-outline-offset-2',
+            ]}
+            data-view-details={category.id ? true : undefined}
+            data-category-id={category.id}
+            data-category-name={category.name}
+            data-category-type={card.type}
+            data-spent={category.value}
+            aria-haspopup={category.id ? 'dialog' : undefined}
+          >
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold wrap-anywhere">{category.name}</span>
+              {share && (
+                <span class="block text-xs text-ink-muted">
+                  {share} of {card.type === 'income' ? 'income' : 'spending'}
+                </span>
               )}
-            </div>
-
-            <div class="flex justify-end">
-              <a
-                href={card.href}
-                class={accentGhostBtn}
-                aria-label={`${card.cta} for ${card.title}`}
-              >
-                <span>{card.cta}</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-        </div>
+            </span>
+            <span class="text-right font-mono text-xs tabular-nums wrap-anywhere">
+              {format(category.value)}
+            </span>
+            {category.id && <ArrowRight size={16} class="text-accent" aria-hidden="true" />}
+          </Tag>
+        </li>
       );
-    })}
-  </div>
+    };
+    return (
+      <section class="rounded-card border border-edge bg-surface" data-testid={card.testId}>
+        <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-3 sm:px-4">
+          <h2 class="text-lg font-bold">{card.title}</h2>
+          <p class="font-mono text-sm tabular-nums text-ink-muted wrap-anywhere">
+            {format(card.total)}
+          </p>
+        </div>
+        {categories.length > 0 ? (
+          <ul>{categories.slice(0, initialCount).map(row)}</ul>
+        ) : (
+          <p class="px-3 pb-3 text-sm text-ink-muted sm:px-4">
+            No {card.type === 'income' ? 'income' : 'spending'} recorded in this period.
+          </p>
+        )}
+        {categories.length > initialCount && (
+          <details>
+            <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 border-t border-edge px-3 text-sm font-semibold text-ink sm:px-4">
+              <ChevronDown size={16} aria-hidden="true" />
+              More {card.title.toLowerCase()} ({categories.length - initialCount})
+            </summary>
+            <ul>{categories.slice(initialCount).map(row)}</ul>
+          </details>
+        )}
+        <a
+          href={card.href}
+          class="flex min-h-11 items-center gap-2 border-t border-edge px-3 text-sm font-semibold text-ink hover:underline sm:px-4"
+        >
+          {card.label}
+          <ArrowRight size={16} aria-hidden="true" />
+        </a>
+      </section>
+    );
+  })}
 </div>

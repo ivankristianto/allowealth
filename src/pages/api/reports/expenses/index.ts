@@ -11,7 +11,7 @@ import {
 } from '@/lib/api/renderResponse';
 import { safeParseDecimal } from '@/lib/utils/decimal';
 import { validatePeriod } from '@/lib/utils/period-validation';
-import { formatMonthYear } from '@/lib/utils/date';
+import { getReportPeriods, isAvailableReportPeriod } from '@/lib/reporting/report-view';
 import { isValidCurrency } from '@/lib/constants/currency';
 import { calculateAllocationDistribution } from '@/lib/utils/budget';
 
@@ -92,6 +92,14 @@ export const GET: APIRoute = async (context) => {
         : errorResponse(errorMsg, 400, errorCode);
     }
 
+    const timeZone = render.wantsHtml()
+      ? await workspaceMetaService.getTimezone(auth.workspaceId)
+      : undefined;
+    const availablePeriods = timeZone ? getReportPeriods(timeZone) : null;
+    if (availablePeriods && !isAvailableReportPeriod(period, range, availablePeriods)) {
+      return render.error('The requested report period is unavailable.', 400);
+    }
+
     // Validate currency
     if (
       currencyParam &&
@@ -125,6 +133,7 @@ export const GET: APIRoute = async (context) => {
       userId
     );
 
+    let budgetMonth: Date | undefined;
     let totalAllocated = 0;
     let totalSpent = 0;
     let budgetDistribution: ReturnType<typeof calculateAllocationDistribution> = [];
@@ -138,13 +147,16 @@ export const GET: APIRoute = async (context) => {
       const month =
         range === 'monthly'
           ? parseInt(monthPart, 10)
-          : getDatePartsInTimeZone(await workspaceMetaService.getTimezone(auth.workspaceId)).month;
+          : getDatePartsInTimeZone(
+              timeZone ?? (await workspaceMetaService.getTimezone(auth.workspaceId))
+            ).month;
       const budgetData = await budgetService.getMonthlyOverview(
         auth.workspaceId,
         year,
         month,
         currency
       );
+      budgetMonth = new Date(year, month - 1, 1);
       totalAllocated = parseFloat(budgetData.total_budget || '0');
       totalSpent = parseFloat(budgetData.total_spent || '0');
       totalCategories = budgetData.categories.length;
@@ -179,6 +191,8 @@ export const GET: APIRoute = async (context) => {
             totalCategories,
             overBudgetCount,
             criticalCount,
+            budgetMonth,
+            yearlySpending: range === 'yearly' ? expenseData.totalExpenses : undefined,
           },
         });
         parts.summary = summaryHtml;
@@ -229,6 +243,7 @@ export const GET: APIRoute = async (context) => {
             categories,
             subtitle: 'SORTED BY AMOUNT SPENT',
             range,
+            currency,
           },
         });
         parts.table = tableHtml;
@@ -255,23 +270,8 @@ export const GET: APIRoute = async (context) => {
         parts.members = membersHtml;
       }
 
-      if (partial === 'selector') {
-        const { year: currentYear, month: currentMonth } = getDatePartsInTimeZone(
-          await workspaceMetaService.getTimezone(auth.workspaceId)
-        );
-        const monthlyPeriods = Array.from({ length: 12 }, (_, i) => {
-          const date = new Date(currentYear, currentMonth - 1 - i, 1);
-          const year = date.getFullYear();
-          const month = date.getMonth() + 1;
-          return {
-            key: `${year}-${month.toString().padStart(2, '0')}`,
-            label: formatMonthYear(date),
-          };
-        });
-        const yearlyPeriods = Array.from({ length: 4 }, (_, i) => {
-          const year = currentYear - i;
-          return { key: year.toString(), label: year.toString() };
-        });
+      if (partial === 'selector' && availablePeriods) {
+        const { monthlyPeriods, yearlyPeriods } = availablePeriods;
         const selectorHtml = await container.renderToString(ReportSelectorPartial, {
           props: {
             selectedRange: range,

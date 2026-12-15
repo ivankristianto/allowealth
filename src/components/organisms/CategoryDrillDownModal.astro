@@ -65,6 +65,8 @@ const { id } = Astro.props;
   import { fetchPartial } from '@/lib/islands/fetch-partial.client';
   import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 
+  import { claimOverlayEntry } from '@/lib/ui/overlay-history.client';
+
   const initializedModals = new WeakSet<Element>();
 
   interface CategoryDrillDownData {
@@ -72,6 +74,8 @@ const { id } = Astro.props;
     categoryName: string;
     categoryIcon?: string;
     categoryColor?: string;
+    categoryType?: 'income' | 'expense';
+    userId?: string;
     spent: number | string;
     budgetLimit?: number | string | null;
     period: string;
@@ -98,6 +102,7 @@ const { id } = Astro.props;
       const loadingContainer = container.querySelector('[data-modal-loading]');
       const contentContainer = container.querySelector('[data-drilldown-content]');
 
+      let releaseHistory: (() => void) | undefined;
       let currentData: CategoryDrillDownData | null = null;
       let activeFetchController: AbortController | null = null;
       let currentLimit = 100;
@@ -122,6 +127,8 @@ const { id } = Astro.props;
           limit: String(pagination.limit),
           offset: String(pagination.offset),
         };
+        if (data.userId) params.user_id = data.userId;
+        if (data.categoryType) params.categoryType = data.categoryType;
         if (data.budgetLimit !== null && data.budgetLimit !== undefined) {
           params.budgetLimit = String(data.budgetLimit);
         }
@@ -168,6 +175,7 @@ const { id } = Astro.props;
               budgetLimit: target.budgetLimit ?? null,
               period: target.period,
               currency: currentData.currency,
+              userId: currentData.userId,
             },
           })
         );
@@ -213,7 +221,12 @@ const { id } = Astro.props;
 
         loadingContainer?.classList.remove('hidden');
         contentContainer?.classList.add('hidden');
-        if (!modal.open) modal.showModal();
+        if (!modal.open) {
+          modal.showModal();
+          if (document.querySelector('[data-report-page]')) {
+            releaseHistory ??= claimOverlayEntry(() => modal.close());
+          }
+        }
 
         try {
           const html = await fetchDrilldownHTML(
@@ -329,6 +342,8 @@ const { id } = Astro.props;
       document.addEventListener(
         'astro:before-swap',
         () => {
+          releaseHistory?.();
+          releaseHistory = undefined;
           document.removeEventListener('open-category-drilldown', handleOpenDrillDown);
           document.removeEventListener('keydown', handleKeyDown);
           contentContainer?.removeEventListener('click', handlePageChange);
@@ -337,6 +352,10 @@ const { id } = Astro.props;
       );
 
       modal.addEventListener('close', () => {
+        // A queued close must not clear a drill-down opened in the meantime.
+        if (modal.open) return;
+        releaseHistory?.();
+        releaseHistory = undefined;
         currentData = null;
         activeFetchController?.abort();
         activeFetchController = null;

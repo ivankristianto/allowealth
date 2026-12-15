@@ -3,14 +3,13 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { reportService, workspaceMetaService, workspaceService } from '@/services';
 import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
-import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import {
   HTML_RENDER_REQUEST_REQUIRED_MESSAGE,
   createRenderHelper,
   isRejectedHtmlRenderRequest,
 } from '@/lib/api/renderResponse';
 import { validatePeriod } from '@/lib/utils/period-validation';
-import { formatMonthYear } from '@/lib/utils/date';
+import { getReportPeriods, isAvailableReportPeriod } from '@/lib/reporting/report-view';
 import { isValidCurrency } from '@/lib/constants/currency';
 import { isValidNanoid } from '@/lib/validation/nanoid';
 import { PAGINATION } from '@/lib/constants/pagination';
@@ -90,6 +89,14 @@ export const GET: APIRoute = async (context) => {
       return render.wantsHtml()
         ? render.error(errorMsg, 400)
         : errorResponse(errorMsg, 400, errorCode);
+    }
+
+    const timeZone = render.wantsHtml()
+      ? await workspaceMetaService.getTimezone(auth.workspaceId)
+      : undefined;
+    const availablePeriods = timeZone ? getReportPeriods(timeZone) : null;
+    if (availablePeriods && !isAvailableReportPeriod(period, range, availablePeriods)) {
+      return render.error('The requested report period is unavailable.', 400);
     }
 
     // Validate currency
@@ -213,23 +220,8 @@ export const GET: APIRoute = async (context) => {
         parts.history = historyHtml;
       }
 
-      if (partial === 'selector') {
-        const { year: currentYear, month: currentMonth } = getDatePartsInTimeZone(
-          await workspaceMetaService.getTimezone(auth.workspaceId)
-        );
-        const monthlyPeriods = Array.from({ length: 12 }, (_, i) => {
-          const date = new Date(currentYear, currentMonth - 1 - i, 1);
-          const year = date.getFullYear();
-          const month = date.getMonth() + 1;
-          return {
-            key: `${year}-${month.toString().padStart(2, '0')}`,
-            label: formatMonthYear(date),
-          };
-        });
-        const yearlyPeriods = Array.from({ length: 4 }, (_, i) => {
-          const year = currentYear - i;
-          return { key: year.toString(), label: year.toString() };
-        });
+      if (partial === 'selector' && availablePeriods) {
+        const { monthlyPeriods, yearlyPeriods } = availablePeriods;
         const selectorHtml = await container.renderToString(ReportSelectorPartial, {
           props: {
             selectedRange: range,

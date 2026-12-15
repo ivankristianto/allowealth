@@ -28,6 +28,7 @@ paths:
         **Report Types:**
         - Monthly: one month (`period=YYYY-MM`)
         - Yearly: one calendar year (`period=YYYY`)
+        HTML fragments require a period available in the report picker.
       x-required-permission: reports:read
       security:
         - sessionAuth: []
@@ -243,6 +244,7 @@ paths:
         `INVALID_PERIOD_FORMAT`, `INVALID_MONTH`, `INVALID_YEAR`,
         `INVALID_CURRENCY`, `INVALID_USER_ID`. Messages match the overview
         report's.
+        HTML fragments require a period available in the report picker.
       x-required-permission: reports:read
       security:
         - sessionAuth: []
@@ -358,6 +360,7 @@ paths:
         `INVALID_CURRENCY`, `INVALID_USER_ID`. `page`, `pageSize`,
         `source_type` and `category_id` never cause a 400: bad values are
         clamped or ignored.
+        HTML fragments require a period available in the report picker.
       x-required-permission: reports:read
       security:
         - sessionAuth: []
@@ -527,7 +530,10 @@ paths:
       summary: Get member spending summary
       description: |
         Retrieve per-member income, expenses, net savings and transaction counts
-        for a monthly or yearly period, across the whole workspace. JSON only.
+        for a monthly or yearly period, across the whole workspace. JSON is the default.
+        The app can request an HTML fragment for summary or member detail.
+        HTML requests require `X-Requested-With: XMLHttpRequest` and a period
+        available in the report picker.
         Amounts are decimal strings in the selected currency; only transactions
         recorded in that currency are counted.
 
@@ -567,6 +573,17 @@ paths:
           schema:
             type: string
             enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+        - name: _render
+          in: query
+          schema:
+            type: string
+            enum: [html, json]
+            default: json
+        - name: user_id
+          in: query
+          description: Workspace member ID for an HTML detail fragment. JSON still returns the workspace summary.
+          schema:
+            type: string
       responses:
         '200':
           description: Successful response
@@ -574,12 +591,17 @@ paths:
             application/json:
               schema:
                 $ref: '../schemas/MemberSummaryResponse.yml#/MemberSummaryResponse'
+            text/html:
+              schema:
+                type: string
         '400':
           $ref: '../responses/common.yml#/BadRequest'
         '401':
           $ref: '../responses/common.yml#/Unauthorized'
         '403':
           $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          description: The requested workspace member is unavailable.
         '429':
           $ref: '../responses/common.yml#/TooManyRequests'
         '500':
@@ -645,6 +667,11 @@ paths:
             type: string
             pattern: '^\d{4}(-\d{2})?$'
           example: "2026-03"
+        - name: user_id
+          in: query
+          description: Optionally restrict transactions to this workspace member.
+          schema:
+            type: string
         - name: currency
           in: query
           required: true

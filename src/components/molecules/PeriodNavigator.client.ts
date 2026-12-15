@@ -86,6 +86,7 @@ export function initPeriodNavigator() {
     // Get available periods from data attribute
     const optionsData = navigator.getAttribute('data-period-options');
     const availableOptions: PeriodOption[] = optionsData ? JSON.parse(optionsData) : [];
+    const deferred = navigator.hasAttribute('data-defer-period');
     const newestFirst = navigator.getAttribute('data-newest-first') === 'true';
 
     const hasPrevAt = (index: number): boolean =>
@@ -173,13 +174,13 @@ export function initPeriodNavigator() {
           const chosen = availableOptions.find((option) => option.value === value);
           if (!chosen) return;
 
-          showOption(chosen);
+          if (!deferred) showOption(chosen);
           optionsList?.hidePopover();
           trigger?.focus();
 
           window.dispatchEvent(
             new CustomEvent(PERIOD_CHANGE_EVENT, {
-              detail: { period: chosen.value, label: chosen.label },
+              detail: { period: chosen.value, label: chosen.label, navigator },
             })
           );
         },
@@ -203,12 +204,12 @@ export function initPeriodNavigator() {
 
           if (prevIndex >= 0 && prevIndex < availableOptions.length) {
             const prevOption = availableOptions[prevIndex];
-            showOption(prevOption);
+            if (!deferred) showOption(prevOption);
 
             // Dispatch custom event
             window.dispatchEvent(
               new CustomEvent(PERIOD_CHANGE_EVENT, {
-                detail: { period: prevOption.value, label: prevOption.label },
+                detail: { period: prevOption.value, label: prevOption.label, navigator },
               })
             );
           }
@@ -232,12 +233,12 @@ export function initPeriodNavigator() {
 
           if (nextIndex >= 0 && nextIndex < availableOptions.length) {
             const nextOption = availableOptions[nextIndex];
-            showOption(nextOption);
+            if (!deferred) showOption(nextOption);
 
             // Dispatch custom event
             window.dispatchEvent(
               new CustomEvent(PERIOD_CHANGE_EVENT, {
-                detail: { period: nextOption.value, label: nextOption.label },
+                detail: { period: nextOption.value, label: nextOption.label, navigator },
               })
             );
           }
@@ -250,7 +251,8 @@ export function initPeriodNavigator() {
     window.addEventListener(
       PERIOD_CHANGE_EVENT,
       (e: Event) => {
-        const { period } = (e as CustomEvent).detail || {};
+        const { period, confirmed } = (e as CustomEvent).detail || {};
+        if (deferred && !confirmed) return;
         if (period && period !== periodInput.value) setPeriod(period);
       },
       { signal }
