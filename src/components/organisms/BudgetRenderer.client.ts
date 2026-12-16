@@ -4,14 +4,8 @@
  * See docs/architecture/002-interactive-pages.md.
  */
 
-import { animate } from 'motion/mini';
-import { animationDuration } from '@/lib/tokens';
+import { fadeUpdatedRegion } from '@/lib/animations/fade-updated-region.client';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
-
-const prefersReducedMotion = (): boolean =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const ANIMATION_DURATION = prefersReducedMotion() ? 0 : animationDuration.normal;
 
 function getLiveRegion(): HTMLElement {
   let liveRegion = document.getElementById('budget-live-region');
@@ -35,24 +29,15 @@ export function announceToScreenReader(message: string): void {
   }, 50);
 }
 
-/** Fades a region in, then drops the inline opacity so `inert:opacity-50` works next time. */
-function fadeIn(region: HTMLElement, keyframes: Parameters<typeof animate>[1], duration: number) {
-  if (prefersReducedMotion()) return;
-  void animate(region, keyframes, { duration }).finished.then(() => {
-    region.style.removeProperty('opacity');
-    region.style.removeProperty('transform');
-  });
-}
-
 export function renderBudgetSummary(region: HTMLElement, html: string): void {
   replaceWithSanitizedHtml(region, html);
-  fadeIn(region, { opacity: [0.5, 1] }, ANIMATION_DURATION);
+  fadeUpdatedRegion(region);
   announceToScreenReader('Budget summary updated');
 }
 
 export function renderBudgetAdvice(region: HTMLElement, html: string): void {
   replaceWithSanitizedHtml(region, html);
-  if (html.trim()) fadeIn(region, { opacity: [0, 1], x: [-20, 0] }, ANIMATION_DURATION * 1.2);
+  if (html.trim()) fadeUpdatedRegion(region);
 }
 
 /**

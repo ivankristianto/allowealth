@@ -644,10 +644,11 @@
         }
       },
       "toast": {
-        "initial": { "opacity": 0, "y": -10, "scale": 0.95 },
-        "animate": { "opacity": 1, "y": 0, "scale": 1 },
-        "exit": { "opacity": 0, "scale": 0.95 },
-        "duration": 0.2
+        "initial": { "opacity": 0, "transform": "translateY(-10px) scale(.98)" },
+        "animate": { "opacity": 1, "transform": "none" },
+        "exit": { "opacity": 0, "transform": "translateY(-6px)" },
+        "duration": 0.18,
+        "exitDuration": 0.14
       },
       "dropdown": {
         "initial": { "opacity": 0, "y": -8 },

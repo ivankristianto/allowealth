@@ -277,10 +277,7 @@ Native controls and helpers:
   import { animate } from 'motion/mini';
 
   const element = document.querySelector('.fade-in');
-  animate(element, { opacity: [0, 1] }, { duration: 0.3 });
-
-  const modal = document.querySelector('.modal');
-  animate(modal, { y: [20, 0], opacity: [0, 1] }, { duration: 0.4 });
+  animate(element, { opacity: [0, 1] }, { duration: 0.3, ease: 'easeOut' });
 </script>
 ```
 

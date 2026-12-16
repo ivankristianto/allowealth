@@ -24,7 +24,7 @@ Use design tokens for standard durations:
 import { animate } from 'motion/mini';
 import { animationDuration } from '@/lib/tokens';
 
-animate(element, { opacity: [0, 1] }, { duration: animationDuration.normal, easing: 'easeOut' });
+animate(element, { opacity: [0, 1] }, { duration: animationDuration.normal, ease: 'easeOut' });
 ```
 
 ## Standard Animation Durations
@@ -47,35 +47,11 @@ Prefer `animationDuration.fast | normal | slow` from `@/lib/tokens`.
 
 ## Enter/Exit Animations
 
-### Fade + Slide (Toast Pattern)
+### Toast and Modal
 
-```typescript
-import { animate } from 'motion/mini';
+Toast uses CSS transform keyframes with Motion Mini. Its entry moves from `translateY(-10px) scale(.98)` to `none` in 180 ms. Dismissal lifts 6 px and fades in 140 ms. Both use the shared easing curve and respect reduced motion.
 
-// Enter animation (fade in + slide from right)
-animate(element, { opacity: [0, 1], x: [50, 0] }, { duration: 0.3, easing: 'easeOut' });
-
-// Exit animation (fade out + slide to right)
-animate(element, { opacity: [1, 0], x: [0, 50] }, { duration: 0.2, easing: 'easeIn' }).then(() =>
-  element.remove()
-);
-```
-
-### Fade + Slide Up (Modal Pattern)
-
-```typescript
-import { animate } from 'motion/mini';
-
-// Modal enter
-animate(modalElement, { opacity: [0, 1], y: [20, 0] }, { duration: 0.3, easing: 'easeOut' });
-
-// Modal exit
-animate(
-  modalElement,
-  { opacity: [1, 0], y: [0, 20], scale: [1, 0.95] },
-  { duration: 0.2, easing: 'easeIn' }
-);
-```
+The centered modal uses its native dialog CSS transition. Leave focus and Escape handling to the browser.
 
 ### Fade Only
 
@@ -100,8 +76,8 @@ const items = document.querySelectorAll('.list-item');
 items.forEach((item, index) => {
   animate(
     item,
-    { opacity: [0, 1], y: [10, 0] },
-    { duration: 0.3, delay: index * 0.1, easing: 'easeOut' }
+    { opacity: [0, 1], transform: ['translateY(10px)', 'none'] },
+    { duration: 0.3, delay: index * 0.1, ease: 'easeOut' }
   );
 });
 ```
@@ -110,7 +86,7 @@ items.forEach((item, index) => {
 
 ```typescript
 // Scale up from 95% to 100%
-animate(element, { scale: [0.95, 1], opacity: [0, 1] }, { duration: 0.2, easing: 'easeOut' });
+animate(element, { scale: [0.95, 1], opacity: [0, 1] }, { duration: 0.2, ease: 'easeOut' });
 ```
 
 ### Hover Interactions
@@ -119,11 +95,11 @@ animate(element, { scale: [0.95, 1], opacity: [0, 1] }, { duration: 0.2, easing:
 const button = document.querySelector('.interactive-button');
 
 button.addEventListener('mouseenter', () => {
-  animate(button, { scale: 1.05 }, { duration: 0.15, easing: 'easeOut' });
+  animate(button, { scale: 1.05 }, { duration: 0.15, ease: 'easeOut' });
 });
 
 button.addEventListener('mouseleave', () => {
-  animate(button, { scale: 1 }, { duration: 0.15, easing: 'easeOut' });
+  animate(button, { scale: 1 }, { duration: 0.15, ease: 'easeOut' });
 });
 ```
 
@@ -202,7 +178,7 @@ animate(
   element,
   {
     opacity: [0, 1],
-    x: [50, 0],
+    transform: ['translateX(50px)', 'none'],
     scale: [0.9, 1],
   },
   { duration: 0.3 }
@@ -251,26 +227,10 @@ animate(element, { opacity: [0, 1] }).then(() => {
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 if (!prefersReducedMotion) {
-  animate(element, { opacity: [0, 1], x: [50, 0] }, { duration: 0.3 });
+  animate(element, { opacity: [0, 1], transform: ['translateX(50px)', 'none'] }, { duration: 0.3 });
 } else {
   // Skip animation or use instant state change
   element.style.opacity = '1';
-}
-```
-
-## Toast Animation Example (Reference)
-
-```typescript
-// Enter animation for toast
-function toastEnter(element: HTMLElement) {
-  animate(element, { opacity: [0, 1], x: [50, 0] }, { duration: 0.3, easing: 'easeOut' });
-}
-
-// Exit animation for toast (removes element after completion)
-function toastExit(element: HTMLElement) {
-  animate(element, { opacity: [1, 0], x: [0, 50] }, { duration: 0.2, easing: 'easeIn' }).then(() =>
-    element.remove()
-  );
 }
 ```
 
