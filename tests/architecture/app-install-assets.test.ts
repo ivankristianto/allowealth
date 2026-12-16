@@ -6,10 +6,13 @@ test('install artwork matches its advertised sizes and manifest theme', () => {
   const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
   expect(manifest).toMatchObject({
     id: '/',
+    name: 'Allowealth',
+    short_name: 'Allowealth',
     start_url: '/',
     scope: '/',
     display: 'standalone',
     theme_color: colors.accent,
+    background_color: '#ffffff',
   });
 
   const iconSizes = manifest.icons.map(

@@ -1,6 +1,4 @@
 import type { APIRequestContext } from '@playwright/test';
-import * as fs from 'fs';
-import * as path from 'path';
 import { DEFAULT_CATEGORY_COLOR } from '../../src/lib/category-colors';
 import { E2E_BASE_URL } from './server-url';
 
@@ -18,60 +16,52 @@ import { E2E_BASE_URL } from './server-url';
  * CSRF Protection:
  * ----------------
  * All state-changing requests (POST, PUT, DELETE) require a CSRF token header.
- * The token is extracted from the storage state file and included automatically.
+ * The token comes from the request context, including independently signed-in test users.
  *
  * Example usage in tests:
  *   const { id } = await createTransactionViaAPI(page.request, {...});
  */
 
-const AUTH_STATE_PATH = path.resolve(process.cwd(), 'e2e/.auth/user.json');
+async function csrfHeaders(request: APIRequestContext): Promise<Record<string, string>> {
+  const { cookies } = await request.storageState();
+  const cookie = cookies.find(({ name }) => name === 'csrf_token');
+  if (!cookie) throw new Error('CSRF cookie not found in the request context');
+  return { 'X-CSRF-Token': decodeURIComponent(cookie.value) };
+}
 
-/**
- * CSRF token header name (must match src/lib/csrf.ts)
- */
-const CSRF_HEADER_NAME = 'X-CSRF-Token';
+export async function registerUserViaAPI(
+  request: APIRequestContext,
+  user: { email: string; password: string; name: string }
+): Promise<void> {
+  const captcha = process.env.E2E_TURNSTILE_TOKEN;
+  const response = await request.post(`${E2E_BASE_URL}/api/auth/sign-up/email`, {
+    headers: captcha ? { 'x-captcha-response': captcha } : undefined,
+    data: user,
+  });
+  if (!response.ok()) throw new Error(`Failed to register test user: ${response.status()}`);
+}
 
-/**
- * CSRF cookie name (must match src/lib/csrf.ts)
- */
-const CSRF_COOKIE_NAME = 'csrf_token';
-
-/**
- * Cache for the CSRF token to avoid repeated file reads
- */
-let cachedCsrfToken: string | null = null;
-
-/**
- * Get the CSRF token from the storage state file.
- * The token is cached after first read for performance.
- * @returns CSRF token string
- */
-function getCsrfToken(): string {
-  if (cachedCsrfToken) {
-    return cachedCsrfToken;
+export async function completeOnboardingViaAPI(request: APIRequestContext): Promise<void> {
+  const onboarding = await request.get(`${E2E_BASE_URL}/onboarding`);
+  if (!onboarding.ok() || new URL(onboarding.url()).pathname !== '/onboarding') {
+    throw new Error('Expected the signed-in onboarding page');
   }
 
-  try {
-    const storageState = JSON.parse(fs.readFileSync(AUTH_STATE_PATH, 'utf-8'));
-    const csrfCookie = storageState.cookies?.find(
-      (cookie: { name: string; value: string }) => cookie.name === CSRF_COOKIE_NAME
-    );
+  const settings = await request.put(`${E2E_BASE_URL}/api/workspace/settings`, {
+    headers: await csrfHeaders(request),
+    data: { currency: 'IDR', monthlyIncome: { IDR: '1000000' } },
+  });
+  if (!settings.ok())
+    throw new Error(`Failed to set test workspace settings: ${settings.status()}`);
 
-    if (!csrfCookie?.value) {
-      throw new Error(`CSRF cookie not found in storage state file: ${AUTH_STATE_PATH}`);
-    }
+  const category = await createCategoryViaAPI(request, { name: 'Test Expenses', type: 'expense' });
+  await createAccountViaAPI(request, { name: 'Test Wallet', type: 'cash', balance: 100000 });
+  await setBudgetViaAPI(request, category.id, 50000);
 
-    // Decode URL-encoded token
-    cachedCsrfToken = decodeURIComponent(csrfCookie.value);
-    return cachedCsrfToken;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('CSRF cookie not found')) {
-      throw error;
-    }
-    throw new Error(
-      `Failed to read CSRF token from storage state: ${error instanceof Error ? error.message : 'Unknown error'}`
-    );
-  }
+  const skipped = await request.post(`${E2E_BASE_URL}/api/onboarding/skip-first-expense`, {
+    headers: await csrfHeaders(request),
+  });
+  if (!skipped.ok()) throw new Error(`Failed to finish test onboarding: ${skipped.status()}`);
 }
 
 /**
@@ -92,9 +82,7 @@ export async function createTransactionViaAPI(
   }
 ): Promise<{ id: string }> {
   const response = await request.post(`${E2E_BASE_URL}/api/transactions`, {
-    headers: {
-      [CSRF_HEADER_NAME]: getCsrfToken(),
-    },
+    headers: await csrfHeaders(request),
     data: {
       type: data.type,
       // API expects amount as string
@@ -133,9 +121,7 @@ export async function createCategoryViaAPI(
   }
 ): Promise<{ id: string }> {
   const response = await request.post(`${E2E_BASE_URL}/api/categories`, {
-    headers: {
-      [CSRF_HEADER_NAME]: getCsrfToken(),
-    },
+    headers: await csrfHeaders(request),
     data: {
       name: data.name,
       type: data.type,
@@ -184,9 +170,7 @@ export async function createAccountViaAPI(
   }
 ): Promise<{ id: string }> {
   const response = await request.post(`${E2E_BASE_URL}/api/accounts`, {
-    headers: {
-      [CSRF_HEADER_NAME]: getCsrfToken(),
-    },
+    headers: await csrfHeaders(request),
     data: {
       name: data.name,
       type: data.type,
@@ -242,9 +226,7 @@ export async function setBudgetViaAPI(
   const getBudgetsResponse = await request.get(
     `${E2E_BASE_URL}/api/budgets?month=${currentMonth}&year=${currentYear}&currency=${currency}`,
     {
-      headers: {
-        [CSRF_HEADER_NAME]: getCsrfToken(),
-      },
+      headers: await csrfHeaders(request),
     }
   );
 
@@ -257,9 +239,7 @@ export async function setBudgetViaAPI(
     if (existingBudget) {
       // Update existing budget
       const updateResponse = await request.put(`${E2E_BASE_URL}/api/budgets/${existingBudget.id}`, {
-        headers: {
-          [CSRF_HEADER_NAME]: getCsrfToken(),
-        },
+        headers: await csrfHeaders(request),
         data: budgetData,
       });
 
@@ -273,9 +253,7 @@ export async function setBudgetViaAPI(
 
   // Create new budget if none exists
   const createResponse = await request.post(`${E2E_BASE_URL}/api/budgets`, {
-    headers: {
-      [CSRF_HEADER_NAME]: getCsrfToken(),
-    },
+    headers: await csrfHeaders(request),
     data: budgetData,
   });
 
@@ -294,9 +272,7 @@ export async function setWorkspaceTimezoneViaAPI(
   timezone: string
 ): Promise<void> {
   const response = await request.put(`${E2E_BASE_URL}/api/workspace/settings`, {
-    headers: {
-      [CSRF_HEADER_NAME]: getCsrfToken(),
-    },
+    headers: await csrfHeaders(request),
     data: { timezone },
   });
 
