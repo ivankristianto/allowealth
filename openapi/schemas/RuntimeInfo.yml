@@ -9,15 +9,11 @@ RuntimeInfo:
       example: production
     runtime:
       type: string
-      enum: [bun, node]
+      enum: [bun]
       description: JavaScript runtime platform
       example: bun
-    nodeVersion:
-      type: string
-      description: Node.js version (node runtime only)
-      example: v20.10.0
     bunVersion:
       type: string
-      description: Bun version (bun runtime only)
+      description: Bun version
       example: 1.0.29
-  required: [environment, runtime]
+  required: [environment, runtime, bunVersion]

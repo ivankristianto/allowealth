@@ -4,12 +4,11 @@ import accountsCommand from '../commands/accounts';
 import budgetsCommand from '../commands/budgets';
 import categoriesCommand from '../commands/categories';
 import transactionsCommand from '../commands/transactions';
-import { commonArgs } from './common-args';
-import { targetArg } from './target';
+import { commonArgs, legacyTargetArgs } from './common-args';
 
 describe('commonArgs', () => {
-  it('reuses targetArg', () => {
-    expect(commonArgs.target).toBe(targetArg);
+  it('accepts only SQLite under the legacy target flag', () => {
+    expect(commonArgs.target).toMatchObject({ type: 'enum', alias: 't', options: ['sqlite'] });
   });
 
   it('defines json flag', () => {
@@ -54,7 +53,7 @@ describe('resource commands', () => {
 
       expect(leaves.length).toBeGreaterThan(0);
       for (const leaf of leaves) {
-        expect(leaf.args.target).toBe(targetArg);
+        expect(leaf.args.target).toBe(legacyTargetArgs.target);
         expect(leaf.args.json).toBeDefined();
         expect(leaf.args.yes).toBeDefined();
       }

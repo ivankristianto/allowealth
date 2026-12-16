@@ -13,7 +13,6 @@ export type AccountCategoryListFilters = {
 };
 
 export type AccountCategoriesDeps = {
-  resolveTarget: (args: Record<string, unknown>) => Promise<unknown>;
   createService: () => Promise<{
     create: (input: CreateAccountCategoryInput) => Promise<unknown>;
     findById: (id: string, workspaceId: string) => Promise<unknown>;
@@ -30,10 +29,6 @@ export type AccountCategoriesDeps = {
 };
 
 const defaultDeps: AccountCategoriesDeps = {
-  async resolveTarget(args) {
-    const { resolveTarget } = await import('../lib/target');
-    return resolveTarget(args);
-  },
   async createService() {
     const [{ db }, { AccountCategoryService }] = await Promise.all([
       import('@/db'),
@@ -135,7 +130,6 @@ export async function runCreate(
   args: Record<string, unknown>,
   deps: AccountCategoriesDeps = defaultDeps
 ) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -150,7 +144,6 @@ export async function runGet(
   args: Record<string, unknown>,
   deps: AccountCategoriesDeps = defaultDeps
 ) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -169,7 +162,6 @@ export async function runList(
   args: Record<string, unknown>,
   deps: AccountCategoriesDeps = defaultDeps
 ) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -189,7 +181,6 @@ export async function runUpdate(
   args: Record<string, unknown>,
   deps: AccountCategoriesDeps = defaultDeps
 ) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -214,7 +205,6 @@ export async function runDelete(
   args: Record<string, unknown>,
   deps: AccountCategoriesDeps = defaultDeps
 ) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 

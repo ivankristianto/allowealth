@@ -1,7 +1,14 @@
-import { targetArg } from './target';
+export const legacyTargetArgs = {
+  target: {
+    type: 'enum' as const,
+    alias: 't',
+    options: ['sqlite'],
+    description: 'Legacy option accepted for SQLite scripts',
+  },
+};
 
 export const commonArgs = {
-  target: targetArg,
+  ...legacyTargetArgs,
   json: {
     type: 'boolean' as const,
     description: 'Output as JSON',

@@ -1,17 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import {
-  runCreate,
-  runDelete,
-  runGet,
-  runList,
-  runUpdate,
-  type TransactionsDeps,
-} from './transactions';
+import { runCreate, runDelete, runList, runUpdate, type TransactionsDeps } from './transactions';
 import type { TransactionFilters } from '@/services/transaction.service';
 
 function createDeps(
   spies: {
-    resolveTarget?: (args: Record<string, unknown>) => Promise<unknown>;
     create?: (input: unknown) => Promise<unknown>;
     findById?: (id: string, workspaceId: string) => Promise<unknown>;
     findAll?: (filters: TransactionFilters) => Promise<unknown>;
@@ -27,7 +19,6 @@ function createDeps(
   } = {}
 ): TransactionsDeps {
   return {
-    resolveTarget: spies.resolveTarget ?? (async () => undefined),
     createService: async () => ({
       create: spies.create ?? (async () => ({ id: 'txn-created' })),
       findById: spies.findById ?? (async () => ({ id: 'txn-1' })),
@@ -44,36 +35,6 @@ function createDeps(
 }
 
 describe('transactions command mapping', () => {
-  it('calls resolveTarget in every run path', async () => {
-    const resolveCalls: string[] = [];
-    const deps = createDeps({
-      resolveTarget: async () => {
-        resolveCalls.push('called');
-      },
-    });
-
-    await runCreate(
-      {
-        'workspace-id': 'ws-1',
-        'user-id': 'user-1',
-        type: 'expense',
-        amount: '1',
-        currency: 'USD',
-        'account-id': 'acc-1',
-      },
-      deps
-    );
-    await runGet({ id: 'txn-1', 'workspace-id': 'ws-1' }, deps);
-    await runList({ 'workspace-id': 'ws-1' }, deps);
-    await runUpdate(
-      { id: 'txn-1', 'workspace-id': 'ws-1', 'user-id': 'user-1', amount: '2' },
-      deps
-    );
-    await runDelete({ id: 'txn-1', 'workspace-id': 'ws-1', 'user-id': 'user-1', yes: true }, deps);
-
-    expect(resolveCalls).toHaveLength(5);
-  });
-
   it('maps create args to TransactionService.create payload', async () => {
     let payload: unknown;
     const deps = createDeps({

@@ -315,19 +315,10 @@ const runtimeSummaryVariant: StatusVariant = 'neutral';
         <dd class="mt-1 text-sm text-ink">{data.runtime.runtime}</dd>
       </div>
 
-      {data.runtime.nodeVersion && (
-        <div class="border-b border-edge py-2">
-          <dt class="text-sm font-medium text-ink/70">Node Version</dt>
-          <dd class="mt-1 font-mono text-sm text-ink">{data.runtime.nodeVersion}</dd>
-        </div>
-      )}
-
-      {data.runtime.bunVersion && (
-        <div class="border-b border-edge py-2">
-          <dt class="text-sm font-medium text-ink/70">Bun Version</dt>
-          <dd class="mt-1 font-mono text-sm text-ink">{data.runtime.bunVersion}</dd>
-        </div>
-      )}
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink/70">Bun Version</dt>
+        <dd class="mt-1 font-mono text-sm text-ink">{data.runtime.bunVersion}</dd>
+      </div>
 
       <div class="border-b border-edge py-2">
         <dt class="text-sm font-medium text-ink/70">App Version</dt>

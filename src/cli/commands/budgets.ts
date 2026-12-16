@@ -11,7 +11,6 @@ import { requireDestructiveConfirmation } from '../lib/confirm';
 import { createOutput, type OutputWriter } from '../lib/output';
 
 export type BudgetsDeps = {
-  resolveTarget: (args: Record<string, unknown>) => Promise<unknown>;
   createService: () => Promise<{
     createBudget: (input: CreateBudgetInput) => Promise<unknown>;
     getBudgetById: (id: string, workspaceId: string) => Promise<unknown>;
@@ -33,10 +32,6 @@ export type BudgetsDeps = {
 };
 
 const defaultDeps: BudgetsDeps = {
-  async resolveTarget(args) {
-    const { resolveTarget } = await import('../lib/target');
-    return resolveTarget(args);
-  },
   async createService() {
     const [{ db }, { BudgetService }] = await Promise.all([
       import('@/db'),
@@ -145,7 +140,6 @@ function mapUpdatePayload(args: Record<string, unknown>): UpdateBudgetInput {
 }
 
 export async function runCreate(args: Record<string, unknown>, deps: BudgetsDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -154,7 +148,6 @@ export async function runCreate(args: Record<string, unknown>, deps: BudgetsDeps
 }
 
 export async function runGet(args: Record<string, unknown>, deps: BudgetsDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -169,7 +162,6 @@ export async function runGet(args: Record<string, unknown>, deps: BudgetsDeps = 
 }
 
 export async function runList(args: Record<string, unknown>, deps: BudgetsDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -186,7 +178,6 @@ export async function runList(args: Record<string, unknown>, deps: BudgetsDeps =
 }
 
 export async function runUpdate(args: Record<string, unknown>, deps: BudgetsDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
   const updatePayload = mapUpdatePayload(args);
@@ -203,7 +194,6 @@ export async function runUpdate(args: Record<string, unknown>, deps: BudgetsDeps
 }
 
 export async function runDelete(args: Record<string, unknown>, deps: BudgetsDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 

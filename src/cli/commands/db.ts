@@ -1,128 +1,19 @@
 /* eslint-disable no-console -- CLI output is intentional */
-import {
-  closeSync,
-  existsSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readSync,
-  statSync,
-} from 'node:fs';
-import { basename, dirname, extname, resolve } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
 import { defineCommand } from 'citty';
+import { legacyTargetArgs } from '../lib/common-args';
+import type { SqliteBackup } from '../lib/db-backup';
 import { exec } from '../lib/exec';
-import { targetArg } from '../lib/target';
 import { toWipeFlags, wipeArgs, wipeFlagArgv } from '../lib/wipe-args';
 
 const DEFAULT_BACKUP_DIR = 'backups';
-const SCHEMA_DETECTION_BUFFER_SIZE = 256 * 1024;
-
-type BackupFormat = 'sql' | 'gzip-sql' | 'sqlite-db';
 
 function timestampForFile(date = new Date()): string {
   return date.toISOString().replace(/[:]/g, '-').replace(/\..+$/, '');
 }
 
-function listBackups(
-  dir: string
-): Array<{ path: string; name: string; mtime: number; size: number }> {
-  if (!existsSync(dir)) {
-    return [];
-  }
-
-  return readdirSync(dir)
-    .map((entry) => {
-      const fullPath = resolve(dir, entry);
-      const stats = statSync(fullPath);
-      return stats.isFile()
-        ? {
-            path: fullPath,
-            name: entry,
-            mtime: stats.mtimeMs,
-            size: stats.size,
-          }
-        : null;
-    })
-    .filter(
-      (value): value is { path: string; name: string; mtime: number; size: number } =>
-        value !== null
-    )
-    .sort((a, b) => b.mtime - a.mtime);
-}
-
-function detectBackupFormat(filePath: string): BackupFormat {
-  const ext = extname(filePath).toLowerCase();
-  const header = Buffer.alloc(8);
-  const fd = openSync(filePath, 'r');
-  try {
-    readSync(fd, header, 0, header.length, 0);
-  } finally {
-    closeSync(fd);
-  }
-
-  if (header[0] === 0x1f && header[1] === 0x8b) {
-    return 'gzip-sql';
-  }
-
-  if (ext === '.db' || ext === '.sqlite' || ext === '.sqlite3') {
-    return 'sqlite-db';
-  }
-
-  return 'sql';
-}
-
-function validateBackupFile(filePath: string, format: BackupFormat): void {
-  const stats = statSync(filePath);
-  if (stats.size <= 0) {
-    throw new Error('Backup file is empty.');
-  }
-
-  if (format === 'gzip-sql') {
-    execFileSync('gzip', ['-t', filePath], { stdio: 'pipe' });
-    return;
-  }
-
-  if (format === 'sql') {
-    const sampleBuffer = Buffer.alloc(4096);
-    const fd = openSync(filePath, 'r');
-    let bytesRead: number;
-    try {
-      bytesRead = readSync(fd, sampleBuffer, 0, sampleBuffer.length, 0);
-    } finally {
-      closeSync(fd);
-    }
-    const sample = sampleBuffer.subarray(0, bytesRead).toString('utf8');
-    if (!sample.trim()) {
-      throw new Error('SQL backup file is empty.');
-    }
-  }
-}
-
-function detectSchemaVersion(filePath: string, format: BackupFormat): string | null {
-  if (format !== 'sql') {
-    return null;
-  }
-
-  const sampleBuffer = Buffer.alloc(SCHEMA_DETECTION_BUFFER_SIZE);
-  const fd = openSync(filePath, 'r');
-  let bytesRead: number;
-  try {
-    bytesRead = readSync(fd, sampleBuffer, 0, sampleBuffer.length, 0);
-  } finally {
-    closeSync(fd);
-  }
-  const sample = sampleBuffer.subarray(0, bytesRead).toString('utf8');
-
-  const matches = Array.from(
-    sample.matchAll(
-      /INSERT INTO ["`]?__drizzle_migrations["`]?(?:\s*\([^)]*\))?\s*VALUES\s*\([^)]*'([^']+)'/gi
-    )
-  );
-  return matches.at(-1)?.[1] ?? null;
-}
-
-function printBackupList(backups: Array<{ name: string; size: number; mtime: number }>): void {
+function printBackupList(backups: SqliteBackup[]): void {
   if (backups.length === 0) {
     console.log('No backups found.');
     return;
@@ -154,13 +45,8 @@ export default defineCommand({
   subCommands: {
     migrate: defineCommand({
       meta: { name: 'migrate', description: 'Apply pending database migrations' },
-      args: {
-        target: targetArg,
-      },
-      async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
-
+      args: legacyTargetArgs,
+      async run() {
         exec('bun', ['run', 'src/db/migrate.ts']);
       },
     }),
@@ -195,7 +81,7 @@ export default defineCommand({
     seed: defineCommand({
       meta: { name: 'seed', description: 'Wipe the database and seed demo data' },
       args: {
-        target: targetArg,
+        ...legacyTargetArgs,
         ...wipeArgs,
         'with-super-admin': superAdminArg,
         months: {
@@ -221,9 +107,6 @@ export default defineCommand({
         },
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
-
         const { resolveDatabasePath } = await import('@/db/wipe-guard');
         const dbPath = resolveDatabasePath();
 
@@ -289,13 +172,11 @@ export default defineCommand({
         description: 'Delete the DATABASE_URL SQLite file, apply migrations, and seed (dev only)',
       },
       args: {
-        target: targetArg,
+        ...legacyTargetArgs,
         ...wipeArgs,
         'with-super-admin': superAdminArg,
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
         const { enforceWipeGuard, resolveDatabasePath } = await import('@/db/wipe-guard');
         const { deleteSqliteDatabase } = await import('../lib/db-backup');
 
@@ -319,12 +200,10 @@ export default defineCommand({
         description: 'Delete all rows; keep the schema and migration history',
       },
       args: {
-        target: targetArg,
+        ...legacyTargetArgs,
         ...wipeArgs,
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
         const { resolveDatabasePath } = await import('@/db/wipe-guard');
         exec('bun', ['run', 'src/db/empty.ts', ...wipeFlagArgv(toWipeFlags(args))], {
           DATABASE_URL: resolveDatabasePath(),
@@ -337,12 +216,10 @@ export default defineCommand({
         description: '⚠️  DANGEROUS: Delete all tables and reset database',
       },
       args: {
-        target: targetArg,
+        ...legacyTargetArgs,
         ...wipeArgs,
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
         const { enforceWipeGuard, resolveDatabasePath } = await import('@/db/wipe-guard');
         const { deleteSqliteDatabase } = await import('../lib/db-backup');
 
@@ -358,21 +235,19 @@ export default defineCommand({
     backup: defineCommand({
       meta: { name: 'backup', description: 'Create database backup' },
       args: {
-        target: targetArg,
+        ...legacyTargetArgs,
         output: {
           type: 'string',
           description: 'Output backup path. Defaults to backups/sqlite-<timestamp>.db',
         },
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
-
         const { resolveDatabasePath } = await import('@/db/wipe-guard');
 
+        const { SQLITE_BACKUP_PREFIX } = await import('../lib/db-backup');
         const outputPath = resolve(
           (args.output as string | undefined) ??
-            resolve(DEFAULT_BACKUP_DIR, `sqlite-${timestampForFile()}.db`)
+            resolve(DEFAULT_BACKUP_DIR, `${SQLITE_BACKUP_PREFIX}${timestampForFile()}.db`)
         );
 
         await backupToPath(resolveDatabasePath(), outputPath);
@@ -381,7 +256,7 @@ export default defineCommand({
     restore: defineCommand({
       meta: { name: 'restore', description: 'Safely restore database from backup' },
       args: {
-        target: targetArg,
+        ...legacyTargetArgs,
         source: {
           type: 'string',
           description: 'Backup source: local or cloud',
@@ -389,7 +264,7 @@ export default defineCommand({
         },
         file: {
           type: 'string',
-          description: 'Backup file path. If omitted, latest backup from selected source is used',
+          description: 'Backup file path. Defaults to the newest SQLite backup in the source',
         },
         'backups-dir': {
           type: 'string',
@@ -403,7 +278,7 @@ export default defineCommand({
         },
         'dry-run': {
           type: 'boolean',
-          description: 'Validate backup and print metadata without restoring',
+          description: 'Preview the selected backup and its format',
           default: false,
         },
         'no-backup': {
@@ -414,10 +289,6 @@ export default defineCommand({
         ...wipeArgs,
       },
       async run({ args }) {
-        const { resolveTarget, getTarget } = await import('../lib/target');
-        await resolveTarget(args);
-        const target = getTarget();
-
         const source = (args.source as string).toLowerCase();
         if (source !== 'local' && source !== 'cloud') {
           throw new Error(`Invalid --source "${source}". Allowed values: local, cloud`);
@@ -425,36 +296,34 @@ export default defineCommand({
         const sourceDir = resolve(
           source === 'cloud' ? (args['cloud-dir'] as string) : (args['backups-dir'] as string)
         );
-        const allBackups = listBackups(sourceDir);
+        const {
+          detectSchemaVersion,
+          inferRestoreFormat,
+          listSqliteBackups,
+          restoreDatabase,
+          SQLITE_BACKUP_PREFIX,
+        } = await import('../lib/db-backup');
+        let selectedFile = args.file ? resolve(args.file as string) : undefined;
+        if (!selectedFile) {
+          const backups = listSqliteBackups(sourceDir);
+          printBackupList(backups);
+          selectedFile = backups[0]?.path;
+        }
 
-        // Filter backups by target compatibility (filename starts with target name)
-        const compatibleBackups = allBackups.filter((b) =>
-          b.name.toLowerCase().startsWith(`${target}-`)
-        );
-        printBackupList(compatibleBackups);
-
-        const selectedFile = (args.file as string | undefined)
-          ? resolve(args.file as string)
-          : compatibleBackups[0]?.path;
-
-        if (!selectedFile || !existsSync(selectedFile)) {
+        if (!selectedFile) {
           throw new Error(
-            `No compatible backup found for target "${target}". ` +
-              `Provide --file or place ${target}-* backups in ${sourceDir}`
+            `No SQLite backup found. Provide --file or place ${SQLITE_BACKUP_PREFIX}* backups in ${sourceDir}`
           );
+        }
+        if (!existsSync(selectedFile)) {
+          throw new Error(`Backup file not found: ${selectedFile}`);
         }
 
         const backupStats = statSync(selectedFile);
-        const format = detectBackupFormat(selectedFile);
-        validateBackupFile(selectedFile, format);
-
-        const validFormats: BackupFormat[] = ['sql', 'sqlite-db'];
-        if (!validFormats.includes(format)) {
-          throw new Error(
-            `Format "${format}" is not a valid backup format. ` +
-              `Valid formats: ${validFormats.join(', ')}`
-          );
+        if (backupStats.size === 0) {
+          throw new Error('Backup file is empty.');
         }
+        const format = inferRestoreFormat(selectedFile);
 
         const schemaVersion = detectSchemaVersion(selectedFile, format);
 
@@ -467,12 +336,11 @@ export default defineCommand({
         console.log(`- schema version: ${schemaVersion ?? 'unknown'}`);
 
         if (args['dry-run']) {
-          console.log('\n✅ Dry-run completed. Backup validated successfully.');
+          console.log('\n✅ Dry-run completed.');
           return;
         }
 
         const { enforceWipeGuard, resolveDatabasePath } = await import('@/db/wipe-guard');
-        const { restoreDatabase } = await import('../lib/db-backup');
         const dbPath = resolveDatabasePath();
 
         console.log(`- restore target: ${dbPath}`);
@@ -489,7 +357,7 @@ export default defineCommand({
           await backupToPath(dbPath, preRestorePath);
         }
 
-        restoreDatabase(selectedFile, format === 'sqlite-db' ? 'sqlite-db' : 'sql', dbPath);
+        restoreDatabase(selectedFile, format, dbPath);
 
         console.log(`\n✅ Restore completed from ${basename(selectedFile)} into ${dbPath}.`);
       },
@@ -503,7 +371,7 @@ export default defineCommand({
             description: 'Delete audit log entries older than the retention period',
           },
           args: {
-            target: targetArg,
+            ...legacyTargetArgs,
             days: {
               type: 'string',
               description:
@@ -521,9 +389,6 @@ export default defineCommand({
             },
           },
           async run({ args }) {
-            const { resolveTarget } = await import('../lib/target');
-            await resolveTarget(args);
-
             const daysRaw =
               (args.days as string | undefined) ?? process.env.AUDIT_LOG_RETENTION_DAYS ?? '30';
             const days = parseInt(daysRaw, 10);

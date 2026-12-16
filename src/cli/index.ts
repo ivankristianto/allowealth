@@ -1,22 +1,26 @@
 import { defineCommand, runMain } from 'citty';
-import { normalizeTargetArgv, targetArg, validateTarget } from './lib/target';
+import { legacyTargetArgs } from './lib/common-args';
 
-// Normalize `--target sqlite` → `--target=sqlite` before citty parses argv.
-// Citty treats the first non-flag token as a subcommand name, so space-separated
-// values like `--target sqlite db migrate` would interpret "sqlite" as a subcommand.
-normalizeTargetArgv();
+function normalizeLegacyTarget(args: string[]): string[] {
+  // A space-separated value between command names looks like a subcommand to Citty.
+  for (let index = 0; index < args.length && args[index] !== '--'; index++) {
+    if (args[index] !== '--target' && args[index] !== '-t') continue;
+    const value = args[index + 1];
+    if (value && !value.startsWith('-')) {
+      args.splice(index, 2, `--target=${value}`);
+    } else {
+      args[index] = '--target=';
+    }
+  }
+  return args;
+}
 
 const main = defineCommand({
   meta: {
     name: 'aw',
     description: 'Allowealth CLI — manage workspaces, database, deployments, and admin tasks',
   },
-  args: {
-    target: targetArg,
-  },
-  setup({ args }) {
-    validateTarget(args.target as string);
-  },
+  args: legacyTargetArgs,
   subCommands: {
     acc: () => import('./commands/acc').then((m) => m.default),
     'account-categories': () => import('./commands/account-categories').then((m) => m.default),
@@ -39,4 +43,4 @@ const main = defineCommand({
   },
 });
 
-runMain(main);
+runMain(main, { rawArgs: normalizeLegacyTarget(process.argv.slice(2)) });
