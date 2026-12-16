@@ -1,8 +1,4 @@
 ---
-/**
- * Yearly compound interest breakdown: opening balance, interest earned and closing balance.
- */
-
 import { formatCurrency } from '@/lib/formatting/currency-core';
 
 export interface YearlyData {
@@ -15,62 +11,51 @@ export interface YearlyData {
 export interface Props {
   data: YearlyData[];
   currency?: Currency;
-  className?: string;
   id?: string;
 }
 
-const { data, currency = 'IDR', className = '', id = '' } = Astro.props;
+const { data, currency = 'IDR', id } = Astro.props;
+const amount = (value: number) =>
+  formatCurrency(value, currency, { symbol: false, trimZeroFraction: true });
 ---
 
-<div id={id} class:list={['bg-surface rounded-card border border-edge overflow-hidden', className]}>
-  <div class="p-6 border-b border-edge">
-    <h4 class="font-bold text-ink tracking-tight">Growth Schedule</h4>
-    <p class="text-xs font-bold uppercase tracking-widest text-ink/50 mt-1">
-      Yearly breakdown of interest compounding
-    </p>
-  </div>
-
-  <div class="overflow-x-auto">
-    <table class="table table-striped w-full text-left">
-      <thead>
-        <tr class="bg-surface-raised">
-          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-ink/50">Year</th>
-          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-ink/50 text-right">
-            Opening Balance
+<details id={id} class="border-t border-edge">
+  <summary class="min-h-11 cursor-pointer rounded-b-card px-4 py-2.5 text-sm font-semibold hover:bg-surface-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+    Growth schedule
+  </summary>
+  <table class="w-full table-fixed border-collapse text-end text-xs">
+    <caption class="sr-only">{`Annual growth schedule in ${currency}`}</caption>
+    <thead class="border-y border-edge bg-surface-raised text-ink-muted">
+      <tr>
+        <th scope="col" class="w-9 py-2 ps-2 text-start">
+          Year
+        </th>
+        <th scope="col" class="px-0.5 py-2">
+          Opening
+        </th>
+        <th scope="col" class="px-0.5 py-2">
+          Interest
+        </th>
+        <th scope="col" class="py-2 pe-1">
+          Closing
+        </th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-edge">
+      {data.map((row) => (
+        <tr>
+          <th scope="row" class="py-2 ps-2 text-start font-semibold">
+            {row.year}
           </th>
-          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-success text-right">
-            Interest Earned
-          </th>
-          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-ink text-right">
-            Closing Balance
-          </th>
+          <td class="px-0.5 py-2 font-mono wrap-anywhere tabular-nums">
+            {amount(row.openingBalance)}
+          </td>
+          <td class="px-0.5 py-2 font-mono wrap-anywhere tabular-nums">{amount(row.interest)}</td>
+          <td class="py-2 pe-1 font-mono wrap-anywhere tabular-nums">
+            {amount(row.closingBalance)}
+          </td>
         </tr>
-      </thead>
-      <tbody class="divide-y divide-edge">
-        {data.map((row) => (
-          <tr class="hover:bg-surface-raised/50 transition-colors">
-            <td class="px-6 py-4">
-              <span class="text-sm font-bold text-ink">Year {row.year}</span>
-            </td>
-            <td class="px-6 py-4 text-right">
-              <span class="text-sm font-medium text-ink/60">
-                {formatCurrency(row.openingBalance, currency)}
-              </span>
-            </td>
-            <td class="px-6 py-4 text-right">
-              <span class="text-sm font-bold text-success">+</span>{' '}
-              <span class="text-sm font-bold text-success ml-1">
-                {formatCurrency(row.interest, currency)}
-              </span>
-            </td>
-            <td class="px-6 py-4 text-right">
-              <span class="text-sm font-bold text-ink">
-                {formatCurrency(row.closingBalance, currency)}
-              </span>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-</div>
+      ))}
+    </tbody>
+  </table>
+</details>
