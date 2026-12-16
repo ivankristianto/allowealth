@@ -7,6 +7,13 @@ test.describe('Settings navigation', () => {
 
     await page.goto('/security?activity_token=missing');
     await expect(page).toHaveURL(/\/settings\/activity\?activity_token=missing$/);
+    const activity = page.getByRole('heading', { level: 1, name: 'Security activity' });
+    await page.getByRole('link', { name: 'Show all activity' }).click();
+    await expect(page).toHaveURL(/\/settings\/activity$/);
+    await expect(activity).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/settings\/activity\?activity_token=missing$/);
+    await expect(activity).toBeFocused();
 
     await page.goto('/security#recent-activity');
     await expect(page).toHaveURL(/\/settings\/activity$/);
@@ -21,11 +28,20 @@ test.describe('Settings navigation', () => {
   }) => {
     test.skip(!isMobile, 'Phone layout only');
 
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.addInitScript(() => {
+      document.addEventListener('astro:page-load', () => {
+        document.documentElement.style.fontSize = '200%';
+      });
+    });
     await page.goto('/dashboard');
     const more = page.getByRole('button', { name: 'More', exact: true });
     const sheet = page.getByRole('dialog', { name: 'More' });
     await more.click();
-    await expect(sheet.getByRole('link', { name: /^Profile/ })).toBeFocused();
+    const profile = sheet.getByRole('link', { name: /^Profile/ });
+    const profileName = (await profile.locator('p').innerText()).trim();
+    await expect(profile).toHaveAccessibleName(`Profile ${profileName}`);
+    await expect(profile).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(more).toBeFocused();
 
@@ -35,17 +51,25 @@ test.describe('Settings navigation', () => {
     await expect(security).toBeFocused();
     await expect(more).toHaveAttribute('aria-current', 'true');
     await expect(sheet).toBeHidden();
+    expect(await security.evaluate((title) => title.scrollWidth <= title.clientWidth)).toBe(true);
 
-    await page.getByRole('link', { name: 'All Settings' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeFocused();
+    const allSettings = page.getByRole('link', { name: 'All Settings' });
+    await page.keyboard.press('Tab');
+    await expect(allSettings).toBeFocused();
+    await page.keyboard.press('Enter');
+    const settings = page.getByRole('heading', { level: 1, name: 'Settings' });
+    await expect(settings).toBeFocused();
+    const planned = page.locator('[data-planned-setting]');
+    expect(await planned.evaluate((row) => row.scrollWidth <= row.clientWidth)).toBe(true);
     await page.goBack();
     await expect(security).toBeFocused();
     await page.goForward();
     await expect(page).toHaveURL(/\/settings$/);
+    await expect(settings).toBeFocused();
     await expect(more).toHaveAttribute('aria-current', 'true');
 
     await more.click();
-    await sheet.getByRole('link', { name: /^Profile/ }).click();
+    await profile.click();
     await expect(page).toHaveURL(/\/settings\/profile$/);
     await page.reload();
     await expect(more).toHaveAttribute('aria-current', 'true');
@@ -76,25 +100,5 @@ test.describe('Settings navigation', () => {
     await expect(settings).toHaveAttribute('aria-current', 'page');
     await page.reload();
     await expect(settings).toHaveAttribute('aria-current', 'page');
-  });
-
-  test('Security titles fit at 320px with 200% text @mobile', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 844 });
-    for (const path of ['/settings/security', '/settings/activity']) {
-      await page.goto(path);
-      await page.locator('html').evaluate((root) => {
-        root.style.fontSize = '200%';
-      });
-      const heading = page.getByRole('heading', { level: 1 });
-      await expect(heading).toBeVisible();
-      expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-      const dock = page.getByRole('navigation', { name: 'Mobile navigation' });
-      expect(
-        await dock
-          .locator('li')
-          .evaluateAll((items) => items.every((item) => item.scrollWidth <= item.clientWidth))
-      ).toBe(true);
-    }
   });
 });

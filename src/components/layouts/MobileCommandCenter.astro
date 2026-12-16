@@ -75,7 +75,7 @@ const accountLinks = [
 ];
 
 const moreActive = isActive(SETTINGS_INDEX_PATH) || sheetLinks.some((link) => isActive(link.href));
-const isCurrentPage = (href: string) => currentPath.replace(/\/$/, '') === href;
+const isCurrentPage = (href: string) => isNavPathActive(href, currentPath, true);
 
 const tabClass =
   'flex h-full min-h-12 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-xs leading-none transition-colors active:bg-surface-raised';
@@ -84,7 +84,7 @@ const tabIconClass =
 const sheetTileClass =
   'flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-2xl p-3 text-center text-xs font-semibold transition-colors active:scale-95';
 const sheetRowClass =
-  'flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface-raised active:bg-surface-strong';
+  'flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-surface-raised active:bg-surface-strong';
 const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
 ---
 
@@ -110,7 +110,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
             </li>
           );
         }
-        const active = 'exact' in tab && tab.exact ? currentPath === tab.href : isActive(tab.href);
+        const active = isNavPathActive(tab.href, currentPath, 'exact' in tab && tab.exact);
         return (
           <li class="flex min-w-0 items-stretch">
             <a
@@ -148,7 +148,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
           <span class:list={[tabIconClass, moreActive && 'bg-accent/15']} data-nav-pill>
             <Menu size={20} stroke-width={moreActive ? 2.5 : 2} aria-hidden="true" />
           </span>
-          More
+          <span class="max-w-full wrap-anywhere px-0.5 text-center">More</span>
         </button>
       </li>
     </ul>
@@ -167,11 +167,10 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
           href={profile.href}
           class="-m-1 flex min-h-11 min-w-0 items-center gap-3 rounded-xl p-1 hover:bg-surface-raised active:bg-surface-strong"
           aria-current={isCurrentPage(profile.href) ? 'page' : undefined}
-          aria-label="Profile"
           data-more-profile-link
         >
           <div
-            class="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-bold text-accent"
+            class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-strong text-sm font-bold text-ink"
             aria-hidden="true"
           >
             {initials}
@@ -198,7 +197,11 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
             <li>
               <a
                 href={link.href}
-                class:list={[sheetRowClass, isCurrentPage(link.href) && 'bg-accent/15 text-accent']}
+                class:list={[
+                  sheetRowClass,
+                  'text-ink',
+                  isCurrentPage(link.href) && 'bg-accent/15 font-semibold',
+                ]}
                 aria-current={isCurrentPage(link.href) ? 'page' : undefined}
               >
                 <link.icon size={18} class="text-ink/70" aria-hidden="true" />
@@ -242,7 +245,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
               href="https://docs.allowealth.io"
               target="_blank"
               rel="noopener noreferrer"
-              class={sheetRowClass}
+              class:list={[sheetRowClass, 'text-ink']}
               aria-label="Documentation (opens in new tab)"
             >
               <FileText size={18} class="text-ink/70" aria-hidden="true" />

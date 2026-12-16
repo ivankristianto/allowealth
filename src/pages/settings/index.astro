@@ -114,19 +114,21 @@ const iconTileClass =
             );
           })}
           {group.id === 'workspace' && (
-            <li class="flex min-h-15 items-center gap-3 px-4 py-2.5" data-planned-setting>
+            <li class="flex min-h-15 items-center gap-2 px-3 py-2.5" data-planned-setting>
               <span class={iconTileClass}>
                 <Bell size={20} aria-hidden="true" />
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block font-semibold text-ink">Notifications</span>
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span class="wrap-anywhere font-semibold text-ink">Notifications</span>
+                  <span class="badge badge-outline max-w-full gap-1 text-ink-muted">
+                    <CircleDashed size={14} aria-hidden="true" />
+                    Planned
+                  </span>
+                </span>
                 <span class="block text-sm text-ink-muted">
                   Budget alerts, large expenses, bill reminders
                 </span>
-              </span>
-              <span class="badge badge-outline shrink-0 gap-1 text-ink-muted">
-                <CircleDashed size={14} aria-hidden="true" />
-                Planned
               </span>
             </li>
           )}

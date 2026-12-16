@@ -22,6 +22,12 @@ describe('isNavPathActive', () => {
     expect(isNavPathActive('/settings', '/settings/profile')).toBe(true);
   });
 
+  it('keeps exact navigation on its own page, including a trailing slash', () => {
+    expect(isNavPathActive('/admin', '/admin/', true)).toBe(true);
+    expect(isNavPathActive('/admin', '/admin/users', true)).toBe(false);
+    expect(isNavPathActive('/settings', '/settings/profile', true)).toBe(false);
+  });
+
   it('does not match unrelated routes or shared prefixes', () => {
     expect(isNavPathActive('/budget', '/budgets')).toBe(false);
     expect(isNavPathActive('/reports', '/report')).toBe(false);

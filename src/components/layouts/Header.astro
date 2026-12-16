@@ -76,23 +76,13 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
         <a
           href={backHref}
           class="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-xl text-ink hover:bg-surface-raised active:bg-surface-strong lg:hidden"
-          aria-label="Back to accounts"
+          aria-label="Back to settings"
           data-header-back
         >
           <ChevronLeft size={24} aria-hidden="true" />
         </a>
       )}
       <div class="min-w-0">
-        {backHref && settingsPage && (
-          <a
-            href={backHref}
-            class="link link-quiet inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
-            data-header-back
-          >
-            <ChevronLeft size={18} class="shrink-0" aria-hidden="true" />
-            All Settings
-          </a>
-        )}
         {userName ? (
           <>
             <h1 class="truncate text-xl font-bold tracking-tight text-primary leading-none lg:sr-only">
@@ -114,6 +104,16 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
             >
               {title}
             </h1>
+            {backHref && settingsPage && (
+              <a
+                href={backHref}
+                class="link link-quiet inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
+                data-header-back
+              >
+                <ChevronLeft size={18} class="shrink-0" aria-hidden="true" />
+                All Settings
+              </a>
+            )}
             {subtitle && (
               <p
                 class="hidden lg:block text-base font-medium text-ink/70 mt-2 leading-tight"

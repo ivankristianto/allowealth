@@ -61,7 +61,7 @@ const adminNavItems: AdminNavItem[] = [
 ---
 
 {adminNavItems.map((item) => {
-  const active = item.exact ? currentPath === item.href : isNavPathActive(item.href, currentPath);
+  const active = isNavPathActive(item.href, currentPath, item.exact);
 
   return (
     <li class="relative flex shrink-0 flex-col">

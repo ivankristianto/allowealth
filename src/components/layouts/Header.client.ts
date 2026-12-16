@@ -64,7 +64,9 @@ document.addEventListener('astro:page-load', initHeaderListeners);
 let focusSettingsHeading = false;
 
 document.addEventListener('astro:before-swap', (event: TransitionBeforeSwapEvent) => {
-  focusSettingsHeading = event.from.pathname !== event.to.pathname && !event.to.hash;
+  focusSettingsHeading =
+    !event.to.hash &&
+    (event.from.pathname !== event.to.pathname || event.from.search !== event.to.search);
 });
 
 document.addEventListener('astro:page-load', () => {
