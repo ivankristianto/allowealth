@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { isWorkspaceAdmin } from '@/lib/auth/workspace-user';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import {
   accountService,
@@ -356,7 +357,7 @@ export const POST: APIRoute = async (context) => {
     let createdByUserId = auth.userId;
     const requestedCreatorId = validation.data.created_by_user_id;
     if (requestedCreatorId && requestedCreatorId !== auth.userId) {
-      if (auth.role !== 'admin') {
+      if (!isWorkspaceAdmin(auth)) {
         return errorResponse(
           'Only workspace admins can attribute transactions to another member',
           403,

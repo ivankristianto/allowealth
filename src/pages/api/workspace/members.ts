@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { isWorkspaceAdmin } from '@/lib/auth/workspace-user';
 import { workspaceService, userService } from '@/services';
 import { logAuditEvent } from '@/lib/audit-log';
 import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
@@ -52,8 +53,7 @@ export const DELETE: APIRoute = async (context) => {
     const auth = getWorkspaceUser(context);
     const { url } = context;
 
-    // Check admin role
-    if (auth.role !== 'admin') {
+    if (!isWorkspaceAdmin(auth)) {
       return errorResponse('Admin access required', 403, 'ADMIN_REQUIRED');
     }
 

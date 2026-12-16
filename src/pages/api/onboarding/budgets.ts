@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { hasWorkspace } from '@/lib/auth/workspace-user';
 import {
   array,
   integer,
@@ -46,7 +47,7 @@ export const POST: APIRoute = async (context) => {
 
     const { budgets, month, year } = validation.data;
 
-    if (!auth.workspaceId) {
+    if (!hasWorkspace(auth)) {
       return errorResponse('Workspace context required', 403);
     }
 

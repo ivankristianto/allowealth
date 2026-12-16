@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { isWorkspaceAdmin } from '@/lib/auth/workspace-user';
 import { accountService } from '@/services';
 import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
@@ -18,8 +19,7 @@ export const POST: APIRoute = async (context) => {
       return errorResponse('Account ID is required', 400);
     }
 
-    // Admin-only permission check
-    if (auth.role !== 'admin') {
+    if (!isWorkspaceAdmin(auth)) {
       return errorResponse(
         'Only workspace admins can reopen accounts',
         403,

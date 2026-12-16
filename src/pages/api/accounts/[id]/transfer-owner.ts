@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { isWorkspaceAdmin } from '@/lib/auth/workspace-user';
 import { minLength, object, pipe, string } from 'valibot';
 import { accountService } from '@/services';
 import {
@@ -30,7 +31,7 @@ export const PATCH: APIRoute = async (context) => {
       return errorResponse('Account ID is required', 400);
     }
 
-    if (auth.role !== 'admin') {
+    if (!isWorkspaceAdmin(auth)) {
       return errorResponse(
         'Only workspace admins can transfer account ownership',
         403,

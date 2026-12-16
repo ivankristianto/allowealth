@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { isWorkspaceAdmin } from '@/lib/auth/workspace-user';
 import {
   check,
   isoTimestamp,
@@ -172,7 +173,7 @@ export const GET: APIRoute = async (context) => {
       filters.currency = currency;
     }
     if (owner) {
-      if (owner !== auth.userId && auth.role !== 'admin') {
+      if (owner !== auth.userId && !isWorkspaceAdmin(auth)) {
         return errorResponse(
           'Only admins can filter accounts by another owner',
           403,

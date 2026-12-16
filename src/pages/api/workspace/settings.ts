@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { isWorkspaceAdmin } from '@/lib/auth/workspace-user';
 import { workspaceMetaService, workspaceService } from '@/services';
 import {
   successResponse,
@@ -139,7 +140,7 @@ export const PUT: APIRoute = async (context) => {
     } = validation.data;
 
     // Name changes require admin role
-    if (name !== undefined && auth.role !== 'admin') {
+    if (name !== undefined && !isWorkspaceAdmin(auth)) {
       return errorResponse('Admin access required to change workspace name', 403, 'ADMIN_REQUIRED');
     }
 
