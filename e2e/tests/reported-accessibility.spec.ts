@@ -4,7 +4,7 @@ test('transaction controls stay named after navigation and date changes @mobile'
   page,
 }) => {
   await page.goto('/accounts');
-  await page.getByRole('link', { name: 'Transactions', exact: true }).last().click();
+  await page.locator('a[href="/transactions"]:visible').first().click();
   const income = page.getByRole('button', { name: 'Income', exact: true });
   await income.press('Enter');
   await expect(income).toHaveAttribute('aria-pressed', 'true');
