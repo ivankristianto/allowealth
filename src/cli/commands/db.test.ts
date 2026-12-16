@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { legacyTargetArgs } from '../lib/common-args';
 import dbCommand from './db';
 
 describe('db command', () => {
@@ -9,6 +10,14 @@ describe('db command', () => {
 
     expect(command.subCommands.backup).toBeDefined();
     expect(command.subCommands.restore).toBeDefined();
+  });
+
+  it('backup accepts the legacy SQLite target flag', () => {
+    const command = dbCommand as unknown as {
+      subCommands: { backup: { args: Record<string, unknown> } };
+    };
+
+    expect(command.subCommands.backup.args.target).toBe(legacyTargetArgs.target);
   });
 
   it('exposes the seed-oauth-clients subcommand', () => {
@@ -28,6 +37,7 @@ describe('db command', () => {
       };
     };
 
+    expect(command.subCommands.restore.args.target).toBe(legacyTargetArgs.target);
     expect(command.subCommands.restore.args.source).toBeDefined();
     expect(command.subCommands.restore.args['dry-run']).toBeDefined();
     expect(command.subCommands.restore.args['no-backup']).toBeDefined();
@@ -90,6 +100,7 @@ describe('db command', () => {
 
     const auditLogsArgs = command.subCommands.prune.subCommands['audit-logs'].args;
 
+    expect(auditLogsArgs.target).toBe(legacyTargetArgs.target);
     expect(auditLogsArgs.days).toBeDefined();
     expect(auditLogsArgs['dry-run']).toBeDefined();
     expect(auditLogsArgs.force).toBeDefined();

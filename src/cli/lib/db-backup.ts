@@ -13,13 +13,18 @@ import { dirname, resolve } from 'node:path';
 
 export type RestoreFormat = 'sqlite-db' | 'sql';
 
+export interface SqliteBackup {
+  path: string;
+  name: string;
+  mtime: number;
+  size: number;
+}
+
 export const SQLITE_BACKUP_PREFIX = 'sqlite-';
 
 const SIDECAR_SUFFIXES = ['-wal', '-shm', '-journal'] as const;
 
-export function listSqliteBackups(
-  dir: string
-): Array<{ path: string; name: string; mtime: number; size: number }> {
+export function listSqliteBackups(dir: string): SqliteBackup[] {
   if (!existsSync(dir)) {
     return [];
   }
@@ -44,10 +49,7 @@ export function listSqliteBackups(
           }
         : null;
     })
-    .filter(
-      (value): value is { path: string; name: string; mtime: number; size: number } =>
-        value !== null
-    )
+    .filter((value) => value !== null)
     .sort((a, b) => b.mtime - a.mtime);
 }
 

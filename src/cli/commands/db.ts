@@ -4,6 +4,7 @@ import { basename, dirname, extname, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { defineCommand } from 'citty';
 import { legacyTargetArgs } from '../lib/common-args';
+import type { SqliteBackup } from '../lib/db-backup';
 import { exec } from '../lib/exec';
 import { toWipeFlags, wipeArgs, wipeFlagArgv } from '../lib/wipe-args';
 
@@ -88,7 +89,7 @@ function detectSchemaVersion(filePath: string, format: BackupFormat): string | n
   return matches.at(-1)?.[1] ?? null;
 }
 
-function printBackupList(backups: Array<{ name: string; size: number; mtime: number }>): void {
+function printBackupList(backups: SqliteBackup[]): void {
   if (backups.length === 0) {
     console.log('No backups found.');
     return;
