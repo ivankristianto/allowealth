@@ -85,7 +85,9 @@ async function mainText(page: Page): Promise<string> {
     if (!main) return '';
     // Live regions say "Loading…" or "Showing N" after a reload and nothing on a fresh load
     const live = Array.from(
-      main.querySelectorAll<HTMLElement>('[aria-live], .sr-only[role="status"]')
+      main.querySelectorAll<HTMLElement>(
+        '[aria-live]:not([data-forecast-readout]), .sr-only[role="status"], [data-forecast-assumption-status]'
+      )
     );
     const saved = live.map((el) => el.textContent);
     live.forEach((el) => (el.textContent = ''));
@@ -341,56 +343,53 @@ const CATEGORY_STEPS: Step[] = [
   },
 ];
 
-// Saving an assumption reloads the summary, both charts and the ledger (#523). Each step checks
-// the figures moved and the trajectory chart was rebuilt from the new data, not left stale.
+// Compare the refreshed forecast with a fresh load after restoring the default view.
 let savedApy = '';
 
 const forecastFigures = (page: Page) =>
-  page.locator('[data-island-region="summary"] [data-stat-value]').allInnerTexts();
+  page.locator('[data-island-region="summary"] [data-summary-value]:visible').allInnerTexts();
 
 async function saveApy(page: Page, value: string): Promise<void> {
-  const input = page.locator('input[name="forecastAnnualRate"]');
+  const input = page.getByTestId('forecast-apy');
+  const toggle = page.getByTestId('forecast-assumptions-toggle');
   const before = await forecastFigures(page);
+  const path = page.getByTestId('forecast-series-trajectory-full-plannedBalance');
+  const beforePath = await path.getAttribute('d');
+  if (!(await input.isVisible())) await toggle.click();
+
   const reload = page.waitForResponse(
     (response) =>
-      response.url().includes('/api/forecast?') && response.url().includes('_render=html')
+      response.ok() &&
+      response.url().includes('/api/forecast?') &&
+      response.url().includes('_render=html')
   );
   await input.fill(value);
+  await page.getByTestId('forecast-apply').click();
   await reload;
-  await expect.poll(() => forecastFigures(page), { timeout: 10_000 }).not.toEqual(before);
+  await expect(page.getByTestId('forecast-saved-apy')).toHaveAttribute('data-rate', value);
+  await expect.poll(() => forecastFigures(page)).not.toEqual(before);
+  await expect.poll(() => path.getAttribute('d')).not.toEqual(beforePath);
 
-  const chart = page.locator('[data-island-region="trajectory"] canvas');
-  await chart.scrollIntoViewIfNeeded();
-  await expect
-    .poll(
-      () =>
-        page.evaluate(() => {
-          const charts = (window as unknown as { wealthTrajectoryCharts?: Record<string, unknown> })
-            .wealthTrajectoryCharts;
-          const canvas = document.querySelector('[data-island-region="trajectory"] canvas');
-          const entry = charts?.[canvas?.id ?? ''] as
-            { chart: { data: { datasets: Array<{ data: Array<number | null> }> } } } | undefined;
-          const rows = document.querySelectorAll(
-            '[data-island-region="trajectory"] table tbody tr'
-          );
-          const lastPlanned = rows[rows.length - 1]?.children[1]?.textContent;
-          return {
-            instances: Object.keys(charts ?? {}).length,
-            matches: entry
-              ? String(entry.chart.data.datasets[0].data.at(-1)) === lastPlanned
-              : false,
-          };
-        }),
-      { timeout: 10_000 }
-    )
-    .toEqual({ instances: 1, matches: true });
+  const month = page.getByTestId('forecast-month');
+  const inspected = await month.inputValue();
+  const ending = await month.locator('option').last().getAttribute('value');
+  if (!ending) throw new Error('No ending month in the Forecast');
+  await month.selectOption(ending);
+  const plotted = page
+    .getByTestId(`forecast-month-values-trajectory-full-${ending}`)
+    .locator('dd')
+    .nth(1);
+  const ledger = page.locator(`[data-ledger-month-row="${ending}"] dd`).first();
+  await expect(plotted).toHaveText((await ledger.textContent())?.trim() ?? '');
+  await month.selectOption(inspected);
+  await toggle.click();
 }
 
 const FORECAST_STEPS: Step[] = [
   {
     name: 'apy: raised by 1.5',
     run: async (p) => {
-      savedApy = await p.locator('input[name="forecastAnnualRate"]').inputValue();
+      savedApy = await p.getByTestId('forecast-apy').inputValue();
       await saveApy(p, String(Number(savedApy) + 1.5));
     },
   },

@@ -23,7 +23,7 @@ const series = gains
         color: 'stroke-info',
         dash: undefined,
       },
-      { label: 'Forecast interest', key: 'forecastInterest', color: 'stroke-accent', dash: '8 4' },
+      { label: 'Forecast interest', key: 'forecastInterest', color: 'stroke-warning', dash: '8 4' },
     ] as const)
   : ([
       { label: 'Actual', key: 'actualBalance', color: 'stroke-info', dash: undefined },
@@ -40,7 +40,7 @@ const description = gains ? 'Monthly gains comparison' : 'Wealth trajectory';
 ---
 
 {error ? (
-  <p class="text-danger" role="alert">
+  <p class="rounded-card bg-surface p-2 text-danger" role="alert">
     {error}
   </p>
 ) : timeline.length === 0 ? (
@@ -131,6 +131,7 @@ const description = gains ? 'Monthly gains comparison' : 'Wealth trajectory';
                   {plot.paths.map((path, index) => (
                     <path
                       d={path}
+                      data-testid={`forecast-series-${comparison}-${range}-${series[index].key}`}
                       class={series[index].color}
                       fill="none"
                       stroke-width="2.5"
@@ -154,6 +155,7 @@ const description = gains ? 'Monthly gains comparison' : 'Wealth trajectory';
             </figure>
             <div
               class="mt-2 rounded-card border border-edge bg-surface px-3 py-2"
+              data-forecast-readout
               aria-live="polite"
               aria-atomic="true"
             >
