@@ -30,11 +30,15 @@ const demoMode = isDemoMode();
 const render = createRenderHelper(Astro.url, Astro.request);
 if (render.wantsHtml()) {
   if (!user?.id) return render.error('Unauthorized', 401);
+  const passkeys = await loadPasskeys(user.id);
+  if (!passkeys) {
+    const response = render.error('Failed to load passkeys.', 500);
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
   const container = await AstroContainer.create();
   const response = render.html(
-    await container.renderToString(SecurityPasskeysListPartial, {
-      props: { passkeys: await loadPasskeys(user.id), demoMode },
-    })
+    await container.renderToString(SecurityPasskeysListPartial, { props: { passkeys, demoMode } })
   );
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
@@ -43,7 +47,7 @@ if (render.wantsHtml()) {
 let connectedAccounts: ConnectedAccount[] = [];
 let mfaStatus: MfaStatus = { enabled: false, hasBackupCodes: false, backupCodesRemaining: 0 };
 let activeSessions: NormalizedSession[] = [];
-let passkeys: PasskeySummary[] = [];
+let passkeys: PasskeySummary[] | null = [];
 
 if (user?.id) {
   const headers = Astro.request.headers;
@@ -71,7 +75,7 @@ const demoNotice = (what: string) => `${what} are disabled in demo mode.`;
       backupCodesRemaining={mfaStatus.backupCodesRemaining}
     />
   )}
-  <SecurityPasskeysCard passkeys={passkeys} demoMode={demoMode} />
+  <SecurityPasskeysCard passkeys={passkeys ?? []} demoMode={demoMode} />
   {demoMode ? (
     <p
       class="card border border-edge bg-surface p-5 text-center text-sm text-ink-muted"

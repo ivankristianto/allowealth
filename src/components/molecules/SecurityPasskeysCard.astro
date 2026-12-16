@@ -52,6 +52,7 @@ const { passkeys, demoMode = false } = Astro.props;
 
   <div
     id="passkeys-list"
+    data-testid="passkeys-list"
     class="border border-edge rounded-2xl overflow-hidden divide-y divide-edge bg-surface"
   >
     <SecurityPasskeysListPartial passkeys={passkeys} demoMode={demoMode} />
@@ -81,6 +82,7 @@ const { passkeys, demoMode = false } = Astro.props;
           size="sm"
           className="max-lg:min-h-11"
           data-confirm-delete-passkey
+          data-testid="confirm-remove-passkey"
           data-deleting-passkey-id=""
         >
           Remove

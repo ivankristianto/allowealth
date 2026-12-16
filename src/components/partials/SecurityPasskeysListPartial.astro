@@ -12,7 +12,11 @@ const { passkeys, demoMode } = Astro.props;
 ---
 
 {passkeys.length === 0 ? (
-  <p id="passkeys-empty" class="p-4 text-sm text-ink-muted text-center">
+  <p
+    id="passkeys-empty"
+    data-testid="passkeys-empty"
+    class="p-4 text-sm text-ink-muted text-center"
+  >
     No passkeys registered yet.
   </p>
 ) : (
@@ -45,6 +49,7 @@ const { passkeys, demoMode } = Astro.props;
           className="max-lg:min-h-11 max-lg:min-w-11 border-0 text-danger hover:text-danger"
           aria-label="Remove passkey"
           data-action="delete-passkey"
+          data-testid="remove-passkey"
           data-passkey-id={passkey.id}
         >
           <Trash size={16} class="stroke-current" aria-hidden="true" />

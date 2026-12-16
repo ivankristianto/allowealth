@@ -274,6 +274,52 @@ async function resetMfaBannerDismissal(page: Page): Promise<void> {
 test.describe('security auth', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
+  test('removes passkeys and refreshes the passkey list', async ({ page, request }) => {
+    const { email, password } = await registerUser(request);
+    ensureOnboardingCompleteForUser(email);
+    runBunScript(`
+      import { Database } from 'bun:sqlite';
+
+      const db = new Database(${JSON.stringify(E2E_DB_PATH)});
+      const user = db.query('SELECT id FROM user WHERE email = ?').get(${JSON.stringify(email)});
+      const insert = db.query(
+        'INSERT INTO passkey (id, name, publicKey, userId, credentialID, counter, deviceType, backedUp, createdAt, updatedAt) ' +
+        "VALUES (?, ?, 'inert-e2e-fixture', ?, ?, 0, 'singleDevice', 0, unixepoch(), unixepoch())"
+      );
+      for (const name of ['First fixture', 'Second fixture', 'Third fixture']) {
+        const id = crypto.randomUUID();
+        insert.run(id, name, user.id, id);
+      }
+      db.close();
+    `);
+    await loginViaPage(page, email, password);
+    await page.goto('/settings/security');
+
+    const fragment = (url: URL) =>
+      url.pathname === '/settings/security' && url.searchParams.get('_render') === 'html';
+    const remove = page.getByTestId('passkeys-list').getByTestId('remove-passkey');
+    const confirm = page.getByTestId('confirm-remove-passkey');
+    await expect(remove).toHaveCount(3);
+
+    await page.route(fragment, (route) => route.fulfill({ status: 500 }), { times: 1 });
+    await remove.first().click();
+    await confirm.click();
+    await expect(page.getByTestId('toast-error')).toBeVisible();
+    await expect(remove).toHaveCount(3);
+
+    await remove.nth(1).click();
+    const refreshed = page.waitForResponse((response) => fragment(new URL(response.url())));
+    await confirm.click();
+    const response = await refreshed;
+    expect(response.ok()).toBe(true);
+    expect(response.headers()['cache-control']).toBe('private, no-store');
+    await expect(remove).toHaveCount(1);
+
+    await remove.first().click();
+    await confirm.click();
+    await expect(page.getByTestId('passkeys-empty')).toBeVisible();
+  });
+
   test('Google sign-in returns to the page the user was sent to sign in from', async ({ page }) => {
     const callbackURLs: string[] = [];
     // Stand in for Google: record what the button asked for and send the browser back to /login.
