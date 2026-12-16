@@ -1,0 +1,59 @@
+paths:
+  /api/security/audit-logs:
+    get:
+      tags: [User]
+      summary: Download the security audit CSV
+      description: |
+        Exports up to 1,000 of the current user's most recent audit entries for the active workspace.
+        Columns are Timestamp, Action, Entity Type, Entity ID, Details, and Acting Token, in that order.
+        Acting Token is the recorded display name followed by the token kind in parentheses.
+        It is empty when attribution is unavailable. Entity ID is empty for token entities.
+        A leading apostrophe keeps formula-like token names as text in spreadsheets.
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Security audit CSV attachment
+          headers:
+            Content-Disposition:
+              description: Attachment filename with the current date in the workspace timezone
+              schema:
+                type: string
+                example: 'attachment; filename="security-audit-2024-01-15.csv"'
+          content:
+            text/csv:
+              schema:
+                type: string
+                example: |
+                  Timestamp,Action,Entity Type,Entity ID,Details,Acting Token
+                  2024-01-15T10:00:00.000Z,Updated Transaction,Transaction,example-transaction,Changed: amount,Nightly import (App Password)
+        '401':
+          description: No authenticated session, or the signed-in workspace user has no workspace assigned
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+              example:
+                success: false
+                error:
+                  message: Unauthorized
+        '403':
+          description: A super administrator requested the export without a workspace context
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+              example:
+                success: false
+                error:
+                  message: Workspace context required
+        '500':
+          description: The audit log could not be exported
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+              example:
+                success: false
+                error:
+                  message: Failed to export audit logs
