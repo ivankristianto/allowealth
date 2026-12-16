@@ -46,6 +46,9 @@ const { redirectTo = '' } = Astro.props;
             type="text"
             id="mfa-code"
             name="code"
+            required
+            aria-required="true"
+            aria-describedby="mfa-instructions mfa-messages"
             placeholder="000000"
             class="input w-full rounded-lg py-4 px-6 h-14 text-center text-2xl font-bold tracking-[0.5em] border border-edge"
             inputmode="numeric"
@@ -62,6 +65,9 @@ const { redirectTo = '' } = Astro.props;
             type="text"
             id="backup-code"
             name="backup-code"
+            required
+            aria-required="true"
+            aria-describedby="mfa-instructions mfa-messages"
             placeholder="XXXXX-XXXXX"
             class="input w-full rounded-lg py-4 px-6 h-14 text-center text-lg font-bold tracking-widest border border-edge"
             autocomplete="off"

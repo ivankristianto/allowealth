@@ -97,15 +97,20 @@ function initMfaSetupModal(signal: AbortSignal) {
       };
 
       const clearError = () => {
+        passwordInput.removeAttribute('aria-invalid');
+        codeInput.removeAttribute('aria-invalid');
         if (!errorEl) return;
         errorEl.textContent = '';
         errorEl.classList.add('hidden');
       };
 
-      const showError = (message: string) => {
-        if (!errorEl) return;
-        errorEl.classList.remove('hidden');
-        errorEl.textContent = message;
+      const showError = (message: string, input: HTMLInputElement) => {
+        if (errorEl) {
+          errorEl.classList.remove('hidden');
+          errorEl.textContent = message;
+        }
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
       };
 
       const resetModal = () => {
@@ -159,7 +164,7 @@ function initMfaSetupModal(signal: AbortSignal) {
 
         const password = passwordInput.value;
         if (!password) {
-          showError('Please enter your account password.');
+          showError('Please enter your account password.', passwordInput);
           return;
         }
 
@@ -215,9 +220,10 @@ function initMfaSetupModal(signal: AbortSignal) {
           }
 
           setStep('setup');
+          continueBtn?.focus();
         } catch (error) {
           setStep('credentials');
-          showError(getAuthErrorMessage(error, 'Failed to initialize MFA setup.'));
+          showError(getAuthErrorMessage(error, 'Failed to initialize MFA setup.'), passwordInput);
         } finally {
           if (startBtn) startBtn.disabled = false;
         }
@@ -235,7 +241,7 @@ function initMfaSetupModal(signal: AbortSignal) {
 
         const code = codeInput.value.trim();
         if (!/^\d{6}$/.test(code)) {
-          showError('Please enter a valid 6-digit code.');
+          showError('Please enter a valid 6-digit code.', codeInput);
           return;
         }
 
@@ -272,7 +278,7 @@ function initMfaSetupModal(signal: AbortSignal) {
           );
         } catch (error) {
           const message = getAuthErrorMessage(error, 'Failed to verify setup code.');
-          showError(message);
+          showError(message, codeInput);
         } finally {
           if (verifyBtn) verifyBtn.disabled = false;
         }

@@ -37,11 +37,11 @@ const { id = 'mfa-setup-modal' } = Astro.props;
         </div>
       </div>
 
-      <div role="alert" aria-atomic="true">
+      <div id={`${id}-error`} role="alert" aria-atomic="true">
         <p class="hidden alert alert-danger text-sm" data-mfa-error></p>
       </div>
 
-      <form method="post" data-step="credentials" class="space-y-4">
+      <form method="post" data-step="credentials" class="space-y-4" novalidate>
         <div>
           <label
             for={`${id}-password`}
@@ -52,6 +52,9 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           <input
             id={`${id}-password`}
             name="password"
+            required
+            aria-required="true"
+            aria-describedby={`${id}-error`}
             type="password"
             autocomplete="current-password"
             placeholder="Enter your password"
@@ -111,7 +114,7 @@ const { id = 'mfa-setup-modal' } = Astro.props;
         </Button>
       </div>
 
-      <form method="post" data-step="verify" class="hidden space-y-4">
+      <form method="post" data-step="verify" class="hidden space-y-4" novalidate>
         <div>
           <label
             for={`${id}-code`}
@@ -122,6 +125,9 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           <input
             id={`${id}-code`}
             name="code"
+            required
+            aria-required="true"
+            aria-describedby={`${id}-error`}
             type="text"
             inputmode="numeric"
             autocomplete="one-time-code"

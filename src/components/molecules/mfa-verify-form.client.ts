@@ -26,13 +26,17 @@ function initMfaVerifyForm() {
     let isBackupMode = false;
 
     const clearError = () => {
+      mfaCodeInput?.removeAttribute('aria-invalid');
+      backupCodeInput?.removeAttribute('aria-invalid');
       if (errorText) errorText.textContent = '';
       errorAlert?.classList.add('hidden');
     };
 
-    const showError = (message: string) => {
+    const showError = (message: string, field: HTMLInputElement | null) => {
       errorAlert?.classList.remove('hidden');
       if (errorText) errorText.textContent = message;
+      field?.setAttribute('aria-invalid', 'true');
+      field?.focus();
     };
 
     toggleButton?.addEventListener('click', () => {
@@ -71,20 +75,25 @@ function initMfaVerifyForm() {
 
       clearError();
 
-      const code = isBackupMode ? backupCodeInput?.value.trim() : mfaCodeInput?.value.trim();
+      const field = isBackupMode ? backupCodeInput : mfaCodeInput;
+      const code = field?.value.trim();
       if (!code) {
-        showError(isBackupMode ? 'Please enter a backup code' : 'Please enter a verification code');
+        showError(
+          isBackupMode ? 'Please enter a backup code' : 'Please enter a verification code',
+          field
+        );
         return;
       }
 
       if (!isBackupMode && !/^\d{6}$/.test(code)) {
-        showError('Please enter a valid 6-digit code');
+        showError('Please enter a valid 6-digit code', field);
         return;
       }
 
       if (buttonText) buttonText.classList.add('hidden');
       if (loadingSpinner) loadingSpinner.classList.remove('hidden');
       submitButton.disabled = true;
+      if (toggleButton instanceof HTMLButtonElement) toggleButton.disabled = true;
 
       try {
         const result = isBackupMode
@@ -98,7 +107,7 @@ function initMfaVerifyForm() {
             });
 
         if (result.error) {
-          showError(result.error.message || 'Invalid verification code');
+          showError(result.error.message || 'Invalid verification code', field);
           return;
         }
 
@@ -107,13 +116,14 @@ function initMfaVerifyForm() {
           return;
         }
 
-        showError('Invalid verification code');
+        showError('Invalid verification code', field);
       } catch {
-        showError('An error occurred. Please try again.');
+        showError('An error occurred. Please try again.', field);
       } finally {
         if (buttonText) buttonText.classList.remove('hidden');
         if (loadingSpinner) loadingSpinner.classList.add('hidden');
         submitButton.disabled = false;
+        if (toggleButton instanceof HTMLButtonElement) toggleButton.disabled = false;
       }
     });
   }
