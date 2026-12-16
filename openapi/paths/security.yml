@@ -28,7 +28,7 @@ paths:
                   Timestamp,Action,Entity Type,Entity ID,Details,Acting Token
                   2024-01-15T10:00:00.000Z,Updated Transaction,Transaction,example-transaction,Changed: amount,Nightly import (App Password)
         '401':
-          description: No authenticated session with access to the security audit
+          description: No authenticated session, or the signed-in workspace user has no workspace assigned
           content:
             application/json:
               schema:
@@ -38,7 +38,7 @@ paths:
                 error:
                   message: Unauthorized
         '403':
-          description: The authenticated user has no active workspace context for the export
+          description: A super administrator requested the export without a workspace context
           content:
             application/json:
               schema:

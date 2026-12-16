@@ -11,9 +11,13 @@ const dbPath = join(import.meta.dir, `security-audit-${nanoid(8)}.test.sqlite`);
 const testDb = createSetupSqlDatabase(dbPath);
 const workspaceId = `ws-${nanoid(8)}`;
 const userId = `usr-${nanoid(8)}`;
+const otherWorkspaceId = `ws-${nanoid(8)}`;
+const otherUserId = `usr-${nanoid(8)}`;
 
 beforeAll(() => {
   seedWorkspaceUser(testDb.db, { workspaceId, userId });
+  seedWorkspaceUser(testDb.db, { workspaceId, userId: otherUserId });
+  seedWorkspaceUser(testDb.db, { workspaceId: otherWorkspaceId, userId: `usr-${nanoid(8)}` });
   const rows = [
     {
       id: 'sample-import',
@@ -56,7 +60,23 @@ beforeAll(() => {
   ] satisfies (typeof auditLogs.$inferInsert)[];
   testDb.db
     .insert(auditLogs)
-    .values(rows.map((row) => ({ ...row, workspace_id: workspaceId, user_id: userId })))
+    .values([
+      ...rows.map((row) => ({ ...row, workspace_id: workspaceId, user_id: userId })),
+      {
+        id: 'sample-other-user',
+        workspace_id: workspaceId,
+        user_id: otherUserId,
+        action: 'login',
+        entity_type: 'session',
+      },
+      {
+        id: 'sample-other-workspace',
+        workspace_id: otherWorkspaceId,
+        user_id: userId,
+        action: 'login',
+        entity_type: 'session',
+      },
+    ])
     .run();
   setTestEnv({ DATABASE_URL: dbPath });
   resetDb();

@@ -5,7 +5,7 @@
  * for the current user and exporting their full audit history as CSV.
  */
 
-import { type Database, getActiveSchema } from '@/db';
+import { type Database, type IDatabase, getActiveSchema } from '@/db';
 import { and, desc, eq, gte, lte } from 'drizzle-orm';
 import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
 import type { TokenActor } from '@/lib/token-actor';
@@ -184,23 +184,12 @@ export interface ListSecurityEventsOptions {
   actorTokenId?: string;
 }
 
-export interface AuditLogRow {
-  id: string;
-  action: string;
-  entityType: string;
-  entityId: string | null;
-  workspaceId: string;
-  createdAt: Date;
-  oldValue: string | null;
-  newValue: string | null;
-}
-
 export class AuditLogService {
   private get schema() {
     return getActiveSchema();
   }
 
-  constructor(private db: Database) {}
+  constructor(private db: Omit<IDatabase, 'select'> & Pick<Database, 'select'>) {}
 
   /**
    * Fetch the most recent audit log entries for a specific user and workspace,
