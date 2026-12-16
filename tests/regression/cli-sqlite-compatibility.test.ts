@@ -106,9 +106,9 @@ describe('SQLite restore CLI', () => {
     expect(output).toContain('- format: sql');
   });
 
-  it('selects a newer SQL dump with a legacy extension', () => {
+  it('selects a newer SQL dump with a legacy extension and a savepoint', () => {
     const file = join(directory, 'sqlite-legacy.dump');
-    writeFileSync(file, 'CREATE TABLE fixture (id INTEGER);');
+    writeFileSync(file, 'SAVEPOINT dump; CREATE TABLE fixture (id INTEGER); RELEASE dump;');
     utimesSync(file, 3, 3);
 
     const output = runRestorePreview(['--target', 'sqlite', 'db', 'restore']);

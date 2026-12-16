@@ -297,7 +297,6 @@ export default defineCommand({
           source === 'cloud' ? (args['cloud-dir'] as string) : (args['backups-dir'] as string)
         );
         const {
-          assertNonemptyBackup,
           detectSchemaVersion,
           inferRestoreFormat,
           listSqliteBackups,
@@ -321,8 +320,10 @@ export default defineCommand({
         }
 
         const backupStats = statSync(selectedFile);
+        if (backupStats.size === 0) {
+          throw new Error('Backup file is empty.');
+        }
         const format = inferRestoreFormat(selectedFile);
-        assertNonemptyBackup(selectedFile, format, backupStats.size);
 
         const schemaVersion = detectSchemaVersion(selectedFile, format);
 
@@ -335,7 +336,7 @@ export default defineCommand({
         console.log(`- schema version: ${schemaVersion ?? 'unknown'}`);
 
         if (args['dry-run']) {
-          console.log('\n✅ Dry-run completed. Backup format checked.');
+          console.log('\n✅ Dry-run completed.');
           return;
         }
 

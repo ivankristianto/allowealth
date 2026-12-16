@@ -30,7 +30,8 @@ const SIDECAR_SUFFIXES = ['-wal', '-shm', '-journal'] as const;
 const BACKUP_SAMPLE_SIZE = 4096;
 const SCHEMA_DETECTION_BUFFER_SIZE = 256 * 1024;
 const SQLITE_HEADER = 'SQLite format 3\0';
-const SQL_DUMP_PREAMBLE = /^(?:\s*(?:--[^\r\n]*|\/\*[\s\S]*?\*\/|(?:PRAGMA|BEGIN)\b[^;]*;))*\s*/i;
+const SQL_DUMP_PREAMBLE =
+  /^(?:\s*(?:--[^\r\n]*|\/\*[\s\S]*?\*\/|(?:PRAGMA|BEGIN|SAVEPOINT)\b[^;]*;))*\s*/i;
 const SQL_DUMP_STATEMENTS = [
   /^CREATE\s+(?:(?:TEMP(?:ORARY)?|UNIQUE|VIRTUAL)\s+)?(?:TABLE|INDEX|VIEW|TRIGGER)\b/i,
   /^(?:INSERT(?:\s+OR\s+\w+)?|REPLACE)\s+INTO\b/i,
@@ -94,19 +95,6 @@ export function inferRestoreFormat(filePath: string): RestoreFormat {
   }
 
   return backupFormatForName(filePath);
-}
-
-export function assertNonemptyBackup(filePath: string, format: RestoreFormat, size: number): void {
-  if (size <= 0) {
-    throw new Error('Backup file is empty.');
-  }
-
-  if (format === 'sql') {
-    const sample = readBackupPrefix(filePath, BACKUP_SAMPLE_SIZE).toString('utf8');
-    if (!sample.trim()) {
-      throw new Error('SQL backup file is empty.');
-    }
-  }
 }
 
 export function detectSchemaVersion(filePath: string, format: RestoreFormat): string | null {

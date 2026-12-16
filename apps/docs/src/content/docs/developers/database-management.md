@@ -84,7 +84,7 @@ Restore stops before replacing the target if the candidate contains no tables or
 
 Stop the app server before restoring. Restore uses the wipe guard, so it needs `--yes`, plus `--force` when the target holds real users.
 
-Automatic restore selects the newest `sqlite-*` backup in the selected source directory. It checks for a SQLite header in `.db`, `.sqlite`, and `.sqlite3` files, or a dump statement in the first 4 KiB of a SQL dump regardless of its suffix. SQLite sidecars are skipped. Pass `--file` for names without the `sqlite-` prefix, SQL dumps with long preambles, or `pre-restore-*.db` backups.
+Automatic restore selects the newest `sqlite-*` backup in the selected source directory. SQLite database files need a `.db`, `.sqlite`, or `.sqlite3` suffix and a SQLite header. Other files qualify as SQL dumps if there is a dump statement in the first 4 KiB. SQLite sidecars are skipped. Pass `--file` for names without the `sqlite-` prefix, SQL dumps with long preambles, or `pre-restore-*.db` backups.
 
 ### Dry run
 
