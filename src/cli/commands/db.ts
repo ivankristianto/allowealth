@@ -298,8 +298,8 @@ export default defineCommand({
         );
         const {
           assertNonemptyBackup,
-          detectBackupFormat,
           detectSchemaVersion,
+          inferRestoreFormat,
           listSqliteBackups,
           restoreDatabase,
           SQLITE_BACKUP_PREFIX,
@@ -321,7 +321,7 @@ export default defineCommand({
         }
 
         const backupStats = statSync(selectedFile);
-        const format = detectBackupFormat(selectedFile);
+        const format = inferRestoreFormat(selectedFile);
         assertNonemptyBackup(selectedFile, format, backupStats.size);
 
         const schemaVersion = detectSchemaVersion(selectedFile, format);

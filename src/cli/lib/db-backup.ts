@@ -86,7 +86,7 @@ export function listSqliteBackups(dir: string): SqliteBackup[] {
   return backups.sort((a, b) => b.mtime - a.mtime);
 }
 
-export function detectBackupFormat(filePath: string): RestoreFormat {
+export function inferRestoreFormat(filePath: string): RestoreFormat {
   const header = readBackupPrefix(filePath, 2);
 
   if (header[0] === 0x1f && header[1] === 0x8b) {

@@ -401,17 +401,11 @@ bun run aw db restore --dry-run
 bun run aw db restore --file backups/sqlite-2026-03-04T16-30-00.db --yes --force
 ```
 
-- **Backup** reads the `DATABASE_URL` database and writes it with `VACUUM INTO`, so writes still in the WAL are included. The file is created with mode `0600`.
+- **Backup** reads the `DATABASE_URL` database and writes it with `VACUUM INTO`, so writes still in the WAL are included. The default file is `backups/sqlite-<timestamp>.db`, created with mode `0600`.
 - **Selection** uses the newest `sqlite-*` backup in the selected source directory. It checks for a SQLite header in `.db`, `.sqlite`, and `.sqlite3` files, or a dump statement in the first 4 KiB of a SQL dump regardless of its suffix. SQLite sidecars are skipped. Pass `--file` for names without the `sqlite-` prefix, SQL dumps with long preambles, or `pre-restore-*.db` backups.
-- **Restore** checks the backup with `PRAGMA integrity_check` and builds a temp file next to the target. A `.sql` dump is loaded into a fresh database, never into the populated one. It then deletes the target's stale `-wal` and `-shm` and renames the temp file into place.
+- **Restore** builds a temporary database next to the target and verifies it with `PRAGMA integrity_check`. SQL dumps load into that temporary database. Restore then deletes the target's stale `-wal` and `-shm` and renames the temporary file into place.
 - **Dry run** shows the selected file and format. During restore, candidates must contain at least one table and a SQL dump must close its transaction before the target can be replaced.
 - **Flags:** restore uses the wipe guard. `--yes` confirms. `--force` is needed when the target holds real users, which is the usual case. Unless `--no-backup` is given, it first writes a `pre-restore-*.db` backup.
-
-**Backup format by target:**
-
-| Target   | Default Format | Valid Formats |
-| -------- | -------------- | ------------- |
-| `sqlite` | `.db`          | `.db`, `.sql` |
 
 #### Audit Log Pruning
 
