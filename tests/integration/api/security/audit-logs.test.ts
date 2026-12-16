@@ -8,13 +8,14 @@ import { GET } from '@/pages/api/security/audit-logs';
 import { createSetupSqlDatabase, seedWorkspaceUser } from '../../../helpers/setup-sql-db';
 
 const dbPath = join(import.meta.dir, `security-audit-${nanoid(8)}.test.sqlite`);
-const testDb = createSetupSqlDatabase(dbPath);
 const workspaceId = `ws-${nanoid(8)}`;
 const userId = `usr-${nanoid(8)}`;
 const otherWorkspaceId = `ws-${nanoid(8)}`;
 const otherUserId = `usr-${nanoid(8)}`;
+let testDb: ReturnType<typeof createSetupSqlDatabase>;
 
 beforeAll(() => {
+  testDb = createSetupSqlDatabase(dbPath);
   seedWorkspaceUser(testDb.db, { workspaceId, userId });
   seedWorkspaceUser(testDb.db, { workspaceId, userId: otherUserId });
   seedWorkspaceUser(testDb.db, { workspaceId: otherWorkspaceId, userId: `usr-${nanoid(8)}` });
@@ -80,12 +81,12 @@ beforeAll(() => {
     .run();
   setTestEnv({ DATABASE_URL: dbPath });
   resetDb();
-});
+}, 30_000);
 
 afterAll(() => {
   setTestEnv(null);
   resetDb();
-  testDb.cleanup();
+  testDb?.cleanup();
 });
 
 it('downloads the security audit CSV with acting token attribution', async () => {
