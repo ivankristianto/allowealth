@@ -1,4 +1,4 @@
-import { isNavPathActive, navCurrentValue } from '@/components/layouts/nav-path';
+import { navCurrentValue } from '@/components/layouts/nav-path';
 
 const ACTIVE_CLASSES = [
   'bg-accent/5',
@@ -46,31 +46,6 @@ function updateNavActiveState(): void {
     const icon = link.querySelector('svg');
     if (icon) {
       icon.classList.toggle('text-accent', active);
-    }
-  });
-
-  document.querySelectorAll<HTMLAnchorElement>('[data-mobile-nav-href]').forEach((link) => {
-    const href = link.getAttribute('data-mobile-nav-href');
-    if (!href) return;
-
-    const active = isNavPathActive(href, currentPath);
-    link.classList.toggle('text-accent', active);
-
-    if (active) {
-      link.setAttribute('aria-current', 'page');
-    } else {
-      link.removeAttribute('aria-current');
-    }
-
-    const iconBg = link.querySelector<HTMLElement>('span.rounded-full');
-    if (iconBg) {
-      iconBg.classList.toggle('bg-accent/20', active);
-      iconBg.classList.toggle('bg-surface-raised', !active);
-    }
-
-    const icon = link.querySelector('svg');
-    if (icon) {
-      icon.classList.toggle('scale-110', active);
     }
   });
 }

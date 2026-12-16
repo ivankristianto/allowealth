@@ -95,7 +95,7 @@ const listClass =
     <div class="flex-1 h-px bg-surface-strong"></div>
   </div>
 
-  <ul class={listClass} data-nav-list="app">
+  <ul class={listClass}>
     {isSuperAdmin ? <AdminNav currentPath={currentPath} /> : <UserNav currentPath={currentPath} />}
   </ul>
 

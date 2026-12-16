@@ -70,6 +70,10 @@ test.describe('Settings navigation', () => {
     await expect(page.getByTestId('settings-heading')).toBeFocused();
     await page.goBack();
     await expect(security).toBeFocused();
+    await more.click();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
     await page.goForward();
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByTestId('settings-heading')).toBeFocused();
@@ -104,13 +108,14 @@ test.describe('Settings navigation', () => {
   }) => {
     test.skip(isMobile, 'Desktop sidebar only');
 
-    await page.goto('/settings/security');
+    await page.goto('/transactions');
     const settings = page.getByTestId('nav-settings');
-    await expect(page.getByTestId('nav-transactions')).toBeVisible();
-    await expect(settings).toHaveAttribute('aria-current', 'location');
-
-    await page.getByTestId('all-settings-link').click();
+    await settings.click();
     await expect(settings).toHaveAttribute('aria-current', 'page');
+    await page.goBack();
+    await expect(settings).toBeFocused();
+    await page.goForward();
+    await expect(page.getByTestId('settings-heading')).toBeFocused();
     await page.getByTestId('settings-row-activity').click();
     await expect(page.getByTestId('settings-heading')).toBeFocused();
     const [download] = await Promise.all([
@@ -118,17 +123,6 @@ test.describe('Settings navigation', () => {
       page.getByTestId('download-security-audit').click(),
     ]);
     expect(download.suggestedFilename()).toMatch(/^security-audit-.*\.csv$/);
-    await expect(settings).toHaveAttribute('aria-current', 'location');
-
-    await page.getByTestId('nav-transactions').click();
-    await expect(settings).not.toHaveAttribute('aria-current');
-    await settings.click();
-    await expect(settings).toHaveAttribute('aria-current', 'page');
-    await page.goBack();
-    await expect(settings).toBeFocused();
-    await page.goBack();
-    await expect(settings).toHaveAttribute('aria-current', 'location');
-    await page.reload();
     await expect(settings).toHaveAttribute('aria-current', 'location');
   });
 });

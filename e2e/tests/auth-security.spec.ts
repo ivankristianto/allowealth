@@ -493,11 +493,6 @@ test.describe('super admin account settings', () => {
     await page.getByTestId('all-settings-link').click();
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByTestId(/^settings-row-/)).toHaveCount(2);
-    await page.getByTestId('admin-nav-admin-users').click();
-    await expect(page).toHaveURL(/\/admin\/users$/);
-    await expect(page.getByTestId('admin-nav-admin')).not.toHaveAttribute('aria-current');
-    await expect(page.getByTestId('admin-nav-admin-users')).toHaveAttribute('aria-current', 'page');
-
     await page.goto('/settings/security');
     const newPassword = 'NewPassword456!';
     await page.locator('[data-password-change] summary').click();
