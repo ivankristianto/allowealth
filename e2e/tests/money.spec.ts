@@ -75,7 +75,7 @@ test.describe('Money flows', () => {
     await addTransactionPage.gotoAddTransaction('expense');
     const form = page.getByTestId('transaction-form').filter({ visible: true });
     const date = form.getByTestId('transaction-date-input');
-    const custom = form.locator('[data-date-pick=custom]');
+    const custom = form.getByTestId('transaction-date-custom');
     await expect(date).toHaveAccessibleName('Date Other');
     await form.getByRole('button', { name: 'Yesterday', exact: true }).focus();
     await page.keyboard.press('Tab');
@@ -100,7 +100,8 @@ test.describe('Money flows', () => {
     await expect(date).toHaveValue('');
     await expect(date).toHaveAttribute('aria-invalid', 'true');
     await expect(date).toHaveAccessibleDescription('Date is required');
-    await expect(form.getByText('Date is required', { exact: true })).toBeVisible();
+    await expect(form.getByTestId('transaction-date-error')).toBeVisible();
+    await expect(form.getByTestId('transaction-date-error')).toHaveText('Date is required');
     await expect(form.getByTestId('transaction-submit-btn')).toBeDisabled();
     await form.getByRole('button', { name: 'Today', exact: true }).press('Enter');
     await expect(date).not.toHaveAccessibleDescription('Date is required');
@@ -135,7 +136,7 @@ test.describe('Money flows', () => {
 
     const form = page.locator('#transaction-drawer [data-testid="transaction-form"]:visible');
     await expect(form).toBeVisible();
-    await expect(form.locator('[data-date-pick=custom]')).not.toHaveAttribute('aria-pressed');
+    await expect(form.getByTestId('transaction-date-custom')).not.toHaveAttribute('aria-pressed');
     await form.locator('[data-testid="transaction-description-input"]').fill(editedTitle);
     await form
       .locator('[data-testid="transaction-amount-input"]')

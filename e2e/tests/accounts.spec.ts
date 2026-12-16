@@ -16,7 +16,7 @@ test.describe('Accounts', () => {
     await accountsPage.expectAccountExists(name);
     const row = page.getByTestId('account-item').filter({ hasText: name });
     const balance = await row.getByTestId('account-balance').innerText();
-    const open = row.locator('[data-account-open]');
+    const open = row.getByTestId('account-row-open');
     await expect(open).toHaveAccessibleName(new RegExp(RegExp.escape(name)));
     await expect(open).toHaveAccessibleName(new RegExp(RegExp.escape(balance)));
   });
