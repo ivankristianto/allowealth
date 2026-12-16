@@ -13,6 +13,7 @@ import {
 const renderedToasts = new Map<string, HTMLElement>();
 const toastAnimations = new Map<HTMLElement, ReturnType<typeof animate>>();
 const dismissing = new Set<string>();
+const toastActionClasses = 'min-h-11 shrink-0 rounded-lg px-2 font-bold underline';
 
 const focusRestoreMap = new Map<string, HTMLElement>();
 
@@ -110,7 +111,7 @@ function createToastElement(toast: ToastMessage): HTMLElement {
     const actionButton = document.createElement('button');
     actionButton.type = 'button';
     // Underlined text reads as a control on every alert colour (a ghost button would not)
-    actionButton.className = 'min-h-11 shrink-0 rounded-lg px-2 font-bold underline';
+    actionButton.className = toastActionClasses;
     actionButton.textContent = label;
     actionButton.setAttribute('data-toast-action', '');
     actionButton.addEventListener('click', () => {
@@ -123,7 +124,7 @@ function createToastElement(toast: ToastMessage): HTMLElement {
 
   const closeButton = document.createElement('button');
   closeButton.type = 'button';
-  closeButton.className = 'min-h-11 shrink-0 rounded-lg px-2 font-bold underline';
+  closeButton.className = toastActionClasses;
   closeButton.textContent = 'Dismiss';
   closeButton.setAttribute('aria-label', 'Dismiss notification');
   closeButton.addEventListener('click', () => void dismissToast(toast.id, toastEl, true));

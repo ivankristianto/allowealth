@@ -18,6 +18,7 @@ export function fadeUpdatedRegion(region: HTMLElement, duration = 0.15): void {
     if (motion.matches) fade.complete();
   };
   const finish = () => {
+    busyObserver.disconnect();
     motion.removeEventListener('change', onChange);
     if (stopFades.get(region) !== stop) return;
     stopFades.delete(region);
@@ -28,6 +29,10 @@ export function fadeUpdatedRegion(region: HTMLElement, duration = 0.15): void {
     fade.cancel();
     finish();
   };
+  const busyObserver = new MutationObserver(() => {
+    if (region.inert) stop();
+  });
+  busyObserver.observe(region, { attributeFilter: ['inert'] });
   stopFades.set(region, stop);
   motion.addEventListener('change', onChange);
   void fade.finished.then(finish);
