@@ -129,7 +129,7 @@ export function formatAmountForTyping(value: string, currency: Currency = 'IDR')
   const isNegative = cleaned.startsWith('-');
   cleaned = cleaned.replace(/-/g, '');
 
-  if (!cleaned) return '';
+  if (!cleaned) return isNegative ? '-' : '';
 
   let decimalIndex = -1;
 

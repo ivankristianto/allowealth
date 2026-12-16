@@ -1,166 +1,204 @@
 ---
-/**
- * Calculators Page
- *
- * Financial tools page with compound interest calculator.
- * Features tabbed interface for different calculator types.
- *
- * @route /calculators
- */
-
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import TabSwitcher from '@/components/molecules/TabSwitcher.astro';
-import Label from '@/components/atoms/Label.astro';
-import Button from '@/components/atoms/Button.astro';
-import Input from '@/components/atoms/Input.astro';
 import AmountInput from '@/components/atoms/AmountInput.astro';
-import type { Tab } from '@/components/molecules/TabSwitcher.astro';
 import { workspaceMetaService } from '@/services';
-import type { Currency } from '@/lib/constants/currency';
 import { parseCalculatorTab } from '@/lib/calculators/tabs';
 
-const currentPath = '/calculators';
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) {
   return Astro.redirect('/login');
 }
-const primaryCurrency: Currency = await workspaceMetaService.getCurrency(user.workspaceId);
+const currency = await workspaceMetaService.getCurrency(user.workspaceId);
 const activeTab = parseCalculatorTab(Astro.url.searchParams.get('tab'));
-
-// Tab configuration - icons must match the keys in TabSwitcher's iconMap
-const tabs: Tab[] = [
-  { id: 'compound', label: 'Compound Interest', icon: 'trending_up' },
-  { id: 'loan', label: 'Loan & Mortgage', icon: 'home' },
-  { id: 'savings', label: 'Savings Goal', icon: 'piggy_bank' },
+const tabs = [
+  { id: 'compound', label: 'Compound Interest' },
+  { id: 'loan', label: 'Loan & Mortgage' },
+  { id: 'savings', label: 'Savings Goal' },
 ];
 ---
 
-<ProtectedLayout title="Calculators" currentPath={currentPath} subtitle="Financial planning tools">
-  <div class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8">
-    <!-- Tab Switcher -->
-    <TabSwitcher activeTab={activeTab} tabs={tabs} />
+<ProtectedLayout title="Calculators" currentPath="/calculators" subtitle="Financial planning tools">
+  <div class="mx-auto max-w-6xl space-y-4" data-calculator-page>
+    <TabSwitcher activeTab={activeTab} tabs={tabs} label="Calculators" />
 
-    <!-- Calculator Content -->
-    <div data-calculator-content>
-      <!-- Compound Interest Calculator -->
-      <section
-        id="compound-panel"
-        role="tabpanel"
-        aria-labelledby="compound-tab"
-        data-calculator="compound"
-        class="space-y-8"
-        hidden={activeTab !== 'compound'}
-      >
-        <form method="post" id="compound-calculator-form" data-primary-currency={primaryCurrency}>
-          <!-- Input Form Card -->
-          <div class="bg-surface p-6 sm:p-8 rounded-card border border-edge shadow-sm">
-            <div class="mb-6">
-              <h3 class="text-xl font-bold text-ink tracking-tight leading-none">
-                Compound Interest Calculator
-              </h3>
-              <p class="text-sm text-ink/60 mt-3 font-medium">
-                Calculate how your investments grow over time.
-              </p>
+    <section
+      id="compound-panel"
+      role="tabpanel"
+      aria-labelledby="compound-tab"
+      hidden={activeTab !== 'compound'}
+    >
+      <div class="grid items-start gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <form
+          method="post"
+          id="compound-calculator-form"
+          data-primary-currency={currency}
+          aria-labelledby="scenario-heading"
+          class="min-w-0 rounded-card border border-edge bg-surface"
+          novalidate
+        >
+          <div class="border-b border-edge p-4">
+            <h2 id="scenario-heading" class="text-lg font-semibold text-primary">
+              Scenario
+            </h2>
+            <p class="mt-1 text-xs text-ink-muted">Interest is added to the balance once a year.</p>
+          </div>
+          <div class="space-y-3 p-4">
+            <p class="text-xs text-ink-muted">All fields required.</p>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="col-span-2 min-w-0 space-y-1">
+                <label for="principal" class="block text-xs font-semibold">
+                  Principal amount <span class="sr-only">in {currency}</span>
+                </label>
+                <div class="relative">
+                  <AmountInput
+                    id="principal"
+                    name="principal"
+                    currency={currency}
+                    placeholder=""
+                    className="min-h-11 border-ink-muted bg-surface-raised aria-invalid:border-danger pe-12 text-lg tabular-nums"
+                    required
+                  />
+                  <span class="calculator-unit" aria-hidden="true">
+                    {currency}
+                  </span>
+                </div>
+                <p id="principal-error" class="text-xs text-danger" hidden></p>
+              </div>
+              <div class="min-w-0 space-y-1">
+                <label for="rate" class="block text-xs font-semibold">
+                  Annual interest <span class="sr-only">in percent</span>
+                </label>
+                <div class="relative">
+                  <input
+                    class="input calculator-number w-full min-h-11 border-ink-muted bg-surface-raised aria-invalid:border-danger pe-7 text-lg tabular-nums"
+                    id="rate"
+                    name="rate"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    aria-invalid="false"
+                    required
+                  />
+                  <span class="calculator-unit" aria-hidden="true">
+                    %
+                  </span>
+                </div>
+                <p id="rate-error" class="text-xs text-danger" hidden></p>
+              </div>
+              <div class="min-w-0 space-y-1">
+                <label for="years" class="block text-xs font-semibold">
+                  Time period <span class="sr-only">in years</span>
+                </label>
+                <div class="relative">
+                  <input
+                    class="input calculator-number w-full min-h-11 border-ink-muted bg-surface-raised aria-invalid:border-danger pe-13 text-lg tabular-nums"
+                    id="years"
+                    name="years"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="50"
+                    step="1"
+                    aria-invalid="false"
+                    required
+                  />
+                  <span class="calculator-unit" aria-hidden="true">
+                    years
+                  </span>
+                </div>
+                <p id="years-error" class="text-xs text-danger" hidden></p>
+              </div>
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-              <!-- Principal Amount Input -->
-              <div>
-                <Label
-                  htmlFor="principal"
-                  className="text-xs font-bold uppercase tracking-widest ml-1"
-                >
-                  Principal Amount
-                </Label>
-                <AmountInput
-                  id="principal"
-                  name="principal"
-                  currency={primaryCurrency}
-                  placeholder="Enter amount"
-                  required
-                  className=" h-10 rounded-lg border border-edge bg-surface-raised pt-2 pb-2 pl-3 pr-10 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-                />
-              </div>
-
-              <!-- Annual Interest Rate Input -->
-              <div>
-                <Label htmlFor="rate" className="text-xs font-bold uppercase tracking-widest ml-1">
-                  Annual Interest Rate (%)
-                </Label>
-                <Input
-                  id="rate"
-                  name="rate"
-                  type="number"
-                  placeholder="Enter rate"
-                  min="0"
-                  step="0.01"
-                  required
-                  className="bg-surface-raised"
-                />
-              </div>
-
-              <!-- Time Period Input -->
-              <div>
-                <Label htmlFor="years" className="text-xs font-bold uppercase tracking-widest ml-1">
-                  Time Period (years)
-                </Label>
-                <Input
-                  id="years"
-                  name="years"
-                  type="number"
-                  placeholder="Enter years"
-                  min="1"
-                  step="1"
-                  required
-                  className="bg-surface-raised"
-                />
-              </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                type="submit"
+                class="button button-accent min-h-11 rounded-lg px-3 text-sm shadow-none aria-disabled:opacity-60"
+              >
+                Calculate
+              </button>
+              <button
+                type="reset"
+                class="button button-ghost min-h-11 rounded-lg border border-edge px-3 text-sm"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                data-calculator-example
+                class="button button-ghost min-h-11 rounded-lg px-2 text-sm"
+              >
+                Load example
+              </button>
             </div>
-
-            <Button
-              type="submit"
-              variant="primary"
-              className="mt-6 h-12 w-full rounded-xl px-6 md:w-auto"
-            >
-              Calculate
-            </Button>
+            <p class="text-xs text-ink-muted">
+              Assumes a constant rate, with no additional deposits, taxes or fees.
+            </p>
+            <p id="calculator-error" role="alert" class="text-sm text-danger empty:sr-only"></p>
           </div>
         </form>
 
-        <!-- Results Section (hidden by default, populated by API) -->
-        <div id="results-container" class="hidden" aria-live="polite"></div>
-      </section>
+        <section
+          class="min-w-0 rounded-card border border-edge bg-surface"
+          aria-labelledby="results-heading"
+        >
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-edge p-4">
+            <h2
+              id="results-heading"
+              tabindex="-1"
+              class="scroll-mt-20 text-lg font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              Results
+            </h2>
+            <p id="calculator-context" class="text-xs text-ink-muted"></p>
+          </div>
+          <p id="calculator-result-placeholder" class="p-4 text-xs text-ink-muted">
+            Enter a scenario and select Calculate to see the balance and interest.
+          </p>
+          <div id="results-container" hidden></div>
+        </section>
+      </div>
+      <p id="calculator-status" class="sr-only" role="status"></p>
+    </section>
 
-      <!-- Placeholder: Loan & Mortgage Calculator -->
+    {tabs.slice(1).map(({ id, label }) => (
       <section
-        id="loan-panel"
+        id={`${id}-panel`}
         role="tabpanel"
-        aria-labelledby="loan-tab"
-        data-calculator="loan"
-        hidden={activeTab !== 'loan'}
+        aria-labelledby={`${id}-tab`}
+        tabindex="0"
+        hidden={activeTab !== id}
+        class="space-y-1 rounded-card border border-edge bg-surface p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <div class="bg-surface p-8 rounded-card border border-edge text-center py-16">
-          <p class="text-ink/60 font-medium">Loan & Mortgage Calculator</p>
-          <p class="text-sm text-ink/40 mt-2">Coming soon...</p>
-        </div>
+        <h2 class="text-lg font-semibold text-primary">{label}</h2>
+        <p class="text-xs text-ink-muted">Coming soon</p>
       </section>
-
-      <!-- Placeholder: Savings Goal Calculator -->
-      <section
-        id="savings-panel"
-        role="tabpanel"
-        aria-labelledby="savings-tab"
-        data-calculator="savings"
-        hidden={activeTab !== 'savings'}
-      >
-        <div class="bg-surface p-8 rounded-card border border-edge text-center py-16">
-          <p class="text-ink/60 font-medium">Savings Goal Calculator</p>
-          <p class="text-sm text-ink/40 mt-2">Coming soon...</p>
-        </div>
-      </section>
-    </div>
+    ))}
   </div>
 </ProtectedLayout>
+
+<style>
+  .calculator-unit {
+    position: absolute;
+    inset-inline-end: var(--spacing-3);
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    color: var(--color-ink-muted);
+    font-size: var(--text-xs);
+    pointer-events: none;
+  }
+
+  .calculator-number {
+    appearance: textfield;
+  }
+
+  .calculator-number::-webkit-inner-spin-button,
+  .calculator-number::-webkit-outer-spin-button {
+    appearance: none;
+  }
+</style>
 
 <script src="../../components/organisms/CalculatorsPage.client.ts"></script>
