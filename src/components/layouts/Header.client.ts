@@ -80,8 +80,11 @@ function initHeaderListeners(signal: AbortSignal): void {
   const focus = root.dataset.settingsFocus as keyof typeof settingsFocusTargets | undefined;
   if (focus && Object.hasOwn(settingsFocusTargets, focus)) {
     delete root.dataset.settingsFocus;
-    document
-      .querySelector<HTMLElement>(settingsFocusTargets[focus])
+    const selectors = [settingsFocusTargets[focus]];
+    if (focus !== 'heading') selectors.push(settingsFocusTargets.more, settingsFocusTargets.rail);
+    selectors
+      .map((selector) => document.querySelector<HTMLElement>(selector))
+      .find((element) => element?.getClientRects().length)
       ?.focus({ preventScroll: true });
   }
   document.addEventListener('astro:before-swap', prepareSettingsFocus, { signal });

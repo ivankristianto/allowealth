@@ -72,6 +72,10 @@ test.describe('Settings navigation', () => {
     await expect(security).toBeFocused();
     await more.click();
     await expect(sheet).toBeVisible();
+    await page.evaluate(() => history.back());
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/\/settings\/security$/);
+    await more.click();
     await page.keyboard.press('Escape');
     await expect(more).toBeFocused();
     await page.goForward();

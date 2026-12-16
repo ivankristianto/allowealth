@@ -52,6 +52,24 @@ export function initMobileNav(signal: AbortSignal): void {
     },
     { signal }
   );
+  window.navigation?.addEventListener(
+    'navigate',
+    (event) => {
+      const current = window.navigation.currentEntry;
+      if (
+        sheet.open &&
+        !releaseHistoryEntry &&
+        current &&
+        event.cancelable &&
+        event.navigationType === 'traverse' &&
+        event.destination.index < current.index
+      ) {
+        event.preventDefault();
+        sheet.close();
+      }
+    },
+    { signal }
+  );
   sheet.addEventListener('close', release, { signal });
   signal.addEventListener('abort', release, { once: true });
 

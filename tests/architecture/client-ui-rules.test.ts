@@ -109,7 +109,7 @@ const TOUCH_CONTROLS: Array<[file: string, control: string, classes: RegExp]> = 
     /class="([^"]*)"\s+data-row-check/,
   ],
   [
-    'src/components/molecules/SecurityPasskeysCard.astro',
+    'src/components/partials/SecurityPasskeysListPartial.astro',
     'Remove passkey button',
     /className="([^"]*)"\s+aria-label="Remove passkey"/,
   ],

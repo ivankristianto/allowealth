@@ -1,6 +1,9 @@
 ---
 /** Sign-in and security: two-step, passkeys, password, Google sign-in and signed-in devices. */
 
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { createRenderHelper } from '@/lib/api/renderResponse';
+import SecurityPasskeysListPartial from '@/components/partials/SecurityPasskeysListPartial.astro';
 import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
 import SecurityConnectedAccountsCard from '@/components/molecules/SecurityConnectedAccountsCard.astro';
 import SecurityMfaCard from '@/components/molecules/SecurityMfaCard.astro';
@@ -23,6 +26,19 @@ import type { NormalizedSession } from '@/lib/auth/types';
 
 const user = Astro.locals.user;
 const demoMode = isDemoMode();
+
+const render = createRenderHelper(Astro.url, Astro.request);
+if (render.wantsHtml()) {
+  if (!user?.id) return render.error('Unauthorized', 401);
+  const container = await AstroContainer.create();
+  const response = render.html(
+    await container.renderToString(SecurityPasskeysListPartial, {
+      props: { passkeys: await loadPasskeys(user.id), demoMode },
+    })
+  );
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
+}
 
 let connectedAccounts: ConnectedAccount[] = [];
 let mfaStatus: MfaStatus = { enabled: false, hasBackupCodes: false, backupCodesRemaining: 0 };
