@@ -30,6 +30,18 @@ function resolvePeriodLabel(period: string): string | null {
 
 const settingsRailLink = `[data-nav-href="${SETTINGS_INDEX_PATH}"]`;
 
+const settingsFocusTargets = {
+  heading: '[data-settings-heading]',
+  more: '[data-more-open]',
+  rail: settingsRailLink,
+  profile: '[data-profile-button]',
+} as const;
+const settingsEntrances = {
+  '[data-more-sheet]': 'more',
+  [settingsRailLink]: 'rail',
+  '[data-profile-menu]': 'profile',
+} as const;
+
 function prepareSettingsFocus(event: TransitionBeforeSwapEvent): void {
   const { from, to, sourceElement, newDocument } = event;
   const settingsDestination = isNavPathActive(SETTINGS_INDEX_PATH, to.pathname);
@@ -47,20 +59,17 @@ function prepareSettingsFocus(event: TransitionBeforeSwapEvent): void {
       event.direction === 'back' &&
       !settingsDestination &&
       isNavPathActive(SETTINGS_INDEX_PATH, from.pathname) &&
-      (returnFocus === 'more' || returnFocus === 'rail')
+      (returnFocus === 'more' || returnFocus === 'rail' || returnFocus === 'profile')
     ) {
       newDocument.documentElement.dataset.settingsFocus = returnFocus;
     }
     return;
   }
 
-  const returnFocus = !settingsDestination
-    ? undefined
-    : sourceElement?.closest('[data-more-sheet]')
-      ? 'more'
-      : sourceElement?.closest(settingsRailLink)
-        ? 'rail'
-        : undefined;
+  const returnFocus =
+    settingsDestination && sourceElement
+      ? Object.entries(settingsEntrances).find(([selector]) => sourceElement.closest(selector))?.[1]
+      : undefined;
   if (returnFocus || history.state?.settingsReturnFocus) {
     history.replaceState({ ...history.state, settingsReturnFocus: returnFocus }, '');
   }
@@ -68,16 +77,12 @@ function prepareSettingsFocus(event: TransitionBeforeSwapEvent): void {
 
 function initHeaderListeners(signal: AbortSignal): void {
   const root = document.documentElement;
-  const focus = root.dataset.settingsFocus;
-  if (focus) {
+  const focus = root.dataset.settingsFocus as keyof typeof settingsFocusTargets | undefined;
+  if (focus && Object.hasOwn(settingsFocusTargets, focus)) {
     delete root.dataset.settingsFocus;
-    const selector =
-      focus === 'more'
-        ? '[data-more-open]'
-        : focus === 'rail'
-          ? settingsRailLink
-          : '[data-settings-heading]';
-    document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+    document
+      .querySelector<HTMLElement>(settingsFocusTargets[focus])
+      ?.focus({ preventScroll: true });
   }
   document.addEventListener('astro:before-swap', prepareSettingsFocus, { signal });
 

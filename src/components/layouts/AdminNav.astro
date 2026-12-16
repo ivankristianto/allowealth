@@ -71,7 +71,13 @@ const adminNavItems: AdminNavItem[] = [
 ---
 
 {adminNavItems.map((item) => {
-  const active = item.isActive(currentPath);
+  const current =
+    item.href === SETTINGS_INDEX_PATH
+      ? navCurrentValue(item.href, currentPath)
+      : item.isActive(currentPath)
+        ? 'page'
+        : undefined;
+  const active = current !== undefined;
 
   return (
     <li class="relative flex shrink-0 flex-col">
@@ -86,13 +92,7 @@ const adminNavItems: AdminNavItem[] = [
             ? 'bg-accent/5 text-accent font-bold border-accent/20 shadow-[0_2px_3px_-2px_var(--color-ink-muted)]'
             : 'text-ink/60 hover:text-ink hover:bg-ink/10 active:bg-ink-muted active:text-on-ink-muted font-medium border-transparent'
         } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2`}
-        aria-current={
-          item.href === SETTINGS_INDEX_PATH
-            ? navCurrentValue(item.href, currentPath)
-            : active
-              ? 'page'
-              : undefined
-        }
+        aria-current={current}
       >
         <item.icon
           size={22}

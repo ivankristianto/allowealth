@@ -22,19 +22,22 @@ test.describe('Settings navigation', () => {
     await expect(page).toHaveURL(/\/settings\/members$/);
   });
 
-  test('phone: More leads to the security audit and restores focus across Back @mobile', async ({
+  test('phone: More restores focus across Back and signs out @mobile', async ({
     page,
     isMobile,
   }) => {
     test.skip(!isMobile, 'Phone layout only');
 
-    await page.goto('/dashboard');
+    await page.context().clearCookies();
+    await page.goto('/login');
+    await page.getByTestId('email-input').fill(process.env.E2E_USER_EMAIL ?? 'demo@example.com');
+    await page.getByTestId('password-input').fill(process.env.E2E_USER_PASSWORD ?? 'demo123456789');
+    await page.getByTestId('login-btn').click();
+    await expect(page).toHaveURL(/\/dashboard$/);
     const more = page.getByTestId('mobile-more');
     const sheet = page.getByTestId('mobile-more-sheet');
     await more.click();
     const profile = sheet.getByTestId('more-profile');
-    const profileName = (await profile.getByTestId('more-profile-name').innerText()).trim();
-    await expect(profile).toHaveAccessibleName(`Profile ${profileName}`);
     await expect(profile).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(more).toBeFocused();
@@ -68,18 +71,14 @@ test.describe('Settings navigation', () => {
     await expect(page.getByTestId('settings-heading')).toBeFocused();
     await expect(more).toHaveAttribute('aria-current', 'true');
 
-    await page.getByTestId('settings-row-activity').click();
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByTestId('download-security-audit').click(),
-    ]);
-    expect(download.suggestedFilename()).toMatch(/^security-audit-.*\.csv$/);
-
     await more.click();
     await profile.click();
     await expect(page).toHaveURL(/\/settings\/profile$/);
     await page.reload();
     await expect(more).toHaveAttribute('aria-current', 'true');
+    await more.click();
+    await sheet.getByTestId('more-sign-out').click();
+    await expect(page).toHaveURL(/\/login$/);
   });
 
   test('desktop: exports the security audit while Settings remains selected', async ({

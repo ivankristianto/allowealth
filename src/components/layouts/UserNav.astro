@@ -62,6 +62,10 @@ const navGroups: NavGroup[] = [
     ],
   },
 ];
+const navLinkClass =
+  'relative flex items-center gap-4 rounded-xl border px-5 py-4 text-base transition-all duration-200 group group-data-[sidebar-collapsed=true]:justify-center group-data-[sidebar-collapsed=true]:gap-0 group-data-[sidebar-collapsed=true]:px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+const inactiveLinkClass =
+  'border-transparent font-medium text-ink/60 hover:bg-ink/10 hover:text-ink active:bg-ink-muted active:text-on-ink-muted';
 ---
 
 {navGroups.map((group, groupIndex) => (
@@ -89,11 +93,12 @@ const navGroups: NavGroup[] = [
             data-testid={`nav-${item.href.slice(1)}`}
             title={item.label}
             aria-label={item.label}
-            class={`relative flex items-center gap-4 py-4 px-5 text-base rounded-xl transition-all duration-200 group border group-data-[sidebar-collapsed=true]:justify-center group-data-[sidebar-collapsed=true]:px-0 group-data-[sidebar-collapsed=true]:gap-0 ${
+            class:list={[
+              navLinkClass,
               active
                 ? 'bg-accent/5 text-accent font-bold border-accent/20 shadow-[0_2px_3px_-2px_var(--color-ink-muted)]'
-                : 'text-ink/60 hover:text-ink hover:bg-ink/10 active:bg-ink-muted active:text-on-ink-muted font-medium border-transparent'
-            } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2`}
+                : inactiveLinkClass,
+            ]}
             aria-current={current}
           >
             <item.icon
@@ -124,7 +129,7 @@ const navGroups: NavGroup[] = [
     target="_blank"
     title="Docs"
     aria-label="Docs (opens in new tab)"
-    class="relative flex items-center gap-4 rounded-xl border border-transparent px-5 py-4 text-base font-medium text-ink/60 transition-all duration-200 group hover:bg-ink/10 hover:text-ink active:bg-ink-muted active:text-on-ink-muted group-data-[sidebar-collapsed=true]:justify-center group-data-[sidebar-collapsed=true]:gap-0 group-data-[sidebar-collapsed=true]:px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+    class:list={[navLinkClass, inactiveLinkClass]}
   >
     <FileText
       size={22}
