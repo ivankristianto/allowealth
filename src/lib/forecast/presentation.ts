@@ -48,17 +48,8 @@ export function forecastPlot(values: (number | null)[][]) {
   return { x, y, ticks, paths };
 }
 
-const groupSeparatorByCurrency = new Map<Currency, string>();
-
 export function forecastAmountGroups(amount: string, currency: Currency): string[] {
-  let separator = groupSeparatorByCurrency.get(currency);
-  if (separator === undefined) {
-    separator =
-      new Intl.NumberFormat(CURRENCY_META[currency].locale)
-        .formatToParts(10000)
-        .find((part) => part.type === 'group')?.value ?? '';
-    groupSeparatorByCurrency.set(currency, separator);
-  }
+  const separator = CURRENCY_META[currency].thousandsSeparator;
   if (!separator) return [amount];
   const parts = amount.split(separator);
   return parts.map((part, index) => (index < parts.length - 1 ? part + separator : part));

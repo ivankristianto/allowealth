@@ -1,4 +1,5 @@
 ---
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import AmountInput from '@/components/atoms/AmountInput.astro';
 import ForecastAssumptionsSummaryPartial from '@/components/partials/ForecastAssumptionsSummaryPartial.astro';
 import { formatAmountForDisplay } from '@/lib/formatting/amount-input';
@@ -28,16 +29,16 @@ const defaults = DEFAULT_WORKSPACE_SETTINGS;
     data-testid="forecast-assumptions-toggle"
   >
     Forecast assumptions
-    <span
+    <IslandRegion
+      as="span"
+      name="assumptions"
       class="ml-1 wrap-anywhere text-xs font-medium text-ink-muted"
-      data-island-region="assumptions"
-      data-forecast-assumption-summary
     >
       <ForecastAssumptionsSummaryPartial
         assumptions={{ monthlyTopup, annualRate }}
         currency={currency}
       />
-    </span>
+    </IslandRegion>
   </summary>
   <form method="post" class="grid gap-2 pb-3" aria-describedby="forecast-assumption-help">
     <p id="forecast-assumption-help" class="text-xs text-ink-muted">

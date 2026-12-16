@@ -12,6 +12,6 @@ const { assumptions, currency } = Astro.props;
 ---
 
 · <span class="font-mono">{formatCurrency(assumptions.monthlyTopup, currency)}</span> / month ·
-<span class="font-mono" data-testid="forecast-saved-apy">
+<span class="font-mono" data-testid="forecast-saved-apy" data-rate={assumptions.annualRate}>
   {assumptions.annualRate}%
 </span>

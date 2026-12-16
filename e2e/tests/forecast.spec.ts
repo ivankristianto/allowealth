@@ -80,7 +80,7 @@ test('Apply refreshes Forecast and Reset persists defaults across reloads', asyn
     );
     await page.getByTestId(`forecast-${action}`).press('Enter');
     await refreshed;
-    await expect(page.getByTestId('forecast-saved-apy')).toHaveText(`${expectedRate}%`);
+    await expect(page.getByTestId('forecast-saved-apy')).toHaveAttribute('data-rate', expectedRate);
   };
 
   try {
