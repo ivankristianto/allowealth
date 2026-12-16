@@ -7,6 +7,7 @@ import type { Currency } from '@/lib/constants/currency';
 import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
 import type { AmountFormatterHandle } from '@/lib/formatting/amount-input';
 import { addDaysISO } from '@/lib/utils/date';
+import { renderTransactionDate } from '@/lib/ui/transaction-date.client';
 import { getWorkspaceToday } from '@/lib/utils/workspace-time.client';
 
 function initTransactionEntryForms() {
@@ -104,37 +105,12 @@ function initForm(form: HTMLFormElement) {
   // === Date quick-pick handlers ===
   const datePickBtns = form.querySelectorAll<HTMLElement>('[data-date-pick]');
   const dateCustomInput = form.querySelector('[data-date-custom]') as HTMLInputElement | null;
-  const dateLabel = form.querySelector('[data-date-label]') as HTMLElement | null;
   const hiddenDateInput = form.querySelector(
     'input[name="transaction_date"]'
   ) as HTMLInputElement | null;
 
-  function formatDateLabel(dateStr: string): string {
-    const d = new Date(dateStr + 'T00:00:00');
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-  }
-
   function setDateValue(dateStr: string) {
-    const activePick =
-      dateStr === todayStr ? 'today' : dateStr === yesterdayStr ? 'yesterday' : 'custom';
-
-    if (hiddenDateInput) hiddenDateInput.value = dateStr;
-    if (dateCustomInput) dateCustomInput.value = dateStr;
-
-    // Update the label to show the selected custom date
-    if (dateLabel) {
-      dateLabel.textContent = activePick === 'custom' ? formatDateLabel(dateStr) : 'Other';
-    }
-
-    datePickBtns.forEach((btn) => {
-      const pick = btn.dataset.datePick || '';
-      const isActive = pick === activePick;
-      btn.classList.toggle('button-accent', isActive);
-      btn.classList.toggle('text-on-accent', isActive);
-      btn.classList.toggle('button-ghost', !isActive);
-      if (btn instanceof HTMLButtonElement) btn.setAttribute('aria-pressed', String(isActive));
-    });
-
+    renderTransactionDate(form, dateStr, todayStr, yesterdayStr);
     validateField('transaction_date', dateStr);
   }
 

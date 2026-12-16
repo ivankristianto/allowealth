@@ -73,6 +73,18 @@ test.describe('Money flows', () => {
     const reportsBefore = await reportsPage.getTotalExpenses();
 
     await addTransactionPage.gotoAddTransaction('expense');
+    const form = page.locator('#transaction-drawer form[data-transaction-form]:visible');
+    const date = form.locator('[data-date-custom]');
+    const custom = form.locator('[data-date-pick=custom]');
+    await expect(date).toHaveAccessibleName('Date Other');
+    await form.getByRole('button', { name: 'Yesterday', exact: true }).focus();
+    await page.keyboard.press('Tab');
+    await expect(date).toBeFocused();
+    await expect(custom).toHaveCSS('outline-style', 'solid');
+    await date.fill('2025-01-01');
+    await expect(date).toHaveAccessibleName('Date 01 Jan');
+    await expect(custom).not.toHaveAttribute('aria-pressed');
+
     await addTransactionPage.fillAndSubmit({
       type: 'expense',
       amount,
