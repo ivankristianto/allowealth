@@ -1,21 +1,15 @@
 import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
-import type { ForecastChartWindow, ForecastTimelinePoint } from './types';
+import type { ForecastTimelinePoint } from './types';
 
 export function forecastChartRanges(
   timeline: ForecastTimelinePoint[],
-  window: ForecastChartWindow
+  latestActualKey: string | null
 ) {
-  const focused =
-    window.endIndex >= window.startIndex
-      ? timeline.slice(window.startIndex, window.endIndex + 1)
-      : timeline;
   return {
-    focused,
-    history: focused.filter(
-      (point) => window.latestActualKey && point.key <= window.latestActualKey
-    ),
-    projection: focused.filter(
-      (point) => window.latestActualKey && point.key >= window.latestActualKey
+    full: timeline,
+    history: timeline.filter((point) => latestActualKey !== null && point.key <= latestActualKey),
+    projection: timeline.filter(
+      (point) => latestActualKey !== null && point.key >= latestActualKey
     ),
   };
 }
@@ -54,16 +48,16 @@ export function forecastPlot(values: (number | null)[][]) {
   return { x, y, ticks, paths };
 }
 
-const groups = new Map<Currency, string>();
+const groupSeparatorByCurrency = new Map<Currency, string>();
 
 export function forecastAmountGroups(amount: string, currency: Currency): string[] {
-  let separator = groups.get(currency);
+  let separator = groupSeparatorByCurrency.get(currency);
   if (separator === undefined) {
     separator =
       new Intl.NumberFormat(CURRENCY_META[currency].locale)
         .formatToParts(10000)
         .find((part) => part.type === 'group')?.value ?? '';
-    groups.set(currency, separator);
+    groupSeparatorByCurrency.set(currency, separator);
   }
   if (!separator) return [amount];
   const parts = amount.split(separator);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { ForecastChartWindow, ForecastTimelinePoint } from '@/lib/forecast';
+import type { ForecastTimelinePoint } from '@/lib/forecast';
 import { forecastAmountGroups, forecastChartRanges, forecastPlot } from './presentation';
 
 const sampleTimeline: ForecastTimelinePoint[] = [
@@ -39,32 +39,14 @@ const sampleTimeline: ForecastTimelinePoint[] = [
 ];
 
 describe('forecastChartRanges', () => {
-  it('limits chart series to the focused chart window', () => {
-    const chartWindow: ForecastChartWindow = {
-      startIndex: 1,
-      endIndex: 2,
-      startKey: '2025-02',
-      endKey: '2025-03',
-      latestActualKey: '2025-02',
-    };
+  it('retains earlier history alongside the projection and anchors both ranges at the latest actual', () => {
+    const earlierHistory = { ...sampleTimeline[0], key: '2023-12', dateLabel: 'Dec 2023' };
+    const timeline = [earlierHistory, ...sampleTimeline];
+    const ranges = forecastChartRanges(timeline, '2025-02');
 
-    const ranges = forecastChartRanges(sampleTimeline, chartWindow);
-
-    expect(ranges.focused).toEqual(sampleTimeline.slice(1));
-    expect(ranges.history).toEqual([sampleTimeline[1]]);
+    expect(ranges.full).toEqual(timeline);
+    expect(ranges.history).toEqual([earlierHistory, ...sampleTimeline.slice(0, 2)]);
     expect(ranges.projection).toEqual(sampleTimeline.slice(1));
-  });
-
-  it('uses the full timeline when no focused chart window is present', () => {
-    const chartWindow: ForecastChartWindow = {
-      startIndex: 0,
-      endIndex: -1,
-      startKey: null,
-      endKey: null,
-      latestActualKey: '2025-02',
-    };
-
-    expect(forecastChartRanges(sampleTimeline, chartWindow).focused).toEqual(sampleTimeline);
   });
 });
 

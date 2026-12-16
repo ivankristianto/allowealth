@@ -15,7 +15,7 @@ const { forecast, error, currency } = Astro.props;
 <ForecastComparison
   comparison="gains"
   timeline={forecast?.timeline ?? []}
-  chartWindow={forecast?.chartWindow}
+  latestActualKey={forecast?.summary.latestActualKey ?? null}
   currency={currency}
   error={forecast ? undefined : (error ?? 'Failed to load monthly gains data')}
 />

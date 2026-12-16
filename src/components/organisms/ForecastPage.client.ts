@@ -26,8 +26,7 @@ onPageReady((signal) => {
   const prev = page.querySelector<HTMLButtonElement>('[data-forecast-prev]');
   const next = page.querySelector<HTMLButtonElement>('[data-forecast-next]');
   const inspector = page.querySelector<HTMLElement>('[data-forecast-inspector]');
-  const title = page.querySelector('#forecast-chart-title');
-  const description = page.querySelector('[data-forecast-chart-description]');
+  const comparisonCopy = page.querySelectorAll<HTMLElement>('[data-forecast-copy]');
   const balancePanel = islands.region('trajectory');
   const gainsPanel = page.querySelector<HTMLElement>('[data-forecast-gains-panel]');
   if (
@@ -38,8 +37,6 @@ onPageReady((signal) => {
     !prev ||
     !next ||
     !inspector ||
-    !title ||
-    !description ||
     !balancePanel ||
     !gainsPanel
   )
@@ -72,10 +69,7 @@ onPageReady((signal) => {
     balancePanel.hidden = gains;
     gainsPanel.hidden = !gains;
     controls.hidden = !comparison;
-    title.textContent = gains ? 'Monthly gains comparison' : 'Wealth trajectory';
-    description.textContent = gains
-      ? 'Forecast interest compared with actual net savings.'
-      : 'The current trajectory uses average net savings over the last three months and the expected APY.';
+    for (const copy of comparisonCopy) copy.hidden = copy.dataset.forecastCopy !== view.value;
     inspector.hidden = !comparison;
     if (!comparison) return;
 
@@ -84,9 +78,9 @@ onPageReady((signal) => {
     for (const element of comparison.querySelectorAll<HTMLElement>('[data-forecast-range]')) {
       element.hidden = element !== activeRange;
     }
-    const rows = activeRange?.querySelectorAll<HTMLElement>('[data-forecast-month]') ?? [];
+    const options = activeRange?.querySelector<HTMLSelectElement>('[data-forecast-month-options]');
     month.replaceChildren(
-      ...Array.from(rows, (row) => new Option(row.dataset.monthLabel, row.dataset.forecastMonth))
+      ...Array.from(options?.options ?? [], (option) => option.cloneNode(true))
     );
     const selected = Array.from(month.options).some((option) => option.value === savedMonth)
       ? savedMonth

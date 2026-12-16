@@ -43,8 +43,9 @@ onPageReady((signal) => {
     if (validationError) return;
 
     saving = true;
-    apply.setAttribute('aria-disabled', 'true');
-    reset.setAttribute('aria-disabled', 'true');
+    const focusedButton = [apply, reset].find((button) => button === document.activeElement);
+    apply.disabled = true;
+    reset.disabled = true;
     topup.readOnly = true;
     rate.readOnly = true;
     status.textContent = 'Saving assumptions…';
@@ -74,8 +75,9 @@ onPageReady((signal) => {
         cause instanceof Error ? cause.message : 'Could not save forecast assumptions.';
     } finally {
       saving = false;
-      apply.removeAttribute('aria-disabled');
-      reset.removeAttribute('aria-disabled');
+      apply.disabled = false;
+      reset.disabled = false;
+      if (document.activeElement === document.body) focusedButton?.focus();
       topup.readOnly = false;
       rate.readOnly = false;
     }

@@ -18,7 +18,7 @@ const { amounts, currency, class: className } = Astro.props;
       <dt class="text-xs text-ink-muted">{label}</dt>
       <dd
         class:list={[
-          'wrap-anywhere text-sm font-semibold tabular-nums',
+          'wrap-anywhere font-mono text-sm font-semibold tabular-nums',
           value !== null && value < 0 && 'text-danger',
         ]}
       >

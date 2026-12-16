@@ -46,14 +46,17 @@ const { forecast, error, currency, assumptions } = await loadForecastPage(user.w
     >
       <div class="flex flex-wrap items-start justify-between gap-2">
         <h2 id="forecast-chart-title" class="text-lg font-bold">
-          Wealth trajectory
+          <span data-forecast-copy="trajectory">Wealth trajectory</span>
+          <span data-forecast-copy="gains" hidden>
+            Monthly gains comparison
+          </span>
         </h2>
         <div data-forecast-chart-controls hidden>
           <div class="flex flex-wrap gap-2">
             <div class="grid min-w-0 gap-1 text-xs font-semibold">
               <label for="forecast-view">Comparison</label>
               <select
-                class="select min-h-11 w-full rounded-card border-ink-muted"
+                class="select min-h-11 w-full border-ink-muted"
                 id="forecast-view"
                 data-forecast-view
               >
@@ -64,11 +67,11 @@ const { forecast, error, currency, assumptions } = await loadForecastPage(user.w
             <div class="grid min-w-0 gap-1 text-xs font-semibold">
               <label for="forecast-range">Chart range</label>
               <select
-                class="select min-h-11 w-full rounded-card border-ink-muted"
+                class="select min-h-11 w-full border-ink-muted"
                 id="forecast-range"
                 data-forecast-range-control
               >
-                <option value="focused">Full forecast</option>
+                <option value="full">Full forecast</option>
                 <option value="history">History only</option>
                 <option value="projection">Projection only</option>
               </select>
@@ -76,15 +79,18 @@ const { forecast, error, currency, assumptions } = await loadForecastPage(user.w
           </div>
         </div>
       </div>
-      <p class="text-xs text-ink-muted" data-forecast-chart-description>
+      <p class="text-xs text-ink-muted" data-forecast-copy="trajectory">
         The current trajectory uses average net savings over the last three months and the expected
         APY.
+      </p>
+      <p class="text-xs text-ink-muted" data-forecast-copy="gains" hidden>
+        Forecast interest compared with actual net savings.
       </p>
       <div data-forecast-inspector hidden>
         <div class="flex flex-wrap items-end gap-1">
           <button
             type="button"
-            class="button min-h-11 min-w-11 rounded-card"
+            class="button min-h-11 min-w-11 rounded-2xl"
             data-forecast-prev
             aria-label="Previous month"
           >
@@ -93,14 +99,14 @@ const { forecast, error, currency, assumptions } = await loadForecastPage(user.w
           <div class="grid min-w-0 gap-1 text-xs font-semibold">
             <label for="forecast-month">Inspect month</label>
             <select
-              class="select min-h-11 w-full rounded-card border-ink-muted"
+              class="select min-h-11 w-full border-ink-muted"
               id="forecast-month"
               data-forecast-month-control
             ></select>
           </div>
           <button
             type="button"
-            class="button min-h-11 min-w-11 rounded-card"
+            class="button min-h-11 min-w-11 rounded-2xl"
             data-forecast-next
             aria-label="Next month"
           >

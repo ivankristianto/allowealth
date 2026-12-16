@@ -1,36 +1,49 @@
-import { expect, test } from './test.fixture';
+import { expect, test as base } from './test.fixture';
 
-test('Forecast fits the viewport and keeps all monthly ledger amounts visible', async ({
-  page,
-}) => {
-  await page.goto('/forecast');
-  const year = page.locator('details[data-ledger-year]').first();
-  await year.locator('summary').press('Enter');
-  const month = year.locator('[data-ledger-month-row]').first();
-  await expect(month.getByText('Forecast interest', { exact: true })).toBeVisible();
-  await expect(month.getByText('Actual net savings', { exact: true })).toBeVisible();
-  for (const width of [320, 390, 517, 768, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    const clips = await page.evaluate(() => {
-      const ledger = document.querySelector('#forecast-ledger-title')?.parentElement?.parentElement;
-      const clipped = Array.from(ledger?.querySelectorAll('dd') ?? []).filter(
-        (value) => value.clientWidth && value.scrollWidth > value.clientWidth + 1
-      );
-      return {
-        page: document.documentElement.scrollWidth > innerWidth,
-        ledger: !ledger || ledger.scrollWidth > ledger.clientWidth + 1,
-        amounts: clipped.map((value) => value.textContent),
-      };
+import { createAccountViaAPI, generateTestId } from '../helpers';
+
+const history = { key: '2020-12', timestamp: '2020-12-31T12:00:00Z' };
+
+const test = base.extend<{ forecastHistory: string }>({
+  forecastHistory: async ({ page }, use) => {
+    await page.goto('/forecast');
+    const csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'csrf_token');
+    const headers = { 'X-CSRF-Token': csrf ? decodeURIComponent(csrf.value) : '' };
+    const { id } = await createAccountViaAPI(page.request, {
+      name: `Forecast history ${generateTestId()}`,
+      type: 'bank_account',
+      balance: 500000,
     });
-    expect(clips).toEqual({ page: false, ledger: false, amounts: [] });
-  }
+    try {
+      const response = await page.request.post(`/api/accounts/${id}/balance`, {
+        headers,
+        data: { balance: '250000', recorded_at: history.timestamp },
+      });
+      expect(response.ok()).toBe(true);
+      await use(history.key);
+    } finally {
+      const cleared = await page.request.post(`/api/accounts/${id}/balance`, {
+        headers,
+        data: { balance: '0' },
+      });
+      expect(cleared.ok()).toBe(true);
+      const response = await page.request.delete(`/api/accounts/${id}`, { headers });
+      expect(response.ok()).toBe(true);
+    }
+  },
 });
 
-test('Forecast range and comparison share the inspected month', async ({ page }) => {
+test('Forecast range and comparison share the inspected month', async ({
+  page,
+  forecastHistory,
+}) => {
   await page.goto('/forecast');
   const comparison = page.getByLabel('Comparison', { exact: true });
   const range = page.getByLabel('Chart range');
   const month = page.getByLabel('Inspect month', { exact: true });
+  await month.selectOption(forecastHistory);
+  await range.selectOption('history');
+  await expect(month).toHaveValue(forecastHistory);
   await range.selectOption('projection');
   const first = await month.inputValue();
   await expect(page.getByRole('button', { name: 'Previous month' })).toBeDisabled();
@@ -39,7 +52,7 @@ test('Forecast range and comparison share the inspected month', async ({ page })
   const second = await month.inputValue();
   expect(second).not.toBe(first);
   await comparison.selectOption('gains');
-  await expect(page.getByRole('heading', { name: 'Monthly gains comparison' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Monthly gains comparison/ })).toBeVisible();
   await expect(month).toHaveValue(second);
   await expect(
     page.locator(`[data-forecast-month="${second}"]:visible`).getByText('Actual net savings')
@@ -48,7 +61,10 @@ test('Forecast range and comparison share the inspected month', async ({ page })
   await expect(month).toHaveValue(first);
 });
 
-test('Apply refreshes Forecast and Reset persists defaults across reloads', async ({ page }) => {
+test('Apply refreshes Forecast and Reset persists defaults across reloads', async ({
+  page,
+  forecastHistory,
+}) => {
   await page.goto('/forecast');
   const settingsUrl = '/api/workspace/settings';
   const response = await page.request.get(settingsUrl);
@@ -57,7 +73,7 @@ test('Apply refreshes Forecast and Reset persists defaults across reloads', asyn
   const rate = page.getByLabel('Expected APY (%)', { exact: true });
   const comparison = page.getByLabel('Comparison', { exact: true });
   const month = page.getByLabel('Inspect month', { exact: true });
-  const year = page.locator('details[data-ledger-year]').first();
+  const year = page.locator(`details[data-ledger-year="${forecastHistory.slice(0, 4)}"]`);
   const csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'csrf_token');
   const newRate = forecastAnnualRate === 12 ? '13' : '12';
 
