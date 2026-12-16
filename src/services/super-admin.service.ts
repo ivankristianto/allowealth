@@ -8,6 +8,7 @@
  * - WORKSPACE_NOT_FOUND: Workspace doesn't exist
  */
 
+import { forgetWorkspace } from '@/lib/workspace-context';
 import { type IDatabase, getActiveSchema } from '@/db';
 import { eq, sql, desc, asc, like, and, isNull } from 'drizzle-orm';
 import { isValidWorkspaceMetaKey } from '@/lib/constants/workspace-meta-keys';
@@ -415,6 +416,7 @@ export class SuperAdminService {
       .update(schema.workspaces)
       .set({ status: 'inactive', updated_at: new Date() })
       .where(eq(schema.workspaces.id, workspaceId));
+    forgetWorkspace(this.db, workspaceId);
   }
 
   /** Restore an archived workspace, which gives its members access again. */
@@ -437,6 +439,7 @@ export class SuperAdminService {
       .update(schema.workspaces)
       .set({ status: 'active', updated_at: new Date() })
       .where(eq(schema.workspaces.id, workspaceId));
+    forgetWorkspace(this.db, workspaceId);
   }
 
   /**
@@ -464,6 +467,7 @@ export class SuperAdminService {
     }
 
     await this.db.delete(schema.workspaces).where(eq(schema.workspaces.id, workspaceId));
+    forgetWorkspace(this.db, workspaceId);
   }
 
   // === User Management ===
