@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { isNavPathActive } from './mobile-nav';
+import { isNavPathActive } from './nav-path';
 
-// Shared by the desktop UserNav and the phone tab bar
 describe('isNavPathActive', () => {
   it('treats the root as the dashboard', () => {
     expect(isNavPathActive('/dashboard', '/')).toBe(true);
@@ -23,9 +22,9 @@ describe('isNavPathActive', () => {
   });
 
   it('keeps exact navigation on its own page, including a trailing slash', () => {
-    expect(isNavPathActive('/admin', '/admin/', true)).toBe(true);
-    expect(isNavPathActive('/admin', '/admin/users', true)).toBe(false);
-    expect(isNavPathActive('/settings', '/settings/profile', true)).toBe(false);
+    expect(isNavPathActive('/admin', '/admin/', { exact: true })).toBe(true);
+    expect(isNavPathActive('/admin', '/admin/users', { exact: true })).toBe(false);
+    expect(isNavPathActive('/settings', '/settings/profile', { exact: true })).toBe(false);
   });
 
   it('does not match unrelated routes or shared prefixes', () => {

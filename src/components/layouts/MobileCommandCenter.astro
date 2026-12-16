@@ -31,7 +31,7 @@ import {
 } from '@lucide/astro';
 import type { AuthUser as UserType } from '@/lib/auth/types';
 import { SETTINGS_INDEX_PATH, settingsSection } from '@/lib/settings/sections';
-import { isNavPathActive } from './mobile-nav';
+import { isNavPathActive } from './nav-path';
 
 interface Props {
   currentPath?: string;
@@ -75,7 +75,7 @@ const accountLinks = [
 ];
 
 const moreActive = isActive(SETTINGS_INDEX_PATH) || sheetLinks.some((link) => isActive(link.href));
-const isCurrentPage = (href: string) => isNavPathActive(href, currentPath, true);
+const isCurrentPage = (href: string) => isNavPathActive(href, currentPath, { exact: true });
 
 const tabClass =
   'flex h-full min-h-12 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-xs leading-none transition-colors active:bg-surface-raised';
@@ -85,7 +85,6 @@ const sheetTileClass =
   'flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-2xl p-3 text-center text-xs font-semibold transition-colors active:scale-95';
 const sheetRowClass =
   'flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-surface-raised active:bg-surface-strong';
-const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
 ---
 
 <div class="lg:hidden" data-mobile-nav>
@@ -110,7 +109,9 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
             </li>
           );
         }
-        const active = isNavPathActive(tab.href, currentPath, 'exact' in tab && tab.exact);
+        const active = isNavPathActive(tab.href, currentPath, {
+          exact: 'exact' in tab && tab.exact,
+        });
         return (
           <li class="flex min-w-0 items-stretch">
             <a
@@ -169,15 +170,11 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
           aria-current={isCurrentPage(profile.href) ? 'page' : undefined}
           data-more-profile-link
         >
-          <div
-            class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-strong text-sm font-bold text-ink"
-            aria-hidden="true"
-          >
-            {initials}
-          </div>
           <div class="min-w-0">
-            <h2 class="truncate font-semibold leading-tight text-ink">{profile.label}</h2>
-            <p class="truncate text-xs text-ink/70">{user?.name || 'User'}</p>
+            <h2 class="wrap-anywhere font-semibold leading-tight text-ink">{profile.label}</h2>
+            <p class="wrap-anywhere text-xs text-ink/70" data-testid="more-profile-name">
+              {user?.name || 'User'}
+            </p>
           </div>
         </a>
         <form method="dialog">

@@ -1,4 +1,4 @@
-import { isNavPathActive } from '@/components/layouts/mobile-nav';
+import { isNavPathActive } from '@/components/layouts/nav-path';
 
 const ACTIVE_CLASSES = [
   'bg-accent/5',
@@ -24,7 +24,7 @@ function updateNavActiveState(): void {
     const href = link.getAttribute('data-nav-href');
     if (!href) return;
 
-    const active = isNavPathActive(href, currentPath, link.hasAttribute('data-nav-exact'));
+    const active = isNavPathActive(href, currentPath);
 
     ACTIVE_CLASSES.forEach((className) => link.classList.toggle(className, active));
     INACTIVE_CLASSES.forEach((className) => link.classList.toggle(className, !active));
