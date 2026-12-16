@@ -114,7 +114,10 @@ function initForm(form: HTMLFormElement) {
     return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
   }
 
-  function setDateValue(dateStr: string, activePick: string) {
+  function setDateValue(dateStr: string) {
+    const activePick =
+      dateStr === todayStr ? 'today' : dateStr === yesterdayStr ? 'yesterday' : 'custom';
+
     if (hiddenDateInput) hiddenDateInput.value = dateStr;
     if (dateCustomInput) dateCustomInput.value = dateStr;
 
@@ -129,7 +132,7 @@ function initForm(form: HTMLFormElement) {
       btn.classList.toggle('button-accent', isActive);
       btn.classList.toggle('text-on-accent', isActive);
       btn.classList.toggle('button-ghost', !isActive);
-      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      if (btn instanceof HTMLButtonElement) btn.setAttribute('aria-pressed', String(isActive));
     });
 
     validateField('transaction_date', dateStr);
@@ -140,17 +143,16 @@ function initForm(form: HTMLFormElement) {
       const pick = btn.dataset.datePick || '';
       if (pick === 'today') {
         e.preventDefault();
-        setDateValue(todayStr, 'today');
+        setDateValue(todayStr);
       } else if (pick === 'yesterday') {
         e.preventDefault();
-        setDateValue(yesterdayStr, 'yesterday');
+        setDateValue(yesterdayStr);
       } else if (pick === 'custom' && dateCustomInput) {
-        e.preventDefault();
         try {
           dateCustomInput.showPicker();
+          e.preventDefault();
         } catch {
           dateCustomInput.focus();
-          dateCustomInput.click();
         }
       }
     });
@@ -159,11 +161,7 @@ function initForm(form: HTMLFormElement) {
   if (dateCustomInput) {
     dateCustomInput.addEventListener('change', () => {
       const val = dateCustomInput.value;
-      if (val) {
-        const activePick =
-          val === todayStr ? 'today' : val === yesterdayStr ? 'yesterday' : 'custom';
-        setDateValue(val, activePick);
-      }
+      if (val) setDateValue(val);
     });
   }
 
@@ -499,14 +497,6 @@ function initForm(form: HTMLFormElement) {
           const prevCategory = categorySelect?.value || '';
           const prevCurrency = currencyInput?.value || DEFAULT_CURRENCY;
 
-          // Determine which date pick was active
-          let prevDatePick = 'today';
-          datePickBtns.forEach((btn) => {
-            if (btn.getAttribute('aria-pressed') === 'true') {
-              prevDatePick = btn.dataset.datePick || 'today';
-            }
-          });
-
           // Suppress validation during programmatic reset to prevent
           // input event listeners from showing errors on empty fields
           isResetting = true;
@@ -518,9 +508,7 @@ function initForm(form: HTMLFormElement) {
           if (amountInput) amountInput.value = '';
 
           // Restore preserved values
-          if (hiddenDateInput) hiddenDateInput.value = prevDate;
-          if (dateCustomInput) dateCustomInput.value = prevDate;
-          setDateValue(prevDate, prevDatePick);
+          setDateValue(prevDate);
 
           const accountSel = form.querySelector('select[name="account_id"]') as HTMLSelectElement;
           if (accountSel && prevAccount) accountSel.value = prevAccount;

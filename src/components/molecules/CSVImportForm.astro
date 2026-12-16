@@ -97,18 +97,17 @@ const { action } = Astro.props;
         class="border-2 border-dashed border-edge rounded-2xl p-8 text-center hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent transition-colors cursor-pointer"
         tabindex="0"
         role="button"
-        aria-label="Upload CSV file. Drop a file or press Enter to browse"
-        aria-describedby="file-error"
+        aria-describedby="csv-columns-hint file-error"
       >
         <Upload size={32} class="stroke-ink/40 mx-auto mb-3" aria-hidden="true" />
         <p class="text-ink/70 font-medium">
           Drop CSV file here or <span class="text-accent underline">browse</span>
         </p>
-        <p class="text-xs text-ink/40 mt-2">
-          Expected columns: date, type, amount, currency, category, account, description
-        </p>
         <input id="csv-file-input" name="csv_file" type="file" accept=".csv" class="hidden" />
       </div>
+      <p id="csv-columns-hint" class="mt-2 text-xs text-ink-muted">
+        Expected columns: date, type, amount, currency, category, account, description
+      </p>
       <!-- Error message container -->
       <div id="file-error" class="text-danger text-sm mt-2 hidden" role="alert"></div>
     </div>

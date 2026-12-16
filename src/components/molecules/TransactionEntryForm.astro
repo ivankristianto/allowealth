@@ -175,6 +175,9 @@ const defaultDatePick =
 
   <!-- Amount Input (hero) -->
   <div data-form-field>
+    <label for={`${formId}-amount`} class="block mb-1 text-xs font-semibold text-ink-muted">
+      Amount
+    </label>
     <div class="relative">
       <AmountInput
         id={`${formId}-amount`}
@@ -193,7 +196,6 @@ const defaultDatePick =
         ]
           .filter(Boolean)
           .join(' ')}
-        ariaLabel="Amount"
         ariaInvalid={!!errors.amount}
         ariaRequired={true}
         data-testid="transaction-amount-input"
@@ -216,6 +218,9 @@ const defaultDatePick =
 
   <!-- Title Input -->
   <div data-form-field>
+    <label for={`${formId}-title`} class="block mb-1 text-xs font-semibold text-ink-muted">
+      Title
+    </label>
     <input
       type="text"
       id={`${formId}-title`}
@@ -231,7 +236,6 @@ const defaultDatePick =
         'focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30',
         errors.title && 'input-invalid',
       ]}
-      aria-label="Title"
       aria-invalid={!!errors.title}
       aria-required="true"
       data-testid="transaction-description-input"
@@ -336,7 +340,12 @@ const defaultDatePick =
 
   <!-- Date Quick-Picks -->
   <div data-form-field>
-    <span class="text-xs font-semibold text-ink/50 uppercase tracking-wider mb-1.5">Date</span>
+    <span
+      id={`${formId}-date-caption`}
+      class="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5"
+    >
+      Date
+    </span>
     <div class="grid grid-cols-3 gap-1" data-date-picks>
       <Button
         type="button"
@@ -370,14 +379,13 @@ const defaultDatePick =
       </Button>
       <label
         class:list={[
-          'button button-sm h-11 min-h-11 rounded-lg relative overflow-hidden text-xs font-semibold gap-1',
+          'button button-sm h-11 min-h-11 rounded-lg relative overflow-hidden text-xs font-semibold gap-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
           defaultDatePick === 'custom' ? 'button-accent text-on-accent' : 'button-ghost',
         ]}
         data-date-pick="custom"
-        aria-pressed={defaultDatePick === 'custom' ? 'true' : 'false'}
       >
         <CalendarDays size={14} class="pointer-events-none stroke-current" aria-hidden="true" />
-        <span class="pointer-events-none" data-date-label>
+        <span id={`${formId}-date-choice`} class="pointer-events-none" data-date-label>
           {defaultDatePick === 'custom'
             ? new Date(defaultDate + 'T00:00:00').toLocaleDateString('en-GB', {
                 day: '2-digit',
@@ -392,7 +400,7 @@ const defaultDatePick =
           value={defaultDate}
           max={today}
           data-date-custom
-          aria-label="Pick a date"
+          aria-labelledby={`${formId}-date-caption ${formId}-date-choice`}
           data-testid="transaction-date-input"
         />
       </label>
@@ -409,7 +417,12 @@ const defaultDatePick =
   <!-- Account Select -->
   {filteredAccounts.length > 1 ? (
     <div data-form-field>
-      <span class="text-xs font-semibold text-ink/50 uppercase tracking-wider mb-1.5">Account</span>
+      <label
+        for={`${formId}-account`}
+        class="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5"
+      >
+        Account
+      </label>
       <select
         id={`${formId}-account`}
         name="account_id"
@@ -421,7 +434,6 @@ const defaultDatePick =
           'focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30',
           errors.account_id && 'select-invalid border-danger',
         ]}
-        aria-label="Account"
         aria-invalid={!!errors.account_id}
         aria-required="true"
         data-testid="transaction-account-select"

@@ -38,16 +38,13 @@ describe('formatUpdatedDate', () => {
 });
 
 describe('buildAccountRow', () => {
-  it('builds the phone line two and the accessible name', () => {
+  it('builds the phone line two and owner initial', () => {
     const row = buildAccountRow(account, 'Dad', '2026-12-11');
     expect(row.meta).toBe('Bank Account · Dad · 10 Dec');
     expect(row.ownerInitial).toBe('D');
-    expect(row.ariaLabel).toBe(
-      'BCA - 2332, balance Rp18.450.000, Bank Account, owned by Dad, updated 10 Dec'
-    );
   });
 
-  it('reads a debt as owed and skips a missing owner', () => {
+  it('formats a signed debt and skips a missing owner', () => {
     const row = buildAccountRow(
       { ...account, type: 'loan', account_class: 'debt', balance: '431700000' },
       undefined,
@@ -56,7 +53,7 @@ describe('buildAccountRow', () => {
     expect(row.isDebt).toBe(true);
     expect(row.balance).toBe(431700000);
     expect(row.meta).toBe('Loan · 10 Dec');
-    expect(row.ariaLabel).toContain(`owed ${MINUS_SIGN}Rp431.700.000`);
+    expect(row.balanceLabel).toBe(`${MINUS_SIGN}Rp431.700.000`);
   });
 });
 

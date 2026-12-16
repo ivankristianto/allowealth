@@ -319,7 +319,7 @@ function initTransactionDrawer(): void {
           btn.classList.toggle('button-accent', isActive);
           btn.classList.toggle('text-on-accent', isActive);
           btn.classList.toggle('button-ghost', !isActive);
-          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+          if (btn instanceof HTMLButtonElement) btn.setAttribute('aria-pressed', String(isActive));
         });
 
         if (dateCustomInput) {
@@ -443,7 +443,7 @@ function initTransactionDrawer(): void {
         btn.classList.toggle('button-accent', isToday);
         btn.classList.toggle('text-on-accent', isToday);
         btn.classList.toggle('button-ghost', !isToday);
-        btn.setAttribute('aria-pressed', isToday ? 'true' : 'false');
+        if (btn instanceof HTMLButtonElement) btn.setAttribute('aria-pressed', String(isToday));
       });
 
       // Reset currency badge
