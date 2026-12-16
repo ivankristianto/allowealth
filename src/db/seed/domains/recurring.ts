@@ -15,7 +15,7 @@ import {
 import { nanoid } from 'nanoid';
 import { eq } from 'drizzle-orm';
 import { SEED_TIME_HOUR } from '../lib/dates';
-import { getCurrentDateISO } from '@/lib/utils/date';
+import { getISODateParts, getCurrentDateISO } from '@/lib/utils/date';
 import { DEFAULT_WORKSPACE_SETTINGS } from '@/lib/constants/workspace-meta-keys';
 import { amt } from '../lib/amounts';
 import { RECURRING_TEMPLATE_DATA } from '../data/recurring';
@@ -39,7 +39,7 @@ export async function seedRecurringData(
   const now = new Date();
   // Seeded workspaces keep the default timezone, so "today" here must be that zone's today
   const todayIso = getCurrentDateISO(DEFAULT_WORKSPACE_SETTINGS.timezone, now);
-  const [todayYear, todayMonth] = todayIso.split('-').map(Number);
+  const { year: todayYear, month: todayMonth } = getISODateParts(todayIso);
   const windowStartIso = new Date(Date.UTC(todayYear, todayMonth - 3, 1))
     .toISOString()
     .slice(0, 10);

@@ -30,6 +30,7 @@
  * @param subtitle - Optional page subtitle displayed below title in header
  */
 
+import { DEFAULT_WORKSPACE_TIMEZONE } from '@/lib/constants/workspace-meta-keys';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import MainLayout from './MainLayout.astro';
 import TransactionDrawer from '@/components/organisms/TransactionDrawer.astro';
@@ -53,7 +54,6 @@ interface LayoutData {
   categoryUsageCounts: Array<{ category_id: string; count: number }>;
   workspaceCurrencies: { primary: Currency; secondary: Currency | null };
   workspaceName: string;
-  workspaceTimezone: string;
 }
 
 interface Props {
@@ -98,7 +98,12 @@ let workspaceCurrencies: { primary: Currency; secondary: Currency | null } = {
   secondary: null,
 };
 let workspaceName = '';
-let workspaceTimezone = 'UTC';
+const workspaceTimezone = await workspaceMetaService
+  .getTimezone(user.workspaceId)
+  .catch((error) => {
+    console.error('Error loading workspace timezone:', error);
+    return DEFAULT_WORKSPACE_TIMEZONE;
+  });
 
 // Try to get from cache first (fail-silent: cache errors should never break the page)
 let cached: LayoutData | null = null;
@@ -121,27 +126,17 @@ if (cached) {
   categoryUsageCounts = cached.categoryUsageCounts;
   workspaceCurrencies = cached.workspaceCurrencies ?? workspaceCurrencies;
   workspaceName = cached.workspaceName ?? workspaceName;
-  // Entries cached before the timezone setting existed lack the field
-  workspaceTimezone = cached.workspaceTimezone ?? workspaceTimezone;
 } else {
   try {
-    [
-      categories,
-      accounts,
-      userSettings,
-      categoryUsageCounts,
-      workspaceCurrencies,
-      workspaceName,
-      workspaceTimezone,
-    ] = await Promise.all([
-      categoryService.findAll(user.workspaceId, { is_active: true }),
-      accountService.findAll(user.workspaceId),
-      userMetaService.getUserSettings(user.id),
-      transactionService.getCategoryUsageCounts(user.workspaceId, user.id),
-      workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
-      workspaceService.findById(user.workspaceId).then((workspace) => workspace?.name ?? ''),
-      workspaceMetaService.getTimezone(user.workspaceId),
-    ]);
+    [categories, accounts, userSettings, categoryUsageCounts, workspaceCurrencies, workspaceName] =
+      await Promise.all([
+        categoryService.findAll(user.workspaceId, { is_active: true }),
+        accountService.findAll(user.workspaceId),
+        userMetaService.getUserSettings(user.id),
+        transactionService.getCategoryUsageCounts(user.workspaceId, user.id),
+        workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
+        workspaceService.findById(user.workspaceId).then((workspace) => workspace?.name ?? ''),
+      ]);
     // Cache the results (5 minutes TTL — reduces cache miss frequency)
     try {
       if (cache && cacheKey) {
@@ -154,7 +149,6 @@ if (cached) {
             categoryUsageCounts,
             workspaceCurrencies,
             workspaceName,
-            workspaceTimezone,
           },
           {
             ttl: 300,

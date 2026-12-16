@@ -19,7 +19,6 @@ import {
 } from '@/lib/validation/transactions';
 import { TransactionServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
-import { getCurrentDateISO } from '@/lib/utils/date';
 import { getCacheManager, CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { auditActorFields } from '@/lib/token-actor';
@@ -156,13 +155,12 @@ export class TransactionService {
     this.workspaceMetaService = new WorkspaceMetaService(db);
   }
 
-  private async getWorkspaceToday(workspaceId: string): Promise<string> {
-    return getCurrentDateISO(await this.workspaceMetaService.getTimezone(workspaceId));
-  }
-
   /** Transaction dates are stored as UTC midnight of the calendar day the user picked. */
   private async assertNotAfterWorkspaceToday(workspaceId: string, date: Date): Promise<void> {
-    if (date.toISOString().slice(0, 10) > (await this.getWorkspaceToday(workspaceId))) {
+    if (
+      date.toISOString().slice(0, 10) >
+      (await this.workspaceMetaService.getWorkspaceToday(workspaceId))
+    ) {
       throw new TransactionServiceError(
         ServiceErrorCode.VALIDATION_ERROR,
         'Transaction date cannot be in the future',
@@ -188,7 +186,9 @@ export class TransactionService {
       ...input,
       transaction_date:
         input.transaction_date ??
-        new Date(`${await this.getWorkspaceToday(input.workspace_id)}T00:00:00.000Z`),
+        new Date(
+          `${await this.workspaceMetaService.getWorkspaceToday(input.workspace_id)}T00:00:00.000Z`
+        ),
     });
     if (!options.skipDateValidation) {
       await this.assertNotAfterWorkspaceToday(validated.workspace_id, validated.transaction_date);
@@ -1452,7 +1452,7 @@ export class TransactionService {
 
     // --- Phase 1: Validate all rows (no DB writes) ---
     const now = new Date();
-    const todayIso = await this.getWorkspaceToday(workspaceId);
+    const todayIso = await this.workspaceMetaService.getWorkspaceToday(workspaceId);
     const validRows: TransactionInsertRow[] = [];
 
     for (let i = 0; i < rows.length; i++) {

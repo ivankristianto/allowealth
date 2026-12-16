@@ -159,3 +159,19 @@ describe('WorkspaceMetaService forecast settings', () => {
     }
   });
 });
+
+describe('workspace calendar', () => {
+  it('computes a fresh calendar day on both sides of midnight in the configured zone', async () => {
+    const service = new WorkspaceMetaService(createMockDb({ timezone: 'Asia/Jakarta' }) as never);
+    const before = new Date('2026-12-31T16:59:59Z');
+    const after = new Date('2026-12-31T17:00:00Z');
+
+    expect(await service.getWorkspaceToday('workspace-1', before)).toBe('2026-12-31');
+    expect(await service.getWorkspaceToday('workspace-1', after)).toBe('2027-01-01');
+    expect(await service.getWorkspaceDateParts('workspace-1', after)).toEqual({
+      year: 2027,
+      month: 1,
+      day: 1,
+    });
+  });
+});

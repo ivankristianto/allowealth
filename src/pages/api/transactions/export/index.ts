@@ -2,7 +2,6 @@ import type { APIRoute } from 'astro';
 import { transactionService, workspaceMetaService } from '@/services';
 import { errorResponse, getWorkspaceUser, isValidDate } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
-import { getCurrentDateISO } from '@/lib/utils/date';
 import { isValidCurrency } from '@/lib/constants/currency';
 
 /**
@@ -76,7 +75,7 @@ export const GET: APIRoute = async (context) => {
     const csv = await transactionService.exportToCSV(filters);
 
     // Generate filename with date
-    const today = getCurrentDateISO(await workspaceMetaService.getTimezone(auth.workspaceId));
+    const today = await workspaceMetaService.getWorkspaceToday(auth.workspaceId);
     const filename = `transactions_${today}.csv`;
 
     // Return CSV file

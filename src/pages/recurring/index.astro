@@ -21,7 +21,6 @@ import {
   parseRecurringOverviewParams,
 } from '@/lib/recurring/overview-params';
 import { categoryService, accountService, workspaceMetaService } from '@/services';
-import { getCurrentDateISO } from '@/lib/utils/date';
 
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) {
@@ -29,7 +28,7 @@ if (!hasWorkspace(user)) {
 }
 
 const url = Astro.url;
-const todayIso = getCurrentDateISO(await workspaceMetaService.getTimezone(user.workspaceId));
+const todayIso = await workspaceMetaService.getWorkspaceToday(user.workspaceId);
 const currentMonth = todayIso.slice(0, 7);
 const [currentYearNum, currentMonthNum] = currentMonth.split('-').map(Number);
 // The island route reads the same params, so a reload and a fresh load of this URL agree

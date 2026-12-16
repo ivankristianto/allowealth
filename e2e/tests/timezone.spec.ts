@@ -44,6 +44,24 @@ test.describe('Workspace timezone', () => {
     await setWorkspaceTimezoneViaAPI(request, 'UTC');
   });
 
+  test('saving a timezone refreshes the already warm page and workspace settings', async ({
+    page,
+    request,
+  }) => {
+    try {
+      await page.goto('/dashboard');
+      await expect(page.locator('body')).toHaveAttribute('data-workspace-timezone', WORKSPACE_ZONE);
+
+      await setWorkspaceTimezoneViaAPI(request, 'UTC');
+      await page.goto('/transactions');
+      await expect(page.locator('body')).toHaveAttribute('data-workspace-timezone', 'UTC');
+      await page.goto('/settings/workspace');
+      await expect(page.locator('#workspace-timezone')).toHaveValue('UTC');
+    } finally {
+      await setWorkspaceTimezoneViaAPI(request, WORKSPACE_ZONE);
+    }
+  });
+
   test('a new expense defaults to today in the workspace zone and shows in its month', async ({
     page,
     addTransactionPage,

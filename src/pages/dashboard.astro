@@ -16,6 +16,7 @@
  * - Net worth widget
  */
 
+import { DEFAULT_WORKSPACE_TIMEZONE } from '@/lib/constants/workspace-meta-keys';
 import { getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
@@ -43,7 +44,7 @@ const perf = Astro.locals.perf;
 const now = new Date();
 const workspaceTimezone = hasWorkspace(user)
   ? await workspaceMetaService.getTimezone(user.workspaceId)
-  : 'UTC';
+  : DEFAULT_WORKSPACE_TIMEZONE;
 const todayIso = getCurrentDateISO(workspaceTimezone, now);
 const { year: currentYear, month: currentMonth } = getDatePartsInTimeZone(workspaceTimezone, now);
 const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value;

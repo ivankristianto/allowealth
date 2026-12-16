@@ -17,7 +17,7 @@
  * - META_NOT_FOUND: Meta key doesn't exist for workspace
  */
 
-import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
+import { db as appDb, type IDatabase, getActiveSchema, runTransaction } from '@/db';
 import { and, eq, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { createMetaService } from './base/meta.factory';
@@ -36,13 +36,15 @@ import {
   isValidWorkspaceMetaKey,
 } from '@/lib/constants/workspace-meta-keys';
 import { MAX_FORECAST_ANNUAL_RATE, MAX_FORECAST_MONTHLY_TOPUP } from '@/lib/forecast/assumptions';
-import { normalizeTimeZone } from '@/lib/utils/date';
+import { cacheOrFetch, CacheKeys, CacheTags, invalidateTags } from '@/lib/cache';
+import { getCurrentDateISO, getDatePartsInTimeZone, normalizeTimeZone } from '@/lib/utils/date';
 import { WorkspaceMetaServiceError, ServiceErrorCode } from './service-errors';
 
 /**
  * Maximum size for a meta value in bytes (4KB)
  */
 const META_VALUE_MAX_SIZE = 4096;
+const pendingTimezones = new Map<string, Promise<string>>();
 const CURRENCY_LOCKED_MESSAGE =
   'Currency settings cannot be changed after creating accounts, budgets, or transactions';
 
@@ -301,6 +303,7 @@ export class WorkspaceMetaService {
           updated_at: new Date(),
         },
       });
+    if (key === WORKSPACE_META_KEYS.TIMEZONE) await this.invalidateTimezone(workspaceId);
   }
 
   /**
@@ -366,6 +369,7 @@ export class WorkspaceMetaService {
 
     // Delete
     await this.meta.delete(workspaceId, key);
+    if (key === WORKSPACE_META_KEYS.TIMEZONE) await this.invalidateTimezone(workspaceId);
   }
 
   // ============================================================================
@@ -676,13 +680,43 @@ export class WorkspaceMetaService {
     );
   }
 
-  /**
-   * The workspace's IANA timezone, 'UTC' when unset.
-   * Skips the workspace existence check: callers already hold a session for this workspace.
-   */
   async getTimezone(workspaceId: string): Promise<string> {
-    const value = await this.meta.get(workspaceId, WORKSPACE_META_KEYS.TIMEZONE);
-    return normalizeTimeZone(value) ?? DEFAULT_WORKSPACE_SETTINGS.timezone;
+    const read = async () =>
+      normalizeTimeZone(await this.meta.get(workspaceId, WORKSPACE_META_KEYS.TIMEZONE)) ??
+      DEFAULT_WORKSPACE_SETTINGS.timezone;
+
+    if (this.db !== appDb) return read();
+
+    const existing = pendingTimezones.get(workspaceId);
+    if (existing) return existing;
+
+    const pending = cacheOrFetch(
+      CacheKeys.workspaceTimezone(workspaceId),
+      { ttl: 300, tags: [CacheTags.workspace(workspaceId)] },
+      read
+    );
+    pendingTimezones.set(workspaceId, pending);
+    try {
+      return await pending;
+    } finally {
+      pendingTimezones.delete(workspaceId);
+    }
+  }
+
+  async getWorkspaceToday(workspaceId: string, now = new Date()): Promise<string> {
+    return getCurrentDateISO(await this.getTimezone(workspaceId), now);
+  }
+
+  async getWorkspaceDateParts(workspaceId: string, now = new Date()) {
+    return getDatePartsInTimeZone(await this.getTimezone(workspaceId), now);
+  }
+
+  private async invalidateTimezone(workspaceId: string): Promise<void> {
+    if (this.db !== appDb) return;
+
+    // Drain any lookup that could have read the previous value before evicting it.
+    await pendingTimezones.get(workspaceId)?.catch(() => undefined);
+    await invalidateTags([CacheTags.workspace(workspaceId)]);
   }
 
   /** Stores the canonical spelling of `timezone`; throws INVALID_META_VALUE for unknown zones. */

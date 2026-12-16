@@ -61,6 +61,8 @@ export const CacheKeys = {
   recurringTopUp: (workspaceId: string, today: string): string =>
     `${PREFIX}:recurring-topup:${workspaceId}:${today}`,
 
+  workspaceTimezone: (workspaceId: string): string => `${PREFIX}:workspace-timezone:${workspaceId}`,
+
   /** User settings: cache:settings:{userId} */
   settings: (userId: string): string => `${PREFIX}:settings:${userId}`,
 
