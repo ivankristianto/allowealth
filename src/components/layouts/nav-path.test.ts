@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { isNavPathActive } from './nav-path';
+import { isNavPathActive, navCurrentValue } from './nav-path';
 
 describe('isNavPathActive', () => {
   it('treats the root as the dashboard', () => {
@@ -33,5 +33,13 @@ describe('isNavPathActive', () => {
     expect(isNavPathActive('/reports', '/reporting')).toBe(false);
     expect(isNavPathActive('/accounts', '/dashboard')).toBe(false);
     expect(isNavPathActive('/transactions', '/accounts')).toBe(false);
+  });
+});
+
+describe('navCurrentValue', () => {
+  it('distinguishes the Settings index from its sections', () => {
+    expect(navCurrentValue('/settings', '/settings/')).toBe('page');
+    expect(navCurrentValue('/settings', '/settings/security')).toBe('location');
+    expect(navCurrentValue('/transactions', '/transactions')).toBe('page');
   });
 });

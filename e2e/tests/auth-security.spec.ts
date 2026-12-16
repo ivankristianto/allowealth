@@ -488,7 +488,7 @@ test.describe('super admin account settings', () => {
     const adminNav = page.getByRole('navigation', { name: 'Main navigation' });
     await expect(adminNav.getByRole('link', { name: 'Settings' })).toHaveAttribute(
       'aria-current',
-      'page'
+      'location'
     );
     await expect(adminNav.getByRole('link', { name: 'Admin Dashboard' })).toBeVisible();
     await page.getByRole('link', { name: 'All Settings' }).click();

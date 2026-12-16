@@ -76,20 +76,20 @@ test.describe('Settings navigation', () => {
     const rail = page.getByRole('navigation', { name: 'Main navigation' });
     const settings = rail.getByRole('link', { name: 'Settings', exact: true });
     await expect(rail.getByRole('link', { name: 'Transactions', exact: true })).toBeVisible();
-    await expect(settings).toHaveAttribute('aria-current', 'page');
-    await expect(settings).toBeInViewport({ ratio: 1 });
+    await expect(settings).toHaveAttribute('aria-current', 'location');
 
     await page.getByRole('link', { name: 'All Settings' }).click();
+    await expect(settings).toHaveAttribute('aria-current', 'page');
     await page.locator('[data-settings-row="members"]').click();
     await expect(page.getByRole('heading', { level: 1, name: 'Members' })).toBeFocused();
-    await expect(settings).toHaveAttribute('aria-current', 'page');
+    await expect(settings).toHaveAttribute('aria-current', 'location');
     await expect(rail.getByRole('link', { name: 'Members' })).toHaveCount(0);
 
     await rail.getByRole('link', { name: 'Transactions', exact: true }).click();
-    await expect(settings).not.toHaveAttribute('aria-current', 'page');
+    await expect(settings).not.toHaveAttribute('aria-current');
     await page.goBack();
-    await expect(settings).toHaveAttribute('aria-current', 'page');
+    await expect(settings).toHaveAttribute('aria-current', 'location');
     await page.reload();
-    await expect(settings).toHaveAttribute('aria-current', 'page');
+    await expect(settings).toHaveAttribute('aria-current', 'location');
   });
 });

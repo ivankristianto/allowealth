@@ -1,3 +1,5 @@
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
+
 /** True when the current path matches the link; dashboard also represents the root. */
 export function isNavPathActive(
   href: string,
@@ -9,4 +11,10 @@ export function isNavPathActive(
   if (exact) return false;
   if (href === '/dashboard' && path === '/') return true;
   return path.startsWith(href + '/');
+}
+
+export function navCurrentValue(href: string, currentPath: string): 'page' | 'location' {
+  return href === SETTINGS_INDEX_PATH && !isNavPathActive(href, currentPath, { exact: true })
+    ? 'location'
+    : 'page';
 }

@@ -82,7 +82,7 @@ const tabClass =
 const tabIconClass =
   'flex h-7 w-14 max-w-full items-center justify-center rounded-full transition-colors';
 const sheetTileClass =
-  'flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-2xl p-3 text-center text-xs font-semibold transition-colors active:scale-95';
+  'flex min-h-16 min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 text-center text-xs font-semibold transition-colors active:scale-95';
 const sheetRowClass =
   'flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-surface-raised active:bg-surface-strong';
 ---
@@ -227,7 +227,7 @@ const sheetRowClass =
                   aria-current={active ? 'page' : undefined}
                 >
                   <link.icon size={20} aria-hidden="true" />
-                  {link.label}
+                  <span class="max-w-full wrap-anywhere">{link.label}</span>
                 </a>
               </li>
             );

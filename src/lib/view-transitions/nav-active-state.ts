@@ -1,4 +1,4 @@
-import { isNavPathActive } from '@/components/layouts/nav-path';
+import { isNavPathActive, navCurrentValue } from '@/components/layouts/nav-path';
 
 const ACTIVE_CLASSES = [
   'bg-accent/5',
@@ -30,7 +30,7 @@ function updateNavActiveState(): void {
     INACTIVE_CLASSES.forEach((className) => link.classList.toggle(className, !active));
 
     if (active) {
-      link.setAttribute('aria-current', 'page');
+      link.setAttribute('aria-current', navCurrentValue(href, currentPath));
     } else {
       link.removeAttribute('aria-current');
     }
