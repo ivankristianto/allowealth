@@ -92,19 +92,18 @@ const { action } = Astro.props;
       >
         Upload CSV File
       </Label>
-      <div
+      <button
+        type="button"
         id="csv-drop-zone"
-        class="border-2 border-dashed border-edge rounded-2xl p-8 text-center hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent transition-colors cursor-pointer"
-        tabindex="0"
-        role="button"
+        class="w-full border-2 border-dashed border-edge rounded-2xl p-8 text-center hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent transition-colors cursor-pointer"
         aria-describedby="csv-columns-hint file-error"
       >
         <Upload size={32} class="stroke-ink/40 mx-auto mb-3" aria-hidden="true" />
-        <p class="text-ink/70 font-medium">
+        <span class="block text-ink font-medium">
           Drop CSV file here or <span class="text-accent underline">browse</span>
-        </p>
-        <input id="csv-file-input" name="csv_file" type="file" accept=".csv" class="hidden" />
-      </div>
+        </span>
+      </button>
+      <input id="csv-file-input" name="csv_file" type="file" accept=".csv" class="hidden" />
       <p id="csv-columns-hint" class="mt-2 text-xs text-ink-muted">
         Expected columns: date, type, amount, currency, category, account, description
       </p>
