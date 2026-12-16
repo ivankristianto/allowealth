@@ -13,7 +13,7 @@ const { data = [], currency = 'IDR', error } = Astro.props;
 ---
 
 <section
-  class="card divide-y divide-edge border border-edge bg-surface"
+  class="card divide-y divide-edge-subtle border border-edge bg-surface"
   aria-labelledby="forecast-ledger-title"
 >
   <header class="px-3 py-3 sm:px-4">
@@ -53,7 +53,10 @@ const { data = [], currency = 'IDR', error } = Astro.props;
           >
             {year.months.length} months in {year.yearLabel}
           </summary>
-          <ul class="divide-y divide-edge rounded-card border border-edge bg-surface" role="list">
+          <ul
+            class="divide-y divide-edge-subtle rounded-card border border-edge bg-surface"
+            role="list"
+          >
             {year.months.map((month) => (
               <li
                 class="grid gap-2 p-2 lg:grid-cols-[6rem_minmax(0,1fr)]"

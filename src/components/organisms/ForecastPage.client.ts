@@ -68,7 +68,7 @@ onPageReady((signal) => {
     next.disabled = month.selectedIndex >= month.length - 1;
   };
 
-  const update = () => {
+  const syncComparisonControls = () => {
     const gains = view.value === 'gains';
     const panel = gains ? gainsPanel : balancePanel;
     const comparison = panel.querySelector<HTMLElement>('[data-forecast-comparison]');
@@ -102,12 +102,12 @@ onPageReady((signal) => {
     if (button.disabled) month.focus();
   };
 
-  view.addEventListener('change', update, { signal });
-  range.addEventListener('change', update, { signal });
+  view.addEventListener('change', syncComparisonControls, { signal });
+  range.addEventListener('change', syncComparisonControls, { signal });
   month.addEventListener('change', showMonth, { signal });
   prev.addEventListener('click', () => step(prev, -1), { signal });
   next.addEventListener('click', () => step(next, 1), { signal });
-  update();
+  syncComparisonControls();
 
   document.addEventListener(
     FORECAST_ASSUMPTIONS_SAVED,
@@ -115,7 +115,7 @@ onPageReady((signal) => {
       islands
         .refresh(new URLSearchParams())
         .then((result) => {
-          if (result.status === 'rendered') update();
+          if (result.status === 'rendered') syncComparisonControls();
         })
         .catch(() => {
           addToast(
