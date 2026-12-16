@@ -1,18 +1,13 @@
 import type { APIRoute } from 'astro';
-import { hasWorkspace } from '@/lib/auth/workspace-user';
 import { workspaceMetaService, workspaceService } from '@/services';
-import { successResponse, errorResponse, getAuthenticatedUser } from '@/lib/api-utils';
+import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 import { WORKSPACE_META_KEYS } from '@/lib/constants/workspace-meta-keys';
 import { logError } from '@/lib/utils';
 import { WorkspaceMetaServiceError } from '@/services/service-errors';
 
 export const POST: APIRoute = async (context) => {
   try {
-    const auth = getAuthenticatedUser(context);
-
-    if (!hasWorkspace(auth)) {
-      return errorResponse('Workspace context required', 403);
-    }
+    const auth = getWorkspaceUser(context);
 
     const onboardingStatus = await workspaceService.getOnboardingStatus(auth.workspaceId);
     const canSkipFirstExpense =

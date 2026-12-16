@@ -1,5 +1,4 @@
 import type { APIRoute } from 'astro';
-import { hasWorkspace } from '@/lib/auth/workspace-user';
 import {
   array,
   integer,
@@ -17,7 +16,7 @@ import {
   successResponse,
   errorResponse,
   validateBody,
-  getAuthenticatedUser,
+  getWorkspaceUser,
   isValidationError,
 } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
@@ -38,7 +37,7 @@ const batchBudgetSchema = object({
 
 export const POST: APIRoute = async (context) => {
   try {
-    const auth = getAuthenticatedUser(context);
+    const auth = getWorkspaceUser(context);
     const validation = await validateBody(context.request, batchBudgetSchema);
 
     if (isValidationError(validation)) {
@@ -46,10 +45,6 @@ export const POST: APIRoute = async (context) => {
     }
 
     const { budgets, month, year } = validation.data;
-
-    if (!hasWorkspace(auth)) {
-      return errorResponse('Workspace context required', 403);
-    }
 
     let created = 0;
     let updated = 0;

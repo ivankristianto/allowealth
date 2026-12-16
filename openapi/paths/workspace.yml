@@ -207,7 +207,7 @@ paths:
       summary: Get pending invitations
       description: |
         Retrieve all pending invitations for the current workspace.
-        Only workspace admins can view invitations.
+        Members and admins can view pending invitations for their own workspace.
       security:
         - sessionAuth: []
       responses:
@@ -219,12 +219,6 @@ paths:
                 $ref: '../schemas/WorkspaceInvitationsListResponse.yml#/WorkspaceInvitationsListResponse'
         '401':
           $ref: '../responses/common.yml#/Unauthorized'
-        '403':
-          description: Forbidden - admin role required
-          content:
-            application/json:
-              schema:
-                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
 

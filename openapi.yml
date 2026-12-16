@@ -137,6 +137,11 @@ paths:
   /api/workspace/invitations/{invitationId}:
     $ref: './openapi/paths/workspace.yml#/paths/~1api~1workspace~1invitations~1{invitationId}'
 
+  /api/onboarding/budgets:
+    $ref: './openapi/paths/onboarding.yml#/paths/~1api~1onboarding~1budgets'
+  /api/onboarding/skip-first-expense:
+    $ref: './openapi/paths/onboarding.yml#/paths/~1api~1onboarding~1skip-first-expense'
+
   /api/transactions:
     $ref: './openapi/paths/transactions.yml#/paths/~1api~1transactions'
   /api/transactions/{id}:
