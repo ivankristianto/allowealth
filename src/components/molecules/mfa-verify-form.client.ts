@@ -6,6 +6,7 @@ function initMfaVerifyForm() {
   const form = document.getElementById('mfa-form') as HTMLFormElement | null;
   if (!form) return; // This page does not render the form
   const messagesContainer = document.getElementById('mfa-messages');
+  const errorAlert = messagesContainer?.querySelector('[data-mfa-error-alert]');
   const errorText = messagesContainer?.querySelector('[data-mfa-error-text]');
   const instructions = document.getElementById('mfa-instructions');
   const totpSection = document.getElementById('totp-section');
@@ -26,12 +27,12 @@ function initMfaVerifyForm() {
 
     const clearError = () => {
       if (errorText) errorText.textContent = '';
-      messagesContainer?.classList.add('hidden');
+      errorAlert?.classList.add('hidden');
     };
 
     const showError = (message: string) => {
+      errorAlert?.classList.remove('hidden');
       if (errorText) errorText.textContent = message;
-      messagesContainer?.classList.remove('hidden');
     };
 
     toggleButton?.addEventListener('click', () => {
