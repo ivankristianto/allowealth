@@ -92,21 +92,25 @@ const { action } = Astro.props;
       >
         Upload CSV File
       </Label>
-      <button
-        type="button"
+      <div
         id="csv-drop-zone"
-        class="w-full border-2 border-dashed border-edge rounded-2xl p-8 text-center hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent transition-colors cursor-pointer"
-        aria-describedby="csv-columns-hint file-error"
+        class="cursor-pointer rounded-2xl border-2 border-dashed border-edge p-8 text-center transition-colors hover:border-accent/50"
       >
-        <Upload size={32} class="stroke-ink/40 mx-auto mb-3" aria-hidden="true" />
-        <span class="block text-ink font-medium">
-          Drop CSV file here or <span class="text-accent underline">browse</span>
-        </span>
-      </button>
+        <button
+          type="button"
+          class="w-full cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-accent"
+          aria-describedby="csv-columns-hint file-error"
+        >
+          <Upload size={32} class="stroke-ink/40 mx-auto mb-3" aria-hidden="true" />
+          <span class="block text-ink font-medium">
+            Drop CSV file here or <span class="text-accent underline">browse</span>
+          </span>
+        </button>
+        <p id="csv-columns-hint" class="mt-2 text-xs text-ink-muted">
+          Expected columns: date, type, amount, currency, category, account, description
+        </p>
+      </div>
       <input id="csv-file-input" name="csv_file" type="file" accept=".csv" class="hidden" />
-      <p id="csv-columns-hint" class="mt-2 text-xs text-ink-muted">
-        Expected columns: date, type, amount, currency, category, account, description
-      </p>
       <!-- Error message container -->
       <div id="file-error" class="text-danger text-sm mt-2 hidden" role="alert"></div>
     </div>
