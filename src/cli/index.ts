@@ -1,28 +1,18 @@
 import { defineCommand, runMain } from 'citty';
+import { legacyTargetArgs } from './lib/common-args';
 
-function stripLegacyTarget(args: string[]): string[] {
-  const remaining: string[] = [];
-
-  // Consume the target value before citty can mistake it for a subcommand.
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index];
-    if (arg === '--') return [...remaining, ...args.slice(index)];
-
-    const target = /^(?:--target(?:=(.*))?|-t(.*))$/.exec(arg);
-    if (!target) {
-      remaining.push(arg);
-      continue;
-    }
-
-    const attachedValue = target[1] ?? (target[2] || undefined);
-    const value = attachedValue ?? args[++index];
-    if (value !== 'sqlite') {
-      process.stderr.write(`Error: Invalid target "${value ?? ''}". Only SQLite is supported.\n`);
-      process.exit(1);
+function normalizeLegacyTarget(args: string[]): string[] {
+  // A space-separated value between command names looks like a subcommand to Citty.
+  for (let index = 0; index < args.length && args[index] !== '--'; index++) {
+    if (args[index] !== '--target' && args[index] !== '-t') continue;
+    const value = args[index + 1];
+    if (value && !value.startsWith('-')) {
+      args.splice(index, 2, `--target=${value}`);
+    } else {
+      args[index] = '--target=';
     }
   }
-
-  return remaining;
+  return args;
 }
 
 const main = defineCommand({
@@ -30,6 +20,7 @@ const main = defineCommand({
     name: 'aw',
     description: 'Allowealth CLI — manage workspaces, database, deployments, and admin tasks',
   },
+  args: legacyTargetArgs,
   subCommands: {
     acc: () => import('./commands/acc').then((m) => m.default),
     'account-categories': () => import('./commands/account-categories').then((m) => m.default),
@@ -52,4 +43,4 @@ const main = defineCommand({
   },
 });
 
-runMain(main, { rawArgs: stripLegacyTarget(process.argv.slice(2)) });
+runMain(main, { rawArgs: normalizeLegacyTarget(process.argv.slice(2)) });

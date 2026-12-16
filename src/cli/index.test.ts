@@ -1,16 +1,25 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { parseArgs } from 'citty';
+import { transactionsDeleteArgs } from './commands/transactions';
 
 const cli = fileURLToPath(new URL('./index.ts', import.meta.url));
 let directory: string;
 
 beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'aw-cli-'));
-  const backups = ['sqlite-old.sql', 'sqlite-latest.sql', 'd1-newer.sql', 'pre-restore-newer.sql'];
+  const backups = [
+    'sqlite-old.sql',
+    'sqlite-latest.sql',
+    'd1-newer.sql',
+    'pre-restore-newer.sql',
+    'sqlite-latest.db-wal',
+    'sqlite-latest.db-shm',
+  ];
   for (const [index, filename] of backups.entries()) {
     const path = join(directory, filename);
     writeFileSync(path, 'CREATE TABLE fixture (id INTEGER);');
@@ -23,10 +32,10 @@ afterEach(() => {
 });
 
 function runCli(args: string[]) {
-  return spawnSync(
+  return execFileSync(
     process.execPath,
     ['--no-env-file', cli, ...args, '--backups-dir', directory, '--dry-run'],
-    { cwd: directory, env: { AW_TARGET: 'd1' }, encoding: 'utf8' }
+    { cwd: directory, env: { AW_TARGET: 'd1', NO_COLOR: '1' }, encoding: 'utf8', stdio: 'pipe' }
   );
 }
 
@@ -41,42 +50,54 @@ describe('SQLite restore CLI', () => {
 
   for (const args of restoreInvocations) {
     it(`selects the newest sqlite-* backup for aw ${args.join(' ')}`, () => {
-      const result = runCli(args);
+      const output = runCli(args);
 
-      expect(result.stderr).toBe('');
-      expect(result.status).toBe(0);
-      expect(result.stdout).toContain(`- file: ${join(directory, 'sqlite-latest.sql')}`);
-      expect(result.stdout).not.toContain('d1-newer.sql');
-      expect(result.stdout).not.toContain('pre-restore-newer.sql');
+      expect(output).toContain(`- file: ${join(directory, 'sqlite-latest.sql')}`);
+      expect(output).not.toContain('d1-newer.sql');
+      expect(output).not.toContain('pre-restore-newer.sql');
+      expect(output).not.toContain('sqlite-latest.db-wal');
+      expect(output).not.toContain('sqlite-latest.db-shm');
     });
   }
 
   it('refuses a retired target', () => {
-    const result = runCli(['db', 'restore', '--target', 'd1']);
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('Invalid target "d1"');
-    expect(result.stdout).not.toContain('Restore preview:');
+    expect(() => runCli(['db', 'restore', '--target', 'd1'])).toThrow(
+      'Invalid value for argument: --target (d1)'
+    );
   });
 
   it('selects a SQLite backup from the cloud mirror', () => {
-    const result = runCli(['db', 'restore', '--source', 'cloud', '--cloud-dir', directory]);
+    const output = runCli(['db', 'restore', '--source', 'cloud', '--cloud-dir', directory]);
 
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain(`- file: ${join(directory, 'sqlite-latest.sql')}`);
+    expect(output).toContain(`- file: ${join(directory, 'sqlite-latest.sql')}`);
   });
 
   it('requires --file when only other backup names are present', () => {
     rmSync(join(directory, 'sqlite-old.sql'));
     rmSync(join(directory, 'sqlite-latest.sql'));
 
-    const automatic = runCli(['db', 'restore']);
-    expect(automatic.status).toBe(1);
-    expect(automatic.stderr).toContain('No SQLite backup found');
+    expect(() => runCli(['db', 'restore'])).toThrow('No SQLite backup found');
 
     const file = join(directory, 'pre-restore-newer.sql');
     const explicit = runCli(['db', 'restore', '--file', file]);
-    expect(explicit.status).toBe(0);
-    expect(explicit.stdout).toContain(`- file: ${file}`);
+    expect(explicit).toContain(`- file: ${file}`);
   });
+});
+
+it('keeps the record ID when Citty parses a clustered SQLite flag', () => {
+  const args = parseArgs(
+    [
+      '--id',
+      'fixture-record',
+      '--workspace-id',
+      'fixture-workspace',
+      '--user-id',
+      'fixture-user',
+      '-ytsqlite',
+    ],
+    transactionsDeleteArgs
+  );
+
+  expect(args.id).toBe('fixture-record');
+  expect(args.yes).toBe(true);
 });

@@ -11,11 +11,13 @@ import {
 import { basename, dirname, extname, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { defineCommand } from 'citty';
+import { legacyTargetArgs } from '../lib/common-args';
 import { exec } from '../lib/exec';
 import { toWipeFlags, wipeArgs, wipeFlagArgv } from '../lib/wipe-args';
 
 const DEFAULT_BACKUP_DIR = 'backups';
 const SQLITE_BACKUP_PREFIX = 'sqlite-';
+const SQLITE_DATABASE_EXTENSIONS = ['.db', '.sqlite', '.sqlite3'];
 const SCHEMA_DETECTION_BUFFER_SIZE = 256 * 1024;
 
 type BackupFormat = 'sql' | 'gzip-sql' | 'sqlite-db';
@@ -24,7 +26,7 @@ function timestampForFile(date = new Date()): string {
   return date.toISOString().replace(/[:]/g, '-').replace(/\..+$/, '');
 }
 
-function listBackups(
+function listSqliteBackups(
   dir: string
 ): Array<{ path: string; name: string; mtime: number; size: number }> {
   if (!existsSync(dir)) {
@@ -32,7 +34,14 @@ function listBackups(
   }
 
   return readdirSync(dir)
-    .filter((name) => name.toLowerCase().startsWith(SQLITE_BACKUP_PREFIX))
+    .filter((name) => {
+      const filename = name.toLowerCase();
+      const extension = extname(filename);
+      return (
+        filename.startsWith(SQLITE_BACKUP_PREFIX) &&
+        (extension === '.sql' || SQLITE_DATABASE_EXTENSIONS.includes(extension))
+      );
+    })
     .map((entry) => {
       const fullPath = resolve(dir, entry);
       const stats = statSync(fullPath);
@@ -66,7 +75,7 @@ function detectBackupFormat(filePath: string): BackupFormat {
     return 'gzip-sql';
   }
 
-  if (ext === '.db' || ext === '.sqlite' || ext === '.sqlite3') {
+  if (SQLITE_DATABASE_EXTENSIONS.includes(ext)) {
     return 'sqlite-db';
   }
 
@@ -155,6 +164,7 @@ export default defineCommand({
   subCommands: {
     migrate: defineCommand({
       meta: { name: 'migrate', description: 'Apply pending database migrations' },
+      args: legacyTargetArgs,
       async run() {
         exec('bun', ['run', 'src/db/migrate.ts']);
       },
@@ -190,6 +200,7 @@ export default defineCommand({
     seed: defineCommand({
       meta: { name: 'seed', description: 'Wipe the database and seed demo data' },
       args: {
+        ...legacyTargetArgs,
         ...wipeArgs,
         'with-super-admin': superAdminArg,
         months: {
@@ -280,6 +291,7 @@ export default defineCommand({
         description: 'Delete the DATABASE_URL SQLite file, apply migrations, and seed (dev only)',
       },
       args: {
+        ...legacyTargetArgs,
         ...wipeArgs,
         'with-super-admin': superAdminArg,
       },
@@ -307,6 +319,7 @@ export default defineCommand({
         description: 'Delete all rows; keep the schema and migration history',
       },
       args: {
+        ...legacyTargetArgs,
         ...wipeArgs,
       },
       async run({ args }) {
@@ -322,6 +335,7 @@ export default defineCommand({
         description: '⚠️  DANGEROUS: Delete all tables and reset database',
       },
       args: {
+        ...legacyTargetArgs,
         ...wipeArgs,
       },
       async run({ args }) {
@@ -340,6 +354,7 @@ export default defineCommand({
     backup: defineCommand({
       meta: { name: 'backup', description: 'Create database backup' },
       args: {
+        ...legacyTargetArgs,
         output: {
           type: 'string',
           description: 'Output backup path. Defaults to backups/sqlite-<timestamp>.db',
@@ -359,6 +374,7 @@ export default defineCommand({
     restore: defineCommand({
       meta: { name: 'restore', description: 'Safely restore database from backup' },
       args: {
+        ...legacyTargetArgs,
         source: {
           type: 'string',
           description: 'Backup source: local or cloud',
@@ -366,7 +382,7 @@ export default defineCommand({
         },
         file: {
           type: 'string',
-          description: 'Backup file path. Defaults to the newest sqlite-* file in the source',
+          description: 'Backup file path. Defaults to the newest SQLite backup in the source',
         },
         'backups-dir': {
           type: 'string',
@@ -398,7 +414,7 @@ export default defineCommand({
         const sourceDir = resolve(
           source === 'cloud' ? (args['cloud-dir'] as string) : (args['backups-dir'] as string)
         );
-        const backups = listBackups(sourceDir);
+        const backups = listSqliteBackups(sourceDir);
         printBackupList(backups);
 
         const selectedFile = (args.file as string | undefined)
@@ -473,6 +489,7 @@ export default defineCommand({
             description: 'Delete audit log entries older than the retention period',
           },
           args: {
+            ...legacyTargetArgs,
             days: {
               type: 'string',
               description:

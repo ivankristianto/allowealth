@@ -1,5 +1,6 @@
 /* eslint-disable no-console -- CLI output is intentional */
 import { defineCommand } from 'citty';
+import { legacyTargetArgs } from '../lib/common-args';
 import { exec } from '../lib/exec';
 
 export default defineCommand({
@@ -8,6 +9,7 @@ export default defineCommand({
     'create-super-admin': defineCommand({
       meta: { name: 'create-super-admin', description: 'Promote a user to super admin' },
       args: {
+        ...legacyTargetArgs,
         email: {
           type: 'string',
           alias: 'e',

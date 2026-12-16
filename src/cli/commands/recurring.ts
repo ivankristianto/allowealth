@@ -1,5 +1,6 @@
 /* eslint-disable no-console -- CLI output is intentional */
 import { defineCommand } from 'citty';
+import { legacyTargetArgs } from '../lib/common-args';
 
 export default defineCommand({
   meta: {
@@ -12,6 +13,7 @@ export default defineCommand({
         name: 'generate',
         description: 'Generate pending occurrences for all active templates',
       },
+      args: legacyTargetArgs,
       async run() {
         const [{ db }, { RecurringTemplateService }] = await Promise.all([
           import('@/db'),

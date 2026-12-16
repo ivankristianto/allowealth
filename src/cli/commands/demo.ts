@@ -1,5 +1,6 @@
 /* eslint-disable no-console -- CLI output is intentional */
 import { defineCommand } from 'citty';
+import { legacyTargetArgs } from '../lib/common-args';
 
 import { exec } from '../lib/exec';
 import { toWipeFlags, wipeArgs, wipeFlagArgv } from '../lib/wipe-args';
@@ -26,6 +27,7 @@ export default defineCommand({
         description: 'Wipe all data and reseed with demo dataset (empty + seed --months=3)',
       },
       args: {
+        ...legacyTargetArgs,
         ...wipeArgs,
       },
       async run({ args }) {

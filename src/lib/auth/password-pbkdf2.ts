@@ -4,7 +4,7 @@ const MIN_ACCEPTED_ITERATIONS = 100_000;
 const MAX_ACCEPTED_ITERATIONS = 2_000_000;
 const ITERATIONS_PATTERN = /^[1-9][0-9]*$/;
 
-export const PBKDF2_PREFIX = '$pbkdf2-sha256$';
+const PBKDF2_PREFIX = '$pbkdf2-sha256$';
 
 function base64ToBuffer(base64: string): Uint8Array {
   const binary = atob(base64);
@@ -18,15 +18,11 @@ function base64ToBuffer(base64: string): Uint8Array {
 }
 
 export async function verifyPbkdf2(password: string, hash: string): Promise<boolean> {
-  if (!password || !hash) {
+  if (!password || !hash?.startsWith(PBKDF2_PREFIX)) {
     return false;
   }
 
   try {
-    if (!hash.startsWith(PBKDF2_PREFIX)) {
-      return false;
-    }
-
     const parts = hash.slice(PBKDF2_PREFIX.length).split('$');
     if (parts.length !== 3) {
       return false;

@@ -1,5 +1,6 @@
 /* eslint-disable no-console -- CLI output is intentional */
 import { defineCommand } from 'citty';
+import { legacyTargetArgs } from '../lib/common-args';
 import * as readline from 'readline';
 
 function prompt(question: string): Promise<string> {
@@ -25,6 +26,7 @@ export default defineCommand({
     create: defineCommand({
       meta: { name: 'create', description: 'Create workspace and send admin invitation email' },
       args: {
+        ...legacyTargetArgs,
         name: { type: 'string', alias: 'n', description: 'Workspace name', required: true },
         email: { type: 'string', alias: 'e', description: 'Admin invitation email' },
         currency: {
@@ -63,7 +65,7 @@ export default defineCommand({
           await import('@/lib/constants/workspace-meta-keys');
         const { getEnv } = await import('@/lib/env');
 
-        console.log('\nCreating workspace (SQLite)...');
+        console.log('\nCreating workspace (sqlite)...');
 
         const workspaceService = new WorkspaceService(db);
         const workspace = await workspaceService.create({ name: args.name as string });
@@ -107,6 +109,7 @@ export default defineCommand({
 
     list: defineCommand({
       meta: { name: 'list', description: 'List all workspaces with user counts' },
+      args: legacyTargetArgs,
       async run() {
         const { db, workspaces, workspaceMeta, users } = await import('@/db');
         const { eq, sql } = await import('drizzle-orm');
@@ -165,6 +168,7 @@ export default defineCommand({
     delete: defineCommand({
       meta: { name: 'delete', description: 'Delete a workspace and all its data' },
       args: {
+        ...legacyTargetArgs,
         id: { type: 'string', alias: 'i', description: 'Workspace ID to delete', required: true },
         force: {
           type: 'boolean',
@@ -222,6 +226,7 @@ export default defineCommand({
     invite: defineCommand({
       meta: { name: 'invite', description: 'Invite a member to an existing workspace' },
       args: {
+        ...legacyTargetArgs,
         'workspace-id': {
           type: 'string',
           alias: 'w',
@@ -309,6 +314,7 @@ export default defineCommand({
         list: defineCommand({
           meta: { name: 'list', description: 'List all members in a workspace' },
           args: {
+            ...legacyTargetArgs,
             'workspace-id': {
               type: 'string',
               alias: 'w',
@@ -362,6 +368,7 @@ export default defineCommand({
         remove: defineCommand({
           meta: { name: 'remove', description: 'Remove a member from workspace' },
           args: {
+            ...legacyTargetArgs,
             'workspace-id': {
               type: 'string',
               alias: 'w',
