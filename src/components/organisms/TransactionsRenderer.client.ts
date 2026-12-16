@@ -4,6 +4,7 @@
  */
 
 import { animate } from 'motion/mini';
+import { easings } from '@/lib/animations';
 import { fadeUpdatedRegion } from '@/lib/animations/fade-updated-region.client';
 import { animationDuration } from '@/lib/tokens';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
@@ -15,7 +16,7 @@ export async function animateRowCollapse(row: HTMLElement): Promise<void> {
   await animate(
     row,
     { height: [row.offsetHeight, 0], opacity: [1, 0] },
-    { duration: animationDuration.normal }
+    { duration: animationDuration.normal, ease: easings.default }
   ).finished;
   row.style.removeProperty('overflow');
   row.style.removeProperty('height');

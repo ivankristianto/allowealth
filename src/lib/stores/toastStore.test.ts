@@ -8,6 +8,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { createMockCrypto } from '@/__tests__/mocks/browser';
 import {
   toasts,
+  expiringToastId,
   addToast,
   clearAllToasts,
   MAX_TOAST_PAUSE_MS,
@@ -33,6 +34,22 @@ describe('toastStore', () => {
     toasts.set([]);
     mockCrypto.uninstall();
     vi.useRealTimers();
+  });
+
+  it('identifies timer-driven removals while publishing the new toast list', () => {
+    const elapsed = addToast('Timed', 'success', { duration: 100 });
+    const manual = addToast('Dismissed', 'success', { duration: 100 });
+    const observed: Array<string | null> = [];
+    const stop = toasts.listen(() => observed.push(expiringToastId.get()));
+
+    try {
+      removeToast(manual);
+      vi.advanceTimersByTime(100);
+      expect(observed).toEqual([null, elapsed]);
+      expect(expiringToastId.get()).toBeNull();
+    } finally {
+      stop();
+    }
   });
 
   describe('addToast', () => {

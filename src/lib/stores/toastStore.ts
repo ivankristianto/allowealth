@@ -53,6 +53,7 @@ interface ToastTimer {
 const timers = new Map<string, ToastTimer>();
 
 export const toasts = atom<ToastMessage[]>([]);
+export const expiringToastId = atom<string | null>(null);
 
 export function addToast(
   message: string,
@@ -90,7 +91,14 @@ function startTimer(id: string): void {
   const timer = timers.get(id);
   if (!timer) return;
   timer.endsAt = Date.now() + timer.remainingMs;
-  timer.timeout = setTimeout(() => removeToast(id), timer.remainingMs);
+  timer.timeout = setTimeout(() => {
+    expiringToastId.set(id);
+    try {
+      removeToast(id);
+    } finally {
+      expiringToastId.set(null);
+    }
+  }, timer.remainingMs);
 }
 
 /** Drops the timer; a paused one is resumed first so whatever waits on it carries on. */

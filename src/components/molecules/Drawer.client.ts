@@ -18,9 +18,7 @@ function initDrawer(drawerElement: Element): void {
   const handleMotionPreferenceChange = (event: MediaQueryListEvent) => {
     if (event.matches) animations.forEach((animation) => animation.complete());
     if (swipeGesture) {
-      swipeGesture.reset();
-      getBackdrop()?.style.removeProperty('opacity');
-      destroySwipeGesture();
+      resetSwipeGesture();
       if (!isAnimating) initSwipeGesture();
     }
   };
@@ -35,9 +33,8 @@ function initDrawer(drawerElement: Element): void {
     return Array.from(drawer.querySelectorAll(selector)).filter(
       (element): element is HTMLElement =>
         element instanceof HTMLElement &&
-        !element.matches(':disabled') &&
-        !element.closest('[aria-hidden="true"], [inert]') &&
-        element.getClientRects().length > 0
+        !element.hasAttribute('disabled') &&
+        element.getAttribute('aria-hidden') !== 'true'
     );
   };
 
@@ -92,12 +89,16 @@ function initDrawer(drawerElement: Element): void {
     swipeGesture = null;
   }
 
+  function resetSwipeGesture(): void {
+    swipeGesture?.reset();
+    getBackdrop()?.style.removeProperty('opacity');
+    destroySwipeGesture();
+  }
+
   const mediaQuery = window.matchMedia(`(min-width: ${LG_BREAKPOINT}px)`);
   const handleBreakpointChange = (e: MediaQueryListEvent): void => {
     if (e.matches && swipeGesture) {
-      swipeGesture.reset();
-      getBackdrop()?.style.removeProperty('opacity');
-      destroySwipeGesture();
+      resetSwipeGesture();
     } else if (!e.matches && !isAnimating && drawer.classList.contains('drawer-open')) {
       initSwipeGesture();
     }
@@ -252,26 +253,20 @@ function initDrawer(drawerElement: Element): void {
     const focusable = getFocusableElements();
     if (focusable.length === 0) {
       event.preventDefault();
-      drawer.focus({ preventScroll: true });
+      drawer.focus();
       return;
     }
 
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
 
-    if (
-      event.shiftKey &&
-      (document.activeElement === first || !drawer.contains(document.activeElement))
-    ) {
+    if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last.focus();
       return;
     }
 
-    if (
-      !event.shiftKey &&
-      (document.activeElement === last || !drawer.contains(document.activeElement))
-    ) {
+    if (!event.shiftKey && document.activeElement === last) {
       event.preventDefault();
       first.focus();
     }
