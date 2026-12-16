@@ -27,7 +27,6 @@ async function refreshPasskeyList(signal?: AbortSignal) {
     const html = await fetchPartial('/settings/security', { signal });
     if (signal?.aborted) return;
     replaceWithSanitizedHtml(list, html);
-    if (signal) attachDeleteListeners(list, signal);
   } catch (err) {
     const msg = err instanceof Error ? err.message : '';
     if (!isCancellationError(msg)) {
@@ -40,51 +39,44 @@ function attachDeleteListeners(container: Element, signal: AbortSignal) {
   const modal = document.getElementById('delete-passkey-modal') as HTMLDialogElement | null;
   const confirmBtn = document.querySelector<HTMLButtonElement>('[data-confirm-delete-passkey]');
 
-  container.querySelectorAll<HTMLButtonElement>('[data-action="delete-passkey"]').forEach((btn) => {
-    btn.addEventListener(
-      'click',
-      () => {
-        const id = btn.dataset.passkeyId;
-        if (!id || !modal || !confirmBtn) return;
+  container.addEventListener(
+    'click',
+    (event) => {
+      const button = (event.target as Element | null)?.closest<HTMLButtonElement>(
+        '[data-action="delete-passkey"]'
+      );
+      const id = button?.dataset.passkeyId;
+      if (!id || !modal || !confirmBtn) return;
 
-        // Abort previous delete controller to avoid duplicate listeners
-        deleteController?.abort();
-        deleteController = new AbortController();
+      deleteController?.abort();
+      deleteController = new AbortController();
+      modal.showModal();
 
-        confirmBtn.dataset.deletingPasskeyId = id;
-        modal.showModal();
-
-        // Attach confirmation listener with its own AbortController
-        confirmBtn.addEventListener(
-          'click',
-          async () => {
-            const passkeyId = confirmBtn.dataset.deletingPasskeyId;
-            if (!passkeyId) return;
-
-            modal.close();
-            confirmBtn.disabled = true;
-
-            try {
-              const result = await authClient.passkey.deletePasskey({ id: passkeyId });
-              if (result.error) {
-                addToast(result.error.message || 'Failed to remove passkey', 'error');
-                confirmBtn.disabled = false;
-                return;
-              }
-              await logSecurityActivity({ type: 'passkey_deleted', entityId: passkeyId });
-              addToast('Passkey removed', 'success');
-              await refreshPasskeyList(signal);
-            } catch {
-              addToast('Failed to remove passkey. Please try again.', 'error');
-              confirmBtn.disabled = false;
+      confirmBtn.addEventListener(
+        'click',
+        async () => {
+          modal.close();
+          confirmBtn.disabled = true;
+          try {
+            const result = await authClient.passkey.deletePasskey({ id });
+            if (result.error) {
+              addToast(result.error.message || 'Failed to remove passkey', 'error');
+              return;
             }
-          },
-          { once: true, signal: deleteController.signal }
-        );
-      },
-      { signal }
-    );
-  });
+            await logSecurityActivity({ type: 'passkey_deleted', entityId: id });
+            addToast('Passkey removed', 'success');
+            await refreshPasskeyList(signal);
+          } catch {
+            addToast('Failed to remove passkey. Please try again.', 'error');
+          } finally {
+            confirmBtn.disabled = false;
+          }
+        },
+        { once: true, signal: deleteController.signal }
+      );
+    },
+    { signal }
+  );
 }
 
 function initSecurityPasskeys() {

@@ -122,6 +122,7 @@ const sheetRowClass =
               ]}
               aria-current={active ? 'page' : undefined}
               data-nav-item
+              data-testid={`mobile-nav-${tab.href.slice(1).replaceAll('/', '-')}`}
             >
               <span class:list={[tabIconClass, active && 'bg-accent/15']} data-nav-pill>
                 <tab.icon size={20} stroke-width={active ? 2.5 : 2} aria-hidden="true" />

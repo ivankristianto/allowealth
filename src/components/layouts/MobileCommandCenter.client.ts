@@ -20,16 +20,6 @@ function observeDock(dock: HTMLElement, signal: AbortSignal): void {
   updateDockHeight();
 }
 
-function canClaimMoreHistoryEntry(): boolean {
-  const navigation = window.navigation;
-  const entry = navigation?.currentEntry;
-  // Pushing an overlay would erase a real page that is still ahead in Forward history.
-  return (
-    !!entry &&
-    !navigation.entries().some(({ index, url }) => index > entry.index && url !== entry.url)
-  );
-}
-
 export function initMobileNav(signal: AbortSignal): void {
   const root = document.querySelector<HTMLElement>('[data-mobile-nav]');
   const dock = root?.querySelector<HTMLElement>('[data-bottom-nav]');
@@ -48,7 +38,8 @@ export function initMobileNav(signal: AbortSignal): void {
     'click',
     () => {
       sheet.showModal();
-      if (canClaimMoreHistoryEntry()) releaseHistoryEntry = claimOverlayEntry(() => sheet.close());
+      // A new entry can erase Forward destinations that this document cannot inspect.
+      if (history.length === 1) releaseHistoryEntry = claimOverlayEntry(() => sheet.close());
     },
     { signal }
   );

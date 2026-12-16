@@ -36,7 +36,8 @@ test.describe('Settings navigation', () => {
       name: 'Settings Test User',
     });
     await completeOnboardingViaAPI(page.request);
-    await page.goto('/dashboard');
+    await page.goto('/accounts');
+    await page.getByTestId('mobile-nav-dashboard').click();
     await expect(page).toHaveURL(/\/dashboard$/);
     const more = page.getByTestId('mobile-more');
     const sheet = page.getByTestId('mobile-more-sheet');

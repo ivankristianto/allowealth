@@ -15,6 +15,8 @@ import type { AuthUser as User } from '@/lib/auth/types';
 import UserProfile from './UserProfile.astro';
 import UserNav from './UserNav.astro';
 import AdminNav from './AdminNav.astro';
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
+import { isNavPathActive } from './nav-path';
 import { APP_VERSION } from '@/lib/version';
 
 interface Props {
@@ -42,6 +44,7 @@ const listClass =
 <nav
   class="bg-surface w-64 min-w-64 h-full border-r border-edge flex flex-col transition-[width,min-width] duration-300 ease-out lg:group-data-[sidebar-collapsed=true]:w-20 lg:group-data-[sidebar-collapsed=true]:min-w-20 relative lg:pb-0"
   aria-label="Main navigation"
+  data-settings-nav-context={isNavPathActive(SETTINGS_INDEX_PATH, currentPath) ? '' : undefined}
   transition:persist="main-nav"
 >
   <!-- Skip link for keyboard users -->

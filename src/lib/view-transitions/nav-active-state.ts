@@ -1,4 +1,5 @@
-import { navCurrentValue } from '@/components/layouts/nav-path';
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
+import { isNavPathActive, navCurrentValue } from '@/components/layouts/nav-path';
 
 const ACTIVE_CLASSES = [
   'bg-accent/5',
@@ -19,13 +20,17 @@ const INACTIVE_CLASSES = [
 
 function updateNavActiveState(): void {
   const currentPath = window.location.pathname;
+  const rail = document.querySelector('nav[aria-label="Main navigation"]');
+  const inSettings = isNavPathActive(SETTINGS_INDEX_PATH, currentPath);
+  const settingsTransition = inSettings || rail?.hasAttribute('data-settings-nav-context');
+  rail?.toggleAttribute('data-settings-nav-context', inSettings);
 
   document.querySelectorAll<HTMLAnchorElement>('[data-nav-href]').forEach((link) => {
     const href = link.getAttribute('data-nav-href');
     if (!href) return;
 
     const current = navCurrentValue(href, currentPath, {
-      exact: link.hasAttribute('data-nav-exact'),
+      exact: settingsTransition && link.hasAttribute('data-nav-exact'),
     });
     const active = current !== undefined;
 
