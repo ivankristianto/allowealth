@@ -22,7 +22,7 @@ test.describe('Settings navigation', () => {
     await expect(page).toHaveURL(/\/settings\/members$/);
   });
 
-  test('phone: More exposes the account routes and keeps its current state @mobile', async ({
+  test('phone: More leads to the security audit and restores focus across Back @mobile', async ({
     page,
     isMobile,
   }) => {
@@ -37,6 +37,12 @@ test.describe('Settings navigation', () => {
     await expect(profile).toHaveAccessibleName(`Profile ${profileName}`);
     await expect(profile).toBeFocused();
     await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+
+    await more.click();
+    await page.evaluate(() => history.back());
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/\/dashboard$/);
     await expect(more).toBeFocused();
 
     await more.click();
@@ -61,6 +67,13 @@ test.describe('Settings navigation', () => {
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByTestId('settings-heading')).toBeFocused();
     await expect(more).toHaveAttribute('aria-current', 'true');
+
+    await page.getByTestId('settings-row-activity').click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('download-security-audit').click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^security-audit-.*\.csv$/);
 
     await more.click();
     await profile.click();
@@ -93,6 +106,10 @@ test.describe('Settings navigation', () => {
 
     await page.getByTestId('nav-transactions').click();
     await expect(settings).not.toHaveAttribute('aria-current');
+    await settings.click();
+    await expect(settings).toHaveAttribute('aria-current', 'page');
+    await page.goBack();
+    await expect(settings).toBeFocused();
     await page.goBack();
     await expect(settings).toHaveAttribute('aria-current', 'location');
     await page.reload();

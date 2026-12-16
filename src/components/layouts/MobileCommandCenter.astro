@@ -193,24 +193,23 @@ const sheetRowClass =
 
       <nav aria-label="Account">
         <ul>
-          {accountLinks.map((link) => (
-            <li>
-              <a
-                href={link.href}
-                class:list={[
-                  sheetRowClass,
-                  'text-ink',
-                  isCurrentPage(link.href) && 'bg-accent/15 font-semibold',
-                ]}
-                aria-current={isCurrentPage(link.href) ? 'page' : undefined}
-                data-testid={link.testId}
-              >
-                <link.icon size={18} class="text-ink/70" aria-hidden="true" />
-                <span class="flex-1">{link.label}</span>
-                <ChevronRight size={16} class="text-ink/50" aria-hidden="true" />
-              </a>
-            </li>
-          ))}
+          {accountLinks.map((link) => {
+            const active = isCurrentPage(link.href);
+            return (
+              <li>
+                <a
+                  href={link.href}
+                  class:list={[sheetRowClass, 'text-ink', active && 'bg-accent/15 font-semibold']}
+                  aria-current={active ? 'page' : undefined}
+                  data-testid={link.testId}
+                >
+                  <link.icon size={18} class="text-ink/70" aria-hidden="true" />
+                  <span class="flex-1">{link.label}</span>
+                  <ChevronRight size={16} class="text-ink/50" aria-hidden="true" />
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </nav>
 

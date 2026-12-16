@@ -1,7 +1,5 @@
-import type { TransitionBeforeSwapEvent } from 'astro:transitions/client';
-import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
-import { isNavPathActive } from './nav-path';
 import { performLogout } from '@/lib/utils/client';
+import { claimOverlayEntry } from '@/lib/ui/overlay-history.client';
 
 function observeDock(dock: HTMLElement, signal: AbortSignal): void {
   const updateDockHeight = () => {
@@ -31,12 +29,21 @@ export function initMobileNav(signal: AbortSignal): void {
   const openButton = root?.querySelector<HTMLButtonElement>('[data-more-open]');
   if (!sheet || !openButton) return;
 
-  if (openButton.hasAttribute('data-restore-more-focus')) {
-    openButton.removeAttribute('data-restore-more-focus');
-    openButton.focus({ preventScroll: true });
-  }
-
-  openButton.addEventListener('click', () => sheet.showModal(), { signal });
+  let releaseHistoryEntry: (() => void) | undefined;
+  const release = () => {
+    releaseHistoryEntry?.();
+    releaseHistoryEntry = undefined;
+  };
+  openButton.addEventListener(
+    'click',
+    () => {
+      sheet.showModal();
+      releaseHistoryEntry = claimOverlayEntry(() => sheet.close());
+    },
+    { signal }
+  );
+  sheet.addEventListener('close', release, { signal });
+  signal.addEventListener('abort', release, { once: true });
 
   sheet.addEventListener(
     'click',
@@ -57,30 +64,5 @@ export function initMobileNav(signal: AbortSignal): void {
   );
 
   // A soft navigation swaps the DOM; never carry an open modal (and its scroll lock) across it.
-  document.addEventListener(
-    'astro:before-swap',
-    (event: TransitionBeforeSwapEvent) => {
-      sheet.close();
-      const settingsDestination = isNavPathActive(SETTINGS_INDEX_PATH, event.to.pathname);
-      if (event.navigationType === 'traverse') {
-        if (
-          event.direction === 'back' &&
-          !settingsDestination &&
-          history.state?.returnToSettingsMore
-        ) {
-          event.newDocument
-            .querySelector('[data-more-open]')
-            ?.setAttribute('data-restore-more-focus', '');
-        }
-        return;
-      }
-
-      const returnToSettingsMore =
-        settingsDestination && sheet.contains(event.sourceElement ?? null);
-      if (returnToSettingsMore || history.state?.returnToSettingsMore) {
-        history.replaceState({ ...history.state, returnToSettingsMore }, '');
-      }
-    },
-    { signal }
-  );
+  document.addEventListener('astro:before-swap', () => sheet.close(), { signal });
 }

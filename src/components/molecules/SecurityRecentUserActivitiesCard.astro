@@ -18,13 +18,13 @@ const { events, tokenFilter = null } = Astro.props;
 >
   <div class="card-section p-5 space-y-5 sm:p-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
+      <div class="flex min-w-0 items-center gap-2">
         <RotateCcwClock size={20} class="stroke-current text-ink-muted" aria-hidden="true" />
-        <h2 class="text-lg font-bold text-primary">Recent activity</h2>
+        <h2 class="min-w-0 wrap-anywhere text-lg font-bold text-primary">Recent activity</h2>
       </div>
       <a
         href="/api/security/audit-logs"
-        class="button button-outline button-sm min-h-11 rounded-lg sm:rounded-xl"
+        class="button button-outline button-sm h-auto min-h-11 max-w-full wrap-anywhere rounded-lg px-2 py-1.5 sm:rounded-xl"
         data-testid="download-security-audit"
         data-download-audit
       >
@@ -35,7 +35,7 @@ const { events, tokenFilter = null } = Astro.props;
 
     {tokenFilter && (
       <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-raised px-3 py-2 text-sm">
-        <span class="text-ink">
+        <span class="min-w-0 wrap-anywhere text-ink">
           Only activity via <strong class="text-ink">{tokenFilter.name}</strong>
         </span>
         <a
