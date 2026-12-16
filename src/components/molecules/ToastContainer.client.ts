@@ -125,7 +125,7 @@ function createToastElement(toast: ToastMessage): HTMLElement {
 
   const closeButton = document.createElement('button');
   closeButton.type = 'button';
-  closeButton.className = 'min-h-11 shrink-0 rounded-lg px-2 font-bold underline outline-current';
+  closeButton.className = 'min-h-11 shrink-0 rounded-lg px-2 font-bold underline';
   closeButton.textContent = 'Dismiss';
   closeButton.setAttribute('aria-label', 'Dismiss notification');
   closeButton.addEventListener('click', () => void dismissToast(toast.id, toastEl, true));

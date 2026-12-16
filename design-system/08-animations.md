@@ -76,7 +76,7 @@ const items = document.querySelectorAll('.list-item');
 items.forEach((item, index) => {
   animate(
     item,
-    { opacity: [0, 1], y: [10, 0] },
+    { opacity: [0, 1], transform: ['translateY(10px)', 'none'] },
     { duration: 0.3, delay: index * 0.1, ease: 'easeOut' }
   );
 });
@@ -178,7 +178,7 @@ animate(
   element,
   {
     opacity: [0, 1],
-    x: [50, 0],
+    transform: ['translateX(50px)', 'none'],
     scale: [0.9, 1],
   },
   { duration: 0.3 }
