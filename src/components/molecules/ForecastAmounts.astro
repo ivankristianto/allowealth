@@ -1,0 +1,34 @@
+---
+import { forecastAmountGroups } from '@/lib/forecast/presentation';
+import { formatCurrency } from '@/lib/formatting';
+import type { Currency } from '@/lib/constants/currency';
+
+interface Props {
+  amounts: { label: string; value: number | null; signed?: boolean }[];
+  currency: Currency;
+  class?: string;
+}
+
+const { amounts, currency, class: className } = Astro.props;
+---
+
+<dl class:list={['grid grid-cols-2 gap-x-3 gap-y-2', className]}>
+  {amounts.map(({ label, value, signed }) => (
+    <div class="min-w-0">
+      <dt class="text-xs text-ink-muted">{label}</dt>
+      <dd
+        class:list={[
+          'wrap-anywhere text-sm font-semibold tabular-nums',
+          value !== null && value < 0 && 'text-danger',
+        ]}
+      >
+        {value === null
+          ? '—'
+          : forecastAmountGroups(
+              `${signed && value > 0 ? '+' : ''}${formatCurrency(value, currency)}`,
+              currency
+            ).map((part) => <span class="inline-block">{part}</span>)}
+      </dd>
+    </div>
+  ))}
+</dl>

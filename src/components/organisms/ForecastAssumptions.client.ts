@@ -1,228 +1,102 @@
 import { getCsrfHeaders } from '@/lib/csrf-client';
-import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { isValidCurrency } from '@/lib/constants/currency';
 import {
   FORECAST_ASSUMPTIONS_SAVED,
   validateForecastAssumptions,
 } from '@/lib/forecast/assumptions';
 import {
   attachAmountFormatter,
+  formatAmountForDisplay,
   stripAmountFormatting,
-  type AmountFormatterHandle,
 } from '@/lib/formatting/amount-input';
+import { formatCurrency } from '@/lib/formatting/currency-client';
+import { onPageReady } from '@/lib/page-lifecycle.client';
 
-const DEBOUNCE_MS = 500;
-
-let controller: AbortController | null = null;
-const debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
-const requestControllers = new Map<string, AbortController>();
-const formatterHandles = new Map<string, AmountFormatterHandle>();
-const inputVersions = new Map<string, number>();
-
-function getAssumptionsId(container: HTMLElement): string {
-  return container.dataset.forecastAssumptionsId || 'forecast-assumptions';
-}
-
-function setStatus(container: HTMLElement, state: 'idle' | 'saving' | 'saved' | 'error'): void {
-  const statusEl = container.querySelector<HTMLElement>('[data-forecast-assumptions-status]');
-  if (!statusEl) return;
-
-  const labelKey =
-    state === 'saving'
-      ? 'savingLabel'
-      : state === 'saved'
-        ? 'savedLabel'
-        : state === 'error'
-          ? 'errorLabel'
-          : 'idleLabel';
-
-  statusEl.textContent = statusEl.dataset[labelKey] || '';
-  statusEl.classList.toggle('text-accent', state === 'saving');
-  statusEl.classList.toggle('text-success', state === 'saved');
-  statusEl.classList.toggle('text-danger', state === 'error');
-  statusEl.classList.toggle('text-ink/60', state === 'idle');
-}
-
-function setInlineError(container: HTMLElement, message?: string): void {
-  const errorEl = container.querySelector<HTMLElement>('[data-forecast-assumptions-error]');
-  if (!errorEl) return;
-
-  if (message) {
-    errorEl.textContent = message;
-    errorEl.classList.remove('hidden');
+onPageReady((signal) => {
+  const container = document.querySelector<HTMLElement>('[data-forecast-assumptions]');
+  const form = container?.querySelector('form');
+  const topup = form?.querySelector<HTMLInputElement>('#forecast-topup');
+  const rate = form?.querySelector<HTMLInputElement>('#forecast-apy');
+  const reset = form?.querySelector<HTMLButtonElement>('[data-forecast-reset]');
+  const apply = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const summary = container?.querySelector('[data-forecast-assumption-summary]');
+  const status = form?.querySelector('[data-forecast-assumption-status]');
+  const error = form?.querySelector('[data-forecast-assumption-error]');
+  if (!container || !form || !topup || !rate || !reset || !apply || !summary || !status || !error)
     return;
-  }
 
-  errorEl.textContent = '';
-  errorEl.classList.add('hidden');
-}
+  const currency =
+    container.dataset.currency && isValidCurrency(container.dataset.currency)
+      ? container.dataset.currency
+      : 'IDR';
+  const formatter = attachAmountFormatter(topup, currency);
+  signal.addEventListener('abort', () => formatter.cleanup(), { once: true });
+  let saving = false;
 
-function setInputInvalid(container: HTMLElement, isInvalid: boolean): void {
-  const inputs = container.querySelectorAll<HTMLInputElement>(
-    'input[name="forecastMonthlyTopup"], input[name="forecastAnnualRate"]'
-  );
-  inputs.forEach((input) => {
-    input.setAttribute('aria-invalid', isInvalid ? 'true' : 'false');
-  });
-}
+  const save = async () => {
+    if (saving || !form.reportValidity()) return;
+    const monthlyTopup = Number(stripAmountFormatting(topup.value, currency));
+    const annualRate = rate.valueAsNumber;
+    const validationError = validateForecastAssumptions(monthlyTopup, annualRate);
+    status.textContent = '';
+    error.textContent = validationError ?? '';
+    if (validationError) return;
 
-async function saveForecastAssumptions(
-  container: HTMLElement,
-  currency: Currency,
-  inputVersion: number
-): Promise<void> {
-  const topupInput = container.querySelector<HTMLInputElement>(
-    'input[name="forecastMonthlyTopup"]'
-  );
-  const apyInput = container.querySelector<HTMLInputElement>('input[name="forecastAnnualRate"]');
-  if (!topupInput || !apyInput) return;
-
-  const monthlyTopupValue = stripAmountFormatting(topupInput.value, currency);
-  const annualRateValue = apyInput.value.trim();
-  const monthlyTopup = monthlyTopupValue === '' ? 0 : Number(monthlyTopupValue);
-  const annualRate = annualRateValue === '' ? 0 : Number(annualRateValue);
-  const validationError = validateForecastAssumptions(monthlyTopup, annualRate);
-  if (validationError) {
-    setInputInvalid(container, true);
-    setStatus(container, 'error');
-    setInlineError(container, validationError);
-    return;
-  }
-
-  const assumptionsId = getAssumptionsId(container);
-  const isLatestVersion = () => inputVersions.get(assumptionsId) === inputVersion;
-
-  requestControllers.get(assumptionsId)?.abort();
-
-  const requestController = new AbortController();
-  requestControllers.set(assumptionsId, requestController);
-
-  setInlineError(container);
-  setInputInvalid(container, false);
-  setStatus(container, 'saving');
-
-  try {
-    const response = await fetch('/api/workspace/settings', {
-      method: 'PUT',
-      headers: getCsrfHeaders({
-        'Content-Type': 'application/json',
-      }),
-      credentials: 'include',
-      body: JSON.stringify({
-        forecastMonthlyTopup: monthlyTopup,
-        forecastAnnualRate: annualRate,
-      }),
-      signal: requestController.signal,
-    });
-
-    const result = await response.json();
-    if (!response.ok || !result.success) {
-      throw new Error(result.error?.message || 'Failed to save forecast assumptions.');
-    }
-
-    if (!isLatestVersion()) {
-      return;
-    }
-
-    setInlineError(container);
-    setStatus(container, 'saved');
-    document.dispatchEvent(new CustomEvent(FORECAST_ASSUMPTIONS_SAVED));
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      return;
-    }
-
-    if (!isLatestVersion()) {
-      return;
-    }
-
-    console.error('Forecast assumptions update error:', error);
-    setStatus(container, 'error');
-    setInlineError(
-      container,
-      error instanceof Error ? error.message : 'Failed to save forecast assumptions.'
-    );
-  } finally {
-    if (requestControllers.get(assumptionsId) === requestController) {
-      requestControllers.delete(assumptionsId);
-    }
-  }
-}
-
-function initForecastAssumptions(): void {
-  controller?.abort();
-  controller = new AbortController();
-  const { signal } = controller;
-
-  const containers = document.querySelectorAll<HTMLElement>('[data-forecast-assumptions]');
-  containers.forEach((container) => {
-    const topupInput = container.querySelector<HTMLInputElement>(
-      'input[name="forecastMonthlyTopup"]'
-    );
-    const apyInput = container.querySelector<HTMLInputElement>('input[name="forecastAnnualRate"]');
-    if (!topupInput || !apyInput) return;
-
-    const assumptionsId = getAssumptionsId(container);
-    const currencyAttr = container.dataset.currency;
-    const currency: Currency = currencyAttr && isValidCurrency(currencyAttr) ? currencyAttr : 'IDR';
-
-    formatterHandles.get(assumptionsId)?.cleanup();
-    formatterHandles.set(assumptionsId, attachAmountFormatter(topupInput, currency));
-
-    const scheduleSave = () => {
-      requestControllers.get(assumptionsId)?.abort();
-
-      const nextVersion = (inputVersions.get(assumptionsId) ?? 0) + 1;
-      inputVersions.set(assumptionsId, nextVersion);
-
-      setInlineError(container);
-      setInputInvalid(container, false);
-      setStatus(container, 'idle');
-
-      const existingTimer = debounceTimers.get(assumptionsId);
-      if (existingTimer) {
-        clearTimeout(existingTimer);
+    saving = true;
+    apply.setAttribute('aria-disabled', 'true');
+    reset.setAttribute('aria-disabled', 'true');
+    topup.readOnly = true;
+    rate.readOnly = true;
+    status.textContent = 'Saving assumptions…';
+    try {
+      const response = await fetch('/api/workspace/settings', {
+        method: 'PUT',
+        headers: getCsrfHeaders({ 'Content-Type': 'application/json' }),
+        credentials: 'include',
+        body: JSON.stringify({
+          forecastMonthlyTopup: monthlyTopup,
+          forecastAnnualRate: annualRate,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error?.message || 'Could not save forecast assumptions.');
       }
 
-      const timer = setTimeout(() => {
-        void saveForecastAssumptions(container, currency, nextVersion);
-      }, DEBOUNCE_MS);
+      if (!signal.aborted && form.isConnected) {
+        summary.textContent = ` · ${formatCurrency(monthlyTopup, currency)} / month · ${annualRate}%`;
+        status.textContent = 'Assumptions saved.';
+        document.dispatchEvent(new CustomEvent(FORECAST_ASSUMPTIONS_SAVED));
+      }
+    } catch (cause) {
+      status.textContent = '';
+      error.textContent =
+        cause instanceof Error ? cause.message : 'Could not save forecast assumptions.';
+    } finally {
+      saving = false;
+      apply.removeAttribute('aria-disabled');
+      reset.removeAttribute('aria-disabled');
+      topup.readOnly = false;
+      rate.readOnly = false;
+    }
+  };
 
-      debounceTimers.set(assumptionsId, timer);
-    };
-
-    topupInput.addEventListener('input', scheduleSave, { signal });
-    apyInput.addEventListener('input', scheduleSave, { signal });
-
-    setInlineError(container);
-    setInputInvalid(container, false);
-    setStatus(container, 'idle');
-    inputVersions.set(assumptionsId, 0);
-  });
-}
-
-function cleanupForecastAssumptions(): void {
-  controller?.abort();
-  controller = null;
-
-  debounceTimers.forEach((timer) => clearTimeout(timer));
-  debounceTimers.clear();
-
-  requestControllers.forEach((requestController) => requestController.abort());
-  requestControllers.clear();
-
-  formatterHandles.forEach((handle) => handle.cleanup());
-  formatterHandles.clear();
-
-  inputVersions.clear();
-}
-
-export { initForecastAssumptions, cleanupForecastAssumptions };
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initForecastAssumptions, { once: true });
-} else {
-  initForecastAssumptions();
-}
-
-document.addEventListener('astro:page-load', initForecastAssumptions);
-document.addEventListener('astro:before-swap', cleanupForecastAssumptions);
+  form.addEventListener(
+    'submit',
+    (event) => {
+      event.preventDefault();
+      void save();
+    },
+    { signal }
+  );
+  reset.addEventListener(
+    'click',
+    () => {
+      if (saving) return;
+      topup.value = formatAmountForDisplay(container.dataset.defaultTopup ?? '0', currency);
+      rate.value = container.dataset.defaultRate ?? '0';
+      void save();
+    },
+    { signal }
+  );
+});

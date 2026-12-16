@@ -14,28 +14,35 @@ export interface Props {
 }
 
 const { forecast, currency } = Astro.props;
+const endDate = forecast?.timeline.at(-1)?.dateLabel;
+const actualDate = forecast?.timeline.find(
+  (point) => point.key === forecast.summary.latestActualKey
+)?.dateLabel;
 const summary = forecast && forecast.timeline.length > 0 ? forecast.summary : null;
 
 const items: SummaryStripItem[] = summary
   ? [
       {
         key: 'latest-actual',
-        label: 'Latest Actual Balance',
-        shortLabel: 'Latest',
+        label: 'Latest actual balance',
+        shortLabel: `Latest actual · ${actualDate}`,
+        hint: actualDate,
         amounts: [{ amount: summary.latestActualBalance, currency }],
         tone: 'ink',
       },
       {
         key: 'planned-ending',
-        label: 'Planned Ending Balance',
-        shortLabel: 'Planned',
+        label: 'Planned ending balance',
+        shortLabel: `Planned · ${endDate}`,
+        hint: endDate,
         amounts: [{ amount: summary.plannedEndingBalance, currency }],
         tone: 'accent',
       },
       {
         key: 'trajectory-ending',
-        label: 'Current Trajectory Ending Balance',
-        shortLabel: 'Trajectory',
+        label: 'Trajectory ending balance',
+        shortLabel: `Trajectory · ${endDate}`,
+        hint: endDate,
         amounts: [{ amount: summary.currentTrajectoryEndingBalance, currency }],
         tone: signTone(summary.currentTrajectoryEndingBalance),
       },
@@ -43,4 +50,13 @@ const items: SummaryStripItem[] = summary
   : [];
 ---
 
-{items.length > 0 && <SummaryStrip items={items} ariaLabel="Forecast summary" />}
+{items.length > 0 && (
+  <SummaryStrip
+    items={items}
+    ariaLabel="Forecast summary"
+    exactAmounts
+    dense
+    slim
+    className="max-md:[&_[data-summary-item]]:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] [&_dt]:whitespace-normal"
+  />
+)}

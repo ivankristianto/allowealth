@@ -1,5 +1,5 @@
 ---
-import ForecastMonthlyGains from '@/components/organisms/ForecastMonthlyGains.astro';
+import ForecastComparison from '@/components/organisms/ForecastComparison.astro';
 import type { Currency } from '@/lib/constants/currency';
 import type { ForecastRealityCheckData } from '@/lib/forecast';
 
@@ -12,7 +12,8 @@ export interface Props {
 const { forecast, error, currency } = Astro.props;
 ---
 
-<ForecastMonthlyGains
+<ForecastComparison
+  comparison="gains"
   timeline={forecast?.timeline ?? []}
   chartWindow={forecast?.chartWindow}
   currency={currency}

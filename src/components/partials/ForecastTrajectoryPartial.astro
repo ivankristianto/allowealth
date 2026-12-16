@@ -1,5 +1,5 @@
 ---
-import WealthTrajectory from '@/components/organisms/WealthTrajectory.astro';
+import ForecastComparison from '@/components/organisms/ForecastComparison.astro';
 import type { Currency } from '@/lib/constants/currency';
 import type { ForecastRealityCheckData } from '@/lib/forecast';
 
@@ -12,7 +12,8 @@ export interface Props {
 const { forecast, error, currency } = Astro.props;
 ---
 
-<WealthTrajectory
+<ForecastComparison
+  comparison="trajectory"
   timeline={forecast?.timeline ?? []}
   chartWindow={forecast?.chartWindow}
   currency={currency}
