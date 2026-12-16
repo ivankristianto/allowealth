@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { workspaceMetaService, workspaceService } from '@/services';
 import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 import { WORKSPACE_META_KEYS } from '@/lib/constants/workspace-meta-keys';
-import { logError } from '@/lib/utils';
+import { logError } from '@/lib/logger';
 import { WorkspaceMetaServiceError } from '@/services/service-errors';
 
 export const POST: APIRoute = async (context) => {
@@ -39,7 +39,7 @@ export const POST: APIRoute = async (context) => {
       return errorResponse(error.message, error.statusCode, error.code);
     }
 
-    logError('Error skipping first onboarding expense', error);
-    return errorResponse('Failed to skip first expense', 500);
+    const errorId = logError('Error skipping first onboarding expense', error);
+    return errorResponse('Failed to skip first expense', 500, 'INTERNAL_ERROR', { errorId });
   }
 };
