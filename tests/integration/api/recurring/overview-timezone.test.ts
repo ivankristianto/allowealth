@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, setSystemTime, spyOn, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import type { APIContext } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { parsePartials } from '@/lib/islands/partials';
@@ -14,57 +13,17 @@ import {
   workspaceMetaService,
 } from '@/services';
 import { createMockRecurringOccurrence } from '@/services/test-helpers/mocks';
+import { compileRecurringOverview } from '../../../helpers/recurring-overview-render';
 
-const PAGE = 'src/pages/recurring/index';
-const OVERVIEW = 'src/pages/api/recurring/overview';
 const WORKSPACE_ID = 'workspace-recurring-timezone';
 
 let buildDir: string;
-let RecurringPage: typeof import('@/pages/recurring/index.astro').default;
-let GET: typeof import('@/pages/api/recurring/overview').GET;
+let renderers: Awaited<ReturnType<typeof compileRecurringOverview>>;
 
 beforeAll(async () => {
-  // Use the compiler installed with Astro while keeping the test bundle's package resolution local.
-  const requireFromAstro = createRequire(import.meta.resolve('astro'));
-  const { transform } = requireFromAstro(
-    '@astrojs/compiler-rs'
-  ) as typeof import('@astrojs/compiler-rs');
+  // Keep the temporary output under node_modules for the bare Astro imports it retains.
   buildDir = await mkdtemp(resolve('node_modules/.recurring-test-'));
-  await Bun.build({
-    entrypoints: [`${PAGE}.astro`, `${OVERVIEW}.ts`],
-    root: process.cwd(),
-    outdir: buildDir,
-    target: 'bun',
-    external: ['astro', 'astro/*'],
-    plugins: [
-      {
-        name: 'recurring-test-astro',
-        setup(build) {
-          build.onResolve({ filter: /^@\/services$/ }, () => ({
-            path: resolve('src/services/index.ts'),
-            external: true,
-          }));
-          build.onLoad({ filter: /\.astro$/ }, async ({ path }) => {
-            // Skip the global authenticated shell and render the real recurring page in its slot.
-            const source = path.endsWith('/ProtectedLayout.astro')
-              ? '<slot />'
-              : await Bun.file(path).text();
-            const compiled = transform(source, {
-              filename: path,
-              internalURL: 'astro/compiler-runtime',
-              resultScopedSlot: true,
-              resolvePath: (specifier) => specifier,
-            });
-            const error = compiled.diagnostics.find(({ severity }) => severity === 'error');
-            if (error) throw new Error(`${path}: ${error.text}`);
-            return { contents: compiled.code, loader: 'ts' };
-          });
-        },
-      },
-    ],
-  });
-  ({ default: RecurringPage } = await import(join(buildDir, `${PAGE}.js`)));
-  ({ GET } = await import(join(buildDir, `${OVERVIEW}.js`)));
+  renderers = await compileRecurringOverview(buildDir);
 });
 
 afterAll(async () => {
@@ -96,7 +55,15 @@ function pendingOccurrence(dueDate: string): RecurringOccurrenceOutput {
   };
 }
 
-async function renderRecurring(instant: string, timeZone: string, dueDates: string[] = []) {
+async function renderRecurring({
+  instant,
+  timeZone,
+  dueDates = [],
+}: {
+  instant: string;
+  timeZone: string;
+  dueDates?: string[];
+}) {
   setSystemTime(new Date(instant));
   try {
     using getTimezone = spyOn(workspaceMetaService, 'getTimezone');
@@ -120,12 +87,12 @@ async function renderRecurring(instant: string, timeZone: string, dueDates: stri
       user: { id: 'user-fixture', workspaceId: WORKSPACE_ID, role: 'member' },
     } as APIContext['locals'];
     const container = await AstroContainer.create();
-    const page = await container.renderToResponse(RecurringPage, {
+    const page = await container.renderToResponse(renderers.RecurringPage, {
       request: new Request('http://localhost/recurring'),
       locals,
     });
     const url = new URL('http://localhost/api/recurring/overview?_render=html&_partial=month');
-    const overview = await GET({
+    const overview = await renderers.GET({
       url,
       request: new Request(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }),
       locals,
@@ -160,17 +127,15 @@ describe('Recurring overview workspace dates', () => {
       month: '2026-10',
       monthLabel: 'October 2026',
     },
-  ])(
-    'defaults to the workspace month at $instant in $timeZone',
-    async ({ instant, timeZone, month, monthLabel }) => {
-      const { pageHtml, queueHtml, queriedMonths } = await renderRecurring(instant, timeZone);
+  ])('defaults to the workspace month at $instant in $timeZone', async (fixture) => {
+    const { month, monthLabel } = fixture;
+    const { pageHtml, queueHtml, queriedMonths } = await renderRecurring(fixture);
 
-      expect(pageHtml).toContain(`data-initial-month="${month}"`);
-      expect(queueHtml).toContain(`Pending items in ${monthLabel}`);
-      const query = { workspaceId: WORKSPACE_ID, month };
-      expect(queriedMonths).toEqual([query, query]);
-    }
-  );
+    expect(pageHtml).toContain(`data-initial-month="${month}"`);
+    expect(queueHtml).toContain(`Pending items in ${monthLabel}`);
+    const query = { workspaceId: WORKSPACE_ID, month };
+    expect(queriedMonths).toEqual([query, query]);
+  });
 
   test.each([
     {
@@ -183,17 +148,14 @@ describe('Recurring overview workspace dates', () => {
       instant: '2026-03-15T10:45:00Z',
       dueDates: ['2026-03-13', '2026-03-14', '2026-03-15'],
     },
-  ])(
-    'renders the queue cutoff on both SSR paths at $instant in $timeZone',
-    async ({ instant, timeZone, dueDates }) => {
-      const { pageHtml, queueHtml } = await renderRecurring(instant, timeZone, dueDates);
+  ])('renders the queue cutoff on both SSR paths at $instant in $timeZone', async (fixture) => {
+    const { pageHtml, queueHtml } = await renderRecurring(fixture);
 
-      expect(pageHtml).toContain('data-initial-month="2026-03"');
-      for (const html of [pageHtml, queueHtml]) {
-        expect(html).toContain('1 overdue');
-        expect(html).toContain('1 due today');
-        expect(html).toContain('1 scheduled');
-      }
+    expect(pageHtml).toContain('data-initial-month="2026-03"');
+    for (const html of [pageHtml, queueHtml]) {
+      expect(html).toContain('1 overdue');
+      expect(html).toContain('1 due today');
+      expect(html).toContain('1 scheduled');
     }
-  );
+  });
 });
