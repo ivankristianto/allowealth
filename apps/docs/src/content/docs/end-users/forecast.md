@@ -30,23 +30,27 @@ At the top of the page, Forecast Assumptions lets you edit:
 - **Monthly Top-Up** - How much you expect to add each month
 - **Expected APY** - The annual return rate used for the planned balance path
 
-Select **Apply** to save the values to workspace settings and refresh the forecast. Everyone in the workspace sees the same saved assumptions.
+These values are **saved to workspace settings**. They are reused the next time the forecast page loads, so everyone in the workspace sees the same baseline assumptions.
 
-**Reset** restores and saves the workspace defaults. Forecast shows an error if the values are invalid or the save fails.
+### Important
+
+- Changes save automatically after you stop typing
+- Invalid values show inline errors
+- Updating the assumptions does **not** recalculate the charts instantly; reload the forecast page to see the new saved assumptions applied
 
 ## Wealth Trajectory Chart
 
-With **Balances** selected, the chart compares three lines:
+The main chart compares three balance lines:
 
 - **Planned Balance** - Your saved top-up and APY applied across the forecast timeline
 - **Actual Balance** - Historical balances recorded from your accounts
-- **Current Trajectory** - A dotted line extending forward from the latest actual balance using average net savings over the last three months and the expected APY
+- **Current Trajectory** - A dashed line extending forward from the latest actual balance using recent average net savings
 
-Use **Chart range** to show the full timeline, history through the latest balance, or the projection. **Inspect month** shows the exact values for the selected date.
+Instead of showing an oversized long-range chart, the default viewport focuses on the period around your latest real balance: recent history plus the next part of the forecast window.
 
 ## Monthly Gains Comparison
 
-Select **Monthly gains** under **Comparison** to switch to:
+The second chart compares monthly gains:
 
 - **Forecast Interest** - Interest produced by the planned balance path
 - **Actual Net Savings** - Real monthly savings after subtracting expenses from income
@@ -55,7 +59,7 @@ Use this chart to see whether your actual cash flow is supporting the plan you e
 
 ## Yearly Ledger Breakdown
 
-The ledger groups balances and gains by year.
+The ledger now defaults to **year rows** instead of a long flat monthly list.
 
 Each year row shows:
 
@@ -99,7 +103,7 @@ Forecast is a planning tool, not financial advice.
 
 ### I changed the assumptions but the charts did not move
 
-Check whether Forecast reports that the assumptions were saved. If it reports an error, correct the input or retry. If the save succeeds but the forecast cannot reload, refresh the page to see the saved assumptions.
+The new values are saved immediately, but the page uses the saved assumptions from the last load. Refresh the forecast page to pull the latest saved settings into the charts.
 
 ### My actual balances look lower than expected
 
