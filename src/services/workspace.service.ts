@@ -12,6 +12,7 @@
 import { workspaces, users, type IDatabase, getActiveSchema } from '@/db';
 import { eq, and, asc, isNull, inArray, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
+import { findWorkspace, forgetWorkspace } from '@/lib/workspace-context';
 import { maxLength, minLength, object, parse, pipe, string, type InferInput } from 'valibot';
 import { WorkspaceServiceError, ServiceErrorCode } from './service-errors';
 
@@ -139,6 +140,7 @@ export class WorkspaceService {
       .update(this.schema.workspaces)
       .set({ status: 'active', updated_at: new Date() })
       .where(eq(this.schema.workspaces.id, workspaceId));
+    forgetWorkspace(this.db, workspaceId);
   }
 
   /** The workspace's earliest user, removed or not: the person who created it. */
@@ -169,12 +171,8 @@ export class WorkspaceService {
    * @param id - Workspace ID
    * @returns Promise resolving to workspace or null if not found
    */
-  async findById(id: string): Promise<Workspace | null> {
-    const workspace = await this.db.query.workspaces.findFirst({
-      where: eq(this.schema.workspaces.id, id),
-    });
-
-    return workspace ?? null;
+  findById(id: string): Promise<Workspace | null> {
+    return findWorkspace(this.db, id);
   }
 
   /**
@@ -199,6 +197,7 @@ export class WorkspaceService {
 
     // Delete workspace (cascades to all related data)
     await this.db.delete(this.schema.workspaces).where(eq(this.schema.workspaces.id, id));
+    forgetWorkspace(this.db, id);
   }
 
   /**
@@ -282,6 +281,7 @@ export class WorkspaceService {
         updated_at: new Date(),
       })
       .where(eq(this.schema.workspaces.id, id));
+    forgetWorkspace(this.db, id);
 
     // Return updated workspace
     const updated = await this.findById(id);

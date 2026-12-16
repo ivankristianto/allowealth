@@ -20,6 +20,7 @@
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
+import { findWorkspace } from '@/lib/workspace-context';
 import { createMetaService } from './base/meta.factory';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import {
@@ -816,9 +817,7 @@ export class WorkspaceMetaService {
    * Check if workspace exists, throw if not
    */
   private async ensureWorkspaceExists(workspaceId: string): Promise<void> {
-    const workspace = await this.db.query.workspaces.findFirst({
-      where: eq(this.schema.workspaces.id, workspaceId),
-    });
+    const workspace = await findWorkspace(this.db, workspaceId);
 
     if (!workspace) {
       throw new WorkspaceMetaServiceError(
