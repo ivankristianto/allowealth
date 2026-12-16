@@ -30,8 +30,9 @@ const SIDECAR_SUFFIXES = ['-wal', '-shm', '-journal'] as const;
 const BACKUP_SAMPLE_SIZE = 4096;
 const SCHEMA_DETECTION_BUFFER_SIZE = 256 * 1024;
 const SQLITE_HEADER = 'SQLite format 3\0';
-const SQL_DUMP_PREAMBLE =
-  /^(?:\s*(?:--[^\r\n]*|\/\*[\s\S]*?\*\/|(?:PRAGMA|BEGIN|SAVEPOINT)\b[^;]*;))*\s*/i;
+const SQL_PREFIX_TOKENS =
+  /--[^\r\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\[[^\]]*\]|\w+|\S/g;
+const SQL_SETUP_STATEMENTS = /^(?:PRAGMA|BEGIN|SAVEPOINT)$/i;
 const SQL_DUMP_STATEMENTS = [
   /^CREATE\s+(?:(?:TEMP(?:ORARY)?|UNIQUE|VIRTUAL)\s+)?(?:TABLE|INDEX|VIEW|TRIGGER)\b/i,
   /^(?:INSERT(?:\s+OR\s+\w+)?|REPLACE)\s+INTO\b/i,
@@ -53,14 +54,38 @@ function backupFormatForName(name: string): RestoreFormat {
   return SQLITE_DATABASE_EXTENSIONS.includes(extname(name).toLowerCase()) ? 'sqlite-db' : 'sql';
 }
 
+function startsWithSqlDump(prefix: string): boolean {
+  const statement: string[] = [];
+  let inSetupStatement = false;
+  for (const [token] of prefix.matchAll(SQL_PREFIX_TOKENS)) {
+    if (token.startsWith('--') || token.startsWith('/*')) continue;
+
+    if (inSetupStatement) {
+      inSetupStatement = token !== ';';
+      continue;
+    }
+
+    if (statement.length === 0 && SQL_SETUP_STATEMENTS.test(token)) {
+      inSetupStatement = true;
+      continue;
+    }
+    if (statement.length === 0 && token === ';') continue;
+
+    statement.push(token);
+    if (statement.length === 4) break;
+  }
+
+  const start = statement.join(' ');
+  return SQL_DUMP_STATEMENTS.some((pattern) => pattern.test(start));
+}
+
 function matchesBackupFormat(filePath: string, format: RestoreFormat): boolean {
   if (format === 'sqlite-db') {
     return readBackupPrefix(filePath, SQLITE_HEADER.length).toString('utf8') === SQLITE_HEADER;
   }
 
   const prefix = readBackupPrefix(filePath, BACKUP_SAMPLE_SIZE).toString('utf8');
-  const statement = prefix.replace(SQL_DUMP_PREAMBLE, '');
-  return SQL_DUMP_STATEMENTS.some((pattern) => pattern.test(statement));
+  return startsWithSqlDump(prefix);
 }
 
 export function listSqliteBackups(dir: string): SqliteBackup[] {
