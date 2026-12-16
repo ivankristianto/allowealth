@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { resetCacheManager } from '@/lib/cache';
+import { withWorkspaceTimezones } from '@/lib/workspace-timezone-context';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { ServiceErrorCode, WorkspaceMetaServiceError } from './service-errors';
 import { WORKSPACE_META_KEYS } from '@/lib/constants/workspace-meta-keys';
@@ -158,4 +159,43 @@ describe('WorkspaceMetaService forecast settings', () => {
       expect((error as WorkspaceMetaServiceError).code).toBe(ServiceErrorCode.INVALID_META_VALUE);
     }
   });
+});
+
+describe('workspace calendar', () => {
+  it('computes a fresh calendar day on both sides of midnight in the configured zone', async () => {
+    const service = new WorkspaceMetaService(createMockDb({ timezone: 'Asia/Jakarta' }) as never);
+    const before = new Date('2026-12-31T16:59:59Z');
+    const after = new Date('2026-12-31T17:00:00Z');
+
+    expect(await service.getWorkspaceToday('workspace-1', before)).toBe('2026-12-31');
+    expect(await service.getWorkspaceToday('workspace-1', after)).toBe('2027-01-01');
+    expect(await service.getWorkspaceDateParts('workspace-1', after)).toEqual({
+      year: 2027,
+      month: 1,
+      day: 1,
+    });
+  });
+});
+
+it('shares the timezone read across callers and reloads it after a save', async () => {
+  const mockDb = createMockDb({ timezone: 'Asia/Jakarta' });
+  const db = mockDb as never;
+  const service = new WorkspaceMetaService(db);
+
+  await withWorkspaceTimezones(async () => {
+    expect(
+      await Promise.all([
+        service.getTimezone('workspace-1'),
+        new WorkspaceMetaService(db).getTimezone('workspace-1'),
+      ])
+    ).toEqual(['Asia/Jakarta', 'Asia/Jakarta']);
+    expect(mockDb.query.workspaceMeta.findFirst).toHaveBeenCalledTimes(1);
+
+    await service.setTimezone('workspace-1', 'UTC');
+    expect(await service.getTimezone('workspace-1')).toBe('UTC');
+    expect(mockDb.query.workspaceMeta.findFirst).toHaveBeenCalledTimes(2);
+  });
+
+  await withWorkspaceTimezones(() => service.getTimezone('workspace-1'));
+  expect(mockDb.query.workspaceMeta.findFirst).toHaveBeenCalledTimes(3);
 });

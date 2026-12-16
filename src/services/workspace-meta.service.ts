@@ -36,7 +36,8 @@ import {
   isValidWorkspaceMetaKey,
 } from '@/lib/constants/workspace-meta-keys';
 import { MAX_FORECAST_ANNUAL_RATE, MAX_FORECAST_MONTHLY_TOPUP } from '@/lib/forecast/assumptions';
-import { normalizeTimeZone } from '@/lib/utils/date';
+import { readWorkspaceTimezone, forgetWorkspaceTimezone } from '@/lib/workspace-timezone-context';
+import { getCurrentDateISO, getDatePartsInTimeZone, normalizeTimeZone } from '@/lib/utils/date';
 import { WorkspaceMetaServiceError, ServiceErrorCode } from './service-errors';
 
 /**
@@ -301,6 +302,7 @@ export class WorkspaceMetaService {
           updated_at: new Date(),
         },
       });
+    if (key === WORKSPACE_META_KEYS.TIMEZONE) forgetWorkspaceTimezone(this.db, workspaceId);
   }
 
   /**
@@ -366,6 +368,7 @@ export class WorkspaceMetaService {
 
     // Delete
     await this.meta.delete(workspaceId, key);
+    if (key === WORKSPACE_META_KEYS.TIMEZONE) forgetWorkspaceTimezone(this.db, workspaceId);
   }
 
   // ============================================================================
@@ -676,13 +679,20 @@ export class WorkspaceMetaService {
     );
   }
 
-  /**
-   * The workspace's IANA timezone, 'UTC' when unset.
-   * Skips the workspace existence check: callers already hold a session for this workspace.
-   */
   async getTimezone(workspaceId: string): Promise<string> {
-    const value = await this.meta.get(workspaceId, WORKSPACE_META_KEYS.TIMEZONE);
-    return normalizeTimeZone(value) ?? DEFAULT_WORKSPACE_SETTINGS.timezone;
+    const read = async () =>
+      normalizeTimeZone(await this.meta.get(workspaceId, WORKSPACE_META_KEYS.TIMEZONE)) ??
+      DEFAULT_WORKSPACE_SETTINGS.timezone;
+
+    return readWorkspaceTimezone(this.db, workspaceId, read);
+  }
+
+  async getWorkspaceToday(workspaceId: string, now = new Date()): Promise<string> {
+    return getCurrentDateISO(await this.getTimezone(workspaceId), now);
+  }
+
+  async getWorkspaceDateParts(workspaceId: string, now = new Date()) {
+    return getDatePartsInTimeZone(await this.getTimezone(workspaceId), now);
   }
 
   /** Stores the canonical spelling of `timezone`; throws INVALID_META_VALUE for unknown zones. */

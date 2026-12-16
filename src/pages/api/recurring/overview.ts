@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { workspaceMetaService, RecurringServiceError, ServiceError } from '@/services';
-import { getCurrentDateISO } from '@/lib/utils/date';
 import { errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 import { logError } from '@/lib/logger';
 import {
@@ -46,7 +45,7 @@ export const GET: APIRoute = async (context) => {
 
   try {
     const auth = getWorkspaceUser(context);
-    const todayIso = getCurrentDateISO(await workspaceMetaService.getTimezone(auth.workspaceId));
+    const todayIso = await workspaceMetaService.getWorkspaceToday(auth.workspaceId);
     const params = parseRecurringOverviewParams(url.searchParams, todayIso.slice(0, 7));
     const monthLabel = formatRecurringMonthLabel(params.month);
     const [year, month] = params.month.split('-').map(Number);

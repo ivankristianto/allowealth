@@ -4,7 +4,7 @@ import RecurringSkipModal from '@/components/organisms/RecurringSkipModal.astro'
 import DashboardWidget from '@/components/organisms/DashboardWidget.astro';
 import IconBadge from '@/components/atoms/IconBadge.astro';
 import CurrencyDisplay from '@/components/atoms/Currency.astro';
-import { getCurrentDateISO } from '@/lib/utils/date';
+import { getISODateParts, getCurrentDateISO } from '@/lib/utils/date';
 import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from '@/lib/constants/currency';
 import {
   accountService,
@@ -93,7 +93,7 @@ if (!workspaceId) {
   fetchError = 'Unable to load recurring queue.';
 } else {
   try {
-    const [todayYear, todayMonth] = todayIso.split('-').map(Number);
+    const { year: todayYear, month: todayMonth } = getISODateParts(todayIso);
     const monthKeys = [-1, 0, 1].map((offset) =>
       toMonthKey(new Date(todayYear, todayMonth - 1 + offset, 1))
     );

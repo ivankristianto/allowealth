@@ -5,7 +5,6 @@ import {
   RecurringServiceError,
   ServiceError,
 } from '@/services';
-import { getCurrentDateISO } from '@/lib/utils/date';
 import { safeParse } from 'valibot';
 import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 import { occurrenceDueBeforeSchema } from '@/lib/validation/recurring';
@@ -27,7 +26,7 @@ export const GET: APIRoute = async (context) => {
     const auth = getWorkspaceUser(context);
     const perf = context.locals.perf;
 
-    const todayIso = getCurrentDateISO(await workspaceMetaService.getTimezone(auth.workspaceId));
+    const todayIso = await workspaceMetaService.getWorkspaceToday(auth.workspaceId);
     const month = parseMonth(context.url.searchParams.get('month'), todayIso);
     const status = parseStatusFilter(context.url.searchParams.get('status'));
     const dueWithin = context.url.searchParams.get('due_within') || undefined;

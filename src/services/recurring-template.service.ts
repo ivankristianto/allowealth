@@ -1,3 +1,4 @@
+import { getISODateParts } from '@/lib/utils/date';
 import { and, desc, eq, gt, gte, inArray, like, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
@@ -16,7 +17,6 @@ import {
   type UpdateRecurringTemplateInput,
 } from '@/lib/validation/recurring';
 import { calculateDueDate, shouldGenerateOccurrence } from '@/lib/utils/recurring-dates';
-import { getCurrentDateISO } from '@/lib/utils/date';
 import { RecurringServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import {
@@ -60,10 +60,6 @@ export class RecurringTemplateService {
   constructor(db: IDatabase) {
     this.db = db;
     this.workspaceMetaService = new WorkspaceMetaService(db);
-  }
-
-  private async getWorkspaceToday(workspaceId: string): Promise<string> {
-    return getCurrentDateISO(await this.workspaceMetaService.getTimezone(workspaceId));
   }
 
   private async invalidateWorkspaceCache(workspaceId: string): Promise<void> {
@@ -192,7 +188,7 @@ export class RecurringTemplateService {
     await assertCategoriesAllowed([validated.category_id]);
 
     const templateId = nanoid();
-    const todayIso = await this.getWorkspaceToday(validated.workspace_id);
+    const todayIso = await this.workspaceMetaService.getWorkspaceToday(validated.workspace_id);
 
     const createdTemplate = runTransaction(this.db, (tx) => {
       tx.insert(this.schema.recurringTemplates)
@@ -538,7 +534,7 @@ export class RecurringTemplateService {
 
     if (updated && updated.status === 'active') {
       if (hasScheduleChanges) {
-        const today = await this.getWorkspaceToday(workspaceId);
+        const today = await this.workspaceMetaService.getWorkspaceToday(workspaceId);
         await this.db
           .delete(this.schema.recurringOccurrences)
           .where(
@@ -730,7 +726,7 @@ export class RecurringTemplateService {
         )
       );
 
-    const today = await this.getWorkspaceToday(workspaceId);
+    const today = await this.workspaceMetaService.getWorkspaceToday(workspaceId);
     await this.db
       .delete(this.schema.recurringOccurrences)
       .where(
@@ -838,7 +834,7 @@ export class RecurringTemplateService {
       .groupBy(occurrences.template_id);
     const latestByTemplate = new Map(latestRows.map((row) => [row.template_id, row.latest]));
 
-    const todayIso = await this.getWorkspaceToday(workspaceId);
+    const todayIso = await this.workspaceMetaService.getWorkspaceToday(workspaceId);
     const plans = templates.map((template) =>
       this.planOccurrences(
         template as RecurringTemplate,
@@ -886,7 +882,7 @@ export class RecurringTemplateService {
     let occurrenceNumber =
       latestOccurrenceNumber !== null ? latestOccurrenceNumber + 1 : startOccurrence;
 
-    const [todayYear, todayMonth] = todayIso.split('-').map(Number);
+    const { year: todayYear, month: todayMonth } = getISODateParts(todayIso);
     const lookaheadEndDate = new Date(Date.UTC(todayYear, todayMonth + 1, 0));
     const lookaheadEnd = toIsoDate(lookaheadEndDate);
 
@@ -944,7 +940,7 @@ export class RecurringTemplateService {
     const { rows, exhausted } = this.planOccurrences(
       template,
       latestOccurrence ? latestOccurrence.occurrence_number : null,
-      await this.getWorkspaceToday(template.workspace_id)
+      await this.workspaceMetaService.getWorkspaceToday(template.workspace_id)
     );
 
     if (rows.length > 0) {
