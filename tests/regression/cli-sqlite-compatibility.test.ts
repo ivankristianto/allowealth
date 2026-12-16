@@ -16,14 +16,19 @@ beforeEach(() => {
     'sqlite-old.sql',
     'sqlite-latest.sql',
     'd1-newer.sql',
-    'pre-restore-newer.sql',
+    'pre-restore-newer.dump',
     'sqlite-latest.db-wal',
     'sqlite-latest.db-shm',
     'sqlite-latest.db-journal',
+    'sqlite-dump-wal',
+    'sqlite-notes.txt',
   ];
   for (const [index, filename] of backups.entries()) {
     const path = join(directory, filename);
-    writeFileSync(path, 'CREATE TABLE fixture (id INTEGER);');
+    const contents = filename.endsWith('.txt')
+      ? 'Backup notes'
+      : 'CREATE TABLE fixture (id INTEGER);';
+    writeFileSync(path, contents);
     utimesSync(path, index + 1, index + 1);
   }
 });
@@ -55,10 +60,12 @@ describe('SQLite restore CLI', () => {
 
       expect(output).toContain(`- file: ${join(directory, 'sqlite-latest.sql')}`);
       expect(output).not.toContain('d1-newer.sql');
-      expect(output).not.toContain('pre-restore-newer.sql');
+      expect(output).not.toContain('pre-restore-newer.dump');
       expect(output).not.toContain('sqlite-latest.db-wal');
       expect(output).not.toContain('sqlite-latest.db-shm');
       expect(output).not.toContain('sqlite-latest.db-journal');
+      expect(output).not.toContain('sqlite-dump-wal');
+      expect(output).not.toContain('sqlite-notes.txt');
     });
   }
 
@@ -98,7 +105,7 @@ describe('SQLite restore CLI', () => {
 
     expect(() => runRestorePreview(['db', 'restore'])).toThrow('No SQLite backup found');
 
-    const file = join(directory, 'pre-restore-newer.sql');
+    const file = join(directory, 'pre-restore-newer.dump');
     const explicit = runRestorePreview(['db', 'restore', '--file', file]);
     expect(explicit).toContain(`- file: ${file}`);
   });

@@ -1,42 +1,18 @@
 /* eslint-disable no-console -- CLI output is intentional */
 import { closeSync, existsSync, mkdirSync, openSync, readSync, statSync } from 'node:fs';
-import { basename, dirname, extname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { defineCommand } from 'citty';
 import { legacyTargetArgs } from '../lib/common-args';
-import type { SqliteBackup } from '../lib/db-backup';
+import type { BackupFormat, SqliteBackup } from '../lib/db-backup';
 import { exec } from '../lib/exec';
 import { toWipeFlags, wipeArgs, wipeFlagArgv } from '../lib/wipe-args';
 
 const DEFAULT_BACKUP_DIR = 'backups';
-const SQLITE_DATABASE_EXTENSIONS = ['.db', '.sqlite', '.sqlite3'];
 const SCHEMA_DETECTION_BUFFER_SIZE = 256 * 1024;
-
-type BackupFormat = 'sql' | 'gzip-sql' | 'sqlite-db';
 
 function timestampForFile(date = new Date()): string {
   return date.toISOString().replace(/[:]/g, '-').replace(/\..+$/, '');
-}
-
-function detectBackupFormat(filePath: string): BackupFormat {
-  const ext = extname(filePath).toLowerCase();
-  const header = Buffer.alloc(8);
-  const fd = openSync(filePath, 'r');
-  try {
-    readSync(fd, header, 0, header.length, 0);
-  } finally {
-    closeSync(fd);
-  }
-
-  if (header[0] === 0x1f && header[1] === 0x8b) {
-    return 'gzip-sql';
-  }
-
-  if (SQLITE_DATABASE_EXTENSIONS.includes(ext)) {
-    return 'sqlite-db';
-  }
-
-  return 'sql';
 }
 
 function validateBackupFile(filePath: string, format: BackupFormat): void {
@@ -372,7 +348,7 @@ export default defineCommand({
         const sourceDir = resolve(
           source === 'cloud' ? (args['cloud-dir'] as string) : (args['backups-dir'] as string)
         );
-        const { listSqliteBackups, restoreDatabase, SQLITE_BACKUP_PREFIX } =
+        const { detectBackupFormat, listSqliteBackups, restoreDatabase, SQLITE_BACKUP_PREFIX } =
           await import('../lib/db-backup');
         const backups = listSqliteBackups(sourceDir);
         printBackupList(backups);

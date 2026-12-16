@@ -1,17 +1,21 @@
 import { Database } from 'bun:sqlite';
 import {
   chmodSync,
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
+  readSync,
   renameSync,
   rmSync,
   statSync,
 } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, extname, resolve } from 'node:path';
 
 export type RestoreFormat = 'sqlite-db' | 'sql';
+export type BackupFormat = RestoreFormat | 'gzip-sql';
 
 export interface SqliteBackup {
   path: string;
@@ -22,6 +26,7 @@ export interface SqliteBackup {
 
 export const SQLITE_BACKUP_PREFIX = 'sqlite-';
 
+const SQLITE_DATABASE_EXTENSIONS = ['.db', '.sqlite', '.sqlite3'];
 const SIDECAR_SUFFIXES = ['-wal', '-shm', '-journal'] as const;
 
 export function listSqliteBackups(dir: string): SqliteBackup[] {
@@ -32,9 +37,11 @@ export function listSqliteBackups(dir: string): SqliteBackup[] {
   return readdirSync(dir)
     .filter((name) => {
       const filename = name.toLowerCase();
+      const extension = extname(filename);
       return (
         filename.startsWith(SQLITE_BACKUP_PREFIX) &&
-        !SIDECAR_SUFFIXES.some((suffix) => filename.endsWith(suffix))
+        !SIDECAR_SUFFIXES.some((suffix) => filename.endsWith(suffix)) &&
+        (extension === '' || extension === '.sql' || SQLITE_DATABASE_EXTENSIONS.includes(extension))
       );
     })
     .map((entry) => {
@@ -51,6 +58,27 @@ export function listSqliteBackups(dir: string): SqliteBackup[] {
     })
     .filter((value) => value !== null)
     .sort((a, b) => b.mtime - a.mtime);
+}
+
+export function detectBackupFormat(filePath: string): BackupFormat {
+  const ext = extname(filePath).toLowerCase();
+  const header = Buffer.alloc(8);
+  const fd = openSync(filePath, 'r');
+  try {
+    readSync(fd, header, 0, header.length, 0);
+  } finally {
+    closeSync(fd);
+  }
+
+  if (header[0] === 0x1f && header[1] === 0x8b) {
+    return 'gzip-sql';
+  }
+
+  if (SQLITE_DATABASE_EXTENSIONS.includes(ext)) {
+    return 'sqlite-db';
+  }
+
+  return 'sql';
 }
 
 export function removeSqliteSidecars(dbPath: string): void {
