@@ -8,6 +8,7 @@ paths:
         Columns are Timestamp, Action, Entity Type, Entity ID, Details, and Acting Token, in that order.
         Acting Token is the recorded display name followed by the token kind in parentheses.
         It is empty when attribution is unavailable. Entity ID is empty for token entities.
+        A leading apostrophe keeps formula-like token names as text in spreadsheets.
       security:
         - sessionAuth: []
       responses:
@@ -25,10 +26,34 @@ paths:
                 type: string
                 example: |
                   Timestamp,Action,Entity Type,Entity ID,Details,Acting Token
-                  2024-01-15T10:00:00.000Z,Created Transaction,Transaction,example-transaction,Record created,Nightly import (App Password)
+                  2024-01-15T10:00:00.000Z,Updated Transaction,Transaction,example-transaction,Changed: amount,Nightly import (App Password)
         '401':
-          $ref: '../responses/common.yml#/Unauthorized'
+          description: No authenticated session with access to the security audit
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+              example:
+                success: false
+                error:
+                  message: Unauthorized
         '403':
-          $ref: '../responses/common.yml#/Forbidden'
+          description: The authenticated user has no active workspace context for the export
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+              example:
+                success: false
+                error:
+                  message: Workspace context required
         '500':
-          $ref: '../responses/common.yml#/InternalServerError'
+          description: The audit log could not be exported
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+              example:
+                success: false
+                error:
+                  message: Failed to export audit logs

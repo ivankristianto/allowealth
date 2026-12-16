@@ -6,12 +6,12 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { Database } from 'bun:sqlite';
+import { Database as SqliteDatabase } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { existsSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { nanoid } from 'nanoid';
-import type { IDatabase } from '@/db';
+import type { Database } from '@/db';
 import * as schema from '@/db/schema/sqlite';
 import { applyMigrations } from '@/db/test-helpers/migrations';
 import * as auditLogModule from './audit-log.service';
@@ -22,8 +22,8 @@ const DB_PATH = join(import.meta.dir, `audit-log-test-${nanoid(8)}.sqlite`);
 const WORKSPACE_ID = `ws-${nanoid(8)}`;
 const USER_ID = `usr-${nanoid(8)}`;
 
-let rawDb: Database;
-let db: ReturnType<typeof drizzle>;
+let rawDb: SqliteDatabase;
+let db: Database;
 let auditLogService: InstanceType<typeof AuditLogService>;
 
 function seedWorkspaceAndUser() {
@@ -83,7 +83,7 @@ function insertAuditLog(values: {
 }
 
 beforeAll(async () => {
-  rawDb = new Database(DB_PATH);
+  rawDb = new SqliteDatabase(DB_PATH);
   rawDb.prepare('PRAGMA journal_mode = WAL').run();
   rawDb.prepare('PRAGMA foreign_keys = ON').run();
 
@@ -92,7 +92,7 @@ beforeAll(async () => {
   db = drizzle(rawDb, { schema });
   seedWorkspaceAndUser();
 
-  auditLogService = new AuditLogService(db as unknown as IDatabase);
+  auditLogService = new AuditLogService(db);
 });
 
 beforeEach(() => {

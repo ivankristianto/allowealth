@@ -5,7 +5,7 @@
  * for the current user and exporting their full audit history as CSV.
  */
 
-import { type IDatabase, getActiveSchema } from '@/db';
+import { type Database, getActiveSchema } from '@/db';
 import { and, desc, eq, gte, lte } from 'drizzle-orm';
 import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
 import type { TokenActor } from '@/lib/token-actor';
@@ -195,20 +195,12 @@ export interface AuditLogRow {
   newValue: string | null;
 }
 
-interface SecurityEventRow extends AuditLogRow {
-  actorTokenName: string | null;
-}
-
-interface AuditExportRow extends Omit<SecurityEventRow, 'id' | 'workspaceId'> {
-  actorTokenKind: TokenActor['kind'] | null;
-}
-
 export class AuditLogService {
   private get schema() {
     return getActiveSchema();
   }
 
-  constructor(private db: IDatabase) {}
+  constructor(private db: Database) {}
 
   /**
    * Fetch the most recent audit log entries for a specific user and workspace,
@@ -223,10 +215,7 @@ export class AuditLogService {
     const conditions = [eq(auditLogs.user_id, userId), eq(auditLogs.workspace_id, workspaceId)];
     if (actorTokenId) conditions.push(eq(auditLogs.actor_token_id, actorTokenId));
 
-    // IDatabase interface does not expose the full Drizzle query builder chain
-    // (orderBy, limit, etc.) — using `as any` here is consistent with the
-    // pattern used across other services (e.g. transaction.service.ts).
-    const rows = await (this.db as any)
+    const rows = await this.db
       .select({
         id: auditLogs.id,
         action: auditLogs.action,
@@ -244,7 +233,7 @@ export class AuditLogService {
       .limit(limit);
     const timeZone = await new WorkspaceMetaService(this.db).getTimezone(workspaceId);
 
-    return (rows as SecurityEventRow[]).map((row) => ({
+    return rows.map((row) => ({
       id: row.id,
       label: AuditLogService.formatLabel(row.action, row.entityType),
       timestamp: AuditLogService.formatTimestamp(new Date(row.createdAt), timeZone),
@@ -264,7 +253,7 @@ export class AuditLogService {
     if (live) return live.name;
 
     const { auditLogs } = this.schema;
-    const [row] = await (this.db as any)
+    const [row] = await this.db
       .select({ name: auditLogs.actor_token_name })
       .from(auditLogs)
       .where(
@@ -276,7 +265,7 @@ export class AuditLogService {
       )
       .orderBy(desc(auditLogs.created_at))
       .limit(1);
-    return (row as { name: string | null } | undefined)?.name ?? UNNAMED_TOKEN_LABEL;
+    return row?.name ?? UNNAMED_TOKEN_LABEL;
   }
 
   /**
@@ -304,10 +293,7 @@ export class AuditLogService {
       conditions.push(lte(auditLogs.created_at, endDate));
     }
 
-    // IDatabase interface does not expose the full Drizzle query builder chain
-    // — using `as any` here is consistent with the pattern used across other
-    // services (e.g. transaction.service.ts).
-    const rows = await (this.db as any)
+    const rows = await this.db
       .select({
         action: auditLogs.action,
         entityType: auditLogs.entity_type,
@@ -324,7 +310,7 @@ export class AuditLogService {
       .limit(limit);
 
     const header = ['Timestamp', 'Action', 'Entity Type', 'Entity ID', 'Details', 'Acting Token'];
-    const csvRows = (rows as AuditExportRow[]).map((row) => [
+    const csvRows = rows.map((row) => [
       new Date(row.createdAt).toISOString(),
       AuditLogService.formatLabel(row.action, row.entityType),
       ENTITY_LABELS[row.entityType] ?? row.entityType,

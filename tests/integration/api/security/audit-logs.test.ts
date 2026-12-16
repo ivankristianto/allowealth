@@ -17,10 +17,11 @@ beforeAll(() => {
   const rows = [
     {
       id: 'sample-import',
-      action: 'create',
+      action: 'update',
       entity_type: 'transaction',
       entity_id: 'sample-transaction',
       created_at: new Date('2024-01-15T10:00:00Z'),
+      old_value: JSON.stringify({ amount: 80 }),
       new_value: JSON.stringify({ amount: 100 }),
       actor_token_id: 'sample-app-password-id',
       actor_token_kind: 'app_password',
@@ -83,7 +84,7 @@ it('downloads the security audit CSV with acting token attribution', async () =>
   expect(await response.text()).toBe(
     [
       'Timestamp,Action,Entity Type,Entity ID,Details,Acting Token',
-      '2024-01-15T10:00:00.000Z,Created Transaction,Transaction,sample-transaction,Record created,"Import, ""nightly""\r\njob (App Password)"',
+      '2024-01-15T10:00:00.000Z,Updated Transaction,Transaction,sample-transaction,Changed: amount,"Import, ""nightly""\r\njob (App Password)"',
       "2024-01-15T09:00:00.000Z,Permission Denied,mcp_token,,Record created,' \t=2+2 (OAuth)",
       '2024-01-15T08:00:00.000Z,Signed In,Session,,,',
       '2024-01-15T07:00:00.000Z,Deleted App Password,App Password,,,',
