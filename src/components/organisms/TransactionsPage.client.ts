@@ -292,8 +292,8 @@ function updateTypeFilterUI(activeType: string): void {
     btn.classList.toggle('bg-surface', isActive);
     btn.classList.toggle('shadow', isActive);
     btn.classList.toggle('text-primary', isActive);
-    btn.classList.toggle('text-ink/50', !isActive);
-    btn.classList.toggle('hover:text-ink/70', !isActive);
+    btn.classList.toggle('text-ink-muted', !isActive);
+    btn.classList.toggle('hover:text-ink', !isActive);
   });
 }
 

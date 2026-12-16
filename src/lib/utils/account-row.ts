@@ -20,7 +20,6 @@ export interface AccountRowView {
   updatedLabel: string;
   /** Line two of the phone row: "Bank account · Dad · 10 Dec" */
   meta: string;
-  ariaLabel: string;
 }
 
 /** A balance as the list shows it: no zero fraction, and debts carry a true minus sign. */
@@ -66,15 +65,6 @@ export function buildAccountRow(
     isDebt,
     updatedLabel,
     meta: [typeLabel, owner, updatedLabel].filter(Boolean).join(' · '),
-    ariaLabel: [
-      account.name,
-      `${isDebt ? 'owed' : 'balance'} ${balanceLabel}`,
-      typeLabel,
-      owner && `owned by ${owner}`,
-      `updated ${updatedLabel}`,
-    ]
-      .filter(Boolean)
-      .join(', '),
   };
 }
 

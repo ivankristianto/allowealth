@@ -174,10 +174,10 @@ const balanceWidthClass =
       <button
         type="button"
         class="flex min-h-16 min-w-0 flex-1 select-none items-center gap-3 px-4 py-2.5 text-left [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:-outline-offset-2 active:bg-surface-raised aria-expanded:bg-surface-raised @lg:min-h-14 @lg:py-2 @min-[39rem]:min-h-12 @min-[52rem]:gap-5"
-        aria-label={row.ariaLabel}
         aria-haspopup="dialog"
         data-account-link
         data-account-open
+        data-testid="account-row-open"
         data-account-sheet={JSON.stringify(sheetData)}
       >
         <span
@@ -187,7 +187,7 @@ const balanceWidthClass =
           <TypeIcon size={20} class="@min-[39rem]:size-4" aria-hidden="true" />
         </span>
         {/* From a 39rem list the line wrappers dissolve and `order` lays their parts out as columns */}
-        <span class="flex min-w-0 flex-1 flex-col gap-0.5 @min-[39rem]:contents" aria-hidden="true">
+        <span class="flex min-w-0 flex-1 flex-col gap-0.5 @min-[39rem]:contents">
           <span class="flex min-w-0 items-center gap-2 @min-[39rem]:contents">
             <span
               class="min-w-0 flex-1 truncate text-base font-semibold leading-snug text-ink @lg:text-sm @min-[39rem]:order-1"
@@ -199,6 +199,7 @@ const balanceWidthClass =
               class="shrink-0 text-right text-base font-semibold leading-snug tabular-nums text-ink @lg:text-sm @min-[39rem]:order-5 @min-[39rem]:min-w-(--amount-w)"
               data-testid="account-balance"
             >
+              {row.isDebt && <span class="sr-only">Owed </span>}
               {row.balanceLabel}
             </span>
           </span>
@@ -208,27 +209,23 @@ const balanceWidthClass =
         </span>
         <span
           class={`hidden shrink-0 truncate text-sm text-ink-muted @min-[39rem]:order-2 @min-[39rem]:block ${typeColumnClass}`}
-          aria-hidden="true"
         >
           {row.typeLabel}
         </span>
-        <span
-          class="hidden w-6 shrink-0 justify-center @min-[39rem]:order-3 @min-[39rem]:flex"
-          aria-hidden="true"
-        >
+        <span class="hidden w-6 shrink-0 justify-center @min-[39rem]:order-3 @min-[39rem]:flex">
           {row.ownerInitial && (
             <span
-              class="flex size-5 items-center justify-center rounded-full bg-surface-strong text-xs font-bold leading-none text-ink-muted"
+              class="flex size-5 items-center justify-center rounded-full bg-surface-strong text-xs font-bold leading-none text-ink"
               title={row.ownerName}
               data-testid="account-owner"
             >
-              {row.ownerInitial}
+              <span aria-hidden="true">{row.ownerInitial}</span>
+              <span class="sr-only">{row.ownerName}</span>
             </span>
           )}
         </span>
         <span
           class={`hidden shrink-0 text-sm tabular-nums text-ink-muted @min-[39rem]:order-4 @min-[39rem]:block ${updatedColumnClass}`}
-          aria-hidden="true"
         >
           {row.updatedLabel}
         </span>

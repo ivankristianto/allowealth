@@ -30,12 +30,6 @@ const empty = safeParseDecimal(totalIncome) === 0 && safeParseDecimal(totalExpen
 ---
 
 <div data-summary-cards class="space-y-2">
-  <SummaryStrip
-    items={items}
-    ariaLabel="Period summary"
-    testId="reports-overview-summary"
-    className="[&_[data-summary-item=net]]:bg-success/5"
-    slim
-  />
+  <SummaryStrip items={items} ariaLabel="Period summary" testId="reports-overview-summary" slim />
   {empty && <p class="text-sm text-ink-muted">No {currency} income or spending in this period.</p>}
 </div>

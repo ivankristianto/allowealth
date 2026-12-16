@@ -514,14 +514,6 @@ function initCsvImportForm() {
     fileInput.click();
   });
 
-  // Drop zone: keyboard support (Enter/Space)
-  dropZone.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      fileInput.click();
-    }
-  });
-
   // Drop zone: drag events
   dropZone.addEventListener('dragover', function (e) {
     e.preventDefault();

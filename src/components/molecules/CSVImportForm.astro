@@ -94,21 +94,23 @@ const { action } = Astro.props;
       </Label>
       <div
         id="csv-drop-zone"
-        class="border-2 border-dashed border-edge rounded-2xl p-8 text-center hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent transition-colors cursor-pointer"
-        tabindex="0"
-        role="button"
-        aria-label="Upload CSV file. Drop a file or press Enter to browse"
-        aria-describedby="file-error"
+        class="cursor-pointer rounded-2xl border-2 border-dashed border-ink-muted p-8 text-center transition-colors hover:border-accent"
       >
-        <Upload size={32} class="stroke-ink/40 mx-auto mb-3" aria-hidden="true" />
-        <p class="text-ink/70 font-medium">
-          Drop CSV file here or <span class="text-accent underline">browse</span>
-        </p>
-        <p class="text-xs text-ink/40 mt-2">
+        <button
+          type="button"
+          class="w-full cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
+          aria-describedby="csv-columns-hint file-error"
+        >
+          <Upload size={32} class="stroke-ink/40 mx-auto mb-3" aria-hidden="true" />
+          <span class="block text-ink font-medium">
+            Drop CSV file here or <span class="text-accent underline">browse</span>
+          </span>
+        </button>
+        <p id="csv-columns-hint" class="mt-2 text-xs text-ink-muted">
           Expected columns: date, type, amount, currency, category, account, description
         </p>
-        <input id="csv-file-input" name="csv_file" type="file" accept=".csv" class="hidden" />
       </div>
+      <input id="csv-file-input" name="csv_file" type="file" accept=".csv" class="hidden" />
       <!-- Error message container -->
       <div id="file-error" class="text-danger text-sm mt-2 hidden" role="alert"></div>
     </div>
@@ -142,7 +144,7 @@ const { action } = Astro.props;
           <thead>
             <tr id="preview-header"></tr>
           </thead>
-          <tbody id="preview-body"></tbody>
+          <tbody id="preview-body" data-testid="preview-body"></tbody>
         </table>
       </div>
       <p id="row-count" class="text-sm text-ink/60" aria-live="polite"></p>
@@ -174,6 +176,7 @@ const { action } = Astro.props;
       </Button>
       <Button
         id="proceed-to-mapping-button"
+        data-testid="proceed-to-mapping-button"
         type="button"
         variant="primary"
         aria-label="Proceed to column mapping"
@@ -246,6 +249,7 @@ const { action } = Astro.props;
       </Button>
       <Button
         id="confirm-import-button"
+        data-testid="confirm-import-button"
         type="button"
         variant="primary"
         aria-label="Confirm mapping and start import"
@@ -289,6 +293,7 @@ const { action } = Astro.props;
             <div class="col-start-1 whitespace-nowrap text-xs text-ink/60">Imported</div>
             <div
               id="stat-imported"
+              data-testid="stat-imported"
               class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-success"
             >
               0

@@ -61,7 +61,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       variant="ghost"
       popovertarget={`owner-filter-menu-${menuUid}`}
       className="min-w-40 h-auto justify-between rounded-xl bg-surface px-4 py-3 text-sm font-semibold shadow-sm hover:border-ink/30 hover:bg-surface"
-      aria-label="Filter by account owner"
+      aria-label={`${currentOwnerName}, filter by account owner`}
       aria-haspopup="menu"
     >
       <span class="flex items-center gap-2">

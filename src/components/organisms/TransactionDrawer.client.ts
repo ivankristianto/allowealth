@@ -2,6 +2,7 @@ import { animate } from 'motion/mini';
 import { formatCurrency } from '@/lib/formatting/currency-client';
 import { CURRENCY_META, DEFAULT_CURRENCY } from '@/lib/constants/currency';
 import type { Currency } from '@/lib/constants/currency';
+import { renderTransactionDate } from '@/lib/ui/transaction-date.client';
 
 type TransactionType = 'expense' | 'income';
 
@@ -301,41 +302,8 @@ function initTransactionDrawer(): void {
         });
       }
 
-      // Update date quick-pick active state
       if (detail.transaction_date) {
-        const todayStr = form.dataset.today || '';
-        const yesterdayStr = form.dataset.yesterday || '';
-        const datePickBtns = form.querySelectorAll<HTMLElement>('[data-date-pick]');
-        const dateCustomInput = form.querySelector('[data-date-custom]') as HTMLInputElement | null;
-        const dateLabel = form.querySelector('[data-date-label]') as HTMLElement | null;
-
-        let activePick = 'custom';
-        if (detail.transaction_date === todayStr) activePick = 'today';
-        else if (detail.transaction_date === yesterdayStr) activePick = 'yesterday';
-
-        datePickBtns.forEach((btn) => {
-          const pick = btn.dataset.datePick || '';
-          const isActive = pick === activePick;
-          btn.classList.toggle('button-accent', isActive);
-          btn.classList.toggle('text-on-accent', isActive);
-          btn.classList.toggle('button-ghost', !isActive);
-          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-        });
-
-        if (dateCustomInput) {
-          dateCustomInput.value = detail.transaction_date;
-        }
-        if (dateLabel) {
-          if (activePick === 'custom') {
-            const d = new Date(detail.transaction_date + 'T00:00:00');
-            dateLabel.textContent = d.toLocaleDateString('en-GB', {
-              day: '2-digit',
-              month: 'short',
-            });
-          } else {
-            dateLabel.textContent = 'Other';
-          }
-        }
+        renderTransactionDate(form, detail.transaction_date);
       }
 
       // Update currency badge
@@ -425,26 +393,7 @@ function initTransactionDrawer(): void {
         if (categorySelect) categorySelect.value = '';
       }
 
-      // Reset date to today
-      const todayStr = f.dataset.today || '';
-      const hiddenDate = f.querySelector(
-        'input[name="transaction_date"]'
-      ) as HTMLInputElement | null;
-      const dateCustom = f.querySelector('[data-date-custom]') as HTMLInputElement | null;
-      const dateLabelEl = f.querySelector('[data-date-label]') as HTMLElement | null;
-      if (hiddenDate) hiddenDate.value = todayStr;
-      if (dateCustom) dateCustom.value = todayStr;
-      if (dateLabelEl) dateLabelEl.textContent = 'Other';
-
-      const datePickBtns = f.querySelectorAll<HTMLElement>('[data-date-pick]');
-      datePickBtns.forEach((btn) => {
-        const pick = btn.dataset.datePick || '';
-        const isToday = pick === 'today';
-        btn.classList.toggle('button-accent', isToday);
-        btn.classList.toggle('text-on-accent', isToday);
-        btn.classList.toggle('button-ghost', !isToday);
-        btn.setAttribute('aria-pressed', isToday ? 'true' : 'false');
-      });
+      renderTransactionDate(f, f.dataset.today ?? '');
 
       // Reset currency badge
       const currencyInput = f.querySelector('input[name="currency"]') as HTMLInputElement | null;

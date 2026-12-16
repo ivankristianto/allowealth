@@ -23,3 +23,15 @@ describe('TransactionDrawer type tabs', () => {
     expect(markup).not.toContain('bg-white');
   });
 });
+
+const entryForm = readFileSync('src/components/molecules/TransactionEntryForm.astro', 'utf8');
+
+describe('Transaction entry control labels', () => {
+  it('associates labels with the visible form inputs', () => {
+    for (const field of ['amount', 'title', 'date', 'account']) {
+      const id = '{`${formId}-' + field + '`}';
+      expect(entryForm).toContain('for=' + id);
+      expect(entryForm).toContain('id=' + id);
+    }
+  });
+});

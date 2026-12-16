@@ -144,7 +144,7 @@ const memberName = (id: string) => members.find((member) => member.id === id)?.n
         className={`px-3 sm:px-5 py-2 min-h-[44px] min-w-[44px] lg:min-h-9 rounded-lg sm:rounded-xl border-0 text-xs font-bold ${
           typeFilter === 'expense'
             ? 'bg-surface shadow text-primary'
-            : 'text-ink/50 hover:text-ink/70'
+            : 'text-ink-muted hover:text-ink'
         }`}
         data-filter-type="expense"
         data-filter-url={buildFilterUrl({ type: 'expense' })}
@@ -161,7 +161,7 @@ const memberName = (id: string) => members.find((member) => member.id === id)?.n
         className={`px-3 sm:px-5 py-2 min-h-[44px] min-w-[44px] lg:min-h-9 rounded-lg sm:rounded-xl border-0 text-xs font-bold ${
           typeFilter === 'income'
             ? 'bg-surface shadow text-primary'
-            : 'text-ink/50 hover:text-ink/70'
+            : 'text-ink-muted hover:text-ink'
         }`}
         data-filter-type="income"
         data-filter-url={buildFilterUrl({ type: 'income' })}
