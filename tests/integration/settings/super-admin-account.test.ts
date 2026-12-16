@@ -111,7 +111,7 @@ describe('super admin account sections', () => {
 
     const passkeys = await loadPasskeys(superAdminId);
 
-    expect(passkeys.map((passkey) => passkey.id)).toEqual([`pk-${superAdminId}`]);
+    expect(passkeys?.map((passkey) => passkey.id)).toEqual([`pk-${superAdminId}`]);
   });
 
   it('shows none of another user Google link or two-step state', async () => {

@@ -1,0 +1,60 @@
+---
+import Button from '@/components/atoms/Button.astro';
+import { KeyRound, Trash } from '@lucide/astro';
+import type { PasskeySummary } from '@/lib/settings/security-data';
+
+interface Props {
+  passkeys: PasskeySummary[];
+  demoMode: boolean;
+}
+
+const { passkeys, demoMode } = Astro.props;
+---
+
+{passkeys.length === 0 ? (
+  <p
+    id="passkeys-empty"
+    data-testid="passkeys-empty"
+    class="p-4 text-sm text-ink-muted text-center"
+  >
+    No passkeys registered yet.
+  </p>
+) : (
+  passkeys.map((passkey) => (
+    <div
+      class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-3"
+      data-passkey-id={passkey.id}
+    >
+      <div class="flex min-w-0 flex-1 basis-36 items-center gap-2">
+        <div class="shrink-0 rounded-xl bg-surface-raised p-2 text-ink-muted">
+          <KeyRound size={18} class="stroke-current" aria-hidden="true" />
+        </div>
+        <div class="min-w-0 wrap-anywhere">
+          <p class="text-sm font-semibold">{passkey.name || passkey.deviceType || 'Passkey'}</p>
+          <p class="text-xs text-ink-muted">
+            Added on{' '}
+            {passkey.createdAt.toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            })}
+          </p>
+        </div>
+      </div>
+      {!demoMode && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="max-lg:min-h-11 max-lg:min-w-11 border-0 text-danger hover:text-danger"
+          aria-label="Remove passkey"
+          data-action="delete-passkey"
+          data-testid="remove-passkey"
+          data-passkey-id={passkey.id}
+        >
+          <Trash size={16} class="stroke-current" aria-hidden="true" />
+        </Button>
+      )}
+    </div>
+  ))
+)}

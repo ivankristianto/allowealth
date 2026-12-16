@@ -10,6 +10,7 @@
 
 import { User, Shield, LogOut, ChevronDown, Sun, Moon, Monitor, Contrast } from '@lucide/astro';
 import type { AuthUser as UserType } from '@/lib/auth/types';
+import { settingsSection } from '@/lib/settings/sections';
 
 interface Props {
   user?: UserType | null;
@@ -19,6 +20,7 @@ const { user = null } = Astro.props;
 
 // Generate unique ID for menu (for aria-controls)
 const menuId = 'user-profile-menu';
+const security = settingsSection('security');
 
 // Get user initials for avatar
 const getUserInitials = () => {
@@ -81,13 +83,14 @@ const getUserInitials = () => {
         <span class="text-sm font-bold text-ink">Manage account</span>
       </a>
       <a
-        href="/settings/security"
+        href={security.href}
+        data-testid="profile-menu-security"
         class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-surface-raised text-left transition-colors"
         role="menuitem"
         tabindex="-1"
       >
         <Shield size={18} class="text-ink/50" aria-hidden="true" />
-        <span class="text-sm font-bold text-ink">Security</span>
+        <span class="text-sm font-bold text-ink">{security.label}</span>
       </a>
       <div class="px-2 pt-1 pb-2" data-theme-switcher>
         <p class="px-2 mb-1.5 text-xs font-semibold uppercase tracking-widest text-ink-muted">

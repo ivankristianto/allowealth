@@ -21,10 +21,18 @@ test('the desktop profile menu is named by its visible username and returns keyb
   const manage = page.getByRole('menuitem', { name: 'Manage account' });
   await expect(manage).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('menuitem', { name: 'Security' })).toBeFocused();
+  const security = page.getByTestId('profile-menu-security');
+  await expect(security).toHaveAccessibleName(await security.innerText());
+  await expect(security).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  await page.keyboard.press('Enter');
+  await security.click();
+  await expect(page.getByTestId('settings-heading')).toBeFocused();
+  await page.goBack();
+  await expect(trigger).toBeFocused();
 });
 
 test('transaction controls include their visible signed amounts in compact and desktop layouts', async ({

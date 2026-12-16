@@ -1,71 +1,38 @@
 ---
-/**
- * Tab Switcher Component
- *
- * Tab navigation for switching between different calculator views.
- * Supports mobile-first responsive design with icons.
- *
- * @param {string} activeTab - Currently active tab ID
- * @param {Array<Tab>} tabs - Array of tab objects with id, label, and icon
- * @param {string} className - Additional CSS classes
- */
-
-import { TrendingUp, House, PiggyBank } from '@lucide/astro';
-
-// Icon mapping for tab icons
-const iconMap: Record<string, typeof TrendingUp> = {
-  trending_up: TrendingUp,
-  home: House,
-  piggy_bank: PiggyBank,
-};
-
 export interface Tab {
   id: string;
   label: string;
-  icon: keyof typeof iconMap;
 }
 
 export interface Props {
   activeTab: string;
   tabs: Tab[];
-  className?: string;
+  label: string;
 }
 
-const { activeTab, tabs, className = '' } = Astro.props;
-
-// Function to get icon component
-function getIcon(iconName: keyof typeof iconMap) {
-  return iconMap[iconName] || TrendingUp;
-}
+const { activeTab, tabs, label } = Astro.props;
 ---
 
 <div
-  class={['flex flex-wrap bg-surface-raised p-1.5 rounded-2xl max-w-2xl', className].join(' ')}
+  class="flex flex-wrap gap-x-1 border-b border-edge"
   role="tablist"
+  aria-label={label}
   data-tabs
 >
-  {tabs.map((tab) => {
-    const IconComponent = getIcon(tab.icon);
-    const isActive = activeTab === tab.id;
-    return (
-      <button
-        type="button"
-        role="tab"
-        aria-selected={isActive ? 'true' : 'false'}
-        aria-controls={`${tab.id}-panel`}
-        id={`${tab.id}-tab`}
-        tabindex={isActive ? 0 : -1}
-        class={[
-          'relative flex-1 flex flex-wrap items-center justify-center gap-2 h-10 px-3 py-3 text-xs font-bold rounded-xl transition-all cursor-pointer select-none',
-          isActive ? 'bg-surface shadow-md text-primary' : 'text-ink/60 hover:text-primary',
-        ].join(' ')}
-        data-tab-id={tab.id}
-      >
-        <IconComponent size={18} class="stroke-current shrink-0" aria-hidden="true" />
-        <span class="text-sm sm:text-xs">{tab.label}</span>
-      </button>
-    );
-  })}
+  {tabs.map((tab) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={activeTab === tab.id ? 'true' : 'false'}
+      aria-controls={`${tab.id}-panel`}
+      id={`${tab.id}-tab`}
+      tabindex={activeTab === tab.id ? 0 : -1}
+      class="min-h-11 cursor-pointer rounded-t-lg border-b-2 border-transparent px-2 text-xs font-semibold text-ink-muted hover:bg-surface-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-selected:border-accent aria-selected:bg-surface aria-selected:text-primary"
+      data-tab-id={tab.id}
+    >
+      {tab.label}
+    </button>
+  ))}
 </div>
 
 <script>
@@ -79,13 +46,6 @@ function getIcon(iconName: keyof typeof iconMap) {
         const isActive = tab === activeTab;
         tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
         tab.setAttribute('tabindex', isActive ? '0' : '-1');
-        if (isActive) {
-          tab.classList.add('bg-surface', 'shadow-md', 'text-primary');
-          tab.classList.remove('text-ink/60', 'hover:text-primary');
-        } else {
-          tab.classList.remove('bg-surface', 'shadow-md', 'text-primary');
-          tab.classList.add('text-ink/60', 'hover:text-primary');
-        }
       });
     }
 

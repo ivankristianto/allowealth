@@ -1,5 +1,5 @@
-import { isNavPathActive } from '@/components/layouts/mobile-nav';
-import { isSettingsSectionPath } from '@/lib/settings/sections';
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
+import { isNavPathActive, navCurrentValue } from '@/components/layouts/nav-path';
 
 const ACTIVE_CLASSES = [
   'bg-accent/5',
@@ -18,33 +18,27 @@ const INACTIVE_CLASSES = [
   'border-transparent',
 ];
 
-const isActivePath = isNavPathActive;
-
-/** Inside a settings section the sidebar shows the settings list; everywhere else the app list. */
-function updateNavListMode(currentPath: string): void {
-  const settingsList = document.querySelector<HTMLElement>('[data-nav-list="settings"]');
-  const appList = document.querySelector<HTMLElement>('[data-nav-list="app"]');
-  if (!settingsList || !appList) return;
-  const settingsMode = isSettingsSectionPath(currentPath);
-  settingsList.hidden = !settingsMode;
-  appList.hidden = settingsMode;
-}
-
 function updateNavActiveState(): void {
   const currentPath = window.location.pathname;
-  updateNavListMode(currentPath);
+  const rail = document.querySelector('nav[aria-label="Main navigation"]');
+  const inSettings = isNavPathActive(SETTINGS_INDEX_PATH, currentPath);
+  const settingsTransition = inSettings || rail?.hasAttribute('data-settings-nav-context');
+  rail?.toggleAttribute('data-settings-nav-context', inSettings);
 
   document.querySelectorAll<HTMLAnchorElement>('[data-nav-href]').forEach((link) => {
     const href = link.getAttribute('data-nav-href');
     if (!href) return;
 
-    const active = isActivePath(href, currentPath);
+    const current = navCurrentValue(href, currentPath, {
+      exact: settingsTransition && link.hasAttribute('data-nav-exact'),
+    });
+    const active = current !== undefined;
 
     ACTIVE_CLASSES.forEach((className) => link.classList.toggle(className, active));
     INACTIVE_CLASSES.forEach((className) => link.classList.toggle(className, !active));
 
-    if (active) {
-      link.setAttribute('aria-current', 'page');
+    if (current) {
+      link.setAttribute('aria-current', current);
     } else {
       link.removeAttribute('aria-current');
     }
@@ -57,31 +51,6 @@ function updateNavActiveState(): void {
     const icon = link.querySelector('svg');
     if (icon) {
       icon.classList.toggle('text-accent', active);
-    }
-  });
-
-  document.querySelectorAll<HTMLAnchorElement>('[data-mobile-nav-href]').forEach((link) => {
-    const href = link.getAttribute('data-mobile-nav-href');
-    if (!href) return;
-
-    const active = isActivePath(href, currentPath);
-    link.classList.toggle('text-accent', active);
-
-    if (active) {
-      link.setAttribute('aria-current', 'page');
-    } else {
-      link.removeAttribute('aria-current');
-    }
-
-    const iconBg = link.querySelector<HTMLElement>('span.rounded-full');
-    if (iconBg) {
-      iconBg.classList.toggle('bg-accent/20', active);
-      iconBg.classList.toggle('bg-surface-raised', !active);
-    }
-
-    const icon = link.querySelector('svg');
-    if (icon) {
-      icon.classList.toggle('scale-110', active);
     }
   });
 }

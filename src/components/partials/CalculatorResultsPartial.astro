@@ -1,10 +1,8 @@
 ---
-/** Compound calculator results: summary cards and growth schedule, served by ?_render=html. */
-
-import CalculatorResultCard from '@/components/molecules/CalculatorResultCard.astro';
 import GrowthScheduleTable, {
   type YearlyData,
 } from '@/components/molecules/GrowthScheduleTable.astro';
+import { formatCurrency } from '@/lib/formatting/currency-core';
 
 export interface Props {
   totalInterest: number;
@@ -14,27 +12,30 @@ export interface Props {
 }
 
 const { totalInterest, finalBalance, yearlyData, currency = 'IDR' } = Astro.props;
+const final = formatCurrency(finalBalance, currency);
+const principal = formatCurrency(yearlyData[0]?.openingBalance ?? 0, currency);
+const interest = formatCurrency(totalInterest, currency);
 ---
 
-<div id="calculator-results" class="space-y-8">
-  <!-- Summary Cards -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-    <CalculatorResultCard
-      label="Total Interest"
-      value={totalInterest}
-      variant="success"
-      currency={currency}
-      id="total-interest-card"
-    />
-    <CalculatorResultCard
-      label="Final Balance"
-      value={finalBalance}
-      variant="primary"
-      currency={currency}
-      id="final-balance-card"
-    />
-  </div>
+<div id="calculator-results">
+  <dl class="divide-y divide-edge bg-surface-raised">
+    <div class="grid grid-cols-[1fr_minmax(0,1.4fr)] items-baseline gap-2 px-4 py-2.5 font-semibold text-primary">
+      <dt>Final balance</dt>
+      <dd id="final-balance-card" class="text-end font-mono text-lg wrap-anywhere tabular-nums">
+        {final}
+      </dd>
+    </div>
+    <div class="grid grid-cols-[1fr_minmax(0,1.4fr)] items-baseline gap-2 px-4 py-2.5">
+      <dt>Principal</dt>
+      <dd class="text-end font-mono text-xs wrap-anywhere tabular-nums">{principal}</dd>
+    </div>
+    <div class="grid grid-cols-[1fr_minmax(0,1.4fr)] items-baseline gap-2 px-4 py-2.5">
+      <dt>Total interest</dt>
+      <dd id="total-interest-card" class="text-end font-mono text-xs wrap-anywhere tabular-nums">
+        {interest}
+      </dd>
+    </div>
+  </dl>
 
-  <!-- Growth Schedule Table -->
   <GrowthScheduleTable data={yearlyData} currency={currency} id="growth-schedule-table" />
 </div>

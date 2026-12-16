@@ -18,13 +18,14 @@ const { events, tokenFilter = null } = Astro.props;
 >
   <div class="card-section p-5 space-y-5 sm:p-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
+      <div class="flex min-w-0 items-center gap-2">
         <RotateCcwClock size={20} class="stroke-current text-ink-muted" aria-hidden="true" />
-        <h2 class="text-lg font-bold text-primary">Recent activity</h2>
+        <h2 class="min-w-0 wrap-anywhere text-lg font-bold text-primary">Recent activity</h2>
       </div>
       <a
         href="/api/security/audit-logs"
-        class="button button-outline button-sm min-h-11 rounded-lg sm:rounded-xl"
+        class="button button-outline button-sm h-auto min-h-11 max-w-full wrap-anywhere rounded-lg px-2 py-1.5 sm:rounded-xl"
+        data-testid="download-security-audit"
         data-download-audit
       >
         Download security audit
@@ -34,10 +35,14 @@ const { events, tokenFilter = null } = Astro.props;
 
     {tokenFilter && (
       <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-raised px-3 py-2 text-sm">
-        <span class="text-ink">
+        <span class="min-w-0 wrap-anywhere text-ink">
           Only activity via <strong class="text-ink">{tokenFilter.name}</strong>
         </span>
-        <a href="/settings/activity" class="link link-quiet inline-flex min-h-11 items-center">
+        <a
+          href="/settings/activity"
+          class="link link-quiet inline-flex min-h-11 items-center"
+          data-testid="show-all-security-activity"
+        >
           Show all activity
         </a>
       </div>
@@ -50,17 +55,18 @@ const { events, tokenFilter = null } = Astro.props;
         </li>
       ) : (
         events.map((event) => (
-          <li class="flex items-center justify-between gap-4 py-3 text-sm" data-security-event>
-            <div class="flex items-center gap-3 min-w-0">
+          <li
+            class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm"
+            data-security-event
+          >
+            <div class="flex min-w-0 flex-1 basis-36 items-center gap-2">
               <span class={`w-2 h-2 rounded-full shrink-0 ${toneDotClasses[event.tone]}`} />
-              <span class="min-w-0">
+              <span class="min-w-0 wrap-anywhere">
                 <span class="text-ink">{event.label}</span>
-                {event.via && (
-                  <span class="block text-xs text-ink-muted truncate">via {event.via}</span>
-                )}
+                {event.via && <span class="block text-xs text-ink-muted">via {event.via}</span>}
               </span>
             </div>
-            <span class="text-xs text-ink-muted shrink-0 tabular-nums">{event.timestamp}</span>
+            <span class="text-xs text-ink-muted tabular-nums">{event.timestamp}</span>
           </li>
         ))
       )}

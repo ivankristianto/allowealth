@@ -48,9 +48,9 @@ function getAuthorizeUrl(clientId: string): string {
     ) : (
       <ul class="divide-y divide-edge-subtle">
         {apps.map((app) => (
-          <li class="flex items-center justify-between py-3 gap-4">
-            <div class="min-w-0">
-              <p class="font-medium text-sm truncate">{app.clientName}</p>
+          <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+            <div class="min-w-0 flex-1 basis-36 wrap-anywhere">
+              <p class="font-medium text-sm">{app.clientName}</p>
               <ul
                 class="my-1 flex flex-wrap gap-1"
                 aria-label={`Permissions of ${app.clientName}`}
@@ -59,7 +59,10 @@ function getAuthorizeUrl(clientId: string): string {
                 {(app.permissionLabels.length > 0 ? app.permissionLabels : ['No permissions']).map(
                   (label) => (
                     <li
-                      class:list={['badge badge-sm badge-ghost h-auto', tokenClasses.badgePadding]}
+                      class:list={[
+                        'badge badge-sm badge-ghost h-auto max-w-full wrap-anywhere',
+                        tokenClasses.badgePadding,
+                      ]}
                     >
                       {label}
                     </li>
@@ -71,7 +74,7 @@ function getAuthorizeUrl(clientId: string): string {
                 {app.accessTokenExpiresAt.toLocaleDateString()}
               </p>
             </div>
-            <div class="flex shrink-0 items-center gap-1">
+            <div class="flex min-w-0 flex-wrap items-center gap-1">
               <Button
                 href={tokenActivityHref(app.tokenId)}
                 variant="ghost"

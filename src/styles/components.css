@@ -1087,9 +1087,11 @@
 
 /* Hand the selected look to the pressed item so two items never look current at once */
 nav:has([data-nav-pressed])
-  :is([data-nav-item], [data-nav-href]):is([aria-current='page'], [data-nav-current]):not(
-    [data-nav-pressed]
-  ) {
+  :is([data-nav-item], [data-nav-href]):is(
+    [aria-current='page'],
+    [aria-current='location'],
+    [data-nav-current]
+  ):not([data-nav-pressed]) {
   border-color: transparent;
   background-color: transparent;
   box-shadow: none;
