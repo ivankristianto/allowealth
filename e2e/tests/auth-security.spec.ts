@@ -471,6 +471,22 @@ test.describe('security auth', () => {
       await route.fulfill({ json: { status: true } });
     });
 
+    await page.route('**/api/security/activity', (route) => route.fulfill({ status: 204 }));
+    await page.evaluate(() => {
+      const fetch = window.fetch;
+      window.fetch = async (input, init) => {
+        const response = await fetch(input, init);
+        if (input === '/api/security/activity') {
+          // Let the submit handler run its final continuation before the test checks the dialog.
+          window.fetch = fetch;
+          window.setTimeout(() => {
+            document.documentElement.dataset.mfaVerificationSettled = 'true';
+          }, 0);
+        }
+        return response;
+      };
+    });
+
     const enable = page.getByTestId('enable-mfa-btn');
     const dialog = page.getByRole('dialog', { name: 'Authenticator setup' });
     const passwordInput = dialog.getByTestId('mfa-password-input');
@@ -515,7 +531,8 @@ test.describe('security auth', () => {
       await expect(dialog).toBeHidden();
       await enable.click();
       await expect(passwordInput).toBeFocused();
-      await releaseResponse('/two-factor/verify-totp', oldVerify);
+      oldVerify.resolve();
+      await expect(page.locator('html')).toHaveAttribute('data-mfa-verification-settled', 'true');
 
       await expect(dialog).toBeVisible();
       await expect(passwordInput).toBeFocused();
