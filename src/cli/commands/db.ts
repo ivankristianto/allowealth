@@ -278,7 +278,7 @@ export default defineCommand({
         },
         'dry-run': {
           type: 'boolean',
-          description: 'Validate backup and print metadata without restoring',
+          description: 'Preview the selected backup and its format',
           default: false,
         },
         'no-backup': {
@@ -322,15 +322,7 @@ export default defineCommand({
 
         const backupStats = statSync(selectedFile);
         const format = detectBackupFormat(selectedFile);
-        validateBackupFile(selectedFile, format);
-
-        const validFormats = ['sql', 'sqlite-db'];
-        if (!validFormats.includes(format)) {
-          throw new Error(
-            `Format "${format}" is not a valid backup format. ` +
-              `Valid formats: ${validFormats.join(', ')}`
-          );
-        }
+        validateBackupFile(selectedFile, format, backupStats.size);
 
         const schemaVersion = detectSchemaVersion(selectedFile, format);
 
@@ -343,7 +335,7 @@ export default defineCommand({
         console.log(`- schema version: ${schemaVersion ?? 'unknown'}`);
 
         if (args['dry-run']) {
-          console.log('\n✅ Dry-run completed. Backup validated successfully.');
+          console.log('\n✅ Dry-run completed. Backup format checked.');
           return;
         }
 
@@ -364,7 +356,7 @@ export default defineCommand({
           await backupToPath(dbPath, preRestorePath);
         }
 
-        restoreDatabase(selectedFile, format === 'sqlite-db' ? 'sqlite-db' : 'sql', dbPath);
+        restoreDatabase(selectedFile, format, dbPath);
 
         console.log(`\n✅ Restore completed from ${basename(selectedFile)} into ${dbPath}.`);
       },

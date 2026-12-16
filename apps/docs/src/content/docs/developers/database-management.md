@@ -80,13 +80,15 @@ bun run aw db backup --output /path/to/backup.db
 
 Restore checks the backup with `PRAGMA integrity_check`, writes it to a temp file next to the target, removes the target's stale `-wal` and `-shm` files and renames the temp file into place. A `.sql` dump is loaded into a fresh database, never into the populated one. Unless you pass `--no-backup`, it first saves a `pre-restore-<timestamp>.db` backup.
 
+SQL restore stops before replacing the target if the dump leaves an open transaction or creates no tables.
+
 Stop the app server before restoring. Restore uses the wipe guard, so it needs `--yes`, plus `--force` when the target holds real users.
 
 Automatic restore selects the newest `sqlite-*` backup in the selected source directory. It checks for a SQLite header in `.db`, `.sqlite`, and `.sqlite3` files, or a dump statement in the first 4 KiB of a `.sql` or extensionless file. SQLite sidecars are skipped. Pass `--file` for custom names, SQL dumps with long preambles, or `pre-restore-*.db` backups.
 
 ### Dry run
 
-Validate a backup without restoring it:
+Show which backup would be restored and its format. SQL replay and integrity checks run during restore.
 
 ```bash
 bun run aw db restore --dry-run

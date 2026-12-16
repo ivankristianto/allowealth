@@ -1,5 +1,4 @@
 import { Database } from 'bun:sqlite';
-import { execFileSync } from 'node:child_process';
 import {
   chmodSync,
   closeSync,
@@ -16,7 +15,6 @@ import {
 import { dirname, extname, resolve } from 'node:path';
 
 export type RestoreFormat = 'sqlite-db' | 'sql';
-type BackupFormat = RestoreFormat | 'gzip-sql';
 
 export interface SqliteBackup {
   path: string;
@@ -50,9 +48,17 @@ function readBackupPrefix(filePath: string, length: number): Buffer {
   }
 }
 
-function matchesBackupFormat(filePath: string): boolean {
-  const extension = extname(filePath).toLowerCase();
+function backupFormatForExtension(extension: string): RestoreFormat | undefined {
   if (SQLITE_DATABASE_EXTENSIONS.includes(extension)) {
+    return 'sqlite-db';
+  }
+  if (extension === '' || extension === '.sql') {
+    return 'sql';
+  }
+}
+
+function matchesBackupFormat(filePath: string, format: RestoreFormat): boolean {
+  if (format === 'sqlite-db') {
     return readBackupPrefix(filePath, SQLITE_HEADER.length).toString('utf8') === SQLITE_HEADER;
   }
 
@@ -66,56 +72,41 @@ export function listSqliteBackups(dir: string): SqliteBackup[] {
     return [];
   }
 
-  return readdirSync(dir)
-    .filter((name) => {
-      const filename = name.toLowerCase();
-      const extension = extname(filename);
-      return (
-        filename.startsWith(SQLITE_BACKUP_PREFIX) &&
-        !SIDECAR_SUFFIXES.some((suffix) => filename.endsWith(suffix)) &&
-        (extension === '' || extension === '.sql' || SQLITE_DATABASE_EXTENSIONS.includes(extension))
-      );
-    })
-    .map((entry) => {
-      const fullPath = resolve(dir, entry);
-      const stats = statSync(fullPath);
-      return stats.isFile() && matchesBackupFormat(fullPath)
-        ? {
-            path: fullPath,
-            name: entry,
-            mtime: stats.mtimeMs,
-            size: stats.size,
-          }
-        : null;
-    })
-    .filter((value) => value !== null)
-    .sort((a, b) => b.mtime - a.mtime);
+  const backups: SqliteBackup[] = [];
+  for (const name of readdirSync(dir)) {
+    const filename = name.toLowerCase();
+    if (
+      !filename.startsWith(SQLITE_BACKUP_PREFIX) ||
+      SIDECAR_SUFFIXES.some((suffix) => filename.endsWith(suffix))
+    ) {
+      continue;
+    }
+
+    const format = backupFormatForExtension(extname(filename));
+    if (!format) continue;
+
+    const path = resolve(dir, name);
+    const stats = statSync(path);
+    if (stats.isFile() && matchesBackupFormat(path, format)) {
+      backups.push({ path, name, mtime: stats.mtimeMs, size: stats.size });
+    }
+  }
+  return backups.sort((a, b) => b.mtime - a.mtime);
 }
 
-export function detectBackupFormat(filePath: string): BackupFormat {
-  const ext = extname(filePath).toLowerCase();
+export function detectBackupFormat(filePath: string): RestoreFormat {
   const header = readBackupPrefix(filePath, 2);
 
   if (header[0] === 0x1f && header[1] === 0x8b) {
-    return 'gzip-sql';
+    throw new Error('Gzip backups must be decompressed before restoring.');
   }
 
-  if (SQLITE_DATABASE_EXTENSIONS.includes(ext)) {
-    return 'sqlite-db';
-  }
-
-  return 'sql';
+  return backupFormatForExtension(extname(filePath).toLowerCase()) ?? 'sql';
 }
 
-export function validateBackupFile(filePath: string, format: BackupFormat): void {
-  const stats = statSync(filePath);
-  if (stats.size <= 0) {
+export function validateBackupFile(filePath: string, format: RestoreFormat, size: number): void {
+  if (size <= 0) {
     throw new Error('Backup file is empty.');
-  }
-
-  if (format === 'gzip-sql') {
-    execFileSync('gzip', ['-t', filePath], { stdio: 'pipe' });
-    return;
   }
 
   if (format === 'sql') {
@@ -126,7 +117,7 @@ export function validateBackupFile(filePath: string, format: BackupFormat): void
   }
 }
 
-export function detectSchemaVersion(filePath: string, format: BackupFormat): string | null {
+export function detectSchemaVersion(filePath: string, format: RestoreFormat): string | null {
   if (format !== 'sql') {
     return null;
   }
@@ -212,6 +203,12 @@ function buildRestoreCandidate(sourcePath: string, format: RestoreFormat, tempPa
   const fresh = withPrivateUmask(() => new Database(tempPath, { create: true }));
   try {
     fresh.run(readFileSync(sourcePath, 'utf8'));
+    if (fresh.inTransaction) {
+      throw new Error('SQL backup ended with an open transaction.');
+    }
+    if (!fresh.query("SELECT 1 FROM sqlite_schema WHERE type = 'table' LIMIT 1").get()) {
+      throw new Error('SQL backup did not restore any tables.');
+    }
     fresh.run('PRAGMA journal_mode = DELETE');
   } finally {
     fresh.close();
