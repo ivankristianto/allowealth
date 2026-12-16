@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { eq } from 'drizzle-orm';
-import { type IDatabase, workspaces } from '@/db';
+import { getActiveSchema, type IDatabase, type workspaces } from '@/db';
 
 type Workspace = typeof workspaces.$inferSelect;
 type WorkspaceReads = Map<string, Promise<Workspace | null>>;
@@ -12,7 +12,8 @@ export function withWorkspaceContext<T>(run: () => T): T {
 
 export async function findWorkspace(db: IDatabase, id: string): Promise<Workspace | null> {
   const read = async () =>
-    (await db.query.workspaces.findFirst({ where: eq(workspaces.id, id) })) ?? null;
+    (await db.query.workspaces.findFirst({ where: eq(getActiveSchema().workspaces.id, id) })) ??
+    null;
   const context = workspaceContext.getStore();
   if (!context) return read();
 

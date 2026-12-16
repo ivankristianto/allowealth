@@ -1,10 +1,20 @@
 import { expect, mock, test } from 'bun:test';
 import type { IDatabase } from '@/db';
-import { findWorkspace, forgetWorkspace, withWorkspaceContext } from './workspace-context';
+import { WorkspaceService } from '@/services/workspace.service';
+import { findWorkspace, withWorkspaceContext } from './workspace-context';
 
 function fixture(name: string) {
   const findFirst = mock(async () => ({ name }));
-  const db = { query: { workspaces: { findFirst } } } as unknown as IDatabase;
+  const db = {
+    query: { workspaces: { findFirst } },
+    update: () => ({
+      set: (input: { name: string }) => ({
+        where: async () => {
+          name = input.name;
+        },
+      }),
+    }),
+  } as unknown as IDatabase;
   return { db, findFirst };
 }
 
@@ -40,8 +50,9 @@ test('an invalidated workspace is reloaded within its request', async () => {
   const workspace = fixture('Original');
   await withWorkspaceContext(async () => {
     expect((await findWorkspace(workspace.db, 'workspace-1'))?.name).toBe('Original');
-    workspace.findFirst.mockResolvedValueOnce({ name: 'Updated' });
-    forgetWorkspace(workspace.db, 'workspace-1');
+    const service = new WorkspaceService(workspace.db);
+    expect((await service.updateName('workspace-1', 'Updated')).name).toBe('Updated');
+    expect(workspace.findFirst).toHaveBeenCalledTimes(2);
     expect((await findWorkspace(workspace.db, 'workspace-1'))?.name).toBe('Updated');
   });
 });
