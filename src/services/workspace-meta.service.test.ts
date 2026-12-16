@@ -199,3 +199,14 @@ it('shares the timezone read across callers and reloads it after a save', async 
   await withWorkspaceTimezones(() => service.getTimezone('workspace-1'));
   expect(mockDb.query.workspaceMeta.findFirst).toHaveBeenCalledTimes(3);
 });
+
+it('loads the currency pair together and preserves the defaults for invalid stored codes', async () => {
+  const db = createMockDb({ currency: 'bad', secondary_currency: 'USD' });
+  const service = new WorkspaceMetaService(db as never);
+  expect(await service.getWorkspaceCurrencies('workspace-1')).toEqual({
+    primary: 'IDR',
+    secondary: 'USD',
+  });
+  expect(db.query.workspaceMeta.findMany).toHaveBeenCalledTimes(1);
+  expect(db.query.workspaceMeta.findFirst).not.toHaveBeenCalled();
+});

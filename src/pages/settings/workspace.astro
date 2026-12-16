@@ -14,7 +14,7 @@ const isAdmin = user.role === 'admin';
 const { workspace, canChangeCurrency } = await loadWorkspaceSettings(user.workspaceId);
 ---
 
-<SettingsSectionPage sectionId="workspace">
+<SettingsSectionPage sectionId="workspace" workspaceSettings={workspace}>
   <div data-settings-page data-is-admin={isAdmin ? 'true' : 'false'}>
     <SettingsGeneralPanel
       isAdmin={isAdmin}

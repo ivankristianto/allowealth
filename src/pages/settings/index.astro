@@ -12,7 +12,11 @@ import { auth } from '@/lib/auth/server';
 import { isTwoFactorEnabled } from '@/lib/auth/two-factor-status';
 import { groupsFor, SETTINGS_INDEX_PATH, sectionsInGroup } from '@/lib/settings/sections';
 import { loadAppPasswords, loadConnectedApps } from '@/lib/settings/security-data';
-import { loadMembers, loadWorkspaceSettings } from '@/lib/settings/workspace-data';
+import {
+  loadMembers,
+  loadWorkspaceSettings,
+  type WorkspaceSettingsData,
+} from '@/lib/settings/workspace-data';
 
 const user = Astro.locals.user;
 if (!user) return Astro.redirect('/login?error=unauthorized');
@@ -28,18 +32,20 @@ const details: Record<string, string> = {
   profile: [user.name, user.email].filter(Boolean).join(' · '),
 };
 let workspaceName = '';
+let workspaceSettings: WorkspaceSettingsData | undefined;
 
 if (workspaceId) {
   const [connectedApps, { appPasswords }, { members }, { workspace }] = await Promise.all([
     loadConnectedApps(user.id),
     loadAppPasswords(user),
     loadMembers(workspaceId, false),
-    loadWorkspaceSettings(workspaceId),
+    loadWorkspaceSettings(workspaceId, { includeCurrencyLock: false }),
   ]);
   const currencies = [workspace.settings.currency, workspace.settings.secondaryCurrency]
     .filter(Boolean)
     .join(' + ');
   workspaceName = workspace.name;
+  workspaceSettings = workspace;
   details.apps =
     connectedApps.length + appPasswords.length === 0
       ? 'Nothing connected'
@@ -59,6 +65,7 @@ const iconTileClass =
 
 <SettingsLayout
   title="Settings"
+  workspaceSettings={workspaceSettings}
   currentPath={SETTINGS_INDEX_PATH}
   subtitle={audience.superAdmin ? 'Your account' : 'Your account and this workspace'}
 >

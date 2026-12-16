@@ -444,12 +444,13 @@ export class WorkspaceMetaService {
   async getWorkspaceCurrencies(
     workspaceId: string
   ): Promise<{ primary: Currency; secondary: Currency | null }> {
-    const [primary, secondary] = await Promise.all([
-      this.getCurrency(workspaceId),
-      this.getSecondaryCurrency(workspaceId),
-    ]);
-
-    return { primary, secondary };
+    const meta = await this.getWithDefaults(workspaceId);
+    const primary = meta[WORKSPACE_META_KEYS.CURRENCY];
+    const secondary = meta[WORKSPACE_META_KEYS.SECONDARY_CURRENCY];
+    return {
+      primary: isValidCurrency(primary) ? primary : DEFAULT_WORKSPACE_SETTINGS.currency,
+      secondary: isValidCurrency(secondary) ? secondary : null,
+    };
   }
 
   /**
