@@ -15,11 +15,7 @@ import ForecastTrajectoryPartial from '@/components/partials/ForecastTrajectoryP
 import ForecastGainsPartial from '@/components/partials/ForecastGainsPartial.astro';
 import ForecastLedgerPartial from '@/components/partials/ForecastLedgerPartial.astro';
 
-/**
- * GET /api/forecast
- * JSON: the saved-assumption forecast reality check. With _render=html: the /forecast summary,
- * assumptions, trajectory, gains and ledger partials, in the workspace currency.
- */
+/** Returns saved Forecast data or the HTML partials used to refresh the page. */
 export const GET: APIRoute = async (context) => {
   const render = createRenderHelper(context.url, context.request);
   if (isRejectedHtmlRenderRequest(context.url, context.request)) {
