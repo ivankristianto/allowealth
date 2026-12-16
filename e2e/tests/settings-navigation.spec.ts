@@ -75,6 +75,16 @@ test.describe('Settings navigation', () => {
     await expect(page.getByTestId('settings-heading')).toBeFocused();
     await expect(more).toHaveAttribute('aria-current', 'true');
 
+    await page.goBack();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await more.click();
+    await sheet.getByTestId('more-settings').click();
+    await page.getByTestId('settings-row-members').click();
+    await expect(page).toHaveURL(/\/settings\/members$/);
+    await page.getByTestId('all-settings-link').click();
+    await expect(page).toHaveURL(/\/settings$/);
+
     await more.click();
     await profile.click();
     await expect(page).toHaveURL(/\/settings\/profile$/);
