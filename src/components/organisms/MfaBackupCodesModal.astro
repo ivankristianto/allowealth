@@ -36,6 +36,12 @@ import Button from '@/components/atoms/Button.astro';
 
       <div class="rounded-2xl border border-edge bg-surface-raised p-4">
         <div class="grid grid-cols-2 gap-2" data-backup-codes-list></div>
+        <template data-backup-code-template>
+          <div
+            class="rounded-xl border border-edge bg-surface px-3 py-2 text-center font-mono text-sm font-semibold"
+            data-testid="mfa-backup-code"
+          ></div>
+        </template>
       </div>
 
       <div class="flex flex-col sm:flex-row gap-2">

@@ -6,6 +6,7 @@ function initMfaVerifyForm() {
   const form = document.getElementById('mfa-form') as HTMLFormElement | null;
   if (!form) return; // This page does not render the form
   const messagesContainer = document.getElementById('mfa-messages');
+  const errorText = messagesContainer?.querySelector('[data-mfa-error-text]');
   const instructions = document.getElementById('mfa-instructions');
   const totpSection = document.getElementById('totp-section');
   const backupSection = document.getElementById('backup-section');
@@ -23,31 +24,14 @@ function initMfaVerifyForm() {
     const redirectTo = sanitizePostAuthRedirect(form.dataset.redirect);
     let isBackupMode = false;
 
-    const getErrorIcon = () => {
-      const template = document.getElementById('icon-error-template-mfa');
-      if (!template?.firstElementChild) return null;
-      const clone = template.firstElementChild.cloneNode(true) as Element;
-      clone.removeAttribute('id');
-      return clone;
+    const clearError = () => {
+      if (errorText) errorText.textContent = '';
+      messagesContainer?.classList.add('hidden');
     };
 
     const showError = (message: string) => {
-      if (!messagesContainer) return;
-
-      messagesContainer.innerHTML = '';
-      const alertDiv = document.createElement('div');
-      alertDiv.setAttribute('role', 'alert');
-      alertDiv.className = 'alert alert-danger';
-
-      const icon = getErrorIcon();
-      if (icon) {
-        alertDiv.appendChild(icon);
-      }
-
-      const textSpan = document.createElement('span');
-      textSpan.textContent = message;
-      alertDiv.appendChild(textSpan);
-      messagesContainer.appendChild(alertDiv);
+      if (errorText) errorText.textContent = message;
+      messagesContainer?.classList.remove('hidden');
     };
 
     toggleButton?.addEventListener('click', () => {
@@ -70,9 +54,7 @@ function initMfaVerifyForm() {
         mfaCodeInput?.focus();
       }
 
-      if (messagesContainer) {
-        messagesContainer.innerHTML = '';
-      }
+      clearError();
     });
 
     mfaCodeInput?.addEventListener('input', (event) => {
@@ -86,9 +68,7 @@ function initMfaVerifyForm() {
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
 
-      if (messagesContainer) {
-        messagesContainer.innerHTML = '';
-      }
+      clearError();
 
       const code = isBackupMode ? backupCodeInput?.value.trim() : mfaCodeInput?.value.trim();
       if (!code) {

@@ -10,6 +10,9 @@ function initMfaBackupCodesModal(signal: AbortSignal) {
 
       const modal = document.getElementById(id) as HTMLDialogElement | null;
       const codesList = container.querySelector<HTMLElement>('[data-backup-codes-list]');
+      const codeTemplate = container.querySelector<HTMLTemplateElement>(
+        '[data-backup-code-template]'
+      );
       const copyBtn = container.querySelector<HTMLButtonElement>('[data-copy-backup-codes]');
       const downloadBtn = container.querySelector<HTMLButtonElement>(
         '[data-download-backup-codes]'
@@ -22,16 +25,15 @@ function initMfaBackupCodesModal(signal: AbortSignal) {
       let currentCodes: string[] = [];
 
       const renderCodes = (codes: string[]) => {
-        codesList.innerHTML = '';
-
-        for (const code of codes) {
-          const codeItem = document.createElement('div');
-          codeItem.className =
-            'rounded-xl border border-edge bg-surface px-3 py-2 text-center font-mono text-sm font-semibold';
-          codeItem.dataset.testid = 'mfa-backup-code';
-          codeItem.textContent = code;
-          codesList.appendChild(codeItem);
-        }
+        const row = codeTemplate?.content.firstElementChild;
+        if (!row) return;
+        codesList.replaceChildren(
+          ...codes.map((code) => {
+            const item = row.cloneNode(true);
+            item.textContent = code;
+            return item;
+          })
+        );
       };
 
       const openWithCodes = (codes: string[]) => {
