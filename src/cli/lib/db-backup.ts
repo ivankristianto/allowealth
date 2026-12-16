@@ -1,10 +1,55 @@
 import { Database } from 'bun:sqlite';
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
-import { dirname } from 'node:path';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
+import { dirname, resolve } from 'node:path';
 
 export type RestoreFormat = 'sqlite-db' | 'sql';
 
+export const SQLITE_BACKUP_PREFIX = 'sqlite-';
+
 const SIDECAR_SUFFIXES = ['-wal', '-shm', '-journal'] as const;
+
+export function listSqliteBackups(
+  dir: string
+): Array<{ path: string; name: string; mtime: number; size: number }> {
+  if (!existsSync(dir)) {
+    return [];
+  }
+
+  return readdirSync(dir)
+    .filter((name) => {
+      const filename = name.toLowerCase();
+      return (
+        filename.startsWith(SQLITE_BACKUP_PREFIX) &&
+        !SIDECAR_SUFFIXES.some((suffix) => filename.endsWith(suffix))
+      );
+    })
+    .map((entry) => {
+      const fullPath = resolve(dir, entry);
+      const stats = statSync(fullPath);
+      return stats.isFile()
+        ? {
+            path: fullPath,
+            name: entry,
+            mtime: stats.mtimeMs,
+            size: stats.size,
+          }
+        : null;
+    })
+    .filter(
+      (value): value is { path: string; name: string; mtime: number; size: number } =>
+        value !== null
+    )
+    .sort((a, b) => b.mtime - a.mtime);
+}
 
 export function removeSqliteSidecars(dbPath: string): void {
   for (const suffix of SIDECAR_SUFFIXES) {

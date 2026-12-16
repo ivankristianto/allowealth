@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { parseArgs } from 'citty';
-import { transactionsDeleteArgs } from './commands/transactions';
+import { transactionsDeleteArgs } from '@/cli/commands/transactions';
 
-const cli = fileURLToPath(new URL('./index.ts', import.meta.url));
+const cli = fileURLToPath(new URL('../../src/cli/index.ts', import.meta.url));
 let directory: string;
 
 beforeEach(() => {
@@ -19,6 +19,7 @@ beforeEach(() => {
     'pre-restore-newer.sql',
     'sqlite-latest.db-wal',
     'sqlite-latest.db-shm',
+    'sqlite-latest.db-journal',
   ];
   for (const [index, filename] of backups.entries()) {
     const path = join(directory, filename);
@@ -31,7 +32,7 @@ afterEach(() => {
   rmSync(directory, { recursive: true, force: true });
 });
 
-function runCli(args: string[]) {
+function runRestorePreview(args: string[]) {
   return execFileSync(
     process.execPath,
     ['--no-env-file', cli, ...args, '--backups-dir', directory, '--dry-run'],
@@ -50,36 +51,55 @@ describe('SQLite restore CLI', () => {
 
   for (const args of restoreInvocations) {
     it(`selects the newest sqlite-* backup for aw ${args.join(' ')}`, () => {
-      const output = runCli(args);
+      const output = runRestorePreview(args);
 
       expect(output).toContain(`- file: ${join(directory, 'sqlite-latest.sql')}`);
       expect(output).not.toContain('d1-newer.sql');
       expect(output).not.toContain('pre-restore-newer.sql');
       expect(output).not.toContain('sqlite-latest.db-wal');
       expect(output).not.toContain('sqlite-latest.db-shm');
+      expect(output).not.toContain('sqlite-latest.db-journal');
     });
   }
 
   it('refuses a retired target', () => {
-    expect(() => runCli(['db', 'restore', '--target', 'd1'])).toThrow(
+    expect(() => runRestorePreview(['db', 'restore', '--target', 'd1'])).toThrow(
       'Invalid value for argument: --target (d1)'
     );
   });
 
   it('selects a SQLite backup from the cloud mirror', () => {
-    const output = runCli(['db', 'restore', '--source', 'cloud', '--cloud-dir', directory]);
+    const output = runRestorePreview([
+      'db',
+      'restore',
+      '--source',
+      'cloud',
+      '--cloud-dir',
+      directory,
+    ]);
 
     expect(output).toContain(`- file: ${join(directory, 'sqlite-latest.sql')}`);
+  });
+
+  it('selects a newer extensionless SQL dump', () => {
+    const file = join(directory, 'sqlite-dump');
+    writeFileSync(file, 'CREATE TABLE fixture (id INTEGER);');
+    utimesSync(file, 3, 3);
+
+    const output = runRestorePreview(['db', 'restore']);
+
+    expect(output).toContain(`- file: ${file}\n`);
+    expect(output).toContain('- format: sql');
   });
 
   it('requires --file when only other backup names are present', () => {
     rmSync(join(directory, 'sqlite-old.sql'));
     rmSync(join(directory, 'sqlite-latest.sql'));
 
-    expect(() => runCli(['db', 'restore'])).toThrow('No SQLite backup found');
+    expect(() => runRestorePreview(['db', 'restore'])).toThrow('No SQLite backup found');
 
     const file = join(directory, 'pre-restore-newer.sql');
-    const explicit = runCli(['db', 'restore', '--file', file]);
+    const explicit = runRestorePreview(['db', 'restore', '--file', file]);
     expect(explicit).toContain(`- file: ${file}`);
   });
 });

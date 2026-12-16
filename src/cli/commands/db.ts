@@ -1,13 +1,5 @@
 /* eslint-disable no-console -- CLI output is intentional */
-import {
-  closeSync,
-  existsSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readSync,
-  statSync,
-} from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readSync, statSync } from 'node:fs';
 import { basename, dirname, extname, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { defineCommand } from 'citty';
@@ -16,7 +8,6 @@ import { exec } from '../lib/exec';
 import { toWipeFlags, wipeArgs, wipeFlagArgv } from '../lib/wipe-args';
 
 const DEFAULT_BACKUP_DIR = 'backups';
-const SQLITE_BACKUP_PREFIX = 'sqlite-';
 const SQLITE_DATABASE_EXTENSIONS = ['.db', '.sqlite', '.sqlite3'];
 const SCHEMA_DETECTION_BUFFER_SIZE = 256 * 1024;
 
@@ -24,41 +15,6 @@ type BackupFormat = 'sql' | 'gzip-sql' | 'sqlite-db';
 
 function timestampForFile(date = new Date()): string {
   return date.toISOString().replace(/[:]/g, '-').replace(/\..+$/, '');
-}
-
-function listSqliteBackups(
-  dir: string
-): Array<{ path: string; name: string; mtime: number; size: number }> {
-  if (!existsSync(dir)) {
-    return [];
-  }
-
-  return readdirSync(dir)
-    .filter((name) => {
-      const filename = name.toLowerCase();
-      const extension = extname(filename);
-      return (
-        filename.startsWith(SQLITE_BACKUP_PREFIX) &&
-        (extension === '.sql' || SQLITE_DATABASE_EXTENSIONS.includes(extension))
-      );
-    })
-    .map((entry) => {
-      const fullPath = resolve(dir, entry);
-      const stats = statSync(fullPath);
-      return stats.isFile()
-        ? {
-            path: fullPath,
-            name: entry,
-            mtime: stats.mtimeMs,
-            size: stats.size,
-          }
-        : null;
-    })
-    .filter(
-      (value): value is { path: string; name: string; mtime: number; size: number } =>
-        value !== null
-    )
-    .sort((a, b) => b.mtime - a.mtime);
 }
 
 function detectBackupFormat(filePath: string): BackupFormat {
@@ -363,6 +319,7 @@ export default defineCommand({
       async run({ args }) {
         const { resolveDatabasePath } = await import('@/db/wipe-guard');
 
+        const { SQLITE_BACKUP_PREFIX } = await import('../lib/db-backup');
         const outputPath = resolve(
           (args.output as string | undefined) ??
             resolve(DEFAULT_BACKUP_DIR, `${SQLITE_BACKUP_PREFIX}${timestampForFile()}.db`)
@@ -414,6 +371,8 @@ export default defineCommand({
         const sourceDir = resolve(
           source === 'cloud' ? (args['cloud-dir'] as string) : (args['backups-dir'] as string)
         );
+        const { listSqliteBackups, restoreDatabase, SQLITE_BACKUP_PREFIX } =
+          await import('../lib/db-backup');
         const backups = listSqliteBackups(sourceDir);
         printBackupList(backups);
 
@@ -458,7 +417,6 @@ export default defineCommand({
         }
 
         const { enforceWipeGuard, resolveDatabasePath } = await import('@/db/wipe-guard');
-        const { restoreDatabase } = await import('../lib/db-backup');
         const dbPath = resolveDatabasePath();
 
         console.log(`- restore target: ${dbPath}`);
