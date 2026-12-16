@@ -26,8 +26,8 @@ test('imports a CSV transaction using the named keyboard file chooser', async ({
       `date,type,amount,currency,category,account,description\n2025-01-01,expense,15000,IDR,${category},${account},${description}`
     ),
   });
-  await expect(page.locator('#preview-body')).toContainText(description);
-  await page.locator('#proceed-to-mapping-button').click();
-  await page.locator('#confirm-import-button').click();
-  await expect(page.locator('#stat-imported')).toHaveText('1');
+  await expect(page.getByTestId('preview-body')).toContainText(description);
+  await page.getByTestId('proceed-to-mapping-button').click();
+  await page.getByTestId('confirm-import-button').click();
+  await expect(page.getByTestId('stat-imported')).toHaveText('1');
 });

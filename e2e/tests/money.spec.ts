@@ -99,8 +99,11 @@ test.describe('Money flows', () => {
     await page.keyboard.press('Tab');
     await expect(date).toHaveValue('');
     await expect(date).toHaveAttribute('aria-invalid', 'true');
+    await expect(date).toHaveAccessibleDescription('Date is required');
+    await expect(form.getByText('Date is required', { exact: true })).toBeVisible();
     await expect(form.getByTestId('transaction-submit-btn')).toBeDisabled();
     await form.getByRole('button', { name: 'Today', exact: true }).press('Enter');
+    await expect(date).not.toHaveAccessibleDescription('Date is required');
     await expect(form.getByTestId('transaction-submit-btn')).toBeEnabled();
     await addTransactionPage.submit();
 

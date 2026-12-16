@@ -144,7 +144,7 @@ const { action } = Astro.props;
           <thead>
             <tr id="preview-header"></tr>
           </thead>
-          <tbody id="preview-body"></tbody>
+          <tbody id="preview-body" data-testid="preview-body"></tbody>
         </table>
       </div>
       <p id="row-count" class="text-sm text-ink/60" aria-live="polite"></p>
@@ -176,6 +176,7 @@ const { action } = Astro.props;
       </Button>
       <Button
         id="proceed-to-mapping-button"
+        data-testid="proceed-to-mapping-button"
         type="button"
         variant="primary"
         aria-label="Proceed to column mapping"
@@ -248,6 +249,7 @@ const { action } = Astro.props;
       </Button>
       <Button
         id="confirm-import-button"
+        data-testid="confirm-import-button"
         type="button"
         variant="primary"
         aria-label="Confirm mapping and start import"
@@ -291,6 +293,7 @@ const { action } = Astro.props;
             <div class="col-start-1 whitespace-nowrap text-xs text-ink/60">Imported</div>
             <div
               id="stat-imported"
+              data-testid="stat-imported"
               class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-success"
             >
               0
