@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from '@playwright/test';
-import { ensureOnboardingCompleteForUser } from '../helpers/onboarding';
+import { completeOnboardingViaAPI, registerUserViaAPI } from '../helpers/api-helpers';
 import { test, expect } from './test.fixture';
 
 const manifestPath = '/manifest.webmanifest';
@@ -97,13 +97,8 @@ test('Chromium recognizes the app across launch, sign-in, navigation and history
         email: `pwa-${randomUUID()}@example.com`,
         password: 'TestPassword123!',
       };
-      const captcha = process.env.E2E_TURNSTILE_TOKEN;
-      const signup = await page.request.post('/api/auth/sign-up/email', {
-        headers: captcha ? { 'x-captcha-response': captcha } : undefined,
-        data: { ...credentials, name: 'PWA Test User' },
-      });
-      expect(signup.ok()).toBe(true);
-      ensureOnboardingCompleteForUser(credentials.email);
+      await registerUserViaAPI(page.request, { ...credentials, name: 'PWA Test User' });
+      await completeOnboardingViaAPI(page.request);
       await context.clearCookies();
       const expectInstallable = async () => {
         const manifest = await cdp.send('Page.getAppManifest');
