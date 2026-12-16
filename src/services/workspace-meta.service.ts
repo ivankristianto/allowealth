@@ -18,7 +18,7 @@
  */
 
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { createMetaService } from './base/meta.factory';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
@@ -444,9 +444,24 @@ export class WorkspaceMetaService {
   async getWorkspaceCurrencies(
     workspaceId: string
   ): Promise<{ primary: Currency; secondary: Currency | null }> {
-    const meta = await this.getWithDefaults(workspaceId);
-    const primary = meta[WORKSPACE_META_KEYS.CURRENCY];
-    const secondary = meta[WORKSPACE_META_KEYS.SECONDARY_CURRENCY];
+    await this.ensureWorkspaceExists(workspaceId);
+    const { workspaceMeta } = this.schema;
+    const currencies = await this.db.query.workspaceMeta.findMany({
+      columns: { meta_key: true, meta_value: true },
+      where: and(
+        eq(workspaceMeta.workspace_id, workspaceId),
+        inArray(workspaceMeta.meta_key, [
+          WORKSPACE_META_KEYS.CURRENCY,
+          WORKSPACE_META_KEYS.SECONDARY_CURRENCY,
+        ])
+      ),
+    });
+    const primary = currencies.find(
+      ({ meta_key }) => meta_key === WORKSPACE_META_KEYS.CURRENCY
+    )?.meta_value;
+    const secondary = currencies.find(
+      ({ meta_key }) => meta_key === WORKSPACE_META_KEYS.SECONDARY_CURRENCY
+    )?.meta_value;
     return {
       primary: isValidCurrency(primary) ? primary : DEFAULT_WORKSPACE_SETTINGS.currency,
       secondary: isValidCurrency(secondary) ? secondary : null,

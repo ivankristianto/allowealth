@@ -148,7 +148,8 @@ if (cached) {
       ]);
     // Cache the results (5 minutes TTL — reduces cache miss frequency)
     try {
-      if (cache && cacheKey) {
+      // Supplied settings may predate a cache invalidation that ran during this request.
+      if (cache && cacheKey && !supplied) {
         await cache.set<LayoutData>(
           cacheKey,
           {

@@ -42,7 +42,7 @@ export async function loadWorkspaceSettings(
     id: '',
     name: 'My Workspace',
     createdAt: new Date().toISOString(),
-    settings: DEFAULT_WORKSPACE_SETTINGS,
+    settings: { ...DEFAULT_WORKSPACE_SETTINGS },
   };
   let canChangeCurrency = true;
 
