@@ -4,17 +4,24 @@ import { logSecurityActivity } from '@/lib/security-activity.client';
 import { addToast } from '@/lib/stores/toastStore';
 
 function requestPassword(
+  signal: AbortSignal,
   title: string,
   description: string,
   confirmLabel?: string
 ): Promise<string | null> {
+  if (signal.aborted) return Promise.resolve(null);
   return new Promise((resolve) => {
-    const handler = (event: Event) => {
-      document.removeEventListener('mfa:confirm-result', handler);
-      const detail = (event as CustomEvent).detail;
-      resolve(detail?.password || null);
-    };
-    document.addEventListener('mfa:confirm-result', handler);
+    const cancel = () => resolve(null);
+    signal.addEventListener('abort', cancel, { once: true });
+    document.addEventListener(
+      'mfa:confirm-result',
+      (event) => {
+        signal.removeEventListener('abort', cancel);
+        const detail = (event as CustomEvent).detail;
+        resolve(detail?.password || null);
+      },
+      { once: true, signal }
+    );
     document.dispatchEvent(
       new CustomEvent('mfa:open-confirm', {
         detail: { title, description, confirmLabel },
@@ -61,6 +68,7 @@ function initSecurityMfaClient(signal: AbortSignal) {
 
         if (action === 'disable-mfa') {
           const password = await requestPassword(
+            signal,
             'Disable MFA',
             'Enter your account password to disable multi-factor authentication.',
             'Disable MFA'
@@ -80,6 +88,7 @@ function initSecurityMfaClient(signal: AbortSignal) {
 
         if (action === 'regenerate-backup-codes') {
           const password = await requestPassword(
+            signal,
             'Regenerate Backup Codes',
             'Enter your account password to regenerate your backup codes.',
             'Regenerate'

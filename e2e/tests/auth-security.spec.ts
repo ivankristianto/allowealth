@@ -477,11 +477,11 @@ test.describe('security auth', () => {
       await recoveryPage.goto('/login');
       await submitLoginForm(recoveryPage, email, password);
       await expect(recoveryPage).toHaveURL(/\/login\/verify-mfa/);
-      await recoveryPage.getByRole('button', { name: 'Use a backup code instead' }).press('Enter');
-      const backupInput = recoveryPage.getByRole('textbox', { name: /Backup Code/ });
+      await recoveryPage.getByTestId('toggle-backup-btn').press('Enter');
+      const backupInput = recoveryPage.getByTestId('backup-code-input');
       await expect(backupInput).toBeFocused();
       await backupInput.fill(backupCode);
-      await recoveryPage.getByRole('button', { name: 'Verify', exact: true }).click();
+      await recoveryPage.getByTestId('mfa-verify-btn').click();
       await expect(recoveryPage).toHaveURL(/\/dashboard/);
     } finally {
       await recoveryContext.close();
