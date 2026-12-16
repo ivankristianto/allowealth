@@ -57,11 +57,11 @@ paths:
               schema:
                 $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
         '403':
-          description: Signup blocked by product policy (for example, invitation required)
+          description: Signup blocked by product policy, including MFA_SIGNUP_PAUSED in required mode
           content:
             application/json:
               schema:
-                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
         '422':
           description: Validation or Better Auth request error
           content:
@@ -137,11 +137,11 @@ paths:
               schema:
                 $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
         '403':
-          description: Authentication blocked by account or workspace policy
+          description: Authentication blocked by account or workspace policy, including MFA_ENROLLMENT_REQUIRED in required mode
           content:
             application/json:
               schema:
-                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
 
   /api/auth/sign-in/social:
     post:
@@ -151,6 +151,8 @@ paths:
       description: |
         Starts the Better Auth social-provider flow. In this app the active provider
         is Google, and Better Auth handles provider state plus the redirect callback.
+        The callback reports MFA_ENROLLMENT_REQUIRED for an unenrolled linked account and
+        MFA_SIGNUP_PAUSED when account creation is paused.
       security: []
       requestBody:
         required: true

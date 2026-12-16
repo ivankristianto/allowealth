@@ -13,6 +13,7 @@ import PasswordChangeForm from '@/components/molecules/PasswordChangeForm.astro'
 import MfaSetupModal from '@/components/organisms/MfaSetupModal.astro';
 import MfaConfirmModal from '@/components/organisms/MfaConfirmModal.astro';
 import MfaBackupCodesModal from '@/components/organisms/MfaBackupCodesModal.astro';
+import { getMfaGeneration } from '@/lib/auth/mfa-policy';
 import { isDemoMode } from '@/lib/demo-mode';
 import {
   loadPasskeys,
@@ -71,6 +72,7 @@ const demoNotice = (what: string) => `${what} are disabled in demo mode.`;
     </p>
   ) : (
     <SecurityMfaCard
+      required={Boolean(getMfaGeneration())}
       enabled={mfaStatus.enabled}
       backupCodesRemaining={mfaStatus.backupCodesRemaining}
     />

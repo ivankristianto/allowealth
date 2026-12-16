@@ -432,9 +432,126 @@ test.describe('security auth', () => {
     await expect(page.getByTestId('disconnect-google-btn')).toHaveCount(0);
   });
 
-  test('user can enable TOTP, view backup codes, and disable 2FA while dashboard and settings stay in sync', async ({
+  test('reopening MFA setup ignores a previous opening’s delayed responses', async ({
     page,
     request,
+  }) => {
+    const { email, password } = await registerUser(request);
+    await loginViaPage(page, email, password);
+    ensureOnboardingCompleteForUser(email);
+    await page.goto('/settings/security');
+
+    const oldSetup = Promise.withResolvers<void>();
+    const setupStarted = Promise.withResolvers<void>();
+    const oldVerify = Promise.withResolvers<void>();
+    const verifyStarted = Promise.withResolvers<void>();
+    let setupCalls = 0;
+    await page.route('**/api/auth/two-factor/enable', async (route) => {
+      setupCalls += 1;
+      if (setupCalls === 1) {
+        setupStarted.resolve();
+        await oldSetup.promise;
+        await route.fulfill({
+          status: 400,
+          json: { code: 'FIXTURE_ERROR', message: 'Error from the previous opening' },
+        });
+        return;
+      }
+      await route.fulfill({
+        json: {
+          method: 'totp',
+          totpURI: 'otpauth://totp/Fixture?secret=JBSWY3DPEHPK3PXP',
+          backupCodes: [],
+        },
+      });
+    });
+    await page.route('**/api/auth/two-factor/verify-totp', async (route) => {
+      verifyStarted.resolve();
+      await oldVerify.promise;
+      await route.fulfill({ json: { status: true } });
+    });
+
+    await page.route('**/api/security/activity', (route) => route.fulfill({ status: 204 }));
+    await page.evaluate(() => {
+      const fetch = window.fetch;
+      window.fetch = async (input, init) => {
+        const response = await fetch(input, init);
+        if (input === '/api/security/activity') {
+          // Let the submit handler run its final continuation before the test checks the dialog.
+          window.fetch = fetch;
+          window.setTimeout(() => {
+            document.documentElement.dataset.mfaVerificationSettled = 'true';
+          }, 0);
+        }
+        return response;
+      };
+    });
+
+    const enable = page.getByTestId('enable-mfa-btn');
+    const dialog = page.getByRole('dialog', { name: 'Authenticator setup' });
+    const passwordInput = dialog.getByTestId('mfa-password-input');
+    const notice = dialog.getByRole('alert');
+
+    const releaseResponse = async (
+      path: string,
+      release: ReturnType<typeof Promise.withResolvers<void>>
+    ) => {
+      const response = page.waitForResponse((response) => response.url().endsWith(path));
+      release.resolve();
+      await (await response).finished();
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          })
+      );
+    };
+
+    try {
+      await enable.click();
+      await passwordInput.fill(password);
+      await dialog.getByTestId('mfa-start-btn').click();
+      await setupStarted.promise;
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await enable.click();
+      await expect(passwordInput).toBeFocused();
+
+      await releaseResponse('/two-factor/enable', oldSetup);
+      await expect(notice).toHaveText('');
+      await expect(passwordInput).toBeFocused();
+      await passwordInput.fill(password);
+      await dialog.getByTestId('mfa-start-btn').click();
+      await dialog.getByTestId('mfa-continue-btn').click();
+      await dialog.getByTestId('mfa-verification-input').fill('123456');
+      await dialog.getByTestId('mfa-verify-btn').click();
+      await verifyStarted.promise;
+
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await enable.click();
+      await expect(passwordInput).toBeFocused();
+      oldVerify.resolve();
+      await expect(page.locator('html')).toHaveAttribute('data-mfa-verification-settled', 'true');
+
+      await expect(dialog).toBeVisible();
+      await expect(passwordInput).toBeFocused();
+      await dialog.getByTestId('mfa-start-btn').click();
+      await expect(notice).toContainText('Please enter your account password.');
+      await expect(passwordInput).toHaveAccessibleDescription(
+        'Please enter your account password.'
+      );
+      await expect(passwordInput).toBeFocused();
+    } finally {
+      oldSetup.resolve();
+      oldVerify.resolve();
+    }
+  });
+
+  test('user can enable TOTP, recover with a backup code, and disable 2FA', async ({
+    page,
+    request,
+    browser,
   }) => {
     const { email, password } = await registerUser(request);
     await loginViaPage(page, email, password);
@@ -462,12 +579,29 @@ test.describe('security auth', () => {
     await page.getByTestId('mfa-verification-input').fill(generateCurrentMfaCode(email));
     await page.getByTestId('mfa-verify-btn').click();
 
-    const backupCodeItems = page.locator('[data-backup-codes-list] > div');
+    const backupCodeItems = page.getByTestId('mfa-backup-code');
     await expect.poll(async () => await backupCodeItems.count()).toBeGreaterThan(0);
+    const backupCode = (await backupCodeItems.first().textContent())?.trim() ?? '';
     await page.locator('[data-backup-codes-saved]').check();
     await page.locator('[data-close-backup-codes]').click();
 
     await expect(page.getByTestId('disable-mfa-btn')).toBeVisible();
+
+    const recoveryContext = await browser.newContext({ baseURL: new URL(page.url()).origin });
+    try {
+      const recoveryPage = await recoveryContext.newPage();
+      await recoveryPage.goto('/login');
+      await submitLoginForm(recoveryPage, email, password);
+      await expect(recoveryPage).toHaveURL(/\/login\/verify-mfa/);
+      await recoveryPage.getByTestId('toggle-backup-btn').press('Enter');
+      const backupInput = recoveryPage.getByTestId('backup-code-input');
+      await expect(backupInput).toBeFocused();
+      await backupInput.fill(backupCode);
+      await recoveryPage.getByTestId('mfa-verify-btn').click();
+      await expect(recoveryPage).toHaveURL(/\/dashboard/);
+    } finally {
+      await recoveryContext.close();
+    }
 
     await page.goto('/settings/members');
     const currentUserId = await page.locator('[data-settings-page]').getAttribute('data-user-id');
@@ -598,7 +732,7 @@ test.describe('super admin account settings', () => {
     await page.getByTestId('mfa-verification-input').fill(generateCurrentMfaCode(email));
     await page.getByTestId('mfa-verify-btn').click();
 
-    const backupCodeItems = page.locator('[data-backup-codes-list] > div');
+    const backupCodeItems = page.getByTestId('mfa-backup-code');
     await expect.poll(async () => await backupCodeItems.count()).toBeGreaterThan(0);
     await page.locator('[data-backup-codes-saved]').check();
     await page.locator('[data-close-backup-codes]').click();

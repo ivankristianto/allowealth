@@ -7,6 +7,12 @@
 
 import AuthLayout from '../layouts/AuthLayout.astro';
 import LoginForm from '../components/molecules/LoginForm.astro';
+import {
+  MFA_ENROLLMENT_MESSAGE,
+  MFA_ENROLLMENT_REQUIRED,
+  MFA_SIGNUP_MESSAGE,
+  MFA_SIGNUP_PAUSED,
+} from '@/lib/auth/mfa-policy';
 import { sanitizePostAuthRedirect } from '@/lib/auth/redirect';
 import { getGoogleAuthErrorMessage } from '@/services/auth.service';
 
@@ -26,6 +32,8 @@ const oauthError =
 const oauthErrorMessage = getGoogleAuthErrorMessage(oauthError);
 
 const errorMessages: Record<string, string> = {
+  [MFA_ENROLLMENT_REQUIRED]: MFA_ENROLLMENT_MESSAGE,
+  [MFA_SIGNUP_PAUSED]: MFA_SIGNUP_MESSAGE,
   invalid_credentials: 'Invalid email or password. Please try again.',
   session_expired: 'Your session has expired. Please sign in again.',
   unauthorized: 'You must be logged in to access this page.',

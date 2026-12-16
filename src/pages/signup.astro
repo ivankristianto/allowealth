@@ -17,6 +17,7 @@ import GoogleButton from '../components/atoms/GoogleButton.astro';
 import { BuildingComplex, Eye, EyeOff, TriangleAlert, CircleCheck } from '@lucide/astro';
 import { workspaceInvitationService, workspaceService } from '@/services';
 import Turnstile from '../components/atoms/Turnstile.astro';
+import { getMfaGeneration, MFA_SIGNUP_MESSAGE } from '@/lib/auth/mfa-policy';
 import { getSignupMode } from '@/lib/auth/signup-mode';
 import { getGoogleAuthErrorMessage } from '@/services/auth.service';
 import { spinnerClass } from '@/lib/ui/spinner';
@@ -27,6 +28,7 @@ const url = new URL(Astro.request.url);
 const token = url.searchParams.get('token');
 const error = url.searchParams.get('error');
 const signupMode = getSignupMode();
+const registrationPaused = Boolean(getMfaGeneration());
 const isPublicSignupEnabled = signupMode === 'public';
 
 // Error messages mapping
@@ -87,7 +89,7 @@ function getInvitationErrorCode(error: unknown): InvitationErrorCode | undefined
 }
 
 // Validate invitation token if present
-if (token) {
+if (token && !registrationPaused) {
   try {
     const invitationData = await workspaceInvitationService.validateAndGet(token);
     const workspace = await workspaceService.findById(invitationData.workspace_id);
@@ -129,7 +131,17 @@ const invitationErrorMessage =
 ---
 
 <AuthLayout title={isInvitationSignup ? 'allowealth - Join Workspace' : 'allowealth - Sign Up'}>
-  {showInvitationRequired ? (
+  {registrationPaused ? (
+    <div class="card bg-surface border border-edge">
+      <div class="card-section space-y-4 p-8">
+        <h2 class="text-xl font-semibold">Registration paused</h2>
+        <p>{MFA_SIGNUP_MESSAGE}</p>
+        <a class="link link-primary" href="/login">
+          Sign in
+        </a>
+      </div>
+    </div>
+  ) : showInvitationRequired ? (
     <div class="card bg-surface shadow-2xl border border-edge">
       <div class="card-section p-8">
         <div class="flex flex-col items-center gap-4 text-center">
