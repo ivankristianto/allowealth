@@ -1,3 +1,4 @@
+import { hasWorkspace } from '@/lib/auth/workspace-user';
 import type { APIContext } from 'astro';
 import type { BaseIssue, BaseSchema, BaseSchemaAsync } from 'valibot';
 import { safeParseAsync } from 'valibot';
@@ -248,7 +249,7 @@ export interface WorkspaceUser {
  */
 export function getWorkspaceUser(context: APIContext): WorkspaceUser {
   const auth = getAuthenticatedUser(context);
-  if (auth.role === 'super_admin' || !auth.workspaceId) throw new Error('Unauthorized');
+  if (!hasWorkspace(auth)) throw new Error('Unauthorized');
 
   return { userId: auth.userId, workspaceId: auth.workspaceId, role: auth.role };
 }
