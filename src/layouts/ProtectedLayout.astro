@@ -143,19 +143,15 @@ if (!cached || (!supplied && (!cached.workspaceCurrencies || cached.workspaceNam
   try {
     [categories, accounts, userSettings, categoryUsageCounts, workspaceCurrencies, workspaceName] =
       await Promise.all([
-        cached?.categories ?? categoryService.findAll(user.workspaceId, { is_active: true }),
-        cached?.accounts ?? accountService.findAll(user.workspaceId),
-        cached?.userSettings ?? userMetaService.getUserSettings(user.id),
-        cached?.categoryUsageCounts ??
-          transactionService.getCategoryUsageCounts(user.workspaceId, user.id),
-        suppliedCurrencies ??
-          cached?.workspaceCurrencies ??
-          workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
+        categoryService.findAll(user.workspaceId, { is_active: true }),
+        accountService.findAll(user.workspaceId),
+        userMetaService.getUserSettings(user.id),
+        transactionService.getCategoryUsageCounts(user.workspaceId, user.id),
+        suppliedCurrencies ?? workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
         supplied?.name ??
-          cached?.workspaceName ??
           workspaceService.findById(user.workspaceId).then((workspace) => workspace?.name ?? ''),
       ]);
-    // Cache the results (5 minutes TTL — reduces cache miss frequency)
+    // A partial cache hit can be filled only with fresh data.
     try {
       // Supplied settings may predate a cache invalidation that ran during this request.
       if (cache && cacheKey) {
