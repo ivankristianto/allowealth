@@ -40,6 +40,7 @@ describe('navCurrentValue', () => {
   it('distinguishes the Settings index from its sections', () => {
     expect(navCurrentValue('/settings', '/settings/')).toBe('page');
     expect(navCurrentValue('/settings', '/settings/security')).toBe('location');
+    expect(navCurrentValue('/settings', '/dashboard')).toBeUndefined();
     expect(navCurrentValue('/transactions', '/transactions')).toBe('page');
   });
 });

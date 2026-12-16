@@ -13,7 +13,7 @@ import {
   ExternalLink,
 } from '@lucide/astro';
 import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
-import { isNavPathActive, navCurrentValue } from './nav-path';
+import { navCurrentValue } from './nav-path';
 
 interface Props {
   currentPath?: string;
@@ -67,8 +67,6 @@ const navGroups: NavGroup[] = [
 const utilityItems: NavItem[] = [
   { href: 'https://docs.allowealth.io', label: 'Docs', icon: FileText, external: true },
 ];
-
-const isActive = (href: string) => isNavPathActive(href, currentPath);
 ---
 
 {navGroups.map((group, groupIndex) => (
@@ -86,7 +84,8 @@ const isActive = (href: string) => isNavPathActive(href, currentPath);
       </li>
     )}
     {group.items.map((item) => {
-      const active = isActive(item.href);
+      const current = item.external ? undefined : navCurrentValue(item.href, currentPath);
+      const active = current !== undefined;
       return (
         <li class="relative flex shrink-0 flex-col">
           <a
@@ -128,7 +127,8 @@ const isActive = (href: string) => isNavPathActive(href, currentPath);
   <hr class="my-1 py-1.5 border-ink/10 mx-2 group-data-[sidebar-collapsed=true]:mx-1" />
 </li>
 {utilityItems.map((item) => {
-  const active = isActive(item.href);
+  const current = item.external ? undefined : navCurrentValue(item.href, currentPath);
+  const active = current !== undefined;
   const isDocs = item.external;
   return (
     <li class="relative flex shrink-0 flex-col">

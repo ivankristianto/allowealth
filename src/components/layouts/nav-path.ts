@@ -13,7 +13,11 @@ export function isNavPathActive(
   return path.startsWith(href + '/');
 }
 
-export function navCurrentValue(href: string, currentPath: string): 'page' | 'location' {
+export function navCurrentValue(
+  href: string,
+  currentPath: string
+): 'page' | 'location' | undefined {
+  if (!isNavPathActive(href, currentPath)) return undefined;
   return href === SETTINGS_INDEX_PATH && !isNavPathActive(href, currentPath, { exact: true })
     ? 'location'
     : 'page';

@@ -24,13 +24,14 @@ function updateNavActiveState(): void {
     const href = link.getAttribute('data-nav-href');
     if (!href) return;
 
-    const active = isNavPathActive(href, currentPath);
+    const current = navCurrentValue(href, currentPath);
+    const active = current !== undefined;
 
     ACTIVE_CLASSES.forEach((className) => link.classList.toggle(className, active));
     INACTIVE_CLASSES.forEach((className) => link.classList.toggle(className, !active));
 
-    if (active) {
-      link.setAttribute('aria-current', navCurrentValue(href, currentPath));
+    if (current) {
+      link.setAttribute('aria-current', current);
     } else {
       link.removeAttribute('aria-current');
     }

@@ -101,6 +101,7 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
               ]}
               tabindex={settingsPage ? -1 : undefined}
               data-settings-heading={settingsPage ? '' : undefined}
+              data-testid={settingsPage ? 'settings-heading' : undefined}
             >
               {title}
             </h1>

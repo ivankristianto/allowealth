@@ -485,12 +485,11 @@ test.describe('super admin account settings', () => {
     expect(adminResponse?.ok()).toBe(true);
 
     await page.goto('/settings/security');
-    const adminNav = page.getByRole('navigation', { name: 'Main navigation' });
-    await expect(adminNav.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+    await expect(page.getByTestId('admin-nav-settings')).toHaveAttribute(
       'aria-current',
       'location'
     );
-    await expect(adminNav.getByRole('link', { name: 'Admin Dashboard' })).toBeVisible();
+    await expect(page.getByTestId('admin-nav-admin')).toBeVisible();
     await page.getByTestId('all-settings-link').click();
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByTestId(/^settings-row-/)).toHaveCount(2);

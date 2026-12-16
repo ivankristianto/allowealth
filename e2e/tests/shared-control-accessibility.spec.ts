@@ -21,7 +21,9 @@ test('the desktop profile menu is named by its visible username and returns keyb
   const manage = page.getByRole('menuitem', { name: 'Manage account' });
   await expect(manage).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('menuitem', { name: 'Sign-in & security' })).toBeFocused();
+  const security = page.getByTestId('profile-menu-security');
+  await expect(security).toHaveAccessibleName('Sign-in & security');
+  await expect(security).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');

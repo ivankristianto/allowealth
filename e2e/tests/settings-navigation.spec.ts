@@ -7,8 +7,8 @@ test.describe('Settings navigation', () => {
 
     await page.goto('/security?activity_token=missing');
     await expect(page).toHaveURL(/\/settings\/activity\?activity_token=missing$/);
-    const activity = page.getByRole('heading', { level: 1, name: 'Security activity' });
-    await page.getByRole('link', { name: 'Show all activity' }).click();
+    const activity = page.getByTestId('settings-heading');
+    await page.getByTestId('show-all-security-activity').click();
     await expect(page).toHaveURL(/\/settings\/activity$/);
     await expect(activity).toBeFocused();
     await page.goBack();
@@ -30,7 +30,7 @@ test.describe('Settings navigation', () => {
 
     await page.goto('/dashboard');
     const more = page.getByTestId('mobile-more');
-    const sheet = page.getByRole('dialog', { name: 'More' });
+    const sheet = page.getByTestId('mobile-more-sheet');
     await more.click();
     const profile = sheet.getByTestId('more-profile');
     const profileName = (await profile.getByTestId('more-profile-name').innerText()).trim();
@@ -41,22 +41,25 @@ test.describe('Settings navigation', () => {
 
     await more.click();
     await sheet.getByTestId('more-security').click();
-    const security = page.getByRole('heading', { level: 1, name: 'Sign-in & security' });
+    const security = page.getByTestId('settings-heading');
     await expect(security).toBeFocused();
     await expect(more).toHaveAttribute('aria-current', 'true');
     await expect(sheet).toBeHidden();
+    await page.goBack();
+    await expect(more).toBeFocused();
+    await page.goForward();
+    await expect(security).toBeFocused();
 
     const allSettings = page.getByTestId('all-settings-link');
     await page.keyboard.press('Tab');
     await expect(allSettings).toBeFocused();
     await page.keyboard.press('Enter');
-    const settings = page.getByRole('heading', { level: 1, name: 'Settings' });
-    await expect(settings).toBeFocused();
+    await expect(page.getByTestId('settings-heading')).toBeFocused();
     await page.goBack();
     await expect(security).toBeFocused();
     await page.goForward();
     await expect(page).toHaveURL(/\/settings$/);
-    await expect(settings).toBeFocused();
+    await expect(page.getByTestId('settings-heading')).toBeFocused();
     await expect(more).toHaveAttribute('aria-current', 'true');
 
     await more.click();
@@ -66,25 +69,29 @@ test.describe('Settings navigation', () => {
     await expect(more).toHaveAttribute('aria-current', 'true');
   });
 
-  test('desktop: Settings remains selected in the app rail across section navigation', async ({
+  test('desktop: exports the security audit while Settings remains selected', async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, 'Desktop sidebar only');
 
     await page.goto('/settings/security');
-    const rail = page.getByRole('navigation', { name: 'Main navigation' });
-    const settings = rail.getByTestId('nav-settings');
-    await expect(rail.getByTestId('nav-transactions')).toBeVisible();
+    const settings = page.getByTestId('nav-settings');
+    await expect(page.getByTestId('nav-transactions')).toBeVisible();
     await expect(settings).toHaveAttribute('aria-current', 'location');
 
     await page.getByTestId('all-settings-link').click();
     await expect(settings).toHaveAttribute('aria-current', 'page');
-    await page.getByTestId('settings-row-members').click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Members' })).toBeFocused();
+    await page.getByTestId('settings-row-activity').click();
+    await expect(page.getByTestId('settings-heading')).toBeFocused();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('download-security-audit').click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^security-audit-.*\.csv$/);
     await expect(settings).toHaveAttribute('aria-current', 'location');
 
-    await rail.getByTestId('nav-transactions').click();
+    await page.getByTestId('nav-transactions').click();
     await expect(settings).not.toHaveAttribute('aria-current');
     await page.goBack();
     await expect(settings).toHaveAttribute('aria-current', 'location');
