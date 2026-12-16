@@ -1,9 +1,8 @@
 import QRCode from 'qrcode';
 import { authClient } from '@/lib/auth/client';
+import { onPageReady } from '@/lib/page-lifecycle.client';
 import { logSecurityActivity } from '@/lib/security-activity.client';
 import { addToast } from '@/lib/stores/toastStore';
-
-const initializedContainers = new WeakSet<Element>();
 
 function getAuthErrorMessage(error: unknown, fallbackMessage: string): string {
   if (
@@ -48,13 +47,10 @@ function getSecretFromTotpUri(totpURI: string): string {
   }
 }
 
-function initMfaSetupModal() {
+function initMfaSetupModal(signal: AbortSignal) {
   document
     .querySelectorAll<HTMLElement>('[data-mfa-setup-modal-container]')
     .forEach((container) => {
-      if (initializedContainers.has(container)) return;
-      initializedContainers.add(container);
-
       const id = container.dataset.id;
       if (!id) return;
 
@@ -149,15 +145,19 @@ function initMfaSetupModal() {
         requestAnimationFrame(() => passwordInput.focus());
       };
 
-      document.addEventListener('mfa:open-setup', (event) => {
-        replace = (event as CustomEvent).detail?.replace === true;
-        if (heading)
-          heading.textContent = replace
-            ? 'Replace Authenticator'
-            : 'Enable Multi-Factor Authentication';
-        if (verifyBtn) verifyBtn.textContent = replace ? 'Verify & Replace' : 'Verify & Enable';
-        openSetup();
-      });
+      document.addEventListener(
+        'mfa:open-setup',
+        (event) => {
+          replace = (event as CustomEvent).detail?.replace === true;
+          if (heading)
+            heading.textContent = replace
+              ? 'Replace Authenticator'
+              : 'Enable Multi-Factor Authentication';
+          if (verifyBtn) verifyBtn.textContent = replace ? 'Verify & Replace' : 'Verify & Enable';
+          openSetup();
+        },
+        { signal }
+      );
 
       cancelSetupBtn?.addEventListener('click', () => {
         modal.close();
@@ -295,10 +295,4 @@ function initMfaSetupModal() {
     });
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initMfaSetupModal);
-} else {
-  initMfaSetupModal();
-}
-
-document.addEventListener('astro:page-load', initMfaSetupModal);
+onPageReady(initMfaSetupModal);
