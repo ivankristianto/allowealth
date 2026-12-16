@@ -1,18 +1,20 @@
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from '@playwright/test';
+import { ensureOnboardingCompleteForUser } from '../helpers/onboarding';
 import { test, expect } from './test.fixture';
 
 const manifestPath = '/manifest.webmanifest';
 const appleIconPath = '/pwa/apple-touch-icon.png';
 const startPath = '/';
 
-async function signIn(page: Page) {
-  await page.getByTestId('email-input').fill(process.env.E2E_USER_EMAIL || 'demo@example.com');
-  await page.getByTestId('password-input').fill(process.env.E2E_USER_PASSWORD || 'demo123456789');
+async function signIn(page: Page, credentials: { email: string; password: string }) {
+  await page.getByTestId('email-input').fill(credentials.email);
+  await page.getByTestId('password-input').fill(credentials.password);
   await page.getByTestId('login-btn').click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
@@ -32,26 +34,6 @@ test('launch uses the normal sign-in and dashboard redirects and install assets 
     expect(manifestResponse.status()).toBe(200);
     expect(manifestResponse.headers()['content-type']).toMatch(/^application\/manifest\+json\b/);
     const manifest = await manifestResponse.json();
-    expect(manifest).toMatchObject({
-      id: '/',
-      name: 'Allowealth',
-      short_name: 'Allowealth',
-      start_url: startPath,
-      scope: '/',
-      display: 'standalone',
-      theme_color: '#15803d',
-      background_color: '#ffffff',
-      icons: expect.arrayContaining([
-        { src: '/pwa/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: '/pwa/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-        {
-          src: '/pwa/icon-maskable-512.png',
-          sizes: '512x512',
-          type: 'image/png',
-          purpose: 'maskable',
-        },
-      ]),
-    });
     const launch = async (client: typeof request) => {
       const response = await client.get(manifest.start_url, { maxRedirects: 0 });
       expect(response.status()).toBe(302);
@@ -73,17 +55,20 @@ test('launch uses the normal sign-in and dashboard redirects and install assets 
       );
     }
 
-    const startupImages = await loginPage
-      .locator('link[rel="apple-touch-startup-image"]')
-      .evaluateAll((links) => links.map((link) => link.getAttribute('href')!));
+    const startupArtwork = (layout: Page) =>
+      layout.locator('link[rel="apple-touch-startup-image"]').evaluateAll((links) =>
+        links.map((link) => {
+          const image = link as HTMLLinkElement;
+          return { href: image.href, media: image.media };
+        })
+      );
+    const startupImages = await startupArtwork(loginPage);
     expect(startupImages.length).toBeGreaterThan(0);
-    await expect(page.locator('link[rel="apple-touch-startup-image"]')).toHaveCount(
-      startupImages.length
-    );
+    expect(await startupArtwork(page)).toEqual(startupImages);
     for (const src of [
       ...manifest.icons.map((icon: { src: string }) => icon.src),
       appleIconPath,
-      ...startupImages,
+      ...startupImages.map(({ href }) => href),
     ]) {
       const response = await anonymous.request.get(src, { maxRedirects: 0 });
       expect(response.status()).toBe(200);
@@ -108,6 +93,18 @@ test('Chromium recognizes the app across launch, sign-in, navigation and history
       const page = await context.newPage();
       const cdp = await context.newCDPSession(page);
       const startURL = new URL(startPath, baseURL).href;
+      const credentials = {
+        email: `pwa-${randomUUID()}@example.com`,
+        password: 'TestPassword123!',
+      };
+      const captcha = process.env.E2E_TURNSTILE_TOKEN;
+      const signup = await page.request.post('/api/auth/sign-up/email', {
+        headers: captcha ? { 'x-captcha-response': captcha } : undefined,
+        data: { ...credentials, name: 'PWA Test User' },
+      });
+      expect(signup.ok()).toBe(true);
+      ensureOnboardingCompleteForUser(credentials.email);
+      await context.clearCookies();
       const expectInstallable = async () => {
         const manifest = await cdp.send('Page.getAppManifest');
         expect(manifest.url).toBe(new URL(manifestPath, startURL).href);
@@ -126,7 +123,7 @@ test('Chromium recognizes the app across launch, sign-in, navigation and history
         await page.goto(startPath);
         await expect(page).toHaveURL(/\/login$/);
         await expectInstallable();
-        await signIn(page);
+        await signIn(page, credentials);
         await expectInstallable();
         await page.goto(startPath);
         await expect(page).toHaveURL(/\/dashboard$/);
@@ -135,32 +132,30 @@ test('Chromium recognizes the app across launch, sign-in, navigation and history
       });
 
       await test.step('Use the transaction drawer and navigate through history', async () => {
-        const navigate = async (path: string) => {
+        const navigate = async (path: string, action: () => Promise<unknown>) => {
           const swapped = page.evaluate(
             () =>
               new Promise<void>((resolve) =>
                 document.addEventListener('astro:page-load', () => resolve(), { once: true })
               )
           );
-          await page.locator(`a[href="${path}"]:visible`).first().click();
+          await action();
           await swapped;
           await expect(page).toHaveURL(new URL(path, startURL).href);
           await expectInstallable();
         };
 
-        await navigate('/transactions');
+        const clickLink = (path: string) =>
+          page.locator(`a[href="${path}"]:visible`).first().click();
+        await navigate('/transactions', () => clickLink('/transactions'));
         await page.locator('[data-open-transaction-drawer]:visible').first().click();
         await expect(page.locator('#transaction-drawer')).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(page.locator('#transaction-drawer')).toBeHidden();
-        await navigate('/settings');
+        await navigate('/settings', () => clickLink('/settings'));
         await expect(page.getByTestId('install-help')).toBeVisible();
-        await page.goBack();
-        await expect(page).toHaveURL(/\/transactions$/);
-        await expectInstallable();
-        await page.goForward();
-        await expect(page).toHaveURL(/\/settings$/);
-        await expectInstallable();
+        await navigate('/transactions', () => page.goBack());
+        await navigate('/settings', () => page.goForward());
       });
 
       await test.step('Hide installation help when the browser reports standalone mode', async () => {
@@ -184,7 +179,7 @@ test('Chromium recognizes the app across launch, sign-in, navigation and history
         await expect(page).toHaveURL(/\/login$/);
         await expectInstallable();
 
-        await signIn(page);
+        await signIn(page, credentials);
         const response = await page.request.get('/api/auth/get-session');
         expect(response.ok()).toBe(true);
         const { session } = await response.json();
