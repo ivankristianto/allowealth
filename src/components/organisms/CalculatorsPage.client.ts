@@ -1,13 +1,9 @@
 import { durations, easings } from '@/lib/animation-utils';
-import {
-  attachAmountFormatter,
-  formatAmountForDisplay,
-  stripAmountFormatting,
-} from '@/lib/formatting/amount-input';
+import { formatAmountForDisplay } from '@/lib/formatting/amount-input';
 import { isValidCurrency } from '@/lib/constants/currency';
 import { sanitizeHtmlFragment } from '@/lib/dom/sanitize-fragment';
 import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
-import { canFormatPrincipal } from '@/lib/calculators/principal';
+import { parseCalculatorPrincipal } from '@/lib/calculators/principal';
 import { parseCalculatorTab, writeCalculatorTab } from '@/lib/calculators/tabs';
 
 let pageController: AbortController | undefined;
@@ -68,21 +64,13 @@ function initCalculatorsPage(): void {
   const initialMessage = placeholder.textContent?.trim() ?? '';
   const currencyAttr = form.dataset.primaryCurrency;
   const currency = currencyAttr && isValidCurrency(currencyAttr) ? currencyAttr : 'IDR';
-  const formatter = attachAmountFormatter(principal, currency, canFormatPrincipal);
 
-  const principalValue = () => Number(stripAmountFormatting(principal.value, currency) || NaN);
+  const principalValue = () => parseCalculatorPrincipal(principal.value, currency) ?? NaN;
+  const isPrincipalInRange = (value: number) => value >= 0 && value <= 1_000_000_000_000;
   const fields = [
     {
       input: principal,
-      isValid: () => {
-        const value = principalValue();
-        return (
-          canFormatPrincipal(principal.value) &&
-          Number.isFinite(value) &&
-          value >= 0 &&
-          value <= 1_000_000_000_000
-        );
-      },
+      isValid: () => isPrincipalInRange(principalValue()),
       message: `Enter a number from 0 to 1 trillion in ${currency}.`,
     },
     {
@@ -226,13 +214,23 @@ function initCalculatorsPage(): void {
   controller.signal.addEventListener(
     'abort',
     () => {
-      formatter.cleanup();
       cancelCalculation();
       resultAnimation?.cancel();
     },
     { once: true }
   );
   reducedMotion.addEventListener('change', () => resultAnimation?.cancel(), { signal });
+
+  principal.addEventListener(
+    'blur',
+    () => {
+      const amount = principalValue();
+      if (isPrincipalInRange(amount)) {
+        principal.value = formatAmountForDisplay(String(amount), currency);
+      }
+    },
+    { signal }
+  );
 
   form.addEventListener(
     'submit',

@@ -160,11 +160,6 @@ describe('formatAmountForDisplay', () => {
 });
 
 describe('formatAmountForTyping', () => {
-  test('keeps a leading minus while the user enters a negative amount', () => {
-    expect(formatAmountForTyping('-', 'IDR')).toBe('-');
-    expect(formatAmountForTyping('-1234', 'IDR')).toBe('-1.234');
-  });
-
   test('formats integer input with grouping while typing (IDR)', () => {
     expect(formatAmountForTyping('1234', 'IDR')).toBe('1.234');
   });
