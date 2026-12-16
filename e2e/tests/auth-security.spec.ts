@@ -286,7 +286,7 @@ test.describe('security auth', () => {
         'INSERT INTO passkey (id, name, publicKey, userId, credentialID, counter, deviceType, backedUp, createdAt, updatedAt) ' +
         "VALUES (?, ?, 'inert-e2e-fixture', ?, ?, 0, 'singleDevice', 0, unixepoch(), unixepoch())"
       );
-      for (const name of ['First fixture', 'Second fixture', 'Third fixture']) {
+      for (const name of ['First fixture', 'Second fixture', 'Third fixture', 'Fourth fixture']) {
         const id = crypto.randomUUID();
         insert.run(id, name, user.id, id);
       }
@@ -299,15 +299,50 @@ test.describe('security auth', () => {
       url.pathname === '/settings/security' && url.searchParams.get('_render') === 'html';
     const remove = page.getByTestId('passkeys-list').getByTestId('remove-passkey');
     const confirm = page.getByTestId('confirm-remove-passkey');
-    await expect(remove).toHaveCount(3);
+    const errorToast = page.getByTestId('toast-error');
+    await expect(remove).toHaveCount(4);
 
-    await page.route(fragment, (route) => route.fulfill({ status: 500 }), { times: 1 });
+    function renamePasskeyTable(source: string, target: string) {
+      runBunScript(`
+        import { Database } from 'bun:sqlite';
+        const db = new Database(${JSON.stringify(E2E_DB_PATH)});
+        db.exec(${JSON.stringify(`ALTER TABLE ${source} RENAME TO ${target}`)});
+        db.close();
+      `);
+    }
+    await page.route(
+      fragment,
+      async (route) => {
+        renamePasskeyTable('passkey', 'unavailable_passkey');
+        const response = await route.fetch().finally(() => {
+          renamePasskeyTable('unavailable_passkey', 'passkey');
+        });
+        await route.fulfill({ response });
+      },
+      { times: 1 }
+    );
     await remove.first().click();
+    const failed = page.waitForResponse((response) => fragment(new URL(response.url())));
     await confirm.click();
-    await expect(page.getByTestId('toast-error')).toBeVisible();
-    await expect(remove).toHaveCount(3);
+    const failure = await failed;
+    expect(failure.status()).toBe(500);
+    expect(failure.headers()['cache-control']).toBe('private, no-store');
+    await expect(errorToast).toBeVisible();
+    await expect(remove).toHaveCount(4);
+    await errorToast.getByRole('button', { name: 'Dismiss notification' }).click();
+    await expect(errorToast).toHaveCount(0);
 
+    await page.route(
+      fragment,
+      (route) => route.fulfill({ status: 302, headers: { Location: '/login' } }),
+      { times: 1 }
+    );
     await remove.nth(1).click();
+    await confirm.click();
+    await expect(errorToast).toBeVisible();
+    await expect(remove).toHaveCount(4);
+
+    await remove.nth(2).click();
     const refreshed = page.waitForResponse((response) => fragment(new URL(response.url())));
     await confirm.click();
     const response = await refreshed;

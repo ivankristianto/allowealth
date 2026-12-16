@@ -24,7 +24,7 @@ async function refreshPasskeyList(signal?: AbortSignal) {
   if (!list) return;
 
   try {
-    const html = await fetchPartial('/settings/security', { signal });
+    const html = await fetchPartial('/settings/security', { signal, redirect: 'error' });
     if (signal?.aborted) return;
     replaceWithSanitizedHtml(list, html);
   } catch (err) {
