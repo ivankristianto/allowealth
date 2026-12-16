@@ -485,19 +485,17 @@ test.describe('super admin account settings', () => {
     expect(adminResponse?.ok()).toBe(true);
 
     await page.goto('/settings/security');
-    await page.locator('[data-settings-back]').click();
-    await expect(page).toHaveURL(/\/admin$/);
-    await expect(page.locator('[data-nav-list="app"]')).toBeVisible();
-    await expect(page.locator('[data-nav-list="settings"]')).toBeHidden();
+    const adminNav = page.getByRole('navigation', { name: 'Main navigation' });
+    await expect(adminNav.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await expect(adminNav.getByRole('link', { name: 'Admin Dashboard' })).toBeVisible();
+    await page.getByRole('link', { name: 'All Settings' }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.locator('[data-settings-row]')).toHaveCount(2);
 
     await page.goto('/settings/security');
-    const settingsNav = page.locator('[data-nav-list="settings"]');
-    await expect(settingsNav.getByRole('link')).toHaveText([
-      'Back to admin',
-      'Profile',
-      'Sign-in & security',
-    ]);
-
     const newPassword = 'NewPassword456!';
     await page.locator('[data-password-change] summary').click();
     await page.locator('#old-password').fill(password);

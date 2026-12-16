@@ -1,3 +1,4 @@
+import type { TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import { FILTERS_RESET_EVENT, PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
 
 let controller: AbortController | null = null;
@@ -59,3 +60,15 @@ function initHeaderListeners(): void {
 
 initHeaderListeners();
 document.addEventListener('astro:page-load', initHeaderListeners);
+
+let focusSettingsHeading = false;
+
+document.addEventListener('astro:before-swap', (event: TransitionBeforeSwapEvent) => {
+  focusSettingsHeading = event.from.pathname !== event.to.pathname && !event.to.hash;
+});
+
+document.addEventListener('astro:page-load', () => {
+  if (!focusSettingsHeading) return;
+  focusSettingsHeading = false;
+  document.querySelector<HTMLElement>('[data-settings-heading]')?.focus({ preventScroll: true });
+});

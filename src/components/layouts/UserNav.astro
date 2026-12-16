@@ -12,6 +12,7 @@ import {
   FileText,
   ExternalLink,
 } from '@lucide/astro';
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
 import { isNavPathActive } from './mobile-nav';
 
 interface Props {
@@ -34,7 +35,10 @@ interface NavGroup {
 
 const navGroups: NavGroup[] = [
   {
-    items: [{ href: '/dashboard', label: 'Dashboard', icon: LayoutGrid }],
+    items: [
+      { href: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
+      { href: SETTINGS_INDEX_PATH, label: 'Settings', icon: Settings2 },
+    ],
   },
   {
     label: 'Track',
@@ -61,7 +65,6 @@ const navGroups: NavGroup[] = [
 ];
 
 const utilityItems: NavItem[] = [
-  { href: '/settings', label: 'Settings', icon: Settings2 },
   { href: 'https://docs.allowealth.io', label: 'Docs', icon: FileText, external: true },
 ];
 
@@ -118,7 +121,7 @@ const isActive = (href: string) => isNavPathActive(href, currentPath);
   </>
 ))}
 
-{/* Utility zone: Settings + Docs */}
+{/* Utility links */}
 <li class="relative flex shrink-0 flex-col" role="presentation" aria-hidden="true">
   <hr class="my-1 py-1.5 border-ink/10 mx-2 group-data-[sidebar-collapsed=true]:mx-1" />
 </li>

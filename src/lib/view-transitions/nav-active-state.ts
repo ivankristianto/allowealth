@@ -1,5 +1,4 @@
 import { isNavPathActive } from '@/components/layouts/mobile-nav';
-import { isSettingsSectionPath } from '@/lib/settings/sections';
 
 const ACTIVE_CLASSES = [
   'bg-accent/5',
@@ -18,27 +17,16 @@ const INACTIVE_CLASSES = [
   'border-transparent',
 ];
 
-const isActivePath = isNavPathActive;
-
-/** Inside a settings section the sidebar shows the settings list; everywhere else the app list. */
-function updateNavListMode(currentPath: string): void {
-  const settingsList = document.querySelector<HTMLElement>('[data-nav-list="settings"]');
-  const appList = document.querySelector<HTMLElement>('[data-nav-list="app"]');
-  if (!settingsList || !appList) return;
-  const settingsMode = isSettingsSectionPath(currentPath);
-  settingsList.hidden = !settingsMode;
-  appList.hidden = settingsMode;
-}
-
 function updateNavActiveState(): void {
   const currentPath = window.location.pathname;
-  updateNavListMode(currentPath);
 
   document.querySelectorAll<HTMLAnchorElement>('[data-nav-href]').forEach((link) => {
     const href = link.getAttribute('data-nav-href');
     if (!href) return;
 
-    const active = isActivePath(href, currentPath);
+    const active = link.hasAttribute('data-nav-exact')
+      ? href === currentPath
+      : isNavPathActive(href, currentPath);
 
     ACTIVE_CLASSES.forEach((className) => link.classList.toggle(className, active));
     INACTIVE_CLASSES.forEach((className) => link.classList.toggle(className, !active));
@@ -64,7 +52,7 @@ function updateNavActiveState(): void {
     const href = link.getAttribute('data-mobile-nav-href');
     if (!href) return;
 
-    const active = isActivePath(href, currentPath);
+    const active = isNavPathActive(href, currentPath);
     link.classList.toggle('text-accent', active);
 
     if (active) {

@@ -1,5 +1,14 @@
 ---
-import { ShieldCheck, BuildingComplex, Users, ClipboardList, Activity } from '@lucide/astro';
+import {
+  ShieldCheck,
+  BuildingComplex,
+  Users,
+  ClipboardList,
+  Activity,
+  Settings2,
+} from '@lucide/astro';
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
+import { isNavPathActive } from './mobile-nav';
 
 interface Props {
   currentPath?: string;
@@ -12,7 +21,7 @@ interface AdminNavItem {
   label: string;
   ariaLabel: string;
   icon: typeof ShieldCheck;
-  isActive: (path: string) => boolean;
+  exact?: true;
 }
 
 const adminNavItems: AdminNavItem[] = [
@@ -21,47 +30,45 @@ const adminNavItems: AdminNavItem[] = [
     label: 'Dashboard',
     ariaLabel: 'Admin Dashboard',
     icon: ShieldCheck,
-    isActive: (path) => path === '/admin',
+    exact: true,
   },
   {
     href: '/admin/workspaces',
     label: 'Workspaces',
     ariaLabel: 'Workspaces',
     icon: BuildingComplex,
-    isActive: (path) => path.startsWith('/admin/workspaces'),
   },
   {
     href: '/admin/users',
     label: 'Users',
     ariaLabel: 'Users',
     icon: Users,
-    isActive: (path) => path.startsWith('/admin/users'),
   },
   {
     href: '/admin/audit-logs',
     label: 'Audit Logs',
     ariaLabel: 'Audit Logs',
     icon: ClipboardList,
-    isActive: (path) => path.startsWith('/admin/audit-logs'),
   },
   {
     href: '/admin/diagnostics',
     label: 'Diagnostics',
     ariaLabel: 'Diagnostics',
     icon: Activity,
-    isActive: (path) => path.startsWith('/admin/diagnostics'),
   },
+  { href: SETTINGS_INDEX_PATH, label: 'Settings', ariaLabel: 'Settings', icon: Settings2 },
 ];
 ---
 
 {adminNavItems.map((item) => {
-  const active = item.isActive(currentPath);
+  const active = item.exact ? currentPath === item.href : isNavPathActive(item.href, currentPath);
 
   return (
     <li class="relative flex shrink-0 flex-col">
       <a
         href={item.href}
         data-nav-href={item.href}
+        data-nav-exact={item.exact ? '' : undefined}
         title={item.label}
         aria-label={item.ariaLabel}
         class={`relative flex items-center gap-4 py-4 px-5 text-base rounded-xl transition-all duration-200 group border group-data-[sidebar-collapsed=true]:justify-center group-data-[sidebar-collapsed=true]:px-0 group-data-[sidebar-collapsed=true]:gap-0 ${
