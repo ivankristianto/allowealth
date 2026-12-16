@@ -14,8 +14,6 @@ const renderedToasts = new Map<string, HTMLElement>();
 const toastAnimations = new Map<HTMLElement, ReturnType<typeof animate>>();
 const dismissing = new Set<string>();
 
-// Track focused elements for restoration - only restore on MANUAL dismiss
-// Map toast ID to focused element so we can clean up on auto-dismiss
 const focusRestoreMap = new Map<string, HTMLElement>();
 
 // Store unsubscribe function for cleanup
@@ -181,6 +179,13 @@ async function dismissToast(id: string, element: HTMLElement, manual: boolean): 
   dismissing.add(id);
   if (manual) removeToast(id);
 
+  const restoreFocus = focusRestoreMap.get(id);
+  const focusedToast = element.contains(document.activeElement);
+  element.inert = true;
+  if (focusedToast && restoreFocus?.isConnected) {
+    restoreFocus.focus({ preventScroll: true });
+  }
+
   if (!motionQuery?.matches) {
     // Mini resolves null from the current value, including a partially entered toast.
     const exit = animate(
@@ -192,13 +197,7 @@ async function dismissToast(id: string, element: HTMLElement, manual: boolean): 
     await exit.finished;
   }
 
-  if (renderedToasts.get(id) !== element) return;
-  const restoreFocus = focusRestoreMap.get(id);
-  const focusedToast = element.contains(document.activeElement);
-  removeToastElement(id, element);
-  if (manual && focusedToast && restoreFocus?.isConnected) {
-    restoreFocus.focus({ preventScroll: true });
-  }
+  if (renderedToasts.get(id) === element) removeToastElement(id, element);
 }
 
 // Reconcile DOM based on store state
