@@ -51,6 +51,7 @@ export default defineConfig({
           items: [
             { slug: 'developers/setup-and-deployment' },
             { slug: 'developers/feature-workflow' },
+            { slug: 'developers/database-migrations' },
           ],
         },
         {

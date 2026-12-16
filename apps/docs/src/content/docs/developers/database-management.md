@@ -181,5 +181,5 @@ bun run typecheck
 ## See also
 
 - [COMMANDS.md](https://github.com/ivankristianto/allowealth/blob/main/COMMANDS.md) - Complete CLI reference
-- [Database Migrations](/architecture/database-migrations/) - Migration workflow and patterns
+- [Database Migrations](/developers/database-migrations/) - Migration workflow and patterns
 - [Feature Workflow](/developers/feature-workflow/) - Implementation sequence for new features
