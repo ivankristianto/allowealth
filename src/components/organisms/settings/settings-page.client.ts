@@ -1,5 +1,6 @@
 /** Workspace and members settings sections: the workspace form and pending invitations. */
 
+import { DEFAULT_WORKSPACE_TIMEZONE } from '@/lib/constants/workspace-meta-keys';
 import { addToast } from '@/lib/stores/toastStore';
 import { setButtonLoading } from '@/lib/client-utils';
 import { getCsrfHeaders } from '@/lib/csrf-client';
@@ -17,7 +18,11 @@ export function bindTimezoneSuggestion(signal?: AbortSignal): void {
   if (!select || !suggestion) return;
 
   const browserZone = getRuntimeTimeZone();
-  if (select.dataset.savedTimezone !== 'UTC' || browserZone === 'UTC') return;
+  if (
+    select.dataset.savedTimezone !== DEFAULT_WORKSPACE_TIMEZONE ||
+    browserZone === DEFAULT_WORKSPACE_TIMEZONE
+  )
+    return;
 
   const zoneLabel = suggestion.querySelector<HTMLElement>('[data-timezone-suggestion-zone]');
   if (zoneLabel) zoneLabel.textContent = browserZone.replaceAll('_', ' ');

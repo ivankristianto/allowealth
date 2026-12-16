@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { resetCacheManager } from '@/lib/cache';
+import { withWorkspaceTimezones } from '@/lib/workspace-timezone-context';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { ServiceErrorCode, WorkspaceMetaServiceError } from './service-errors';
 import { WORKSPACE_META_KEYS } from '@/lib/constants/workspace-meta-keys';
@@ -174,4 +175,27 @@ describe('workspace calendar', () => {
       day: 1,
     });
   });
+});
+
+it('shares the timezone read across callers and reloads it after a save', async () => {
+  const mockDb = createMockDb({ timezone: 'Asia/Jakarta' });
+  const db = mockDb as never;
+  const service = new WorkspaceMetaService(db);
+
+  await withWorkspaceTimezones(async () => {
+    expect(
+      await Promise.all([
+        service.getTimezone('workspace-1'),
+        new WorkspaceMetaService(db).getTimezone('workspace-1'),
+      ])
+    ).toEqual(['Asia/Jakarta', 'Asia/Jakarta']);
+    expect(mockDb.query.workspaceMeta.findFirst).toHaveBeenCalledTimes(1);
+
+    await service.setTimezone('workspace-1', 'UTC');
+    expect(await service.getTimezone('workspace-1')).toBe('UTC');
+    expect(mockDb.query.workspaceMeta.findFirst).toHaveBeenCalledTimes(2);
+  });
+
+  await withWorkspaceTimezones(() => service.getTimezone('workspace-1'));
+  expect(mockDb.query.workspaceMeta.findFirst).toHaveBeenCalledTimes(3);
 });

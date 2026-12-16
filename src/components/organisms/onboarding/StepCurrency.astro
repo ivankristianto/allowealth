@@ -6,6 +6,7 @@
  * Primary currency is required, secondary is optional.
  */
 
+import { DEFAULT_WORKSPACE_TIMEZONE } from '@/lib/constants/workspace-meta-keys';
 import { ArrowRight } from '@lucide/astro';
 import { CURRENCY_OPTIONS, CURRENCY_META } from '@/lib/constants/currency';
 import { getTimeZoneOptions } from '@/lib/utils/date';
@@ -17,7 +18,11 @@ export interface Props {
   currentTimezone?: string;
 }
 
-const { currentCurrency, currentSecondaryCurrency, currentTimezone = 'UTC' } = Astro.props;
+const {
+  currentCurrency,
+  currentSecondaryCurrency,
+  currentTimezone = DEFAULT_WORKSPACE_TIMEZONE,
+} = Astro.props;
 const timezoneOptions = getTimeZoneOptions(currentTimezone);
 import Button from '@/components/atoms/Button.astro';
 ---
@@ -145,6 +150,7 @@ import Button from '@/components/atoms/Button.astro';
 </div>
 
 <script>
+  import { DEFAULT_WORKSPACE_TIMEZONE } from '@/lib/constants/workspace-meta-keys';
   import { setButtonLoading } from '@/lib/client-utils';
   import { csrfFetch } from '@/lib/csrf-client';
   import { getRuntimeTimeZone } from '@/lib/utils/date';
@@ -162,7 +168,11 @@ import Button from '@/components/atoms/Button.astro';
 
     const timezoneSelect = form.querySelector<HTMLSelectElement>('[data-onboarding-timezone]');
     const browserZone = getRuntimeTimeZone();
-    if (timezoneSelect && form.dataset.savedTimezone === 'UTC' && browserZone !== 'UTC') {
+    if (
+      timezoneSelect &&
+      form.dataset.savedTimezone === DEFAULT_WORKSPACE_TIMEZONE &&
+      browserZone !== DEFAULT_WORKSPACE_TIMEZONE
+    ) {
       selectTimeZoneOption(timezoneSelect, browserZone);
       form.querySelector('[data-onboarding-timezone-detected]')?.classList.remove('hidden');
     }

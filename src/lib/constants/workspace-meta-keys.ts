@@ -7,11 +7,9 @@ import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from './currency';
  * Workspace-level settings that apply to all members of a workspace.
  */
 
-/**
- * Allowed workspace meta keys - only these keys can be stored in workspace_meta
- */
 export const DEFAULT_WORKSPACE_TIMEZONE = 'UTC';
 
+/** Allowed keys for workspace_meta. */
 export const WORKSPACE_META_KEYS = {
   CURRENCY: 'currency',
   SECONDARY_CURRENCY: 'secondary_currency',
