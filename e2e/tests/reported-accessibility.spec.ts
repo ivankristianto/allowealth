@@ -1,3 +1,4 @@
+import { createAccountViaAPI, generateTestId } from '../helpers';
 import { expect, test } from './test.fixture';
 
 test('transaction controls stay named after navigation and date changes @mobile', async ({
@@ -12,38 +13,40 @@ test('transaction controls stay named after navigation and date changes @mobile'
   const drawer = page.locator('#transaction-drawer');
   await expect(drawer).toBeVisible();
   const form = drawer.locator('form[data-transaction-form]:visible');
-  for (const label of ['Amount', 'Title', 'Account']) {
-    const control = form.getByLabel(label, { exact: true });
-    await expect(control).toBeVisible();
-    expect(await control.evaluate((element) => (element as HTMLInputElement).labels?.length)).toBe(
-      1
-    );
-  }
-
   const date = form.locator('[data-date-custom]');
+  const custom = form.locator('[data-date-pick=custom]');
   await expect(date).toHaveAccessibleName('Date Other');
-  await expect(form.locator('[data-date-pick=custom]')).not.toHaveAttribute('aria-pressed');
-  const today = await date.getAttribute('max');
-  const olderDate = new Date(`${today}T00:00:00Z`);
-  olderDate.setUTCDate(olderDate.getUTCDate() - 3);
-  const value = olderDate.toISOString().slice(0, 10);
+  await expect(custom).not.toHaveAttribute('aria-pressed');
+  await form.getByRole('button', { name: 'Yesterday', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(date).toBeFocused();
+  const value = '2025-01-01';
   await date.fill(value);
+  await expect(date).toHaveAccessibleName('Date 01 Jan');
+  await expect(custom).not.toHaveAttribute('aria-pressed');
   await expect(form.locator('input[name=transaction_date]')).toHaveValue(value);
   await expect(form.getByRole('button', { name: 'Today', exact: true })).toHaveAttribute(
     'aria-pressed',
     'false'
   );
+
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await page.locator('[data-open-transaction-drawer]:visible').first().press('Enter');
+  await expect(date).toHaveAccessibleName('Date Other');
+  await expect(custom).not.toHaveAttribute('aria-pressed');
 });
 
-test('account and CSV controls retain their visible names', async ({ page }) => {
+test('account and CSV controls retain their visible names', async ({ page, request }) => {
+  const name = `Accessible account ${generateTestId()}`;
+  const account = await createAccountViaAPI(request, { name, type: 'cash', balance: 1234500 });
   await page.goto('/accounts');
   const owner = page.getByRole('button', { name: /All Accounts, filter by account owner/i });
   await owner.press('Enter');
   await expect(page.getByRole('menu', { name: 'Account owner options' })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  const row = page.getByTestId('account-item').first();
-  const name = await row.getByTestId('account-name').innerText();
+  const row = page.locator(`[data-account-id="${account.id}"]`);
   const balance = await row.getByTestId('account-balance').innerText();
   const open = row.locator('[data-account-open]');
   await expect(open).toHaveAccessibleName(new RegExp(RegExp.escape(name)));

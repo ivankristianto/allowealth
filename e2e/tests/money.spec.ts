@@ -110,6 +110,7 @@ test.describe('Money flows', () => {
 
     const form = page.locator('#transaction-drawer [data-testid="transaction-form"]:visible');
     await expect(form).toBeVisible();
+    await expect(form.locator('[data-date-pick=custom]')).not.toHaveAttribute('aria-pressed');
     await form.locator('[data-testid="transaction-description-input"]').fill(editedTitle);
     await form
       .locator('[data-testid="transaction-amount-input"]')

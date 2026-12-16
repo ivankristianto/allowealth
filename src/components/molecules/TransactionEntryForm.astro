@@ -378,6 +378,7 @@ const defaultDatePick =
         Yesterday
       </Button>
       <label
+        for={`${formId}-date`}
         class:list={[
           'button button-sm h-11 min-h-11 rounded-lg relative overflow-hidden text-xs font-semibold gap-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
           defaultDatePick === 'custom' ? 'button-accent text-on-accent' : 'button-ghost',
