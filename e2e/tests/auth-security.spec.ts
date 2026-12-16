@@ -432,9 +432,10 @@ test.describe('security auth', () => {
     await expect(page.getByTestId('disconnect-google-btn')).toHaveCount(0);
   });
 
-  test('user can enable TOTP, view backup codes, and disable 2FA while dashboard and settings stay in sync', async ({
+  test('user can enable TOTP, recover with a backup code, and disable 2FA', async ({
     page,
     request,
+    browser,
   }) => {
     const { email, password } = await registerUser(request);
     await loginViaPage(page, email, password);
@@ -464,10 +465,27 @@ test.describe('security auth', () => {
 
     const backupCodeItems = page.locator('[data-backup-codes-list] > div');
     await expect.poll(async () => await backupCodeItems.count()).toBeGreaterThan(0);
+    const backupCode = (await backupCodeItems.first().textContent())?.trim() ?? '';
     await page.locator('[data-backup-codes-saved]').check();
     await page.locator('[data-close-backup-codes]').click();
 
     await expect(page.getByTestId('disable-mfa-btn')).toBeVisible();
+
+    const recoveryContext = await browser.newContext({ baseURL: new URL(page.url()).origin });
+    try {
+      const recoveryPage = await recoveryContext.newPage();
+      await recoveryPage.goto('/login');
+      await submitLoginForm(recoveryPage, email, password);
+      await expect(recoveryPage).toHaveURL(/\/login\/verify-mfa/);
+      await recoveryPage.getByRole('button', { name: 'Use a backup code instead' }).press('Enter');
+      const backupInput = recoveryPage.getByRole('textbox', { name: /Backup Code/ });
+      await expect(backupInput).toBeFocused();
+      await backupInput.fill(backupCode);
+      await recoveryPage.getByRole('button', { name: 'Verify', exact: true }).click();
+      await expect(recoveryPage).toHaveURL(/\/dashboard/);
+    } finally {
+      await recoveryContext.close();
+    }
 
     await page.goto('/settings/members');
     const currentUserId = await page.locator('[data-settings-page]').getAttribute('data-user-id');

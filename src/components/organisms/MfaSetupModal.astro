@@ -28,7 +28,7 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           <ShieldCheck size={24} class="stroke-current" aria-hidden="true" />
         </div>
         <div>
-          <h2 class="text-xl font-bold tracking-tight text-ink leading-none">
+          <h2 class="text-xl font-bold tracking-tight text-ink leading-none" data-mfa-heading>
             Enable Multi-Factor Authentication
           </h2>
           <p class="text-ink/60 text-sm mt-2 font-medium">
@@ -250,6 +250,9 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           return;
         }
 
+        const heading = container.querySelector('[data-mfa-heading]');
+        let replace = false;
+        let setupToken = '';
         let setupPassword = '';
         let backupCodes: string[] = [];
 
@@ -288,6 +291,7 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           clearPasswordError();
           clearError();
           setupPassword = '';
+          setupToken = '';
           backupCodes = [];
           passwordInput.value = '';
           codeInput.value = '';
@@ -307,7 +311,13 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           requestAnimationFrame(() => passwordInput.focus());
         };
 
-        document.addEventListener('mfa:open-setup', () => {
+        document.addEventListener('mfa:open-setup', (event) => {
+          replace = (event as CustomEvent).detail?.replace === true;
+          if (heading)
+            heading.textContent = replace
+              ? 'Replace Authenticator'
+              : 'Enable Multi-Factor Authentication';
+          if (verifyBtn) verifyBtn.textContent = replace ? 'Verify & Replace' : 'Verify & Enable';
           openSetup();
         });
 
@@ -331,24 +341,31 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           }
 
           if (startBtn) startBtn.disabled = true;
-          setupPassword = password;
+          setupPassword = replace ? '' : password;
           setStep('loading');
 
           try {
-            const result = await authClient.twoFactor.enable({
-              password,
-              issuer: 'Allowealth',
-              method: 'totp',
-            });
-
-            if (result.error) {
-              throw result.error;
+            let totpURI: string | undefined;
+            if (replace) {
+              const result = await authClient.$fetch<{ setupToken: string; totpURI: string }>(
+                '/two-factor/start-replacement',
+                { method: 'POST', body: { password } }
+              );
+              if (result.error) throw result.error;
+              passwordInput.value = '';
+              setupToken = result.data.setupToken;
+              totpURI = result.data.totpURI;
+            } else {
+              const result = await authClient.twoFactor.enable({
+                password,
+                issuer: 'Allowealth',
+                method: 'totp',
+              });
+              if (result.error) throw result.error;
+              const totpSetup = result.data?.method === 'totp' ? result.data : null;
+              totpURI = totpSetup?.totpURI;
+              backupCodes = totpSetup?.backupCodes ?? [];
             }
-
-            // Better Auth 1.7 returns TOTP details only for `method: 'totp'`.
-            const totpSetup = result.data?.method === 'totp' ? result.data : null;
-            const totpURI = totpSetup?.totpURI;
-            backupCodes = totpSetup?.backupCodes ?? [];
 
             if (!totpURI) {
               throw new Error('Authenticator setup details were not returned.');
@@ -402,6 +419,17 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           if (verifyBtn) verifyBtn.disabled = true;
 
           try {
+            if (replace) {
+              const result = await authClient.$fetch('/two-factor/finish-replacement', {
+                method: 'POST',
+                body: { setupToken, code },
+              });
+              if (result.error) throw result.error;
+              resetModal();
+              modal.close();
+              addToast('Authenticator replaced.', 'success');
+              return;
+            }
             const result = await authClient.twoFactor.verifyTotp({ code });
             if (result.error) {
               throw result.error;

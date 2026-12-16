@@ -12,6 +12,7 @@ import {
   CookieJar,
   createTwoFactorHarness,
   registerSoftwarePasskey,
+  setRequiredMfaEnvironment,
   signPasskeyAssertion,
   TEST_ENV,
   type SoftwarePasskey,
@@ -171,7 +172,7 @@ describe('passkeys with required interactive MFA', () => {
   it('requires verified enrollment even when the device verifies the user', async () => {
     const testUser = await harness.signUp();
     const softwarePasskey = await registerSoftwarePasskey(testUser.id);
-    setTestEnv({ ...TEST_ENV, AUTH_MFA_REQUIRED_GENERATION: 'test-generation' });
+    setRequiredMfaEnvironment();
     realAuthModule.resetAuthInstance();
 
     const { jar, response } = await signInWithPasskey(softwarePasskey, { userVerified: true });
@@ -186,7 +187,7 @@ describe('passkeys with required interactive MFA', () => {
       const testUser = await harness.signUp();
       await harness.enableTwoFactor(testUser);
       const softwarePasskey = await registerSoftwarePasskey(testUser.id);
-      setTestEnv({ ...TEST_ENV, AUTH_MFA_REQUIRED_GENERATION: 'test-generation' });
+      setRequiredMfaEnvironment();
       realAuthModule.resetAuthInstance();
 
       const { jar, response } = await signInWithPasskey(softwarePasskey, { userVerified });

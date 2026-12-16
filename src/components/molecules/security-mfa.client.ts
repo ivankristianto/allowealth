@@ -50,8 +50,12 @@ function initSecurityMfaClient() {
     if (!action) return;
 
     try {
-      if (action === 'enable-mfa') {
-        document.dispatchEvent(new CustomEvent('mfa:open-setup'));
+      if (action === 'enable-mfa' || action === 'replace-authenticator') {
+        document.dispatchEvent(
+          new CustomEvent('mfa:open-setup', {
+            detail: { replace: action === 'replace-authenticator' },
+          })
+        );
         return;
       }
 

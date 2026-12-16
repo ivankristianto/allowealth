@@ -360,18 +360,27 @@ per-role or workspace exemption.
 
 An enrolled user who loses an authenticator can complete the second step with a saved
 backup code. Each code works once. A previously registered passkey with local user
-verification can also sign in to the enrolled account. Use Settings → Security to replace
-backup codes. The required policy blocks disabling MFA, so replacing the authenticator
-itself needs a controlled optional-enrollment window and a working sign-in method.
-Password reset preserves MFA enrollment and requires a normal sign-in afterward.
+verification can also sign in to the enrolled account. Within ten minutes of a qualifying
+sign-in, choose **Replace Authenticator** in **Settings → Security**, confirm your password,
+and verify a code from the new app. The old authenticator stays active until that code
+is accepted. The setup expires after ten minutes. Existing backup codes remain available
+for recovery. Regenerate them in Security if you need to replace them. Password reset
+preserves MFA enrollment and requires a normal sign-in afterward.
 An account that has lost every qualifying sign-in and recovery method remains locked.
 Keep an independently enrolled administrator and avoid editing authenticator records by hand.
 
 To roll back the deployment requirement, stop serving interactive traffic during the switch
 and unset the generation on all instances. Before reopening traffic, ensure all sessions
-and pending sign-in challenges from the prior optional deployment have expired or have
-been invalidated in the authoritative session and verification stores, including configured
-secondary storage. The optional configuration reuses its original cookie namespace.
-Keep the same Better Auth secret and authenticator data so enrolled users keep their second
-factors and backup codes. Re-enabling the policy takes a fresh generation and the same
-activation checks.
+and pending sign-in challenges from the prior optional deployment have expired. The
+optional configuration reuses its original cookie namespace. With the default lifetimes,
+wait seven days after the optional deployment last accepted interactive traffic. The
+ten-minute two-factor challenge expires within that window. If your deployment changes
+these lifetimes, use the longest configured lifetime across live session and verification
+records in SQLite and the configured secondary store. For an immediate cutover, use Better
+Auth's session-revocation flow for each affected user so it clears SQLite and secondary-store
+copies. Allow all remaining pre-cutover sign-in challenges to expire before reopening
+traffic. Test the prior optional browser profile and confirm it requires sign-in.
+
+Keep the same Better Auth secret and authenticator data so enrolled users keep their
+second factors and backup codes. Re-enabling the policy takes a fresh generation and the
+same activation checks.

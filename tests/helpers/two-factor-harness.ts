@@ -19,9 +19,14 @@ import {
   users,
   workspaces,
 } from '@/db/schema';
+import { setTestEnv } from '@/lib/env';
 import { getSeededMcpOAuthClients } from '@/lib/mcp-oauth';
 
 export const BASE_URL = 'http://localhost:4321';
+export function setRequiredMfaEnvironment(generation = 'test-generation'): void {
+  setTestEnv({ ...TEST_ENV, AUTH_MFA_REQUIRED_GENERATION: generation });
+}
+
 export const PASSWORD = 'correct-horse-battery-staple';
 export const TEST_SECRET = 'test-secret-for-two-factor-sign-in-0123456789abcdef';
 export const TEST_ENV = {

@@ -4,10 +4,12 @@
  * guard, OAuth consent and the API routes are real.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
+import { base32 } from '@better-auth/utils/base32';
+import { createOTP } from '@better-auth/utils/otp';
 import { and, eq, like } from 'drizzle-orm';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { db } from '@/db';
-import { account, verification } from '@/db/schema';
+import { account, users, verification } from '@/db/schema';
 import * as realAuthServer from '@/lib/auth/server';
 import { resetCacheManager } from '@/lib/cache';
 import { setTestEnv } from '@/lib/env';
@@ -19,6 +21,7 @@ import {
   forgeTrustedDeviceCookie,
   setCookieValue,
   TEST_ENV,
+  setRequiredMfaEnvironment,
   PASSWORD,
   type TestUser,
 } from '../../helpers/two-factor-harness';
@@ -488,8 +491,8 @@ describe('backup codes left on the two-factor card', () => {
   });
 });
 
-function requireMfa(generation = 'test-generation') {
-  setTestEnv({ ...TEST_ENV, AUTH_MFA_REQUIRED_GENERATION: generation });
+function requireMfa(generation?: string) {
+  setRequiredMfaEnvironment(generation);
   realAuthModule.resetAuthInstance();
 }
 
@@ -591,6 +594,74 @@ describe('required interactive MFA', () => {
     expect(await access(freshJar)).toEqual(SIGNED_OUT);
 
     requireMfa('next-generation');
+    expect(await access(jar)).toEqual(SIGNED_OUT);
+  });
+});
+
+describe('required MFA maintenance', () => {
+  it('lets an administrator replace the authenticator after backup-code recovery', async () => {
+    const administrator = await harness.signUp();
+    const domainUser = await db.query.users.findFirst({ where: eq(users.id, administrator.id) });
+    expect(domainUser?.role).toBe('admin');
+    await enableTwoFactor(administrator);
+    requireMfa();
+
+    const jar = new CookieJar();
+    const credentials = { email: administrator.email, password: PASSWORD };
+    expect(await (await post('/sign-in/email', jar, credentials)).json()).toMatchObject({
+      twoFactorRedirect: true,
+    });
+    const recovered = await post('/two-factor/verify-backup-code', jar, {
+      code: administrator.backupCodes![0],
+    });
+    expect(recovered.status).toBe(200);
+    const start = await post('/two-factor/start-replacement', jar, { password: PASSWORD });
+    expect(start.status).toBe(200);
+    expect(start.headers.get('cache-control')).toContain('no-store');
+    const { totpURI, setupToken } = (await start.json()) as { totpURI: string; setupToken: string };
+
+    const previousAuthenticatorJar = new CookieJar();
+    await post('/sign-in/email', previousAuthenticatorJar, credentials);
+    const previous = await post('/two-factor/verify-totp', previousAuthenticatorJar, {
+      code: await currentTotp(administrator),
+    });
+    expect(previous.status).toBe(200);
+
+    const newSecret = new TextDecoder().decode(
+      base32.decode(new URL(totpURI).searchParams.get('secret')!)
+    );
+    const code = await createOTP(newSecret).totp();
+    const finish = await post('/two-factor/finish-replacement', jar, { setupToken, code });
+    expect(finish.status).toBe(200);
+
+    const next = new CookieJar();
+    expect(await (await post('/sign-in/email', next, credentials)).json()).toMatchObject({
+      twoFactorRedirect: true,
+    });
+    const verified = await post('/two-factor/verify-totp', next, { code });
+    expect(verified.status).toBe(200);
+    expect(await access(next)).toEqual(SIGNED_IN);
+  });
+
+  it('restores optional onboarding after rollback and keeps enrolled accounts protected', async () => {
+    const unenrolled = await harness.signUp();
+    const enrolled = await harness.signUp();
+    await enableTwoFactor(enrolled);
+    const adapter = (await auth.$context).internalAdapter;
+    await adapter.deleteUserSessions(unenrolled.id);
+    await adapter.deleteUserSessions(enrolled.id);
+
+    requireMfa();
+    expect(await access(unenrolled.jar)).toEqual(SIGNED_OUT);
+
+    setTestEnv(TEST_ENV);
+    realAuthModule.resetAuthInstance();
+    expect(await access(unenrolled.jar)).toEqual(SIGNED_OUT);
+    const newUser = await harness.signUp();
+    expect(await access(newUser.jar)).toEqual(SIGNED_IN);
+    const jar = new CookieJar();
+    const login = await post('/sign-in/email', jar, { email: enrolled.email, password: PASSWORD });
+    expect(await login.json()).toMatchObject({ twoFactorRedirect: true });
     expect(await access(jar)).toEqual(SIGNED_OUT);
   });
 });

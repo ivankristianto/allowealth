@@ -18,6 +18,7 @@ const serverEnv = {
   DATABASE_URL: 'db/.e2e.db',
   PORT: String(E2E_PORT),
   SIGNUP_MODE: 'public',
+  AUTH_MFA_REQUIRED_GENERATION: '',
   E2E_USER_EMAIL: 'demo@example.com',
   E2E_USER_PASSWORD: 'demo123456789',
   // Tests that change a user's email trigger a send; never deliver real mail from E2E.

@@ -181,6 +181,98 @@ paths:
                     example: true
         '401':
           $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: MFA_DISABLE_FORBIDDEN while MFA is required
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+
+  /api/auth/two-factor/start-replacement:
+    post:
+      tags: [Authentication]
+      operationId: startMfaReplacement
+      summary: Start replacing an authenticator in required mode
+      description: Requires a sign-in completed in the last ten minutes and the account password.
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Setup for a new authenticator. The existing authenticator remains active.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [setupToken, totpURI]
+                properties:
+                  setupToken:
+                    type: string
+                  totpURI:
+                    type: string
+        '400':
+          description: Invalid password or MFA_REPLACEMENT_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: MFA_FRESH_SIGN_IN_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+
+  /api/auth/two-factor/finish-replacement:
+    post:
+      tags: [Authentication]
+      operationId: finishMfaReplacement
+      summary: Verify and activate the replacement authenticator
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [setupToken, code]
+              properties:
+                setupToken:
+                  type: string
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+      responses:
+        '200':
+          description: Replacement authenticator verified and active
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: boolean
+        '400':
+          description: INVALID_CODE or MFA_REPLACEMENT_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
 
   /api/auth/two-factor/generate-backup-codes:
     post:

@@ -1,6 +1,7 @@
 import { getCurrentAdapter, type BetterAuthOptions, type BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { getEnv } from '@/lib/env';
+import { mfaReplacementEndpoints } from './mfa-replacement';
 import {
   ID_TOKEN_SIGN_IN_PATH,
   OAUTH_CALLBACK_PATH,
@@ -96,6 +97,7 @@ export function createMfaPolicy(generation: string) {
 
   const plugin = {
     id: 'required-interactive-mfa',
+    endpoints: mfaReplacementEndpoints,
     hooks: {
       before: [
         {
@@ -107,7 +109,6 @@ export function createMfaPolicy(generation: string) {
                 message: 'An authenticator is required on this deployment.',
               });
             }
-            if (!ctx.getCookie(ctx.context.authCookies.sessionToken.name)) return;
             const session = await getSessionFromCtx(ctx, { disableRefresh: true });
             if (session && !isPolicySession(session.session.id)) {
               throw new APIError('UNAUTHORIZED', {

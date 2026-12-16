@@ -76,7 +76,17 @@ const actionClass = 'h-auto max-w-full wrap-anywhere px-2 py-1.5 max-lg:min-h-11
               >
                 Regenerate Codes
               </Button>
-              {!required && (
+              {required ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={actionClass}
+                  data-action="replace-authenticator"
+                >
+                  Replace Authenticator
+                </Button>
+              ) : (
                 <Button
                   type="button"
                   variant="danger"
