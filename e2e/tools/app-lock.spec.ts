@@ -1,0 +1,196 @@
+import { expect, test } from '@playwright/test';
+
+test('app lock gates the installed profile and preserves the login session', async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  const origin = baseURL!;
+  await context.route(/^https?:\/\/(?!localhost:4386\/)/, (route) => route.abort());
+  await context.addInitScript(() => {
+    // Exercise the installed-app UI without installing an app on the host.
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = (query) => {
+      if (query !== '(display-mode: standalone)') return match(query);
+      return Object.defineProperty(match(query), 'matches', { value: true });
+    };
+  });
+  const signIn = () =>
+    page.request.post('/api/auth/sign-in/email', {
+      headers: { origin },
+      data: { email: 'demo@example.com', password: 'demo123456789' },
+    });
+  expect((await signIn()).ok()).toBe(true);
+  const session = async () =>
+    (await context.cookies()).find((cookie) => cookie.name.endsWith('session_token'))?.value;
+  const originalSession = await session();
+  let expectedSession = originalSession;
+  expect(originalSession).toBeDefined();
+
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      ctap2Version: 'ctap2_1',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  await page.goto('/settings/security');
+  const [register] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith('/passkey/verify-registration')),
+    page.locator('#add-passkey-btn').click(),
+  ]);
+  expect(register.ok()).toBe(true);
+  await expect
+    .poll(
+      async () =>
+        (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials.length
+    )
+    .toBe(1);
+
+  const locked = async () => {
+    await expect(page).toHaveURL(/\/app-lock(?:\?|$)/);
+    await expect(page.getByRole('heading', { name: 'Allowealth is locked' })).toBeVisible();
+    expect((await page.request.get('/api/accounts')).status()).toBe(423);
+  };
+  const unlock = async (path = '/dashboard') => {
+    await page.getByRole('button', { name: 'Unlock with passkey' }).click();
+    await expect(page).toHaveURL(origin + path);
+    await expect(page.getByRole('button', { name: 'Lock now' })).toBeVisible();
+    expect(await session()).toBe(expectedSession);
+  };
+
+  await page.getByRole('button', { name: 'Turn on app lock' }).click();
+  await locked();
+  expect(await session()).toBe(originalSession);
+  const withheld = await page.request.get('/transactions', {
+    headers: { accept: 'text/html' },
+    maxRedirects: 0,
+  });
+  expect(withheld.status()).toBe(303);
+  expect(withheld.headers()['referrer-policy']).toBe('no-referrer');
+  expect(await withheld.text()).toBe('');
+  await page.goto('/transactions');
+  await locked();
+  await unlock('/transactions');
+  expect(await page.evaluate(async () => (await fetch('/api/accounts')).status)).toBe(200);
+
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).first().click();
+  await expect(page).toHaveURL(origin + '/dashboard');
+  await expect(page.getByRole('button', { name: 'Lock now' })).toBeVisible();
+  await page.getByRole('button', { name: 'Lock now' }).click();
+  await locked();
+
+  await cdp.send('WebAuthn.setAutomaticPresenceSimulation', { authenticatorId, enabled: false });
+  await page.getByRole('button', { name: 'Unlock with passkey' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Cancel confirmation' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Unlock with passkey' })).toBeFocused();
+  await locked();
+  await cdp.send('WebAuthn.setAutomaticPresenceSimulation', { authenticatorId, enabled: true });
+
+  await page.clock.install();
+  await unlock();
+  await page.clock.fastForward(5 * 60 * 1000 + 100);
+  await locked();
+  await unlock();
+  await page.reload();
+  await locked();
+
+  await unlock();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByRole('button', { name: 'Lock now' })).toHaveCount(0);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, 'hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await locked();
+
+  const sibling = await context.newPage();
+  await sibling.goto('/dashboard');
+  await expect(sibling.getByRole('heading', { name: 'Allowealth is locked' })).toBeVisible();
+  await sibling.close();
+  await page.bringToFront();
+  await locked();
+  await page.goBack();
+  await locked();
+
+  for (const [width, theme] of [
+    [320, 'light'],
+    [390, 'light'],
+    [390, 'dark'],
+    [1280, 'light'],
+    [1280, 'dark'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 880 });
+    await page.waitForLoadState('load');
+    await page.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+    await page.clock.runFor(300);
+    const action = page.getByRole('button', { name: 'Unlock with passkey' });
+    await expect(action).toBeVisible();
+    await expect(action).toHaveCSS(
+      'color',
+      theme === 'dark' ? 'rgb(5, 46, 22)' : 'rgb(255, 255, 255)'
+    );
+    await expect(page.locator('header')).toHaveCount(1);
+    await expect
+      .poll(() => page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor))
+      .toBe(theme === 'dark' ? 'rgb(17, 24, 39)' : 'rgb(255, 255, 255)');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+    await page.screenshot({
+      animations: 'disabled',
+      path: test.info().outputPath(`locked-${width}-${theme}.png`),
+    });
+  }
+
+  await context.setOffline(true);
+  await expect(page.getByRole('button', { name: 'Unlock with passkey' })).toBeDisabled();
+  await expect(
+    page.getByText('You’re offline. Reconnect to unlock with your passkey.', { exact: true })
+  ).toBeVisible();
+  await context.setOffline(false);
+
+  expect(
+    (await page.request.post('/api/auth/sign-out', { headers: { origin }, data: {} })).ok()
+  ).toBe(true);
+  await page.getByRole('button', { name: 'Unlock with passkey' }).click();
+  await expect(page.getByRole('heading', { name: 'Session expired' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to sign-in' })).toBeVisible();
+  expect((await signIn()).ok()).toBe(true);
+  expectedSession = await session();
+  expect(expectedSession).not.toBe(originalSession);
+  await page.goto('/dashboard');
+  await locked();
+  await unlock();
+  await page.getByRole('link', { name: 'Settings', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Sign-in & security' }).first().click();
+  await page.getByRole('button', { name: 'Turn off app lock' }).click();
+  await page.getByRole('button', { name: 'Turn off app lock with passkey' }).click();
+  await expect(page).toHaveURL(origin + '/settings/security');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Turn on app lock' })).toBeVisible();
+  expect(await session()).toBe(expectedSession);
+
+  await page.getByRole('button', { name: 'Turn on app lock' }).click();
+  await locked();
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('status')).toContainText('Reconnect to finish signing out');
+  await context.setOffline(false);
+  await expect(page).toHaveURL(origin + '/login');
+  expect(await session()).toBeUndefined();
+});

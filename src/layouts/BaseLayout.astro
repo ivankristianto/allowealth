@@ -35,6 +35,7 @@ const ssrFilterStyle = ssrTheme === 'monochrome' ? 'filter: grayscale(100%)' : u
 const perf = Astro.locals.perf;
 const perfDebugComment =
   perf && isPerfDebugEnabled(getEnv('PERF_DEBUG'), import.meta.env.DEV) ? perf.toHtmlComment() : '';
+const grant = Astro.locals.appLockGrant;
 ---
 
 <!doctype html>
@@ -43,12 +44,15 @@ const perfDebugComment =
   data-theme={hasServerTheme ? resolvedTheme : 'light'}
   data-theme-preference={themePreference}
   data-theme-server={hasServerTheme ? 'true' : undefined}
+  data-app-lock-pending={Astro.locals.appLockEntry || undefined}
   style={ssrFilterStyle}
 >
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{browserTitle}</title>
+    <title>{Astro.locals.appLockEntry ? 'Allowealth' : browserTitle}</title>
+    {grant && <meta name="app-lock-view" content={grant} />}
+    {grant && <script is:inline src="/scripts/app-lock-boot.js"></script>}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <AppInstallMetadata />
     <!-- Keep theme bootstrap external so prerendered pages can use static CSP headers. -->
@@ -57,8 +61,10 @@ const perfDebugComment =
       // Must run before ClientRouter's script so Back can close a drawer without a page swap
       import { initAppInstall } from '@/lib/app-install.client';
       import { initOverlayHistory } from '@/lib/ui/overlay-history.client';
+      import { initAppLockView } from '@/lib/app-lock/view.client';
       initOverlayHistory();
       initAppInstall();
+      initAppLockView();
     </script>
     <ClientRouter />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -69,6 +75,21 @@ const perfDebugComment =
     />
   </head>
   <body data-workspace-timezone={timeZone}>
+    <template data-app-lock-cover>
+      <main class="grid min-h-dvh place-content-center gap-3 bg-surface p-6 text-center text-ink">
+        <h1 class="text-xl font-bold">Allowealth is locked</h1>
+        <a href="/app-lock" data-astro-reload class="link">
+          Go to lock screen
+        </a>
+      </main>
+    </template>
+    {grant && (
+      <div class="flex justify-end border-b border-edge bg-surface px-4 py-1">
+        <button type="button" class="button button-ghost min-h-11" data-app-lock-now>
+          Lock now
+        </button>
+      </div>
+    )}
     <div class="nav-progress" aria-hidden="true"></div>
     <slot />
     <ToastContainer />
@@ -84,3 +105,13 @@ const perfDebugComment =
     </script>
   </body>
 </html>
+
+<style is:global>
+  html[data-app-lock-pending] body {
+    visibility: hidden;
+  }
+
+  html[data-app-lock-shielded]::view-transition {
+    visibility: hidden;
+  }
+</style>

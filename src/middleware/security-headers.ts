@@ -61,7 +61,9 @@ function setSecurityHeaders(headers: Headers, nonce: string): void {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY');
   headers.set('X-XSS-Protection', '1; mode=block');
-  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (headers.get('Referrer-Policy') !== 'no-referrer') {
+    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  }
 }
 
 /** Clone response headers into a new mutable Headers object, preserving multiple Set-Cookie values */

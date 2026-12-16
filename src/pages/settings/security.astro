@@ -8,6 +8,7 @@ import SettingsSectionPage from '@/components/organisms/settings/SettingsSection
 import SecurityConnectedAccountsCard from '@/components/molecules/SecurityConnectedAccountsCard.astro';
 import SecurityMfaCard from '@/components/molecules/SecurityMfaCard.astro';
 import SecurityPasskeysCard from '@/components/molecules/SecurityPasskeysCard.astro';
+import SecurityAppLockCard from '@/components/molecules/SecurityAppLockCard.astro';
 import SecuritySessionsCard from '@/components/molecules/SecuritySessionsCard.astro';
 import PasswordChangeForm from '@/components/molecules/PasswordChangeForm.astro';
 import MfaSetupModal from '@/components/organisms/MfaSetupModal.astro';
@@ -78,6 +79,7 @@ const demoNotice = (what: string) => `${what} are disabled in demo mode.`;
     />
   )}
   <SecurityPasskeysCard passkeys={passkeys ?? []} demoMode={demoMode} />
+  {!demoMode && <SecurityAppLockCard />}
   {demoMode ? (
     <p
       class="card border border-edge bg-surface p-5 text-center text-sm text-ink-muted"

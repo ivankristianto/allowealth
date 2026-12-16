@@ -17,6 +17,7 @@ import { authentication } from './auth';
 import { csrf } from './csrf';
 import { migrationGuard } from './migration-guard';
 import { routeGuard } from './route-guard';
+import { appLock } from './app-lock';
 import { withWorkspaceContext } from '@/lib/workspace-context';
 
 export const onRequest = sequence(
@@ -27,6 +28,7 @@ export const onRequest = sequence(
   appPasswordAuthentication,
   authentication,
   csrf,
+  appLock,
   migrationGuard,
   (_context, next) => withWorkspaceContext(next),
   routeGuard
