@@ -31,7 +31,7 @@ const BACKUP_SAMPLE_SIZE = 4096;
 const SCHEMA_DETECTION_BUFFER_SIZE = 256 * 1024;
 const SQLITE_HEADER = 'SQLite format 3\0';
 const SQL_PREFIX_TOKENS =
-  /--[^\r\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\[[^\]]*\]|\w+|\S/g;
+  /--[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:[^']|'')*(?:'|$)|"(?:[^"]|"")*(?:"|$)|`(?:[^`]|``)*(?:`|$)|\[[^\]]*(?:\]|$)|\w+|\S/g;
 const SQL_SETUP_STATEMENTS = /^(?:PRAGMA|BEGIN|SAVEPOINT)$/i;
 const SQL_DUMP_STATEMENTS = [
   /^CREATE\s+(?:(?:TEMP(?:ORARY)?|UNIQUE|VIRTUAL)\s+)?(?:TABLE|INDEX|VIEW|TRIGGER)\b/i,

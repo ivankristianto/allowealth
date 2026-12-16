@@ -120,6 +120,25 @@ describe('SQLite restore CLI', () => {
     expect(output).toContain('- format: sql');
   });
 
+  it('ignores SQL inside comments and quotes cut off by the sample boundary', () => {
+    const padding = ' '.repeat(4096);
+    const commented = join(directory, 'sqlite-commented.sql');
+    const quoted = join(directory, 'sqlite-quoted.sql');
+    writeFileSync(
+      commented,
+      `SAVEPOINT "dump;v2" /* ; CREATE TABLE fixture (id INTEGER); ${padding} */; RELEASE "dump;v2";`
+    );
+    writeFileSync(quoted, `SAVEPOINT "dump; CREATE TABLE fixture (id INTEGER); ${padding}";`);
+    utimesSync(commented, 3, 3);
+    utimesSync(quoted, 4, 4);
+
+    const output = runRestorePreview(['db', 'restore']);
+
+    expect(output).toContain(`- file: ${join(directory, 'sqlite-latest.sql')}\n`);
+    expect(output).not.toContain('sqlite-commented.sql');
+    expect(output).not.toContain('sqlite-quoted.sql');
+  });
+
   it('selects a SQLite database behind newer misnamed files', () => {
     const file = join(directory, 'sqlite-database.db');
     const database = new Database(file);
