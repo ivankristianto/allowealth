@@ -1,3 +1,5 @@
+import type { RecurringOccurrence } from '@/lib/types/recurring';
+
 export type RecurringOccurrenceType = 'expense' | 'income';
 export type RecurringActionType = 'confirm' | 'skip';
 export type EndMode = 'none' | 'count' | 'date';
@@ -28,6 +30,17 @@ function getTimingVerb(type: RecurringOccurrenceType): string {
 
 export function getOccurrenceDateLabel(type: RecurringOccurrenceType, dateLabel: string): string {
   return `${getTimingVerb(type)} on ${dateLabel}`;
+}
+
+export function getPendingOccurrenceTiming(
+  occurrence: Pick<RecurringOccurrence, 'status' | 'due_date'>,
+  todayIso: string
+): 'Overdue' | 'Due today' | 'Scheduled' {
+  if (occurrence.status === 'pending') {
+    if (occurrence.due_date < todayIso) return 'Overdue';
+    if (occurrence.due_date === todayIso) return 'Due today';
+  }
+  return 'Scheduled';
 }
 
 export function getOccurrenceActionWarning(

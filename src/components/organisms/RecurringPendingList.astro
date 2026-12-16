@@ -5,6 +5,7 @@ import RecurringPendingCard from '@/components/molecules/RecurringPendingCard.as
 import { formatCurrency } from '@/lib/formatting';
 import { formatRecurringFrequencyLabel } from '@/lib/utils/recurring-frequency';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
+import { getPendingOccurrenceTiming } from './recurring-ui';
 
 export interface Props {
   occurrences: RecurringOccurrenceOutput[];
@@ -25,9 +26,9 @@ const {
 const timingCounts = { Overdue: 0, 'Due today': 0, Scheduled: 0 };
 const queueRows = occurrences.map((occurrence) => {
   const isExpense = occurrence.templateType === 'expense';
-  const isOverdue = occurrence.status === 'pending' && occurrence.due_date < todayIso;
-  const isDueToday = occurrence.status === 'pending' && occurrence.due_date === todayIso;
-  const timing = isOverdue ? 'Overdue' : isDueToday ? 'Due today' : 'Scheduled';
+  const timing = getPendingOccurrenceTiming(occurrence, todayIso);
+  const isOverdue = timing === 'Overdue';
+  const isDueToday = timing === 'Due today';
   timingCounts[timing] += 1;
   const timingClass = isOverdue ? 'text-danger' : isDueToday ? 'text-warning' : 'text-ink-muted';
   const dueLabel = new Date(`${occurrence.due_date}T00:00:00`).toLocaleDateString('en-US', {
