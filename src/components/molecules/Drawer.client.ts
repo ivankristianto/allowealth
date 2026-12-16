@@ -1,5 +1,5 @@
 import { animate } from 'motion/mini';
-import { DRAWER_ANIMATION_CONFIG, DRAWER_CONTENT_INITIAL_STYLES } from '@/lib/animations';
+import { DRAWER_ANIMATION_CONFIG } from '@/lib/animations';
 import { SwipeGesture } from '@/lib/gestures/swipe';
 import { claimOverlayEntry, initOverlayHistory } from '@/lib/ui/overlay-history.client';
 
@@ -13,10 +13,16 @@ function initDrawer(drawerElement: Element): void {
   const drawer = drawerElement;
   const backdropClose = drawer.dataset.backdropClose === 'true';
 
+  let animations: ReturnType<typeof animate>[] = [];
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let prefersReducedMotion = motionQuery.matches;
   const handleMotionPreferenceChange = (event: MediaQueryListEvent) => {
-    prefersReducedMotion = event.matches;
+    if (event.matches) animations.forEach((animation) => animation.complete());
+    if (swipeGesture) {
+      swipeGesture.reset();
+      getBackdrop()?.style.removeProperty('opacity');
+      destroySwipeGesture();
+      if (!isAnimating) initSwipeGesture();
+    }
   };
   motionQuery.addEventListener('change', handleMotionPreferenceChange);
 
@@ -29,18 +35,19 @@ function initDrawer(drawerElement: Element): void {
     return Array.from(drawer.querySelectorAll(selector)).filter(
       (element): element is HTMLElement =>
         element instanceof HTMLElement &&
-        !element.hasAttribute('disabled') &&
-        element.getAttribute('aria-hidden') !== 'true'
+        !element.matches(':disabled') &&
+        !element.closest('[aria-hidden="true"], [inert]') &&
+        element.getClientRects().length > 0
     );
   };
 
   const focusFirstElement = (): void => {
     const focusable = getFocusableElements();
     if (focusable.length > 0) {
-      focusable[0].focus();
+      focusable[0].focus({ preventScroll: true });
       return;
     }
-    drawer.focus();
+    drawer.focus({ preventScroll: true });
   };
 
   let isAnimating = false;
@@ -67,18 +74,11 @@ function initDrawer(drawerElement: Element): void {
       target: contentEl,
       distanceThreshold: 0.25,
       onMove: (progress) => {
-        if (backdropEl) {
+        if (backdropEl && !motionQuery.matches) {
           backdropEl.style.opacity = String(1 - progress);
         }
       },
-      onThreshold: () => {
-        // Reset inline styles before close animation to prevent visual snap
-        swipeGesture?.reset();
-        if (backdropEl) {
-          backdropEl.style.opacity = '';
-        }
-        closeDrawer();
-      },
+      onThreshold: () => void closeDrawer(),
       onCancel: () => {
         if (backdropEl) {
           backdropEl.style.opacity = '';
@@ -94,8 +94,12 @@ function initDrawer(drawerElement: Element): void {
 
   const mediaQuery = window.matchMedia(`(min-width: ${LG_BREAKPOINT}px)`);
   const handleBreakpointChange = (e: MediaQueryListEvent): void => {
-    if (e.matches) {
+    if (e.matches && swipeGesture) {
+      swipeGesture.reset();
+      getBackdrop()?.style.removeProperty('opacity');
       destroySwipeGesture();
+    } else if (!e.matches && !isAnimating && drawer.classList.contains('drawer-open')) {
+      initSwipeGesture();
     }
   };
   mediaQuery.addEventListener('change', handleBreakpointChange);
@@ -125,35 +129,32 @@ function initDrawer(drawerElement: Element): void {
       const backdrop = getBackdrop();
       const content = getContent();
 
-      if (prefersReducedMotion) {
-        if (backdrop) backdrop.style.opacity = '1';
-        if (content) content.style.transform = 'translateX(0%)';
-      } else {
-        if (backdrop) backdrop.style.opacity = '0';
-        if (content) {
-          Object.assign(content.style, DRAWER_CONTENT_INITIAL_STYLES);
+      if (!motionQuery.matches) {
+        if (backdrop) {
+          animations.push(animate(backdrop, { opacity: [0, 1] }, DRAWER_ANIMATION_CONFIG.enter));
         }
-
-        const enterKeyframes = {
-          transform: [...DRAWER_ANIMATION_CONFIG.content.enter.keyframes.transform],
-        } as Parameters<typeof animate>[1];
-
-        await Promise.all([
-          backdrop
-            ? animate(backdrop, { opacity: [0, 1] }, DRAWER_ANIMATION_CONFIG.backdrop.options)
-            : Promise.resolve(),
-          content
-            ? animate(content, enterKeyframes, DRAWER_ANIMATION_CONFIG.content.enter.options)
-            : Promise.resolve(),
-        ]);
+        if (content) {
+          animations.push(
+            animate(
+              content,
+              { transform: ['translateX(100%)', 'none'] },
+              DRAWER_ANIMATION_CONFIG.enter
+            )
+          );
+        }
       }
 
-      requestAnimationFrame(focusFirstElement);
+      focusFirstElement();
+      await Promise.all(animations.map((animation) => animation.finished));
+      if (!drawer.isConnected) return;
+      backdrop?.style.removeProperty('opacity');
+      content?.style.removeProperty('transform');
       drawer.dispatchEvent(new CustomEvent('drawer-opened'));
       initSwipeGesture();
     } finally {
+      animations = [];
       isAnimating = false;
-      if (pendingAction === 'close') {
+      if (drawer.isConnected && pendingAction === 'close') {
         pendingAction = null;
         void closeDrawer();
       } else {
@@ -176,33 +177,43 @@ function initDrawer(drawerElement: Element): void {
     const content = getContent();
 
     try {
-      if (!prefersReducedMotion) {
-        const exitKeyframes = {
-          transform: [...DRAWER_ANIMATION_CONFIG.content.exit.keyframes.transform],
-        } as Parameters<typeof animate>[1];
-
-        await Promise.all([
-          backdrop
-            ? animate(backdrop, { opacity: [1, 0] }, DRAWER_ANIMATION_CONFIG.backdrop.options)
-            : Promise.resolve(),
-          content
-            ? animate(content, exitKeyframes, DRAWER_ANIMATION_CONFIG.content.exit.options)
-            : Promise.resolve(),
-        ]);
+      if (!motionQuery.matches) {
+        if (backdrop) {
+          const { opacity } = getComputedStyle(backdrop);
+          animations.push(
+            animate(backdrop, { opacity: [opacity, 0] }, DRAWER_ANIMATION_CONFIG.exit)
+          );
+        }
+        if (content) {
+          const { transform } = getComputedStyle(content);
+          animations.push(
+            animate(
+              content,
+              { transform: [transform, 'translateX(100%)'] },
+              DRAWER_ANIMATION_CONFIG.exit
+            )
+          );
+        }
+        destroySwipeGesture();
+        await Promise.all(animations.map((animation) => animation.finished));
       }
     } finally {
+      animations = [];
+      backdrop?.style.removeProperty('opacity');
+      content?.style.removeProperty('transform');
+      content?.style.removeProperty('transition');
       drawer.classList.remove('drawer-open');
       drawer.classList.add('hidden');
-      document.body.style.overflow = previousBodyOverflow ?? '';
-      previousBodyOverflow = null;
+      restoreBodyOverflow();
       isAnimating = false;
       destroySwipeGesture();
     }
 
+    if (!drawer.isConnected) return;
     drawer.dispatchEvent(new CustomEvent('drawer-closed'));
 
     if (lastFocusedElement && document.contains(lastFocusedElement)) {
-      lastFocusedElement.focus();
+      lastFocusedElement.focus({ preventScroll: true });
     }
     lastFocusedElement = null;
 
@@ -241,20 +252,26 @@ function initDrawer(drawerElement: Element): void {
     const focusable = getFocusableElements();
     if (focusable.length === 0) {
       event.preventDefault();
-      drawer.focus();
+      drawer.focus({ preventScroll: true });
       return;
     }
 
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
 
-    if (event.shiftKey && document.activeElement === first) {
+    if (
+      event.shiftKey &&
+      (document.activeElement === first || !drawer.contains(document.activeElement))
+    ) {
       event.preventDefault();
       last.focus();
       return;
     }
 
-    if (!event.shiftKey && document.activeElement === last) {
+    if (
+      !event.shiftKey &&
+      (document.activeElement === last || !drawer.contains(document.activeElement))
+    ) {
       event.preventDefault();
       first.focus();
     }
@@ -262,7 +279,16 @@ function initDrawer(drawerElement: Element): void {
 
   document.addEventListener('keydown', handleKeydown);
 
+  function restoreBodyOverflow(): void {
+    if (previousBodyOverflow === null) return;
+    document.body.style.overflow = previousBodyOverflow;
+    previousBodyOverflow = null;
+  }
+
   const cleanup = (): void => {
+    releaseHistoryEntry?.();
+    animations.forEach((animation) => animation.complete());
+    restoreBodyOverflow();
     destroySwipeGesture();
     mediaQuery.removeEventListener('change', handleBreakpointChange);
     motionQuery.removeEventListener('change', handleMotionPreferenceChange);
