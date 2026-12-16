@@ -8,6 +8,7 @@
  */
 
 import { sequence } from 'astro:middleware';
+import { withWorkspaceTimezones } from '@/lib/workspace-timezone-context';
 import { installerGuard } from './installer';
 import { perfDebug } from './perf-debug';
 import { securityHeaders } from './security-headers';
@@ -19,6 +20,7 @@ import { routeGuard } from './route-guard';
 import { withWorkspaceContext } from '@/lib/workspace-context';
 
 export const onRequest = sequence(
+  (_context, next) => withWorkspaceTimezones(next),
   installerGuard,
   perfDebug,
   securityHeaders,

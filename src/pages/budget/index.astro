@@ -8,7 +8,6 @@
  *
  */
 
-import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import BudgetPageActions from '@/components/molecules/BudgetPageActions.astro';
@@ -55,8 +54,8 @@ const yearParam = url.searchParams.get('year');
 const monthParam = url.searchParams.get('month');
 
 // Parse and validate year/month parameters with strict numeric validation
-const { year: currentYear, month: currentMonth } = getDatePartsInTimeZone(
-  await workspaceMetaService.getTimezone(user.workspaceId)
+const { year: currentYear, month: currentMonth } = await workspaceMetaService.getWorkspaceDateParts(
+  user.workspaceId
 );
 
 // Use Number() for strict validation (rejects "1abc", "1.9", etc.)

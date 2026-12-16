@@ -13,7 +13,7 @@ import {
   decimalIsZero,
   decimalPercentage,
 } from '@/lib/utils/decimal';
-import { MONTH_NAMES, getDatePartsInTimeZone } from '@/lib/utils/date';
+import { MONTH_NAMES } from '@/lib/utils/date';
 import {
   createBudgetSchema,
   updateBudgetSchema,
@@ -144,9 +144,7 @@ export class BudgetService {
 
   /** Current year and month (1-12) in the workspace's timezone */
   async getWorkspaceMonth(workspaceId: string): Promise<{ year: number; month: number }> {
-    const { year, month } = getDatePartsInTimeZone(
-      await this.workspaceMetaService.getTimezone(workspaceId)
-    );
+    const { year, month } = await this.workspaceMetaService.getWorkspaceDateParts(workspaceId);
     return { year, month };
   }
 

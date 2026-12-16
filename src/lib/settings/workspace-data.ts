@@ -1,5 +1,6 @@
 /** Server loaders for the workspace and members settings sections. */
 
+import { DEFAULT_WORKSPACE_TIMEZONE } from '@/lib/constants/workspace-meta-keys';
 import { workspaceService, workspaceMetaService, workspaceInvitationService } from '@/services';
 import { logError } from '@/lib/utils';
 
@@ -42,7 +43,12 @@ export async function loadWorkspaceSettings(
     id: '',
     name: 'My Workspace',
     createdAt: new Date().toISOString(),
-    settings: { currency: 'IDR', secondaryCurrency: '', weekStart: 'monday', timezone: 'UTC' },
+    settings: {
+      currency: 'IDR',
+      secondaryCurrency: '',
+      weekStart: 'monday',
+      timezone: DEFAULT_WORKSPACE_TIMEZONE,
+    },
   };
   let canChangeCurrency = true;
 

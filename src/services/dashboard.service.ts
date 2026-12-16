@@ -28,7 +28,6 @@ import {
 } from '@/lib/utils/decimal';
 import { getCacheManager, CacheKeys, CacheTags } from '@/lib/cache';
 import { type PerfCollector, trackQuery, trackService } from '@/lib/perf';
-import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import { WorkspaceMetaService } from './workspace-meta.service';
 
 export interface CurrencyAmount {
@@ -205,9 +204,7 @@ export class DashboardService {
       let currentMonth = month;
       let currentYear = year;
       if (currentMonth === undefined || currentYear === undefined) {
-        const today = getDatePartsInTimeZone(
-          await this.workspaceMetaService.getTimezone(workspaceId)
-        );
+        const today = await this.workspaceMetaService.getWorkspaceDateParts(workspaceId);
         currentMonth ??= today.month;
         currentYear ??= today.year;
       }

@@ -5,7 +5,6 @@ import {
   RecurringServiceError,
   ServiceError,
 } from '@/services';
-import { getCurrentDateISO } from '@/lib/utils/date';
 import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 
 function parseYear(value: string | null, fallback: number): number {
@@ -22,8 +21,8 @@ export const GET: APIRoute = async (context) => {
   try {
     const auth = getWorkspaceUser(context);
 
-    const todayIso = getCurrentDateISO(await workspaceMetaService.getTimezone(auth.workspaceId));
-    const [currentYear, currentMonth] = todayIso.split('-').map(Number);
+    const { year: currentYear, month: currentMonth } =
+      await workspaceMetaService.getWorkspaceDateParts(auth.workspaceId);
     const year = parseYear(context.url.searchParams.get('year'), currentYear);
     const month = parseMonth(context.url.searchParams.get('month'), currentMonth);
 

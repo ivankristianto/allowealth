@@ -322,7 +322,11 @@ export function getDatePartsInTimeZone(
   timeZone: string = getRuntimeTimeZone(),
   now: Date = new Date()
 ): { year: number; month: number; day: number } {
-  const [year, month, day] = getCurrentDateISO(timeZone, now).split('-').map(Number);
+  return getISODateParts(getCurrentDateISO(timeZone, now));
+}
+
+export function getISODateParts(date: string): { year: number; month: number; day: number } {
+  const [year, month, day] = date.split('-').map(Number);
   return { year, month, day };
 }
 
