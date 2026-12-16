@@ -1,4 +1,5 @@
 ---
+import { CircleAlert } from '@lucide/astro';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import TabSwitcher from '@/components/molecules/TabSwitcher.astro';
@@ -64,7 +65,14 @@ const tabs = [
                     {currency}
                   </span>
                 </div>
-                <p id="principal-error" class="text-xs text-danger" hidden></p>
+                <p id="principal-error" class="text-xs text-danger" hidden>
+                  <CircleAlert
+                    size={14}
+                    class="me-1 inline-block align-text-bottom"
+                    aria-hidden="true"
+                  />
+                  <span data-error-text></span>
+                </p>
               </div>
               <div class="min-w-0 space-y-1">
                 <label for="rate" class="block text-xs font-semibold">
@@ -87,7 +95,14 @@ const tabs = [
                     %
                   </span>
                 </div>
-                <p id="rate-error" class="text-xs text-danger" hidden></p>
+                <p id="rate-error" class="text-xs text-danger" hidden>
+                  <CircleAlert
+                    size={14}
+                    class="me-1 inline-block align-text-bottom"
+                    aria-hidden="true"
+                  />
+                  <span data-error-text></span>
+                </p>
               </div>
               <div class="min-w-0 space-y-1">
                 <label for="years" class="block text-xs font-semibold">
@@ -110,13 +125,20 @@ const tabs = [
                     years
                   </span>
                 </div>
-                <p id="years-error" class="text-xs text-danger" hidden></p>
+                <p id="years-error" class="text-xs text-danger" hidden>
+                  <CircleAlert
+                    size={14}
+                    class="me-1 inline-block align-text-bottom"
+                    aria-hidden="true"
+                  />
+                  <span data-error-text></span>
+                </p>
               </div>
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button
                 type="submit"
-                class="button button-accent min-h-11 rounded-lg px-3 text-sm shadow-none aria-disabled:opacity-60"
+                class="button button-accent min-h-11 rounded-lg px-3 text-sm shadow-none disabled:opacity-60"
               >
                 Calculate
               </button>

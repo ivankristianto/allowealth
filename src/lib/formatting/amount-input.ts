@@ -260,12 +260,14 @@ export function configureAmountInputElement(
  */
 export function attachAmountFormatter(
   input: HTMLInputElement,
-  currency: Currency = 'IDR'
+  currency: Currency = 'IDR',
+  canFormat: (value: string) => boolean = () => true
 ): AmountFormatterHandle {
   let currentCurrency = currency;
 
   function handleInput() {
     const before = input.value;
+    if (!canFormat(before)) return;
     const caret = input.selectionStart ?? before.length;
     const formatted = formatAmountForTyping(before, currentCurrency);
 
@@ -277,6 +279,7 @@ export function attachAmountFormatter(
   }
 
   function handleBlur() {
+    if (!canFormat(input.value)) return;
     const formatted = formatAmountForDisplay(input.value, currentCurrency);
     if (formatted) {
       input.value = formatted;
@@ -287,7 +290,7 @@ export function attachAmountFormatter(
   input.addEventListener('blur', handleBlur);
 
   // Format the initial value if present
-  if (input.value) {
+  if (input.value && canFormat(input.value)) {
     input.value = formatAmountForTyping(input.value, currentCurrency);
   }
 
@@ -298,7 +301,7 @@ export function attachAmountFormatter(
     },
     updateCurrency: (newCurrency: Currency) => {
       currentCurrency = newCurrency;
-      if (input.value) {
+      if (input.value && canFormat(input.value)) {
         input.value =
           document.activeElement === input
             ? formatAmountForTyping(input.value, currentCurrency)

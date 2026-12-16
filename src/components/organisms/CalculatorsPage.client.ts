@@ -1,3 +1,4 @@
+import { durations, easings } from '@/lib/animation-utils';
 import {
   attachAmountFormatter,
   formatAmountForDisplay,
@@ -66,7 +67,8 @@ function initCalculatorsPage(): void {
   const initialMessage = placeholder.textContent?.trim() ?? '';
   const currencyAttr = form.dataset.primaryCurrency;
   const currency = currencyAttr && isValidCurrency(currencyAttr) ? currencyAttr : 'IDR';
-  const formatter = attachAmountFormatter(principal, currency);
+  const isAmountText = (value: string) => /^-?[\d.,]*$/.test(value.trim());
+  const formatter = attachAmountFormatter(principal, currency, isAmountText);
 
   const principalValue = () => Number(stripAmountFormatting(principal.value, currency) || NaN);
   const fields = [
@@ -74,9 +76,14 @@ function initCalculatorsPage(): void {
       input: principal,
       isValid: () => {
         const value = principalValue();
-        return Number.isFinite(value) && value >= 0 && value <= 1_000_000_000_000;
+        return (
+          isAmountText(principal.value) &&
+          Number.isFinite(value) &&
+          value >= 0 &&
+          value <= 1_000_000_000_000
+        );
       },
-      message: `Enter an amount from 0 to 1 trillion ${currency}.`,
+      message: `Enter a number from 0 to 1 trillion in ${currency}.`,
     },
     {
       input: rate,
@@ -90,9 +97,11 @@ function initCalculatorsPage(): void {
     },
   ].map((field) => {
     field.input.setAttribute('aria-invalid', 'false');
+    const messageElement = form.querySelector<HTMLElement>(`#${field.input.id}-error`);
     return {
       ...field,
-      messageElement: form.querySelector<HTMLElement>(`#${field.input.id}-error`),
+      messageElement,
+      messageText: messageElement?.querySelector('[data-error-text]'),
     };
   });
 
@@ -102,8 +111,7 @@ function initCalculatorsPage(): void {
 
   const setBusy = (busy: boolean): void => {
     submit.textContent = busy ? 'Calculating…' : 'Calculate';
-    if (busy) submit.setAttribute('aria-disabled', 'true');
-    else submit.removeAttribute('aria-disabled');
+    submit.disabled = busy;
   };
 
   const cancelCalculation = (): void => {
@@ -114,8 +122,9 @@ function initCalculatorsPage(): void {
 
   const showFieldError = (field: (typeof fields)[number], invalid: boolean): void => {
     field.input.setAttribute('aria-invalid', String(invalid));
-    if (!field.messageElement) return;
-    field.messageElement.textContent = invalid ? field.message : '';
+    field.input.classList.toggle('input-invalid', invalid);
+    if (!field.messageElement || !field.messageText) return;
+    field.messageText.textContent = invalid ? field.message : '';
     field.messageElement.hidden = !invalid;
     if (invalid) field.input.setAttribute('aria-describedby', field.messageElement.id);
     else field.input.removeAttribute('aria-describedby');
@@ -159,6 +168,9 @@ function initCalculatorsPage(): void {
     const origin = document.activeElement;
     pending = request;
     setBusy(true);
+    const waitingFocus = document.activeElement;
+    const keepsFocus = () =>
+      form.getClientRects().length && document.activeElement === waitingFocus;
     showPlaceholder('Calculating growth…');
     status.textContent = 'Calculating growth.';
     try {
@@ -178,15 +190,15 @@ function initCalculatorsPage(): void {
       placeholder.hidden = true;
       const period = input.years === 1 ? 'year' : 'years';
       context.textContent = `${input.years} ${period} · ${input.rate}% annual · ${currency}`;
-      if (form.getClientRects().length && document.activeElement === origin) {
+      if (keepsFocus()) {
         resultsHeading.focus({ preventScroll: true });
         resultsHeading.scrollIntoView({ behavior: 'instant', block: 'nearest' });
       }
       status.textContent = `Final balance ${balance}. Total interest ${interest}.`;
       if (!reducedMotion.matches && results.getClientRects().length) {
         resultAnimation = results.animate([{ opacity: 0.65 }, { opacity: 1 }], {
-          duration: 150,
-          easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+          duration: durations.fast * 1000,
+          easing: `cubic-bezier(${easings.default.join(', ')})`,
         });
       }
     } catch (cause) {
@@ -201,6 +213,7 @@ function initCalculatorsPage(): void {
       if (pending === request) {
         pending = undefined;
         setBusy(false);
+        if (origin === submit && keepsFocus()) submit.focus({ preventScroll: true });
       }
     }
   };
@@ -229,8 +242,13 @@ function initCalculatorsPage(): void {
     'input',
     (event) => {
       const field = fields.find(({ input }) => input === event.target);
-      if (field?.input.getAttribute('aria-invalid') === 'true' && field.isValid())
+      if (field?.input.getAttribute('aria-invalid') === 'true' && field.isValid()) {
         showFieldError(field, false);
+        status.textContent = '';
+        if (fields.every(({ input }) => input.getAttribute('aria-invalid') !== 'true')) {
+          showPlaceholder(initialMessage);
+        }
+      }
       if (pending || !results.hidden || error.textContent) {
         cancelCalculation();
         error.textContent = '';

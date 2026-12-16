@@ -19,8 +19,15 @@ test('validates, calculates and keeps the calculator tab on reload @mobile', asy
   await expect(principal).toBeFocused();
   await expect(principal).toHaveAttribute('aria-invalid', 'true');
 
+  await principal.fill('1e3');
+  await calculate.click();
+  await expect(principal).toHaveValue('1e3');
+  await expect(principal).toBeFocused();
+
   await principal.fill('100');
   await expect(principal).not.toHaveAttribute('aria-describedby', /.+/);
+  await expect(page.locator('#calculator-result-placeholder')).toContainText('Enter a scenario');
+  await expect(page.locator('#calculator-status')).toBeEmpty();
   await years.press('Enter');
   await expect(page.getByRole('heading', { name: 'Results' })).toBeFocused();
   await expect(page.locator('#final-balance-card')).toHaveText(/121,00/);
@@ -57,7 +64,10 @@ test('resets an interrupted calculation and retries a failed request', async ({ 
   try {
     await example.click();
     await requestIntercepted;
-    await expect(page.getByRole('button', { name: 'Calculating…' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Calculating…' })).toHaveJSProperty(
+      'disabled',
+      true
+    );
     await page.getByRole('button', { name: 'Reset' }).click();
     await expect(page.getByLabel('Principal amount')).toBeFocused();
     await expect(page.getByLabel('Principal amount')).toHaveValue('');
