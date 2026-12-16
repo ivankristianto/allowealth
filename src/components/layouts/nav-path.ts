@@ -15,9 +15,10 @@ export function isNavPathActive(
 
 export function navCurrentValue(
   href: string,
-  currentPath: string
+  currentPath: string,
+  options?: { exact?: boolean }
 ): 'page' | 'location' | undefined {
-  if (!isNavPathActive(href, currentPath)) return undefined;
+  if (!isNavPathActive(href, currentPath, options)) return undefined;
   return href === SETTINGS_INDEX_PATH && !isNavPathActive(href, currentPath, { exact: true })
     ? 'location'
     : 'page';

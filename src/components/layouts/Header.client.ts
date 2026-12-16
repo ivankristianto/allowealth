@@ -45,10 +45,14 @@ const settingsEntrances = {
 function prepareSettingsFocus(event: TransitionBeforeSwapEvent): void {
   const { from, to, sourceElement, newDocument } = event;
   const settingsDestination = isNavPathActive(SETTINGS_INDEX_PATH, to.pathname);
+  const entrance =
+    settingsDestination && sourceElement
+      ? Object.entries(settingsEntrances).find(([selector]) => sourceElement.closest(selector))?.[1]
+      : undefined;
   if (
     settingsDestination &&
     !to.hash &&
-    (from.pathname !== to.pathname || from.search !== to.search)
+    (entrance || from.pathname !== to.pathname || from.search !== to.search)
   ) {
     newDocument.documentElement.dataset.settingsFocus = 'heading';
   }
@@ -66,12 +70,8 @@ function prepareSettingsFocus(event: TransitionBeforeSwapEvent): void {
     return;
   }
 
-  const returnFocus =
-    settingsDestination && sourceElement
-      ? Object.entries(settingsEntrances).find(([selector]) => sourceElement.closest(selector))?.[1]
-      : undefined;
-  if (returnFocus || history.state?.settingsReturnFocus) {
-    history.replaceState({ ...history.state, settingsReturnFocus: returnFocus }, '');
+  if (entrance || history.state?.settingsReturnFocus) {
+    history.replaceState({ ...history.state, settingsReturnFocus: entrance }, '');
   }
 }
 

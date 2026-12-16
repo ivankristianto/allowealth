@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { completeOnboardingViaAPI, generateTestId, registerUserViaAPI } from '../helpers';
 
 test.describe('Settings navigation', () => {
   test('old profile, security and settings links land on their sections', async ({ page }) => {
@@ -29,10 +30,13 @@ test.describe('Settings navigation', () => {
     test.skip(!isMobile, 'Phone layout only');
 
     await page.context().clearCookies();
-    await page.goto('/login');
-    await page.getByTestId('email-input').fill(process.env.E2E_USER_EMAIL ?? 'demo@example.com');
-    await page.getByTestId('password-input').fill(process.env.E2E_USER_PASSWORD ?? 'demo123456789');
-    await page.getByTestId('login-btn').click();
+    await registerUserViaAPI(page.request, {
+      email: `${generateTestId()}@example.com`,
+      password: 'SyntheticSettingsPassword123!',
+      name: 'Settings Test User',
+    });
+    await completeOnboardingViaAPI(page.request);
+    await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/dashboard$/);
     const more = page.getByTestId('mobile-more');
     const sheet = page.getByTestId('mobile-more-sheet');
@@ -76,6 +80,9 @@ test.describe('Settings navigation', () => {
     await expect(page).toHaveURL(/\/settings\/profile$/);
     await page.reload();
     await expect(more).toHaveAttribute('aria-current', 'true');
+    await more.click();
+    await profile.press('Enter');
+    await expect(page.getByTestId('settings-heading')).toBeFocused();
     await more.click();
     await sheet.getByTestId('more-sign-out').click();
     await expect(page).toHaveURL(/\/login$/);

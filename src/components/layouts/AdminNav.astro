@@ -8,7 +8,7 @@ import {
   Settings2,
 } from '@lucide/astro';
 import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
-import { isNavPathActive, navCurrentValue } from './nav-path';
+import { navCurrentValue } from './nav-path';
 
 interface Props {
   currentPath?: string;
@@ -21,7 +21,7 @@ interface AdminNavItem {
   label: string;
   ariaLabel: string;
   icon: typeof ShieldCheck;
-  isActive: (path: string) => boolean;
+  exact?: boolean;
 }
 
 const adminNavItems: AdminNavItem[] = [
@@ -30,53 +30,43 @@ const adminNavItems: AdminNavItem[] = [
     label: 'Dashboard',
     ariaLabel: 'Admin Dashboard',
     icon: ShieldCheck,
-    isActive: (path) => path === '/admin',
+    exact: true,
   },
   {
     href: '/admin/workspaces',
     label: 'Workspaces',
     ariaLabel: 'Workspaces',
     icon: BuildingComplex,
-    isActive: (path) => path.startsWith('/admin/workspaces'),
   },
   {
     href: '/admin/users',
     label: 'Users',
     ariaLabel: 'Users',
     icon: Users,
-    isActive: (path) => path.startsWith('/admin/users'),
   },
   {
     href: '/admin/audit-logs',
     label: 'Audit Logs',
     ariaLabel: 'Audit Logs',
     icon: ClipboardList,
-    isActive: (path) => path.startsWith('/admin/audit-logs'),
   },
   {
     href: '/admin/diagnostics',
     label: 'Diagnostics',
     ariaLabel: 'Diagnostics',
     icon: Activity,
-    isActive: (path) => path.startsWith('/admin/diagnostics'),
   },
   {
     href: SETTINGS_INDEX_PATH,
     label: 'Settings',
     ariaLabel: 'Settings',
     icon: Settings2,
-    isActive: (path) => isNavPathActive(SETTINGS_INDEX_PATH, path),
   },
 ];
 ---
 
 {adminNavItems.map((item) => {
-  const current =
-    item.href === SETTINGS_INDEX_PATH
-      ? navCurrentValue(item.href, currentPath)
-      : item.isActive(currentPath)
-        ? 'page'
-        : undefined;
+  const current = navCurrentValue(item.href, currentPath, { exact: item.exact });
   const active = current !== undefined;
 
   return (
@@ -84,6 +74,7 @@ const adminNavItems: AdminNavItem[] = [
       <a
         href={item.href}
         data-nav-href={item.href}
+        data-nav-exact={item.exact ? '' : undefined}
         data-testid={`admin-nav-${item.href.slice(1).replaceAll('/', '-')}`}
         title={item.label}
         aria-label={item.ariaLabel}

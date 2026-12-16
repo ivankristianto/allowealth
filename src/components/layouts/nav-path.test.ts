@@ -42,5 +42,6 @@ describe('navCurrentValue', () => {
     expect(navCurrentValue('/settings', '/settings/security')).toBe('location');
     expect(navCurrentValue('/settings', '/dashboard')).toBeUndefined();
     expect(navCurrentValue('/transactions', '/transactions')).toBe('page');
+    expect(navCurrentValue('/admin', '/admin/users', { exact: true })).toBeUndefined();
   });
 });

@@ -24,7 +24,9 @@ function updateNavActiveState(): void {
     const href = link.getAttribute('data-nav-href');
     if (!href) return;
 
-    const current = navCurrentValue(href, currentPath);
+    const current = navCurrentValue(href, currentPath, {
+      exact: link.hasAttribute('data-nav-exact'),
+    });
     const active = current !== undefined;
 
     ACTIVE_CLASSES.forEach((className) => link.classList.toggle(className, active));
