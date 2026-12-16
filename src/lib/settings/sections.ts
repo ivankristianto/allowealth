@@ -119,14 +119,6 @@ export function isSuperAdminSettingsPath(path: string): boolean {
   );
 }
 
-/** True inside a section page, where the sidebar lists the settings sections instead of the app. */
-export function isSettingsSectionPath(path: string): boolean {
-  const normalized = withoutTrailingSlash(path);
-  return SETTINGS_SECTIONS.some(
-    (section) => normalized === section.href || normalized.startsWith(`${section.href}/`)
-  );
-}
-
 /** The old `/settings#<tab>` panels, for links and bookmarks made before the sections had URLs. */
 const LEGACY_SETTINGS_TABS: Readonly<Record<string, string>> = {
   general: '/settings/workspace',

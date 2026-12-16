@@ -50,8 +50,9 @@ if (workspaceId) {
 
 const twoStepOn = isTwoFactorEnabled((await authSession)?.user);
 
-const rowClass =
-  'flex min-h-15 items-center gap-3 px-4 py-2.5 hover:bg-surface-raised active:bg-surface-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
+const rowClass = 'flex min-h-15 items-center gap-2 px-3 py-2.5';
+const rowLinkClass =
+  'hover:bg-surface-raised active:bg-surface-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
 const iconTileClass =
   'flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-raised text-ink-muted';
 ---
@@ -81,29 +82,42 @@ const iconTileClass =
             const Icon = SETTINGS_SECTION_ICONS[section.id as SettingsIconKey];
             return (
               <li>
-                <a href={section.href} class={rowClass} data-settings-row={section.id}>
+                <a
+                  href={section.href}
+                  class:list={[rowClass, rowLinkClass]}
+                  data-settings-row={section.id}
+                  data-testid={`settings-row-${section.id}`}
+                >
                   <span class={iconTileClass}>
                     <Icon size={20} aria-hidden="true" />
                   </span>
                   <span class="min-w-0 flex-1">
-                    <span class="block font-semibold text-ink">{section.label}</span>
+                    <span class="block wrap-anywhere font-semibold text-ink">{section.label}</span>
                     {section.id === 'security' ? (
                       twoStepOn ? (
-                        <span class="flex items-center gap-1 text-sm text-ink-muted">
-                          <ShieldCheck size={16} class="shrink-0 text-success" aria-hidden="true" />
+                        <span class="block wrap-anywhere text-sm text-ink-muted">
+                          <ShieldCheck
+                            size={16}
+                            class="inline align-text-bottom text-success"
+                            aria-hidden="true"
+                          />
                           Two-step verification on
                         </span>
                       ) : (
                         <span
-                          class="flex items-center gap-1 text-sm font-semibold text-warning"
+                          class="block wrap-anywhere text-sm font-semibold text-warning"
                           data-two-step-off
                         >
-                          <TriangleAlert size={16} class="shrink-0" aria-hidden="true" />
+                          <TriangleAlert
+                            size={16}
+                            class="inline align-text-bottom"
+                            aria-hidden="true"
+                          />
                           Two-step verification off
                         </span>
                       )
                     ) : (
-                      <span class="block truncate text-sm text-ink-muted">
+                      <span class="block wrap-anywhere text-sm text-ink-muted">
                         {details[section.id] ?? section.description}
                       </span>
                     )}
@@ -114,19 +128,21 @@ const iconTileClass =
             );
           })}
           {group.id === 'workspace' && (
-            <li class="flex min-h-15 items-center gap-3 px-4 py-2.5" data-planned-setting>
+            <li class={rowClass} data-planned-setting>
               <span class={iconTileClass}>
                 <Bell size={20} aria-hidden="true" />
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block font-semibold text-ink">Notifications</span>
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span class="wrap-anywhere font-semibold text-ink">Notifications</span>
+                  <span class="badge badge-outline max-w-full gap-1 text-ink-muted">
+                    <CircleDashed size={14} aria-hidden="true" />
+                    Planned
+                  </span>
+                </span>
                 <span class="block text-sm text-ink-muted">
                   Budget alerts, large expenses, bill reminders
                 </span>
-              </span>
-              <span class="badge badge-outline shrink-0 gap-1 text-ink-muted">
-                <CircleDashed size={14} aria-hidden="true" />
-                Planned
               </span>
             </li>
           )}

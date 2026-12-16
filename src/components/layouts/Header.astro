@@ -18,6 +18,8 @@ import CurrencySwitcher from '../atoms/CurrencySwitcher.astro';
 import GreetingHeader from '../molecules/GreetingHeader.astro';
 import type { AuthUser as User } from '@/lib/auth/types';
 import type { Currency } from '@/lib/constants/currency';
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
+import { isNavPathActive } from './nav-path';
 
 interface Props {
   /** Page title displayed in header (required) */
@@ -38,7 +40,7 @@ interface Props {
   currentDate?: Date;
   /** Workspace IANA zone for the greeting's hour and date */
   timeZone?: string;
-  /** Below lg, a back link before the title; the desktop sidebar covers it from lg */
+  /** Link to the parent page. */
   backHref?: string;
 }
 
@@ -46,6 +48,7 @@ const {
   title,
   subtitle,
   user,
+  currentPath = '/',
   primaryCurrency,
   secondaryCurrency,
   userName,
@@ -53,6 +56,7 @@ const {
   timeZone,
   backHref,
 } = Astro.props;
+const settingsPage = isNavPathActive(SETTINGS_INDEX_PATH, currentPath);
 const hasHeaderSlot = Astro.slots.has('header');
 const showNewTransactionButton = user != null && user.role !== 'super_admin';
 ---
@@ -61,10 +65,14 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
   class="sticky top-(--app-header-top) z-30 bg-surface/95 border-b border-edge/50"
   data-app-header
 >
-  <!-- Below lg: one 56px row (title, currency, page actions). From lg: the full desktop bar. -->
-  <div class="flex items-center justify-between gap-3 px-4 h-14 sm:px-6 lg:h-auto lg:min-h-(--app-header-h) lg:gap-4 lg:px-10 lg:py-5">
-    <div class="flex min-w-0 items-center gap-1">
-      {backHref && (
+  <div
+    class:list={[
+      'flex items-center justify-between gap-3 px-4 sm:px-6 lg:h-auto lg:min-h-(--app-header-h) lg:gap-4 lg:px-10 lg:py-5',
+      settingsPage ? 'min-h-14 flex-wrap py-1.5' : 'h-14',
+    ]}
+  >
+    <div class:list={['flex min-w-0 items-center gap-1', settingsPage && 'flex-1 basis-36']}>
+      {backHref && !settingsPage && (
         <a
           href={backHref}
           class="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-xl text-ink hover:bg-surface-raised active:bg-surface-strong lg:hidden"
@@ -86,9 +94,28 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
           </>
         ) : (
           <>
-            <h1 class="truncate text-xl lg:text-3xl font-bold tracking-tight text-primary leading-none">
+            <h1
+              class:list={[
+                'text-xl lg:text-3xl font-bold tracking-tight text-primary',
+                settingsPage ? 'wrap-anywhere leading-tight' : 'truncate leading-none',
+              ]}
+              tabindex={settingsPage ? -1 : undefined}
+              data-settings-heading={settingsPage ? '' : undefined}
+              data-testid={settingsPage ? 'settings-heading' : undefined}
+            >
               {title}
             </h1>
+            {backHref && settingsPage && (
+              <a
+                href={backHref}
+                class="link link-quiet inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
+                data-header-back
+                data-testid="all-settings-link"
+              >
+                <ChevronLeft size={18} class="shrink-0" aria-hidden="true" />
+                All Settings
+              </a>
+            )}
             {subtitle && (
               <p
                 class="hidden lg:block text-base font-medium text-ink/70 mt-2 leading-tight"

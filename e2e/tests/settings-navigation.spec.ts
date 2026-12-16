@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { completeOnboardingViaAPI, generateTestId, registerUserViaAPI } from '../helpers';
 
 test.describe('Settings navigation', () => {
   test('old profile, security and settings links land on their sections', async ({ page }) => {
@@ -7,6 +8,13 @@ test.describe('Settings navigation', () => {
 
     await page.goto('/security?activity_token=missing');
     await expect(page).toHaveURL(/\/settings\/activity\?activity_token=missing$/);
+    const activity = page.getByTestId('settings-heading');
+    await page.getByTestId('show-all-security-activity').click();
+    await expect(page).toHaveURL(/\/settings\/activity$/);
+    await expect(activity).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/settings\/activity\?activity_token=missing$/);
+    await expect(activity).toBeFocused();
 
     await page.goto('/security#recent-activity');
     await expect(page).toHaveURL(/\/settings\/activity$/);
@@ -15,46 +23,111 @@ test.describe('Settings navigation', () => {
     await expect(page).toHaveURL(/\/settings\/members$/);
   });
 
-  test('phone: the index opens a section and back returns to it @mobile', async ({
+  test('phone: More restores focus across Back and signs out @mobile', async ({
     page,
     isMobile,
   }) => {
     test.skip(!isMobile, 'Phone layout only');
 
-    await page.goto('/dashboard');
-    await page.locator('[data-more-open]').click();
-    await page.locator('#more-sheet').getByRole('link', { name: 'Settings', exact: true }).click();
-    await expect(page).toHaveURL(/\/settings$/);
+    await page.context().clearCookies();
+    await registerUserViaAPI(page.request, {
+      email: `${generateTestId()}@example.com`,
+      password: 'SyntheticSettingsPassword123!',
+      name: 'Settings Test User',
+    });
+    await completeOnboardingViaAPI(page.request);
+    await page.goto('/accounts');
+    await page.getByTestId('mobile-nav-dashboard').click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    const more = page.getByTestId('mobile-more');
+    const sheet = page.getByTestId('mobile-more-sheet');
+    await more.click();
+    const profile = sheet.getByTestId('more-profile');
+    await expect(profile).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
 
-    await page.locator('[data-settings-row="members"]').click();
+    await more.click();
+    await page.evaluate(() => history.back());
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(more).toBeFocused();
+
+    await more.click();
+    await sheet.getByTestId('more-security').click();
+    const security = page.getByTestId('settings-heading');
+    await expect(security).toBeFocused();
+    await expect(more).toHaveAttribute('aria-current', 'true');
+    await expect(sheet).toBeHidden();
+    await page.goBack();
+    await expect(more).toBeFocused();
+    await page.goForward();
+    await expect(security).toBeFocused();
+
+    const allSettings = page.getByTestId('all-settings-link');
+    await page.keyboard.press('Tab');
+    await expect(allSettings).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('settings-heading')).toBeFocused();
+    await page.goBack();
+    await expect(security).toBeFocused();
+    await more.click();
+    await expect(sheet).toBeVisible();
+    await page.evaluate(() => history.back());
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/\/settings\/security$/);
+    await more.click();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+    await page.goForward();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.getByTestId('settings-heading')).toBeFocused();
+    await expect(more).toHaveAttribute('aria-current', 'true');
+
+    await page.goBack();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await more.click();
+    await sheet.getByTestId('more-settings').click();
+    await page.getByTestId('settings-row-members').click();
     await expect(page).toHaveURL(/\/settings\/members$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Members' })).toBeVisible();
-
-    await page.locator('[data-header-back]').click();
+    await page.getByTestId('all-settings-link').click();
     await expect(page).toHaveURL(/\/settings$/);
+
+    await more.click();
+    await profile.click();
+    await expect(page).toHaveURL(/\/settings\/profile$/);
+    await page.reload();
+    await expect(more).toHaveAttribute('aria-current', 'true');
+    await more.click();
+    await profile.press('Enter');
+    await expect(page.getByTestId('settings-heading')).toBeFocused();
+    await more.click();
+    await sheet.getByTestId('more-sign-out').click();
+    await expect(page).toHaveURL(/\/login$/);
   });
 
-  test('desktop: inside a section the sidebar lists the settings sections', async ({
+  test('desktop: exports the security audit while Settings remains selected', async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, 'Desktop sidebar only');
 
-    await page.goto('/settings/security');
-    const settingsNav = page.locator('[data-nav-list="settings"]');
-    await expect(settingsNav).toBeVisible();
-    await expect(page.locator('[data-nav-list="app"]')).toBeHidden();
-
-    await settingsNav.getByRole('link', { name: 'Members' }).click();
-    await expect(page).toHaveURL(/\/settings\/members$/);
-    await expect(settingsNav.getByRole('link', { name: 'Members' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
-
-    await page.locator('[data-settings-back]').click();
-    await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.locator('[data-nav-list="app"]')).toBeVisible();
-    await expect(settingsNav).toBeHidden();
+    await page.goto('/transactions');
+    const settings = page.getByTestId('nav-settings');
+    await settings.click();
+    await expect(settings).toHaveAttribute('aria-current', 'page');
+    await page.goBack();
+    await expect(settings).toBeFocused();
+    await page.goForward();
+    await expect(page.getByTestId('settings-heading')).toBeFocused();
+    await page.getByTestId('settings-row-activity').click();
+    await expect(page.getByTestId('settings-heading')).toBeFocused();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('download-security-audit').click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^security-audit-.*\.csv$/);
+    await expect(settings).toHaveAttribute('aria-current', 'location');
   });
 });

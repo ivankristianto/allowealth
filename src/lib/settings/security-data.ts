@@ -162,7 +162,7 @@ export async function loadSessions(
   }
 }
 
-export async function loadPasskeys(userId: string): Promise<PasskeySummary[]> {
+export async function loadPasskeys(userId: string): Promise<PasskeySummary[] | null> {
   try {
     return await db.query.passkey.findMany({
       where: eq(passkeyTable.userId, userId),
@@ -170,7 +170,7 @@ export async function loadPasskeys(userId: string): Promise<PasskeySummary[]> {
     });
   } catch (err) {
     logError('Failed to fetch passkeys', err);
-    return [];
+    return null;
   }
 }
 

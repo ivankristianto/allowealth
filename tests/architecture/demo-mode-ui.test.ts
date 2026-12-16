@@ -76,7 +76,7 @@ const DEMO_GUARDS: Array<[file: string, what: string, pattern: RegExp]> = [
     guard(String.raw`\{\s*demoMode\s*\?\s*\(~Disabled in demo~\)\s*:\s*\(`),
   ],
   [
-    'src/components/molecules/SecurityPasskeysCard.astro',
+    'src/components/partials/SecurityPasskeysListPartial.astro',
     'hides passkey delete',
     guard(String.raw`\{\s*!demoMode\s*&&\s*\(~data-action="delete-passkey"`),
   ],
