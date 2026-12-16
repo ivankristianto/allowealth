@@ -65,6 +65,23 @@ paths:
           $ref: '../responses/common.yml#/Unauthorized'
         '403':
           $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          description: The category is missing or inactive in the workspace (CATEGORY_NOT_FOUND), or an existing budget is no longer available (BUDGET_NOT_FOUND).
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+              example:
+                success: false
+                error:
+                  message: Category not found or inactive
+                  code: CATEGORY_NOT_FOUND
+        '409':
+          description: A conflicting budget could not be resolved for the update.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
 
