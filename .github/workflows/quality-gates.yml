@@ -211,7 +211,8 @@ jobs:
 
       # Cloudflare Pages serves this HTML outside Astro, so _headers must cover every inline script
       - name: Check built site headers and migration guide links
-        run: bun test ./src/__tests__/architecture/static-site-headers.test.ts
+        run: |
+          bun test ./src/__tests__/architecture/static-site-headers.test.ts ./tests/architecture/docs-migration-guide.test.ts
         env:
           CHECK_STATIC_BUILD: apps/docs,apps/site
 
