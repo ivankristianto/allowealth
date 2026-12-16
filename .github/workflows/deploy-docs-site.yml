@@ -38,8 +38,9 @@ jobs:
       - name: Build docs site
         run: bun run docs:build
 
-      - name: Check the CSP allows every inline script
-        run: bun test ./src/__tests__/architecture/static-site-headers.test.ts
+      - name: Check built site headers and migration guide links
+        run: |
+          bun test ./src/__tests__/architecture/static-site-headers.test.ts ./tests/architecture/docs-migration-guide.test.ts
         env:
           CHECK_STATIC_BUILD: apps/docs
 

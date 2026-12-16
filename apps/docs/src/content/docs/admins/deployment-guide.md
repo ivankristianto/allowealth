@@ -149,12 +149,9 @@ For the prebuilt Dokploy path, follow the startup migration and backup checks
 above. Use the manual migration step below for environments that apply
 migrations separately.
 
-1. Confirm target environment: `sqlite`
-2. Apply migrations before deploying code:
-   ```bash
-   bun run aw db migrate --target <environment>
-   ```
-3. Verify secrets and API keys are set in the target environment
+1. Confirm that `DATABASE_URL` points to the intended SQLite file.
+2. Apply [SQLite migrations](/developers/database-migrations/#migrate-a-deployed-database) with `bun run db:migrate` before deploying code.
+3. Verify secrets and API keys are set in the target environment.
 
 ## Rollout sequence
 
