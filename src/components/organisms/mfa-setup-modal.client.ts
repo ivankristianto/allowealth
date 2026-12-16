@@ -84,6 +84,10 @@ function initMfaSetupModal(signal: AbortSignal) {
       }
 
       const heading = container.querySelector('[data-mfa-heading]');
+      let opening: symbol | undefined;
+      const isCurrentOpening = (activeOpening: symbol | undefined) =>
+        modal.open && opening === activeOpening && !signal.aborted;
+
       let replace = false;
       let setupToken = '';
       let setupPassword = '';
@@ -130,15 +134,20 @@ function initMfaSetupModal(signal: AbortSignal) {
       };
 
       const openSetup = () => {
+        const activeOpening = Symbol();
+        opening = activeOpening;
         resetModal();
         setStep('credentials');
         modal.showModal();
-        requestAnimationFrame(() => passwordInput.focus());
+        requestAnimationFrame(() => {
+          if (isCurrentOpening(activeOpening)) passwordInput.focus();
+        });
       };
 
       document.addEventListener(
         'mfa:open-setup',
         (event) => {
+          if (modal.open) return;
           replace = (event as CustomEvent).detail?.replace === true;
           if (heading)
             heading.textContent = replace
@@ -160,6 +169,8 @@ function initMfaSetupModal(signal: AbortSignal) {
 
       stepCredentials.addEventListener('submit', async (event) => {
         event.preventDefault();
+        const activeOpening = opening;
+        if (!isCurrentOpening(activeOpening) || startBtn?.disabled) return;
         clearError();
 
         const password = passwordInput.value;
@@ -179,6 +190,7 @@ function initMfaSetupModal(signal: AbortSignal) {
               '/two-factor/start-replacement',
               { method: 'POST', body: { password } }
             );
+            if (!isCurrentOpening(activeOpening)) return;
             if (result.error) throw result.error;
             passwordInput.value = '';
             setupToken = result.data.setupToken;
@@ -189,6 +201,7 @@ function initMfaSetupModal(signal: AbortSignal) {
               issuer: 'Allowealth',
               method: 'totp',
             });
+            if (!isCurrentOpening(activeOpening)) return;
             if (result.error) throw result.error;
             const totpSetup = result.data?.method === 'totp' ? result.data : null;
             totpURI = totpSetup?.totpURI;
@@ -212,8 +225,10 @@ function initMfaSetupModal(signal: AbortSignal) {
                   light: '#ffffff',
                 },
               });
+              if (!isCurrentOpening(activeOpening)) return;
               qrCodeImg.src = qrDataUrl;
             } catch {
+              if (!isCurrentOpening(activeOpening)) return;
               // If QR generation fails, hide the image and show manual code only
               qrCodeImg.classList.add('hidden');
             }
@@ -222,10 +237,11 @@ function initMfaSetupModal(signal: AbortSignal) {
           setStep('setup');
           continueBtn?.focus();
         } catch (error) {
+          if (!isCurrentOpening(activeOpening)) return;
           setStep('credentials');
           showError(getAuthErrorMessage(error, 'Failed to initialize MFA setup.'), passwordInput);
         } finally {
-          if (startBtn) startBtn.disabled = false;
+          if (startBtn && isCurrentOpening(activeOpening)) startBtn.disabled = false;
         }
       });
 
@@ -237,6 +253,8 @@ function initMfaSetupModal(signal: AbortSignal) {
 
       stepVerify.addEventListener('submit', async (event) => {
         event.preventDefault();
+        const activeOpening = opening;
+        if (!isCurrentOpening(activeOpening) || verifyBtn?.disabled) return;
         clearError();
 
         const code = codeInput.value.trim();
@@ -253,6 +271,7 @@ function initMfaSetupModal(signal: AbortSignal) {
               method: 'POST',
               body: { setupToken, code },
             });
+            if (!isCurrentOpening(activeOpening)) return;
             if (result.error) throw result.error;
             resetModal();
             modal.close();
@@ -264,6 +283,7 @@ function initMfaSetupModal(signal: AbortSignal) {
             throw result.error;
           }
           await logSecurityActivity({ type: 'mfa_enabled' });
+          if (!isCurrentOpening(activeOpening)) return;
 
           modal.close();
           addToast('MFA enabled successfully.', 'success');
@@ -277,10 +297,11 @@ function initMfaSetupModal(signal: AbortSignal) {
             })
           );
         } catch (error) {
+          if (!isCurrentOpening(activeOpening)) return;
           const message = getAuthErrorMessage(error, 'Failed to verify setup code.');
           showError(message, codeInput);
         } finally {
-          if (verifyBtn) verifyBtn.disabled = false;
+          if (verifyBtn && isCurrentOpening(activeOpening)) verifyBtn.disabled = false;
         }
       });
     });

@@ -342,13 +342,14 @@ and revocation rules. Trusted-device exemptions remain disabled.
    only sign in with Google can use the existing password reset flow for their verified mailbox
    to establish a password before enrolling. Keep the account linking and verification rules
    in place.
-2. Confirm that every required user has completed enrollment. Have at least two separately
-   enrolled administrators with separate authenticators and securely stored backup codes.
-   Have each administrator test a fresh sign-in and recover a session with a backup code in
-   a separate browser profile. Keep deployment configuration access independent of app sign-in.
+2. Confirm that every required user has completed enrollment. Two independently enrolled
+   administrators are recommended for lockout prevention. The server enforces enrollment
+   per account and does not count administrators. Have each administrator use a separate
+   authenticator, store backup codes securely, and test fresh sign-in and backup-code recovery
+   in a separate browser profile. Keep deployment configuration access independent of app sign-in.
 3. Set a new generation on all instances in a coordinated cutover. Existing browser sessions
-   and sign-in challenges require a fresh sign-in. Verify sign-in for both administrators and
-   check that an unenrolled account sees the enrollment message. Keep the previous configuration
+   and sign-in challenges require a fresh sign-in. Verify administrator sign-in and check
+   that an unenrolled account sees the enrollment message. Keep the previous configuration
    available for rollback.
 
 Required mode serves a closed cohort. Email registration, Google account creation, and

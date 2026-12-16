@@ -109,7 +109,13 @@ const { id = 'mfa-setup-modal' } = Astro.props;
           <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Setup key</p>
           <code class="font-mono text-sm break-all" data-manual-code></code>
         </div>
-        <Button type="button" variant="outline" className="w-full" data-mfa-continue>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          data-mfa-continue
+          data-testid="mfa-continue-btn"
+        >
           I have scanned this code
         </Button>
       </div>

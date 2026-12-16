@@ -432,6 +432,105 @@ test.describe('security auth', () => {
     await expect(page.getByTestId('disconnect-google-btn')).toHaveCount(0);
   });
 
+  test('reopening MFA setup ignores a previous opening’s delayed responses', async ({
+    page,
+    request,
+  }) => {
+    const { email, password } = await registerUser(request);
+    await loginViaPage(page, email, password);
+    ensureOnboardingCompleteForUser(email);
+    await page.goto('/settings/security');
+
+    const oldSetup = Promise.withResolvers<void>();
+    const setupStarted = Promise.withResolvers<void>();
+    const oldVerify = Promise.withResolvers<void>();
+    const verifyStarted = Promise.withResolvers<void>();
+    let setupCalls = 0;
+    await page.route('**/api/auth/two-factor/enable', async (route) => {
+      setupCalls += 1;
+      if (setupCalls === 1) {
+        setupStarted.resolve();
+        await oldSetup.promise;
+        await route.fulfill({
+          status: 400,
+          json: { code: 'FIXTURE_ERROR', message: 'Error from the previous opening' },
+        });
+        return;
+      }
+      await route.fulfill({
+        json: {
+          method: 'totp',
+          totpURI: 'otpauth://totp/Fixture?secret=JBSWY3DPEHPK3PXP',
+          backupCodes: [],
+        },
+      });
+    });
+    await page.route('**/api/auth/two-factor/verify-totp', async (route) => {
+      verifyStarted.resolve();
+      await oldVerify.promise;
+      await route.fulfill({ json: { status: true } });
+    });
+
+    const enable = page.getByTestId('enable-mfa-btn');
+    const dialog = page.getByRole('dialog', { name: 'Authenticator setup' });
+    const passwordInput = dialog.getByTestId('mfa-password-input');
+    const notice = dialog.getByRole('alert');
+
+    const releaseResponse = async (
+      path: string,
+      release: ReturnType<typeof Promise.withResolvers<void>>
+    ) => {
+      const response = page.waitForResponse((response) => response.url().endsWith(path));
+      release.resolve();
+      await (await response).finished();
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          })
+      );
+    };
+
+    try {
+      await enable.click();
+      await passwordInput.fill(password);
+      await dialog.getByTestId('mfa-start-btn').click();
+      await setupStarted.promise;
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await enable.click();
+      await expect(passwordInput).toBeFocused();
+
+      await releaseResponse('/two-factor/enable', oldSetup);
+      await expect(notice).toHaveText('');
+      await expect(passwordInput).toBeFocused();
+      await passwordInput.fill(password);
+      await dialog.getByTestId('mfa-start-btn').click();
+      await dialog.getByTestId('mfa-continue-btn').click();
+      await dialog.getByTestId('mfa-verification-input').fill('123456');
+      await dialog.getByTestId('mfa-verify-btn').click();
+      await verifyStarted.promise;
+
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await enable.click();
+      await expect(passwordInput).toBeFocused();
+      await releaseResponse('/two-factor/verify-totp', oldVerify);
+
+      await expect(dialog).toBeVisible();
+      await expect(passwordInput).toBeFocused();
+      await dialog.getByTestId('mfa-start-btn').click();
+      await expect(notice).toContainText('Please enter your account password.');
+      await expect(passwordInput).toHaveAccessibleDescription(
+        'Please enter your account password.'
+      );
+      await expect(passwordInput).toBeFocused();
+    } finally {
+      oldSetup.resolve();
+      oldVerify.resolve();
+    }
+  });
+
   test('user can enable TOTP, recover with a backup code, and disable 2FA', async ({
     page,
     request,
