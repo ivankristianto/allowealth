@@ -54,8 +54,8 @@ interface LayoutData {
   accounts: Array<{ id: string; name: string; type: string; account_class: string }>;
   userSettings: UserSettings;
   categoryUsageCounts: Array<{ category_id: string; count: number }>;
-  workspaceCurrencies: { primary: Currency; secondary: Currency | null };
-  workspaceName: string;
+  workspaceCurrencies?: { primary: Currency; secondary: Currency | null };
+  workspaceName?: string;
 }
 
 interface Props {
@@ -135,21 +135,30 @@ if (cached) {
   workspaceCurrencies = suppliedCurrencies ?? cached.workspaceCurrencies ?? workspaceCurrencies;
   workspaceName = supplied?.name ?? cached.workspaceName ?? workspaceName;
 } else {
+  workspaceCurrencies = suppliedCurrencies ?? workspaceCurrencies;
+  workspaceName = supplied?.name ?? workspaceName;
+}
+
+if (!cached || (!supplied && (!cached.workspaceCurrencies || cached.workspaceName === undefined))) {
   try {
     [categories, accounts, userSettings, categoryUsageCounts, workspaceCurrencies, workspaceName] =
       await Promise.all([
-        categoryService.findAll(user.workspaceId, { is_active: true }),
-        accountService.findAll(user.workspaceId),
-        userMetaService.getUserSettings(user.id),
-        transactionService.getCategoryUsageCounts(user.workspaceId, user.id),
-        suppliedCurrencies ?? workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
+        cached?.categories ?? categoryService.findAll(user.workspaceId, { is_active: true }),
+        cached?.accounts ?? accountService.findAll(user.workspaceId),
+        cached?.userSettings ?? userMetaService.getUserSettings(user.id),
+        cached?.categoryUsageCounts ??
+          transactionService.getCategoryUsageCounts(user.workspaceId, user.id),
+        suppliedCurrencies ??
+          cached?.workspaceCurrencies ??
+          workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
         supplied?.name ??
+          cached?.workspaceName ??
           workspaceService.findById(user.workspaceId).then((workspace) => workspace?.name ?? ''),
       ]);
     // Cache the results (5 minutes TTL — reduces cache miss frequency)
     try {
       // Supplied settings may predate a cache invalidation that ran during this request.
-      if (cache && cacheKey && !supplied) {
+      if (cache && cacheKey) {
         await cache.set<LayoutData>(
           cacheKey,
           {
@@ -157,8 +166,7 @@ if (cached) {
             accounts,
             userSettings,
             categoryUsageCounts,
-            workspaceCurrencies,
-            workspaceName,
+            ...(!supplied && { workspaceCurrencies, workspaceName }),
           },
           {
             ttl: 300,
