@@ -37,6 +37,10 @@ const { id = 'mfa-setup-modal' } = Astro.props;
         </div>
       </div>
 
+      <div role="alert" aria-atomic="true">
+        <p class="hidden alert alert-danger text-sm" data-mfa-error></p>
+      </div>
+
       <form method="post" data-step="credentials" class="space-y-4">
         <div>
           <label
@@ -55,8 +59,6 @@ const { id = 'mfa-setup-modal' } = Astro.props;
             data-testid="mfa-password-input"
           />
         </div>
-
-        <div class="hidden alert alert-danger text-sm" data-mfa-password-error role="alert"></div>
 
         <div class="flex items-center gap-4 pt-2">
           <Button
@@ -129,8 +131,6 @@ const { id = 'mfa-setup-modal' } = Astro.props;
             data-testid="mfa-verification-input"
           />
         </div>
-
-        <div class="hidden alert alert-danger text-sm" data-mfa-error role="alert"></div>
 
         <div class="flex items-center gap-4 pt-2">
           <Button

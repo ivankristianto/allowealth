@@ -62,7 +62,6 @@ function initMfaSetupModal(signal: AbortSignal) {
       const manualCode = container.querySelector<HTMLElement>('[data-manual-code]');
       const qrCodeImg = container.querySelector<HTMLImageElement>('[data-qr-code]');
       const passwordInput = container.querySelector<HTMLInputElement>('input[name="password"]');
-      const passwordError = container.querySelector<HTMLElement>('[data-mfa-password-error]');
       const codeInput = container.querySelector<HTMLInputElement>('input[name="code"]');
       const errorEl = container.querySelector<HTMLElement>('[data-mfa-error]');
       const cancelSetupBtn = container.querySelector<HTMLButtonElement>('[data-mfa-cancel-setup]');
@@ -97,18 +96,6 @@ function initMfaSetupModal(signal: AbortSignal) {
         stepVerify.classList.toggle('hidden', step !== 'verify');
       };
 
-      const clearPasswordError = () => {
-        if (!passwordError) return;
-        passwordError.textContent = '';
-        passwordError.classList.add('hidden');
-      };
-
-      const showPasswordError = (message: string) => {
-        if (!passwordError) return;
-        passwordError.textContent = message;
-        passwordError.classList.remove('hidden');
-      };
-
       const clearError = () => {
         if (!errorEl) return;
         errorEl.textContent = '';
@@ -117,12 +104,11 @@ function initMfaSetupModal(signal: AbortSignal) {
 
       const showError = (message: string) => {
         if (!errorEl) return;
-        errorEl.textContent = message;
         errorEl.classList.remove('hidden');
+        errorEl.textContent = message;
       };
 
       const resetModal = () => {
-        clearPasswordError();
         clearError();
         setupPassword = '';
         setupToken = '';
@@ -169,12 +155,11 @@ function initMfaSetupModal(signal: AbortSignal) {
 
       stepCredentials.addEventListener('submit', async (event) => {
         event.preventDefault();
-        clearPasswordError();
         clearError();
 
         const password = passwordInput.value;
         if (!password) {
-          showPasswordError('Please enter your account password.');
+          showError('Please enter your account password.');
           return;
         }
 
@@ -232,7 +217,7 @@ function initMfaSetupModal(signal: AbortSignal) {
           setStep('setup');
         } catch (error) {
           setStep('credentials');
-          showPasswordError(getAuthErrorMessage(error, 'Failed to initialize MFA setup.'));
+          showError(getAuthErrorMessage(error, 'Failed to initialize MFA setup.'));
         } finally {
           if (startBtn) startBtn.disabled = false;
         }
