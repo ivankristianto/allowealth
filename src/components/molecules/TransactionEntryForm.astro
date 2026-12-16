@@ -19,7 +19,7 @@
 
 import Button from '../atoms/Button.astro';
 import AmountInput from '../atoms/AmountInput.astro';
-import { CalendarDays } from '@lucide/astro';
+import { CalendarDays, CircleAlert } from '@lucide/astro';
 import {
   CURRENCY_META,
   DEFAULT_CURRENCY,
@@ -380,7 +380,7 @@ const defaultDatePick =
       <label
         for={`${formId}-date`}
         class:list={[
-          'button button-sm h-11 min-h-11 rounded-lg relative overflow-hidden text-xs font-semibold gap-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
+          'button button-sm h-11 min-h-11 rounded-lg relative overflow-hidden text-xs font-semibold gap-1 has-[[aria-invalid=true]]:border-danger focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
           defaultDatePick === 'custom' ? 'button-accent text-on-accent' : 'button-ghost',
         ]}
         data-date-pick="custom"
@@ -403,17 +403,26 @@ const defaultDatePick =
           required
           data-date-custom
           aria-labelledby={`${formId}-date-caption ${formId}-date-choice`}
+          aria-invalid={!!errors.transaction_date}
+          aria-describedby={
+            errors.transaction_date ? `${formId}-transaction_date-error` : undefined
+          }
           data-testid="transaction-date-input"
         />
       </label>
     </div>
     <!-- Hidden date input for form submission -->
     <input type="hidden" name="transaction_date" value={defaultDate} />
-    {errors.transaction_date && (
-      <span class="text-danger text-sm mt-1" role="alert">
-        {errors.transaction_date}
-      </span>
-    )}
+    <p
+      id={`${formId}-transaction_date-error`}
+      class="mt-1 flex items-center gap-1.5 text-sm text-danger"
+      role="alert"
+      hidden={!errors.transaction_date}
+      data-date-error
+    >
+      <CircleAlert size={16} class="shrink-0" aria-hidden="true" />
+      <span data-date-error-message>{errors.transaction_date}</span>
+    </p>
   </div>
 
   <!-- Account Select -->

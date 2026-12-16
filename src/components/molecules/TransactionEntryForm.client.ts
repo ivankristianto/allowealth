@@ -105,6 +105,8 @@ function initForm(form: HTMLFormElement) {
   // === Date quick-pick handlers ===
   const datePickBtns = form.querySelectorAll<HTMLElement>('[data-date-pick]');
   const dateCustomInput = form.querySelector('[data-date-custom]') as HTMLInputElement | null;
+  const dateError = form.querySelector<HTMLElement>('[data-date-error]');
+  const dateErrorMessage = dateError?.querySelector('[data-date-error-message]');
   const hiddenDateInput = form.querySelector(
     'input[name="transaction_date"]'
   ) as HTMLInputElement | null;
@@ -234,10 +236,18 @@ function initForm(form: HTMLFormElement) {
     )?.closest('[data-form-field]');
     if (!fieldContainer) return;
 
-    const existingError = fieldContainer.querySelector('.field-error');
-    if (existingError) existingError.remove();
-
     const errorDivId = `${formId}-${fieldName}-error`;
+
+    if (fieldName === 'transaction_date' && dateCustomInput && dateError && dateErrorMessage) {
+      dateCustomInput.setAttribute('aria-invalid', String(!!errorMessage));
+      if (errorMessage) dateCustomInput.setAttribute('aria-describedby', errorDivId);
+      else dateCustomInput.removeAttribute('aria-describedby');
+      dateError.hidden = !errorMessage;
+      dateErrorMessage.textContent = errorMessage ?? '';
+      return;
+    }
+
+    fieldContainer.querySelector('.field-error')?.remove();
 
     if (errorMessage) {
       if (field) {
