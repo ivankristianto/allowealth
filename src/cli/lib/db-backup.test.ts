@@ -104,6 +104,23 @@ describe('restoreDatabase', () => {
     expect(rowValues(targetPath)).toEqual([5]);
   });
 
+  it('keeps the target untouched when a SQLite backup has no tables', () => {
+    const targetPath = join(tmpDir, 'keep-tableless-target.db');
+    createWalDb(targetPath, [5]).close();
+    const backupPath = join(tmpDir, 'tableless.db');
+    const database = new Database(backupPath);
+    try {
+      database.run('PRAGMA user_version = 1');
+    } finally {
+      database.close();
+    }
+
+    expect(() => restoreDatabase(backupPath, 'sqlite-db', targetPath)).toThrow(
+      'did not restore any tables'
+    );
+    expect(rowValues(targetPath)).toEqual([5]);
+  });
+
   it('keeps the target untouched when a SQL dump ends in an open transaction', () => {
     const targetPath = join(tmpDir, 'keep-truncated-target.db');
     createWalDb(targetPath, [5]).close();

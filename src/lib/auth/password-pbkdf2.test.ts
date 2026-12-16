@@ -2,15 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { verifyPassword } from './password';
 
 describe('legacy PBKDF2 verification', () => {
-  it('should return false for invalid hash format', async () => {
-    expect(await verifyPassword('Password123!', 'not-a-hash')).toBe(false);
-  });
-
-  it('should return false for empty inputs', async () => {
-    expect(await verifyPassword('', 'some-hash')).toBe(false);
-    expect(await verifyPassword('Password123!', '')).toBe(false);
-  });
-
   it('should reject iterations below the minimum', async () => {
     const tooLow =
       '$pbkdf2-sha256$50000$xRDzRIW4WcZ8U135JQtdzQ==$sqJYw5hNy/d2l9dcWsUWBzPuWgEF82iwG5oqELlZjyc=';

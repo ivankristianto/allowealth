@@ -106,11 +106,22 @@ describe('SQLite restore CLI', () => {
     expect(output).toContain('- format: sql');
   });
 
+  it('selects a newer SQL dump with a legacy extension', () => {
+    const file = join(directory, 'sqlite-legacy.dump');
+    writeFileSync(file, 'CREATE TABLE fixture (id INTEGER);');
+    utimesSync(file, 3, 3);
+
+    const output = runRestorePreview(['--target', 'sqlite', 'db', 'restore']);
+
+    expect(output).toContain(`- file: ${file}\n`);
+    expect(output).toContain('- format: sql');
+  });
+
   it('selects a SQLite database behind newer misnamed files', () => {
     const file = join(directory, 'sqlite-database.db');
     const database = new Database(file);
     try {
-      database.exec('CREATE TABLE fixture (id INTEGER);');
+      database.run('CREATE TABLE fixture (id INTEGER);');
     } finally {
       database.close();
     }

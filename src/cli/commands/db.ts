@@ -297,12 +297,12 @@ export default defineCommand({
           source === 'cloud' ? (args['cloud-dir'] as string) : (args['backups-dir'] as string)
         );
         const {
+          assertNonemptyBackup,
           detectBackupFormat,
           detectSchemaVersion,
           listSqliteBackups,
           restoreDatabase,
           SQLITE_BACKUP_PREFIX,
-          validateBackupFile,
         } = await import('../lib/db-backup');
         let selectedFile = args.file ? resolve(args.file as string) : undefined;
         if (!selectedFile) {
@@ -322,7 +322,7 @@ export default defineCommand({
 
         const backupStats = statSync(selectedFile);
         const format = detectBackupFormat(selectedFile);
-        validateBackupFile(selectedFile, format, backupStats.size);
+        assertNonemptyBackup(selectedFile, format, backupStats.size);
 
         const schemaVersion = detectSchemaVersion(selectedFile, format);
 

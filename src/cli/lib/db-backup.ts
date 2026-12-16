@@ -48,13 +48,8 @@ function readBackupPrefix(filePath: string, length: number): Buffer {
   }
 }
 
-function backupFormatForExtension(extension: string): RestoreFormat | undefined {
-  if (SQLITE_DATABASE_EXTENSIONS.includes(extension)) {
-    return 'sqlite-db';
-  }
-  if (extension === '' || extension === '.sql') {
-    return 'sql';
-  }
+function backupFormatForName(name: string): RestoreFormat {
+  return SQLITE_DATABASE_EXTENSIONS.includes(extname(name).toLowerCase()) ? 'sqlite-db' : 'sql';
 }
 
 function matchesBackupFormat(filePath: string, format: RestoreFormat): boolean {
@@ -82,12 +77,9 @@ export function listSqliteBackups(dir: string): SqliteBackup[] {
       continue;
     }
 
-    const format = backupFormatForExtension(extname(filename));
-    if (!format) continue;
-
     const path = resolve(dir, name);
     const stats = statSync(path);
-    if (stats.isFile() && matchesBackupFormat(path, format)) {
+    if (stats.isFile() && matchesBackupFormat(path, backupFormatForName(name))) {
       backups.push({ path, name, mtime: stats.mtimeMs, size: stats.size });
     }
   }
@@ -101,10 +93,10 @@ export function detectBackupFormat(filePath: string): RestoreFormat {
     throw new Error('Gzip backups must be decompressed before restoring.');
   }
 
-  return backupFormatForExtension(extname(filePath).toLowerCase()) ?? 'sql';
+  return backupFormatForName(filePath);
 }
 
-export function validateBackupFile(filePath: string, format: RestoreFormat, size: number): void {
+export function assertNonemptyBackup(filePath: string, format: RestoreFormat, size: number): void {
   if (size <= 0) {
     throw new Error('Backup file is empty.');
   }
@@ -152,8 +144,8 @@ function withPrivateUmask<T>(run: () => T): T {
   }
 }
 
-/** Throw unless `PRAGMA integrity_check` reports ok for the database at dbPath. */
-export function verifyIntegrity(dbPath: string): void {
+/** Checks SQLite integrity and optionally requires a table. */
+export function verifyIntegrity(dbPath: string, { requireTables = false } = {}): void {
   const sqlite = new Database(dbPath, { readonly: true });
   try {
     const rows = sqlite
@@ -162,6 +154,12 @@ export function verifyIntegrity(dbPath: string): void {
       .map((row) => row.integrity_check);
     if (rows.length !== 1 || rows[0] !== 'ok') {
       throw new Error(`Integrity check failed for ${dbPath}: ${rows.slice(0, 5).join('; ')}`);
+    }
+    if (
+      requireTables &&
+      !sqlite.query("SELECT 1 FROM sqlite_schema WHERE type = 'table' LIMIT 1").get()
+    ) {
+      throw new Error('Backup did not restore any tables.');
     }
   } finally {
     sqlite.close();
@@ -206,9 +204,6 @@ function buildRestoreCandidate(sourcePath: string, format: RestoreFormat, tempPa
     if (fresh.inTransaction) {
       throw new Error('SQL backup ended with an open transaction.');
     }
-    if (!fresh.query("SELECT 1 FROM sqlite_schema WHERE type = 'table' LIMIT 1").get()) {
-      throw new Error('SQL backup did not restore any tables.');
-    }
     fresh.run('PRAGMA journal_mode = DELETE');
   } finally {
     fresh.close();
@@ -230,7 +225,7 @@ export function restoreDatabase(
 
   try {
     buildRestoreCandidate(sourcePath, format, tempPath);
-    verifyIntegrity(tempPath);
+    verifyIntegrity(tempPath, { requireTables: true });
     removeSqliteSidecars(tempPath);
     // Old WAL frames replayed onto the restored file would corrupt it.
     removeSqliteSidecars(targetPath);
