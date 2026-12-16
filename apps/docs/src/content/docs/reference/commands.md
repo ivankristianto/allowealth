@@ -79,9 +79,6 @@ bun run aw bdg set|show|ls|edit|rm
 ## CLI options
 
 ```bash
-# Target environment
-bun run aw db migrate --target sqlite
-
 # JSON output
 bun run aw transactions list --workspace-id <id> --json
 

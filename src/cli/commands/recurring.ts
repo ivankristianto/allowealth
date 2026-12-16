@@ -1,6 +1,5 @@
 /* eslint-disable no-console -- CLI output is intentional */
 import { defineCommand } from 'citty';
-import { targetArg } from '../lib/target';
 
 export default defineCommand({
   meta: {
@@ -13,13 +12,7 @@ export default defineCommand({
         name: 'generate',
         description: 'Generate pending occurrences for all active templates',
       },
-      args: {
-        target: targetArg,
-      },
-      async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args as Record<string, unknown>);
-
+      async run() {
         const [{ db }, { RecurringTemplateService }] = await Promise.all([
           import('@/db'),
           import('@/services/recurring-template.service'),

@@ -1,7 +1,6 @@
 /* eslint-disable no-console -- CLI output is intentional */
 import { defineCommand } from 'citty';
 import * as readline from 'readline';
-import { targetArg } from '../lib/target';
 
 function prompt(question: string): Promise<string> {
   const rl = readline.createInterface({
@@ -26,7 +25,6 @@ export default defineCommand({
     create: defineCommand({
       meta: { name: 'create', description: 'Create workspace and send admin invitation email' },
       args: {
-        target: targetArg,
         name: { type: 'string', alias: 'n', description: 'Workspace name', required: true },
         email: { type: 'string', alias: 'e', description: 'Admin invitation email' },
         currency: {
@@ -46,9 +44,6 @@ export default defineCommand({
         },
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        const target = await resolveTarget(args);
-
         let email = (args.email as string | undefined)?.trim();
         if (!email) {
           email = (await prompt('Admin email: ')).trim();
@@ -68,7 +63,7 @@ export default defineCommand({
           await import('@/lib/constants/workspace-meta-keys');
         const { getEnv } = await import('@/lib/env');
 
-        console.log(`\nCreating workspace (${target})...`);
+        console.log('\nCreating workspace (SQLite)...');
 
         const workspaceService = new WorkspaceService(db);
         const workspace = await workspaceService.create({ name: args.name as string });
@@ -112,13 +107,7 @@ export default defineCommand({
 
     list: defineCommand({
       meta: { name: 'list', description: 'List all workspaces with user counts' },
-      args: {
-        target: targetArg,
-      },
-      async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
-
+      async run() {
         const { db, workspaces, workspaceMeta, users } = await import('@/db');
         const { eq, sql } = await import('drizzle-orm');
         const { isValidWorkspaceMetaKey } = await import('@/lib/constants/workspace-meta-keys');
@@ -176,7 +165,6 @@ export default defineCommand({
     delete: defineCommand({
       meta: { name: 'delete', description: 'Delete a workspace and all its data' },
       args: {
-        target: targetArg,
         id: { type: 'string', alias: 'i', description: 'Workspace ID to delete', required: true },
         force: {
           type: 'boolean',
@@ -185,9 +173,6 @@ export default defineCommand({
         },
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
-
         const { db, users } = await import('@/db');
         const { WorkspaceService } = await import('@/services/workspace.service');
         const { eq, sql } = await import('drizzle-orm');
@@ -237,7 +222,6 @@ export default defineCommand({
     invite: defineCommand({
       meta: { name: 'invite', description: 'Invite a member to an existing workspace' },
       args: {
-        target: targetArg,
         'workspace-id': {
           type: 'string',
           alias: 'w',
@@ -262,9 +246,6 @@ export default defineCommand({
         },
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
-
         const { db } = await import('@/db');
         const { WorkspaceService } = await import('@/services/workspace.service');
         const { WorkspaceInvitationService } =
@@ -328,7 +309,6 @@ export default defineCommand({
         list: defineCommand({
           meta: { name: 'list', description: 'List all members in a workspace' },
           args: {
-            target: targetArg,
             'workspace-id': {
               type: 'string',
               alias: 'w',
@@ -337,9 +317,6 @@ export default defineCommand({
             },
           },
           async run({ args }) {
-            const { resolveTarget } = await import('../lib/target');
-            await resolveTarget(args);
-
             const { db, users } = await import('@/db');
             const { WorkspaceService } = await import('@/services/workspace.service');
             const { and, eq, isNull } = await import('drizzle-orm');
@@ -385,7 +362,6 @@ export default defineCommand({
         remove: defineCommand({
           meta: { name: 'remove', description: 'Remove a member from workspace' },
           args: {
-            target: targetArg,
             'workspace-id': {
               type: 'string',
               alias: 'w',
@@ -405,9 +381,6 @@ export default defineCommand({
             },
           },
           async run({ args }) {
-            const { resolveTarget } = await import('../lib/target');
-            await resolveTarget(args);
-
             const { db, users } = await import('@/db');
             const { WorkspaceService } = await import('@/services/workspace.service');
             const { and, eq, isNull } = await import('drizzle-orm');

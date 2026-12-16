@@ -33,22 +33,7 @@ export class DiagnosticsService {
    */
   async getRuntimeInfo(): Promise<RuntimeInfo> {
     const nodeEnv = getEnv('NODE_ENV') as 'development' | 'production' | 'test' | undefined;
-    const environment = nodeEnv ?? 'development';
-
-    // Detect runtime: bun or node
-    const runtime: RuntimeInfo['runtime'] =
-      typeof process !== 'undefined' && process.versions?.bun ? 'bun' : 'node';
-
-    const info: RuntimeInfo = { environment, runtime };
-
-    // Add runtime-specific information
-    if (runtime === 'bun') {
-      info.bunVersion = process.versions.bun;
-    } else {
-      info.nodeVersion = process.version;
-    }
-
-    return info;
+    return { environment: nodeEnv ?? 'development', runtime: 'bun', bunVersion: Bun.version };
   }
 
   /**

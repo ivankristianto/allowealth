@@ -1,7 +1,4 @@
-import { targetArg } from './target';
-
 export const commonArgs = {
-  target: targetArg,
   json: {
     type: 'boolean' as const,
     description: 'Output as JSON',

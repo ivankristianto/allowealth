@@ -1,21 +1,34 @@
 import { defineCommand, runMain } from 'citty';
-import { normalizeTargetArgv, targetArg, validateTarget } from './lib/target';
 
-// Normalize `--target sqlite` → `--target=sqlite` before citty parses argv.
-// Citty treats the first non-flag token as a subcommand name, so space-separated
-// values like `--target sqlite db migrate` would interpret "sqlite" as a subcommand.
-normalizeTargetArgv();
+function stripLegacyTarget(args: string[]): string[] {
+  const remaining: string[] = [];
+
+  // Consume the target value before citty can mistake it for a subcommand.
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index];
+    if (arg === '--') return [...remaining, ...args.slice(index)];
+
+    const target = /^(?:--target(?:=(.*))?|-t(.*))$/.exec(arg);
+    if (!target) {
+      remaining.push(arg);
+      continue;
+    }
+
+    const attachedValue = target[1] ?? (target[2] || undefined);
+    const value = attachedValue ?? args[++index];
+    if (value !== 'sqlite') {
+      process.stderr.write(`Error: Invalid target "${value ?? ''}". Only SQLite is supported.\n`);
+      process.exit(1);
+    }
+  }
+
+  return remaining;
+}
 
 const main = defineCommand({
   meta: {
     name: 'aw',
     description: 'Allowealth CLI — manage workspaces, database, deployments, and admin tasks',
-  },
-  args: {
-    target: targetArg,
-  },
-  setup({ args }) {
-    validateTarget(args.target as string);
   },
   subCommands: {
     acc: () => import('./commands/acc').then((m) => m.default),
@@ -39,4 +52,4 @@ const main = defineCommand({
   },
 });
 
-runMain(main);
+runMain(main, { rawArgs: stripLegacyTarget(process.argv.slice(2)) });

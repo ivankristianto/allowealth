@@ -10,8 +10,6 @@
  * @see https://bun.sh/docs/api/hashing#bun-password
  */
 
-import type { PasswordHasher } from './password-hasher';
-
 export const ARGON2ID_PREFIX = '$argon2id$';
 
 type Argon2idConfig = Bun.Password.Argon2Algorithm & {
@@ -25,7 +23,7 @@ const ARGON2ID_CONFIG: Argon2idConfig = {
   parallelism: 1,
 };
 
-export class Argon2idHasher implements PasswordHasher {
+export class Argon2idHasher {
   async hash(password: string): Promise<string> {
     return Bun.password.hash(password, ARGON2ID_CONFIG);
   }
@@ -42,3 +40,5 @@ export class Argon2idHasher implements PasswordHasher {
     }
   }
 }
+
+export const argon2idHasher = new Argon2idHasher();

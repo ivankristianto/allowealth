@@ -19,19 +19,6 @@ describe('db command', () => {
     expect(command.subCommands['seed-oauth-clients']).toBeDefined();
   });
 
-  it('backup command supports target selection', () => {
-    const command = dbCommand as unknown as {
-      subCommands: {
-        backup: {
-          args: Record<string, { alias?: string }>;
-        };
-      };
-    };
-
-    expect(command.subCommands.backup.args.target).toBeDefined();
-    expect(command.subCommands.backup.args.target.alias).toBe('t');
-  });
-
   it('restore command includes safety and source flags', () => {
     const command = dbCommand as unknown as {
       subCommands: {
@@ -41,7 +28,6 @@ describe('db command', () => {
       };
     };
 
-    expect(command.subCommands.restore.args.target).toBeDefined();
     expect(command.subCommands.restore.args.source).toBeDefined();
     expect(command.subCommands.restore.args['dry-run']).toBeDefined();
     expect(command.subCommands.restore.args['no-backup']).toBeDefined();
@@ -104,7 +90,6 @@ describe('db command', () => {
 
     const auditLogsArgs = command.subCommands.prune.subCommands['audit-logs'].args;
 
-    expect(auditLogsArgs.target).toBeDefined();
     expect(auditLogsArgs.days).toBeDefined();
     expect(auditLogsArgs['dry-run']).toBeDefined();
     expect(auditLogsArgs.force).toBeDefined();

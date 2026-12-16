@@ -12,10 +12,10 @@ import { basename, dirname, extname, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { defineCommand } from 'citty';
 import { exec } from '../lib/exec';
-import { targetArg } from '../lib/target';
 import { toWipeFlags, wipeArgs, wipeFlagArgv } from '../lib/wipe-args';
 
 const DEFAULT_BACKUP_DIR = 'backups';
+const SQLITE_BACKUP_PREFIX = 'sqlite-';
 const SCHEMA_DETECTION_BUFFER_SIZE = 256 * 1024;
 
 type BackupFormat = 'sql' | 'gzip-sql' | 'sqlite-db';
@@ -32,6 +32,7 @@ function listBackups(
   }
 
   return readdirSync(dir)
+    .filter((name) => name.toLowerCase().startsWith(SQLITE_BACKUP_PREFIX))
     .map((entry) => {
       const fullPath = resolve(dir, entry);
       const stats = statSync(fullPath);
@@ -154,13 +155,7 @@ export default defineCommand({
   subCommands: {
     migrate: defineCommand({
       meta: { name: 'migrate', description: 'Apply pending database migrations' },
-      args: {
-        target: targetArg,
-      },
-      async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
-
+      async run() {
         exec('bun', ['run', 'src/db/migrate.ts']);
       },
     }),
@@ -195,7 +190,6 @@ export default defineCommand({
     seed: defineCommand({
       meta: { name: 'seed', description: 'Wipe the database and seed demo data' },
       args: {
-        target: targetArg,
         ...wipeArgs,
         'with-super-admin': superAdminArg,
         months: {
@@ -221,9 +215,6 @@ export default defineCommand({
         },
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
-
         const { resolveDatabasePath } = await import('@/db/wipe-guard');
         const dbPath = resolveDatabasePath();
 
@@ -289,13 +280,10 @@ export default defineCommand({
         description: 'Delete the DATABASE_URL SQLite file, apply migrations, and seed (dev only)',
       },
       args: {
-        target: targetArg,
         ...wipeArgs,
         'with-super-admin': superAdminArg,
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
         const { enforceWipeGuard, resolveDatabasePath } = await import('@/db/wipe-guard');
         const { deleteSqliteDatabase } = await import('../lib/db-backup');
 
@@ -319,12 +307,9 @@ export default defineCommand({
         description: 'Delete all rows; keep the schema and migration history',
       },
       args: {
-        target: targetArg,
         ...wipeArgs,
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
         const { resolveDatabasePath } = await import('@/db/wipe-guard');
         exec('bun', ['run', 'src/db/empty.ts', ...wipeFlagArgv(toWipeFlags(args))], {
           DATABASE_URL: resolveDatabasePath(),
@@ -337,12 +322,9 @@ export default defineCommand({
         description: '⚠️  DANGEROUS: Delete all tables and reset database',
       },
       args: {
-        target: targetArg,
         ...wipeArgs,
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
         const { enforceWipeGuard, resolveDatabasePath } = await import('@/db/wipe-guard');
         const { deleteSqliteDatabase } = await import('../lib/db-backup');
 
@@ -358,21 +340,17 @@ export default defineCommand({
     backup: defineCommand({
       meta: { name: 'backup', description: 'Create database backup' },
       args: {
-        target: targetArg,
         output: {
           type: 'string',
           description: 'Output backup path. Defaults to backups/sqlite-<timestamp>.db',
         },
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
-
         const { resolveDatabasePath } = await import('@/db/wipe-guard');
 
         const outputPath = resolve(
           (args.output as string | undefined) ??
-            resolve(DEFAULT_BACKUP_DIR, `sqlite-${timestampForFile()}.db`)
+            resolve(DEFAULT_BACKUP_DIR, `${SQLITE_BACKUP_PREFIX}${timestampForFile()}.db`)
         );
 
         await backupToPath(resolveDatabasePath(), outputPath);
@@ -381,7 +359,6 @@ export default defineCommand({
     restore: defineCommand({
       meta: { name: 'restore', description: 'Safely restore database from backup' },
       args: {
-        target: targetArg,
         source: {
           type: 'string',
           description: 'Backup source: local or cloud',
@@ -389,7 +366,7 @@ export default defineCommand({
         },
         file: {
           type: 'string',
-          description: 'Backup file path. If omitted, latest backup from selected source is used',
+          description: 'Backup file path. Defaults to the newest sqlite-* file in the source',
         },
         'backups-dir': {
           type: 'string',
@@ -414,10 +391,6 @@ export default defineCommand({
         ...wipeArgs,
       },
       async run({ args }) {
-        const { resolveTarget, getTarget } = await import('../lib/target');
-        await resolveTarget(args);
-        const target = getTarget();
-
         const source = (args.source as string).toLowerCase();
         if (source !== 'local' && source !== 'cloud') {
           throw new Error(`Invalid --source "${source}". Allowed values: local, cloud`);
@@ -425,23 +398,20 @@ export default defineCommand({
         const sourceDir = resolve(
           source === 'cloud' ? (args['cloud-dir'] as string) : (args['backups-dir'] as string)
         );
-        const allBackups = listBackups(sourceDir);
-
-        // Filter backups by target compatibility (filename starts with target name)
-        const compatibleBackups = allBackups.filter((b) =>
-          b.name.toLowerCase().startsWith(`${target}-`)
-        );
-        printBackupList(compatibleBackups);
+        const backups = listBackups(sourceDir);
+        printBackupList(backups);
 
         const selectedFile = (args.file as string | undefined)
           ? resolve(args.file as string)
-          : compatibleBackups[0]?.path;
+          : backups[0]?.path;
 
-        if (!selectedFile || !existsSync(selectedFile)) {
+        if (!selectedFile) {
           throw new Error(
-            `No compatible backup found for target "${target}". ` +
-              `Provide --file or place ${target}-* backups in ${sourceDir}`
+            `No SQLite backup found. Provide --file or place ${SQLITE_BACKUP_PREFIX}* backups in ${sourceDir}`
           );
+        }
+        if (!existsSync(selectedFile)) {
+          throw new Error(`Backup file not found: ${selectedFile}`);
         }
 
         const backupStats = statSync(selectedFile);
@@ -503,7 +473,6 @@ export default defineCommand({
             description: 'Delete audit log entries older than the retention period',
           },
           args: {
-            target: targetArg,
             days: {
               type: 'string',
               description:
@@ -521,9 +490,6 @@ export default defineCommand({
             },
           },
           async run({ args }) {
-            const { resolveTarget } = await import('../lib/target');
-            await resolveTarget(args);
-
             const daysRaw =
               (args.days as string | undefined) ?? process.env.AUDIT_LOG_RETENTION_DAYS ?? '30';
             const days = parseInt(daysRaw, 10);

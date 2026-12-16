@@ -10,7 +10,6 @@ import { requireDestructiveConfirmation } from '../lib/confirm';
 import { createOutput, type OutputWriter } from '../lib/output';
 
 export type TransactionsDeps = {
-  resolveTarget: (args: Record<string, unknown>) => Promise<unknown>;
   createService: () => Promise<{
     create: (input: CreateTransactionInput) => Promise<unknown>;
     findById: (id: string, workspaceId: string) => Promise<unknown>;
@@ -28,10 +27,6 @@ export type TransactionsDeps = {
 };
 
 const defaultDeps: TransactionsDeps = {
-  async resolveTarget(args) {
-    const { resolveTarget } = await import('../lib/target');
-    return resolveTarget(args);
-  },
   async createService() {
     const [{ db }, { TransactionService }] = await Promise.all([
       import('@/db'),
@@ -164,7 +159,6 @@ export async function runCreate(
   args: Record<string, unknown>,
   deps: TransactionsDeps = defaultDeps
 ) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -175,7 +169,6 @@ export async function runCreate(
 }
 
 export async function runGet(args: Record<string, unknown>, deps: TransactionsDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -190,7 +183,6 @@ export async function runGet(args: Record<string, unknown>, deps: TransactionsDe
 }
 
 export async function runList(args: Record<string, unknown>, deps: TransactionsDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -222,7 +214,6 @@ export async function runUpdate(
   args: Record<string, unknown>,
   deps: TransactionsDeps = defaultDeps
 ) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -245,7 +236,6 @@ export async function runDelete(
   args: Record<string, unknown>,
   deps: TransactionsDeps = defaultDeps
 ) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 

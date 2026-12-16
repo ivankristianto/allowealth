@@ -10,7 +10,6 @@ export type CategoryListFilters = {
 };
 
 export type CategoriesDeps = {
-  resolveTarget: (args: Record<string, unknown>) => Promise<unknown>;
   createService: () => Promise<{
     create: (input: CreateCategoryInput) => Promise<unknown>;
     findById: (id: string, workspaceId: string) => Promise<unknown>;
@@ -23,10 +22,6 @@ export type CategoriesDeps = {
 };
 
 const defaultDeps: CategoriesDeps = {
-  async resolveTarget(args) {
-    const { resolveTarget } = await import('../lib/target');
-    return resolveTarget(args);
-  },
   async createService() {
     const [{ db }, { CategoryService }] = await Promise.all([
       import('@/db'),
@@ -115,7 +110,6 @@ function mapUpdatePayload(args: Record<string, unknown>): UpdateCategoryInput {
 }
 
 export async function runCreate(args: Record<string, unknown>, deps: CategoriesDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -124,7 +118,6 @@ export async function runCreate(args: Record<string, unknown>, deps: CategoriesD
 }
 
 export async function runGet(args: Record<string, unknown>, deps: CategoriesDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -139,7 +132,6 @@ export async function runGet(args: Record<string, unknown>, deps: CategoriesDeps
 }
 
 export async function runList(args: Record<string, unknown>, deps: CategoriesDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -158,7 +150,6 @@ export async function runList(args: Record<string, unknown>, deps: CategoriesDep
 }
 
 export async function runUpdate(args: Record<string, unknown>, deps: CategoriesDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 
@@ -180,7 +171,6 @@ export async function runUpdate(args: Record<string, unknown>, deps: CategoriesD
 }
 
 export async function runDelete(args: Record<string, unknown>, deps: CategoriesDeps = defaultDeps) {
-  await deps.resolveTarget(args);
   const output = deps.createOutput(args);
   const service = await deps.createService();
 

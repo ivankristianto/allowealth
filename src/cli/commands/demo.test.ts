@@ -11,18 +11,6 @@ describe('demo command', () => {
     expect(command.subCommands.reset).toBeDefined();
   });
 
-  it('reset command supports target selection', () => {
-    const command = demoCommand as unknown as {
-      subCommands: {
-        reset: {
-          args: Record<string, { alias?: string }>;
-        };
-      };
-    };
-
-    expect(command.subCommands.reset.args.target).toBeDefined();
-  });
-
   it('reset requires the shared --yes and --force wipe flags', () => {
     const command = demoCommand as unknown as {
       subCommands: { reset: { args: Record<string, { type?: string }> } };

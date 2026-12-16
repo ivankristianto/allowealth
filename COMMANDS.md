@@ -249,11 +249,7 @@ See `docs/architecture/007-database-migrations.md` for full migration workflow.
 
 The `aw` CLI provides a unified interface for admin and operational commands.
 
-### Target Values
-
-| Target   | Database               | Env loading | Auth / config |
-| -------- | ---------------------- | ----------- | ------------- |
-| `sqlite` | Local SQLite (default) | None        | N/A           |
+The CLI uses SQLite. Existing scripts can still pass `--target sqlite` or `-t sqlite` as a no-op.
 
 ### Quick Reference
 
@@ -265,7 +261,6 @@ The `aw` CLI provides a unified interface for admin and operational commands.
 
 ### Global CLI Options
 
-- `--target`, `-t`: Select backend target (`sqlite` is the only value).
 - `--json`: Return machine-readable JSON output instead of formatted text.
 - `--yes`, `-y`: Skip confirmation prompts for destructive CRUD and alias operations (`delete`, `rm`).
   - Some destructive commands use command-specific confirmations instead. Example: `workspace delete --force`.
@@ -407,6 +402,7 @@ bun run aw db restore --file backups/sqlite-2026-03-04T16-30-00.db --yes --force
 ```
 
 - **Backup** reads the `DATABASE_URL` database and writes it with `VACUUM INTO`, so writes still in the WAL are included. The file is created with mode `0600`.
+- **Selection** uses the newest `sqlite-*` file in the selected source directory. Pass `--file` for a custom filename or a `pre-restore-*.db` backup.
 - **Restore** checks the backup with `PRAGMA integrity_check` and builds a temp file next to the target. A `.sql` dump is loaded into a fresh database, never into the populated one. It then deletes the target's stale `-wal` and `-shm` and renames the temp file into place.
 - **Flags:** restore uses the wipe guard. `--yes` confirms. `--force` is needed when the target holds real users, which is the usual case. Unless `--no-backup` is given, it first writes a `pre-restore-*.db` backup.
 

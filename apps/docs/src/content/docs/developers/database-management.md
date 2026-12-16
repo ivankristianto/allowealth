@@ -73,7 +73,7 @@ The backup uses `VACUUM INTO`, so it is consistent even while the server is runn
 Use a custom path when needed:
 
 ```bash
-bun run aw db backup --target sqlite --output /path/to/backup.db
+bun run aw db backup --output /path/to/backup.db
 ```
 
 ## Restore
@@ -81,6 +81,8 @@ bun run aw db backup --target sqlite --output /path/to/backup.db
 Restore checks the backup with `PRAGMA integrity_check`, writes it to a temp file next to the target, removes the target's stale `-wal` and `-shm` files and renames the temp file into place. A `.sql` dump is loaded into a fresh database, never into the populated one. Unless you pass `--no-backup`, it first saves a `pre-restore-<timestamp>.db` backup.
 
 Stop the app server before restoring. Restore uses the wipe guard, so it needs `--yes`, plus `--force` when the target holds real users.
+
+Automatic restore selects the newest `sqlite-*` file in the selected source directory. Pass `--file` to restore a custom filename or a `pre-restore-*.db` backup.
 
 ### Dry run
 

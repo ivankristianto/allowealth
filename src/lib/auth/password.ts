@@ -1,99 +1,26 @@
-/**
- * Password hashing and verification facade
- *
- * Hashes new passwords with the runtime-appropriate algorithm:
- * Argon2id via `Bun.password` on Bun (Docker, local dev), PBKDF2-SHA256
- * via Web Crypto on any other runtime (Node.js).
- *
- * Hashes do not migrate between hashers. An Argon2id hash reaching a
- * non-Bun runtime cannot be verified and surfaces a warning so it does not
- * fail silently. PBKDF2 hashes stay verifiable everywhere, including hashes
- * created by the former Cloudflare Workers deployment.
- */
+import { ARGON2ID_PREFIX, argon2idHasher } from './password-argon2id';
+import { PBKDF2_PREFIX, verifyPbkdf2 } from './password-pbkdf2';
 
-import { createLogger } from '@/lib/logger';
-import type { PasswordHasher } from './password-hasher';
-import { ARGON2ID_PREFIX, Argon2idHasher } from './password-argon2id';
-import { isBunRuntime, passwordHasher } from './password-hasher';
-import { PBKDF2_PREFIX, Pbkdf2Hasher } from './password-pbkdf2';
-
-const logger = createLogger('password');
-
-const pbkdf2Verifier = new Pbkdf2Hasher();
-const argon2idVerifier = isBunRuntime ? new Argon2idHasher() : null;
-
-type PasswordFacadeOptions = {
-  passwordHasher?: PasswordHasher;
-  pbkdf2Verifier?: PasswordHasher;
-  argon2idVerifier?: PasswordHasher | null;
-  logger?: { warn(message: string): void };
-};
-
-function createPasswordFacade(options: PasswordFacadeOptions = {}) {
-  const activePasswordHasher = options.passwordHasher ?? passwordHasher;
-  const activePbkdf2Verifier = options.pbkdf2Verifier ?? pbkdf2Verifier;
-  const activeArgon2idVerifier =
-    options.argon2idVerifier === undefined ? argon2idVerifier : options.argon2idVerifier;
-  const activeLogger = options.logger ?? logger;
-
-  return {
-    async hashPassword(password: string): Promise<string> {
-      if (!password || password.length < 12) {
-        throw new Error('Password must be at least 12 characters long');
-      }
-
-      return activePasswordHasher.hash(password);
-    },
-
-    async verifyPassword(password: string, hash: string): Promise<boolean> {
-      if (!password || !hash) {
-        return false;
-      }
-
-      if (hash.startsWith(ARGON2ID_PREFIX)) {
-        if (!activeArgon2idVerifier) {
-          activeLogger.warn(
-            'Argon2id hash encountered on non-Bun runtime; this deployment uses PBKDF2 and cannot verify it'
-          );
-          return false;
-        }
-
-        return activeArgon2idVerifier.verify(password, hash);
-      }
-
-      if (hash.startsWith(PBKDF2_PREFIX)) {
-        return activePbkdf2Verifier.verify(password, hash);
-      }
-
-      return false;
-    },
-  };
-}
-
-const facade = createPasswordFacade();
-
-/**
- * Hash a plain text password using the runtime-appropriate algorithm.
- *
- * @param password - Plain text password (minimum 12 characters)
- * @returns Hash string in `$argon2id$` (Bun) or `$pbkdf2-sha256$` (other runtimes) format
- */
 export async function hashPassword(password: string): Promise<string> {
-  return facade.hashPassword(password);
+  if (!password || password.length < 12) {
+    throw new Error('Password must be at least 12 characters long');
+  }
+
+  return argon2idHasher.hash(password);
 }
 
-/**
- * Verify a plain text password against a stored hash.
- *
- * Dispatches to the correct verifier based on the hash prefix.
- * Argon2id verification only succeeds on Bun. On non-Bun runtimes an
- * Argon2id hash logs a warning and returns false so misconfigured seeds
- * surface immediately.
- *
- * @param password - Plain text password to verify
- * @param hash - Stored hash to verify against
- * @returns true if password matches, false otherwise
- */
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  return facade.verifyPassword(password, hash);
+  if (!password || !hash) {
+    return false;
+  }
+
+  if (hash.startsWith(ARGON2ID_PREFIX)) {
+    return argon2idHasher.verify(password, hash);
+  }
+
+  if (hash.startsWith(PBKDF2_PREFIX)) {
+    return verifyPbkdf2(password, hash);
+  }
+
+  return false;
 }
