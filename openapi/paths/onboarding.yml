@@ -3,7 +3,10 @@ paths:
     post:
       tags: [Workspace]
       summary: Save onboarding budgets
-      description: Members and admins can create or update category budgets in their own workspace.
+      description: |
+        Members and admins can create or update category budgets in their own workspace.
+        Zero-valued entries are accepted and skipped. They do not count as created or updated.
+        A valid request can return 201 with both counts at zero and no writes.
       security:
         - sessionAuth: []
       requestBody:

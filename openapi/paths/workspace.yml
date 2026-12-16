@@ -219,6 +219,12 @@ paths:
                 $ref: '../schemas/WorkspaceInvitationsListResponse.yml#/WorkspaceInvitationsListResponse'
         '401':
           $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: The workspace is archived (WORKSPACE_INACTIVE).
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
 
