@@ -4,17 +4,11 @@ import { Window } from 'happy-dom';
 type Globals = Record<string, unknown>;
 const GLOBAL_KEYS = ['window', 'document', 'DOMParser'];
 
-// Same shape as LedgerProjections: a phone list and a desktop grid, each with every year
 const ledger = (open: string[] = []) =>
-  ['phone', 'desktop']
+  ['2026', '2027']
     .map(
-      (list) =>
-        `<div data-list="${list}">${['2026', '2027']
-          .map((year) => {
-            const isOpen = open.includes(`${list}:${year}`) ? ' open' : '';
-            return `<details data-ledger-year="${year}"${isOpen}><summary>${year}</summary></details>`;
-          })
-          .join('')}</div>`
+      (year) =>
+        `<details data-ledger-year="${year}"${open.includes(year) ? ' open' : ''}><summary>${year}</summary></details>`
     )
     .join('');
 
@@ -39,19 +33,18 @@ describe('renderLedger', () => {
     Object.assign(globalThis as Globals, saved);
   });
 
-  const openCopies = (region: Element) =>
-    Array.from(region.querySelectorAll('details[open]')).map(
-      (details) =>
-        `${details.parentElement?.getAttribute('data-list')}:${details.getAttribute('data-ledger-year')}`
+  const openYears = (region: Element) =>
+    Array.from(region.querySelectorAll('details[open]'), (details) =>
+      details.getAttribute('data-ledger-year')
     );
 
-  it('reopens only the copy of a year the reader had open', () => {
+  it('reopens only the year the reader had open', () => {
     const region = win.document.createElement('div');
-    region.innerHTML = ledger(['desktop:2027']);
+    region.innerHTML = ledger(['2027']);
 
     renderLedger(region as unknown as HTMLElement, ledger());
 
-    expect(openCopies(region as unknown as Element)).toEqual(['desktop:2027']);
+    expect(openYears(region as unknown as Element)).toEqual(['2027']);
   });
 
   it('leaves every year closed when none was open', () => {
@@ -60,6 +53,6 @@ describe('renderLedger', () => {
 
     renderLedger(region as unknown as HTMLElement, ledger());
 
-    expect(openCopies(region as unknown as Element)).toEqual([]);
+    expect(openYears(region as unknown as Element)).toEqual([]);
   });
 });

@@ -61,7 +61,7 @@ const formatAmounts = (
     class:list={[
       '@container grid gap-px overflow-hidden rounded-xl border border-edge bg-edge shadow-sm md:hidden',
       exactAmounts ? 'grid-cols-1' : summaryPhoneColumns(items.length),
-      dense && 'h-14',
+      dense && !exactAmounts && 'h-14',
     ]}
     aria-label={ariaLabel}
   >

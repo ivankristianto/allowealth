@@ -103,7 +103,7 @@ Component patterns for atoms, molecules, and organisms.
 | TransactionFiltersBar       | `src/components/organisms/TransactionFiltersBar.astro`       | Filters bar               |
 | TransactionDrawer           | `src/components/organisms/TransactionDrawer.astro`           | Transaction drawer        |
 | TransactionSummaryCards     | `src/components/organisms/TransactionSummaryCards.astro`     | Transaction summary cards |
-| WealthTrajectory            | `src/components/organisms/WealthTrajectory.astro`            | Wealth trajectory chart   |
+| ForecastComparison          | `src/components/organisms/ForecastComparison.astro`          | Forecast chart by mode    |
 
 ## Structure Template
 

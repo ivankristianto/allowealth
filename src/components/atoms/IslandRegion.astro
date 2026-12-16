@@ -6,6 +6,7 @@
 
 export interface Props {
   name: string;
+  as?: 'div' | 'span';
   id?: string;
   class?: string;
   skeletonClass?: string;
@@ -13,7 +14,7 @@ export interface Props {
   overlay?: boolean;
 }
 
-const { name, id, class: className, skeletonClass, overlay = false } = Astro.props;
+const { name, as: Tag = 'div', id, class: className, skeletonClass, overlay = false } = Astro.props;
 const hasSkeleton = Astro.slots.has('skeleton');
 ---
 
@@ -25,9 +26,9 @@ const hasSkeleton = Astro.slots.has('skeleton');
     </div>
   )
 }
-<div id={id} class={className} data-island-region={name}>
+<Tag id={id} class={className} data-island-region={name}>
   <slot />
-</div>
+</Tag>
 {
   /* Content that fades out with a transition stays visible for its duration and would cover an earlier skeleton */
   hasSkeleton && overlay && (
