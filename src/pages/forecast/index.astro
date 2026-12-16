@@ -58,6 +58,7 @@ const { forecast, error, currency, assumptions } = await loadForecastPage(user.w
               <select
                 class="select min-h-11 w-full border-ink-muted"
                 id="forecast-view"
+                data-testid="forecast-comparison"
                 data-forecast-view
               >
                 <option value="trajectory">Balances</option>
@@ -69,6 +70,7 @@ const { forecast, error, currency, assumptions } = await loadForecastPage(user.w
               <select
                 class="select min-h-11 w-full border-ink-muted"
                 id="forecast-range"
+                data-testid="forecast-range"
                 data-forecast-range-control
               >
                 <option value="full">Full forecast</option>
@@ -92,6 +94,7 @@ const { forecast, error, currency, assumptions } = await loadForecastPage(user.w
             type="button"
             class="button min-h-11 min-w-11 rounded-2xl"
             data-forecast-prev
+            data-testid="forecast-prev"
             aria-label="Previous month"
           >
             <ChevronLeft size={16} aria-hidden="true" />
@@ -101,6 +104,7 @@ const { forecast, error, currency, assumptions } = await loadForecastPage(user.w
             <select
               class="select min-h-11 w-full border-ink-muted"
               id="forecast-month"
+              data-testid="forecast-month"
               data-forecast-month-control
             ></select>
           </div>
@@ -108,6 +112,7 @@ const { forecast, error, currency, assumptions } = await loadForecastPage(user.w
             type="button"
             class="button min-h-11 min-w-11 rounded-2xl"
             data-forecast-next
+            data-testid="forecast-next"
             aria-label="Next month"
           >
             <ChevronRight size={16} aria-hidden="true" />

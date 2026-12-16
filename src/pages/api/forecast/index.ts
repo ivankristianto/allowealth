@@ -9,6 +9,7 @@ import {
 } from '@/lib/api/renderResponse';
 import { renderPartials } from '@/lib/islands/partials';
 import { logError } from '@/lib/utils';
+import ForecastAssumptionsSummaryPartial from '@/components/partials/ForecastAssumptionsSummaryPartial.astro';
 import ForecastTrajectorySummaryPartial from '@/components/partials/ForecastTrajectorySummaryPartial.astro';
 import ForecastTrajectoryPartial from '@/components/partials/ForecastTrajectoryPartial.astro';
 import ForecastGainsPartial from '@/components/partials/ForecastGainsPartial.astro';
@@ -17,7 +18,7 @@ import ForecastLedgerPartial from '@/components/partials/ForecastLedgerPartial.a
 /**
  * GET /api/forecast
  * JSON: the saved-assumption forecast reality check. With _render=html: the /forecast summary,
- * trajectory, gains and ledger partials, in the workspace currency.
+ * assumptions, trajectory, gains and ledger partials, in the workspace currency.
  */
 export const GET: APIRoute = async (context) => {
   const render = createRenderHelper(context.url, context.request);
@@ -34,6 +35,9 @@ export const GET: APIRoute = async (context) => {
       const container = await AstroContainer.create();
       return render.html(
         renderPartials({
+          assumptions: await container.renderToString(ForecastAssumptionsSummaryPartial, {
+            props: { assumptions: page.assumptions, currency: page.currency },
+          }),
           summary: await container.renderToString(ForecastTrajectorySummaryPartial, { props }),
           trajectory: await container.renderToString(ForecastTrajectoryPartial, { props }),
           gains: await container.renderToString(ForecastGainsPartial, { props }),

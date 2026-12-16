@@ -1,0 +1,17 @@
+---
+import type { Currency } from '@/lib/constants/currency';
+import type { ForecastAssumptions } from '@/lib/forecast';
+import { formatCurrency } from '@/lib/formatting';
+
+interface Props {
+  assumptions: ForecastAssumptions;
+  currency: Currency;
+}
+
+const { assumptions, currency } = Astro.props;
+---
+
+· <span class="font-mono">{formatCurrency(assumptions.monthlyTopup, currency)}</span> / month ·
+<span class="font-mono" data-testid="forecast-saved-apy">
+  {assumptions.annualRate}%
+</span>

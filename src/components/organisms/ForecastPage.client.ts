@@ -12,7 +12,13 @@ onPageReady((signal) => {
   const currency = page.dataset.currency;
   const islands = createIslandGroup({
     endpoint: '/api/forecast',
-    regions: { summary: {}, trajectory: {}, gains: {}, ledger: { render: renderLedger } },
+    regions: {
+      assumptions: { busy: false },
+      summary: {},
+      trajectory: {},
+      gains: {},
+      ledger: { render: renderLedger },
+    },
     currency: () => (currency && isValidCurrency(currency) ? currency : 'IDR'),
     root: page,
     requireAll: true,

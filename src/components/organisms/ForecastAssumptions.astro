@@ -1,6 +1,6 @@
 ---
 import AmountInput from '@/components/atoms/AmountInput.astro';
-import { formatCurrency } from '@/lib/formatting';
+import ForecastAssumptionsSummaryPartial from '@/components/partials/ForecastAssumptionsSummaryPartial.astro';
 import { formatAmountForDisplay } from '@/lib/formatting/amount-input';
 import { DEFAULT_WORKSPACE_SETTINGS } from '@/lib/constants/workspace-meta-keys';
 import { MAX_FORECAST_ANNUAL_RATE } from '@/lib/forecast/assumptions';
@@ -23,13 +23,20 @@ const defaults = DEFAULT_WORKSPACE_SETTINGS;
   data-default-topup={defaults.forecastMonthlyTopup}
   data-default-rate={defaults.forecastAnnualRate}
 >
-  <summary class="min-h-11 cursor-pointer content-center rounded-sm font-bold">
+  <summary
+    class="min-h-11 cursor-pointer content-center rounded-sm font-bold"
+    data-testid="forecast-assumptions-toggle"
+  >
     Forecast assumptions
     <span
       class="ml-1 wrap-anywhere text-xs font-medium text-ink-muted"
+      data-island-region="assumptions"
       data-forecast-assumption-summary
     >
-      · {formatCurrency(monthlyTopup, currency)} / month · {annualRate}%
+      <ForecastAssumptionsSummaryPartial
+        assumptions={{ monthlyTopup, annualRate }}
+        currency={currency}
+      />
     </span>
   </summary>
   <form method="post" class="grid gap-2 pb-3" aria-describedby="forecast-assumption-help">
@@ -46,7 +53,7 @@ const defaults = DEFAULT_WORKSPACE_SETTINGS;
           name="forecastMonthlyTopup"
           currency={currency}
           value={formatAmountForDisplay(String(monthlyTopup), currency)}
-          className="min-h-11 border-ink-muted"
+          className="min-h-11 border-ink-muted font-mono"
         />
       </div>
       <div class="grid w-36 max-w-full gap-1">
@@ -56,7 +63,8 @@ const defaults = DEFAULT_WORKSPACE_SETTINGS;
         <input
           id="forecast-apy"
           name="forecastAnnualRate"
-          class="input min-h-11 w-full border-ink-muted"
+          class="input min-h-11 w-full border-ink-muted font-mono"
+          data-testid="forecast-apy"
           type="number"
           min="0"
           max={MAX_FORECAST_ANNUAL_RATE}
@@ -65,10 +73,19 @@ const defaults = DEFAULT_WORKSPACE_SETTINGS;
           value={annualRate}
         />
       </div>
-      <button type="submit" class="button button-accent min-h-11 rounded-2xl">
+      <button
+        type="submit"
+        data-testid="forecast-apply"
+        class="button button-accent min-h-11 rounded-2xl"
+      >
         Apply
       </button>
-      <button type="button" class="button min-h-11 rounded-2xl" data-forecast-reset>
+      <button
+        type="button"
+        class="button min-h-11 rounded-2xl"
+        data-forecast-reset
+        data-testid="forecast-reset"
+      >
         Reset
       </button>
     </div>

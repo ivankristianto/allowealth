@@ -22,7 +22,7 @@ import { E2E_BASE_URL } from './server-url';
  *   const { id } = await createTransactionViaAPI(page.request, {...});
  */
 
-async function csrfHeaders(request: APIRequestContext): Promise<Record<string, string>> {
+export async function csrfHeaders(request: APIRequestContext): Promise<Record<string, string>> {
   const { cookies } = await request.storageState();
   const cookie = cookies.find(({ name }) => name === 'csrf_token');
   if (!cookie) throw new Error('CSRF cookie not found in the request context');

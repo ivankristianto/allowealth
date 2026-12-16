@@ -22,9 +22,9 @@ paths:
           in: query
           description: >-
             Set to `html` to get the `/forecast` page regions (`text/html`) instead of JSON, joined
-            by `<!-- PARTIAL:name -->` markers: `summary`, `trajectory`, `gains` and `ledger`, in the
-            workspace primary currency. If the forecast cannot be built, each region carries the
-            page's error state and the status is still 200. Used by the web UI after an assumption
+            by `<!-- PARTIAL:name -->` markers: `assumptions`, `summary`, `trajectory`, `gains` and `ledger`, in the
+            workspace primary currency. If the forecast cannot be built, the chart and ledger carry the
+            page's error state and the response still has status 200. Used by the web UI after an assumption
             is saved. Only honored with the header `X-Requested-With: XMLHttpRequest`; without it
             the request fails with 403. The `_partial` and `currency` parameters the web UI sends
             are ignored. API clients should omit it.

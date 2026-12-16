@@ -1,4 +1,5 @@
 ---
+import { formatCurrency } from '@/lib/formatting';
 import ForecastAmounts from '@/components/molecules/ForecastAmounts.astro';
 import type { Currency } from '@/lib/constants/currency';
 import type { ForecastTimelinePoint } from '@/lib/forecast';
@@ -35,7 +36,6 @@ const series = gains
       },
     ] as const);
 const ranges = Object.entries(forecastChartRanges(timeline, latestActualKey));
-const number = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 });
 const description = gains ? 'Monthly gains comparison' : 'Wealth trajectory';
 ---
 
@@ -46,7 +46,12 @@ const description = gains ? 'Monthly gains comparison' : 'Wealth trajectory';
 ) : timeline.length === 0 ? (
   <p class="text-ink-muted">Add account balance history to see your plan versus reality.</p>
 ) : (
-  <div class="space-y-2" data-forecast-comparison={comparison} data-latest-month={latestActualKey}>
+  <div
+    class="space-y-2"
+    data-forecast-comparison={comparison}
+    data-testid={`forecast-comparison-${comparison}`}
+    data-latest-month={latestActualKey}
+  >
     <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-hidden="true">
       {series.map(({ label, color, dash }) => (
         <li class="inline-flex items-center gap-1">
@@ -69,6 +74,12 @@ const description = gains ? 'Monthly gains comparison' : 'Wealth trajectory';
       .filter(([, points]) => points.length > 0)
       .map(([range, points]) => {
         const plot = forecastPlot(series.map(({ key }) => points.map((point) => point[key])));
+        const markerX = plot.x(
+          Math.max(
+            0,
+            points.findIndex((point) => point.key === latestActualKey)
+          )
+        );
         const period =
           points[0].key === points[points.length - 1].key
             ? points[0].dateLabel
@@ -83,11 +94,11 @@ const description = gains ? 'Monthly gains comparison' : 'Wealth trajectory';
             <figure class="rounded-card bg-surface p-2">
               <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
                 <div
-                  class="flex h-40 flex-col justify-between text-right text-xs leading-none text-ink-muted sm:h-52"
+                  class="flex h-40 flex-col justify-between text-right font-mono text-xs leading-none text-ink-muted sm:h-52"
                   aria-hidden="true"
                 >
                   {plot.ticks.map((value) => (
-                    <span>{number.format(value)}</span>
+                    <span>{formatCurrency(value, currency, { compact: true, symbol: false })}</span>
                   ))}
                 </div>
                 <svg
@@ -108,8 +119,8 @@ const description = gains ? 'Monthly gains comparison' : 'Wealth trajectory';
                     />
                   ))}
                   <line
-                    x1="0"
-                    x2="0"
+                    x1={markerX}
+                    x2={markerX}
                     y1="0"
                     y2="100"
                     class="stroke-ink-muted"
@@ -149,6 +160,7 @@ const description = gains ? 'Monthly gains comparison' : 'Wealth trajectory';
               {points.map((point, index) => (
                 <div
                   data-forecast-month={point.key}
+                  data-testid={`forecast-month-values-${comparison}-${range}-${point.key}`}
                   data-month-x={plot.x(index)}
                   hidden={point.key !== latestActualKey}
                 >

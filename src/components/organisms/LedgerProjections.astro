@@ -42,8 +42,15 @@ const { data = [], currency = 'IDR', error } = Astro.props;
             { label: 'Actual net savings', value: year.actualNetSavingsTotal, signed: true },
           ]}
         />
-        <details data-ledger-year={year.year} class="mt-1">
-          <summary class="min-h-11 cursor-pointer content-center rounded-sm text-sm font-semibold">
+        <details
+          data-ledger-year={year.year}
+          data-testid={`forecast-ledger-year-${year.year}`}
+          class="mt-1"
+        >
+          <summary
+            class="min-h-11 cursor-pointer content-center rounded-sm text-sm font-semibold"
+            data-testid={`forecast-ledger-year-toggle-${year.year}`}
+          >
             {year.months.length} months in {year.yearLabel}
           </summary>
           <ul class="divide-y divide-edge rounded-card border border-edge bg-surface" role="list">

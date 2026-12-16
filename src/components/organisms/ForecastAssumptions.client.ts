@@ -9,7 +9,6 @@ import {
   formatAmountForDisplay,
   stripAmountFormatting,
 } from '@/lib/formatting/amount-input';
-import { formatCurrency } from '@/lib/formatting/currency-client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 
 onPageReady((signal) => {
@@ -19,11 +18,9 @@ onPageReady((signal) => {
   const rate = form?.querySelector<HTMLInputElement>('#forecast-apy');
   const reset = form?.querySelector<HTMLButtonElement>('[data-forecast-reset]');
   const apply = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
-  const summary = container?.querySelector('[data-forecast-assumption-summary]');
   const status = form?.querySelector('[data-forecast-assumption-status]');
   const error = form?.querySelector('[data-forecast-assumption-error]');
-  if (!container || !form || !topup || !rate || !reset || !apply || !summary || !status || !error)
-    return;
+  if (!container || !form || !topup || !rate || !reset || !apply || !status || !error) return;
 
   const currency =
     container.dataset.currency && isValidCurrency(container.dataset.currency)
@@ -65,7 +62,6 @@ onPageReady((signal) => {
       }
 
       if (!signal.aborted && form.isConnected) {
-        summary.textContent = ` · ${formatCurrency(monthlyTopup, currency)} / month · ${annualRate}%`;
         status.textContent = 'Assumptions saved.';
         document.dispatchEvent(new CustomEvent(FORECAST_ASSUMPTIONS_SAVED));
       }
