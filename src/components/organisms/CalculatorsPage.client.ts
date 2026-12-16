@@ -7,6 +7,7 @@ import {
 import { isValidCurrency } from '@/lib/constants/currency';
 import { sanitizeHtmlFragment } from '@/lib/dom/sanitize-fragment';
 import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
+import { canFormatPrincipal } from '@/lib/calculators/principal';
 import { parseCalculatorTab, writeCalculatorTab } from '@/lib/calculators/tabs';
 
 let pageController: AbortController | undefined;
@@ -67,8 +68,7 @@ function initCalculatorsPage(): void {
   const initialMessage = placeholder.textContent?.trim() ?? '';
   const currencyAttr = form.dataset.primaryCurrency;
   const currency = currencyAttr && isValidCurrency(currencyAttr) ? currencyAttr : 'IDR';
-  const isAmountText = (value: string) => /^-?[\d.,]*$/.test(value.trim());
-  const formatter = attachAmountFormatter(principal, currency, isAmountText);
+  const formatter = attachAmountFormatter(principal, currency, canFormatPrincipal);
 
   const principalValue = () => Number(stripAmountFormatting(principal.value, currency) || NaN);
   const fields = [
@@ -77,7 +77,7 @@ function initCalculatorsPage(): void {
       isValid: () => {
         const value = principalValue();
         return (
-          isAmountText(principal.value) &&
+          canFormatPrincipal(principal.value) &&
           Number.isFinite(value) &&
           value >= 0 &&
           value <= 1_000_000_000_000
@@ -168,9 +168,14 @@ function initCalculatorsPage(): void {
     const origin = document.activeElement;
     pending = request;
     setBusy(true);
-    const waitingFocus = document.activeElement;
-    const keepsFocus = () =>
-      form.getClientRects().length && document.activeElement === waitingFocus;
+    const keepsFocus = () => {
+      const active = document.activeElement;
+      // Disabling a focused submit button can move focus to the body after this task.
+      return (
+        form.getClientRects().length > 0 &&
+        (active === origin || (origin === submit && active === document.body))
+      );
+    };
     showPlaceholder('Calculating growth…');
     status.textContent = 'Calculating growth.';
     try {

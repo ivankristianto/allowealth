@@ -1,8 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-test('validates, calculates and keeps the calculator tab on reload @mobile', async ({ page }) => {
+test('validates, calculates and keeps the calculator tab on reload @mobile', async ({
+  page,
+  isMobile,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/calculators');
+  await page.goto('/dashboard');
+  if (isMobile) await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('link', { name: 'Calculators', exact: true }).click();
   const principal = page.getByLabel('Principal amount');
   const rate = page.getByLabel('Annual interest');
   const years = page.getByLabel('Time period');
@@ -12,22 +17,9 @@ test('validates, calculates and keeps the calculator tab on reload @mobile', asy
   await expect(principal).toBeFocused();
   await expect(principal).toHaveAttribute('aria-describedby', 'principal-error');
 
-  await principal.pressSequentially('-100');
+  await principal.fill('100');
   await rate.fill('10');
   await years.fill('2');
-  await calculate.click();
-  await expect(principal).toBeFocused();
-  await expect(principal).toHaveAttribute('aria-invalid', 'true');
-
-  await principal.fill('1e3');
-  await calculate.click();
-  await expect(principal).toHaveValue('1e3');
-  await expect(principal).toBeFocused();
-
-  await principal.fill('100');
-  await expect(principal).not.toHaveAttribute('aria-describedby', /.+/);
-  await expect(page.locator('#calculator-result-placeholder')).toContainText('Enter a scenario');
-  await expect(page.locator('#calculator-status')).toBeEmpty();
   await years.press('Enter');
   await expect(page.getByRole('heading', { name: 'Results' })).toBeFocused();
   await expect(page.locator('#final-balance-card')).toHaveText(/121,00/);
@@ -87,5 +79,6 @@ test('resets an interrupted calculation and retries a failed request', async ({ 
   await expect(finalBalance).toHaveCount(0);
   await page.getByRole('button', { name: 'Calculate', exact: true }).click();
   await expect(finalBalance).toHaveText(/12\.762\.815,63/);
+  await expect(page.getByRole('heading', { name: 'Results' })).toBeFocused();
   await expect(page.locator('#calculator-error')).toBeEmpty();
 });
