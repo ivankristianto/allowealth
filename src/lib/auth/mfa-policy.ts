@@ -1,7 +1,7 @@
 import { getCurrentAdapter, type BetterAuthOptions, type BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { getEnv } from '@/lib/env';
-import { mfaReplacementEndpoints } from './mfa-replacement';
+import { createMfaReplacementEndpoints, type TotpVerifier } from './mfa-replacement';
 import {
   ID_TOKEN_SIGN_IN_PATH,
   OAUTH_CALLBACK_PATH,
@@ -44,7 +44,7 @@ export function mfaCookiePrefix(generation = getMfaGeneration()): string {
   return generation ? `allowealth-mfa-${generation}` : 'allowealth';
 }
 
-export function createMfaPolicy(generation: string) {
+export function createMfaPolicy(generation: string, verifyTotp: TotpVerifier) {
   const sessionIdPrefix = `mfa-${generation}:`;
   const isPolicySession = (id: string) => id.startsWith(sessionIdPrefix);
   const beforeSessionCreate: NonNullable<SessionCreateHooks['before']> = async (session, ctx) => {
@@ -97,7 +97,7 @@ export function createMfaPolicy(generation: string) {
 
   const plugin = {
     id: 'required-interactive-mfa',
-    endpoints: mfaReplacementEndpoints,
+    endpoints: createMfaReplacementEndpoints(verifyTotp),
     hooks: {
       before: [
         {

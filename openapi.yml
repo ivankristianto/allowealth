@@ -104,6 +104,10 @@ paths:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1verify-backup-code'
   /api/auth/two-factor/disable:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1disable'
+  /api/auth/two-factor/start-replacement:
+    $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1start-replacement'
+  /api/auth/two-factor/finish-replacement:
+    $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1finish-replacement'
   /api/auth/two-factor/generate-backup-codes:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1generate-backup-codes'
   /api/auth/request-password-reset:

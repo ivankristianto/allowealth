@@ -376,10 +376,8 @@ optional configuration reuses its original cookie namespace. With the default li
 wait seven days after the optional deployment last accepted interactive traffic. The
 ten-minute two-factor challenge expires within that window. If your deployment changes
 these lifetimes, use the longest configured lifetime across live session and verification
-records in SQLite and the configured secondary store. For an immediate cutover, use Better
-Auth's session-revocation flow for each affected user so it clears SQLite and secondary-store
-copies. Allow all remaining pre-cutover sign-in challenges to expire before reopening
-traffic. Test the prior optional browser profile and confirm it requires sign-in.
+records in SQLite and the configured secondary store. Test the prior optional browser
+profile before reopening traffic and confirm it requires sign-in.
 
 Keep the same Better Auth secret and authenticator data so enrolled users keep their
 second factors and backup codes. Re-enabling the policy takes a fresh generation and the

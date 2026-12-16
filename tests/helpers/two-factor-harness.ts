@@ -30,6 +30,7 @@ export function setRequiredMfaEnvironment(generation = 'test-generation'): void 
 export const PASSWORD = 'correct-horse-battery-staple';
 export const TEST_SECRET = 'test-secret-for-two-factor-sign-in-0123456789abcdef';
 export const TEST_ENV = {
+  AUTH_MFA_REQUIRED_GENERATION: '',
   NODE_ENV: 'test',
   BETTER_AUTH_SECRET: TEST_SECRET,
   SIGNUP_MODE: 'public',

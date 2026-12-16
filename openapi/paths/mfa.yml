@@ -266,13 +266,17 @@ paths:
                   status:
                     type: boolean
         '400':
-          description: INVALID_CODE or MFA_REPLACEMENT_EXPIRED
+          description: Invalid input or MFA_REPLACEMENT_EXPIRED
           content:
             application/json:
               schema:
                 $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
         '401':
-          $ref: '../responses/common.yml#/Unauthorized'
+          description: Sign-in required or INVALID_CODE
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
 
   /api/auth/two-factor/generate-backup-codes:
     post:

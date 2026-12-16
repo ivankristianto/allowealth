@@ -72,7 +72,7 @@ export default defineConfig({
   webServer: {
     ...(useDevServer ? devServer : buildServer),
     url: E2E_BASE_URL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 
   projects: [

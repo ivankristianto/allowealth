@@ -117,7 +117,10 @@ async function loadAccountState(userId: string): Promise<AuthAccountState | null
 function createAuthInstance() {
   const protectionsEnabled = authProtectionsEnabled();
   const generation = getMfaGeneration();
-  const mfaPolicy = generation ? createMfaPolicy(generation) : undefined;
+  const twoFactorPlugin = challengeTwoFactorOnEverySignIn(twoFactor());
+  const mfaPolicy = generation
+    ? createMfaPolicy(generation, twoFactorPlugin.endpoints.verifyTOTP)
+    : undefined;
 
   const secret = getEnv('BETTER_AUTH_SECRET');
   if (!secret) {
@@ -154,7 +157,7 @@ function createAuthInstance() {
     | ReturnType<typeof logCompletedSignIn>
     | ReturnType<typeof createMfaPolicy>['plugin']
   > = [
-    challengeTwoFactorOnEverySignIn(twoFactor()),
+    twoFactorPlugin,
     refuseTrustedDevices(),
     twoFactorCallbackRedirect(),
     logCompletedSignIn((userId) => securityActivityService.logEvent({ type: 'login', userId })),
