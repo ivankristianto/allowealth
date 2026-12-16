@@ -6,7 +6,10 @@ import { DEFAULT_USER_SETTINGS, type UserSettings } from '@/lib/constants/user-m
 import { logError } from '@/lib/logger';
 import { userMetaService } from '@/services';
 
+import type { WorkspaceSettingsData } from '@/lib/settings/workspace-data';
+
 interface Props {
+  workspaceSettings?: WorkspaceSettingsData;
   title: string;
   currentPath: string;
   subtitle?: string;
