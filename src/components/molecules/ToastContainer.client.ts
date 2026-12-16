@@ -2,7 +2,7 @@ import { animate } from 'motion/mini';
 import { TOAST_ANIMATION_CONFIG } from '@/lib/animations';
 import {
   toasts,
-  expiringToastId,
+  exitingToastId,
   pauseToast,
   removeToast,
   resumeToast,
@@ -211,7 +211,7 @@ function reconcileDOM(currentToasts: readonly ToastMessage[]): void {
     if (!currentIds.has(id) && !dismissing.has(id)) {
       const element = renderedToasts.get(id);
       if (!element) continue;
-      if (expiringToastId.get() === id) void dismissToast(id, element, false);
+      if (exitingToastId.get() === id) void dismissToast(id, element, false);
       else removeToastElement(id, element);
     }
   }
