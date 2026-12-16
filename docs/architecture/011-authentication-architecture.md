@@ -311,3 +311,67 @@ Users can unlink Google if they have another sign-in method (password or another
 - `src/components/molecules/SecurityPasskeysCard.astro` - Passkey management
 - `src/components/molecules/LoginForm.astro` - Login with passkey support
 - Better Auth Passkey docs: https://better-auth.com/docs/plugins/passkey
+
+## Required MFA for interactive sign-in
+
+Leave `AUTH_MFA_REQUIRED_GENERATION` unset or empty for the default optional enrollment.
+A non-empty value of 8–32 lowercase letters, digits or hyphens enables the policy for the
+whole deployment. Start the value with a letter or digit and choose a fresh value for each
+activation. Use the same configuration on every instance that serves interactive traffic.
+
+Every interactive account, including administrators, needs a confirmed authenticator
+enrollment. Complete setup in **Settings → Security** by entering the first authenticator
+code. The server checks both the enrollment flag and Better Auth's verified authenticator
+record. Starting setup or saving the displayed backup codes alone leaves enrollment incomplete.
+
+| Sign-in method                          | When the policy is required                                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Email and password                      | Complete sign-in with an authenticator code or a one-time backup code.                                      |
+| Linked Google account                   | Google authenticates the first step. Complete sign-in with an authenticator code or a one-time backup code. |
+| Passkey with local user verification    | A PIN or biometric verified by the authenticator completes sign-in for an enrolled account.                 |
+| Passkey without local user verification | Complete sign-in with an authenticator code or a one-time backup code.                                      |
+
+Email verification, workspace eligibility, and role checks still apply. The policy covers
+interactive sessions and initiating new OAuth consent through the browser. Already issued
+OAuth tokens, app passwords, and other non-interactive credentials keep their existing scope
+and revocation rules. Trusted-device exemptions remain disabled.
+
+### Activation and onboarding
+
+1. Keep MFA optional while users enroll. Finish installer setup before activation. Users who
+   only sign in with Google can use the existing password reset flow for their verified mailbox
+   to establish a password before enrolling. Keep the account linking and verification rules
+   in place.
+2. Confirm that every required user has completed enrollment. Have at least two separately
+   enrolled administrators with separate authenticators and securely stored backup codes.
+   Have each administrator test a fresh sign-in and recover a session with a backup code in
+   a separate browser profile. Keep deployment configuration access independent of app sign-in.
+3. Set a new generation on all instances in a coordinated cutover. Existing browser sessions
+   and sign-in challenges require a fresh sign-in. Verify sign-in for both administrators and
+   check that an unenrolled account sees the enrollment message. Keep the previous configuration
+   available for rollback.
+
+Required mode serves a closed cohort. Email registration, Google account creation, and
+invitation signup pause until the deployment returns to optional mode. Schedule enrollment
+for new accounts as a controlled change across the entire deployment. There is no per-user,
+per-role or workspace exemption.
+
+### Recovery and rollback
+
+An enrolled user who loses an authenticator can complete the second step with a saved
+backup code. Each code works once. A previously registered passkey with local user
+verification can also sign in to the enrolled account. Use Settings → Security to replace
+backup codes. The required policy blocks disabling MFA, so replacing the authenticator
+itself needs a controlled optional-enrollment window and a working sign-in method.
+Password reset preserves MFA enrollment and requires a normal sign-in afterward.
+An account that has lost every qualifying sign-in and recovery method remains locked.
+Keep an independently enrolled administrator and avoid editing authenticator records by hand.
+
+To roll back the deployment requirement, stop serving interactive traffic during the switch
+and unset the generation on all instances. Before reopening traffic, ensure all sessions
+and pending sign-in challenges from the prior optional deployment have expired or have
+been invalidated in the authoritative session and verification stores, including configured
+secondary storage. The optional configuration reuses its original cookie namespace.
+Keep the same Better Auth secret and authenticator data so enrolled users keep their second
+factors and backup codes. Re-enabling the policy takes a fresh generation and the same
+activation checks.

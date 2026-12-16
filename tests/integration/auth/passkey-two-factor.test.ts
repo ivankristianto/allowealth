@@ -73,6 +73,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  realAuthModule.resetAuthInstance();
   setTestEnv(TEST_ENV);
   clearRateLimitStore();
   resetCacheManager();
@@ -164,4 +165,43 @@ describe('passkey sign-in with two-factor off', () => {
     expect(setCookies(response)['allowealth.session_token']).toBeTruthy();
     expect(await access(jar)).toEqual(SIGNED_IN);
   });
+});
+
+describe('passkeys with required interactive MFA', () => {
+  it('requires verified enrollment even when the device verifies the user', async () => {
+    const testUser = await harness.signUp();
+    const softwarePasskey = await registerSoftwarePasskey(testUser.id);
+    setTestEnv({ ...TEST_ENV, AUTH_MFA_REQUIRED_GENERATION: 'test-generation' });
+    realAuthModule.resetAuthInstance();
+
+    const { jar, response } = await signInWithPasskey(softwarePasskey, { userVerified: true });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: 'MFA_ENROLLMENT_REQUIRED' });
+    expect(await access(jar)).toEqual(SIGNED_OUT);
+  });
+
+  it.each([true, false])(
+    'applies local passkey verification (%s) after enrollment',
+    async (userVerified) => {
+      const testUser = await harness.signUp();
+      await harness.enableTwoFactor(testUser);
+      const softwarePasskey = await registerSoftwarePasskey(testUser.id);
+      setTestEnv({ ...TEST_ENV, AUTH_MFA_REQUIRED_GENERATION: 'test-generation' });
+      realAuthModule.resetAuthInstance();
+
+      const { jar, response } = await signInWithPasskey(softwarePasskey, { userVerified });
+      expect(response.status).toBe(200);
+      if (userVerified) {
+        expect(await access(jar)).toEqual(SIGNED_IN);
+        return;
+      }
+      expect(await response.json()).toMatchObject({ twoFactorRedirect: true });
+      expect(await access(jar)).toEqual(SIGNED_OUT);
+      const verify = await post('/two-factor/verify-totp', jar, {
+        code: await harness.currentTotp(testUser),
+      });
+      expect(verify.status).toBe(200);
+      expect(await access(jar)).toEqual(SIGNED_IN);
+    }
+  );
 });
