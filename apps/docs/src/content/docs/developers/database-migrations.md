@@ -18,7 +18,7 @@ Drizzle reads the schema in `src/db/schema/sqlite/` and stores the migration his
      DATABASE_URL="$db_copy" bun run db:migrate
    ```
 
-4. Run the same migration command against a fresh SQLite file to verify that the full history applies. Check the affected app behavior with the migrated data.
+4. Run `mktemp` to create an empty file, then enter its path when repeating step 3. This verifies that the full migration history applies. Check the affected app behavior with the migrated data.
 5. Commit the schema changes, generated SQL, and updates to the journal and snapshots in `drizzle/sqlite/meta/` together. Keep previously committed migrations intact.
 
 If you revise the schema before sharing the migration, remove the SQL file, matching snapshot, and final `_journal.json` entry for your uncommitted migration. Run `bun run db:generate` again and repeat the upgrade check on a fresh copy of the previous database.
