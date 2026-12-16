@@ -31,7 +31,7 @@ let page: SwipeDeletePage | null = null;
 
 function dropUndoToast(transactionId: string): void {
   const toastId = undoToastIds.get(transactionId);
-  if (toastId) removeToast(toastId);
+  if (toastId) removeToast(toastId, { animate: true });
   undoToastIds.delete(transactionId);
 }
 

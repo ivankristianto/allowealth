@@ -15,15 +15,7 @@
  * @module animations
  */
 
-// Toast animations
-export {
-  TOAST_ENTER_KEYFRAMES,
-  TOAST_EXIT_KEYFRAMES,
-  TOAST_ANIMATION_OPTIONS,
-  TOAST_ANIMATION_CONFIG,
-  TOAST_INITIAL_STYLES,
-} from './toast';
-export type { ToastAnimationPreset } from './toast';
+export { TOAST_ANIMATION_CONFIG } from './toast';
 
 // Centralized animation utilities (from ../animation-utils.ts)
 // Re-export general-purpose animation configurations
@@ -47,13 +39,4 @@ export type {
   ComponentAnimation,
 } from '../animation-utils';
 
-// Drawer animations
-export {
-  DRAWER_BACKDROP_ANIMATION_OPTIONS,
-  DRAWER_CONTENT_ENTER_KEYFRAMES,
-  DRAWER_CONTENT_EXIT_KEYFRAMES,
-  DRAWER_CONTENT_ENTER_OPTIONS,
-  DRAWER_CONTENT_EXIT_OPTIONS,
-  DRAWER_ANIMATION_CONFIG,
-  DRAWER_CONTENT_INITIAL_STYLES,
-} from './drawer';
+export { DRAWER_ANIMATION_CONFIG } from './drawer';
