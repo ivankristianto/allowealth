@@ -186,7 +186,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
 
   /api/auth/two-factor/start-replacement:
     post:
@@ -224,15 +224,19 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
         '401':
-          $ref: '../responses/common.yml#/Unauthorized'
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
         '403':
           description: MFA_FRESH_SIGN_IN_REQUIRED
           content:
             application/json:
               schema:
-                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
 
   /api/auth/two-factor/finish-replacement:
     post:
@@ -270,13 +274,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
         '401':
           description: Sign-in required or INVALID_CODE
           content:
             application/json:
               schema:
-                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
 
   /api/auth/two-factor/generate-backup-codes:
     post:

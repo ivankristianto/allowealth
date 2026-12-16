@@ -9,7 +9,7 @@ import { createOTP } from '@better-auth/utils/otp';
 import { and, eq, like } from 'drizzle-orm';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { db } from '@/db';
-import { account, users, verification } from '@/db/schema';
+import { account, session as authSession, users, verification } from '@/db/schema';
 import * as realAuthServer from '@/lib/auth/server';
 import { resetCacheManager } from '@/lib/cache';
 import { setTestEnv } from '@/lib/env';
@@ -647,16 +647,32 @@ describe('required MFA maintenance', () => {
     const unenrolled = await harness.signUp();
     const enrolled = await harness.signUp();
     await enableTwoFactor(enrolled);
-    const adapter = (await auth.$context).internalAdapter;
-    await adapter.deleteUserSessions(unenrolled.id);
-    await adapter.deleteUserSessions(enrolled.id);
+    const pending = new CookieJar();
+    const credentials = { email: enrolled.email, password: PASSWORD };
+    const interrupted = await post('/sign-in/email', pending, credentials);
+    expect(await interrupted.json()).toMatchObject({ twoFactorRedirect: true });
+    const challenge = twoFactorChallengeId(pending);
 
     requireMfa();
     expect(await access(unenrolled.jar)).toEqual(SIGNED_OUT);
+    const expiredAt = new Date(Date.now() - 60_000);
+    await db
+      .update(authSession)
+      .set({ expiresAt: expiredAt })
+      .where(eq(authSession.userId, unenrolled.id));
+    await db
+      .update(verification)
+      .set({ expiresAt: expiredAt })
+      .where(eq(verification.identifier, challenge));
 
     setTestEnv(TEST_ENV);
     realAuthModule.resetAuthInstance();
     expect(await access(unenrolled.jar)).toEqual(SIGNED_OUT);
+    const expired = await post('/two-factor/verify-totp', pending, {
+      code: await currentTotp(enrolled),
+    });
+    expect(expired.ok).toBe(false);
+    expect(await access(pending)).toEqual(SIGNED_OUT);
     const newUser = await harness.signUp();
     expect(await access(newUser.jar)).toEqual(SIGNED_IN);
     const jar = new CookieJar();

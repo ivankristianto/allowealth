@@ -61,7 +61,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
         '422':
           description: Validation or Better Auth request error
           content:
@@ -141,7 +141,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
 
   /api/auth/sign-in/social:
     post:
