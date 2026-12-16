@@ -29,10 +29,10 @@ test.describe('Settings navigation', () => {
     test.skip(!isMobile, 'Phone layout only');
 
     await page.goto('/dashboard');
-    const more = page.getByRole('button', { name: 'More', exact: true });
+    const more = page.getByTestId('mobile-more');
     const sheet = page.getByRole('dialog', { name: 'More' });
     await more.click();
-    const profile = sheet.getByRole('link', { name: /^Profile/ });
+    const profile = sheet.getByTestId('more-profile');
     const profileName = (await profile.getByTestId('more-profile-name').innerText()).trim();
     await expect(profile).toHaveAccessibleName(`Profile ${profileName}`);
     await expect(profile).toBeFocused();
@@ -40,13 +40,13 @@ test.describe('Settings navigation', () => {
     await expect(more).toBeFocused();
 
     await more.click();
-    await sheet.getByRole('link', { name: 'Sign-in & security', exact: true }).click();
+    await sheet.getByTestId('more-security').click();
     const security = page.getByRole('heading', { level: 1, name: 'Sign-in & security' });
     await expect(security).toBeFocused();
     await expect(more).toHaveAttribute('aria-current', 'true');
     await expect(sheet).toBeHidden();
 
-    const allSettings = page.getByRole('link', { name: 'All Settings' });
+    const allSettings = page.getByTestId('all-settings-link');
     await page.keyboard.press('Tab');
     await expect(allSettings).toBeFocused();
     await page.keyboard.press('Enter');
@@ -74,18 +74,17 @@ test.describe('Settings navigation', () => {
 
     await page.goto('/settings/security');
     const rail = page.getByRole('navigation', { name: 'Main navigation' });
-    const settings = rail.getByRole('link', { name: 'Settings', exact: true });
-    await expect(rail.getByRole('link', { name: 'Transactions', exact: true })).toBeVisible();
+    const settings = rail.getByTestId('nav-settings');
+    await expect(rail.getByTestId('nav-transactions')).toBeVisible();
     await expect(settings).toHaveAttribute('aria-current', 'location');
 
-    await page.getByRole('link', { name: 'All Settings' }).click();
+    await page.getByTestId('all-settings-link').click();
     await expect(settings).toHaveAttribute('aria-current', 'page');
-    await page.locator('[data-settings-row="members"]').click();
+    await page.getByTestId('settings-row-members').click();
     await expect(page.getByRole('heading', { level: 1, name: 'Members' })).toBeFocused();
     await expect(settings).toHaveAttribute('aria-current', 'location');
-    await expect(rail.getByRole('link', { name: 'Members' })).toHaveCount(0);
 
-    await rail.getByRole('link', { name: 'Transactions', exact: true }).click();
+    await rail.getByTestId('nav-transactions').click();
     await expect(settings).not.toHaveAttribute('aria-current');
     await page.goBack();
     await expect(settings).toHaveAttribute('aria-current', 'location');

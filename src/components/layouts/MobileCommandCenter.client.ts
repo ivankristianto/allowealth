@@ -3,9 +3,27 @@ import { performLogout } from '@/lib/utils/client';
 /** Opens the More sheet, closes it before a link navigates, and signs out. */
 export function initMobileNav(signal: AbortSignal): void {
   const root = document.querySelector<HTMLElement>('[data-mobile-nav]');
+  const dock = root?.querySelector<HTMLElement>('[data-bottom-nav]');
   const sheet = root?.querySelector<HTMLDialogElement>('[data-more-sheet]');
   const openButton = root?.querySelector<HTMLButtonElement>('[data-more-open]');
-  if (!root || !sheet || !openButton) return;
+  if (!dock || !sheet || !openButton) return;
+
+  const updateDockHeight = () => {
+    const height = dock.offsetHeight;
+    if (height) document.documentElement.style.setProperty('--app-bottom-nav-h', `${height}px`);
+    else document.documentElement.style.removeProperty('--app-bottom-nav-h');
+  };
+  const dockObserver = new ResizeObserver(updateDockHeight);
+  dockObserver.observe(dock);
+  signal.addEventListener(
+    'abort',
+    () => {
+      dockObserver.disconnect();
+      document.documentElement.style.removeProperty('--app-bottom-nav-h');
+    },
+    { once: true }
+  );
+  updateDockHeight();
 
   openButton.addEventListener('click', () => sheet.showModal(), { signal });
 

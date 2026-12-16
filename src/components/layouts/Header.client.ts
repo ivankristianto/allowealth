@@ -1,7 +1,6 @@
 import type { TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import { FILTERS_RESET_EVENT, PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
-
-let controller: AbortController | null = null;
+import { onPageReady } from '@/lib/page-lifecycle.client';
 
 function dispatchDrawerOpenEvent(): void {
   document.dispatchEvent(new CustomEvent('open-transaction-drawer'));
@@ -27,10 +26,27 @@ function resolvePeriodLabel(period: string): string | null {
   return periodOption.dataset.periodLabel || periodOption.textContent?.trim() || null;
 }
 
-function initHeaderListeners(): void {
-  controller?.abort();
-  controller = new AbortController();
-  const { signal } = controller;
+function initHeaderListeners(signal: AbortSignal): void {
+  const heading = document.querySelector<HTMLElement>('[data-settings-focus]');
+  if (heading) {
+    heading.removeAttribute('data-settings-focus');
+    heading.focus({ preventScroll: true });
+  }
+
+  document.addEventListener(
+    'astro:before-swap',
+    (event: TransitionBeforeSwapEvent) => {
+      if (
+        !event.to.hash &&
+        (event.from.pathname !== event.to.pathname || event.from.search !== event.to.search)
+      ) {
+        event.newDocument
+          .querySelector('[data-settings-heading]')
+          ?.setAttribute('data-settings-focus', '');
+      }
+    },
+    { signal }
+  );
 
   document.addEventListener('click', handleHeaderClick, { signal });
 
@@ -58,19 +74,4 @@ function initHeaderListeners(): void {
   );
 }
 
-initHeaderListeners();
-document.addEventListener('astro:page-load', initHeaderListeners);
-
-let focusSettingsHeading = false;
-
-document.addEventListener('astro:before-swap', (event: TransitionBeforeSwapEvent) => {
-  focusSettingsHeading =
-    !event.to.hash &&
-    (event.from.pathname !== event.to.pathname || event.from.search !== event.to.search);
-});
-
-document.addEventListener('astro:page-load', () => {
-  if (!focusSettingsHeading) return;
-  focusSettingsHeading = false;
-  document.querySelector<HTMLElement>('[data-settings-heading]')?.focus({ preventScroll: true });
-});
+onPageReady(initHeaderListeners);

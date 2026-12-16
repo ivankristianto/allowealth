@@ -450,7 +450,7 @@ test.describe('super admin account settings', () => {
     await loginAsSuperAdmin(page, email, password);
 
     await page.goto('/settings');
-    await expect(page.locator('[data-settings-row]')).toHaveCount(2);
+    await expect(page.getByTestId(/^settings-row-/)).toHaveCount(2);
     await expect(page.locator('[data-settings-row="profile"]')).toBeVisible();
     await expect(page.locator('[data-settings-row="security"]')).toBeVisible();
 
@@ -491,9 +491,9 @@ test.describe('super admin account settings', () => {
       'location'
     );
     await expect(adminNav.getByRole('link', { name: 'Admin Dashboard' })).toBeVisible();
-    await page.getByRole('link', { name: 'All Settings' }).click();
+    await page.getByTestId('all-settings-link').click();
     await expect(page).toHaveURL(/\/settings$/);
-    await expect(page.locator('[data-settings-row]')).toHaveCount(2);
+    await expect(page.getByTestId(/^settings-row-/)).toHaveCount(2);
 
     await page.goto('/settings/security');
     const newPassword = 'NewPassword456!';

@@ -86,6 +86,7 @@ const iconTileClass =
                   href={section.href}
                   class:list={[rowClass, rowLinkClass]}
                   data-settings-row={section.id}
+                  data-testid={`settings-row-${section.id}`}
                 >
                   <span class={iconTileClass}>
                     <Icon size={20} aria-hidden="true" />
