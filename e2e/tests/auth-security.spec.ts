@@ -463,7 +463,7 @@ test.describe('security auth', () => {
     await page.getByTestId('mfa-verification-input').fill(generateCurrentMfaCode(email));
     await page.getByTestId('mfa-verify-btn').click();
 
-    const backupCodeItems = page.locator('[data-backup-codes-list] > div');
+    const backupCodeItems = page.getByTestId('mfa-backup-code');
     await expect.poll(async () => await backupCodeItems.count()).toBeGreaterThan(0);
     const backupCode = (await backupCodeItems.first().textContent())?.trim() ?? '';
     await page.locator('[data-backup-codes-saved]').check();
@@ -616,7 +616,7 @@ test.describe('super admin account settings', () => {
     await page.getByTestId('mfa-verification-input').fill(generateCurrentMfaCode(email));
     await page.getByTestId('mfa-verify-btn').click();
 
-    const backupCodeItems = page.locator('[data-backup-codes-list] > div');
+    const backupCodeItems = page.getByTestId('mfa-backup-code');
     await expect.poll(async () => await backupCodeItems.count()).toBeGreaterThan(0);
     await page.locator('[data-backup-codes-saved]').check();
     await page.locator('[data-close-backup-codes]').click();
