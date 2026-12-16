@@ -1,0 +1,34 @@
+paths:
+  /api/security/audit-logs:
+    get:
+      tags: [User]
+      summary: Download the security audit CSV
+      description: |
+        Exports up to 1,000 of the current user's most recent audit entries for the active workspace.
+        Columns are Timestamp, Action, Entity Type, Entity ID, Details, and Acting Token, in that order.
+        Acting Token is the recorded display name followed by the token kind in parentheses.
+        It is empty when attribution is unavailable. Entity ID is empty for token entities.
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Security audit CSV attachment
+          headers:
+            Content-Disposition:
+              description: Attachment filename with the current date in the workspace timezone
+              schema:
+                type: string
+                example: 'attachment; filename="security-audit-2024-01-15.csv"'
+          content:
+            text/csv:
+              schema:
+                type: string
+                example: |
+                  Timestamp,Action,Entity Type,Entity ID,Details,Acting Token
+                  2024-01-15T10:00:00.000Z,Created Transaction,Transaction,example-transaction,Record created,Nightly import (App Password)
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

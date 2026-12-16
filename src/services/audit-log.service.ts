@@ -7,6 +7,8 @@
 
 import { type IDatabase, getActiveSchema } from '@/db';
 import { and, desc, eq, gte, lte } from 'drizzle-orm';
+import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
+import type { TokenActor } from '@/lib/token-actor';
 import { getCurrentDateISO, getRuntimeTimeZone } from '@/lib/utils/date';
 import { WorkspaceMetaService } from './workspace-meta.service';
 
@@ -65,6 +67,13 @@ const ENTITY_LABELS: Record<string, string> = {
   session: 'Session',
   user_mfa: 'MFA',
 };
+
+const TOKEN_KIND_LABELS: Record<TokenActor['kind'], string> = {
+  app_password: 'App Password',
+  oauth: 'OAuth',
+};
+
+const TOKEN_ENTITY_TYPES = new Set(['api_key', 'app_password', 'mcp_token']);
 
 /**
  * Actions whose ACTION_LABEL already describes the entity,
@@ -190,6 +199,10 @@ interface SecurityEventRow extends AuditLogRow {
   actorTokenName: string | null;
 }
 
+interface AuditExportRow extends Omit<SecurityEventRow, 'id' | 'workspaceId'> {
+  actorTokenKind: TokenActor['kind'] | null;
+}
+
 export class AuditLogService {
   private get schema() {
     return getActiveSchema();
@@ -296,27 +309,30 @@ export class AuditLogService {
     // services (e.g. transaction.service.ts).
     const rows = await (this.db as any)
       .select({
-        id: auditLogs.id,
         action: auditLogs.action,
         entityType: auditLogs.entity_type,
         entityId: auditLogs.entity_id,
-        workspaceId: auditLogs.workspace_id,
         createdAt: auditLogs.created_at,
         oldValue: auditLogs.old_value,
         newValue: auditLogs.new_value,
+        actorTokenName: auditLogs.actor_token_name,
+        actorTokenKind: auditLogs.actor_token_kind,
       })
       .from(auditLogs)
       .where(and(...conditions))
       .orderBy(desc(auditLogs.created_at))
       .limit(limit);
 
-    const header = ['Timestamp', 'Action', 'Entity Type', 'Entity ID', 'Details'];
-    const csvRows = (rows as AuditLogRow[]).map((row) => [
+    const header = ['Timestamp', 'Action', 'Entity Type', 'Entity ID', 'Details', 'Acting Token'];
+    const csvRows = (rows as AuditExportRow[]).map((row) => [
       new Date(row.createdAt).toISOString(),
       AuditLogService.formatLabel(row.action, row.entityType),
       ENTITY_LABELS[row.entityType] ?? row.entityType,
-      row.entityId ?? '',
+      TOKEN_ENTITY_TYPES.has(row.entityType) ? '' : (row.entityId ?? ''),
       AuditLogService.summarizeChanges(row.oldValue, row.newValue),
+      row.actorTokenName && row.actorTokenKind
+        ? sanitizeCellForCsv(`${row.actorTokenName} (${TOKEN_KIND_LABELS[row.actorTokenKind]})`)
+        : '',
     ]);
 
     return [header, ...csvRows].map((cols) => cols.map(csvEscape).join(',')).join('\n');
@@ -393,7 +409,7 @@ export class AuditLogService {
  * Escape a value for CSV output.
  */
 function csvEscape(value: string): string {
-  if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+  if (/[",\r\n]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;
   }
   return value;
