@@ -4,11 +4,17 @@ export function renderTransactionDate(
   today = form.dataset.today ?? '',
   yesterday = form.dataset.yesterday ?? ''
 ): void {
-  const activePick = date === today ? 'today' : date === yesterday ? 'yesterday' : 'custom';
+  const activePick = !date
+    ? null
+    : date === today
+      ? 'today'
+      : date === yesterday
+        ? 'yesterday'
+        : 'custom';
   const storedDate = form.querySelector<HTMLInputElement>('input[name="transaction_date"]');
   const picker = form.querySelector<HTMLInputElement>('[data-date-custom]');
   if (storedDate) storedDate.value = date;
-  if (picker) picker.value = date;
+  if (picker && picker.value !== date) picker.value = date;
 
   const label = form.querySelector('[data-date-label]');
   if (label) {

@@ -86,7 +86,7 @@ test.describe('Money flows', () => {
     await expect(date).toHaveAccessibleName('Date 01 Jan');
     await expect(custom).not.toHaveAttribute('aria-pressed');
 
-    await addTransactionPage.fillAndSubmit({
+    await addTransactionPage.fillForm({
       type: 'expense',
       amount,
       categoryName: expenseCategory.name,
@@ -94,6 +94,15 @@ test.describe('Money flows', () => {
       description: title,
       date: today(),
     });
+    await date.focus();
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Tab');
+    await expect(date).toHaveValue('');
+    await expect(date).toHaveAttribute('aria-invalid', 'true');
+    await expect(form.getByTestId('transaction-submit-btn')).toBeDisabled();
+    await form.getByRole('button', { name: 'Today', exact: true }).press('Enter');
+    await expect(form.getByTestId('transaction-submit-btn')).toBeEnabled();
+    await addTransactionPage.submit();
 
     await page.goto(`/transactions?type=expense&search=${encodeURIComponent(title)}`);
     await expect(transactionCard(page, title)).toBeVisible();

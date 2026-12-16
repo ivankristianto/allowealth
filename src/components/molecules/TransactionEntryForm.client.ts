@@ -135,9 +135,12 @@ function initForm(form: HTMLFormElement) {
   });
 
   if (dateCustomInput) {
+    dateCustomInput.addEventListener('input', () => {
+      renderTransactionDate(form, dateCustomInput.value, todayStr, yesterdayStr);
+      updateSubmitButton();
+    });
     dateCustomInput.addEventListener('change', () => {
-      const val = dateCustomInput.value;
-      if (val) setDateValue(val);
+      setDateValue(dateCustomInput.value);
     });
   }
 
@@ -222,18 +225,13 @@ function initForm(form: HTMLFormElement) {
   let isResetting = false;
 
   function updateFieldErrorUI(fieldName: string, errorMessage: string | null) {
-    // For chip-based fields, look for the field container differently
-    let fieldContainer: Element | null = null;
-
-    if (fieldName === 'category_id') {
-      fieldContainer =
-        form.querySelector('[data-category-chips]')?.closest('[data-form-field]') || null;
-    } else {
-      const field = form.querySelector(`[name="${fieldName}"]`) as HTMLElement | null;
-      if (!field) return;
-      fieldContainer = field.closest('[data-form-field]');
-    }
-
+    const field =
+      fieldName === 'transaction_date'
+        ? dateCustomInput
+        : form.querySelector<HTMLElement>(`[name="${fieldName}"]`);
+    const fieldContainer = (
+      fieldName === 'category_id' ? form.querySelector('[data-category-chips]') : field
+    )?.closest('[data-form-field]');
     if (!fieldContainer) return;
 
     const existingError = fieldContainer.querySelector('.field-error');
@@ -242,7 +240,6 @@ function initForm(form: HTMLFormElement) {
     const errorDivId = `${formId}-${fieldName}-error`;
 
     if (errorMessage) {
-      const field = form.querySelector(`[name="${fieldName}"]`) as HTMLElement | null;
       if (field) {
         field.classList.add('input-invalid', 'border-danger');
         field.setAttribute('aria-invalid', 'true');
@@ -256,7 +253,6 @@ function initForm(form: HTMLFormElement) {
       errorDiv.setAttribute('role', 'alert');
       fieldContainer.appendChild(errorDiv);
     } else {
-      const field = form.querySelector(`[name="${fieldName}"]`) as HTMLElement | null;
       if (field) {
         field.classList.remove('input-invalid', 'border-danger');
         field.setAttribute('aria-invalid', 'false');
@@ -546,6 +542,7 @@ function initForm(form: HTMLFormElement) {
     });
     clearFieldErrors();
     syncCurrencyFromSelectedAccount();
+    updateFieldErrorUI('transaction_date', null);
     updateSubmitButton();
   });
 
