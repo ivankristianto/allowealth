@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Database } from 'bun:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { parseArgs } from 'citty';
 import { transactionsDeleteArgs } from '@/cli/commands/transactions';
@@ -22,10 +23,13 @@ beforeEach(() => {
     'sqlite-latest.db-journal',
     'sqlite-dump-wal',
     'sqlite-notes.txt',
+    'sqlite-notes',
+    'sqlite-notes.sql',
+    'sqlite-notes.db',
   ];
   for (const [index, filename] of backups.entries()) {
     const path = join(directory, filename);
-    const contents = filename.endsWith('.txt')
+    const contents = filename.startsWith('sqlite-notes')
       ? 'Backup notes'
       : 'CREATE TABLE fixture (id INTEGER);';
     writeFileSync(path, contents);
@@ -65,7 +69,7 @@ describe('SQLite restore CLI', () => {
       expect(output).not.toContain('sqlite-latest.db-shm');
       expect(output).not.toContain('sqlite-latest.db-journal');
       expect(output).not.toContain('sqlite-dump-wal');
-      expect(output).not.toContain('sqlite-notes.txt');
+      expect(output).not.toContain('sqlite-notes');
     });
   }
 
@@ -90,13 +94,32 @@ describe('SQLite restore CLI', () => {
 
   it('selects a newer extensionless SQL dump', () => {
     const file = join(directory, 'sqlite-dump');
-    writeFileSync(file, 'CREATE TABLE fixture (id INTEGER);');
+    writeFileSync(
+      file,
+      '-- SQLite dump\nPRAGMA foreign_keys=OFF;\nBEGIN TRANSACTION;\nCREATE TABLE fixture (id INTEGER);\nCOMMIT;'
+    );
     utimesSync(file, 3, 3);
 
     const output = runRestorePreview(['db', 'restore']);
 
     expect(output).toContain(`- file: ${file}\n`);
     expect(output).toContain('- format: sql');
+  });
+
+  it('selects a SQLite database behind newer misnamed files', () => {
+    const file = join(directory, 'sqlite-database.db');
+    const database = new Database(file);
+    try {
+      database.exec('CREATE TABLE fixture (id INTEGER);');
+    } finally {
+      database.close();
+    }
+    utimesSync(file, 3, 3);
+
+    const output = runRestorePreview(['db', 'restore']);
+
+    expect(output).toContain(`- file: ${file}\n`);
+    expect(output).toContain('- format: sqlite-db');
   });
 
   it('requires --file when only other backup names are present', () => {

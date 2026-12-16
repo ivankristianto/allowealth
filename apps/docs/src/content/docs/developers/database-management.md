@@ -82,7 +82,7 @@ Restore checks the backup with `PRAGMA integrity_check`, writes it to a temp fil
 
 Stop the app server before restoring. Restore uses the wipe guard, so it needs `--yes`, plus `--force` when the target holds real users.
 
-Automatic restore selects the newest `sqlite-*` backup in the selected source directory. It accepts `.db`, `.sqlite`, `.sqlite3`, `.sql`, and extensionless SQL dumps. It skips SQLite sidecars ending in `-wal`, `-shm`, or `-journal`. Pass `--file` to restore a custom filename or a `pre-restore-*.db` backup.
+Automatic restore selects the newest `sqlite-*` backup in the selected source directory. It checks for a SQLite header in `.db`, `.sqlite`, and `.sqlite3` files, or a dump statement in the first 4 KiB of a `.sql` or extensionless file. SQLite sidecars are skipped. Pass `--file` for custom names, SQL dumps with long preambles, or `pre-restore-*.db` backups.
 
 ### Dry run
 

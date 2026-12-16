@@ -402,7 +402,7 @@ bun run aw db restore --file backups/sqlite-2026-03-04T16-30-00.db --yes --force
 ```
 
 - **Backup** reads the `DATABASE_URL` database and writes it with `VACUUM INTO`, so writes still in the WAL are included. The file is created with mode `0600`.
-- **Selection** uses the newest `sqlite-*` backup in the selected source directory. It accepts `.db`, `.sqlite`, `.sqlite3`, `.sql`, and extensionless SQL dumps. It skips SQLite sidecars ending in `-wal`, `-shm`, or `-journal`. Pass `--file` for a custom filename or a `pre-restore-*.db` backup.
+- **Selection** uses the newest `sqlite-*` backup in the selected source directory. It checks for a SQLite header in `.db`, `.sqlite`, and `.sqlite3` files, or a dump statement in the first 4 KiB of a `.sql` or extensionless file. SQLite sidecars are skipped. Pass `--file` for custom names, SQL dumps with long preambles, or `pre-restore-*.db` backups.
 - **Restore** checks the backup with `PRAGMA integrity_check` and builds a temp file next to the target. A `.sql` dump is loaded into a fresh database, never into the populated one. It then deletes the target's stale `-wal` and `-shm` and renames the temp file into place.
 - **Flags:** restore uses the wipe guard. `--yes` confirms. `--force` is needed when the target holds real users, which is the usual case. Unless `--no-backup` is given, it first writes a `pre-restore-*.db` backup.
 

@@ -1,68 +1,16 @@
 /* eslint-disable no-console -- CLI output is intentional */
-import { closeSync, existsSync, mkdirSync, openSync, readSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { defineCommand } from 'citty';
 import { legacyTargetArgs } from '../lib/common-args';
-import type { BackupFormat, SqliteBackup } from '../lib/db-backup';
+import type { SqliteBackup } from '../lib/db-backup';
 import { exec } from '../lib/exec';
 import { toWipeFlags, wipeArgs, wipeFlagArgv } from '../lib/wipe-args';
 
 const DEFAULT_BACKUP_DIR = 'backups';
-const SCHEMA_DETECTION_BUFFER_SIZE = 256 * 1024;
 
 function timestampForFile(date = new Date()): string {
   return date.toISOString().replace(/[:]/g, '-').replace(/\..+$/, '');
-}
-
-function validateBackupFile(filePath: string, format: BackupFormat): void {
-  const stats = statSync(filePath);
-  if (stats.size <= 0) {
-    throw new Error('Backup file is empty.');
-  }
-
-  if (format === 'gzip-sql') {
-    execFileSync('gzip', ['-t', filePath], { stdio: 'pipe' });
-    return;
-  }
-
-  if (format === 'sql') {
-    const sampleBuffer = Buffer.alloc(4096);
-    const fd = openSync(filePath, 'r');
-    let bytesRead: number;
-    try {
-      bytesRead = readSync(fd, sampleBuffer, 0, sampleBuffer.length, 0);
-    } finally {
-      closeSync(fd);
-    }
-    const sample = sampleBuffer.subarray(0, bytesRead).toString('utf8');
-    if (!sample.trim()) {
-      throw new Error('SQL backup file is empty.');
-    }
-  }
-}
-
-function detectSchemaVersion(filePath: string, format: BackupFormat): string | null {
-  if (format !== 'sql') {
-    return null;
-  }
-
-  const sampleBuffer = Buffer.alloc(SCHEMA_DETECTION_BUFFER_SIZE);
-  const fd = openSync(filePath, 'r');
-  let bytesRead: number;
-  try {
-    bytesRead = readSync(fd, sampleBuffer, 0, sampleBuffer.length, 0);
-  } finally {
-    closeSync(fd);
-  }
-  const sample = sampleBuffer.subarray(0, bytesRead).toString('utf8');
-
-  const matches = Array.from(
-    sample.matchAll(
-      /INSERT INTO ["`]?__drizzle_migrations["`]?(?:\s*\([^)]*\))?\s*VALUES\s*\([^)]*'([^']+)'/gi
-    )
-  );
-  return matches.at(-1)?.[1] ?? null;
 }
 
 function printBackupList(backups: SqliteBackup[]): void {
@@ -348,14 +296,20 @@ export default defineCommand({
         const sourceDir = resolve(
           source === 'cloud' ? (args['cloud-dir'] as string) : (args['backups-dir'] as string)
         );
-        const { detectBackupFormat, listSqliteBackups, restoreDatabase, SQLITE_BACKUP_PREFIX } =
-          await import('../lib/db-backup');
-        const backups = listSqliteBackups(sourceDir);
-        printBackupList(backups);
-
-        const selectedFile = (args.file as string | undefined)
-          ? resolve(args.file as string)
-          : backups[0]?.path;
+        const {
+          detectBackupFormat,
+          detectSchemaVersion,
+          listSqliteBackups,
+          restoreDatabase,
+          SQLITE_BACKUP_PREFIX,
+          validateBackupFile,
+        } = await import('../lib/db-backup');
+        let selectedFile = args.file ? resolve(args.file as string) : undefined;
+        if (!selectedFile) {
+          const backups = listSqliteBackups(sourceDir);
+          printBackupList(backups);
+          selectedFile = backups[0]?.path;
+        }
 
         if (!selectedFile) {
           throw new Error(
@@ -370,7 +324,7 @@ export default defineCommand({
         const format = detectBackupFormat(selectedFile);
         validateBackupFile(selectedFile, format);
 
-        const validFormats: BackupFormat[] = ['sql', 'sqlite-db'];
+        const validFormats = ['sql', 'sqlite-db'];
         if (!validFormats.includes(format)) {
           throw new Error(
             `Format "${format}" is not a valid backup format. ` +

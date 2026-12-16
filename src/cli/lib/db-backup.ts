@@ -1,4 +1,5 @@
 import { Database } from 'bun:sqlite';
+import { execFileSync } from 'node:child_process';
 import {
   chmodSync,
   closeSync,
@@ -15,7 +16,7 @@ import {
 import { dirname, extname, resolve } from 'node:path';
 
 export type RestoreFormat = 'sqlite-db' | 'sql';
-export type BackupFormat = RestoreFormat | 'gzip-sql';
+type BackupFormat = RestoreFormat | 'gzip-sql';
 
 export interface SqliteBackup {
   path: string;
@@ -28,6 +29,37 @@ export const SQLITE_BACKUP_PREFIX = 'sqlite-';
 
 const SQLITE_DATABASE_EXTENSIONS = ['.db', '.sqlite', '.sqlite3'];
 const SIDECAR_SUFFIXES = ['-wal', '-shm', '-journal'] as const;
+const BACKUP_SAMPLE_SIZE = 4096;
+const SCHEMA_DETECTION_BUFFER_SIZE = 256 * 1024;
+const SQLITE_HEADER = 'SQLite format 3\0';
+const SQL_DUMP_PREAMBLE = /^(?:\s*(?:--[^\r\n]*|\/\*[\s\S]*?\*\/|(?:PRAGMA|BEGIN)\b[^;]*;))*\s*/i;
+const SQL_DUMP_STATEMENTS = [
+  /^CREATE\s+(?:(?:TEMP(?:ORARY)?|UNIQUE|VIRTUAL)\s+)?(?:TABLE|INDEX|VIEW|TRIGGER)\b/i,
+  /^(?:INSERT(?:\s+OR\s+\w+)?|REPLACE)\s+INTO\b/i,
+  /^DROP\s+(?:TABLE|INDEX|VIEW|TRIGGER)\b/i,
+];
+
+function readBackupPrefix(filePath: string, length: number): Buffer {
+  const buffer = Buffer.alloc(length);
+  const fd = openSync(filePath, 'r');
+  try {
+    const bytesRead = readSync(fd, buffer, 0, buffer.length, 0);
+    return buffer.subarray(0, bytesRead);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function matchesBackupFormat(filePath: string): boolean {
+  const extension = extname(filePath).toLowerCase();
+  if (SQLITE_DATABASE_EXTENSIONS.includes(extension)) {
+    return readBackupPrefix(filePath, SQLITE_HEADER.length).toString('utf8') === SQLITE_HEADER;
+  }
+
+  const prefix = readBackupPrefix(filePath, BACKUP_SAMPLE_SIZE).toString('utf8');
+  const statement = prefix.replace(SQL_DUMP_PREAMBLE, '');
+  return SQL_DUMP_STATEMENTS.some((pattern) => pattern.test(statement));
+}
 
 export function listSqliteBackups(dir: string): SqliteBackup[] {
   if (!existsSync(dir)) {
@@ -47,7 +79,7 @@ export function listSqliteBackups(dir: string): SqliteBackup[] {
     .map((entry) => {
       const fullPath = resolve(dir, entry);
       const stats = statSync(fullPath);
-      return stats.isFile()
+      return stats.isFile() && matchesBackupFormat(fullPath)
         ? {
             path: fullPath,
             name: entry,
@@ -62,13 +94,7 @@ export function listSqliteBackups(dir: string): SqliteBackup[] {
 
 export function detectBackupFormat(filePath: string): BackupFormat {
   const ext = extname(filePath).toLowerCase();
-  const header = Buffer.alloc(8);
-  const fd = openSync(filePath, 'r');
-  try {
-    readSync(fd, header, 0, header.length, 0);
-  } finally {
-    closeSync(fd);
-  }
+  const header = readBackupPrefix(filePath, 2);
 
   if (header[0] === 0x1f && header[1] === 0x8b) {
     return 'gzip-sql';
@@ -79,6 +105,40 @@ export function detectBackupFormat(filePath: string): BackupFormat {
   }
 
   return 'sql';
+}
+
+export function validateBackupFile(filePath: string, format: BackupFormat): void {
+  const stats = statSync(filePath);
+  if (stats.size <= 0) {
+    throw new Error('Backup file is empty.');
+  }
+
+  if (format === 'gzip-sql') {
+    execFileSync('gzip', ['-t', filePath], { stdio: 'pipe' });
+    return;
+  }
+
+  if (format === 'sql') {
+    const sample = readBackupPrefix(filePath, BACKUP_SAMPLE_SIZE).toString('utf8');
+    if (!sample.trim()) {
+      throw new Error('SQL backup file is empty.');
+    }
+  }
+}
+
+export function detectSchemaVersion(filePath: string, format: BackupFormat): string | null {
+  if (format !== 'sql') {
+    return null;
+  }
+
+  const sample = readBackupPrefix(filePath, SCHEMA_DETECTION_BUFFER_SIZE).toString('utf8');
+
+  const matches = Array.from(
+    sample.matchAll(
+      /INSERT INTO ["`]?__drizzle_migrations["`]?(?:\s*\([^)]*\))?\s*VALUES\s*\([^)]*'([^']+)'/gi
+    )
+  );
+  return matches.at(-1)?.[1] ?? null;
 }
 
 export function removeSqliteSidecars(dbPath: string): void {
