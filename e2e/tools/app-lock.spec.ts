@@ -2,13 +2,17 @@ import { expect, test } from '@playwright/test';
 import { base32 } from '@better-auth/utils/base32';
 import { createOTP } from '@better-auth/utils/otp';
 
+test.use({ hasTouch: true });
+
 test('app lock gates the installed profile and preserves the login session', async ({
   context,
   page,
   baseURL,
 }) => {
   const origin = baseURL!;
-  await context.route(/^https?:\/\/(?!localhost:4386\/)/, (route) => route.abort());
+  await context.route('**/*', (route) =>
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort()
+  );
   await context.addInitScript(() => {
     // Exercise the installed-app UI without installing an app on the host.
     const match = window.matchMedia.bind(window);
@@ -54,6 +58,7 @@ test('app lock gates the installed profile and preserves the login session', asy
   });
   await page.route('**/api/app-lock', (route) => route.fulfill({ status: 503 }));
   await page.goto('/settings/security');
+  await expect(page.getByRole('button', { name: 'Lock now' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Could not check App Lock' })).toBeVisible();
   await expect(page).toHaveTitle('Allowealth');
   await expect(page).toHaveURL(origin + '/settings/security');
@@ -124,7 +129,14 @@ test('app lock gates the installed profile and preserves the login session', asy
   };
   const unlock = async (path = '/dashboard') => {
     await page.getByRole('button', { name: 'Unlock with passkey' }).click();
-    await expect(page).toHaveURL(origin + path);
+    const target = new URL(path, origin);
+    await expect(page).toHaveURL(
+      (url) =>
+        url.origin === target.origin &&
+        url.pathname === target.pathname &&
+        !url.searchParams.has('app-lock-ticket') &&
+        [...target.searchParams].every(([key, value]) => url.searchParams.get(key) === value)
+    );
     await expect(page.getByRole('button', { name: 'Lock now' })).toBeVisible();
     expect(await session()).toBe(expectedSession);
   };
@@ -167,6 +179,44 @@ test('app lock gates the installed profile and preserves the login session', asy
   await locked();
   await unlock('/transactions');
   expect(await page.evaluate(async () => (await fetch('/api/accounts')).status)).toBe(200);
+  await page.setViewportSize({ width: 320, height: 880 });
+  for (const [report, title] of [
+    ['income', 'Income Report'],
+    ['expenses', 'Expense Report'],
+  ] as const) {
+    const path = `/reports/${report}?currency=IDR`;
+    await page.goto(path);
+    await locked();
+    await unlock(path);
+    const header = page.locator('[data-app-header]');
+    const heading = header.getByRole('heading', { name: title, exact: true });
+    const currency = header.getByRole('radiogroup', { name: 'Currency selector' });
+    const lock = header.getByRole('button', { name: 'Lock now' });
+    await expect(currency).toBeVisible();
+    await expect(heading).toBeVisible();
+    expect(
+      await heading.evaluate(
+        (element) =>
+          element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight
+      )
+    ).toBe(true);
+    const [titleBox, currencyBox, lockBox, headerBox] = await Promise.all([
+      heading.boundingBox(),
+      currency.boundingBox(),
+      lock.boundingBox(),
+      header.boundingBox(),
+    ]);
+    expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(currencyBox!.x);
+    expect(lockBox!.width).toBeGreaterThanOrEqual(44);
+    expect(lockBox!.height).toBeGreaterThanOrEqual(44);
+    expect(headerBox!.height).toBeLessThan(60);
+    await expect(page.locator('[data-app-lock-now]')).toHaveCount(1);
+    await lock.tap();
+    await locked();
+    await unlock(path);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 880 });
   await page.goto('/settings/activity');
   await locked();
   await unlock('/settings/activity');
@@ -210,23 +260,94 @@ test('app lock gates the installed profile and preserves the login session', asy
   await cdp.send('WebAuthn.setAutomaticPresenceSimulation', { authenticatorId, enabled: true });
 
   await page.clock.install();
+  const lockButton = page.getByRole('button', { name: 'Lock now' });
+  await page.goto('/transactions');
+  await locked();
+  await unlock('/transactions');
+  const header = page.locator('[data-app-header]');
+  const more = page.getByRole('button', { name: 'More transaction actions' });
+  const heading = header.getByRole('heading', { name: 'Transactions' });
+  const widths = [320, 390, 402, 1280];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 880 });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+      }, theme);
+      const target = await lockButton.boundingBox();
+      expect(target!.width).toBeGreaterThanOrEqual(44);
+      expect(target!.height).toBeGreaterThanOrEqual(44);
+      expect((await heading.boundingBox())!.y).toBeLessThan(target!.y + target!.height);
+      expect((await more.boundingBox())!.x).toBeGreaterThanOrEqual(target!.x + target!.width);
+      await expect(header.getByRole('button', { name: 'Lock now' })).toHaveCount(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width
+      );
+      await page.screenshot({
+        animations: 'disabled',
+        path: test.info().outputPath(`compact-${width}-${theme}.png`),
+      });
+    }
+  }
+
+  await page.setViewportSize({ width: 402, height: 880 });
+  const currency = page.getByRole('button', { name: /Currency: IDR/ });
+  await currency.click();
+  await locked();
+  await unlock('/transactions');
+  await expect(page.getByRole('button', { name: /Currency: USD/ })).toBeVisible();
+  await more.click();
+  await expect(page.getByRole('menuitem', { name: 'Select transactions' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift+Tab');
+  await expect(lockButton).toBeFocused();
+  await expect(lockButton).toHaveCSS('outline-width', '2px');
+  await lockButton.tap();
+  await locked();
+  await unlock('/transactions');
+
+  const setBackground = (hidden: boolean) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+
+  await page.setViewportSize({ width: 1280, height: 880 });
+  await page.getByRole('button', { name: 'New Transaction', exact: true }).click();
+  const draft = page.locator('#drawer-form-expense-title');
+  await expect(draft).toBeVisible();
+  const pauseTime = (await page.evaluate(() => Date.now())) + 100;
+  await page.clock.pauseAt(pauseTime);
+  await draft.pressSequentially('Synthetic draft');
+  await expect(draft).toHaveValue('Synthetic draft');
+  const lastInput = await page.evaluate(() => Date.now());
+  await setBackground(true);
+  await expect(page.locator('[data-app-lock-now]')).toBeHidden();
+  await expect(page).toHaveTitle('Allowealth');
+  await expect(draft).toHaveValue('Synthetic draft');
+  await expect(page).toHaveURL(origin + '/transactions');
+  await page.clock.setSystemTime(lastInput + 1000);
+  await setBackground(false);
+  await expect(draft).toBeVisible();
+  await expect(draft).toHaveValue('Synthetic draft');
+
+  await setBackground(true);
+  await page.clock.setSystemTime(lastInput + 10 * 60 * 1000 - 1);
+  await setBackground(false);
+  await expect(draft).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await setBackground(true);
+  await page.clock.setSystemTime(lastInput + 10 * 60 * 1000);
+  await setBackground(false);
+  await locked();
+
+  await page.goto('/dashboard');
   await unlock();
-  await page.clock.fastForward(5 * 60 * 1000 + 100);
+  await page.clock.resume();
+  await page.clock.fastForward(10 * 60 * 1000 + 100);
   await locked();
   await unlock();
   await page.reload();
-  await locked();
-
-  await unlock();
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
-  await expect(page.getByRole('button', { name: 'Lock now' })).toHaveCount(0);
-  await page.evaluate(() => {
-    Reflect.deleteProperty(document, 'hidden');
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
   await locked();
 
   const sibling = await context.newPage();

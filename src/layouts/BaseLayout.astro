@@ -2,6 +2,7 @@
 import '../styles/globals.css';
 import { ClientRouter } from 'astro:transitions';
 import AppInstallMetadata from '@/components/atoms/AppInstallMetadata.astro';
+import AppLockButton from '@/components/atoms/AppLockButton.astro';
 import ToastContainer from '@/components/molecules/ToastContainer.astro';
 import { getEnv } from '@/lib/env';
 import { isPerfDebugEnabled } from '@/lib/perf/debug';
@@ -12,9 +13,16 @@ interface Props {
   workspaceName?: string;
   /** Workspace IANA zone, read by client scripts that need "today" */
   timeZone?: string;
+  hasAppHeader?: boolean;
 }
 
-const { title = 'allowealth', ssrTheme, workspaceName, timeZone } = Astro.props;
+const {
+  title = 'allowealth',
+  ssrTheme,
+  workspaceName,
+  timeZone,
+  hasAppHeader = false,
+} = Astro.props;
 
 // Construct browser title:
 // - "Page Title | Workspace Name - allowealth" for workspace-scoped pages
@@ -96,13 +104,7 @@ const grant = Astro.locals.appLockGrant;
         </a>
       </main>
     </template>
-    {grant && (
-      <div class="flex justify-end border-b border-edge bg-surface px-4 py-1">
-        <button type="button" class="button button-ghost min-h-11" data-app-lock-now>
-          Lock now
-        </button>
-      </div>
-    )}
+    {grant && !hasAppHeader && <AppLockButton floating />}
     <div class="nav-progress" aria-hidden="true"></div>
     <slot />
     <ToastContainer />
@@ -124,7 +126,14 @@ const grant = Astro.locals.appLockGrant;
     visibility: hidden;
   }
 
+  html[data-app-lock-masked] body,
+  html[data-app-lock-masked] body *,
+  html[data-app-lock-masked] ::backdrop {
+    visibility: hidden !important;
+  }
+
   html[data-app-lock-pending]::view-transition,
+  html[data-app-lock-masked]::view-transition,
   html[data-app-lock-shielded]::view-transition {
     visibility: hidden;
   }

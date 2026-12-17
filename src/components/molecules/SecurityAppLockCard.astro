@@ -9,8 +9,9 @@ const enabled = Boolean(Astro.locals.appLockGrant);
   <SecurityCard title="App lock" subtitle="Privacy on this browser profile">
     <Lock slot="icon" size={20} aria-hidden="true" />
     <p class="text-sm text-ink-muted">
-      Require a passkey after leaving Allowealth or after five minutes of inactivity. This setting
-      also covers other Allowealth windows sharing this browser profile.
+      Hide your finances when you switch away. Require a passkey after ten minutes of inactivity,
+      including time away, or when you reopen Allowealth after closing it. This setting also covers
+      other Allowealth windows sharing this browser profile.
     </p>
     <div class="flex flex-wrap gap-2">
       <button type="button" class="button button-outline min-h-11" data-app-lock-toggle>

@@ -4,13 +4,12 @@ import {
   publishAppLockEvent,
   takeAppLockGrant,
 } from './browser.client';
-import { createAppLock } from './lifecycle.client';
-import { APP_LOCK_API, APP_LOCK_PAGE } from './protocol';
+import { APP_LOCK_API, APP_LOCK_GRANT, APP_LOCK_IDLE_MS, APP_LOCK_PAGE } from './protocol';
 
 export function initAppLockView() {
   const grant = takeAppLockGrant();
   let shielded = false;
-  let lastPing = 0;
+  let checkGrantedIdle = () => false;
 
   function showLocked(navigate = true) {
     if (!shielded) {
@@ -23,22 +22,29 @@ export function initAppLockView() {
       document.dispatchEvent(new Event('app-lock:shield'));
       document.body.replaceChildren(...(cover ? [cover] : []));
       document.documentElement.removeAttribute('data-app-lock-pending');
+      document.documentElement.removeAttribute('data-app-lock-masked');
       navigator.serviceWorker?.controller?.postMessage({ type: 'app-lock-revoke' });
       if (grant)
         void appLockRequest({ operation: 'hide' }, { grant, keepalive: true }).catch(() => {});
     }
-    if (navigate && !document.hidden && navigator.onLine) location.replace(APP_LOCK_PAGE);
+    if (navigate && !document.hidden && navigator.onLine) {
+      location.replace(grant ? location.href : APP_LOCK_PAGE);
+    }
   }
 
   document.addEventListener('astro:before-swap', (event) => {
     const transition = event as Event & { newDocument: Document; swap: () => void };
     const swap = transition.swap;
     transition.swap = () => {
-      if (shielded) return;
-      if (document.documentElement.hasAttribute('data-app-lock-pending')) {
+      if (shielded || checkGrantedIdle()) return;
+      const html = document.documentElement;
+      const pending = html.hasAttribute('data-app-lock-pending');
+      const masked = html.hasAttribute('data-app-lock-masked');
+      if (pending || masked) {
         const incoming = transition.newDocument;
         incoming.documentElement.dataset.appLockTitle = incoming.title;
-        incoming.documentElement.dataset.appLockPending = 'true';
+        incoming.documentElement.toggleAttribute('data-app-lock-pending', pending);
+        incoming.documentElement.toggleAttribute('data-app-lock-masked', masked);
         incoming.title = 'Allowealth';
       }
       swap.call(transition);
@@ -117,56 +123,148 @@ export function initAppLockView() {
     return;
   }
 
-  const controller = createAppLock({
-    initiallyUnlocked: true,
-    render(view) {
-      if (view !== 'open') showLocked(view !== 'background');
-    },
-    publishLock() {
-      publishAppLockEvent('lock');
-      void appLockRequest({ operation: 'lock' }, { grant, keepalive: true }).catch(() => {});
-    },
-    onActivity() {
-      navigator.serviceWorker?.controller?.postMessage({ type: 'app-lock-grant', grant });
-      if (performance.now() - lastPing < 8000) return;
-      lastPing = performance.now();
-      void appLockRequest({ operation: 'activity' }, { grant })
-        .then((response) => {
-          if (!response.ok) controller.relockFromSibling();
-        })
-        .catch(() => controller.relockFromSibling());
-    },
-  });
+  const viewGrant = grant;
+  let deadline = Date.now() + APP_LOCK_IDLE_MS;
+  let idleTimer: ReturnType<typeof setTimeout>;
+  let activityTimer: ReturnType<typeof setTimeout> | undefined;
+  let activityRequest: Promise<void> | undefined;
+  let workerReady = false;
+  let resumeSequence = 0;
+
+  function lockView(navigate = true) {
+    clearTimeout(idleTimer);
+    clearTimeout(activityTimer);
+    showLocked(navigate);
+  }
+
+  checkGrantedIdle = () => {
+    if (shielded) return true;
+    if (Date.now() < deadline) return false;
+    lockView();
+    return true;
+  };
+
+  function scheduleIdleCheck() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(
+      () => {
+        if (!checkGrantedIdle()) scheduleIdleCheck();
+      },
+      Math.max(0, deadline - Date.now())
+    );
+  }
+
+  function sendActivity() {
+    if (activityTimer === undefined || checkGrantedIdle()) return;
+    clearTimeout(activityTimer);
+    activityTimer = undefined;
+    activityRequest = appLockRequest(
+      { operation: 'activity' },
+      { grant, keepalive: true, signal: AbortSignal.timeout(8000) }
+    )
+      .then((response) => {
+        if (!response.ok) lockView();
+      })
+      .catch(() => lockView());
+  }
+
+  function mask() {
+    const html = document.documentElement;
+    if (!html.hasAttribute('data-app-lock-masked')) {
+      html.dataset.appLockTitle = document.title;
+      html.dataset.appLockMasked = 'true';
+      document.title = 'Allowealth';
+    }
+  }
+
+  async function resume() {
+    if (shielded) return showLocked();
+    if (checkGrantedIdle() || !workerReady) return;
+    const current = ++resumeSequence;
+    try {
+      await activityRequest;
+      if (current !== resumeSequence || document.hidden || checkGrantedIdle()) return;
+      const response = await fetch(APP_LOCK_API, {
+        headers: { [APP_LOCK_GRANT]: viewGrant },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      });
+      if (current !== resumeSequence || document.hidden || checkGrantedIdle()) return;
+      if (!response.ok) return lockView();
+      const html = document.documentElement;
+      document.title = html.dataset.appLockTitle ?? document.title;
+      html.removeAttribute('data-app-lock-title');
+      html.removeAttribute('data-app-lock-masked');
+      html.removeAttribute('data-app-lock-pending');
+    } catch {
+      if (current === resumeSequence) lockView();
+    }
+  }
+
   onAppLockEvent((action) => {
     if (action === 'lock' || action === 'enabled' || action === 'disabled' || action === 'sign-out')
-      controller.relockFromSibling();
+      lockView();
   });
   navigator.serviceWorker?.addEventListener('message', (event) => {
-    if (event.data?.type === 'app-lock-required') controller.relockFromSibling();
+    if (event.data?.type === 'app-lock-required') lockView();
   });
-  navigator.serviceWorker?.addEventListener('controllerchange', () =>
-    controller.relockFromSibling()
-  );
+  navigator.serviceWorker?.addEventListener('controllerchange', () => lockView());
+  document.addEventListener('visibilitychange', () => {
+    if (shielded) {
+      showLocked();
+    } else if (document.hidden) {
+      mask();
+      resumeSequence++;
+      if (!checkGrantedIdle()) sendActivity();
+    } else {
+      void resume();
+    }
+  });
+  window.addEventListener('pagehide', () => lockView(false));
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) lockView();
+  });
+  window.addEventListener('focus', () => {
+    if (!document.hidden) checkGrantedIdle();
+  });
+  window.addEventListener('offline', () => lockView());
   window.addEventListener('online', () => {
     if (shielded) showLocked();
   });
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'input', 'click']) {
+    document.addEventListener(
+      type,
+      (event) => {
+        if (!event.isTrusted || document.hidden || checkGrantedIdle()) return;
+        if (document.documentElement.hasAttribute('data-app-lock-masked')) return;
+        deadline = Date.now() + APP_LOCK_IDLE_MS;
+        scheduleIdleCheck();
+        navigator.serviceWorker?.controller?.postMessage({ type: 'app-lock-grant', grant });
+        // Coalesce a burst of input events and flush the pending activity if the app is hidden.
+        activityTimer ??= setTimeout(sendActivity, 1000);
+      },
+      { capture: true, passive: true }
+    );
+  }
   document.addEventListener('click', (event) => {
-    if (event.target instanceof Element && event.target.closest('[data-app-lock-now]'))
-      controller.lock();
+    if (event.target instanceof Element && event.target.closest('[data-app-lock-now]')) {
+      publishAppLockEvent('lock');
+      void appLockRequest({ operation: 'lock' }, { grant, keepalive: true }).catch(() => {});
+      lockView();
+    }
   });
+  scheduleIdleCheck();
 
   const worker = navigator.serviceWorker?.controller;
-  if (!worker || shielded) {
-    showLocked();
-    return;
-  }
+  if (!worker || shielded) return lockView();
+  if (document.hidden) mask();
   const acknowledgement = new MessageChannel();
-  const timeout = window.setTimeout(() => showLocked(), 2000);
+  const timeout = window.setTimeout(() => lockView(), 2000);
   acknowledgement.port1.onmessage = () => {
     clearTimeout(timeout);
     acknowledgement.port1.close();
-    if (!shielded && !document.hidden)
-      document.documentElement.removeAttribute('data-app-lock-pending');
+    workerReady = true;
+    if (!shielded && !document.hidden) void resume();
   };
   worker.postMessage({ type: 'app-lock-grant', grant }, [acknowledgement.port2]);
 }

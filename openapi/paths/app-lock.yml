@@ -5,6 +5,12 @@ paths:
       tags: [Authentication]
       security:
         - sessionAuth: []
+      parameters:
+        - name: X-Allowealth-App-View
+          in: header
+          description: Check whether this view grant is still valid without extending its expiry
+          schema:
+            type: string
       responses:
         '200':
           description: Current profile requires an unlock or has a pending sign-out
@@ -18,6 +24,8 @@ paths:
                     type: boolean
         '401':
           description: No authenticated session
+        '423':
+          description: The supplied view grant is no longer valid
         '503':
           description: The authentication state could not be confirmed
     post:
