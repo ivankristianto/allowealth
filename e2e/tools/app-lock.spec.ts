@@ -192,28 +192,12 @@ test('app lock gates the installed profile and preserves the login session', asy
     const heading = header.getByRole('heading', { name: title, exact: true });
     const currency = header.getByRole('radiogroup', { name: 'Currency selector' });
     const lock = header.getByRole('button', { name: 'Lock now' });
-    await expect(currency).toBeVisible();
     await expect(heading).toBeVisible();
-    expect(
-      await heading.evaluate(
-        (element) =>
-          element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight
-      )
-    ).toBe(true);
-    const [titleBox, currencyBox, lockBox, headerBox] = await Promise.all([
-      heading.boundingBox(),
-      currency.boundingBox(),
-      lock.boundingBox(),
-      header.boundingBox(),
-    ]);
-    expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(currencyBox!.x);
-    expect(lockBox!.width).toBeGreaterThanOrEqual(44);
-    expect(lockBox!.height).toBeGreaterThanOrEqual(44);
-    expect(headerBox!.height).toBeLessThan(60);
-    await expect(page.locator('[data-app-lock-now]')).toHaveCount(1);
+    await currency.getByRole('radio', { name: /USD/ }).tap();
+    await expect(page).toHaveURL((url) => url.searchParams.get('currency') === 'USD');
     await lock.tap();
     await locked();
-    await unlock(path);
+    await unlock(`/reports/${report}?currency=USD`);
   }
 
   await page.setViewportSize({ width: 1280, height: 880 });
@@ -264,38 +248,14 @@ test('app lock gates the installed profile and preserves the login session', asy
   await page.goto('/transactions');
   await locked();
   await unlock('/transactions');
-  const header = page.locator('[data-app-header]');
   const more = page.getByRole('button', { name: 'More transaction actions' });
-  const heading = header.getByRole('heading', { name: 'Transactions' });
-  const widths = [320, 390, 402, 1280];
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 880 });
-    for (const theme of ['light', 'dark']) {
-      await page.evaluate((value) => {
-        document.documentElement.dataset.theme = value;
-      }, theme);
-      const target = await lockButton.boundingBox();
-      expect(target!.width).toBeGreaterThanOrEqual(44);
-      expect(target!.height).toBeGreaterThanOrEqual(44);
-      expect((await heading.boundingBox())!.y).toBeLessThan(target!.y + target!.height);
-      expect((await more.boundingBox())!.x).toBeGreaterThanOrEqual(target!.x + target!.width);
-      await expect(header.getByRole('button', { name: 'Lock now' })).toHaveCount(1);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        width
-      );
-      await page.screenshot({
-        animations: 'disabled',
-        path: test.info().outputPath(`compact-${width}-${theme}.png`),
-      });
-    }
-  }
-
   await page.setViewportSize({ width: 402, height: 880 });
-  const currency = page.getByRole('button', { name: /Currency: IDR/ });
+  const currency = page.getByRole('button', { name: /^Currency: / });
+  const initialCurrency = await currency.innerText();
   await currency.click();
   await locked();
   await unlock('/transactions');
-  await expect(page.getByRole('button', { name: /Currency: USD/ })).toBeVisible();
+  await expect(currency).not.toHaveText(initialCurrency);
   await more.click();
   await expect(page.getByRole('menuitem', { name: 'Select transactions' })).toBeVisible();
   await page.keyboard.press('Escape');

@@ -111,9 +111,11 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
             <h1
               class:list={[
                 'text-xl lg:text-3xl font-bold tracking-tight text-primary',
-                settingsPage ? 'wrap-anywhere leading-tight' : 'truncate leading-none',
-                wrapMobileTitle &&
-                  'max-sm:overflow-visible max-sm:text-clip max-sm:wrap-anywhere max-sm:whitespace-normal max-sm:leading-tight',
+                settingsPage
+                  ? 'wrap-anywhere leading-tight'
+                  : wrapMobileTitle
+                    ? 'wrap-anywhere leading-tight sm:truncate sm:leading-none'
+                    : 'truncate leading-none',
                 showAppLock &&
                   hasHeaderSlot &&
                   !settingsPage &&
