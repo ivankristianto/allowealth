@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { base32 } from '@better-auth/utils/base32';
+import { createOTP } from '@better-auth/utils/otp';
 
 test('app lock gates the installed profile and preserves the login session', async ({
   context,
@@ -15,11 +17,21 @@ test('app lock gates the installed profile and preserves the login session', asy
       return Object.defineProperty(match(query), 'matches', { value: true });
     };
   });
-  const signIn = () =>
-    page.request.post('/api/auth/sign-in/email', {
+  const signIn = async () => {
+    const primary = await page.request.post('/api/auth/sign-in/email', {
       headers: { origin },
       data: { email: 'demo@example.com', password: 'demo123456789' },
     });
+    const fixtureUri = process.env.APP_LOCK_TEST_TOTP_URI;
+    if (!fixtureUri || !primary.ok()) return primary;
+    expect((await primary.json()).twoFactorRedirect).toBe(true);
+    const encoded = new URL(fixtureUri).searchParams.get('secret') ?? '';
+    const secret = new TextDecoder().decode(base32.decode(encoded));
+    return page.request.post('/api/auth/two-factor/verify-totp', {
+      headers: { origin },
+      data: { code: await createOTP(secret).totp() },
+    });
+  };
   expect((await signIn()).ok()).toBe(true);
   const session = async () =>
     (await context.cookies()).find((cookie) => cookie.name.endsWith('session_token'))?.value;
@@ -41,11 +53,19 @@ test('app lock gates the installed profile and preserves the login session', asy
     },
   });
   await page.goto('/settings/security');
-  const [register] = await Promise.all([
+  const [register, activity] = await Promise.all([
     page.waitForResponse((response) => response.url().endsWith('/passkey/verify-registration')),
+    page.waitForResponse((response) => response.url().endsWith('/api/security/activity')),
     page.locator('#add-passkey-btn').click(),
   ]);
   expect(register.ok()).toBe(true);
+  expect(activity.ok()).toBe(true);
+  const passkey = (await register.json()) as { id: string };
+  const audit = await page.request.get('/api/security/audit-logs');
+  expect(audit.ok()).toBe(true);
+  const events = (await audit.text()).split(/\r?\n/).filter((line) => line.includes(passkey.id));
+  expect(events).toHaveLength(1);
+  expect(events[0]?.split(',').slice(1, 4)).toEqual(['Created Passkey', 'Passkey', passkey.id]);
   await expect
     .poll(
       async () =>
@@ -65,8 +85,20 @@ test('app lock gates the installed profile and preserves the login session', asy
     expect(await session()).toBe(expectedSession);
   };
 
+  const siblingBeforeOptIn = await context.newPage();
+  await siblingBeforeOptIn.goto('/dashboard');
+  await expect(
+    siblingBeforeOptIn.getByRole('heading', { name: 'Dashboard', exact: true }).first()
+  ).toBeVisible();
+  await page.bringToFront();
   await page.getByRole('button', { name: 'Turn on app lock' }).click();
   await locked();
+  await siblingBeforeOptIn.bringToFront();
+  await expect(
+    siblingBeforeOptIn.getByRole('heading', { name: 'Allowealth is locked' })
+  ).toBeVisible();
+  await siblingBeforeOptIn.close();
+  await page.bringToFront();
   expect(await session()).toBe(originalSession);
   const withheld = await page.request.get('/transactions', {
     headers: { accept: 'text/html' },
@@ -87,7 +119,9 @@ test('app lock gates the installed profile and preserves the login session', asy
   await locked();
 
   await cdp.send('WebAuthn.setAutomaticPresenceSimulation', { authenticatorId, enabled: false });
-  await page.getByRole('button', { name: 'Unlock with passkey' }).focus();
+  const unlockButton = page.getByRole('button', { name: 'Unlock with passkey' });
+  await expect(unlockButton).toBeEnabled();
+  await unlockButton.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Cancel confirmation' })).toBeFocused();
   await page.keyboard.press('Escape');
@@ -143,7 +177,7 @@ test('app lock gates the installed profile and preserves the login session', asy
       'color',
       theme === 'dark' ? 'rgb(5, 46, 22)' : 'rgb(255, 255, 255)'
     );
-    await expect(page.locator('header')).toHaveCount(1);
+    await expect(page.locator('body > header')).toHaveCount(1);
     await expect
       .poll(() => page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor))
       .toBe(theme === 'dark' ? 'rgb(17, 24, 39)' : 'rgb(255, 255, 255)');

@@ -42,7 +42,7 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
         type="button"
         class="button button-accent min-h-11 w-full"
         data-app-lock-unlock
-        disabled={!binding}
+        disabled
         hidden={!binding}
       >
         {manage ? 'Turn off app lock with passkey' : 'Unlock with passkey'}
