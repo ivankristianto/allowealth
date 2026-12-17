@@ -99,6 +99,7 @@ function onPopState(event: PopStateEvent): void {
   } else {
     void popEntry();
   }
+  for (const handler of pageHistoryHandlers) handler(event);
 }
 
 /** A link followed with an overlay open: step off its entry first, so the next page replaces it. */

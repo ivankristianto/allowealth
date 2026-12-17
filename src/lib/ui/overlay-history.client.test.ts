@@ -92,6 +92,7 @@ describe('overlay history', () => {
     fake.history.pushState({ reportScope: 'report', period: '2026-03' });
     const periods: string[] = [];
     const unsubscribe = onPageHistoryPop((event) => {
+      if (event.state.period === '2026-03') return;
       periods.push(event.state.period);
       event.stopImmediatePropagation();
     });

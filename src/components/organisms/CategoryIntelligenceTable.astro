@@ -185,7 +185,7 @@ import Button from '@/components/atoms/Button.astro';
                         <>
                           <div class="hidden sm:block w-16 h-1.5 bg-surface-raised rounded-full overflow-hidden">
                             <div
-                              class={`h-full ${cat.percentage > 100 ? 'bg-danger' : 'bg-accent'} transition-all duration-300`}
+                              class={`h-full ${cat.overBudget ? 'bg-danger' : 'bg-accent'} transition-all duration-300`}
                               style={`width: ${Math.min(cat.percentage, 100)}%`}
                               role="progressbar"
                               aria-valuenow={Math.min(Math.round(cat.percentage), 100)}
@@ -195,7 +195,7 @@ import Button from '@/components/atoms/Button.astro';
                             />
                           </div>
                           <span
-                            class={`text-xs font-bold ${cat.percentage > 100 ? 'text-danger' : 'text-ink-muted'}`}
+                            class={`text-xs font-bold ${cat.overBudget ? 'text-danger' : 'text-ink-muted'}`}
                           >
                             {Math.round(cat.percentage)}%
                           </span>

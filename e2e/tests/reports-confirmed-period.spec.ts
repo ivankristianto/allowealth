@@ -205,6 +205,19 @@ for (const report of ['income', 'expenses'] as const) {
       await expect(details).toBeVisible();
     }
 
+    await root.getByRole('button', { name: 'Next period', exact: true }).click();
+    await expect(page).toHaveURL(initialURL);
+    await root.getByRole('button', { name: 'Previous period', exact: true }).click();
+    await expect(page).toHaveURL(previousURL);
+    if (type === 'expense') await expect(filter).toHaveAttribute('aria-pressed', 'false');
+    await details.click();
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => page.evaluate(() => !!history.state?.overlayEntry)).toBe(true);
+    await page.evaluate(() => history.go(-3));
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(previousURL);
+    if (type === 'expense') await expect(filter).toHaveAttribute('aria-pressed', 'true');
+
     const yearly = root.getByRole('button', { name: 'Yearly', exact: true });
     await yearly.focus();
     await page.keyboard.press('Space');

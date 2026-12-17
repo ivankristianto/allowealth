@@ -77,6 +77,7 @@ export function createReportPage<Name extends string>(
   const lastPeriod: Partial<Record<ReportRange, string>> = {};
   let scope = '';
   let historySequence = 0;
+  let activeHistoryEntry = 0;
   let root: HTMLElement | null = null;
   let islands: IslandGroup<Name> | null = null;
   let pending: ReportState | null = null;
@@ -196,8 +197,9 @@ export function createReportPage<Name extends string>(
       pending = null;
       commitSelection(selection);
       if (currencyChanged) setActiveCurrencyCookie(state.currency);
+      activeHistoryEntry = ++historySequence;
       window.history.pushState(
-        { ...window.history.state, reportScope: scope, reportEntry: ++historySequence },
+        { ...window.history.state, reportScope: scope, reportEntry: activeHistoryEntry },
         '',
         currentUrl(state)
       );
@@ -247,6 +249,7 @@ export function createReportPage<Name extends string>(
   function handlePopState(event: PopStateEvent, closeOverlay?: () => void): void {
     if (event.state?.reportScope !== scope || !islands) return;
     event.stopImmediatePropagation();
+    if (event.state.reportEntry === activeHistoryEntry) return;
     closeOverlay?.();
     const snapshot = snapshots.get(event.state.reportEntry);
     if (!snapshot) {
@@ -254,6 +257,7 @@ export function createReportPage<Name extends string>(
       return;
     }
     islands.abort();
+    activeHistoryEntry = event.state.reportEntry;
     const currencyChanged = state.currency !== snapshot.state.currency;
     pending = null;
     failed = null;
@@ -325,8 +329,9 @@ export function createReportPage<Name extends string>(
       period,
       currency: currency && isValidCurrency(currency) ? currency : 'IDR',
     });
+    activeHistoryEntry = ++historySequence;
     window.history.replaceState(
-      { ...window.history.state, reportScope: scope, reportEntry: ++historySequence },
+      { ...window.history.state, reportScope: scope, reportEntry: activeHistoryEntry },
       '',
       currentUrl(state)
     );
