@@ -124,6 +124,7 @@ const grant = Astro.locals.appLockGrant;
     visibility: hidden;
   }
 
+  html[data-app-lock-pending]::view-transition,
   html[data-app-lock-shielded]::view-transition {
     visibility: hidden;
   }

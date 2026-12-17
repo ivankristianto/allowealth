@@ -59,13 +59,37 @@ test('app lock gates the installed profile and preserves the login session', asy
   await expect(page).toHaveURL(origin + '/settings/security');
   await page.unroute('**/api/app-lock');
   await page.getByRole('button', { name: 'Retry' }).click();
+  let releaseNavigation!: () => void;
+  let navigationStarted!: () => void;
+  const canNavigate = new Promise<void>((resolve) => {
+    releaseNavigation = resolve;
+  });
+  const navigationRequested = new Promise<void>((resolve) => {
+    navigationStarted = resolve;
+  });
+  await page.route(
+    '**/settings',
+    async (route) => {
+      navigationStarted();
+      await canNavigate;
+      await route.continue();
+    },
+    { times: 1 }
+  );
   await page.getByRole('link', { name: 'All Settings' }).click();
-  await expect(page).toHaveURL(origin + '/settings');
-  const settingsTitle = await page.title();
-  await page.route('**/api/app-lock', (route) => route.fulfill({ status: 503 }));
+  await navigationRequested;
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
     document.dispatchEvent(new Event('visibilitychange'));
+  });
+  releaseNavigation();
+  await expect(page).toHaveURL(origin + '/settings');
+  await expect(page).toHaveTitle('Allowealth');
+  await expect(page.locator('body')).toHaveCSS('visibility', 'hidden');
+  const settingsTitle = await page.locator('html').getAttribute('data-app-lock-title');
+  expect(settingsTitle).toContain('Settings');
+  await page.route('**/api/app-lock', (route) => route.fulfill({ status: 503 }));
+  await page.evaluate(() => {
     Reflect.deleteProperty(document, 'hidden');
     document.dispatchEvent(new Event('visibilitychange'));
   });
@@ -73,7 +97,7 @@ test('app lock gates the installed profile and preserves the login session', asy
   await expect(page).toHaveTitle('Allowealth');
   await page.unroute('**/api/app-lock');
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page).toHaveTitle(settingsTitle);
+  await expect(page).toHaveTitle(settingsTitle!);
   await page.getByRole('link', { name: 'Sign-in & security' }).first().click();
   const [register] = await Promise.all([
     page.waitForResponse((response) => response.url().endsWith('/passkey/verify-registration')),

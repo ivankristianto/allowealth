@@ -30,6 +30,21 @@ export function initAppLockView() {
     if (navigate && !document.hidden && navigator.onLine) location.replace(APP_LOCK_PAGE);
   }
 
+  document.addEventListener('astro:before-swap', (event) => {
+    const transition = event as Event & { newDocument: Document; swap: () => void };
+    const swap = transition.swap;
+    transition.swap = () => {
+      if (shielded) return;
+      if (document.documentElement.hasAttribute('data-app-lock-pending')) {
+        const incoming = transition.newDocument;
+        incoming.documentElement.dataset.appLockTitle = incoming.title;
+        incoming.documentElement.dataset.appLockPending = 'true';
+        incoming.title = 'Allowealth';
+      }
+      swap.call(transition);
+    };
+  });
+
   if (!grant) {
     onAppLockEvent((action) => {
       if (action === 'enabled' || action === 'sign-out') showLocked();
@@ -134,9 +149,6 @@ export function initAppLockView() {
   );
   window.addEventListener('online', () => {
     if (shielded) showLocked();
-  });
-  document.addEventListener('astro:before-swap', (event) => {
-    if (shielded) (event as Event & { swap: () => void }).swap = () => {};
   });
   document.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('[data-app-lock-now]'))
