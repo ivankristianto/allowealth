@@ -72,19 +72,25 @@ const items: SummaryStripItem[] = [
   {
     key: 'income',
     label: 'Total Income',
-    amounts: [{ amount: total, currency }],
+    amounts: [{ amount: totalIncome, currency }],
     tone: 'success',
     hint: growthHint,
   },
 ];
 ---
 
-<div class="space-y-4" data-summary-cards>
-  <SummaryStrip items={items} ariaLabel="Income summary" testId="income-summary" />
+<div class="space-y-3" data-summary-cards>
+  <SummaryStrip
+    items={items}
+    slim
+    exactAmounts
+    ariaLabel="Income summary"
+    testId="income-summary"
+  />
 
   {segments.length > 0 && (
-    <div class="bg-surface border border-edge rounded-2xl md:rounded-3xl shadow-sm p-5 lg:p-6">
-      <p class="text-xs font-semibold uppercase tracking-wider text-ink/50">Income mix</p>
+    <div class="bg-surface border border-edge rounded-card shadow-sm p-3 sm:px-4">
+      <h2 class="text-sm font-semibold text-ink">Income mix</h2>
       <div class="mt-3">
         <AllocationBar segments={segments} height="md" ariaLabel="Income allocation breakdown" />
       </div>
@@ -92,8 +98,10 @@ const items: SummaryStripItem[] = [
         {segments.map((s) => (
           <div class="flex items-center gap-2">
             <div class:list={['w-2.5 h-2.5 rounded-full shrink-0', s.bgClass]} />
-            <span class="text-xs text-ink/60 font-medium">{s.label}</span>
-            <span class="text-xs font-bold text-ink ml-auto">{s.percentage.toFixed(1)}%</span>
+            <span class="text-xs text-ink-muted font-medium">{s.label}</span>
+            <span class="ml-auto text-xs font-semibold tabular-nums text-ink">
+              {s.percentage.toFixed(1)}%
+            </span>
           </div>
         ))}
       </div>

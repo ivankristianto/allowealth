@@ -20,7 +20,7 @@ export interface CategoryNavItem {
 /** Read the filtered table order for previous and next category details. */
 export function getOrderedCategories(): CategoryNavItem[] {
   const buttons = document.querySelectorAll<HTMLElement>(
-    '[data-budget-table-row]:not([hidden]) [data-view-details]'
+    ':is([data-budget-table-row], [data-report-category-row]):not([hidden]) [data-view-details]'
   );
   const items: CategoryNavItem[] = [];
 

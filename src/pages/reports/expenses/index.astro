@@ -46,6 +46,7 @@ const workspaceCurrencies = [
 const {
   range: defaultRange,
   period: defaultPeriod,
+  label: periodLabel,
   currency,
   monthlyPeriods,
   yearlyPeriods,
@@ -146,29 +147,29 @@ const reportDataForPartials = {
 ---
 
 <ProtectedLayout title="Expense Report" currentPath={currentPath}>
-  <IslandRegion name="selector" slot="header">
-    <ReportSelectorPartial
-      selectedRange={defaultRange}
-      selectedPeriod={defaultPeriod}
-      monthlyPeriods={monthlyPeriods}
-      yearlyPeriods={yearlyPeriods}
-    />
-  </IslandRegion>
-
   <div
-    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 md:space-y-8 pb-10"
+    class="max-w-7xl mx-auto sm:px-2 lg:px-6 min-w-0 space-y-3 sm:space-y-4"
     data-current-currency={currency}
     data-current-range={defaultRange}
     data-current-period={defaultPeriod}
     data-api-endpoint="/api/reports/expenses"
     data-report-page="expenses"
   >
-    <Breadcrumb
-      items={[
-        { label: 'Overview', href: buildReportUrl('/reports', reportState) },
-        { label: 'Expenses' },
-      ]}
-    />
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-start">
+      <Breadcrumb
+        items={[
+          { label: 'Overview', href: buildReportUrl('/reports', reportState) },
+          { label: 'Expenses' },
+        ]}
+      />
+      <ReportSelectorPartial
+        compact
+        selectedRange={defaultRange}
+        selectedPeriod={defaultPeriod}
+        monthlyPeriods={monthlyPeriods}
+        yearlyPeriods={yearlyPeriods}
+      />
+    </div>
 
     <ReportUpdateStatus periodUnavailable={periodUnavailable} />
     <IslandRegion name="summary" class="inert:opacity-50">
@@ -181,7 +182,8 @@ const reportDataForPartials = {
         overBudgetCount={overBudgetCount}
         criticalCount={criticalCount}
         budgetMonth={budgetMonth}
-        yearlySpending={defaultRange === 'yearly' ? expenseData.totalExpenses : undefined}
+        totalExpenses={expenseData.totalExpenses}
+        range={defaultRange}
       />
     </IslandRegion>
 
@@ -192,16 +194,14 @@ const reportDataForPartials = {
         recurringBreakdown={reportDataForPartials.recurringBreakdown ?? undefined}
         currency={currency}
         hideFinancialVelocity
-        resourceAllocationSubtitle={
-          defaultRange === 'monthly' ? 'EXPENSE MIX' : 'YEARLY EXPENSE MIX'
-        }
+        compact
+        resourceAllocationSubtitle={periodLabel}
       />
     </IslandRegion>
 
     <IslandRegion name="table" class="inert:opacity-50">
       <CategoryTablePartial
         categories={reportDataForPartials.categoryIntelligence}
-        subtitle="SORTED BY AMOUNT SPENT"
         range={defaultRange}
         currency={currency}
       />

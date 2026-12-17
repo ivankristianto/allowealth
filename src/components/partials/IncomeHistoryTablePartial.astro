@@ -6,6 +6,7 @@
  * Each row: date, description, category (with icon), source type, amount, member.
  */
 
+import ReportTableScroll from '@/components/molecules/ReportTableScroll.astro';
 import { categoryColorClasses } from '@/lib/category-colors';
 import { formatCurrency } from '@/lib/formatting';
 import type { Currency } from '@/lib/constants/currency';
@@ -56,13 +57,16 @@ import Button from '@/components/atoms/Button.astro';
 
 <div
   data-history-table
-  class="bg-surface rounded-2xl md:rounded-3xl border border-edge shadow-sm overflow-hidden"
+  data-history-current-page={page}
+  class="bg-surface rounded-card border border-edge shadow-sm overflow-hidden"
 >
-  <div class="px-5 md:px-6 pt-5 md:pt-6 pb-3 flex items-center justify-between">
+  <div class="px-3 py-3 sm:px-4 flex items-center justify-between">
     <div>
-      <h2 class="text-lg font-bold">Transaction History</h2>
-      <p class="text-xs font-bold uppercase text-ink/40 tracking-widest mt-1">
-        {total} TRANSACTIONS • PAGE {page} OF {totalPages || 1}
+      <h2 tabindex="-1" class="text-sm font-semibold text-ink">
+        Transaction history
+      </h2>
+      <p class="text-xs text-ink-muted mt-1">
+        {total} transactions · Page {page} of {totalPages || 1}
       </p>
     </div>
     {activeFilterLabels.length > 0 && (
@@ -76,13 +80,13 @@ import Button from '@/components/atoms/Button.astro';
     )}
   </div>
 
-  <div class="overflow-x-auto">
-    <table class="table">
+  <ReportTableScroll label="Transaction history">
+    <table class="table table-sm tabular-nums [&_td]:px-2 [&_th]:px-2 sm:[&_td]:px-4 sm:[&_th]:px-4">
       <thead>
         <tr>
-          <th>Date</th>
-          <th>Description</th>
-          <th>Category</th>
+          <th class="hidden sm:table-cell">Date</th>
+          <th class="min-w-28">Description</th>
+          <th class="hidden sm:table-cell">Category</th>
           <th class="text-center hidden sm:table-cell">Source</th>
           <th class="text-right">Amount</th>
           <th class="hidden sm:table-cell">Member</th>
@@ -91,10 +95,10 @@ import Button from '@/components/atoms/Button.astro';
       <tbody>
         {transactions.length === 0 ? (
           <tr>
-            <td colspan="6" class="text-center py-12 text-ink/50">
+            <td colspan="6" class="text-center py-5! text-ink-muted">
               <div class="flex flex-col items-center gap-2">
-                <div class="w-12 h-12 rounded-full bg-surface-raised flex items-center justify-center">
-                  <Receipt class="w-6 h-6 opacity-40" />
+                <div class="size-8 rounded-full bg-surface-raised flex items-center justify-center">
+                  <Receipt class="size-4" />
                 </div>
                 <p class="font-medium">No transactions found</p>
                 <p class="text-sm">Try selecting a different period or filter</p>
@@ -104,13 +108,15 @@ import Button from '@/components/atoms/Button.astro';
         ) : (
           transactions.map((txn) => (
             <tr class="hover:bg-surface-raised/50 transition-colors">
-              <td class="text-ink/60 text-sm whitespace-nowrap">
+              <td class="hidden text-ink-muted whitespace-nowrap sm:table-cell">
                 {formatDate(txn.transaction_date)}
               </td>
-              <td>
+              <td class="wrap-break-word">
                 <span class="font-medium">{txn.description || '—'}</span>
+                <p class="text-xs text-ink-muted sm:hidden">{txn.category_name}</p>
+                <p class="text-xs text-ink-muted sm:hidden">{formatDate(txn.transaction_date)}</p>
               </td>
-              <td>
+              <td class="hidden sm:table-cell">
                 <div class="flex items-center gap-2">
                   <div
                     class={`w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 ${categoryColorClasses(txn.category_color).bg}`}
@@ -125,7 +131,7 @@ import Button from '@/components/atoms/Button.astro';
                   {txn.income_source_type}
                 </span>
               </td>
-              <td class="text-right font-medium text-success">
+              <td class="text-right whitespace-nowrap font-medium text-success">
                 {formatCurrency(txn.amount, currency)}
               </td>
               <td class="hidden sm:table-cell text-ink/60 text-sm">{txn.created_by_name}</td>
@@ -134,11 +140,11 @@ import Button from '@/components/atoms/Button.astro';
         )}
       </tbody>
     </table>
-  </div>
+  </ReportTableScroll>
 
   {/* Pagination Controls */}
   {totalPages > 1 && (
-    <div class="px-5 md:px-6 py-4 border-t border-edge flex items-center justify-between">
+    <div class="px-3 sm:px-4 py-2 border-t border-edge flex flex-wrap items-center justify-between gap-2">
       <p class="text-sm text-ink/60">
         Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}
       </p>
@@ -146,7 +152,7 @@ import Button from '@/components/atoms/Button.astro';
         <Button
           variant="ghost"
           size="sm"
-          className="rounded-lg border-0"
+          className="rounded-lg border-0 min-h-11"
           data-history-page="prev"
           disabled={!hasPrev}
           aria-label="Previous page"
@@ -157,7 +163,7 @@ import Button from '@/components/atoms/Button.astro';
         <Button
           variant="ghost"
           size="sm"
-          className="rounded-lg border-0"
+          className="rounded-lg border-0 min-h-11"
           data-history-page="next"
           disabled={!hasNext}
           aria-label="Next page"

@@ -29,8 +29,8 @@ const lastNonLinkIndex = items.reduce((acc, item, i) => (!item.href ? i : acc), 
 ---
 
 <nav aria-label="Breadcrumb">
-  <div class="-ms-1 max-w-full overflow-x-auto py-2 text-sm">
-    <ul class="flex min-h-min items-center whitespace-nowrap ps-1">
+  <div class="max-w-full overflow-x-auto py-2 text-sm">
+    <ul class="flex min-h-min w-max items-center whitespace-nowrap">
       {items.map((item, index) => (
         <li class="flex items-center not-first:before:me-3 not-first:before:ms-2 not-first:before:block not-first:before:size-1.5 not-first:before:rotate-45 not-first:before:border-t not-first:before:border-r not-first:before:opacity-40 not-first:before:content-['']">
           {item.href ? (

@@ -10,31 +10,34 @@
  * (the actual horizontally-scrollable element).
  */
 
-const INIT_ATTR = 'data-scroll-hint-init';
+const activeHints = new Map<HTMLElement, () => void>();
 
-/** Track active observers so we can disconnect on page transitions. */
-const activeObservers: ResizeObserver[] = [];
+function getFade(hint: HTMLElement, direction: 'left' | 'right'): HTMLElement {
+  const className = `scroll-hint-fade-${direction}`;
+  const existing = hint.querySelector<HTMLElement>(`:scope > .${className}`);
+  if (existing) return existing;
+  const fade = document.createElement('div');
+  fade.className = `scroll-hint-fade ${className}`;
+  fade.setAttribute('aria-hidden', 'true');
+  hint.appendChild(fade);
+  return fade;
+}
 
 function initScrollHints() {
+  for (const [hint, cleanup] of activeHints) {
+    if (hint.isConnected) continue;
+    cleanup();
+    activeHints.delete(hint);
+  }
+
   document.querySelectorAll<HTMLElement>('.table-scroll-hint').forEach((hint) => {
-    if (hint.hasAttribute(INIT_ATTR)) return;
+    if (activeHints.has(hint)) return;
 
     const scroller = hint.querySelector<HTMLElement>('.overflow-x-auto');
     if (!scroller) return;
 
-    hint.setAttribute(INIT_ATTR, '');
-
-    // Create overlay elements
-    const left = document.createElement('div');
-    left.className = 'scroll-hint-fade scroll-hint-fade-left';
-    left.setAttribute('aria-hidden', 'true');
-
-    const right = document.createElement('div');
-    right.className = 'scroll-hint-fade scroll-hint-fade-right';
-    right.setAttribute('aria-hidden', 'true');
-
-    hint.appendChild(left);
-    hint.appendChild(right);
+    const left = getFade(hint, 'left');
+    const right = getFade(hint, 'right');
 
     function update() {
       if (!scroller) return;
@@ -48,21 +51,23 @@ function initScrollHints() {
 
     const observer = new ResizeObserver(update);
     observer.observe(scroller);
-    activeObservers.push(observer);
+    activeHints.set(hint, () => {
+      observer.disconnect();
+      scroller.removeEventListener('scroll', update);
+    });
   });
 }
 
 /** Disconnect all ResizeObservers (called before page swap). */
 function cleanupObservers() {
-  for (const observer of activeObservers) {
-    observer.disconnect();
-  }
-  activeObservers.length = 0;
+  for (const cleanup of activeHints.values()) cleanup();
+  activeHints.clear();
 }
 
 document.addEventListener('DOMContentLoaded', initScrollHints);
 document.addEventListener('astro:page-load', initScrollHints);
 // Re-init after HTML partial refresh (e.g., budget table sort/filter)
 document.addEventListener('budget-content-updated', initScrollHints);
+document.addEventListener('scroll-hints:reinit', initScrollHints);
 // Disconnect observers before Astro page transitions
 document.addEventListener('astro:before-swap', cleanupObservers);

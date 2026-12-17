@@ -803,7 +803,9 @@ export class ReportService {
       : await Promise.all([
           this.getOverviewTrendData(workspaceId, startDate, range, currency, userId),
           Promise.all([
-            this.getIncomeByCategory(workspaceId, startDate, endDate, currency, userId),
+            this.getIncomeByCategory(workspaceId, startDate, endDate, currency, userId).then(
+              (rows) => rows.map(({ name, value, sourceType }) => ({ name, value, sourceType }))
+            ),
             this.getExpenseByCategory(workspaceId, startDate, endDate, currency, userId),
           ]),
           Promise.all([
@@ -1649,6 +1651,7 @@ export class ReportService {
   ): Promise<IncomeCategoryExpense[]> {
     const categoryIncome = await (this.db as any)
       .select({
+        category_id: this.schema.categories.id,
         category_name: this.schema.categories.name,
         source_type: sql<string>`COALESCE(${this.schema.categories.income_source_type}, 'other')`,
         total: sumAmount(this.schema.transactions.amount),
@@ -1669,7 +1672,11 @@ export class ReportService {
           ...(userId ? [eq(this.schema.transactions.created_by_user_id, userId)] : [])
         )
       )
-      .groupBy(this.schema.categories.name, this.schema.categories.income_source_type)
+      .groupBy(
+        this.schema.categories.id,
+        this.schema.categories.name,
+        this.schema.categories.income_source_type
+      )
       .orderBy(sql`${sumCents(moneyCents(this.schema.transactions.amount))} DESC`);
 
     if (categoryIncome.length === 0) {
@@ -1677,6 +1684,7 @@ export class ReportService {
     }
 
     return categoryIncome.map((cat: any) => ({
+      id: cat.category_id,
       name: cat.category_name,
       value: cat.total?.toString() || '0',
       sourceType: (['active', 'passive', 'other'].includes(cat.source_type)

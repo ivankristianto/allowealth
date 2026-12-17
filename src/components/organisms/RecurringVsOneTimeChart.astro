@@ -6,6 +6,7 @@ import { formatCurrency } from '@/lib/formatting';
 import type { Currency } from '@/lib/constants/currency';
 
 export interface Props {
+  compact?: boolean;
   recurringTotal: number;
   oneTimeTotal: number;
   currency?: Currency;
@@ -16,6 +17,7 @@ export interface Props {
 }
 
 const {
+  compact = false,
   recurringTotal = 0,
   oneTimeTotal = 0,
   currency = 'IDR',
@@ -41,18 +43,29 @@ const serializedData = JSON.stringify({
 ---
 
 <Card
-  padding="lg"
-  rounded="card-lg"
-  className={className}
+  padding={compact ? 'sm' : 'lg'}
+  rounded={compact ? 'card' : 'card-lg'}
+  className={compact ? `${className} @container min-w-0` : className}
   role="region"
   aria-label="Recurring versus one-time expenses"
 >
-  <div class="flex flex-col gap-6 md:gap-8">
+  <div class:list={['flex flex-col', compact ? 'gap-3' : 'gap-6 md:gap-8']}>
     <div class="flex items-center justify-between gap-3">
-      <h2 class="font-bold text-base md:text-lg text-ink tracking-tight">Recurring vs One-Time</h2>
-      <StatLabel size="sm" color="neutral">
-        {subtitle}
-      </StatLabel>
+      <h2
+        class:list={[
+          'text-ink',
+          compact ? 'text-sm font-semibold' : 'font-bold text-base md:text-lg tracking-tight',
+        ]}
+      >
+        Recurring vs One-Time
+      </h2>
+      {compact ? (
+        <p class="text-xs text-ink-muted">{subtitle}</p>
+      ) : (
+        <StatLabel size="sm" color="neutral">
+          {subtitle}
+        </StatLabel>
+      )}
     </div>
 
     {loading ? (
@@ -60,7 +73,7 @@ const serializedData = JSON.stringify({
         <div class="h-[200px] w-full sm:w-[200px] shrink-0">
           <Skeleton variant="circular" width="200" height="200" />
         </div>
-        <div class="flex-1 w-full space-y-3">
+        <div class="flex-1 min-w-0 w-full space-y-2">
           <div class="flex items-center justify-between">
             <Skeleton variant="rectangular" width="90px" height="12px" />
             <Skeleton variant="rectangular" width="100px" height="12px" />
@@ -72,19 +85,27 @@ const serializedData = JSON.stringify({
         </div>
       </div>
     ) : error ? (
-      <div class="p-12 text-center">
+      <div class:list={['text-center', compact ? 'p-4' : 'p-12']}>
         <p class="text-danger font-medium" role="alert">
           {error}
         </p>
       </div>
     ) : total === 0 ? (
-      <div class="p-12 text-center">
+      <div class:list={['text-center', compact ? 'p-4' : 'p-12']}>
         <p class="text-ink/60 font-medium">No expense data available for this period.</p>
       </div>
     ) : (
-      <div class="flex flex-col sm:flex-row items-center gap-8 py-2 min-h-[260px]">
+      <div
+        class:list={[
+          'flex items-center flex-col',
+          compact ? 'gap-4 @md:flex-row' : 'sm:flex-row gap-8 py-2 min-h-[260px]',
+        ]}
+      >
         <div
-          class="h-[200px] w-full max-w-[200px] mx-auto sm:mx-0 shrink-0 relative"
+          class:list={[
+            'relative shrink-0 mx-auto',
+            compact ? 'size-36' : 'h-[200px] w-full max-w-[200px] sm:mx-0',
+          ]}
           id={`${chartId}-container`}
           data-chart-data={serializedData}
         >
@@ -96,11 +117,11 @@ const serializedData = JSON.stringify({
           />
         </div>
 
-        <div class="flex-1 space-y-3 w-full">
+        <div class="flex-1 min-w-0 space-y-2 w-full">
           <div class="flex items-center justify-between text-xs font-bold">
             <div class="flex items-center gap-2">
               <div class="w-2 h-2 rounded-full bg-accent" aria-hidden="true" />
-              <span class="text-ink/60 uppercase tracking-tight">Recurring</span>
+              <span class="text-ink-muted">Recurring</span>
             </div>
             <span class="text-ink">
               {recurringPct}% ({formatCurrency(recurringTotal, currency)})
@@ -109,7 +130,7 @@ const serializedData = JSON.stringify({
           <div class="flex items-center justify-between text-xs font-bold">
             <div class="flex items-center gap-2">
               <div class="w-2 h-2 rounded-full bg-info" aria-hidden="true" />
-              <span class="text-ink/60 uppercase tracking-tight">One-Time</span>
+              <span class="text-ink-muted">One-Time</span>
             </div>
             <span class="text-ink">
               {oneTimePct}% ({formatCurrency(oneTimeTotal, currency)})
@@ -148,7 +169,7 @@ const serializedData = JSON.stringify({
 <script>
   import { Chart } from '@/lib/chart-setup';
   import { createChartLifecycle } from '@/lib/utils/chart-lifecycle';
-  import { getChartThemeColors } from '@/lib/utils/chart-theme';
+  import { getChartThemeColors, getCssVar } from '@/lib/utils/chart-theme';
 
   interface BreakdownData {
     recurring: number;
@@ -159,8 +180,10 @@ const serializedData = JSON.stringify({
 
   function updateThemeColors(): void {
     const theme = getChartThemeColors();
+    const backgroundColor = [theme.accent, getCssVar('--color-info')];
 
     Object.values(charts).forEach((chart) => {
+      chart.data.datasets[0].backgroundColor = backgroundColor;
       if (!chart.options.plugins?.tooltip) return;
       chart.options.plugins.tooltip.backgroundColor = theme.tooltipBg;
       chart.options.plugins.tooltip.titleColor = theme.tooltipTitle;
@@ -190,7 +213,7 @@ const serializedData = JSON.stringify({
         datasets: [
           {
             data: [data.recurring, data.oneTime],
-            backgroundColor: ['#15803d', '#0ea5e9'],
+            backgroundColor: [theme.accent, getCssVar('--color-info')],
             borderWidth: 0,
           },
         ],
@@ -199,6 +222,12 @@ const serializedData = JSON.stringify({
         responsive: true,
         maintainAspectRatio: false,
         cutout: '68%',
+        animation:
+          data.recurring === 0 ||
+          data.oneTime === 0 ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? false
+            : undefined,
         plugins: {
           legend: {
             display: false,
@@ -232,6 +261,7 @@ const serializedData = JSON.stringify({
 
   const lifecycle = createChartLifecycle<BreakdownData>({
     containerSelector: '[id^="recurring-vs-one-time-chart-"][id$="-container"]',
+    rootMargin: '400px',
     parseData,
     onInit: (container, data) => {
       const chartId = container.querySelector('canvas')?.id;

@@ -173,9 +173,10 @@ const { id } = Astro.props;
               categoryColor: '', // The drilldown defaults to a shared surface token.
               spent: target.spent,
               budgetLimit: target.budgetLimit ?? null,
-              period: target.period,
+              period: target.period || currentData.period,
               currency: currentData.currency,
               userId: currentData.userId,
+              categoryType: currentData.categoryType,
             },
           })
         );

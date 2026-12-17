@@ -48,6 +48,9 @@ IncomeReportData:
       items:
         type: object
         properties:
+          id:
+            type: string
+            description: Income category ID
           name:
             type: string
             description: Income category name

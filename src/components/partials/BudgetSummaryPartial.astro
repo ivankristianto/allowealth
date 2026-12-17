@@ -2,7 +2,7 @@
 import BudgetSummary from '@components/organisms/BudgetSummary.astro';
 import type { AllocationDistribution } from '@/lib/utils/budget';
 import type { Currency } from '@/lib/enums';
-import { formatCurrency } from '@/lib/formatting';
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
 import { formatMonthYear } from '@/lib/utils/date';
 
 // Re-export the distribution item interface from the organism for external use
@@ -20,7 +20,8 @@ export interface Props {
   totalCategories?: number;
   overBudgetCount?: number;
   criticalCount?: number;
-  yearlySpending?: string;
+  totalExpenses: string;
+  range: 'monthly' | 'yearly';
   budgetMonth?: Date;
 }
 
@@ -32,27 +33,35 @@ const {
   totalCategories = 0,
   overBudgetCount = 0,
   criticalCount = 0,
-  yearlySpending,
+  totalExpenses,
+  range,
   budgetMonth,
 } = Astro.props;
 ---
 
-{yearlySpending !== undefined && (
-  <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2 rounded-card border border-edge bg-surface px-3 py-3">
-    <h2 class="text-lg font-bold">Annual spending</h2>
-    <p class="font-mono text-sm font-semibold tabular-nums">
-      {formatCurrency(yearlySpending, currency, { trimZeroFraction: true })}
-    </p>
-  </div>
-)}
+<SummaryStrip
+  slim
+  exactAmounts
+  ariaLabel="Expense summary"
+  className="mb-3"
+  items={[
+    {
+      key: 'expenses',
+      label: range === 'yearly' ? 'Annual spending' : 'Total expenses',
+      amounts: [{ amount: totalExpenses, currency }],
+      tone: 'danger',
+    },
+  ]}
+/>
 {budgetMonth ? (
   <div class="space-y-2">
-    {yearlySpending !== undefined && (
+    {range === 'yearly' && (
       <h2 class="text-sm font-semibold text-ink-muted">
         Budget snapshot · {formatMonthYear(budgetMonth)}
       </h2>
     )}
     <BudgetSummary
+      filterable={range === 'monthly'}
       totalAllocated={totalAllocated}
       totalSpent={totalSpent}
       distribution={distribution}

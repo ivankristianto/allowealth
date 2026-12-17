@@ -136,3 +136,124 @@ test('member spending uses the same confirmed state and retry', async ({ page })
   expect(back.searchParams.get('period')).toBe(nextPeriod);
   expect(back.searchParams.get('currency')).toBe('IDR');
 });
+
+for (const report of ['income', 'expenses'] as const) {
+  test(`@mobile ${report} preserves report history after a category drilldown`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/reports/${report}?range=monthly&currency=IDR`);
+    const root = page.locator(`[data-report-page="${report}"]`);
+    const summary = root.locator('[data-island-region="summary"]');
+    const period = root.locator('[data-period-trigger]:visible');
+    await expect(page).toHaveURL(/period=/);
+    const initialURL = page.url();
+    const initialLabel = await period.innerText();
+    const initialSummary = await summary.innerText();
+
+    await root.getByRole('button', { name: 'Previous period', exact: true }).click();
+    await expect(page).not.toHaveURL(initialURL);
+    const previousURL = page.url();
+    const previousLabel = await period.innerText();
+    const previousSummary = await summary.innerText();
+    const details = root.locator('[data-view-details]').first();
+    await details.click();
+    const dialog = page.locator('#category-drilldown-modal');
+    await expect(dialog.locator('[data-category-drilldown-content]')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => !!history.state?.overlayEntry)).toBe(true);
+
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(previousURL);
+    await page.goBack();
+    await expect(period).toHaveText(initialLabel, { useInnerText: true });
+    await expect(summary).toHaveText(initialSummary, { useInnerText: true });
+    await page.goForward();
+    await expect(period).toHaveText(previousLabel, { useInnerText: true });
+    await expect(summary).toHaveText(previousSummary, { useInnerText: true });
+
+    const yearly = root.getByRole('button', { name: 'Yearly', exact: true });
+    await yearly.focus();
+    await page.keyboard.press('Space');
+    await expect(yearly).toHaveAttribute('aria-pressed', 'true');
+    await expect(yearly).toBeFocused();
+  });
+}
+
+test('@mobile expenses keep category labels and complete amounts reachable at 320px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto('/reports/expenses?currency=IDR');
+  const categories = page.getByRole('region', { name: 'Spending by category', exact: true });
+  const details = categories.getByRole('button', { name: /^View detailed breakdown for/ }).first();
+  const label = details.locator('span').first();
+  await expect(label).toBeVisible();
+  const geometry = await label.evaluate((node) => {
+    const label = node.getBoundingClientRect();
+    const row = node.closest('tr')!.getBoundingClientRect();
+    return { width: label.width, withinRow: label.top >= row.top && label.bottom <= row.bottom };
+  });
+  expect(geometry.width).toBeGreaterThan(26);
+  expect(geometry.withinRow).toBe(true);
+
+  const members = page.getByRole('region', { name: 'Spending by member', exact: true });
+  await members.focus();
+  await members.press('ArrowRight');
+  await expect.poll(() => members.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
+  const netTotal = members.locator('tfoot td:visible').last();
+  await netTotal.scrollIntoViewIfNeeded();
+  await expect(netTotal).toBeInViewport();
+  await expect(netTotal).toHaveText(/\d/);
+});
+
+test('@mobile income keeps the breadcrumb and report tables inside the narrow viewport', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto('/reports/income?currency=IDR');
+  const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+  const current = breadcrumb.locator('[aria-current="page"]');
+  await expect(current).toHaveText('Income');
+  await expect(breadcrumb.getByRole('link', { name: 'Overview' })).toBeInViewport();
+  expect(
+    await current.evaluate((node) => {
+      const text = document.createRange();
+      text.selectNodeContents(node);
+      const clip = node.closest('nav')!.firstElementChild!.getBoundingClientRect();
+      return text.getBoundingClientRect().right <= clip.right;
+    })
+  ).toBe(true);
+  for (const name of ['Income sources', 'Income by member', 'Transaction history']) {
+    const region = page.getByRole('region', { name, exact: true });
+    await expect(region).toBeVisible();
+    expect(await region.evaluate((node) => node.getBoundingClientRect().right <= innerWidth)).toBe(
+      true
+    );
+  }
+});
+
+test('@mobile the expense split draws after scrolling and clears for an empty month', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/reports/expenses?currency=IDR');
+  const split = page.getByRole('region', { name: 'Recurring versus one-time expenses' });
+  const chart = split.getByRole('img', { name: 'Recurring and one-time expense share' });
+  await chart.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      chart.evaluate((canvas: HTMLCanvasElement) => {
+        const pixels = canvas
+          .getContext('2d')!
+          .getImageData(0, 0, canvas.width, canvas.height).data;
+        return pixels.some((channel, index) => index % 4 === 3 && channel > 0);
+      })
+    )
+    .toBe(true);
+
+  await page.locator('[data-period-trigger]:visible').click();
+  await page.locator('[data-period-options-list]:popover-open [data-period-option]').last().click();
+  await expect(split.getByText('No expense data available for this period.')).toBeVisible();
+  await expect(chart).toHaveCount(0);
+});

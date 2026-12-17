@@ -5,6 +5,15 @@
 
 import type { TransitionBeforePreparationEvent } from 'astro:transitions/client';
 
+const pageHistoryHandlers = new Set<(event: PopStateEvent) => void>();
+
+/** Lets a page restore its own history after overlays and before Astro's router. */
+export function onPageHistoryPop(handler: (event: PopStateEvent) => void): () => void {
+  initOverlayHistory();
+  pageHistoryHandlers.add(handler);
+  return () => pageHistoryHandlers.delete(handler);
+}
+
 const ENTRY_KEY = 'overlayEntry';
 
 interface Overlay {
@@ -77,6 +86,7 @@ function onPopState(event: PopStateEvent): void {
   if (hostWindow().location.href !== state.pageHref || (!wasOnEntry && !arrivedOnEntry)) {
     // The page swap takes the overlay with it
     if (wasOnEntry) state.openOverlay = null;
+    for (const handler of pageHistoryHandlers) handler(event);
     return;
   }
   // Astro and the page would treat this step as a navigation and re-render
@@ -123,6 +133,7 @@ function onPageLoad(): void {
 export function initOverlayHistory(): void {
   if (state.boundWindow === window) return;
   state.boundWindow = window;
+  pageHistoryHandlers.clear();
   state.openOverlay = null;
   state.selfPops.length = 0;
   cancelRelease();
