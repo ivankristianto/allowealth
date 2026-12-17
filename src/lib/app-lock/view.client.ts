@@ -34,34 +34,52 @@ export function initAppLockView() {
     onAppLockEvent((action) => {
       if (action === 'enabled' || action === 'sign-out') showLocked();
     });
-    document.addEventListener('visibilitychange', () => {
-      if (shielded) showLocked();
-    });
     if (document.querySelector('meta[name="app-lock-check"]')) {
+      const retry = document.querySelector<HTMLElement>('[data-app-lock-retry]');
+      let sequence = 0;
       async function reconcile() {
+        if (shielded) return showLocked();
+        const current = ++sequence;
         document.documentElement.dataset.appLockPending = 'true';
+        if (retry) retry.hidden = true;
         try {
-          const response = await fetch(APP_LOCK_API, { cache: 'no-store' });
+          const response = await fetch(APP_LOCK_API, {
+            cache: 'no-store',
+            signal: AbortSignal.timeout(8000),
+          });
           const state = response.ok ? ((await response.json()) as { enabled: boolean }) : null;
-          if (state?.enabled === false && !shielded) {
+          if (current !== sequence || document.hidden || shielded) return;
+          if (state?.enabled === false) {
             document.documentElement.removeAttribute('data-app-lock-pending');
             return;
           }
+          if (state?.enabled === true) return showLocked();
+          if (response.status === 401) return location.replace('/login');
         } catch {
-          // The stale document stays hidden until the server can confirm its state.
+          // Keep the stale document hidden until the server confirms its state.
         }
-        showLocked();
+        if (retry && current === sequence && !document.hidden && !shielded) {
+          retry.hidden = false;
+          retry.querySelector('button')?.focus();
+        }
       }
+      retry?.querySelector('button')?.addEventListener('click', () => void reconcile());
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          sequence += 1;
+          document.documentElement.dataset.appLockPending = 'true';
+        } else {
+          void reconcile();
+        }
+      });
       window.addEventListener('pagehide', () => {
         document.documentElement.dataset.appLockPending = 'true';
       });
       window.addEventListener('pageshow', (event) => {
         if (event.persisted) void reconcile();
       });
-      window.addEventListener('online', () => {
-        if (shielded) showLocked();
-      });
-      void reconcile();
+      window.addEventListener('online', () => void reconcile());
+      if (!document.hidden) void reconcile();
     }
     return;
   }

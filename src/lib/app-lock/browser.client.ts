@@ -41,16 +41,21 @@ export function publishAppLockEvent(action: 'enabled' | 'disabled' | 'lock' | 's
   }
 }
 
-export function isAppLockSignOutPending() {
-  return document.cookie.split(';').some((entry) => entry.trim() === APP_LOCK_SIGN_OUT + '=1');
+export function isAppLockSignOutPending(intent: string) {
+  return Boolean(
+    intent &&
+    document.cookie.split(';').some((entry) => entry.trim() === APP_LOCK_SIGN_OUT + '=' + intent)
+  );
 }
 
-export function setAppLockSignOutPending(pending: boolean) {
+export function setAppLockSignOutPending(intent: string) {
   const secure = location.protocol === 'https:' ? '; Secure' : '';
   document.cookie =
     APP_LOCK_SIGN_OUT +
-    '=1; Path=/; SameSite=Lax' +
-    (pending ? '; Max-Age=604800' : '; Max-Age=0') +
+    '=' +
+    intent +
+    '; Path=/; SameSite=Lax' +
+    (intent ? '; Max-Age=34560000' : '; Max-Age=0') +
     secure;
 }
 

@@ -403,8 +403,10 @@ audit actor, workspace, and credential come from persisted account records.
 Same-profile recovery revokes existing view grants and requires a new normal
 sign-in for the same account. A short-lived recovery cookie admits only the
 Better Auth passkey registration endpoints. Financial responses remain behind
-App Lock until the new passkey verifies. Pending sign-out applies across the
-browser profile and blocks unlock while revocation is pending.
+App Lock until the new passkey verifies or the account holder explicitly disables
+App Lock after fresh sign-in. Pending sign-out applies across the browser profile
+and blocks unlock while revocation is pending. A request can only revoke the session
+bound to the pending intent.
 
 App Lock supports a single application process. The signed profile preference
 survives a restart with a stable Better Auth secret. Pending assertions and view

@@ -63,6 +63,7 @@ const grant = Astro.locals.appLockGrant;
       import { initAppInstall } from '@/lib/app-install.client';
       import { initOverlayHistory } from '@/lib/ui/overlay-history.client';
       import { initAppLockView } from '@/lib/app-lock/view.client';
+      import '@/lib/app-lock/download.client';
       initOverlayHistory();
       initAppInstall();
       initAppLockView();
@@ -76,6 +77,17 @@ const grant = Astro.locals.appLockGrant;
     />
   </head>
   <body data-workspace-timezone={timeZone}>
+    <section
+      data-app-lock-retry
+      hidden
+      class="visible fixed inset-0 z-50 place-content-center gap-4 bg-surface p-6 text-center text-ink"
+    >
+      <h1 class="text-xl font-bold">Could not check App Lock</h1>
+      <p>Check your connection and try again.</p>
+      <button class="button button-outline min-h-11" type="button">
+        Retry
+      </button>
+    </section>
     <template data-app-lock-cover>
       <main class="grid min-h-dvh place-content-center gap-3 bg-surface p-6 text-center text-ink">
         <h1 class="text-xl font-bold">Allowealth is locked</h1>

@@ -144,6 +144,7 @@ describe('the repository spec', () => {
     );
 
     expect(Object.keys(document.paths as object).length).toBeGreaterThan(50);
+    expect(document.paths).toHaveProperty('/api/app-lock');
     const broken = [...new Set(collectRefs(document))].filter(
       (ref) => !ref.startsWith('#/') || resolveLocal(document, ref) === undefined
     );

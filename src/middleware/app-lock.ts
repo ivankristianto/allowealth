@@ -4,6 +4,7 @@ import {
   canRecoverAppLock,
   clearAppLockRecovery,
   getAppLockGrant,
+  hasPendingAppLockSignOut,
   redeemAppLockTicket,
   rememberAppLockPath,
 } from '@/lib/app-lock/server';
@@ -11,7 +12,6 @@ import {
   APP_LOCK_API,
   APP_LOCK_PAGE,
   APP_LOCK_RETURN,
-  APP_LOCK_SIGN_OUT,
   APP_LOCK_TICKET,
 } from '@/lib/app-lock/protocol';
 
@@ -32,7 +32,7 @@ export const appLock: MiddlewareHandler = async (context, next) => {
   const { pathname, searchParams } = context.url;
   if (publicWhileLocked.has(pathname) || pathname.startsWith('/_astro/')) return next();
 
-  const pendingSignOut = context.cookies.has(APP_LOCK_SIGN_OUT);
+  const pendingSignOut = await hasPendingAppLockSignOut(context, binding);
   if (
     !pendingSignOut &&
     (pathname === '/api/auth/passkey/generate-register-options' ||

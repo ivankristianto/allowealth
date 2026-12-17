@@ -26,7 +26,7 @@ const { events, tokenFilter = null } = Astro.props;
         href="/api/security/audit-logs"
         class="button button-outline button-sm h-auto min-h-11 max-w-full wrap-anywhere rounded-lg px-2 py-1.5 sm:rounded-xl"
         data-testid="download-security-audit"
-        data-download-audit
+        data-app-lock-download
       >
         Download security audit
       </a>
@@ -73,37 +73,3 @@ const { events, tokenFilter = null } = Astro.props;
     </ul>
   </div>
 </section>
-
-<script>
-  import { takeAppLockGrant } from '@/lib/app-lock/browser.client';
-  import { onPageReady } from '@/lib/page-lifecycle.client';
-  import { addToast } from '@/lib/stores/toastStore';
-
-  onPageReady((signal) => {
-    const download = document.querySelector<HTMLAnchorElement>('[data-download-audit]');
-    if (!download || !takeAppLockGrant()) return;
-    download.addEventListener(
-      'click',
-      async (event) => {
-        event.preventDefault();
-        try {
-          const response = await fetch(download.href, { signal });
-          if (!response.ok) throw new Error('Download failed');
-          const file = await response.blob();
-          signal.throwIfAborted();
-          const url = URL.createObjectURL(file);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download =
-            response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ??
-            'security-audit.csv';
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        } catch {
-          if (!signal.aborted) addToast('Could not download security audit.', 'error');
-        }
-      },
-      { signal }
-    );
-  });
-</script>

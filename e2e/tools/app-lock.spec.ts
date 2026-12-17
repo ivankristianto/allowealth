@@ -52,7 +52,12 @@ test('app lock gates the installed profile and preserves the login session', asy
       automaticPresenceSimulation: true,
     },
   });
+  await page.route('**/api/app-lock', (route) => route.fulfill({ status: 503 }));
   await page.goto('/settings/security');
+  await expect(page.getByRole('heading', { name: 'Could not check App Lock' })).toBeVisible();
+  await expect(page).toHaveURL(origin + '/settings/security');
+  await page.unroute('**/api/app-lock');
+  await page.getByRole('button', { name: 'Retry' }).click();
   const [register] = await Promise.all([
     page.waitForResponse((response) => response.url().endsWith('/passkey/verify-registration')),
     page.locator('#add-passkey-btn').click(),
@@ -84,14 +89,26 @@ test('app lock gates the installed profile and preserves the login session', asy
   };
 
   const siblingBeforeOptIn = await context.newPage();
+  await siblingBeforeOptIn.addInitScript(() => {
+    window.addEventListener('storage', (event) => event.stopImmediatePropagation(), true);
+    BroadcastChannel.prototype.addEventListener = () => {};
+  });
   await siblingBeforeOptIn.goto('/dashboard');
   await expect(
     siblingBeforeOptIn.getByRole('heading', { name: 'Dashboard', exact: true }).first()
   ).toBeVisible();
   await page.bringToFront();
+  await siblingBeforeOptIn.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await page.getByRole('button', { name: 'Turn on app lock' }).click();
   await locked();
   await siblingBeforeOptIn.bringToFront();
+  await siblingBeforeOptIn.evaluate(() => {
+    Reflect.deleteProperty(document, 'hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await expect(
     siblingBeforeOptIn.getByRole('heading', { name: 'Allowealth is locked' })
   ).toBeVisible();
@@ -117,6 +134,14 @@ test('app lock gates the installed profile and preserves the login session', asy
     page.getByTestId('download-security-audit').click(),
   ]);
   expect(exported.suggestedFilename()).toMatch(/^security-audit-.*\.csv$/);
+  await page.goto('/transactions/export');
+  await locked();
+  await unlock('/transactions/export');
+  const [transactions] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Download CSV Export' }).click(),
+  ]);
+  expect(transactions.suggestedFilename()).toMatch(/^transactions.*\.csv$/);
 
   await page.getByRole('link', { name: 'Dashboard', exact: true }).first().click();
   await expect(page).toHaveURL(origin + '/dashboard');
@@ -242,9 +267,39 @@ test('app lock gates the installed profile and preserves the login session', asy
 
   await page.getByRole('button', { name: 'Turn on app lock' }).click();
   await locked();
+  await cdp.send('WebAuthn.clearCredentials', { authenticatorId });
+  await page.getByText('Can’t use your passkey?').click();
+  await page.getByRole('button', { name: 'Sign in again to recover' }).click();
+  await expect(page).toHaveURL(origin + '/login');
+  expect((await signIn()).ok()).toBe(true);
+  await page.goto('/app-lock');
+  await locked();
+  await page.getByText('Can’t use your passkey?').click();
+  await page.getByRole('button', { name: 'Turn off app lock after sign-in' }).click();
+  await expect(page).toHaveURL(origin + '/settings/security');
+  expect((await page.request.get('/api/accounts')).ok()).toBe(true);
+  const [readded] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith('/passkey/verify-registration')),
+    page.locator('#add-passkey-btn').click(),
+  ]);
+  expect(readded.ok()).toBe(true);
+  await page.getByRole('button', { name: 'Turn on app lock' }).click();
+  await locked();
   const signOutSibling = await context.newPage();
   await signOutSibling.goto('/app-lock');
   await expect(signOutSibling.getByRole('button', { name: 'Unlock with passkey' })).toBeEnabled();
+  const staleSibling = await context.newPage();
+  await staleSibling.addInitScript(() => {
+    window.addEventListener(
+      'online',
+      (event) => {
+        if (event.isTrusted) event.stopImmediatePropagation();
+      },
+      true
+    );
+  });
+  await staleSibling.goto('/app-lock');
+  await expect(staleSibling.getByRole('button', { name: 'Unlock with passkey' })).toBeEnabled();
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
@@ -253,4 +308,9 @@ test('app lock gates the installed profile and preserves the login session', asy
   await context.setOffline(false);
   await expect(signOutSibling).toHaveURL(origin + '/login');
   expect(await session()).toBeUndefined();
+  expect((await signIn()).ok()).toBe(true);
+  const replacementSession = await session();
+  expect(replacementSession).toBeDefined();
+  await staleSibling.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(session).toBe(replacementSession);
 });

@@ -11,7 +11,13 @@ import { passkey } from '@/db/schema/sqlite/better-auth';
 import { auth, getAuthBaseURL } from '@/lib/auth/server';
 import { getEnv } from '@/lib/env';
 import { sanitizePostAuthRedirect } from '@/lib/auth/redirect';
-import { APP_LOCK_GRANT, APP_LOCK_IDLE_MS, APP_LOCK_TICKET, type AppLockAction } from './protocol';
+import {
+  APP_LOCK_GRANT,
+  APP_LOCK_IDLE_MS,
+  APP_LOCK_SIGN_OUT,
+  APP_LOCK_TICKET,
+  type AppLockAction,
+} from './protocol';
 
 const COOKIE = 'allowealth.app-lock';
 const RECOVERY_COOKIE = 'allowealth.app-lock-recovery';
@@ -76,6 +82,20 @@ async function signature(payload: string, name = COOKIE) {
     .digest();
 }
 
+export async function appLockSignOutIntent(binding: Binding) {
+  return (
+    await signature(
+      JSON.stringify([binding.account, binding.session, binding.profile]),
+      APP_LOCK_SIGN_OUT
+    )
+  ).toString('base64url');
+}
+
+export async function hasPendingAppLockSignOut(context: APIContext, binding: Binding) {
+  const marker = context.cookies.get(APP_LOCK_SIGN_OUT)?.value;
+  return Boolean(marker && marker === (await appLockSignOutIntent(binding)));
+}
+
 async function readSignedCookie(context: APIContext, name: string) {
   const cookie = context.cookies.get(name)?.value;
   if (!cookie) return undefined;
@@ -135,6 +155,14 @@ export async function canRecoverAppLock(context: APIContext, binding: Binding) {
 
 export function clearAppLockRecovery(context: APIContext) {
   context.cookies.delete(RECOVERY_COOKIE, { path: '/' });
+}
+
+export async function disableRecoveredAppLock(context: APIContext, binding: SessionBinding) {
+  if (!binding.enabled || !(await canRecoverAppLock(context, binding))) return false;
+  await setPreference(context, binding, false);
+  revokeProfile(binding);
+  clearAppLockRecovery(context);
+  return true;
 }
 
 export async function boundSession(context: APIContext) {

@@ -5,14 +5,19 @@ import {
   beginAppLock,
   beginAppLockRecovery,
   boundSession,
+  disableRecoveredAppLock,
   finishAppLock,
   getAppLockGrant,
+  hasPendingAppLockSignOut,
   revokeProfile,
   revokeView,
 } from '@/lib/app-lock/server';
 import { APP_LOCK_SIGN_OUT } from '@/lib/app-lock/protocol';
 import { isDemoMode } from '@/lib/demo-mode';
 import { getAuthBaseURL } from '@/lib/auth/base-url';
+import { auth } from '@/lib/auth/server';
+
+const signingOut = new Set<string>();
 
 function answer(data: object, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
@@ -24,6 +29,8 @@ const requestSchema = v.variant('operation', [
   v.object({ operation: v.literal('hide') }),
   v.object({ operation: v.literal('activity') }),
   v.object({ operation: v.literal('recovery') }),
+  v.object({ operation: v.literal('recovery-disable') }),
+  v.object({ operation: v.literal('sign-out') }),
   v.object({
     operation: v.literal('begin'),
     action: v.picklist(['enable', 'disable', 'unlock']),
@@ -51,7 +58,7 @@ const requestSchema = v.variant('operation', [
 export const GET: APIRoute = async (context) => {
   const binding = await boundSession(context);
   if (!binding) return answer({}, 401);
-  return answer({ enabled: binding.enabled || context.cookies.has(APP_LOCK_SIGN_OUT) });
+  return answer({ enabled: binding.enabled || (await hasPendingAppLockSignOut(context, binding)) });
 };
 
 export const POST: APIRoute = async (context) => {
@@ -69,7 +76,31 @@ export const POST: APIRoute = async (context) => {
     else revokeView(context, binding);
     return answer({});
   }
-  if (context.cookies.has(APP_LOCK_SIGN_OUT)) return answer({}, 423);
+  const pendingSignOut = await hasPendingAppLockSignOut(context, binding);
+  if (body.operation === 'sign-out') {
+    if (!pendingSignOut) return answer({}, 409);
+    if (signingOut.has(binding.session)) return answer({}, 409);
+    signingOut.add(binding.session);
+    try {
+      const result = await auth.api.signOut({ headers: context.request.headers, asResponse: true });
+      if (!result.ok) return answer({}, 502);
+      const session = context.locals.session;
+      if (session && (await (await auth.$context).internalAdapter.findSession(session.token))) {
+        return answer({}, 502);
+      }
+      context.cookies.delete(APP_LOCK_SIGN_OUT, { path: '/' });
+      revokeProfile(binding);
+      const headers = new Headers(result.headers);
+      headers.set('Cache-Control', 'private, no-store');
+      return new Response(result.body, { status: result.status, headers });
+    } finally {
+      signingOut.delete(binding.session);
+    }
+  }
+  if (pendingSignOut) return answer({}, 423);
+  if (body.operation === 'recovery-disable') {
+    return answer({}, (await disableRecoveredAppLock(context, binding)) ? 200 : 403);
+  }
   if (body.operation === 'recovery') {
     if (!binding.enabled) return answer({}, 409);
     await beginAppLockRecovery(context, binding);
