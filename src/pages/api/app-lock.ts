@@ -12,7 +12,7 @@ import {
   revokeProfile,
   revokeView,
 } from '@/lib/app-lock/server';
-import { APP_LOCK_SIGN_OUT } from '@/lib/app-lock/protocol';
+import { APP_LOCK_GRANT, APP_LOCK_SIGN_OUT } from '@/lib/app-lock/protocol';
 import { isDemoMode } from '@/lib/demo-mode';
 import { getAuthBaseURL } from '@/lib/auth/base-url';
 import { auth, getSessionCookieName } from '@/lib/auth/server';
@@ -66,7 +66,14 @@ const requestSchema = v.variant('operation', [
 export const GET: APIRoute = async (context) => {
   const binding = await boundSession(context);
   if (!binding) return answer({}, requestHasSessionCookie(context) ? 503 : 401);
-  return answer({ enabled: binding.enabled || (await hasPendingAppLockSignOut(context, binding)) });
+  const pendingSignOut = await hasPendingAppLockSignOut(context, binding);
+  if (
+    context.request.headers.has(APP_LOCK_GRANT) &&
+    (pendingSignOut || !binding.enabled || !getAppLockGrant(context, binding))
+  ) {
+    return answer({}, 423);
+  }
+  return answer({ enabled: binding.enabled || pendingSignOut });
 };
 
 export const POST: APIRoute = async (context) => {

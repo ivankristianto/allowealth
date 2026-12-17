@@ -56,7 +56,13 @@ const hasHeaderSlot = Astro.slots.has('header');
 const demoMode = isDemoMode();
 ---
 
-<BaseLayout title={title} ssrTheme={ssrTheme} workspaceName={workspaceName} timeZone={timeZone}>
+<BaseLayout
+  title={title}
+  ssrTheme={ssrTheme}
+  workspaceName={workspaceName}
+  timeZone={timeZone}
+  hasAppHeader
+>
   <div
     class="group relative w-full overflow-x-clip lg:grid lg:h-screen lg:grid-cols-[auto_minmax(0,1fr)] lg:overflow-y-hidden"
     data-sidebar-root
