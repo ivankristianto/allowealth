@@ -34,6 +34,8 @@ declare global {
       }>;
       cspNonce?: string;
       csrfToken?: string;
+      appLockGrant?: string;
+      appLockEntry?: boolean;
       perf?: PerfCollector;
       serverTimings?: Record<string, number>;
     }

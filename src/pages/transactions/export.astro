@@ -105,7 +105,12 @@ const exportUrl = buildExportUrl();
           </ul>
 
           <!-- Export Button -->
-          <a href={exportUrl} class="button button-accent rounded-2xl gap-2" download>
+          <a
+            href={exportUrl}
+            class="button button-accent rounded-2xl gap-2"
+            download
+            data-app-lock-download
+          >
             <Download size={16} class="stroke-current" aria-hidden="true" />
             Download CSV Export
           </a>

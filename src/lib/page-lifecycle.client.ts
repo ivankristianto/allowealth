@@ -32,4 +32,5 @@ export function onPageReady(setup: (signal: AbortSignal) => void): void {
     run();
   }
   document.addEventListener('astro:page-load', run);
+  document.addEventListener('app-lock:shield', () => controller?.abort());
 }

@@ -92,6 +92,13 @@
       "when": 1794719418817,
       "tag": "0012_app_password_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797469077389,
+      "tag": "0013_passkey_enrollment_audit",
+      "breakpoints": true
     }
   ]
 }

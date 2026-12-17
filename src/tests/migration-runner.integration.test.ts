@@ -81,4 +81,44 @@ describe('migration runner integration', () => {
 
     expect(result.count).toBe(EXPECTED_MIGRATION_COUNT);
   });
+
+  it('records one attributed enrollment event and rolls it back with the passkey', () => {
+    const raw = new Database(migratedDbPath());
+    try {
+      raw.exec(`
+        INSERT INTO workspaces (id, name, created_at, updated_at)
+          VALUES ('test-space', 'Synthetic workspace', 0, 0);
+        INSERT INTO users (id, workspace_id, email, name, role, created_at, updated_at)
+          VALUES ('test-user', 'test-space', 'synthetic@example.com', 'Synthetic', 'member', 0, 0);
+        INSERT INTO user (id, email, name, createdAt, updatedAt)
+          VALUES ('test-user', 'synthetic@example.com', 'Synthetic', 0, 0);
+      `);
+      const insert = raw.query(`
+        INSERT OR IGNORE INTO passkey
+          (id, publicKey, userId, credentialID, counter, deviceType, backedUp, createdAt, updatedAt)
+        VALUES (?, 'synthetic-public-key', 'test-user', ?, 0, 'singleDevice', 0, 0, 0)
+      `);
+      insert.run('passkey-1', 'credential-1');
+      insert.run('passkey-1', 'credential-1');
+      raw.exec('BEGIN');
+      insert.run('passkey-2', 'credential-2');
+      raw.exec('ROLLBACK');
+
+      expect(
+        raw
+          .query('SELECT user_id, workspace_id, entity_id, action, entity_type FROM audit_logs')
+          .all()
+      ).toEqual([
+        {
+          user_id: 'test-user',
+          workspace_id: 'test-space',
+          entity_id: 'passkey-1',
+          action: 'create',
+          entity_type: 'passkey',
+        },
+      ]);
+    } finally {
+      raw.close();
+    }
+  });
 });

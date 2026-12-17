@@ -44,13 +44,13 @@ describe('SecurityActivityService', () => {
     const writeAuditEvent = mock(() => Promise.resolve());
     const service = new SecurityActivityService(createMockDb('ws-1'), writeAuditEvent);
 
-    await service.logEvent({ type: 'passkey_created', userId: 'user-1', entityId: 'pk-1' });
+    await service.logEvent({ type: 'passkey_deleted', userId: 'user-1', entityId: 'pk-1' });
     await service.logEvent({ type: 'mcp_token_revoked', userId: 'user-1', entityId: 'tok-1' });
 
     const auditCalls = (writeAuditEvent as any).mock.calls as Array<[Record<string, unknown>]>;
 
     expect(auditCalls[0]?.[0]).toMatchObject({
-      action: 'create',
+      action: 'delete',
       entityType: 'passkey',
       entityId: 'pk-1',
     });

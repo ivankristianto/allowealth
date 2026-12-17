@@ -11,7 +11,6 @@ const CLIENT_SECURITY_ACTIVITY_TYPES = [
   'mfa_enabled',
   'mfa_disabled',
   'mfa_backup_codes_regenerated',
-  'passkey_created',
   'passkey_deleted',
 ] as const;
 
@@ -72,7 +71,6 @@ const EVENT_DEFINITIONS: Record<
   mfa_enabled: { action: 'mfa_enable', entityType: 'user_mfa' },
   mfa_disabled: { action: 'mfa_disable', entityType: 'user_mfa' },
   mfa_backup_codes_regenerated: { action: 'mfa_backup_regenerate', entityType: 'user_mfa' },
-  passkey_created: { action: 'create', entityType: 'passkey' },
   passkey_deleted: { action: 'delete', entityType: 'passkey' },
 };
 

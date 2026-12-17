@@ -1,3 +1,4 @@
+import { csrfFetch } from '@/lib/csrf-client';
 import type { ClientSecurityActivityType } from '@/services/security-activity.service';
 
 interface LogSecurityActivityInput {
@@ -6,7 +7,7 @@ interface LogSecurityActivityInput {
 }
 
 export async function logSecurityActivity(input: LogSecurityActivityInput): Promise<void> {
-  const response = await fetch('/api/security/activity', {
+  const response = await csrfFetch('/api/security/activity', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

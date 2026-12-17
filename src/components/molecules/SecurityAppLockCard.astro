@@ -1,0 +1,34 @@
+---
+import { Lock } from '@lucide/astro';
+import SecurityCard from './SecurityCard.astro';
+
+const enabled = Boolean(Astro.locals.appLockGrant);
+---
+
+<div data-app-lock-setting data-enabled={enabled} hidden={!enabled}>
+  <SecurityCard title="App lock" subtitle="Privacy on this browser profile">
+    <Lock slot="icon" size={20} aria-hidden="true" />
+    <p class="text-sm text-ink-muted">
+      Require a passkey after leaving Allowealth or after five minutes of inactivity. This setting
+      also covers other Allowealth windows sharing this browser profile.
+    </p>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="button button-outline min-h-11" data-app-lock-toggle>
+        {enabled ? 'Turn off app lock' : 'Turn on app lock'}
+      </button>
+      <button
+        type="button"
+        class="button button-outline min-h-11"
+        data-app-lock-setting-cancel
+        hidden
+      >
+        Cancel confirmation
+      </button>
+    </div>
+    <p class="text-sm text-ink-muted" data-app-lock-setting-status role="status"></p>
+  </SecurityCard>
+</div>
+
+<script>
+  import '@/lib/app-lock/settings.client';
+</script>

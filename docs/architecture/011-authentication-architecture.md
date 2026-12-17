@@ -383,3 +383,40 @@ profile before reopening traffic and confirm it requires sign-in.
 Keep the same Better Auth secret and authenticator data so enrolled users keep their
 second factors and backup codes. Re-enabling the policy takes a fresh generation and the
 same activation checks.
+
+## Installed app lock
+
+App Lock is optional per account and browser profile. The authenticated browser gate
+runs before protected rendering and delegates authorization to the existing workspace
+and role guards after unlock. Browser session cookies and independently issued API
+credentials retain their normal auth requirements.
+
+The App Lock assertion is the sole exception to the Better Auth ceremony rule.
+SimpleWebAuthn verifies a fresh assertion for a credential owned by the current
+account and requires user verification. The challenge is bound to the authenticated
+session and profile. Enrollment and login remain on Better Auth. Unlock does not
+create a login session or satisfy an MFA requirement for sign-in.
+
+The passkey insert and its enrollment audit row commit together in SQLite. The
+audit actor, workspace, and credential come from persisted account records.
+
+Same-profile recovery revokes existing view grants and requires a new normal
+sign-in for the same account. A short-lived recovery cookie admits only the
+Better Auth passkey registration endpoints. Financial responses remain behind
+App Lock until the new passkey verifies or the account holder explicitly disables
+App Lock after fresh sign-in. Pending sign-out applies across the browser profile
+and blocks unlock while revocation is pending. A request can only revoke the session
+bound to the pending intent.
+
+App Lock supports a single application process. The signed profile preference
+survives a restart with a stable Better Auth secret. Pending assertions and view
+grants expire on restart. A fresh request remains locked until the user verifies
+again. Replicated serving requires shared challenge, grant and revocation state
+before App Lock can be supported across workers.
+
+Each view gets its own grant. New documents start locked. An enabled, disabled or
+manual-lock event is sent to sibling views through BroadcastChannel and browser
+storage. A restored view rechecks the latest event. Browser lifecycle signals can
+hide content once delivered. They cannot control the timing of OS app switcher
+snapshots. Hardware authenticator, physical PWA and screen reader checks are separate
+from automated Chromium coverage.

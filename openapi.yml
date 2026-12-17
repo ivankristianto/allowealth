@@ -98,6 +98,8 @@ paths:
     $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1sign-out'
   /api/auth/two-factor/enable:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1enable'
+  /api/app-lock:
+    $ref: './openapi/paths/app-lock.yml#/paths/~1api~1app-lock'
   /api/auth/two-factor/verify-totp:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1verify-totp'
   /api/auth/two-factor/verify-backup-code:

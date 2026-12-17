@@ -1,0 +1,111 @@
+paths:
+  /api/app-lock:
+    get:
+      summary: Read the current browser profile's app lock state
+      tags: [Authentication]
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Current profile requires an unlock or has a pending sign-out
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled:
+                    type: boolean
+        '401':
+          description: No authenticated session
+        '503':
+          description: The authentication state could not be confirmed
+    post:
+      summary: Manage app lock for the authenticated browser profile
+      tags: [Authentication]
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [operation, action]
+                  properties:
+                    operation: { const: begin }
+                    action: { enum: [enable, disable, unlock] }
+                    returnKey: { type: [string, 'null'], pattern: '^[A-Za-z0-9_-]{43}$' }
+                - type: object
+                  required: [operation, attempt, response]
+                  properties:
+                    operation: { const: finish }
+                    attempt: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+                    response:
+                      type: object
+                      required: [id, rawId, type, response, clientExtensionResults]
+                      properties:
+                        id: { type: string }
+                        rawId: { type: string }
+                        type: { const: public-key }
+                        authenticatorAttachment: { enum: [platform, cross-platform] }
+                        clientExtensionResults: { type: object }
+                        response:
+                          type: object
+                          required: [clientDataJSON, authenticatorData, signature]
+                          properties:
+                            clientDataJSON: { type: string }
+                            authenticatorData: { type: string }
+                            signature: { type: string }
+                            userHandle: { type: string }
+                - type: object
+                  required: [operation]
+                  properties:
+                    operation:
+                      enum: [lock, hide, activity, recovery, recovery-disable, sign-out]
+      responses:
+        '200':
+          description: Operation accepted
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    required: [attempt, options]
+                    properties:
+                      attempt: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+                      options: { type: object, description: WebAuthn request options }
+                  - type: object
+                    required: [ticket, target]
+                    properties:
+                      ticket: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+                      target: { type: string }
+                  - type: object
+                    required: [success]
+                    properties:
+                      success: { type: boolean }
+                      redirect: { type: boolean }
+                      url: { type: string }
+                  - type: object
+                    maxProperties: 0
+        '400':
+          description: Malformed operation
+        '401':
+          description: No authenticated session
+        '403':
+          description: Request origin, CSRF, or passkey assertion rejected
+        '409':
+          description: Operation unavailable for this profile or account
+        '423':
+          description: View grant expired or profile sign-out is pending
+        '502':
+          description: Normal sign-out could not complete
+        '503':
+          description: The pending sign-out could not confirm whether the original session still exists
