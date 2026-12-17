@@ -36,7 +36,9 @@ const mockIncomeReport = {
     growthVsPreviousPeriod: '15.5',
     previousPeriodLabel: 'Jan 2026',
   },
-  sourceMix: [{ name: 'Salary', value: '10000000' }],
+  sourceMix: [
+    { id: 'testSalaryCategory123', name: 'Salary', value: '10000000', sourceType: 'active' },
+  ],
   sourceGroupTrend: [{ name: 'Jan', active: '10000000', passive: '2500000', other: '500000' }],
   members: [{ userId: 'user-1', userName: 'Test', totalIncome: '13000000', transactionCount: 5 }],
   history: {

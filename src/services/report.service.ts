@@ -55,6 +55,7 @@ export interface CategoryExpense {
  * Income category with source type classification
  */
 export interface IncomeCategoryExpense extends CategoryExpense {
+  id: string;
   sourceType: 'active' | 'passive' | 'other';
 }
 
@@ -803,8 +804,15 @@ export class ReportService {
       : await Promise.all([
           this.getOverviewTrendData(workspaceId, startDate, range, currency, userId),
           Promise.all([
-            this.getIncomeByCategory(workspaceId, startDate, endDate, currency, userId).then(
-              (rows) => rows.map(({ name, value, sourceType }) => ({ name, value, sourceType }))
+            this.getIncomeByCategory(
+              workspaceId,
+              startDate,
+              endDate,
+              currency,
+              userId,
+              'source'
+            ).then((rows) =>
+              rows.map(({ name, value, sourceType }) => ({ name, value, sourceType }))
             ),
             this.getExpenseByCategory(workspaceId, startDate, endDate, currency, userId),
           ]),
@@ -1647,11 +1655,12 @@ export class ReportService {
     startDate: Date,
     endDate: Date,
     currency: Currency,
-    userId?: string
+    userId?: string,
+    groupBy: 'category' | 'source' = 'category'
   ): Promise<IncomeCategoryExpense[]> {
     const categoryIncome = await (this.db as any)
       .select({
-        category_id: this.schema.categories.id,
+        category_id: sql<string>`min(${this.schema.categories.id})`,
         category_name: this.schema.categories.name,
         source_type: sql<string>`COALESCE(${this.schema.categories.income_source_type}, 'other')`,
         total: sumAmount(this.schema.transactions.amount),
@@ -1673,7 +1682,7 @@ export class ReportService {
         )
       )
       .groupBy(
-        this.schema.categories.id,
+        ...(groupBy === 'category' ? [this.schema.categories.id] : []),
         this.schema.categories.name,
         this.schema.categories.income_source_type
       )

@@ -87,13 +87,15 @@ try {
           { label: 'Income' },
         ]}
       />
-      <ReportSelectorPartial
-        compact
-        selectedRange={defaultRange}
-        selectedPeriod={defaultPeriod}
-        monthlyPeriods={monthlyPeriods}
-        yearlyPeriods={yearlyPeriods}
-      />
+      <IslandRegion name="selector">
+        <ReportSelectorPartial
+          compact
+          selectedRange={defaultRange}
+          selectedPeriod={defaultPeriod}
+          monthlyPeriods={monthlyPeriods}
+          yearlyPeriods={yearlyPeriods}
+        />
+      </IslandRegion>
     </div>
 
     <ReportUpdateStatus periodUnavailable={periodUnavailable} />

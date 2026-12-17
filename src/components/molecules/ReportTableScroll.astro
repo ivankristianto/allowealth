@@ -1,5 +1,9 @@
 ---
-const { label } = Astro.props as { label: string };
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
 ---
 
 <div class="table-scroll-hint">

@@ -62,6 +62,7 @@ IncomeReportData:
             enum: [active, passive, other]
             description: Income source classification
         required:
+          - id
           - name
           - value
           - sourceType

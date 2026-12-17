@@ -218,6 +218,7 @@ export const GET: APIRoute = async (context) => {
         const { monthlyPeriods, yearlyPeriods } = availablePeriods;
         const selectorHtml = await container.renderToString(ReportSelectorPartial, {
           props: {
+            compact: true,
             selectedRange: range,
             selectedPeriod: period || '',
             monthlyPeriods,
