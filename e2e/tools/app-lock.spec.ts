@@ -123,7 +123,7 @@ test('app lock gates the installed profile and preserves the login session', asy
     .toBe(1);
 
   const locked = async () => {
-    await expect(page).toHaveURL(/\/app-lock(?:\?|$)/);
+    await expect(page).toHaveURL((url) => url.pathname === '/app-lock');
     await expect(page.getByRole('heading', { name: 'Allowealth is locked' })).toBeVisible();
     expect((await page.request.get('/api/accounts')).status()).toBe(423);
   };
@@ -262,9 +262,54 @@ test('app lock gates the installed profile and preserves the login session', asy
   await page.keyboard.press('Shift+Tab');
   await expect(lockButton).toBeFocused();
   await expect(lockButton).toHaveCSS('outline-width', '2px');
+  const anchoredPath = '/transactions?type=expense';
+  await page.evaluate(
+    (path) => history.replaceState(history.state, '', path),
+    anchoredPath + '#main-content'
+  );
   await lockButton.tap();
   await locked();
-  await unlock('/transactions');
+  await unlock(anchoredPath);
+
+  const anchorTransactions = () =>
+    page.evaluate(() => {
+      location.hash = 'main-content';
+    });
+  const viewGrantHeaders = async () => ({
+    'X-Allowealth-App-View': (await page
+      .locator('meta[name="app-lock-view"]')
+      .getAttribute('content'))!,
+  });
+  await anchorTransactions();
+  const staleView = await viewGrantHeaders();
+  const csrf = (await context.cookies()).find((cookie) => cookie.name === 'csrf_token');
+  const revoked = await page.request.post('/api/app-lock', {
+    headers: { ...staleView, origin, 'X-CSRF-Token': decodeURIComponent(csrf!.value) },
+    data: { operation: 'hide' },
+  });
+  expect(revoked.ok()).toBe(true);
+  await page.evaluate(() => {
+    void fetch('/api/accounts').catch(() => {});
+  });
+  await locked();
+  await unlock(anchoredPath);
+
+  const lockSibling = await context.newPage();
+  await lockSibling.goto('/app-lock');
+  await page.bringToFront();
+  await anchorTransactions();
+  const siblingLockedView = await viewGrantHeaders();
+  await lockSibling.evaluate(() => {
+    localStorage.setItem('allowealth.app-lock-event', 'lock:' + crypto.randomUUID());
+  });
+  await locked();
+  await expect
+    .poll(async () =>
+      (await page.request.get('/api/accounts', { headers: siblingLockedView })).status()
+    )
+    .toBe(423);
+  await lockSibling.close();
+  await unlock(anchoredPath);
 
   const setBackground = (hidden: boolean) =>
     page.evaluate((value) => {
@@ -281,13 +326,39 @@ test('app lock gates the installed profile and preserves the login session', asy
   await draft.pressSequentially('Synthetic draft');
   await expect(draft).toHaveValue('Synthetic draft');
   const lastInput = await page.evaluate(() => Date.now());
+  const pingFailed = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/app-lock') &&
+      response.request().method() === 'POST' &&
+      response.status() === 503
+  );
+  await page.route('**/api/app-lock', async (route) => {
+    if (route.request().postDataJSON()?.operation === 'activity') {
+      await route.fulfill({ status: 503 });
+    } else {
+      await route.fallback();
+    }
+  });
   await setBackground(true);
+  await pingFailed;
+  await page.unroute('**/api/app-lock');
   await expect(page.locator('[data-app-lock-now]')).toBeHidden();
   await expect(page).toHaveTitle('Allowealth');
   await expect(draft).toHaveValue('Synthetic draft');
-  await expect(page).toHaveURL(origin + '/transactions');
+  await expect(page).toHaveURL(origin + anchoredPath);
   await page.clock.setSystemTime(lastInput + 1000);
+  await page.route('**/api/app-lock', (route) => route.fulfill({ status: 503 }), { times: 1 });
+  const resumeFailed = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/app-lock') &&
+      response.request().method() === 'GET' &&
+      response.status() === 503
+  );
   await setBackground(false);
+  await resumeFailed;
+  await expect(draft).toBeHidden();
+  await expect(draft).toHaveValue('Synthetic draft');
+  await page.clock.runFor(2100);
   await expect(draft).toBeVisible();
   await expect(draft).toHaveValue('Synthetic draft');
 
@@ -295,11 +366,26 @@ test('app lock gates the installed profile and preserves the login session', asy
   await page.clock.setSystemTime(lastInput + 10 * 60 * 1000 - 1);
   await setBackground(false);
   await expect(draft).toBeVisible();
+  const activity = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/app-lock') &&
+      response.request().postDataJSON()?.operation === 'activity' &&
+      response.ok()
+  );
+  await draft.press('End');
+  await activity;
+  const renewedInput = await page.evaluate(() => Date.now());
+  await anchorTransactions();
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await setBackground(true);
   await page.clock.setSystemTime(lastInput + 10 * 60 * 1000);
   await setBackground(false);
+  await expect(draft).toBeVisible();
+  await setBackground(true);
+  await page.clock.setSystemTime(renewedInput + 10 * 60 * 1000);
+  await setBackground(false);
   await locked();
+  await unlock(anchoredPath);
 
   await page.goto('/dashboard');
   await unlock();

@@ -18,6 +18,7 @@ export function isInstalledApp() {
 }
 
 const LOCK_EVENT = 'allowealth.app-lock-event';
+let publishedLockEvent: string | undefined;
 
 export function readLastLockEvent() {
   try {
@@ -29,6 +30,7 @@ export function readLastLockEvent() {
 
 export function publishAppLockEvent(action: 'enabled' | 'disabled' | 'lock' | 'sign-out') {
   const event = action + ':' + crypto.randomUUID();
+  publishedLockEvent = event;
   try {
     localStorage.setItem(LOCK_EVENT, event);
   } catch {
@@ -62,7 +64,13 @@ export function setAppLockSignOutPending(intent: string) {
 export function onAppLockEvent(handle: (action: string) => void) {
   let last = readLastLockEvent();
   function update(value: unknown) {
-    if (typeof value !== 'string' || value === last || !value.includes(':')) return;
+    if (
+      typeof value !== 'string' ||
+      value === last ||
+      value === publishedLockEvent ||
+      !value.includes(':')
+    )
+      return;
     last = value;
     handle(value.split(':')[0]);
   }

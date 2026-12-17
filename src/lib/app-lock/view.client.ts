@@ -9,6 +9,7 @@ import { APP_LOCK_API, APP_LOCK_GRANT, APP_LOCK_IDLE_MS, APP_LOCK_PAGE } from '.
 export function initAppLockView() {
   const grant = takeAppLockGrant();
   let shielded = false;
+  let navigatingToLock = false;
   let checkGrantedIdle = () => false;
 
   function showLocked(navigate = true) {
@@ -28,7 +29,15 @@ export function initAppLockView() {
         void appLockRequest({ operation: 'hide' }, { grant, keepalive: true }).catch(() => {});
     }
     if (navigate && !document.hidden && navigator.onLine) {
-      location.replace(grant ? location.href : APP_LOCK_PAGE);
+      if (!grant) {
+        location.replace(APP_LOCK_PAGE);
+        return;
+      }
+      // A reload sends the path and query through the lock middleware even at a fragment URL.
+      if (!navigatingToLock) {
+        navigatingToLock = true;
+        location.reload();
+      }
     }
   }
 
@@ -127,13 +136,16 @@ export function initAppLockView() {
   let deadline = Date.now() + APP_LOCK_IDLE_MS;
   let idleTimer: ReturnType<typeof setTimeout>;
   let activityTimer: ReturnType<typeof setTimeout> | undefined;
+  let resumeTimer: ReturnType<typeof setTimeout> | undefined;
   let activityRequest: Promise<void> | undefined;
+  let lastActivitySent = -Infinity;
   let workerReady = false;
   let resumeSequence = 0;
 
   function lockView(navigate = true) {
     clearTimeout(idleTimer);
     clearTimeout(activityTimer);
+    clearTimeout(resumeTimer);
     showLocked(navigate);
   }
 
@@ -155,17 +167,34 @@ export function initAppLockView() {
   }
 
   function sendActivity() {
-    if (activityTimer === undefined || checkGrantedIdle()) return;
+    if (checkGrantedIdle()) return;
     clearTimeout(activityTimer);
     activityTimer = undefined;
-    activityRequest = appLockRequest(
+    lastActivitySent = Date.now();
+    const request = appLockRequest(
       { operation: 'activity' },
       { grant, keepalive: true, signal: AbortSignal.timeout(8000) }
     )
       .then((response) => {
-        if (!response.ok) lockView();
+        if (grantRejected(response)) lockView();
+        else if (!response.ok && activityRequest === request) retryResume();
       })
-      .catch(() => lockView());
+      .catch(() => {
+        if (activityRequest === request) retryResume();
+      });
+    activityRequest = request;
+  }
+
+  function grantRejected(response: Response) {
+    return response.status === 401 || response.status === 403 || response.status === 423;
+  }
+
+  function retryResume() {
+    if (checkGrantedIdle()) return;
+    mask();
+    if (!document.hidden && navigator.onLine) {
+      resumeTimer ??= setTimeout(() => void resume(), 2000);
+    }
   }
 
   function mask() {
@@ -178,8 +207,10 @@ export function initAppLockView() {
   }
 
   async function resume() {
+    clearTimeout(resumeTimer);
+    resumeTimer = undefined;
     if (shielded) return showLocked();
-    if (checkGrantedIdle() || !workerReady) return;
+    if (checkGrantedIdle() || !workerReady || document.hidden || !navigator.onLine) return;
     const current = ++resumeSequence;
     try {
       await activityRequest;
@@ -190,14 +221,17 @@ export function initAppLockView() {
         signal: AbortSignal.timeout(8000),
       });
       if (current !== resumeSequence || document.hidden || checkGrantedIdle()) return;
-      if (!response.ok) return lockView();
+      if (grantRejected(response)) return lockView();
+      if (!response.ok) return retryResume();
+      clearTimeout(resumeTimer);
+      resumeTimer = undefined;
       const html = document.documentElement;
       document.title = html.dataset.appLockTitle ?? document.title;
       html.removeAttribute('data-app-lock-title');
       html.removeAttribute('data-app-lock-masked');
       html.removeAttribute('data-app-lock-pending');
     } catch {
-      if (current === resumeSequence) lockView();
+      if (current === resumeSequence) retryResume();
     }
   }
 
@@ -215,7 +249,9 @@ export function initAppLockView() {
     } else if (document.hidden) {
       mask();
       resumeSequence++;
-      if (!checkGrantedIdle()) sendActivity();
+      clearTimeout(resumeTimer);
+      resumeTimer = undefined;
+      if (activityTimer !== undefined) sendActivity();
     } else {
       void resume();
     }
@@ -227,10 +263,11 @@ export function initAppLockView() {
   window.addEventListener('focus', () => {
     if (!document.hidden) checkGrantedIdle();
   });
-  window.addEventListener('offline', () => lockView());
-  window.addEventListener('online', () => {
-    if (shielded) showLocked();
+  window.addEventListener('offline', () => {
+    resumeSequence++;
+    retryResume();
   });
+  window.addEventListener('online', () => void resume());
   for (const type of ['pointerdown', 'keydown', 'wheel', 'input', 'click']) {
     document.addEventListener(
       type,
@@ -240,8 +277,10 @@ export function initAppLockView() {
         deadline = Date.now() + APP_LOCK_IDLE_MS;
         scheduleIdleCheck();
         navigator.serviceWorker?.controller?.postMessage({ type: 'app-lock-grant', grant });
-        // Coalesce a burst of input events and flush the pending activity if the app is hidden.
-        activityTimer ??= setTimeout(sendActivity, 1000);
+        // Send the first input promptly, then coalesce the rest of the burst.
+        const wait = 1000 - (Date.now() - lastActivitySent);
+        if (wait <= 0) sendActivity();
+        else activityTimer ??= setTimeout(sendActivity, wait);
       },
       { capture: true, passive: true }
     );
