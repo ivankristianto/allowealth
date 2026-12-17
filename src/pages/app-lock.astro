@@ -1,10 +1,11 @@
 ---
 import '@/styles/globals.css';
 import { Lock } from '@lucide/astro';
-import { boundSession } from '@/lib/app-lock/server';
+import { boundSession, canRecoverAppLock } from '@/lib/app-lock/server';
 
 const binding = await boundSession(Astro);
 const manage = Astro.url.searchParams.get('manage') === '1';
+const recover = binding && (await canRecoverAppLock(Astro, binding));
 const destination = Astro.locals.user?.role === 'super_admin' ? '/admin' : '/dashboard';
 if (binding && !binding.enabled) return Astro.redirect(destination, 303);
 Astro.response.headers.set('Cache-Control', 'private, no-store');
@@ -28,6 +29,7 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
       data-destination={destination}
       data-active-session={String(Boolean(binding))}
       data-manage={String(manage)}
+      data-recover={String(Boolean(recover))}
     >
       <div class="grid size-12 place-items-center rounded-xl border border-edge bg-surface-raised">
         <Lock size={22} aria-hidden="true" />
@@ -73,9 +75,12 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
             Can’t use your passkey?
           </summary>
           <p class="pb-3">
-            Sign out here. If your passkey is unavailable, use another browser profile or device to
-            sign in through the usual checks and add a replacement passkey in Security settings.
+            Sign in again to add a replacement passkey. Your finances stay locked while you set it
+            up.
           </p>
+          <button type="button" class="button button-outline min-h-11" data-app-lock-recover>
+            {recover ? 'Add replacement passkey' : 'Sign in again to recover'}
+          </button>
         </details>
       )}
     </main>

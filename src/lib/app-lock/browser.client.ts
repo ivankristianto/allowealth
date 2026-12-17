@@ -5,6 +5,7 @@ import {
   APP_LOCK_GRANT,
   APP_LOCK_PAGE,
   APP_LOCK_RETURN,
+  APP_LOCK_SIGN_OUT,
   APP_LOCK_TICKET,
   type AppLockAction,
 } from './protocol';
@@ -26,7 +27,7 @@ export function readLastLockEvent() {
   }
 }
 
-export function publishAppLockEvent(action: 'enabled' | 'disabled' | 'lock') {
+export function publishAppLockEvent(action: 'enabled' | 'disabled' | 'lock' | 'sign-out') {
   const event = action + ':' + crypto.randomUUID();
   try {
     localStorage.setItem(LOCK_EVENT, event);
@@ -38,6 +39,19 @@ export function publishAppLockEvent(action: 'enabled' | 'disabled' | 'lock') {
     channel.postMessage(event);
     channel.close();
   }
+}
+
+export function isAppLockSignOutPending() {
+  return document.cookie.split(';').some((entry) => entry.trim() === APP_LOCK_SIGN_OUT + '=1');
+}
+
+export function setAppLockSignOutPending(pending: boolean) {
+  const secure = location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie =
+    APP_LOCK_SIGN_OUT +
+    '=1; Path=/; SameSite=Lax' +
+    (pending ? '; Max-Age=604800' : '; Max-Age=0') +
+    secure;
 }
 
 export function onAppLockEvent(handle: (action: string) => void) {

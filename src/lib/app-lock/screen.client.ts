@@ -1,10 +1,13 @@
 import { authClient } from '@/lib/auth/client';
 import {
   confirmAppLock,
+  appLockRequest,
+  isAppLockSignOutPending,
   onAppLockEvent,
   openAppLockView,
   publishAppLockEvent,
   requireAppLockWorker,
+  setAppLockSignOutPending,
 } from './browser.client';
 import { createAppLock } from './lifecycle.client';
 
@@ -22,23 +25,14 @@ if (root?.dataset.activeSession === 'true') {
   let target: string | undefined;
   const manage = root.dataset.manage === 'true';
   let disabledLock = false;
-  const signOutKey = 'allowealth.app-lock.sign-out-pending';
-  let signOutPending = false;
-  try {
-    signOutPending = sessionStorage.getItem(signOutKey) === '1';
-  } catch {
-    // In-memory pending sign-out still works until this page is closed.
-  }
+  let signOutPending = isAppLockSignOutPending();
+  let signingOut = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
 
   function updateSignOutPending(pending: boolean) {
     signOutPending = pending;
     unlock.disabled = pending || !navigator.onLine;
-    try {
-      if (pending) sessionStorage.setItem(signOutKey, '1');
-      else sessionStorage.removeItem(signOutKey);
-    } catch {
-      // Keep the locked screen active even if storage is restricted.
-    }
+    setAppLockSignOutPending(pending);
   }
 
   const controller = createAppLock({
@@ -71,6 +65,7 @@ if (root?.dataset.activeSession === 'true') {
       }
     },
     async verify(signal) {
+      if (signOutPending || isAppLockSignOutPending()) return 'unavailable';
       ticket = undefined;
       if (!(await requireAppLockWorker())) return 'unavailable';
       const result = await confirmAppLock(manage ? 'disable' : 'unlock', signal);
@@ -83,17 +78,24 @@ if (root?.dataset.activeSession === 'true') {
   unlock.addEventListener('click', () => void controller.verify());
   onAppLockEvent((action) => {
     if (action === 'lock') controller.relockFromSibling();
+    if (action === 'sign-out') {
+      signOutPending = isAppLockSignOutPending();
+      controller.relockFromSibling();
+      void finishSignOut();
+    }
   });
   cancel.addEventListener('click', controller.cancel);
   root.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') controller.cancel();
   });
   async function finishSignOut() {
-    if (!signOutPending) return;
+    clearTimeout(retry);
+    if (!signOutPending || signingOut) return;
     if (!navigator.onLine) {
       status.textContent = 'Reconnect to finish signing out. Your finances are hidden.';
       return;
     }
+    signingOut = true;
     try {
       const result = await authClient.signOut({});
       if (result.error) throw new Error('Sign-out failed');
@@ -101,6 +103,9 @@ if (root?.dataset.activeSession === 'true') {
       location.replace('/login');
     } catch {
       status.textContent = 'Could not sign out. Reconnect and try again.';
+      retry = setTimeout(() => void finishSignOut(), 5000);
+    } finally {
+      signingOut = false;
     }
   }
   signout.addEventListener('click', () => dialog.showModal());
@@ -108,9 +113,34 @@ if (root?.dataset.activeSession === 'true') {
     if (dialog.returnValue !== 'signout') return;
     controller.cancel();
     updateSignOutPending(true);
-    publishAppLockEvent('lock');
+    publishAppLockEvent('sign-out');
     void finishSignOut();
   });
   window.addEventListener('online', () => void finishSignOut());
+  root
+    .querySelector<HTMLButtonElement>('[data-app-lock-recover]')
+    ?.addEventListener('click', async (event) => {
+      if (!navigator.onLine || isAppLockSignOutPending()) return;
+      const control = event.currentTarget as HTMLButtonElement;
+      control.disabled = true;
+      controller.cancel();
+      try {
+        if (root.dataset.recover === 'true') {
+          const result = await authClient.passkey.addPasskey();
+          if (result.error) throw new Error('Recovery verification did not complete');
+          location.replace('/app-lock');
+        } else {
+          const response = await appLockRequest({ operation: 'recovery' });
+          if (!response.ok) throw new Error('Recovery unavailable');
+          updateSignOutPending(true);
+          publishAppLockEvent('sign-out');
+          await finishSignOut();
+        }
+      } catch {
+        status.textContent = 'Could not continue recovery. Try again.';
+      } finally {
+        control.disabled = false;
+      }
+    });
   if (signOutPending) void finishSignOut();
 }

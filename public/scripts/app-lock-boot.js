@@ -5,3 +5,6 @@ if (document.querySelector('meta[name="app-lock-view"]')) {
     history.replaceState(history.state, '', url);
   }
 }
+if (document.querySelector('meta[name="app-lock-check"]')) {
+  document.documentElement.dataset.appLockPending = 'true';
+}

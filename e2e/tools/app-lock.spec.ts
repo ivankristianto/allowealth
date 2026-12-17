@@ -53,13 +53,11 @@ test('app lock gates the installed profile and preserves the login session', asy
     },
   });
   await page.goto('/settings/security');
-  const [register, activity] = await Promise.all([
+  const [register] = await Promise.all([
     page.waitForResponse((response) => response.url().endsWith('/passkey/verify-registration')),
-    page.waitForResponse((response) => response.url().endsWith('/api/security/activity')),
     page.locator('#add-passkey-btn').click(),
   ]);
   expect(register.ok()).toBe(true);
-  expect(activity.ok()).toBe(true);
   const passkey = (await register.json()) as { id: string };
   const audit = await page.request.get('/api/security/audit-logs');
   expect(audit.ok()).toBe(true);
@@ -111,6 +109,14 @@ test('app lock gates the installed profile and preserves the login session', asy
   await locked();
   await unlock('/transactions');
   expect(await page.evaluate(async () => (await fetch('/api/accounts')).status)).toBe(200);
+  await page.goto('/settings/activity');
+  await locked();
+  await unlock('/settings/activity');
+  const [exported] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('download-security-audit').click(),
+  ]);
+  expect(exported.suggestedFilename()).toMatch(/^security-audit-.*\.csv$/);
 
   await page.getByRole('link', { name: 'Dashboard', exact: true }).first().click();
   await expect(page).toHaveURL(origin + '/dashboard');
@@ -208,6 +214,22 @@ test('app lock gates the installed profile and preserves the login session', asy
   expect(expectedSession).not.toBe(originalSession);
   await page.goto('/dashboard');
   await locked();
+  await cdp.send('WebAuthn.clearCredentials', { authenticatorId });
+  await page.getByText('Can’t use your passkey?').click();
+  await page.getByRole('button', { name: 'Sign in again to recover' }).click();
+  await expect(page).toHaveURL(origin + '/login');
+  expect((await signIn()).ok()).toBe(true);
+  expectedSession = await session();
+  await page.goto('/app-lock');
+  await locked();
+  await page.getByText('Can’t use your passkey?').click();
+  const [replacement] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith('/passkey/verify-registration')),
+    page.getByRole('button', { name: 'Add replacement passkey' }).click(),
+  ]);
+  expect(replacement.ok()).toBe(true);
+  await expect(page.getByRole('button', { name: 'Unlock with passkey' })).toBeEnabled();
+  await locked();
   await unlock();
   await page.getByRole('link', { name: 'Settings', exact: true }).first().click();
   await page.getByRole('link', { name: 'Sign-in & security' }).first().click();
@@ -220,11 +242,15 @@ test('app lock gates the installed profile and preserves the login session', asy
 
   await page.getByRole('button', { name: 'Turn on app lock' }).click();
   await locked();
+  const signOutSibling = await context.newPage();
+  await signOutSibling.goto('/app-lock');
+  await expect(signOutSibling.getByRole('button', { name: 'Unlock with passkey' })).toBeEnabled();
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('status')).toContainText('Reconnect to finish signing out');
+  await page.close();
   await context.setOffline(false);
-  await expect(page).toHaveURL(origin + '/login');
+  await expect(signOutSibling).toHaveURL(origin + '/login');
   expect(await session()).toBeUndefined();
 });

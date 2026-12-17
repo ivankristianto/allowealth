@@ -1,6 +1,8 @@
 import type { MiddlewareHandler } from 'astro';
 import {
   boundSession,
+  canRecoverAppLock,
+  clearAppLockRecovery,
   getAppLockGrant,
   redeemAppLockTicket,
   rememberAppLockPath,
@@ -9,6 +11,7 @@ import {
   APP_LOCK_API,
   APP_LOCK_PAGE,
   APP_LOCK_RETURN,
+  APP_LOCK_SIGN_OUT,
   APP_LOCK_TICKET,
 } from '@/lib/app-lock/protocol';
 
@@ -29,9 +32,22 @@ export const appLock: MiddlewareHandler = async (context, next) => {
   const { pathname, searchParams } = context.url;
   if (publicWhileLocked.has(pathname) || pathname.startsWith('/_astro/')) return next();
 
+  const pendingSignOut = context.cookies.has(APP_LOCK_SIGN_OUT);
+  if (
+    !pendingSignOut &&
+    (pathname === '/api/auth/passkey/generate-register-options' ||
+      pathname === '/api/auth/passkey/verify-registration') &&
+    (await canRecoverAppLock(context, binding))
+  ) {
+    const response = await next();
+    if (pathname.endsWith('/verify-registration') && response.ok) clearAppLockRecovery(context);
+    return noStore(response);
+  }
+
   const ticket = context.request.method === 'GET' && searchParams.get(APP_LOCK_TICKET);
-  const grant =
-    ticket && !pathname.startsWith('/api/')
+  const grant = pendingSignOut
+    ? undefined
+    : ticket && !pathname.startsWith('/api/')
       ? redeemAppLockTicket(binding, ticket, context.url)
       : getAppLockGrant(context, binding);
   if (grant) {

@@ -1,0 +1,68 @@
+paths:
+  /api/app-lock:
+    get:
+      summary: Read the current browser profile's app lock state
+      tags: [Authentication]
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Current profile requires an unlock or has a pending sign-out
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled:
+                    type: boolean
+        '401':
+          description: No authenticated session
+    post:
+      summary: Manage app lock for the authenticated browser profile
+      tags: [Authentication]
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operation]
+              properties:
+                operation:
+                  type: string
+                  enum: [begin, finish, lock, hide, activity, recovery]
+                action:
+                  type: string
+                  enum: [enable, disable, unlock]
+                  description: Required for begin
+                returnKey:
+                  type: string
+                  description: Optional opaque destination key for begin
+                attempt:
+                  type: string
+                  description: Required for finish
+                response:
+                  type: object
+                  description: WebAuthn assertion required for finish
+      responses:
+        '200':
+          description: Operation accepted, returns a challenge for begin or a single-use ticket for a verified unlock
+        '400':
+          description: Malformed operation
+        '401':
+          description: No authenticated session
+        '403':
+          description: Request origin, CSRF, or passkey assertion rejected
+        '409':
+          description: Operation unavailable for this profile or account
+        '423':
+          description: View grant expired or profile sign-out is pending

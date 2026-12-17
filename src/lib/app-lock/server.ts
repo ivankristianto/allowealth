@@ -14,6 +14,8 @@ import { sanitizePostAuthRedirect } from '@/lib/auth/redirect';
 import { APP_LOCK_GRANT, APP_LOCK_IDLE_MS, APP_LOCK_TICKET, type AppLockAction } from './protocol';
 
 const COOKIE = 'allowealth.app-lock';
+const RECOVERY_COOKIE = 'allowealth.app-lock-recovery';
+const RECOVERY_MS = 10 * 60 * 1000;
 const CHALLENGE_MS = 2 * 60 * 1000;
 const TICKET_MS = 15 * 1000;
 const MAX_PENDING_PER_SESSION = 12;
@@ -67,25 +69,72 @@ function matches(binding: Binding, entry: Binding) {
   );
 }
 
-async function signature(payload: string) {
+async function signature(payload: string, name = COOKIE) {
   return createHmac('sha256', (await auth.$context).secret)
-    .update(COOKIE)
+    .update(name)
     .update(payload)
     .digest();
 }
 
-async function readPreference(context: APIContext) {
-  const cookie = context.cookies.get(COOKIE)?.value;
+async function readSignedCookie(context: APIContext, name: string) {
+  const cookie = context.cookies.get(name)?.value;
   if (!cookie) return undefined;
   const [payload, mac] = cookie.split('.');
   if (!payload || !mac) return undefined;
   const received = Buffer.from(mac, 'base64url');
-  const expected = await signature(payload);
+  const expected = await signature(payload, name);
   if (received.length !== expected.length || !timingSafeEqual(received, expected)) return undefined;
-  return JSON.parse(Buffer.from(payload, 'base64url').toString()) as {
+  return Buffer.from(payload, 'base64url').toString();
+}
+
+async function readPreference(context: APIContext) {
+  const payload = await readSignedCookie(context, COOKIE);
+  if (!payload) return undefined;
+  return JSON.parse(payload) as {
     profile: string;
     accounts: string[];
   };
+}
+
+export async function beginAppLockRecovery(context: APIContext, binding: Binding) {
+  const ticket = Buffer.from(
+    JSON.stringify({
+      account: binding.account,
+      profile: binding.profile,
+      session: binding.session,
+      created: Date.now(),
+      expires: Date.now() + RECOVERY_MS,
+    })
+  ).toString('base64url');
+  context.cookies.set(
+    RECOVERY_COOKIE,
+    ticket + '.' + (await signature(ticket, RECOVERY_COOKIE)).toString('base64url'),
+    {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: new URL(getAuthBaseURL()).protocol === 'https:',
+      maxAge: RECOVERY_MS / 1000,
+    }
+  );
+  revokeProfile(binding);
+}
+
+export async function canRecoverAppLock(context: APIContext, binding: Binding) {
+  const payload = await readSignedCookie(context, RECOVERY_COOKIE);
+  if (!payload) return false;
+  const ticket = JSON.parse(payload) as Binding & { created: number; expires: number };
+  return (
+    ticket.account === binding.account &&
+    ticket.profile === binding.profile &&
+    ticket.session !== binding.session &&
+    ticket.expires > Date.now() &&
+    (context.locals.session?.createdAt.getTime() ?? 0) >= ticket.created - 1000
+  );
+}
+
+export function clearAppLockRecovery(context: APIContext) {
+  context.cookies.delete(RECOVERY_COOKIE, { path: '/' });
 }
 
 export async function boundSession(context: APIContext) {

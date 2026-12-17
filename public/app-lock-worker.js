@@ -6,9 +6,16 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 self.addEventListener('message', (event) => {
   if (!event.source?.id) return;
   if (event.data?.type === 'app-lock-grant' && typeof event.data.grant === 'string') {
-    grants.set(event.source.id, event.data.grant);
+    const previous = grants.get(event.source.id);
+    if (previous?.token !== event.data.grant) {
+      previous?.lifetime.abort();
+      grants.set(event.source.id, { token: event.data.grant, lifetime: new AbortController() });
+    }
   }
-  if (event.data?.type === 'app-lock-revoke') grants.delete(event.source.id);
+  if (event.data?.type === 'app-lock-revoke') {
+    grants.get(event.source.id)?.lifetime.abort();
+    grants.delete(event.source.id);
+  }
   event.ports[0]?.postMessage(null);
 });
 
@@ -49,9 +56,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const headers = new Headers(request.headers);
-      headers.set('X-Allowealth-App-View', grant);
+      headers.set('X-Allowealth-App-View', grant.token);
       // Never forward a view grant across a redirect.
-      const response = await fetch(new Request(request, { headers, redirect: 'manual' }));
+      const signal = AbortSignal.any([request.signal, grant.lifetime.signal]);
+      const response = await fetch(new Request(request, { headers, redirect: 'manual', signal }));
       if (response.status === 423 || response.status === 401) {
         (await self.clients.get(clientId))?.postMessage({ type: 'app-lock-required' });
       }

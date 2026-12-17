@@ -52,7 +52,8 @@ const grant = Astro.locals.appLockGrant;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{Astro.locals.appLockEntry ? 'Allowealth' : browserTitle}</title>
     {grant && <meta name="app-lock-view" content={grant} />}
-    {grant && <script is:inline src="/scripts/app-lock-boot.js"></script>}
+    {Astro.locals.user && !grant && <meta name="app-lock-check" content="1" />}
+    {Astro.locals.user && <script is:inline src="/scripts/app-lock-boot.js"></script>}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <AppInstallMetadata />
     <!-- Keep theme bootstrap external so prerendered pages can use static CSP headers. -->

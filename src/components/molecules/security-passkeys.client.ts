@@ -102,11 +102,6 @@ function initSecurityPasskeys() {
           }
           return;
         }
-        const createdPasskeyId =
-          result && typeof result === 'object' && 'data' in result && result.data?.id
-            ? String(result.data.id)
-            : undefined;
-        await logSecurityActivity({ type: 'passkey_created', entityId: createdPasskeyId });
         addToast('Passkey registered successfully', 'success');
         await refreshPasskeyList(signal);
       } catch (err) {
