@@ -19,13 +19,15 @@ import CategoryIcon from '@/components/atoms/CategoryIcon.astro';
 import { formatCurrency } from '@/lib/formatting';
 import { getCategoryColor } from '@/lib/tokens';
 import { getIconForCategory } from '@/lib/utils/categoryIcons';
+import { calculateBudgetStatus } from '@/lib/utils/budget';
+import { decimalIsZero } from '@/lib/utils/decimal';
 import { Eye } from '@lucide/astro';
 
 export interface CategoryIntelligence {
   id: string;
   name: string;
-  spent: number;
-  budgetLimit?: number | null; // null or undefined means "Not Set"
+  spent: number | string;
+  budgetLimit?: number | string | null;
   icon?: string; // Lucide icon name
   color?: string; // Tailwind background color class
 }
@@ -52,14 +54,17 @@ const {
 
 // Calculate percentage for each category
 const categoriesWithPercentage = categories.map((cat) => {
+  const budget = cat.budgetLimit == null ? null : String(cat.budgetLimit);
+  const status = budget === null ? null : calculateBudgetStatus(budget, String(cat.spent));
   const percentage =
-    cat.budgetLimit && cat.budgetLimit > 0 ? (cat.spent / cat.budgetLimit) * 100 : null;
+    status && budget !== null && !decimalIsZero(budget) ? status.percentage_used : null;
 
   const iconName = getIconForCategory(cat.name, cat.icon);
 
   return {
     ...cat,
     percentage,
+    overBudget: status?.status === 'exceeded',
     iconName,
     color: cat.color || getCategoryColor(cat.name),
   };
@@ -126,9 +131,7 @@ import Button from '@/components/atoms/Button.astro';
                 <tr
                   class="hover:bg-surface-raised/30"
                   data-report-category-row
-                  data-over-budget={
-                    cat.percentage !== null && cat.percentage > 100 ? 'true' : 'false'
-                  }
+                  data-over-budget={String(cat.overBudget)}
                 >
                   {/* Category with Icon */}
                   <th scope="row" class="wrap-break-word font-normal">
@@ -169,7 +172,7 @@ import Button from '@/components/atoms/Button.astro';
                   {/* Budget Quota */}
                   <td class="text-right whitespace-nowrap">
                     <span class="text-sm font-medium text-ink-muted">
-                      {cat.budgetLimit && cat.budgetLimit > 0
+                      {cat.budgetLimit != null
                         ? formatCurrency(cat.budgetLimit, currency)
                         : 'Not Set'}
                     </span>
@@ -197,6 +200,8 @@ import Button from '@/components/atoms/Button.astro';
                             {Math.round(cat.percentage)}%
                           </span>
                         </>
+                      ) : cat.overBudget ? (
+                        <span class="text-xs font-bold text-danger">Over budget</span>
                       ) : (
                         <span class="text-xs font-bold text-ink-muted">Untracked</span>
                       )}

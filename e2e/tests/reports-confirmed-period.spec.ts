@@ -153,12 +153,11 @@ for (const report of ['income', 'expenses'] as const) {
     const period = root.locator('[data-period-trigger]:visible');
     await expect(page).toHaveURL(/period=/);
     const initialURL = page.url();
-    const previousPeriod = await root
-      .locator('[data-period-range="monthly"] [data-period-option]')
-      .nth(1)
-      .getAttribute('data-period-option');
-    expect(previousPeriod).toMatch(/^\d{4}-\d{2}$/);
-    const [year, month] = previousPeriod!.split('-').map(Number);
+    const currentPeriod = new URL(initialURL).searchParams.get('period')!;
+    const [currentYear, currentMonth] = currentPeriod.split('-').map(Number);
+    const date = new Date(Date.UTC(currentYear, currentMonth - 2, 15));
+    const previousPeriod = date.toISOString().slice(0, 7);
+    const [year, month] = previousPeriod.split('-').map(Number);
     const name = `Report ${randomUUID()}`;
     const type = report === 'income' ? 'income' : 'expense';
     const category = await createCategoryViaAPI(page.request, { name, type });
@@ -172,7 +171,7 @@ for (const report of ['income', 'expenses'] as const) {
       description: name,
     });
     if (type === 'expense') {
-      await setBudgetViaAPI(page.request, category.id, 200_000, 'IDR', month, year);
+      await setBudgetViaAPI(page.request, category.id, 0, 'IDR', month, year);
     }
     await page.reload();
     await expect(page).toHaveURL(initialURL);
@@ -180,9 +179,11 @@ for (const report of ['income', 'expenses'] as const) {
     const initialSummary = await summary.innerText();
 
     await root.getByRole('button', { name: 'Previous period', exact: true }).click();
-    await expect(page).not.toHaveURL(initialURL);
+    await expect(root).toHaveAttribute('data-current-period', previousPeriod);
     const previousURL = page.url();
     const previousLabel = await period.innerText();
+    const filter = root.getByRole('button', { name: 'Over budget only' });
+    if (type === 'expense') await filter.click();
     const previousSummary = await summary.innerText();
     const details = root.locator(`[data-view-details][data-category-id="${category.id}"]`);
     await details.click();
@@ -190,15 +191,19 @@ for (const report of ['income', 'expenses'] as const) {
     await expect(dialog.locator('[data-category-drilldown-content]')).toBeVisible();
     await expect.poll(() => page.evaluate(() => !!history.state?.overlayEntry)).toBe(true);
 
-    await page.goBack();
+    await page.evaluate(() => history.go(-2));
     await expect(dialog).toBeHidden();
-    await expect(page).toHaveURL(previousURL);
-    await page.goBack();
+    await expect(page).toHaveURL(initialURL);
     await expect(period).toHaveText(initialLabel, { useInnerText: true });
     await expect(summary).toHaveText(initialSummary, { useInnerText: true });
     await page.goForward();
+    await expect(page).toHaveURL(previousURL);
     await expect(period).toHaveText(previousLabel, { useInnerText: true });
     await expect(summary).toHaveText(previousSummary, { useInnerText: true });
+    if (type === 'expense') {
+      await expect(filter).toHaveAttribute('aria-pressed', 'true');
+      await expect(details).toBeVisible();
+    }
 
     const yearly = root.getByRole('button', { name: 'Yearly', exact: true });
     await yearly.focus();

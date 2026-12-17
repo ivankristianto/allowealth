@@ -232,17 +232,9 @@ export const GET: APIRoute = async (context) => {
       }
 
       if (partial === 'all' || partial === 'table') {
-        const categories = expenseData.categoryIntelligence.map((cat) => ({
-          id: cat.id,
-          name: cat.name,
-          spent: safeParseDecimal(cat.spent),
-          budgetLimit: cat.budgetLimit ? safeParseDecimal(cat.budgetLimit) : null,
-          icon: cat.icon,
-          color: cat.color,
-        }));
         const tableHtml = await container.renderToString(CategoryTablePartial, {
           props: {
-            categories,
+            categories: expenseData.categoryIntelligence,
             range,
             currency,
           },

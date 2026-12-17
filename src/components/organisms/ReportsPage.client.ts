@@ -5,10 +5,14 @@ import {
   renderReportRegion,
   renderReportSummary,
 } from './ReportsRenderer.client';
-import { createReportPage, openCategoryDrillDown } from './report-page.client';
+import {
+  createReportPage,
+  openCategoryDrillDown,
+  type ReportPageController,
+} from './report-page.client';
 import { openMemberReport } from '@/lib/reporting/member-links.client';
 
-function filterOverBudget(event: MouseEvent): void {
+function filterOverBudget(event: MouseEvent, controller: ReportPageController): void {
   const toggle = (event.target as HTMLElement).closest('[data-overbudget-filter-toggle]');
   const report = toggle?.closest('[data-report-page="expenses"]');
   if (!toggle || !report) return;
@@ -23,6 +27,7 @@ function filterOverBudget(event: MouseEvent): void {
   }
   const empty = report.querySelector<HTMLElement>('[data-over-budget-empty]');
   if (empty) empty.hidden = !enabled || visibleCount > 0;
+  controller.remember();
 }
 
 createReportPage({

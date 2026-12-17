@@ -83,22 +83,18 @@ function onPopState(event: PopStateEvent): void {
   }
   const wasOnEntry = state.onOverlayEntry;
   state.onOverlayEntry = arrivedOnEntry;
+  if (wasOnEntry) {
+    const closing = state.openOverlay;
+    state.openOverlay = null;
+    closing?.close();
+  }
   if (hostWindow().location.href !== state.pageHref || (!wasOnEntry && !arrivedOnEntry)) {
-    // The page swap takes the overlay with it
-    if (wasOnEntry) state.openOverlay = null;
     for (const handler of pageHistoryHandlers) handler(event);
     return;
   }
   // Astro and the page would treat this step as a navigation and re-render
   event.stopImmediatePropagation();
-  if (wasOnEntry) {
-    const closing = state.openOverlay;
-    state.openOverlay = null;
-    closing?.close();
-  } else {
-    // Forward onto an entry whose overlay is gone
-    void popEntry();
-  }
+  if (!wasOnEntry) void popEntry();
 }
 
 /** A link followed with an overlay open: step off its entry first, so the next page replaces it. */

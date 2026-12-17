@@ -135,14 +135,6 @@ const reportDataForPartials = {
         oneTimeTotal: safeParseDecimal(expenseData.recurringBreakdown.oneTimeTotal),
       }
     : null,
-  categoryIntelligence: expenseData.categoryIntelligence.map((cat) => ({
-    id: cat.id,
-    name: cat.name,
-    spent: safeParseDecimal(cat.spent),
-    budgetLimit: cat.budgetLimit ? safeParseDecimal(cat.budgetLimit) : null,
-    icon: cat.icon,
-    color: cat.color,
-  })),
 };
 ---
 
@@ -203,7 +195,7 @@ const reportDataForPartials = {
 
     <IslandRegion name="table" class="inert:opacity-50">
       <CategoryTablePartial
-        categories={reportDataForPartials.categoryIntelligence}
+        categories={expenseData.categoryIntelligence}
         range={defaultRange}
         currency={currency}
       />
