@@ -18,6 +18,8 @@ paths:
                     type: boolean
         '401':
           description: No authenticated session
+        '503':
+          description: The authentication state could not be confirmed
     post:
       summary: Manage app lock for the authenticated browser profile
       tags: [Authentication]
@@ -105,3 +107,5 @@ paths:
           description: View grant expired or profile sign-out is pending
         '502':
           description: Normal sign-out could not complete
+        '503':
+          description: The pending sign-out could not confirm whether the original session still exists

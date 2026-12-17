@@ -35,13 +35,21 @@ export function initAppLockView() {
       if (action === 'enabled' || action === 'sign-out') showLocked();
     });
     if (document.querySelector('meta[name="app-lock-check"]')) {
-      const retry = document.querySelector<HTMLElement>('[data-app-lock-retry]');
       let sequence = 0;
+      function coverPendingView() {
+        const html = document.documentElement;
+        if (!html.hasAttribute('data-app-lock-pending')) {
+          html.dataset.appLockTitle = document.title;
+        }
+        html.dataset.appLockPending = 'true';
+        document.title = 'Allowealth';
+      }
       async function reconcile() {
         if (shielded) return showLocked();
         const current = ++sequence;
-        document.documentElement.dataset.appLockPending = 'true';
-        if (retry) retry.hidden = true;
+        coverPendingView();
+        const previousRetry = document.querySelector<HTMLElement>('[data-app-lock-retry]');
+        if (previousRetry) previousRetry.hidden = true;
         try {
           const response = await fetch(APP_LOCK_API, {
             cache: 'no-store',
@@ -50,6 +58,7 @@ export function initAppLockView() {
           const state = response.ok ? ((await response.json()) as { enabled: boolean }) : null;
           if (current !== sequence || document.hidden || shielded) return;
           if (state?.enabled === false) {
+            document.title = document.documentElement.dataset.appLockTitle ?? 'Allowealth';
             document.documentElement.removeAttribute('data-app-lock-pending');
             return;
           }
@@ -58,22 +67,31 @@ export function initAppLockView() {
         } catch {
           // Keep the stale document hidden until the server confirms its state.
         }
+        const retry = document.querySelector<HTMLElement>('[data-app-lock-retry]');
         if (retry && current === sequence && !document.hidden && !shielded) {
+          coverPendingView();
           retry.hidden = false;
           retry.querySelector('button')?.focus();
         }
       }
-      retry?.querySelector('button')?.addEventListener('click', () => void reconcile());
+      document.addEventListener('click', (event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest('[data-app-lock-retry] button')
+        ) {
+          void reconcile();
+        }
+      });
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
           sequence += 1;
-          document.documentElement.dataset.appLockPending = 'true';
+          coverPendingView();
         } else {
           void reconcile();
         }
       });
       window.addEventListener('pagehide', () => {
-        document.documentElement.dataset.appLockPending = 'true';
+        coverPendingView();
       });
       window.addEventListener('pageshow', (event) => {
         if (event.persisted) void reconcile();

@@ -6,5 +6,7 @@ if (document.querySelector('meta[name="app-lock-view"]')) {
   }
 }
 if (document.querySelector('meta[name="app-lock-check"]')) {
+  document.documentElement.dataset.appLockTitle = document.title;
+  document.title = 'Allowealth';
   document.documentElement.dataset.appLockPending = 'true';
 }

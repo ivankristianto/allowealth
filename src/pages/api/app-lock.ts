@@ -1,4 +1,4 @@
-import type { APIRoute } from 'astro';
+import type { APIContext, APIRoute } from 'astro';
 import * as v from 'valibot';
 import { isValidationError, validateBody } from '@/lib/api-utils';
 import {
@@ -15,12 +15,20 @@ import {
 import { APP_LOCK_SIGN_OUT } from '@/lib/app-lock/protocol';
 import { isDemoMode } from '@/lib/demo-mode';
 import { getAuthBaseURL } from '@/lib/auth/base-url';
-import { auth } from '@/lib/auth/server';
+import { auth, getSessionCookieName } from '@/lib/auth/server';
 
 const signingOut = new Set<string>();
 
 function answer(data: object, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
+}
+
+function requestHasSessionCookie(context: APIContext) {
+  const name = getSessionCookieName() + '=';
+  return context.request.headers
+    .get('cookie')
+    ?.split(';')
+    .some((entry) => entry.trim().startsWith(name));
 }
 
 const opaque = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{43}$/));
@@ -57,7 +65,7 @@ const requestSchema = v.variant('operation', [
 
 export const GET: APIRoute = async (context) => {
   const binding = await boundSession(context);
-  if (!binding) return answer({}, 401);
+  if (!binding) return answer({}, requestHasSessionCookie(context) ? 503 : 401);
   return answer({ enabled: binding.enabled || (await hasPendingAppLockSignOut(context, binding)) });
 };
 
@@ -65,11 +73,16 @@ export const POST: APIRoute = async (context) => {
   if (isDemoMode() || context.request.headers.get('origin') !== new URL(getAuthBaseURL()).origin) {
     return answer({}, 403);
   }
-  const binding = await boundSession(context);
-  if (!binding) return answer({}, 401);
   const validation = await validateBody(context.request, requestSchema);
   if (isValidationError(validation)) return answer({}, 400);
   const body = validation.data;
+  const binding = await boundSession(context);
+  if (!binding) {
+    if (body.operation !== 'sign-out') return answer({}, 401);
+    if (requestHasSessionCookie(context)) return answer({}, 503);
+    context.cookies.delete(APP_LOCK_SIGN_OUT, { path: '/' });
+    return answer({ success: true });
+  }
 
   if (body.operation === 'lock' || body.operation === 'hide') {
     if (body.operation === 'lock') revokeProfile(binding);

@@ -55,9 +55,26 @@ test('app lock gates the installed profile and preserves the login session', asy
   await page.route('**/api/app-lock', (route) => route.fulfill({ status: 503 }));
   await page.goto('/settings/security');
   await expect(page.getByRole('heading', { name: 'Could not check App Lock' })).toBeVisible();
+  await expect(page).toHaveTitle('Allowealth');
   await expect(page).toHaveURL(origin + '/settings/security');
   await page.unroute('**/api/app-lock');
   await page.getByRole('button', { name: 'Retry' }).click();
+  await page.getByRole('link', { name: 'All Settings' }).click();
+  await expect(page).toHaveURL(origin + '/settings');
+  const settingsTitle = await page.title();
+  await page.route('**/api/app-lock', (route) => route.fulfill({ status: 503 }));
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Reflect.deleteProperty(document, 'hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByRole('heading', { name: 'Could not check App Lock' })).toBeVisible();
+  await expect(page).toHaveTitle('Allowealth');
+  await page.unroute('**/api/app-lock');
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page).toHaveTitle(settingsTitle);
+  await page.getByRole('link', { name: 'Sign-in & security' }).first().click();
   const [register] = await Promise.all([
     page.waitForResponse((response) => response.url().endsWith('/passkey/verify-registration')),
     page.locator('#add-passkey-btn').click(),
@@ -142,6 +159,14 @@ test('app lock gates the installed profile and preserves the login session', asy
     page.getByRole('link', { name: 'Download CSV Export' }).click(),
   ]);
   expect(transactions.suggestedFilename()).toMatch(/^transactions.*\.csv$/);
+  await page.goto('/transactions/import');
+  await locked();
+  await unlock('/transactions/import');
+  const [template] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Download CSV Template' }).click(),
+  ]);
+  expect(template.suggestedFilename()).toBe('transactions-template.csv');
 
   await page.getByRole('link', { name: 'Dashboard', exact: true }).first().click();
   await expect(page).toHaveURL(origin + '/dashboard');
@@ -305,7 +330,12 @@ test('app lock gates the installed profile and preserves the login session', asy
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('status')).toContainText('Reconnect to finish signing out');
   await page.close();
+  await signOutSibling.route('**/api/app-lock', (route) => route.fulfill({ status: 503 }));
   await context.setOffline(false);
+  await expect(signOutSibling.getByRole('status')).toContainText('Could not sign out');
+  expect(await session()).toBeDefined();
+  await signOutSibling.unroute('**/api/app-lock');
+  await signOutSibling.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(signOutSibling).toHaveURL(origin + '/login');
   expect(await session()).toBeUndefined();
   expect((await signIn()).ok()).toBe(true);

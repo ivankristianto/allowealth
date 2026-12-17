@@ -102,7 +102,7 @@ if (root?.dataset.activeSession === 'true') {
     signingOut = true;
     try {
       const result = await appLockRequest({ operation: 'sign-out' });
-      if (!result.ok && result.status !== 401) throw new Error('Sign-out failed');
+      if (!result.ok) throw new Error('Sign-out failed');
       updateSignOutPending(false);
       location.replace('/login');
     } catch {
