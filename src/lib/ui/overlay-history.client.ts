@@ -5,10 +5,11 @@
 
 import type { TransitionBeforePreparationEvent } from 'astro:transitions/client';
 
-const pageHistoryHandlers = new Set<(event: PopStateEvent) => void>();
+type PageHistoryHandler = (event: PopStateEvent, closeOverlay?: () => void) => void;
+const pageHistoryHandlers = new Set<PageHistoryHandler>();
 
 /** Lets a page restore its own history after overlays and before Astro's router. */
-export function onPageHistoryPop(handler: (event: PopStateEvent) => void): () => void {
+export function onPageHistoryPop(handler: PageHistoryHandler): () => void {
   initOverlayHistory();
   pageHistoryHandlers.add(handler);
   return () => pageHistoryHandlers.delete(handler);
@@ -83,18 +84,21 @@ function onPopState(event: PopStateEvent): void {
   }
   const wasOnEntry = state.onOverlayEntry;
   state.onOverlayEntry = arrivedOnEntry;
-  if (wasOnEntry) {
-    const closing = state.openOverlay;
-    state.openOverlay = null;
-    closing?.close();
-  }
   if (hostWindow().location.href !== state.pageHref || (!wasOnEntry && !arrivedOnEntry)) {
-    for (const handler of pageHistoryHandlers) handler(event);
+    const closeOverlay = wasOnEntry ? state.openOverlay?.close : undefined;
+    if (wasOnEntry) state.openOverlay = null;
+    for (const handler of pageHistoryHandlers) handler(event, closeOverlay);
     return;
   }
   // Astro and the page would treat this step as a navigation and re-render
   event.stopImmediatePropagation();
-  if (!wasOnEntry) void popEntry();
+  if (wasOnEntry) {
+    const closing = state.openOverlay;
+    state.openOverlay = null;
+    closing?.close();
+  } else {
+    void popEntry();
+  }
 }
 
 /** A link followed with an overlay open: step off its entry first, so the next page replaces it. */

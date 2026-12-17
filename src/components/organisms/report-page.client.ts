@@ -244,9 +244,10 @@ export function createReportPage<Name extends string>(
     void request({ ...state, currency });
   }
 
-  function handlePopState(event: PopStateEvent): void {
+  function handlePopState(event: PopStateEvent, closeOverlay?: () => void): void {
     if (event.state?.reportScope !== scope || !islands) return;
     event.stopImmediatePropagation();
+    closeOverlay?.();
     const snapshot = snapshots.get(event.state.reportEntry);
     if (!snapshot) {
       window.location.reload();
