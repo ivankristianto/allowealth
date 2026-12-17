@@ -180,16 +180,10 @@ export const GET: APIRoute = async (context) => {
       }
 
       if (partial === 'all' || partial === 'sources') {
-        const categories = incomeData.sourceMix.map((s) => ({
-          name: s.name,
-          value: s.value,
-          sourceType: s.sourceType,
-        }));
         const sourcesHtml = await container.renderToString(IncomeSourceTablePartial, {
           props: {
-            categories,
+            categories: incomeData.sourceMix,
             currency,
-            subtitle: 'SORTED BY AMOUNT',
           },
         });
         parts.sources = sourcesHtml;
@@ -224,6 +218,7 @@ export const GET: APIRoute = async (context) => {
         const { monthlyPeriods, yearlyPeriods } = availablePeriods;
         const selectorHtml = await container.renderToString(ReportSelectorPartial, {
           props: {
+            compact: true,
             selectedRange: range,
             selectedPeriod: period || '',
             monthlyPeriods,

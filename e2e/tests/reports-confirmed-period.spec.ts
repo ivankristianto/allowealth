@@ -1,3 +1,10 @@
+import { randomUUID } from 'node:crypto';
+import {
+  createAccountViaAPI,
+  createCategoryViaAPI,
+  createTransactionViaAPI,
+  setBudgetViaAPI,
+} from '../helpers/api-helpers';
 import { expect, test } from './test.fixture';
 
 const overview = '/reports?range=monthly';
@@ -136,3 +143,85 @@ test('member spending uses the same confirmed state and retry', async ({ page })
   expect(back.searchParams.get('period')).toBe(nextPeriod);
   expect(back.searchParams.get('currency')).toBe('IDR');
 });
+
+for (const report of ['income', 'expenses'] as const) {
+  test(`${report} preserves report history after a category drilldown`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/reports/${report}?range=monthly&currency=IDR`);
+    const root = page.locator(`[data-report-page="${report}"]`);
+    const summary = root.locator('[data-island-region="summary"]');
+    const period = root.locator('[data-period-trigger]:visible');
+    await expect(page).toHaveURL(/period=/);
+    const initialURL = page.url();
+    const currentPeriod = new URL(initialURL).searchParams.get('period')!;
+    const [currentYear, currentMonth] = currentPeriod.split('-').map(Number);
+    const date = new Date(Date.UTC(currentYear, currentMonth - 2, 15));
+    const previousPeriod = date.toISOString().slice(0, 7);
+    const [year, month] = previousPeriod.split('-').map(Number);
+    const name = `Report ${randomUUID()}`;
+    const type = report === 'income' ? 'income' : 'expense';
+    const category = await createCategoryViaAPI(page.request, { name, type });
+    const account = await createAccountViaAPI(page.request, { name, type: 'cash', balance: 0 });
+    await createTransactionViaAPI(page.request, {
+      type,
+      amount: 125_000,
+      categoryId: category.id,
+      accountId: account.id,
+      date: `${previousPeriod}-15`,
+      description: name,
+    });
+    if (type === 'expense') {
+      await setBudgetViaAPI(page.request, category.id, 0, 'IDR', month, year);
+    }
+    await page.reload();
+    await expect(page).toHaveURL(initialURL);
+    const initialLabel = await period.innerText();
+    const initialSummary = await summary.innerText();
+
+    await root.getByRole('button', { name: 'Previous period', exact: true }).click();
+    await expect(root).toHaveAttribute('data-current-period', previousPeriod);
+    const previousURL = page.url();
+    const previousLabel = await period.innerText();
+    const filter = root.getByRole('button', { name: 'Over budget only' });
+    if (type === 'expense') await filter.click();
+    const previousSummary = await summary.innerText();
+    const details = root.locator(`[data-view-details][data-category-id="${category.id}"]`);
+    await details.click();
+    const dialog = page.locator('#category-drilldown-modal');
+    await expect(dialog.locator('[data-category-drilldown-content]')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => !!history.state?.overlayEntry)).toBe(true);
+
+    await page.evaluate(() => history.go(-2));
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(initialURL);
+    await expect(period).toHaveText(initialLabel, { useInnerText: true });
+    await expect(summary).toHaveText(initialSummary, { useInnerText: true });
+    await page.goForward();
+    await expect(page).toHaveURL(previousURL);
+    await expect(period).toHaveText(previousLabel, { useInnerText: true });
+    await expect(summary).toHaveText(previousSummary, { useInnerText: true });
+    if (type === 'expense') {
+      await expect(filter).toHaveAttribute('aria-pressed', 'true');
+      await expect(details).toBeVisible();
+    }
+
+    await root.getByRole('button', { name: 'Next period', exact: true }).click();
+    await expect(page).toHaveURL(initialURL);
+    await root.getByRole('button', { name: 'Previous period', exact: true }).click();
+    await expect(page).toHaveURL(previousURL);
+    if (type === 'expense') await expect(filter).toHaveAttribute('aria-pressed', 'false');
+    await details.click();
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => page.evaluate(() => !!history.state?.overlayEntry)).toBe(true);
+    await page.evaluate(() => history.go(-3));
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(previousURL);
+    if (type === 'expense') await expect(filter).toHaveAttribute('aria-pressed', 'true');
+
+    const yearly = root.getByRole('button', { name: 'Yearly', exact: true });
+    await yearly.focus();
+    await page.keyboard.press('Space');
+    await expect(yearly).toHaveAttribute('aria-pressed', 'true');
+    await expect(yearly).toBeFocused();
+  });
+}

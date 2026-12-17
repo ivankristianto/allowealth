@@ -13,19 +13,21 @@
  * @param {string} className - Additional CSS classes
  */
 
-import StatLabel from '@/components/atoms/StatLabel.astro';
+import ReportTableScroll from '@/components/molecules/ReportTableScroll.astro';
 import Skeleton from '@/components/atoms/Skeleton.astro';
 import CategoryIcon from '@/components/atoms/CategoryIcon.astro';
 import { formatCurrency } from '@/lib/formatting';
 import { getCategoryColor } from '@/lib/tokens';
 import { getIconForCategory } from '@/lib/utils/categoryIcons';
+import { calculateBudgetStatus } from '@/lib/utils/budget';
+import { decimalIsZero } from '@/lib/utils/decimal';
 import { Eye } from '@lucide/astro';
 
 export interface CategoryIntelligence {
   id: string;
   name: string;
-  spent: number;
-  budgetLimit?: number | null; // null or undefined means "Not Set"
+  spent: number | string;
+  budgetLimit?: number | string | null;
   icon?: string; // Lucide icon name
   color?: string; // Tailwind background color class
 }
@@ -52,14 +54,17 @@ const {
 
 // Calculate percentage for each category
 const categoriesWithPercentage = categories.map((cat) => {
+  const budget = cat.budgetLimit == null ? null : String(cat.budgetLimit);
+  const status = budget === null ? null : calculateBudgetStatus(budget, String(cat.spent));
   const percentage =
-    cat.budgetLimit && cat.budgetLimit > 0 ? (cat.spent / cat.budgetLimit) * 100 : null;
+    status && budget !== null && !decimalIsZero(budget) ? status.percentage_used : null;
 
   const iconName = getIconForCategory(cat.name, cat.icon);
 
   return {
     ...cat,
     percentage,
+    overBudget: status?.status === 'exceeded',
     iconName,
     color: cat.color || getCategoryColor(cat.name),
   };
@@ -74,16 +79,14 @@ import Button from '@/components/atoms/Button.astro';
 >
   <div class="overflow-hidden">
     {/* Header */}
-    <div class="p-6 md:p-8 border-b border-edge">
-      <h2 class="font-bold text-base md:text-lg text-ink tracking-tight">Spending per Category</h2>
-      <StatLabel size="sm" color="neutral" className="mt-1">
-        {subtitle}
-      </StatLabel>
+    <div class="px-3 py-3 sm:px-4 border-b border-edge">
+      <h2 class="text-sm font-semibold text-ink">Spending by category</h2>
+      <p class="mt-1 text-xs text-ink-muted">{subtitle}</p>
     </div>
 
     {/* Loading State */}
     {loading ? (
-      <div class="p-6 md:p-8 space-y-4">
+      <div class="px-3 py-3 sm:px-4 space-y-4">
         {Array.from({ length: 7 }).map(() => (
           <div class="flex items-center gap-4">
             <Skeleton variant="circular" width="40" height="40" />
@@ -98,100 +101,41 @@ import Button from '@/components/atoms/Button.astro';
       </div>
     ) : error ? (
       /* Error State */
-      <div class="p-12 text-center">
+      <div class="p-5 text-center">
         <p class="text-danger font-medium" role="alert">
           {error}
         </p>
       </div>
     ) : categories.length === 0 ? (
       /* Empty State */
-      <div class="p-12 text-center">
-        <p class="text-ink/60 font-medium">No category data available.</p>
+      <div class="p-5 text-center">
+        <p class="text-ink-muted font-medium">No category data available.</p>
       </div>
     ) : (
       /* Table */
-      <div class="table-scroll-hint">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+      <div>
+        <ReportTableScroll label="Spending by category">
+          <table class="table table-sm tabular-nums">
             <thead>
               <tr class="bg-surface-raised/50 border-b border-edge">
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest">
+                <th class="min-w-40 text-xs text-ink-muted" scope="col">
                   Category
                 </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
-                  Total Spent
-                </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
-                  Allocated Budget
-                </th>
-                <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-center">
-                  Status
-                </th>
-                {range === 'monthly' && (
-                  <th class="px-6 md:px-8 py-4 md:py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
-                    Action
-                  </th>
-                )}
+                <th class="text-xs text-ink-muted text-right">Spent</th>
+                <th class="text-xs text-ink-muted text-right">Budget</th>
+                <th class="text-xs text-ink-muted text-center">Status</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-edge">
               {categoriesWithPercentage.map((cat) => (
-                <tr class="group hover:bg-surface-raised/30 transition-colors">
+                <tr
+                  class="hover:bg-surface-raised/30"
+                  data-report-category-row
+                  data-over-budget={String(cat.overBudget)}
+                >
                   {/* Category with Icon */}
-                  <td class="px-6 md:px-8 py-5 md:py-6">
-                    <div class="flex items-center gap-3 md:gap-4">
-                      <CategoryIcon icon={cat.iconName} color={cat.color} size="md" />
-                      <span class="text-sm font-bold text-ink">{cat.name}</span>
-                    </div>
-                  </td>
-
-                  {/* Total Spent */}
-                  <td class="px-6 md:px-8 py-5 md:py-6 text-right">
-                    <span class="text-sm font-bold text-ink">
-                      {formatCurrency(cat.spent, currency)}
-                    </span>
-                  </td>
-
-                  {/* Budget Quota */}
-                  <td class="px-6 md:px-8 py-5 md:py-6 text-right">
-                    <span class="text-sm font-medium text-ink/60">
-                      {cat.budgetLimit && cat.budgetLimit > 0
-                        ? formatCurrency(cat.budgetLimit, currency)
-                        : 'Not Set'}
-                    </span>
-                  </td>
-
-                  {/* Status */}
-                  <td class="px-6 md:px-8 py-5 md:py-6 text-center">
-                    <div class="inline-flex items-center gap-2">
-                      {cat.percentage !== null ? (
-                        <>
-                          <div class="w-16 h-1.5 bg-surface-raised rounded-full overflow-hidden">
-                            <div
-                              class={`h-full ${cat.percentage > 100 ? 'bg-danger' : 'bg-accent'} transition-all duration-300`}
-                              style={`width: ${Math.min(cat.percentage, 100)}%`}
-                              role="progressbar"
-                              aria-valuenow={Math.round(cat.percentage)}
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-label={`${Math.round(cat.percentage)}% of budget used`}
-                            />
-                          </div>
-                          <span
-                            class={`text-xs font-bold ${cat.percentage > 100 ? 'text-danger' : 'text-ink/60'}`}
-                          >
-                            {Math.round(cat.percentage)}%
-                          </span>
-                        </>
-                      ) : (
-                        <span class="text-xs font-bold text-ink/30 uppercase">Untracked</span>
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Action */}
-                  {range === 'monthly' && (
-                    <td class="px-6 md:px-8 py-5 md:py-6 text-right">
+                  <th scope="row" class="wrap-break-word font-normal">
+                    {range === 'monthly' ? (
                       <Button
                         type="button"
                         variant="ghost"
@@ -203,19 +147,79 @@ import Button from '@/components/atoms/Button.astro';
                         data-category-color={cat.color}
                         data-spent={cat.spent}
                         data-budget-limit={cat.budgetLimit}
-                        className="gap-1.5 rounded-xl border-0 px-3 py-2 text-xs font-bold uppercase tracking-widest text-ink/40 hover:bg-surface-raised/50 hover:text-ink md:px-4 md:py-2"
+                        className="h-auto min-h-11 w-full justify-start gap-2 rounded-lg border-0 px-0 py-1 text-left whitespace-normal font-semibold text-ink hover:bg-surface-raised/50"
                         aria-label={`View detailed breakdown for ${cat.name}`}
                       >
-                        <Eye size={12} class="stroke-current" aria-hidden="true" />
-                        <span>Details</span>
+                        <CategoryIcon icon={cat.iconName} color={cat.color} size="sm" />
+                        <span class="min-w-0 wrap-break-word">{cat.name}</span>
+                        <Eye size={14} class="shrink-0 text-ink-muted" aria-hidden="true" />
                       </Button>
-                    </td>
-                  )}
+                    ) : (
+                      <div class="flex items-center gap-2">
+                        <CategoryIcon icon={cat.iconName} color={cat.color} size="sm" />
+                        <span class="min-w-0 wrap-break-word font-semibold">{cat.name}</span>
+                      </div>
+                    )}
+                  </th>
+
+                  {/* Spent */}
+                  <td class="text-right whitespace-nowrap">
+                    <span class="text-sm font-bold text-ink">
+                      {formatCurrency(cat.spent, currency)}
+                    </span>
+                  </td>
+
+                  {/* Budget Quota */}
+                  <td class="text-right whitespace-nowrap">
+                    <span class="text-sm font-medium text-ink-muted">
+                      {cat.budgetLimit != null
+                        ? formatCurrency(cat.budgetLimit, currency)
+                        : 'Not Set'}
+                    </span>
+                  </td>
+
+                  {/* Status */}
+                  <td class="text-center">
+                    <div class="inline-flex items-center gap-2">
+                      {cat.percentage !== null ? (
+                        <>
+                          <div class="hidden sm:block w-16 h-1.5 bg-surface-raised rounded-full overflow-hidden">
+                            <div
+                              class={`h-full ${cat.overBudget ? 'bg-danger' : 'bg-accent'} transition-all duration-300`}
+                              style={`width: ${Math.min(cat.percentage, 100)}%`}
+                              role="progressbar"
+                              aria-valuenow={Math.min(Math.round(cat.percentage), 100)}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-label={`${Math.round(cat.percentage)}% of budget used`}
+                            />
+                          </div>
+                          <span
+                            class={`text-xs font-bold ${cat.overBudget ? 'text-danger' : 'text-ink-muted'}`}
+                          >
+                            {Math.round(cat.percentage)}%
+                          </span>
+                        </>
+                      ) : cat.overBudget ? (
+                        <span class="text-xs font-bold text-danger">Over budget</span>
+                      ) : (
+                        <span class="text-xs font-bold text-ink-muted">Untracked</span>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </ReportTableScroll>
+        <p
+          hidden
+          data-over-budget-empty
+          class="p-5 text-center text-sm text-ink-muted"
+          role="status"
+        >
+          No categories are over budget.
+        </p>
       </div>
     )}
   </div>

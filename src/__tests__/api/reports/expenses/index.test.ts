@@ -96,7 +96,8 @@ describe('/api/reports/expenses contract', () => {
     expect(html).toContain('<!-- PARTIAL:table -->');
     expect(html).toContain('<!-- PARTIAL:members -->');
     expect(html).toContain('financialVelocitySubtitle="MONTHLY BREAKDOWN"');
-    expect(html).toContain('subtitle="SORTED BY AMOUNT SPENT"');
+    expect(html).toContain('resourceAllocationSubtitle="2026"');
+    expect(html).toContain('totalExpenses="7000000"');
   });
 
   it('returns expense JSON data', async () => {

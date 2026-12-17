@@ -11,6 +11,7 @@ import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 export function renderReportRegion(region: HTMLElement, html: string): void {
   replaceWithSanitizedHtml(region, html);
   fadeUpdatedRegion(region, 0.16);
+  dispatchReinitEvent('scroll-hints:reinit');
 }
 
 /** BudgetSummary re-reads its Budget Allocations panel after the swap. */

@@ -3,7 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { reportService, budgetService, workspaceMetaService, workspaceService } from '@/services';
 import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
-import { getDatePartsInTimeZone } from '@/lib/utils/date';
+import { formatPeriodLabel, getDatePartsInTimeZone } from '@/lib/utils/date';
 import {
   HTML_RENDER_REQUEST_REQUIRED_MESSAGE,
   createRenderHelper,
@@ -192,7 +192,8 @@ export const GET: APIRoute = async (context) => {
             overBudgetCount,
             criticalCount,
             budgetMonth,
-            yearlySpending: range === 'yearly' ? expenseData.totalExpenses : undefined,
+            totalExpenses: expenseData.totalExpenses,
+            range,
           },
         });
         parts.summary = summaryHtml;
@@ -221,27 +222,19 @@ export const GET: APIRoute = async (context) => {
             trendData,
             recurringBreakdown: recurringBreakdownData,
             currency,
-            resourceAllocationSubtitle: range === 'monthly' ? 'EXPENSE MIX' : 'YEARLY EXPENSE MIX',
+            resourceAllocationSubtitle: formatPeriodLabel(period),
             financialVelocitySubtitle: range === 'monthly' ? 'LAST 3 MONTHS' : 'MONTHLY BREAKDOWN',
             hideFinancialVelocity: true,
+            compact: true,
           },
         });
         parts.charts = chartsHtml;
       }
 
       if (partial === 'all' || partial === 'table') {
-        const categories = expenseData.categoryIntelligence.map((cat) => ({
-          id: cat.id,
-          name: cat.name,
-          spent: safeParseDecimal(cat.spent),
-          budgetLimit: cat.budgetLimit ? safeParseDecimal(cat.budgetLimit) : null,
-          icon: cat.icon,
-          color: cat.color,
-        }));
         const tableHtml = await container.renderToString(CategoryTablePartial, {
           props: {
-            categories,
-            subtitle: 'SORTED BY AMOUNT SPENT',
+            categories: expenseData.categoryIntelligence,
             range,
             currency,
           },
@@ -274,6 +267,7 @@ export const GET: APIRoute = async (context) => {
         const { monthlyPeriods, yearlyPeriods } = availablePeriods;
         const selectorHtml = await container.renderToString(ReportSelectorPartial, {
           props: {
+            compact: true,
             selectedRange: range,
             selectedPeriod: period || '',
             monthlyPeriods,

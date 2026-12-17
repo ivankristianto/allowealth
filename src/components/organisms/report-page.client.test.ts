@@ -113,12 +113,7 @@ describe('createReportPage', () => {
   });
 
   it('fetches all partials from the page endpoint when the period changes', async () => {
-    const onStateReset = mock();
-    const { renderSummary, renderHistory } = createIncomePage({
-      onStateReset,
-      extendParams: (params) => params.set('page', '1'),
-    });
-    onStateReset.mockClear();
+    const { renderSummary, renderHistory } = createIncomePage();
     setResponse('<!-- PARTIAL:summary -->\n<p>sum</p>\n<!-- PARTIAL:history -->\n<p>hist</p>');
 
     win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2026-04' } }));
@@ -134,7 +129,6 @@ describe('createReportPage', () => {
     expect(params.get('page')).toBeNull();
     expect(renderedHtml(renderSummary)).toContain('sum');
     expect(renderedHtml(renderHistory)).toContain('hist');
-    expect(onStateReset).toHaveBeenCalledTimes(1);
     expect(win.document.querySelector('[role="status"]')?.textContent).toBe(
       'April 2026, USD: income report updated'
     );
@@ -265,6 +259,33 @@ describe('createReportPage', () => {
     expect(renderedHtml(renderHistory)).toContain('page 2');
     expect(renderSummary).not.toHaveBeenCalled();
     expect(region('history').hasAttribute('inert')).toBe(false);
+  });
+
+  it('restores the history page for the specific visit when URLs repeat', async () => {
+    const { page, renderHistory } = createIncomePage();
+    renderHistory.mockImplementation((element: HTMLElement, html: string) => {
+      element.innerHTML = html;
+    });
+    const firstVisit = win.history.state;
+    setResponse('<!-- PARTIAL:history -->\n<p>Page 2</p>');
+    await page.refresh(
+      'history',
+      ['history'],
+      { announce: 'Page 2', loadError: 'Unavailable' },
+      { page: '2' }
+    );
+    expect(requestedParams(0).get('page')).toBe('2');
+
+    setResponse('<!-- PARTIAL:summary -->\n<p>Total</p>\n<!-- PARTIAL:history -->\n<p>Page 1</p>');
+    win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2026-02' } }));
+    await flush();
+    win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2026-03' } }));
+    await flush();
+    const history = win.document.querySelector('[data-island-region=history]');
+    expect(history?.textContent).toBe('Page 1');
+
+    win.dispatchEvent(new win.PopStateEvent('popstate', { state: firstVisit }));
+    expect(history?.textContent).toBe('Page 2');
   });
 
   it('opens the drill-down with the current period and currency', () => {

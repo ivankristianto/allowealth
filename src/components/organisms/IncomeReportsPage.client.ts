@@ -9,31 +9,37 @@ import {
 
 type IncomeRegion = 'summary' | 'sources' | 'members' | 'history';
 
-const history = {
-  page: 1,
-  pageSize: 25,
-  sourceType: undefined as string | undefined,
-  categoryId: undefined as string | undefined,
-};
-
-function handleHistoryPageClick(
+async function handleHistoryPageClick(
   event: MouseEvent,
   controller: ReportPageController<IncomeRegion>
-): void {
-  const btn = (event.target as HTMLElement).closest('[data-history-page]');
-  if (!btn || btn.hasAttribute('disabled')) return;
+): Promise<void> {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-history-page]');
+  const table = button?.closest<HTMLElement>('[data-history-current-page]');
+  const region = table?.parentElement;
+  if (!button || button.disabled || !table || !region || region.inert) return;
 
-  const direction = btn.getAttribute('data-history-page');
-  if (direction === 'next') {
-    history.page++;
-  } else if (direction === 'prev' && history.page > 1) {
-    history.page--;
+  const direction = button.dataset.historyPage;
+  const current = Number(table.dataset.historyCurrentPage);
+  const page = current + (direction === 'next' ? 1 : -1);
+  const hadFocus = document.activeElement === button;
+
+  await controller.refresh(
+    'history',
+    ['history'],
+    {
+      announce: `Transaction history page ${page} loaded`,
+      loadError: 'Failed to load transaction history.',
+    },
+    { page: String(page) }
+  );
+  if (hadFocus && document.activeElement === document.body && !region.inert) {
+    const updatedPage = region.querySelector<HTMLElement>('[data-history-current-page]');
+    if (Number(updatedPage?.dataset.historyCurrentPage) === page) {
+      updatedPage?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    } else if (table.isConnected) {
+      button.focus({ preventScroll: true });
+    }
   }
-
-  void controller.refresh('history', ['history'], {
-    announce: `Transaction history page ${history.page} loaded`,
-    loadError: 'Failed to load transaction history.',
-  });
 }
 
 createReportPage<IncomeRegion>({
@@ -49,14 +55,8 @@ createReportPage<IncomeRegion>({
     updated: 'income report updated',
     loadError: 'Failed to load income data. Please try again.',
   },
-  extendParams: (params) => {
-    params.set('page', history.page.toString());
-    params.set('pageSize', history.pageSize.toString());
-    if (history.sourceType) params.set('source_type', history.sourceType);
-    if (history.categoryId) params.set('category_id', history.categoryId);
-  },
-  onStateReset: () => {
-    history.page = 1;
-  },
-  clickHandlers: [openCategoryDrillDown, handleHistoryPageClick],
+  clickHandlers: [
+    openCategoryDrillDown,
+    (event, controller) => void handleHistoryPageClick(event, controller),
+  ],
 });

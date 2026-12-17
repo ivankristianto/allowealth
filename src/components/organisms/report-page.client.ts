@@ -16,6 +16,7 @@ import { buildReportUrl } from '@/lib/reporting/report-state';
 import { addToast } from '@/lib/stores/toastStore';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { onPageHistoryPop } from '@/lib/ui/overlay-history.client';
 
 export type ReportRange = 'monthly' | 'yearly';
 
@@ -33,11 +34,13 @@ export interface ReportRenderMessages {
 
 export interface ReportPageController<Name extends string = string> {
   readonly state: ReportState;
+  remember(): void;
   /** Fetches one `_partial` into the given regions */
   refresh(
     partial: string,
     regions: Name[],
-    messages: { announce: string; loadError: string }
+    messages: { announce: string; loadError: string },
+    query?: Record<string, string>
   ): Promise<void>;
 }
 
@@ -47,10 +50,6 @@ export interface ReportPageConfig<Name extends string> {
   /** Keyed by partial name; each matches an `<IslandRegion name>` on the page */
   regions: Record<Name, IslandRegionConfig>;
   messages: ReportRenderMessages;
-  /** Adds page-specific query params, such as income history paging */
-  extendParams?: (params: URLSearchParams) => void;
-  /** Runs whenever range or period changes, and on init */
-  onStateReset?: () => void;
   /** Document-level click handlers, attached once per page visit */
   clickHandlers?: Array<(event: MouseEvent, controller: ReportPageController<Name>) => void>;
 }
@@ -74,14 +73,17 @@ export function createReportPage<Name extends string>(
     currency: 'IDR',
   };
   const names = Object.keys(config.regions) as Name[];
-  const snapshots = new Map<string, ReportSnapshot>();
+  const snapshots = new Map<number, ReportSnapshot>();
   const lastPeriod: Partial<Record<ReportRange, string>> = {};
   let scope = '';
+  let historySequence = 0;
+  let activeHistoryEntry = 0;
   let root: HTMLElement | null = null;
   let islands: IslandGroup<Name> | null = null;
   let pending: ReportState | null = null;
   let failed: ReportState | null = null;
   let requestCurrency: Currency = state.currency;
+  let stopHistoryListener: (() => void) | undefined;
 
   function makeParams(selection: ReportState): URLSearchParams {
     const params = new URLSearchParams({ range: selection.range, period: selection.period });
@@ -98,7 +100,8 @@ export function createReportPage<Name extends string>(
   }
 
   function remember(): void {
-    const key = window.location.href;
+    const key = window.history.state?.reportEntry;
+    if (typeof key !== 'number') return;
     snapshots.delete(key);
     snapshots.set(key, {
       state: { ...state },
@@ -108,7 +111,7 @@ export function createReportPage<Name extends string>(
     });
     if (snapshots.size > 16) {
       const oldest = snapshots.keys().next().value;
-      if (oldest) snapshots.delete(oldest);
+      if (oldest !== undefined) snapshots.delete(oldest);
     }
   }
 
@@ -153,15 +156,17 @@ export function createReportPage<Name extends string>(
   async function refresh(
     partial: string,
     regions: Name[],
-    messages: { announce: string; loadError: string }
+    messages: { announce: string; loadError: string },
+    query?: Record<string, string>
   ): Promise<void> {
     if (!islands || pending) return;
     try {
       requestCurrency = state.currency;
       const params = makeParams(state);
-      config.extendParams?.(params);
+      for (const [key, value] of Object.entries(query ?? {})) params.set(key, value);
       const result = await islands.refresh(params, { regions, partial });
       if (result.status === 'rendered') {
+        remember();
         announceToScreenReader(messages.announce);
       }
     } catch {
@@ -192,9 +197,9 @@ export function createReportPage<Name extends string>(
       pending = null;
       commitSelection(selection);
       if (currencyChanged) setActiveCurrencyCookie(state.currency);
-      config.onStateReset?.();
+      activeHistoryEntry = ++historySequence;
       window.history.pushState(
-        { ...window.history.state, reportScope: scope },
+        { ...window.history.state, reportScope: scope, reportEntry: activeHistoryEntry },
         '',
         currentUrl(state)
       );
@@ -213,7 +218,7 @@ export function createReportPage<Name extends string>(
     }
   }
 
-  const controller: ReportPageController<Name> = { state, refresh };
+  const controller: ReportPageController<Name> = { state, remember, refresh };
 
   function handleRangeChange(event: Event): void {
     const range = (event as CustomEvent<{ range: ReportRange }>).detail.range;
@@ -241,15 +246,18 @@ export function createReportPage<Name extends string>(
     void request({ ...state, currency });
   }
 
-  function handlePopState(event: PopStateEvent): void {
+  function handlePopState(event: PopStateEvent, closeOverlay?: () => void): void {
     if (event.state?.reportScope !== scope || !islands) return;
     event.stopImmediatePropagation();
-    const snapshot = snapshots.get(window.location.href);
+    if (event.state.reportEntry === activeHistoryEntry) return;
+    closeOverlay?.();
+    const snapshot = snapshots.get(event.state.reportEntry);
     if (!snapshot) {
       window.location.reload();
       return;
     }
     islands.abort();
+    activeHistoryEntry = event.state.reportEntry;
     const currencyChanged = state.currency !== snapshot.state.currency;
     pending = null;
     failed = null;
@@ -261,7 +269,6 @@ export function createReportPage<Name extends string>(
     }
     commitSelection(snapshot.state);
     if (currencyChanged) setActiveCurrencyCookie(state.currency);
-    config.onStateReset?.();
     announceToScreenReader(
       `${resolvePeriodLabel(state.range, state.period)}, ${state.currency}: ${config.messages.updated}`
     );
@@ -287,7 +294,8 @@ export function createReportPage<Name extends string>(
     window.removeEventListener('reportRangeChange', handleRangeChange);
     window.removeEventListener('reportPeriodChange', handlePeriodChange);
     window.removeEventListener('currency:request', handleCurrencyChange);
-    window.removeEventListener('popstate', handlePopState, true);
+    stopHistoryListener?.();
+    stopHistoryListener = undefined;
     document.removeEventListener('click', handleClick);
     islands?.abort();
     islands = null;
@@ -321,9 +329,9 @@ export function createReportPage<Name extends string>(
       period,
       currency: currency && isValidCurrency(currency) ? currency : 'IDR',
     });
-    config.onStateReset?.();
+    activeHistoryEntry = ++historySequence;
     window.history.replaceState(
-      { ...window.history.state, reportScope: scope },
+      { ...window.history.state, reportScope: scope, reportEntry: activeHistoryEntry },
       '',
       currentUrl(state)
     );
@@ -331,7 +339,7 @@ export function createReportPage<Name extends string>(
     window.addEventListener('reportRangeChange', handleRangeChange);
     window.addEventListener('reportPeriodChange', handlePeriodChange);
     window.addEventListener('currency:request', handleCurrencyChange);
-    window.addEventListener('popstate', handlePopState, true);
+    stopHistoryListener = onPageHistoryPop(handlePopState);
     document.addEventListener('click', handleClick);
   }
 

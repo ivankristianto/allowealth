@@ -12,6 +12,7 @@
  * @param {string} period - Current period key
  */
 
+import ReportTableScroll from '@/components/molecules/ReportTableScroll.astro';
 import { buildReportUrl } from '@/lib/reporting/report-state';
 import { formatCurrency } from '@/lib/formatting';
 import { safeParseDecimal } from '@/lib/utils/decimal';
@@ -55,40 +56,36 @@ const getMemberColor = (name: string) => {
 };
 ---
 
-<div
-  data-member-table
-  class="bg-surface rounded-2xl md:rounded-3xl border border-edge shadow-sm overflow-hidden"
->
-  <div class="px-5 md:px-6 pt-5 md:pt-6 pb-3">
-    <h2 class="text-lg font-bold">Spending by Member</h2>
-    <p class="text-xs font-bold uppercase text-ink/40 tracking-widest mt-1">
-      {members.length} MEMBERS
+<div data-member-table class="bg-surface rounded-card border border-edge shadow-sm overflow-hidden">
+  <div class="px-3 py-3 sm:px-4">
+    <h2 class="text-sm font-semibold text-ink">Spending by member</h2>
+    <p class="text-xs text-ink-muted mt-1">
+      {members.length} {members.length === 1 ? 'member' : 'members'}
     </p>
   </div>
 
-  <div class="overflow-x-auto">
-    <table class="table">
+  <ReportTableScroll label="Spending by member">
+    <table class="table table-sm tabular-nums [&_td]:px-2 [&_th]:px-2 sm:[&_td]:px-4 sm:[&_th]:px-4">
       <thead>
         <tr>
-          <th>Member</th>
+          <th class="min-w-24">Member</th>
           <th class="text-right">Income</th>
           <th class="text-right">Expenses</th>
           <th class="text-right hidden sm:table-cell">Share</th>
           <th class="text-right">Net</th>
           <th class="text-right hidden sm:table-cell">Txns</th>
-          <th></th>
         </tr>
       </thead>
       <tbody>
         {members.length === 0 ? (
           <tr>
-            <td colspan="7" class="text-center py-12 text-ink/50">
+            <td colspan="6" class="text-center py-5! text-ink-muted">
               <div class="flex flex-col items-center gap-2">
-                <div class="w-12 h-12 rounded-full bg-surface-raised flex items-center justify-center">
-                  <Users class="w-6 h-6 opacity-40" />
+                <div class="size-8 rounded-full bg-surface-raised flex items-center justify-center">
+                  <Users class="size-4" />
                 </div>
                 <p class="font-medium">No transactions found</p>
-                <p class="text-sm">Try selecting a different period</p>
+                <p class="text-sm">Try another period.</p>
               </div>
             </td>
           </tr>
@@ -111,19 +108,20 @@ const getMemberColor = (name: string) => {
                 data-href={drillUrl}
               >
                 <td>
-                  <a href={drillUrl} class="flex items-center gap-3 no-underline">
+                  <a href={drillUrl} class="flex min-h-11 items-center gap-2 no-underline">
                     <div
-                      class={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${getMemberColor(row.userName)}`}
+                      class={`size-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${getMemberColor(row.userName)}`}
                     >
                       {getInitials(row.userName)}
                     </div>
                     <span class="font-semibold link-quiet">{row.userName}</span>
+                    <ChevronRight size={14} class="shrink-0 text-ink-muted" aria-hidden="true" />
                   </a>
                 </td>
-                <td class="text-right text-success font-medium">
+                <td class="text-right whitespace-nowrap text-success font-medium">
                   {formatCurrency(income, currency)}
                 </td>
-                <td class="text-right text-danger font-medium">
+                <td class="text-right whitespace-nowrap text-danger font-medium">
                   {formatCurrency(expenses, currency)}
                 </td>
                 <td class="text-right hidden sm:table-cell">
@@ -139,20 +137,13 @@ const getMemberColor = (name: string) => {
                     </span>
                   </div>
                 </td>
-                <td class={`text-right font-semibold ${net >= 0 ? 'text-success' : 'text-danger'}`}>
+                <td
+                  class={`text-right whitespace-nowrap font-semibold ${net >= 0 ? 'text-success' : 'text-danger'}`}
+                >
                   {formatCurrency(net, currency)}
                 </td>
                 <td class="text-right hidden sm:table-cell">
                   <span class="text-ink/60">{row.transactionCount}</span>
-                </td>
-                <td class="text-right w-8">
-                  <a
-                    href={drillUrl}
-                    class="button button-ghost button-xs rounded-xl"
-                    aria-label={`View ${row.userName} report`}
-                  >
-                    <ChevronRight class="w-4 h-4 text-ink/30 group-hover:text-ink/60 transition-colors" />
-                  </a>
                 </td>
               </tr>
             );
@@ -163,30 +154,31 @@ const getMemberColor = (name: string) => {
         <tfoot>
           <tr class="border-t-2 border-edge">
             <td class="font-bold">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-full bg-surface-raised flex items-center justify-center text-xs font-bold text-ink/40 shrink-0">
+              <div class="flex items-center gap-2">
+                <div class="size-7 rounded-full bg-surface-raised flex items-center justify-center text-xs font-bold text-ink-muted shrink-0">
                   ALL
                 </div>
                 <span>Total</span>
               </div>
             </td>
-            <td class="text-right text-success font-bold">
+            <td class="text-right whitespace-nowrap text-success font-bold">
               {formatCurrency(totals.income, currency)}
             </td>
-            <td class="text-right text-danger font-bold">
+            <td class="text-right whitespace-nowrap text-danger font-bold">
               {formatCurrency(totals.expenses, currency)}
             </td>
             <td class="text-right hidden sm:table-cell">
-              <span class="text-xs font-medium text-ink/40">100%</span>
+              <span class="text-xs font-medium text-ink-muted">100%</span>
             </td>
-            <td class={`text-right font-bold ${totalNet >= 0 ? 'text-success' : 'text-danger'}`}>
+            <td
+              class={`text-right whitespace-nowrap font-bold ${totalNet >= 0 ? 'text-success' : 'text-danger'}`}
+            >
               {formatCurrency(totalNet, currency)}
             </td>
             <td class="text-right hidden sm:table-cell font-bold">{totals.count}</td>
-            <td />
           </tr>
         </tfoot>
       )}
     </table>
-  </div>
+  </ReportTableScroll>
 </div>

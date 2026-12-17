@@ -14,16 +14,18 @@ export interface PeriodOption {
 }
 
 export interface Props {
+  compact?: boolean;
   selectedRange: 'monthly' | 'yearly';
   selectedPeriod: string;
   monthlyPeriods: PeriodOption[];
   yearlyPeriods: PeriodOption[];
 }
 
-const { selectedRange, selectedPeriod, monthlyPeriods, yearlyPeriods } = Astro.props;
+const { compact, selectedRange, selectedPeriod, monthlyPeriods, yearlyPeriods } = Astro.props;
 ---
 
 <ReportSelector
+  compact={compact}
   selectedRange={selectedRange}
   selectedPeriod={selectedPeriod}
   monthlyPeriods={monthlyPeriods}

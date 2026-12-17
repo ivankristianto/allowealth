@@ -27,6 +27,7 @@ export interface TrendData {
 }
 
 export interface Props {
+  compact?: boolean;
   expenseByCategory: ExpenseCategory[];
   trendData: TrendData[];
   currency: Currency;
@@ -41,6 +42,7 @@ export interface Props {
 }
 
 const {
+  compact = false,
   expenseByCategory,
   trendData,
   currency,
@@ -53,17 +55,28 @@ const {
 
 <!-- Charts Grid -->
 <div class="@container" data-report-charts>
-  <div class="grid grid-cols-1 @3xl:grid-cols-2 gap-6 @2xl:gap-8">
+  <div
+    class:list={[
+      'grid grid-cols-1 @3xl:grid-cols-2',
+      compact ? 'gap-3 sm:gap-4' : 'gap-6 @2xl:gap-8',
+      hideFinancialVelocity && !recurringBreakdown && '@3xl:grid-cols-1!',
+    ]}
+  >
     <!-- Expense Breakdown Chart -->
-    <ResourceAllocationChart data={expenseByCategory} subtitle={resourceAllocationSubtitle} />
+    <ResourceAllocationChart
+      compact={compact}
+      data={expenseByCategory}
+      subtitle={resourceAllocationSubtitle}
+    />
 
     {hideFinancialVelocity ? (
       recurringBreakdown && (
         <RecurringVsOneTimeChart
+          compact={compact}
           recurringTotal={recurringBreakdown.recurringTotal}
           oneTimeTotal={recurringBreakdown.oneTimeTotal}
           currency={currency}
-          subtitle="RECURRING SPLIT"
+          subtitle={compact ? resourceAllocationSubtitle : 'RECURRING SPLIT'}
         />
       )
     ) : (
@@ -75,10 +88,11 @@ const {
         />
         {recurringBreakdown && (
           <RecurringVsOneTimeChart
+            compact={compact}
             recurringTotal={recurringBreakdown.recurringTotal}
             oneTimeTotal={recurringBreakdown.oneTimeTotal}
             currency={currency}
-            subtitle="RECURRING SPLIT"
+            subtitle={compact ? resourceAllocationSubtitle : 'RECURRING SPLIT'}
             className="@3xl:col-span-2"
           />
         )}

@@ -38,10 +38,21 @@ describe('report island regions', () => {
     const routeSource = read(route);
 
     it(`${page} paints one region per partial, plus the selector`, () => {
+      const overview = endpoint === '/api/reports';
       expect(regionNames(pageSource)).toEqual([...regions, 'selector'].sort());
-      expect(pageSource).toMatch(
-        /<IslandRegion name="selector" slot="header">\s+<ReportSelectorPartial/
-      );
+      if (overview) {
+        expect(pageSource).toMatch(
+          /<IslandRegion name="selector" slot="header">\s+<ReportSelectorPartial/
+        );
+      } else {
+        expect(pageSource.match(/<ReportSelectorPartial\b/g)).toHaveLength(1);
+        expect(pageSource).toMatch(
+          /<IslandRegion name="selector">\s+<ReportSelectorPartial\s+compact\b/
+        );
+        expect(routeSource).toMatch(
+          /renderToString\(ReportSelectorPartial, \{\s+props: \{\s+compact: true/
+        );
+      }
     });
 
     it(`${client} reloads the same regions from ${endpoint}`, () => {
