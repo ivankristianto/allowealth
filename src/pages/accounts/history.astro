@@ -8,92 +8,61 @@
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import { accountService } from '@/services';
-import { formatCurrency } from '@/lib/formatting';
-import type { AccountOutput } from '@/lib/types/account';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import { ChevronRight } from '@lucide/astro';
+import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
+import EmptyState from '@/components/atoms/EmptyState.astro';
 
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) return Astro.redirect('/login');
 const currentPath = '/accounts/history';
 
-// Fetch all accounts from database
-const rawAccounts = await accountService.findAll(user.workspaceId);
-
-// Transform to AccountOutput format
-const accounts: AccountOutput[] = rawAccounts.map((account) => ({
-  id: account.id,
-  name: account.name,
-  type: account.type,
-  account_class: account.account_class,
-  balance: account.balance,
-  currency: account.currency,
-  status: account.status ?? 'active',
-  closed_at: account.closed_at ?? null,
-  closed_by_user_id: account.closed_by_user_id ?? null,
-  last_updated: account.last_updated,
-  created_at: account.created_at,
-  updated_at: account.updated_at,
-}));
+const accounts = await accountService.findAll(user.workspaceId, { includeInactive: true });
 ---
 
 <ProtectedLayout title="Account History" currentPath={currentPath} subtitle="Track balance changes">
-  <div class="space-y-6">
-    <div class="flex justify-between items-center">
-      <h2 class="text-2xl font-bold">Account History</h2>
-    </div>
-
-    <div class="flex flex-wrap">
-      <a
-        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm text-ink/50 hover:text-ink"
-        href="/accounts"
+  <div class="mx-auto max-w-7xl space-y-3 pb-10 lg:px-6">
+    <Breadcrumb items={[{ label: 'Accounts', href: '/accounts' }, { label: 'History' }]} />
+    {accounts.length ? (
+      <ul
+        aria-label="Accounts with balance history"
+        class="divide-y divide-edge-subtle rounded-card border border-edge bg-surface"
       >
-        List
-      </a>
-      <a
-        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm text-ink/50 hover:text-ink"
-        href="/accounts"
-      >
-        Add New
-      </a>
-      <a
-        class="relative inline-flex h-10 cursor-pointer select-none flex-wrap items-center justify-center px-3 text-sm hover:text-ink"
-        href="/accounts/history"
-        aria-current="page"
-      >
-        History
-      </a>
-    </div>
-
-    {accounts.length > 0 ? (
-      <div class="card bg-surface shadow border border-edge">
-        <div class="card-section">
-          <h3 class="text-lg font-semibold mb-4">Select an account to view its history</h3>
-          <div class="grid gap-2">
-            {accounts.map((account) => (
-              <a
-                href={`/accounts/history/${account.id}`}
-                class="flex items-center justify-between p-3 rounded-lg hover:bg-surface-raised transition-colors"
-              >
-                <span class="font-medium">{account.name}</span>
-                <span
-                  class={`font-semibold ${account.currency === 'IDR' ? 'text-success' : 'text-info'}`}
-                >
-                  {formatCurrency(account.balance, account.currency)}
+        {accounts.map((account) => (
+          <li>
+            <a
+              href={`/accounts/history/${account.id}`}
+              class="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2 hover:bg-surface-raised sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:px-4"
+            >
+              <span class="min-w-0">
+                <span class="block wrap-anywhere text-sm font-semibold text-ink">
+                  {account.name}
                 </span>
-              </a>
-            ))}
-          </div>
-        </div>
-      </div>
+                <span class="block text-xs text-ink-muted">
+                  {account.currency}
+                  {account.status === 'closed' && ' · Closed'}
+                </span>
+              </span>
+              <span class="col-start-1 row-start-2 wrap-anywhere text-sm font-semibold tabular-nums text-ink sm:col-start-2 sm:row-start-1 sm:text-right">
+                {formatExactCurrency(account.balance, account.currency)}
+              </span>
+              <ChevronRight
+                size={16}
+                class="col-start-2 row-start-1 row-span-2 text-ink-muted sm:col-start-3"
+                aria-hidden="true"
+              />
+            </a>
+          </li>
+        ))}
+      </ul>
     ) : (
-      <div class="card bg-surface shadow border border-edge">
-        <div class="card-section">
-          <p class="text-ink/60">
-            No accounts available. Add an account first to view its history.
-          </p>
-          <a href="/accounts" class="button button-accent rounded-2xl mt-4">
-            Add Your First Account
-          </a>
-        </div>
+      <div class="rounded-card border border-edge bg-surface px-4 py-6">
+        <EmptyState
+          title="No accounts available"
+          message="Add an account to start tracking its balance history."
+          actionLabel="Back to Accounts"
+          actionHref="/accounts"
+        />
       </div>
     )}
   </div>

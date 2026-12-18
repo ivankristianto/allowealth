@@ -11,7 +11,7 @@ const CATEGORIES_LIFECYCLE_KEY = '__allowealthCategoriesLifecycleRegistered';
 
 // Initialize when DOM is ready
 function initCategories() {
-  if (listenersAttached) return;
+  if (listenersAttached || !document.querySelector('[data-testid="categories-page"]')) return;
   listenersAttached = true;
   controller = new AbortController();
   const { signal } = controller;
@@ -130,7 +130,9 @@ function initCategories() {
     // Update modal title and subtitle
     const modalTitle = document.querySelector('[data-modal-title]');
     const modalSubtitle = document.querySelector('[data-modal-subtitle]');
-    const modalIconContainer = document.querySelector('[data-modal-icon-container]');
+    categoryModal.querySelectorAll('[data-category-mode-icon]').forEach((icon) => {
+      icon.classList.toggle('hidden', icon.getAttribute('data-category-mode-icon') !== mode);
+    });
     const submitText = document.querySelector('[data-submit-text]');
 
     if (mode === 'create') {
@@ -160,16 +162,6 @@ function initCategories() {
         } else {
           incomeSourceField.classList.add('hidden');
         }
-      }
-
-      // Update icon to Plus
-      if (modalIconContainer) {
-        modalIconContainer.innerHTML = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="stroke-current text-accent" aria-hidden="true">
-            <path d="M5 12h14"></path>
-            <path d="M12 5v14"></path>
-          </svg>
-        `;
       }
     } else if (mode === 'edit' && values) {
       if (modalTitle) modalTitle.textContent = 'Edit Category';
@@ -210,16 +202,6 @@ function initCategories() {
 
       // Trigger change event to update icon preview
       colorSelect.dispatchEvent(new Event('change', { bubbles: true }));
-
-      // Update icon to Pencil
-      if (modalIconContainer) {
-        modalIconContainer.innerHTML = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="stroke-current text-accent" aria-hidden="true">
-            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
-            <path d="m15 5 4 4"></path>
-          </svg>
-        `;
-      }
     }
 
     // Open modal with animation
@@ -430,6 +412,6 @@ if (!lifecycleWindow[CATEGORIES_LIFECYCLE_KEY]) {
   } else {
     initCategories();
   }
-  document.addEventListener('astro:page-load', initCategories);
+  document.addEventListener('astro:after-swap', initCategories);
   document.addEventListener('astro:before-swap', cleanupCategories);
 }

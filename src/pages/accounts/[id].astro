@@ -338,7 +338,7 @@ const tabClass =
 
     <div class="space-y-3" data-account-tabs>
       <div
-        class="inline-flex gap-1 rounded-xl border border-edge bg-surface-raised p-1"
+        class="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-edge bg-surface-raised p-1"
         role="tablist"
         aria-label="Account views"
       >
@@ -358,6 +358,7 @@ const tabClass =
           type="button"
           role="tab"
           id="tab-balance-history"
+          tabindex="-1"
           aria-selected="false"
           aria-controls="panel-balance-history"
           class={tabClass}
@@ -416,14 +417,14 @@ const tabClass =
                 recorded_at: Date | string;
                 notes?: string | null;
               }) => (
-                <li class="flex items-center gap-4 px-4 py-3">
-                  <span class="w-24 shrink-0 text-sm text-ink-muted tabular-nums">
+                <li class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5 px-4 py-2.5 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]">
+                  <span class="text-xs text-ink-muted tabular-nums">
                     {formatUpdatedDate(new Date(entry.recorded_at), todayIso)}
                   </span>
-                  <span class="min-w-0 flex-1 truncate text-sm text-ink-muted">
+                  <span class="col-span-2 row-start-2 wrap-anywhere text-sm sm:col-span-1 sm:row-start-auto text-ink-muted">
                     {entry.notes || ''}
                   </span>
-                  <span class="shrink-0 text-sm font-semibold tabular-nums text-ink">
+                  <span class="wrap-anywhere text-right text-sm font-semibold tabular-nums text-ink">
                     {formatAccountBalance(
                       parseFloat(entry.balance || '0'),
                       account.currency,
