@@ -179,16 +179,22 @@ test.describe('auth core', () => {
       const { email, password } = await registerUser(request);
       await page.goto('/login');
 
-      // The logo link is a ClientRouter soft navigation back to /login: the form is swapped
-      // in but the bundled login script is not re-executed by Astro
-      const softNavigated = page.evaluate(
-        () =>
-          new Promise<void>((resolve) =>
-            document.addEventListener('astro:page-load', () => resolve(), { once: true })
-          )
-      );
-      await page.click('a[aria-label="allowealth Sign In"]');
-      await softNavigated;
+      // The login module has already run in this document before the form is swapped back in.
+      await page.getByTestId('forgot-password-link').click();
+      await expect(page.locator('#forgot-password-form')).toBeVisible();
+
+      const signInLink = page.getByRole('link', { name: 'allowealth Sign In' });
+      await expect(signInLink).toHaveAttribute('href', '/login');
+      await page.evaluate(() => {
+        document.addEventListener('astro:page-load', () => {
+          if (location.pathname === '/login') Reflect.set(window, 'loginSoftNavigated', true);
+        });
+      });
+      await signInLink.click();
+      await expect(page).toHaveURL(/\/login$/);
+      await expect
+        .poll(() => page.evaluate(() => Reflect.get(window, 'loginSoftNavigated')))
+        .toBe(true);
 
       const signInRequest = page.waitForRequest(
         (req) => req.method() === 'POST' && req.url().endsWith('/api/auth/sign-in/email')

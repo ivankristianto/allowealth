@@ -108,13 +108,13 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
       />
 
       <!-- Remember Me and Forgot Password -->
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-x-2">
         <Checkbox id="remember" name="remember" value="true" data-testid="remember-me">
           Remember me
         </Checkbox>
         <a
           href="/forgot-password"
-          class="text-sm text-primary hover:underline"
+          class="inline-flex min-h-11 min-w-11 items-center rounded-lg text-sm text-primary hover:underline"
           data-testid="forgot-password-link"
         >
           Forgot password?
@@ -145,7 +145,7 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
         Don't have an account?{' '}
         <a
           href="/signup"
-          class="link link-primary font-semibold ml-1"
+          class="link link-primary ml-1 inline-flex min-h-11 min-w-11 items-center rounded-lg font-semibold"
           data-testid="signup-link"
           data-astro-reload
         >
@@ -154,7 +154,7 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
       </div>
     </form>
 
-    <div class={`${divider} gap-4 text-ink/40 text-xs my-4`}>or</div>
+    <div class={`${divider} gap-4 text-ink-muted text-xs my-4`}>or</div>
     <div class="flex flex-col gap-3">
       <Button
         id="passkey-signin-btn"

@@ -62,11 +62,9 @@ onPageReady((signal) => {
     }
   }
 
-  function showError(message: string, details?: string) {
+  function showError(message: string) {
     const msgEl = document.getElementById('error-message');
-    const detailEl = document.getElementById('error-details');
     if (msgEl) msgEl.textContent = message;
-    if (detailEl) detailEl.textContent = details ?? message;
     show('error');
     document.getElementById('upgrade-retry-button')?.focus();
   }
