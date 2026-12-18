@@ -413,5 +413,6 @@ if (!lifecycleWindow[CATEGORIES_LIFECYCLE_KEY]) {
     initCategories();
   }
   document.addEventListener('astro:after-swap', initCategories);
+  document.addEventListener('astro:page-load', initCategories);
   document.addEventListener('astro:before-swap', cleanupCategories);
 }
