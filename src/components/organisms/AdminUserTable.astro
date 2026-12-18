@@ -6,7 +6,7 @@
  * Each row links to the user details page.
  * Uses the Card atom component for design system consistency.
  */
-import Card from '@/components/atoms/Card.astro';
+import AdminLedger from '@/components/organisms/AdminLedger.astro';
 import type { UserWithWorkspace } from '@/services/super-admin.service';
 import { Users } from '@lucide/astro';
 
@@ -17,107 +17,109 @@ interface Props {
 const { users } = Astro.props;
 ---
 
-<Card padding="sm">
-  <div class="overflow-x-auto rounded-2xl border border-edge/80 bg-surface">
-    <table class="table table-sm">
-      <thead class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink/70">
-        <tr>
-          <th>Name</th>
-          <th>Email</th>
-          <th>Role</th>
-          <th>Workspace</th>
-          <th>Status</th>
-          <th>Created</th>
-        </tr>
-      </thead>
-      <tbody>
-        {users.length === 0 ? (
-          <tr>
-            <td colspan="6" class="text-center py-10 text-ink/60">
-              <Users size={32} class="stroke-current mx-auto mb-2 opacity-50" aria-hidden="true" />
-              No users matched your filters
-            </td>
-          </tr>
-        ) : (
-          users.map((user) => (
-            <tr
-              class="hover:bg-surface-raised/50 cursor-pointer border-b border-edge-subtle/80 last:border-b-0 transition-colors touch-manipulation"
-              data-href={`/admin/users/${user.id}`}
+<AdminLedger label="Users">
+  <thead
+    role="rowgroup"
+    class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink-muted"
+  >
+    <tr role="row">
+      <th scope="col" role="columnheader">
+        Name
+      </th>
+      <th scope="col" role="columnheader">
+        Email
+      </th>
+      <th scope="col" role="columnheader">
+        Role
+      </th>
+      <th scope="col" role="columnheader">
+        Workspace
+      </th>
+      <th scope="col" role="columnheader">
+        Status
+      </th>
+      <th scope="col" role="columnheader">
+        Created
+      </th>
+    </tr>
+  </thead>
+  <tbody role="rowgroup">
+    {users.length === 0 ? (
+      <tr role="row">
+        <td role="cell" colspan="6" class="text-center py-10 text-ink-muted">
+          <Users size={32} class="stroke-current mx-auto mb-2 opacity-50" aria-hidden="true" />
+          No users matched your filters
+        </td>
+      </tr>
+    ) : (
+      users.map((user) => (
+        <tr role="row" class="border-b border-edge-subtle last:border-b-0">
+          <td role="cell" class="font-semibold text-ink">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Name
+            </span>
+            <a
+              href={`/admin/users/${user.id}`}
+              class="link link-primary inline-flex min-h-11 items-center text-sm"
             >
-              <td class="font-semibold text-ink">
-                <a href={`/admin/users/${user.id}`} class="link link-quiet link-primary text-base">
-                  {user.name}
-                </a>
-              </td>
-              <td class="text-ink/70">{user.email}</td>
-              <td>
-                <span
-                  class={`badge badge-sm ${
-                    user.role === 'super_admin'
-                      ? 'badge-danger'
-                      : user.role === 'admin'
-                        ? 'badge-accent'
-                        : 'badge-ghost'
-                  }`}
-                >
-                  {user.role}
-                </span>
-              </td>
-              <td>
-                {user.workspaceName ? (
-                  <a
-                    href={`/admin/workspaces/${user.workspaceId}`}
-                    class="link link-quiet link-accent text-sm font-medium"
-                    data-workspace-link
-                  >
-                    {user.workspaceName}
-                  </a>
-                ) : (
-                  <span class="text-ink/40">&mdash;</span>
-                )}
-              </td>
-              <td>
-                {user.deletedAt ? (
-                  <span class="badge badge-sm badge-warning">deactivated</span>
-                ) : (
-                  <span class="badge badge-sm badge-success">active</span>
-                )}
-              </td>
-              <td class="text-sm text-ink/70">{new Date(user.createdAt).toLocaleDateString()}</td>
-            </tr>
-          ))
-        )}
-      </tbody>
-    </table>
-  </div>
-</Card>
-
-<script>
-  import { navigate } from 'astro:transitions/client';
-
-  function initUserTable() {
-    const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[data-href]'));
-    for (const row of rows) {
-      if (row.dataset.bound === 'true') continue;
-      row.dataset.bound = 'true';
-      const href = row.dataset.href;
-
-      row.addEventListener('click', (e: MouseEvent) => {
-        // Don't navigate if clicking a workspace link inside the row
-        if (
-          e.target instanceof HTMLElement &&
-          (e.target.closest('[data-workspace-link]') || e.target.closest('a'))
-        )
-          return;
-        if (href) navigate(href);
-      });
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initUserTable);
-  } else {
-    initUserTable();
-  }
-  document.addEventListener('astro:page-load', initUserTable);
-</script>
+              {user.name}
+            </a>
+          </td>
+          <td role="cell" class="text-ink-muted">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Email
+            </span>
+            {user.email}
+          </td>
+          <td role="cell">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Role
+            </span>
+            <span
+              class={`badge badge-sm ${
+                user.role === 'super_admin'
+                  ? 'badge-danger'
+                  : user.role === 'admin'
+                    ? 'badge-accent'
+                    : 'badge-ghost'
+              }`}
+            >
+              {user.role}
+            </span>
+          </td>
+          <td role="cell">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Workspace
+            </span>
+            {user.workspaceName ? (
+              <a
+                href={`/admin/workspaces/${user.workspaceId}`}
+                class="link link-accent inline-flex min-h-11 items-center text-sm font-medium"
+              >
+                {user.workspaceName}
+              </a>
+            ) : (
+              <span class="text-ink/40">&mdash;</span>
+            )}
+          </td>
+          <td role="cell">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Status
+            </span>
+            {user.deletedAt ? (
+              <span class="badge badge-sm badge-warning">deactivated</span>
+            ) : (
+              <span class="badge badge-sm badge-success">active</span>
+            )}
+          </td>
+          <td role="cell" class="text-sm text-ink-muted">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Created
+            </span>
+            {new Date(user.createdAt).toLocaleDateString()}
+          </td>
+        </tr>
+      ))
+    )}
+  </tbody>
+</AdminLedger>

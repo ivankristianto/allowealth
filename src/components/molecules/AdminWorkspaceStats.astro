@@ -3,11 +3,8 @@
  * Admin Workspace Stats
  *
  * Displays workspace metric cards for members, transactions, accounts, budgets, and categories.
- * Uses the StatCard atom component for design system consistency.
  */
-import StatCard from '@/components/atoms/StatCard.astro';
 import type { WorkspaceStatsDetailed } from '@/services/super-admin.service';
-import { Users, Receipt, Wallet, ChartPie, Tag } from '@lucide/astro';
 
 interface Props {
   workspace: WorkspaceStatsDetailed;
@@ -16,38 +13,24 @@ interface Props {
 const { workspace } = Astro.props;
 
 const stats = [
-  { label: 'Members', value: workspace.memberCount, Icon: Users, variant: 'info' as const },
+  { label: 'Members', value: workspace.memberCount },
   {
     label: 'Transactions',
     value: workspace.transactionCount,
-    Icon: Receipt,
-    variant: 'accent' as const,
   },
-  { label: 'Accounts', value: workspace.accountCount, Icon: Wallet, variant: 'success' as const },
-  { label: 'Budgets', value: workspace.budgetCount, Icon: ChartPie, variant: 'warning' as const },
-  { label: 'Categories', value: workspace.categoryCount, Icon: Tag, variant: 'error' as const },
+  { label: 'Accounts', value: workspace.accountCount },
+  { label: 'Budgets', value: workspace.budgetCount },
+  { label: 'Categories', value: workspace.categoryCount },
 ];
-
-const variantToValueColor: Record<string, string> = {
-  info: 'text-info',
-  accent: 'text-accent',
-  success: 'text-success',
-  warning: 'text-warning',
-  error: 'text-danger',
-};
 ---
 
 <section aria-label="Workspace statistics">
-  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-    {stats.map(({ label, value, Icon, variant }) => (
-      <StatCard
-        title={label}
-        value={String(value)}
-        valueColor={variantToValueColor[variant]}
-        iconVariant={variant}
-      >
-        <Icon slot="icon" size={48} class="stroke-current" aria-hidden="true" />
-      </StatCard>
+  <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-edge bg-edge sm:grid-cols-3 xl:grid-cols-5">
+    {stats.map(({ label, value }) => (
+      <div class="bg-surface px-3 py-2">
+        <dt class="text-xs text-ink-muted sm:text-sm">{label}</dt>
+        <dd class="text-xl font-semibold tabular-nums text-ink">{value}</dd>
+      </div>
     ))}
-  </div>
+  </dl>
 </section>
