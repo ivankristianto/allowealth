@@ -28,8 +28,9 @@ export const onRequest = sequence(
   appPasswordAuthentication,
   authentication,
   csrf,
-  appLock,
+  // Resolve the pending-upgrade redirect before App Lock chooses an unlock destination.
   migrationGuard,
+  appLock,
   (_context, next) => withWorkspaceContext(next),
   routeGuard
 );

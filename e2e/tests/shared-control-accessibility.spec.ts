@@ -7,6 +7,38 @@ import {
   setBudgetViaAPI,
 } from '../helpers';
 
+test('mobile navigation keeps the Accounts label on one line after navigation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/transactions');
+  const accounts = page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', {
+    name: 'Accounts',
+  });
+  await accounts.focus();
+  await page.keyboard.press('Enter');
+  await expect(accounts).toHaveAttribute('aria-current', 'page');
+
+  const label = accounts.getByText('Accounts', { exact: true });
+  expect(
+    await label.evaluate((element) => {
+      const text = document.createRange();
+      text.selectNodeContents(element);
+      return text.getClientRects().length;
+    })
+  ).toBe(1);
+});
+
+test('the signed-out App Lock action is rounded and opens sign-in', async ({ page }) => {
+  await page.context().clearCookies();
+  await page.goto('/app-lock');
+  const signIn = page.getByRole('link', { name: 'Go to sign-in' });
+  await expect(signIn).toHaveCSS('border-top-left-radius', '16px');
+  await signIn.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/login$/);
+});
+
 test('the desktop profile menu is named by its visible username and returns keyboard focus', async ({
   page,
 }) => {

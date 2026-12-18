@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { mockModuleForFile } from '@/lib/test-helpers/mock-module';
+import { routeGuard } from '@/middleware/route-guard';
 import * as realMigrationService from '@/services/migration.service';
 
 let mockPending = false;
@@ -25,6 +26,38 @@ function makeContext(pathname: string, role?: string) {
 }
 
 const next = () => Promise.resolve(new Response('OK', { status: 200 }));
+
+describe('migration and route guards together', () => {
+  const route = async (pathname: string, role?: string) => {
+    const context = makeContext(pathname, role);
+    return (await migrationGuard(
+      context,
+      async () => (await routeGuard(context, next)) as Response
+    )) as Response;
+  };
+
+  it('lets a super admin follow the pending migration redirect to Upgrade', async () => {
+    mockPending = true;
+    const response = await route('/admin', 'super_admin');
+    expect(response.headers.get('location')).toBe('/upgrade');
+    expect((await route('/upgrade', 'super_admin')).status).toBe(200);
+  });
+
+  it('keeps Upgrade restricted while a migration is pending', async () => {
+    mockPending = true;
+    expect((await route('/upgrade')).headers.get('location')).toBe('/login?redirect=%2Fupgrade');
+    expect((await route('/upgrade', 'member')).headers.get('location')).toBe('/dashboard');
+    expect((await route('/dashboard', 'member')).status).toBe(503);
+    expect((await route('/api/admin/upgrade/run', 'member')).status).toBe(403);
+  });
+
+  it('restores normal navigation when the migration is complete', async () => {
+    mockPending = false;
+    expect((await route('/upgrade', 'super_admin')).headers.get('location')).toBe('/admin');
+    expect((await route('/admin', 'super_admin')).status).toBe(200);
+    expect((await route('/dashboard', 'member')).status).toBe(200);
+  });
+});
 
 describe('migrationGuard — not pending', () => {
   beforeEach(() => {
@@ -109,6 +142,15 @@ describe('migrationGuard — pending', () => {
     const res = await migrationGuard(ctx, next);
     expect((res as Response).status).toBe(503);
   });
+
+  for (const path of ['/app-lock', '/api/app-lock']) {
+    it(`lets only super admins reach ${path} during a pending migration`, async () => {
+      const response = (await migrationGuard(makeContext(path, 'super_admin'), next)) as Response;
+      expect(response.status).toBe(200);
+      const member = (await migrationGuard(makeContext(path, 'member'), next)) as Response;
+      expect(member.status).toBe(503);
+    });
+  }
 
   it('returns 503 for member user', async () => {
     const ctx = makeContext('/dashboard', 'member');

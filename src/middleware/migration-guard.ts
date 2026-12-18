@@ -13,6 +13,7 @@
  */
 
 import type { MiddlewareHandler } from 'astro';
+import { APP_LOCK_API, APP_LOCK_PAGE } from '@/lib/app-lock/protocol';
 import { MigrationService } from '@/services/migration.service';
 
 /**
@@ -102,6 +103,7 @@ export const migrationGuard: MiddlewareHandler = async (context, next) => {
 
   // Only super_admin users can access the upgrade page to run migrations.
   if (context.locals.user?.role === 'super_admin') {
+    if (pathname === APP_LOCK_PAGE || pathname === APP_LOCK_API) return next();
     return context.redirect('/upgrade', 302);
   }
 

@@ -93,7 +93,7 @@ const sheetRowClass =
     aria-label="Mobile navigation"
     data-bottom-nav
   >
-    <ul class="mx-auto grid min-h-15 max-w-xl grid-cols-5 items-stretch px-1">
+    <ul class="mx-auto grid min-h-15 max-w-xl grid-cols-[repeat(5,minmax(min-content,1fr))] items-stretch px-1">
       {tabs.map((tab) => {
         if (!tab) {
           return (
@@ -127,7 +127,7 @@ const sheetRowClass =
               <span class:list={[tabIconClass, active && 'bg-accent/15']} data-nav-pill>
                 <tab.icon size={20} stroke-width={active ? 2.5 : 2} aria-hidden="true" />
               </span>
-              <span class="max-w-full wrap-anywhere px-0.5 text-center">{tab.label}</span>
+              <span class="whitespace-nowrap text-center">{tab.label}</span>
             </a>
           </li>
         );
@@ -151,7 +151,7 @@ const sheetRowClass =
           <span class:list={[tabIconClass, moreActive && 'bg-accent/15']} data-nav-pill>
             <Menu size={20} stroke-width={moreActive ? 2.5 : 2} aria-hidden="true" />
           </span>
-          <span class="max-w-full wrap-anywhere px-0.5 text-center">More</span>
+          <span class="whitespace-nowrap text-center">More</span>
         </button>
       </li>
     </ul>
