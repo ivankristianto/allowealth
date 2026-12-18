@@ -15,9 +15,24 @@ test('the narrow mobile dock keeps Accounts and More readable and keyboard acces
   const dock = page.getByRole('navigation', { name: 'Mobile navigation' });
   const accounts = dock.getByRole('link', { name: 'Accounts' });
   const more = dock.getByRole('button', { name: 'More' });
+  await page.evaluate(() => {
+    document.addEventListener(
+      'astro:after-swap',
+      () => {
+        const button = document.querySelector<HTMLButtonElement>('[data-more-open]');
+        const sheet = document.querySelector<HTMLDialogElement>('[data-more-sheet]');
+        if (!button?.checkVisibility({ visibilityProperty: true }) || !sheet) return;
+        button.click();
+        document.documentElement.dataset.mobileNavAtSwap = sheet.open ? 'opened' : 'missed';
+        sheet.close();
+      },
+      { once: true }
+    );
+  });
   await accounts.focus();
   await page.keyboard.press('Enter');
   await expect(accounts).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('html')).toHaveAttribute('data-mobile-nav-at-swap', 'opened');
 
   const label = accounts.getByText('Accounts', { exact: true });
   const labelFits = () =>
