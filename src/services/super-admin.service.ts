@@ -9,7 +9,7 @@
  */
 
 import { forgetWorkspace } from '@/lib/workspace-context';
-import { type IDatabase, getActiveSchema } from '@/db';
+import { type Database, type IDatabase, getActiveSchema } from '@/db';
 import { eq, sql, desc, asc, like, and, isNull } from 'drizzle-orm';
 import { isValidWorkspaceMetaKey } from '@/lib/constants/workspace-meta-keys';
 import { SuperAdminServiceError, ServiceErrorCode } from './service-errors';
@@ -166,26 +166,36 @@ export class SuperAdminService {
       return { workspaces: [], total: 0 };
     }
 
-    // Build sort clause
-    const sortColumn = sortBy === 'name' ? schema.workspaces.name : schema.workspaces.created_at;
-    const orderFn = sortOrder === 'asc' ? asc : desc;
+    const database = this.db as Database;
+    const memberCounts = database
+      .select({
+        workspaceId: schema.users.workspace_id,
+        count: sql<number>`count(*)`.as('member_count'),
+      })
+      .from(schema.users)
+      .where(and(isNull(schema.users.deleted_at), sql`${schema.users.role} != 'super_admin'`))
+      .groupBy(schema.users.workspace_id)
+      .as('workspace_member_counts');
+    const memberCount = sql<number>`coalesce(${memberCounts.count}, 0)`;
+    const sortColumns = {
+      name: schema.workspaces.name,
+      created_at: schema.workspaces.created_at,
+      member_count: memberCount,
+    };
+    const order = sortOrder === 'asc' ? asc : desc;
 
-    // Get workspaces with pagination
-    let workspacesQuery = (this.db as any)
+    const workspaceRows = await database
       .select({
         id: schema.workspaces.id,
         name: schema.workspaces.name,
         status: schema.workspaces.status,
         created_at: schema.workspaces.created_at,
+        memberCount,
       })
-      .from(schema.workspaces);
-
-    if (whereClause) {
-      workspacesQuery = workspacesQuery.where(whereClause);
-    }
-
-    const workspaceRows = await workspacesQuery
-      .orderBy(orderFn(sortColumn))
+      .from(schema.workspaces)
+      .leftJoin(memberCounts, eq(memberCounts.workspaceId, schema.workspaces.id))
+      .where(whereClause)
+      .orderBy(order(sortColumns[sortBy]), asc(schema.workspaces.id))
       .limit(limit)
       .offset(offset);
 
@@ -194,83 +204,64 @@ export class SuperAdminService {
     }
 
     // Batch-fetch counts for all visible workspaces using grouped queries
-    const [memberCounts, transactionCounts, accountCounts, budgetCounts, categoryCounts] =
-      await Promise.all([
-        // Member counts per workspace (exclude deleted, exclude super_admin)
-        (this.db as any)
-          .select({
-            workspace_id: schema.users.workspace_id,
-            count: sql<number>`count(*)`,
-          })
-          .from(schema.users)
-          .where(and(isNull(schema.users.deleted_at), sql`${schema.users.role} != 'super_admin'`))
-          .groupBy(schema.users.workspace_id),
+    const [transactionCounts, accountCounts, budgetCounts, categoryCounts] = await Promise.all([
+      // Transaction counts per workspace (exclude soft-deleted)
+      (this.db as any)
+        .select({
+          workspace_id: schema.transactions.workspace_id,
+          count: sql<number>`count(*)`,
+        })
+        .from(schema.transactions)
+        .where(isNull(schema.transactions.deleted_at))
+        .groupBy(schema.transactions.workspace_id),
 
-        // Transaction counts per workspace (exclude soft-deleted)
-        (this.db as any)
-          .select({
-            workspace_id: schema.transactions.workspace_id,
-            count: sql<number>`count(*)`,
-          })
-          .from(schema.transactions)
-          .where(isNull(schema.transactions.deleted_at))
-          .groupBy(schema.transactions.workspace_id),
+      // Account counts per workspace (exclude soft-deleted)
+      (this.db as any)
+        .select({
+          workspace_id: schema.accounts.workspace_id,
+          count: sql<number>`count(*)`,
+        })
+        .from(schema.accounts)
+        .where(isNull(schema.accounts.deleted_at))
+        .groupBy(schema.accounts.workspace_id),
 
-        // Account counts per workspace (exclude soft-deleted)
-        (this.db as any)
-          .select({
-            workspace_id: schema.accounts.workspace_id,
-            count: sql<number>`count(*)`,
-          })
-          .from(schema.accounts)
-          .where(isNull(schema.accounts.deleted_at))
-          .groupBy(schema.accounts.workspace_id),
+      // Budget counts per workspace
+      (this.db as any)
+        .select({
+          workspace_id: schema.budgets.workspace_id,
+          count: sql<number>`count(*)`,
+        })
+        .from(schema.budgets)
+        .groupBy(schema.budgets.workspace_id),
 
-        // Budget counts per workspace
-        (this.db as any)
-          .select({
-            workspace_id: schema.budgets.workspace_id,
-            count: sql<number>`count(*)`,
-          })
-          .from(schema.budgets)
-          .groupBy(schema.budgets.workspace_id),
-
-        // Category counts per workspace
-        (this.db as any)
-          .select({
-            workspace_id: schema.categories.workspace_id,
-            count: sql<number>`count(*)`,
-          })
-          .from(schema.categories)
-          .groupBy(schema.categories.workspace_id),
-      ]);
+      // Category counts per workspace
+      (this.db as any)
+        .select({
+          workspace_id: schema.categories.workspace_id,
+          count: sql<number>`count(*)`,
+        })
+        .from(schema.categories)
+        .groupBy(schema.categories.workspace_id),
+    ]);
 
     // Build lookup maps for O(1) access
-    const memberMap = toCountMap(memberCounts);
     const transactionMap = toCountMap(transactionCounts);
     const accountMap = toCountMap(accountCounts);
     const budgetMap = toCountMap(budgetCounts);
     const categoryMap = toCountMap(categoryCounts);
 
     // Assemble results
-    const workspaces: WorkspaceStats[] = workspaceRows.map((w: any) => ({
+    const workspaces: WorkspaceStats[] = workspaceRows.map((w) => ({
       id: w.id,
       name: w.name,
       status: w.status,
       createdAt: w.created_at,
-      memberCount: memberMap.get(w.id) ?? 0,
+      memberCount: w.memberCount,
       transactionCount: transactionMap.get(w.id) ?? 0,
       accountCount: accountMap.get(w.id) ?? 0,
       budgetCount: budgetMap.get(w.id) ?? 0,
       categoryCount: categoryMap.get(w.id) ?? 0,
     }));
-
-    // If sorting by member_count, sort in-memory (cannot sort by subquery in pagination)
-    if (sortBy === 'member_count') {
-      workspaces.sort((a, b) =>
-        sortOrder === 'asc' ? a.memberCount - b.memberCount : b.memberCount - a.memberCount
-      );
-    }
 
     return { workspaces, total };
   }

@@ -1,113 +1,51 @@
 ---
-/**
- * Admin Dashboard
- *
- * Super admin platform overview showing total workspaces, users, and active workspaces.
- */
 import AdminLayout from '@/layouts/AdminLayout.astro';
-import StatCard from '@/components/atoms/StatCard.astro';
-import Card from '@/components/atoms/Card.astro';
 import { superAdminService } from '@/services';
 import { ArrowUpRight, BuildingComplex, Users, Activity, ClipboardList } from '@lucide/astro';
 
 const overview = await superAdminService.getPlatformOverview();
+const stats = [
+  { label: 'Workspaces', value: overview.totalWorkspaces },
+  { label: 'Active workspaces', value: overview.activeWorkspaces },
+  { label: 'Users', value: overview.totalUsers },
+];
+const destinations = [
+  { label: 'Workspaces', href: '/admin/workspaces', Icon: BuildingComplex },
+  { label: 'Users', href: '/admin/users', Icon: Users },
+  { label: 'Audit Logs', href: '/admin/audit-logs', Icon: ClipboardList },
+  { label: 'Diagnostics', href: '/admin/diagnostics', Icon: Activity },
+];
 ---
 
-<AdminLayout title="Admin Dashboard" currentPath="/admin" subtitle="Platform Overview">
-  <div class="max-w-7xl mx-auto space-y-8" data-testid="admin-dashboard">
-    <section aria-label="Admin summary">
-      <Card padding="sm">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-accent/20 bg-gradient-to-r from-accent/10 via-accent/5 to-transparent px-4 py-4">
-          <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-accent">System Overview</p>
-            <h2 class="text-lg sm:text-xl font-semibold text-ink">Control Plane</h2>
-          </div>
-          <p class="text-sm text-ink/70">
-            Monitor workspaces, users, and security-sensitive actions from one view.
-          </p>
+<AdminLayout title="Admin Dashboard" currentPath="/admin">
+  <div class="mx-auto max-w-7xl space-y-4" data-testid="admin-dashboard">
+    <dl
+      aria-label="Platform statistics"
+      class="grid grid-cols-3 divide-x divide-edge rounded-card border border-edge bg-surface"
+    >
+      {stats.map(({ label, value }) => (
+        <div class="min-w-0 px-2 py-3 sm:px-4">
+          <dt class="text-xs text-ink-muted sm:text-sm">{label}</dt>
+          <dd class="text-xl font-semibold tabular-nums text-ink sm:text-2xl">{value}</dd>
         </div>
-      </Card>
-    </section>
+      ))}
+    </dl>
 
-    <!-- Stats Cards -->
-    <section aria-label="Platform statistics">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <StatCard
-          title="Total Workspaces"
-          value={String(overview.totalWorkspaces)}
-          valueColor="text-accent"
-          iconVariant="accent"
-        >
-          <BuildingComplex slot="icon" size={48} class="stroke-current" aria-hidden="true" />
-        </StatCard>
-
-        <StatCard
-          title="Total Users"
-          value={String(overview.totalUsers)}
-          valueColor="text-info"
-          iconVariant="info"
-        >
-          <Users slot="icon" size={48} class="stroke-current" aria-hidden="true" />
-        </StatCard>
-
-        <StatCard
-          title="Active Workspaces"
-          value={String(overview.activeWorkspaces)}
-          valueColor="text-success"
-          iconVariant="success"
-        >
-          <Activity slot="icon" size={48} class="stroke-current" aria-hidden="true" />
-        </StatCard>
-      </div>
-    </section>
-
-    <!-- Quick Actions -->
-    <section aria-label="Quick actions">
-      <Card padding="md">
-        <h2 class="text-lg font-bold mb-4">Quick Actions</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-          <a
-            href="/admin/workspaces"
-            class="button button-outline rounded-lg sm:rounded-xl justify-between min-h-11"
-          >
-            <span class="inline-flex items-center gap-2">
-              <BuildingComplex size={16} aria-hidden="true" />
-              Workspaces
-            </span>
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-          <a
-            href="/admin/users"
-            class="button button-outline rounded-lg sm:rounded-xl justify-between min-h-11"
-          >
-            <span class="inline-flex items-center gap-2">
-              <Users size={16} aria-hidden="true" />
-              Users
-            </span>
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-          <a
-            href="/admin/audit-logs"
-            class="button button-outline rounded-lg sm:rounded-xl justify-between min-h-11"
-          >
-            <span class="inline-flex items-center gap-2">
-              <ClipboardList size={16} aria-hidden="true" />
-              Audit Logs
-            </span>
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-          <a
-            href="/admin/diagnostics"
-            class="button button-outline rounded-lg sm:rounded-xl justify-between min-h-11"
-          >
-            <span class="inline-flex items-center gap-2">
-              <Activity size={16} aria-hidden="true" />
-              Diagnostics
-            </span>
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-        </div>
-      </Card>
-    </section>
+    <nav aria-label="Administration">
+      <ul class="divide-y divide-edge rounded-card border border-edge bg-surface">
+        {destinations.map(({ label, href, Icon }) => (
+          <li>
+            <a
+              href={href}
+              class="link link-quiet flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-surface-raised"
+            >
+              <Icon size={17} class="text-ink-muted" aria-hidden="true" />
+              <span class="flex-1">{label}</span>
+              <ArrowUpRight size={16} class="text-ink-muted" aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   </div>
 </AdminLayout>

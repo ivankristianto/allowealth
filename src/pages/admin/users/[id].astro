@@ -14,7 +14,6 @@ import type { UserDetailed } from '@/services/super-admin.service';
 import { SuperAdminServiceError } from '@/services/service-errors';
 import {
   TriangleAlert,
-  Mail,
   Calendar,
   Shield,
   BuildingComplex,
@@ -40,7 +39,7 @@ const isSuperAdmin = user.role === 'super_admin';
 ---
 
 <AdminLayout title={user.name} currentPath="/admin/users" subtitle="User Details">
-  <div class="max-w-7xl mx-auto space-y-6" data-testid="admin-user-details">
+  <div class="max-w-7xl mx-auto space-y-4" data-testid="admin-user-details">
     <!-- Breadcrumb -->
     <Breadcrumb
       items={[
@@ -51,12 +50,12 @@ const isSuperAdmin = user.role === 'super_admin';
     />
 
     <!-- Header with actions -->
-    <Card padding="sm">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div class="flex items-center gap-4">
+    <Card rounded="card" padding="sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
           {user.avatarUrl ? (
-            <div class="relative inline-flex self-center align-middle">
-              <div class="aspect-square overflow-hidden w-12 rounded-full">
+            <div class="inline-flex shrink-0 self-center">
+              <div class="aspect-square overflow-hidden w-10 rounded-full">
                 <img
                   src={user.avatarUrl}
                   alt={`${user.name} avatar`}
@@ -65,15 +64,15 @@ const isSuperAdmin = user.role === 'super_admin';
               </div>
             </div>
           ) : (
-            <div class="relative inline-flex self-center align-middle">
-              <div class="aspect-square overflow-hidden bg-surface-strong text-ink w-12 rounded-full">
+            <div class="inline-flex shrink-0 self-center">
+              <div class="aspect-square grid place-items-center overflow-hidden bg-surface-strong text-ink w-10 rounded-full">
                 <span class="text-lg">{user.name.charAt(0).toUpperCase()}</span>
               </div>
             </div>
           )}
-          <div>
-            <h2 class="text-2xl font-bold">{user.name}</h2>
-            <div class="flex items-center gap-2 mt-1">
+          <div class="min-w-0">
+            <p class="text-sm font-medium wrap-anywhere">{user.email}</p>
+            <div class="flex flex-wrap items-center gap-2">
               <span
                 class={`badge ${
                   user.role === 'super_admin'
@@ -90,12 +89,13 @@ const isSuperAdmin = user.role === 'super_admin';
           </div>
         </div>
         {!isSuperAdmin && (
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             {isDeactivated ? (
               <Button
                 variant="success"
-                className="rounded-lg sm:rounded-xl min-h-11"
+                className="min-h-11 rounded-lg"
                 data-reactivate-btn
+                disabled
                 data-user-id={user.id}
               >
                 Reactivate
@@ -103,8 +103,9 @@ const isSuperAdmin = user.role === 'super_admin';
             ) : (
               <Button
                 variant="warning"
-                className="rounded-lg sm:rounded-xl min-h-11"
+                className="min-h-11 rounded-lg"
                 data-deactivate-btn
+                disabled
                 data-user-id={user.id}
                 data-user-name={user.name}
               >
@@ -118,33 +119,26 @@ const isSuperAdmin = user.role === 'super_admin';
 
     <!-- User Info -->
     <section aria-label="User information">
-      <Card padding="md">
-        <h3 class="text-lg font-bold mb-4">User Information</h3>
+      <Card rounded="card" padding="sm">
+        <h2 class="text-base font-semibold mb-3">User Information</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="flex items-center gap-3">
-            <Mail size={16} class="text-ink/40" aria-hidden="true" />
+            <BuildingComplex size={16} class="text-ink-muted" aria-hidden="true" />
             <div>
-              <p class="text-xs text-ink/40 uppercase font-bold">Email</p>
-              <p>{user.email}</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <BuildingComplex size={16} class="text-ink/40" aria-hidden="true" />
-            <div>
-              <p class="text-xs text-ink/40 uppercase font-bold">Workspace</p>
+              <p class="text-xs text-ink-muted uppercase font-bold">Workspace</p>
               {user.workspaceName ? (
                 <a href={`/admin/workspaces/${user.workspaceId}`} class="link link-quiet">
                   {user.workspaceName}
                 </a>
               ) : (
-                <p class="text-ink/40">No workspace</p>
+                <p class="text-ink-muted">No workspace</p>
               )}
             </div>
           </div>
           <div class="flex items-center gap-3">
-            <Calendar size={16} class="text-ink/40" aria-hidden="true" />
+            <Calendar size={16} class="text-ink-muted" aria-hidden="true" />
             <div>
-              <p class="text-xs text-ink/40 uppercase font-bold">Joined</p>
+              <p class="text-xs text-ink-muted uppercase font-bold">Joined</p>
               <p>{new Date(user.createdAt).toLocaleDateString()}</p>
             </div>
           </div>
@@ -155,7 +149,7 @@ const isSuperAdmin = user.role === 'super_admin';
               <CircleX size={16} class="text-warning" aria-hidden="true" />
             )}
             <div>
-              <p class="text-xs text-ink/40 uppercase font-bold">Email Verified</p>
+              <p class="text-xs text-ink-muted uppercase font-bold">Email Verified</p>
               <p>{user.emailVerifiedAt ? 'Yes' : 'No'}</p>
             </div>
           </div>
@@ -166,13 +160,14 @@ const isSuperAdmin = user.role === 'super_admin';
     <!-- Role Management (only for non-super_admin users) -->
     {!isSuperAdmin && (
       <section aria-label="Role management">
-        <Card padding="md">
-          <h3 class="text-lg font-bold mb-4">Role Management</h3>
-          <div class="flex items-center gap-4">
-            <Shield size={16} class="text-ink/40" aria-hidden="true" />
+        <Card rounded="card" padding="sm">
+          <h2 class="text-base font-semibold mb-3">Role Management</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <Shield size={16} class="text-ink-muted" aria-hidden="true" />
             <select
-              class="select select-sm rounded-xl"
+              class="select min-h-11 rounded-lg"
               data-role-select
+              disabled
               data-user-id={user.id}
               aria-label="User role"
             >
@@ -183,12 +178,7 @@ const isSuperAdmin = user.role === 'super_admin';
                 Member
               </option>
             </select>
-            <Button
-              variant="primary"
-              className="rounded-lg sm:rounded-xl min-h-11"
-              data-save-role-btn
-              disabled
-            >
+            <Button variant="primary" className="min-h-11 rounded-lg" data-save-role-btn disabled>
               Save Role
             </Button>
           </div>
@@ -200,7 +190,8 @@ const isSuperAdmin = user.role === 'super_admin';
   <!-- Deactivate Confirmation Modal -->
   <dialog
     id="deactivate-user-modal"
-    class="modal max-w-md"
+    aria-labelledby="deactivate-user-title"
+    class="modal max-w-md rounded-card"
     data-deactivate-modal
     data-backdrop-close
   >
@@ -210,8 +201,10 @@ const isSuperAdmin = user.role === 'super_admin';
           <TriangleAlert size={20} class="text-warning" aria-hidden="true" />
         </div>
         <div class="flex-1">
-          <h3 class="font-bold text-lg">Deactivate User</h3>
-          <p class="py-2 text-ink/70">
+          <h2 id="deactivate-user-title" class="text-lg font-semibold">
+            Deactivate User
+          </h2>
+          <p class="py-2 text-ink-muted">
             This will soft-delete the user. They will no longer be able to log in. You can
             reactivate them later.
           </p>
@@ -219,9 +212,9 @@ const isSuperAdmin = user.role === 'super_admin';
       </div>
       <div class="modal-footer">
         <form method="dialog">
-          <button class="button button-ghost rounded-2xl">Cancel</button>
+          <button class="button button-ghost min-h-11 rounded-lg">Cancel</button>
         </form>
-        <Button variant="warning" data-confirm-deactivate>
+        <Button variant="warning" className="min-h-11 rounded-lg" data-confirm-deactivate>
           Deactivate
         </Button>
       </div>
@@ -230,131 +223,5 @@ const isSuperAdmin = user.role === 'super_admin';
 </AdminLayout>
 
 <script>
-  import { setButtonLoading } from '@/lib/client-utils';
-  import { addToast } from '@/lib/stores/toastStore';
-  import { getCsrfHeaders } from '@/lib/csrf-client';
-
-  let initialized = false;
-  function initUserDetails() {
-    if (initialized) return;
-    initialized = true;
-    // Deactivate button handler
-    const deactivateBtn = document.querySelector(
-      '[data-deactivate-btn]'
-    ) as HTMLButtonElement | null;
-    const deactivateModal = document.getElementById(
-      'deactivate-user-modal'
-    ) as HTMLDialogElement | null;
-    const confirmDeactivateBtn = deactivateModal?.querySelector(
-      '[data-confirm-deactivate]'
-    ) as HTMLButtonElement | null;
-
-    if (deactivateBtn && deactivateModal && confirmDeactivateBtn) {
-      const userId = deactivateBtn.dataset.userId || '';
-
-      deactivateBtn.addEventListener('click', () => {
-        deactivateModal.showModal();
-      });
-
-      confirmDeactivateBtn.addEventListener('click', async () => {
-        setButtonLoading(confirmDeactivateBtn, true);
-        try {
-          const response = await fetch(`/api/admin/users/${userId}/deactivate`, {
-            method: 'POST',
-            credentials: 'include',
-            headers: getCsrfHeaders(),
-          });
-          const result = await response.json();
-          if (!response.ok || !result.success) {
-            throw new Error(result.error?.message || 'Failed to deactivate user');
-          }
-          addToast('User deactivated successfully', 'success');
-          window.location.reload();
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Failed to deactivate user';
-          addToast(message, 'error');
-          deactivateModal.close();
-        } finally {
-          setButtonLoading(confirmDeactivateBtn, false);
-        }
-      });
-    }
-
-    // Reactivate button handler
-    const reactivateBtn = document.querySelector(
-      '[data-reactivate-btn]'
-    ) as HTMLButtonElement | null;
-    if (reactivateBtn) {
-      reactivateBtn.addEventListener('click', async () => {
-        const userId = reactivateBtn.dataset.userId;
-        if (!userId) return;
-
-        setButtonLoading(reactivateBtn, true);
-        try {
-          const response = await fetch(`/api/admin/users/${userId}/reactivate`, {
-            method: 'POST',
-            credentials: 'include',
-            headers: getCsrfHeaders(),
-          });
-          const result = await response.json();
-          if (!response.ok || !result.success) {
-            throw new Error(result.error?.message || 'Failed to reactivate user');
-          }
-          addToast('User reactivated successfully', 'success');
-          window.location.reload();
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Failed to reactivate user';
-          addToast(message, 'error');
-        } finally {
-          setButtonLoading(reactivateBtn, false);
-        }
-      });
-    }
-
-    // Role change handler
-    const roleSelect = document.querySelector('[data-role-select]') as HTMLSelectElement | null;
-    const saveRoleBtn = document.querySelector('[data-save-role-btn]') as HTMLButtonElement | null;
-
-    if (roleSelect && saveRoleBtn) {
-      const userId = roleSelect.dataset.userId || '';
-      const originalRole = roleSelect.value;
-
-      roleSelect.addEventListener('change', () => {
-        saveRoleBtn.disabled = roleSelect.value === originalRole;
-      });
-
-      saveRoleBtn.addEventListener('click', async () => {
-        setButtonLoading(saveRoleBtn, true);
-        try {
-          const response = await fetch(`/api/admin/users/${userId}/role`, {
-            method: 'PATCH',
-            credentials: 'include',
-            headers: {
-              'Content-Type': 'application/json',
-              ...getCsrfHeaders(),
-            },
-            body: JSON.stringify({ role: roleSelect.value }),
-          });
-          const result = await response.json();
-          if (!response.ok || !result.success) {
-            throw new Error(result.error?.message || 'Failed to change role');
-          }
-          addToast('User role updated successfully', 'success');
-          window.location.reload();
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Failed to change role';
-          addToast(message, 'error');
-        } finally {
-          setButtonLoading(saveRoleBtn, false);
-        }
-      });
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initUserDetails);
-  } else {
-    initUserDetails();
-  }
-  document.addEventListener('astro:page-load', initUserDetails);
+  import '@/components/organisms/AdminUserDetails.client';
 </script>

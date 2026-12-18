@@ -6,7 +6,7 @@
  * and creation date. Each row links to the workspace details page.
  * Uses the Card atom component for design system consistency.
  */
-import Card from '@/components/atoms/Card.astro';
+import AdminLedger from '@/components/organisms/AdminLedger.astro';
 import type { WorkspaceStats } from '@/services/super-admin.service';
 import { BuildingComplex } from '@lucide/astro';
 
@@ -17,85 +17,94 @@ interface Props {
 const { workspaces } = Astro.props;
 ---
 
-<Card padding="sm">
-  <div class="overflow-x-auto rounded-2xl border border-edge/80 bg-surface">
-    <table class="table table-sm">
-      <thead class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink/70">
-        <tr>
-          <th>Name</th>
-          <th>Status</th>
-          <th>Members</th>
-          <th>Transactions</th>
-          <th>Accounts</th>
-          <th>Created</th>
-        </tr>
-      </thead>
-      <tbody>
-        {workspaces.length === 0 ? (
-          <tr>
-            <td colspan="6" class="text-center py-10 text-ink/60">
-              <BuildingComplex
-                size={28}
-                class="stroke-current mx-auto mb-2 opacity-50"
-                aria-hidden="true"
-              />
-              No workspaces matched your filters
-            </td>
-          </tr>
-        ) : (
-          workspaces.map((ws) => (
-            <tr
-              class="hover:bg-surface-raised/50 cursor-pointer border-b border-edge-subtle/80 last:border-b-0 transition-colors touch-manipulation"
-              data-href={`/admin/workspaces/${ws.id}`}
+<AdminLedger label="Workspaces">
+  <thead
+    role="rowgroup"
+    class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink-muted"
+  >
+    <tr role="row">
+      <th scope="col" role="columnheader">
+        Name
+      </th>
+      <th scope="col" role="columnheader">
+        Status
+      </th>
+      <th scope="col" role="columnheader">
+        Members
+      </th>
+      <th scope="col" role="columnheader">
+        Transactions
+      </th>
+      <th scope="col" role="columnheader">
+        Accounts
+      </th>
+      <th scope="col" role="columnheader">
+        Created
+      </th>
+    </tr>
+  </thead>
+  <tbody role="rowgroup">
+    {workspaces.length === 0 ? (
+      <tr role="row">
+        <td role="cell" colspan="6" class="text-center py-10 text-ink-muted">
+          <BuildingComplex
+            size={28}
+            class="stroke-current mx-auto mb-2 opacity-50"
+            aria-hidden="true"
+          />
+          No workspaces matched your filters
+        </td>
+      </tr>
+    ) : (
+      workspaces.map((ws) => (
+        <tr role="row" class="border-b border-edge-subtle last:border-b-0">
+          <td role="cell" class="font-semibold text-ink">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Name
+            </span>
+            <a
+              href={`/admin/workspaces/${ws.id}`}
+              class="link link-primary inline-flex min-h-11 items-center text-sm"
             >
-              <td class="font-semibold text-ink">
-                <a
-                  href={`/admin/workspaces/${ws.id}`}
-                  class="link link-quiet link-primary text-base"
-                >
-                  {ws.name}
-                </a>
-              </td>
-              <td>
-                <span
-                  class={`badge badge-sm ${ws.status === 'active' ? 'badge-success' : 'badge-warning'}`}
-                >
-                  {ws.status}
-                </span>
-              </td>
-              <td class="font-medium">{ws.memberCount}</td>
-              <td class="font-medium">{ws.transactionCount}</td>
-              <td class="font-medium">{ws.accountCount}</td>
-              <td class="text-ink/70">{new Date(ws.createdAt).toLocaleDateString()}</td>
-            </tr>
-          ))
-        )}
-      </tbody>
-    </table>
-  </div>
-</Card>
-
-<script>
-  import { navigate } from 'astro:transitions/client';
-
-  function initWorkspaceTable() {
-    const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[data-href]'));
-    for (const row of rows) {
-      if (row.dataset.bound === 'true') continue;
-      row.dataset.bound = 'true';
-      const href = row.dataset.href;
-
-      row.addEventListener('click', (e: MouseEvent) => {
-        if (e.target instanceof HTMLElement && e.target.closest('a')) return;
-        if (href) navigate(href);
-      });
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initWorkspaceTable);
-  } else {
-    initWorkspaceTable();
-  }
-  document.addEventListener('astro:page-load', initWorkspaceTable);
-</script>
+              {ws.name}
+            </a>
+          </td>
+          <td role="cell">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Status
+            </span>
+            <span
+              class={`badge badge-sm ${ws.status === 'active' ? 'badge-success' : 'badge-warning'}`}
+            >
+              {ws.status}
+            </span>
+          </td>
+          <td role="cell" class="font-medium">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Members
+            </span>
+            {ws.memberCount}
+          </td>
+          <td role="cell" class="font-medium">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Transactions
+            </span>
+            {ws.transactionCount}
+          </td>
+          <td role="cell" class="font-medium">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Accounts
+            </span>
+            {ws.accountCount}
+          </td>
+          <td role="cell" class="text-ink-muted">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Created
+            </span>
+            {new Date(ws.createdAt).toLocaleDateString()}
+          </td>
+        </tr>
+      ))
+    )}
+  </tbody>
+</AdminLedger>

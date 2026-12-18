@@ -1,0 +1,60 @@
+---
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<div class="admin-ledger rounded-card border border-edge bg-surface">
+  <table class="table table-sm table-fixed" role="table" aria-label={label}>
+    <slot />
+  </table>
+</div>
+
+<style>
+  .admin-ledger :global(th),
+  .admin-ledger :global(td) {
+    overflow-wrap: anywhere;
+  }
+
+  @media (width < 64rem) {
+    .admin-ledger table,
+    .admin-ledger :global(tbody) {
+      display: block;
+    }
+
+    .admin-ledger :global(thead) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .admin-ledger :global(tbody > tr) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-bottom: 1px solid var(--color-edge-subtle);
+      gap: 0.5rem 1rem;
+      padding: 0.75rem;
+    }
+
+    .admin-ledger :global(tbody > tr:last-child) {
+      border-bottom: 0;
+    }
+
+    .admin-ledger :global(td) {
+      display: block;
+      padding: 0;
+    }
+
+    .admin-ledger :global(td:first-child),
+    .admin-ledger :global(td:last-child),
+    .admin-ledger :global(td[colspan]) {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
