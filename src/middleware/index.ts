@@ -7,7 +7,7 @@
  * @see https://docs.astro.build/en/guides/middleware/#chaining-middleware
  */
 
-import { sequence } from 'astro:middleware';
+import { sequence } from 'astro/middleware';
 import { withWorkspaceTimezones } from '@/lib/workspace-timezone-context';
 import { installerGuard } from './installer';
 import { perfDebug } from './perf-debug';

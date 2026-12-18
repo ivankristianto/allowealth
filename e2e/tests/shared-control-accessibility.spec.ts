@@ -7,26 +7,39 @@ import {
   setBudgetViaAPI,
 } from '../helpers';
 
-test('mobile navigation keeps the Accounts label on one line after navigation', async ({
+test('the narrow mobile dock keeps Accounts and More readable and keyboard accessible', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/transactions');
-  const accounts = page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', {
-    name: 'Accounts',
-  });
+  const dock = page.getByRole('navigation', { name: 'Mobile navigation' });
+  const accounts = dock.getByRole('link', { name: 'Accounts' });
+  const more = dock.getByRole('button', { name: 'More' });
   await accounts.focus();
   await page.keyboard.press('Enter');
   await expect(accounts).toHaveAttribute('aria-current', 'page');
 
   const label = accounts.getByText('Accounts', { exact: true });
-  expect(
-    await label.evaluate((element) => {
+  const labelFits = () =>
+    label.evaluate((element) => {
+      const tab = element.closest('a')!.getBoundingClientRect();
       const text = document.createRange();
       text.selectNodeContents(element);
-      return text.getClientRects().length;
-    })
-  ).toBe(1);
+      const bounds = text.getBoundingClientRect();
+      return (
+        text.getClientRects().length === 1 && bounds.left >= tab.left && bounds.right <= tab.right
+      );
+    });
+  expect(await labelFits()).toBe(true);
+
+  await accounts.focus();
+  await page.keyboard.press('Tab');
+  await expect(more).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'More' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  expect(await labelFits()).toBe(true);
 });
 
 test('the signed-out App Lock action is rounded and opens sign-in', async ({ page }) => {
