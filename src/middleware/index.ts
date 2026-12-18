@@ -7,7 +7,7 @@
  * @see https://docs.astro.build/en/guides/middleware/#chaining-middleware
  */
 
-import { sequence } from 'astro:middleware';
+import { sequence } from 'astro/middleware';
 import { withWorkspaceTimezones } from '@/lib/workspace-timezone-context';
 import { installerGuard } from './installer';
 import { perfDebug } from './perf-debug';
@@ -28,8 +28,9 @@ export const onRequest = sequence(
   appPasswordAuthentication,
   authentication,
   csrf,
-  appLock,
+  // Resolve the pending-upgrade redirect before App Lock chooses an unlock destination.
   migrationGuard,
+  appLock,
   (_context, next) => withWorkspaceContext(next),
   routeGuard
 );

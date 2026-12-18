@@ -13,13 +13,13 @@
  */
 
 import type { MiddlewareHandler } from 'astro';
+import { APP_LOCK_API, APP_LOCK_PAGE } from '@/lib/app-lock/protocol';
 import { MigrationService } from '@/services/migration.service';
 import { maintenancePage } from '@/lib/ui/system-response';
 
 /**
- * Paths that always bypass the migration check.
- * The upgrade page and its API endpoints must pass through so the admin
- * can reach the UI and trigger/poll the migration.
+ * Paths that can remain reachable during a pending migration.
+ * Route guards enforce Upgrade permissions for other roles.
  */
 const PASSLIST_EXACT = [
   '/upgrade',
@@ -41,20 +41,22 @@ function isPasslisted(pathname: string): boolean {
 
 export const migrationGuard: MiddlewareHandler = async (context, next) => {
   const { pathname } = context.url;
+  const superAdmin = context.locals.user?.role === 'super_admin';
+  const adminUpgrade = superAdmin && pathname === '/upgrade';
 
-  // Skip the check for upgrade UI, its API endpoints, and static assets
-  if (isPasslisted(pathname)) {
+  if (!adminUpgrade && isPasslisted(pathname)) {
     return next();
   }
 
   const pending = await MigrationService.isMigrationPending();
 
   if (!pending) {
-    return next();
+    return adminUpgrade ? context.redirect('/admin', 302) : next();
   }
 
   // Only super_admin users can access the upgrade page to run migrations.
-  if (context.locals.user?.role === 'super_admin') {
+  if (superAdmin) {
+    if (adminUpgrade || pathname === APP_LOCK_PAGE || pathname === APP_LOCK_API) return next();
     return context.redirect('/upgrade', 302);
   }
 

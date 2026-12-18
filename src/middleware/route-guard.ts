@@ -76,6 +76,7 @@ export const routeGuard: MiddlewareHandler = async (context, next) => {
     !isAdminRoute &&
     context.locals.user &&
     context.locals.user.role === 'super_admin' &&
+    !isUpgradeRoute &&
     !isSuperAdminSettingsPath(pathname)
   ) {
     return context.redirect('/admin', 302);
