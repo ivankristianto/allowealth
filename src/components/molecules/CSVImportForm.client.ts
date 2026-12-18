@@ -480,35 +480,20 @@ function initCsvImportForm() {
     mappingValidation.classList.add('hidden');
   }
 
-  // Navigate between steps
-  function showStep(step: string) {
-    stepUpload?.classList.add('hidden');
-    previewSection?.classList.add('hidden');
-    mappingSection?.classList.add('hidden');
-    importProgressSection?.classList.add('hidden');
-    importResultsSection?.classList.add('hidden');
+  const steps = {
+    upload: stepUpload,
+    preview: previewSection,
+    mapping: mappingSection,
+    import: importProgressSection,
+    results: importResultsSection,
+  };
 
-    switch (step) {
-      case 'upload':
-        stepUpload?.classList.remove('hidden');
-        stepUpload?.querySelector<HTMLElement>('[data-csv-step-focus]')?.focus();
-        break;
-      case 'preview':
-        previewSection?.classList.remove('hidden');
-        previewSection?.querySelector<HTMLElement>('[data-csv-step-focus]')?.focus();
-        break;
-      case 'mapping':
-        mappingSection?.classList.remove('hidden');
-        mappingSection?.querySelector<HTMLElement>('[data-csv-step-focus]')?.focus();
-        break;
-      case 'import':
-        importProgressSection?.classList.remove('hidden');
-        break;
-      case 'results':
-        importResultsSection?.classList.remove('hidden');
-        importResultsSection?.querySelector<HTMLElement>('[data-csv-step-focus]')?.focus();
-        break;
+  function showStep(step: keyof typeof steps) {
+    const nextSection = steps[step];
+    for (const [name, section] of Object.entries(steps)) {
+      section?.classList.toggle('hidden', name !== step);
     }
+    nextSection?.querySelector<HTMLElement>('[data-csv-step-focus]')?.focus();
   }
 
   if (!dropZone || !fileInput) return;

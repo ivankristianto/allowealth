@@ -38,6 +38,32 @@ test('imports a CSV transaction using the named keyboard file chooser', async ({
   await expect(page.getByRole('heading', { name: 'Preview (First 10 rows)' })).toBeFocused();
   await page.getByTestId('proceed-to-mapping-button').press('Enter');
   await expect(page.getByRole('heading', { name: 'Map CSV columns' })).toBeFocused();
-  await page.getByTestId('confirm-import-button').press('Enter');
+  const submit = page.getByTestId('confirm-import-button');
+  const { promise: releaseResponse, resolve } = Promise.withResolvers<void>();
+  await page.route(
+    '**/api/transactions/import',
+    async (route) => {
+      await releaseResponse;
+      await route.fulfill({
+        status: 503,
+        json: { success: false, error: { message: 'Import is temporarily unavailable.' } },
+      });
+    },
+    { times: 1 }
+  );
+
+  try {
+    await submit.press('Enter');
+    await expect(page.getByRole('heading', { name: /Importing Transactions/ })).toBeFocused();
+  } finally {
+    resolve();
+  }
+
+  await expect(page.getByRole('heading', { name: 'Map CSV columns' })).toBeFocused();
+  await expect(page.locator('#mapping-validation')).toHaveText(
+    'Import is temporarily unavailable.'
+  );
+  await submit.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Import details' })).toBeFocused();
   await expect(page.getByTestId('stat-imported')).toHaveText('1');
 });

@@ -84,7 +84,7 @@ const profileDetails = {
                   placeholder="Your name"
                   value={displayName}
                   required
-                  className="min-h-11 w-full rounded-xl"
+                  className="min-h-11 w-full rounded-none"
                 />
               </div>
 
@@ -102,7 +102,7 @@ const profileDetails = {
                   title={patterns.email.title}
                   required
                   data-current-email={displayEmail}
-                  className="min-h-11 w-full rounded-xl"
+                  className="min-h-11 w-full rounded-none"
                 />
                 <p class="mt-1.5 text-xs text-ink-muted">
                   Changing your email requires verification and re-login. Make sure the new address
@@ -119,7 +119,7 @@ const profileDetails = {
                     placeholder="Confirm it's you"
                     describedBy="email-change-password-help"
                     data-testid="email-change-password"
-                    inputClassName="min-h-11 w-full rounded-xl"
+                    inputClassName="min-h-11 w-full rounded-none"
                   />
                   <p id="email-change-password-help" class="mt-1.5 text-xs text-ink-muted">
                     We'll also let your current address know about the change.
@@ -175,7 +175,7 @@ const profileDetails = {
                   name="phone"
                   placeholder="+62 812-3456-7890"
                   value={profileDetails.phone}
-                  className="min-h-11 w-full rounded-xl"
+                  className="min-h-11 w-full rounded-none"
                 />
                 <p class="mt-1.5 text-xs text-ink-muted">
                   Include country code, e.g. +62 812 3456 7890

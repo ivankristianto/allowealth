@@ -214,7 +214,7 @@ test('app lock gates the installed profile and preserves the login session', asy
   await unlock('/transactions/export');
   const [transactions] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('link', { name: 'Download CSV Export' }).click(),
+    page.getByRole('link', { name: 'Download CSV', exact: true }).click(),
   ]);
   expect(transactions.suggestedFilename()).toMatch(/^transactions.*\.csv$/);
   await page.goto('/transactions/import');
@@ -222,7 +222,7 @@ test('app lock gates the installed profile and preserves the login session', asy
   await unlock('/transactions/import');
   const [template] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('link', { name: 'Download CSV Template' }).click(),
+    page.getByRole('link', { name: 'Download CSV template', exact: true }).click(),
   ]);
   expect(template.suggestedFilename()).toBe('transactions-template.csv');
 

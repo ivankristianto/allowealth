@@ -126,16 +126,16 @@ const { action } = Astro.props;
     <div id="file-info" class="alert alert-success" role="alert" aria-live="polite">
       <Check size={16} class="shrink-0" aria-hidden="true" />
       <div>
-        <h3 class="font-bold">File Parsed Successfully</h3>
+        <h2 class="font-bold">File Parsed Successfully</h2>
         <p id="file-info-text" class="text-sm"></p>
       </div>
     </div>
 
     <!-- Preview Table -->
     <div class="space-y-2">
-      <h3 class="font-semibold text-base" tabindex="-1" data-csv-step-focus>
+      <h2 class="font-semibold text-base" tabindex="-1" data-csv-step-focus>
         Preview (First 10 rows)
-      </h3>
+      </h2>
       <div
         class="overflow-x-auto rounded-xl border border-edge"
         tabindex="0"
@@ -155,7 +155,7 @@ const { action } = Astro.props;
 
     <!-- Basic Validation Summary -->
     <div id="validation-section" class="space-y-3">
-      <h3 class="font-semibold text-base">File Structure Check</h3>
+      <h2 class="font-semibold text-base">File Structure Check</h2>
       <div
         id="validation-results"
         role="region"
@@ -195,9 +195,9 @@ const { action } = Astro.props;
     <div class="alert alert-info">
       <Info size={16} class="shrink-0" aria-hidden="true" />
       <div>
-        <h3 class="font-bold" tabindex="-1" data-csv-step-focus>
+        <h2 class="font-bold" tabindex="-1" data-csv-step-focus>
           Map CSV columns
-        </h3>
+        </h2>
         <p class="text-sm">
           Select which CSV column corresponds to each required field. We've suggested mappings based
           on your column names.
@@ -278,7 +278,9 @@ const { action } = Astro.props;
     <div class="alert alert-info" role="status" aria-live="polite">
       <span class={`${spinnerClass('md')} text-primary`}></span>
       <div>
-        <h3 class="font-bold">Importing Transactions...</h3>
+        <h2 class="font-bold" tabindex="-1" data-csv-step-focus>
+          Importing Transactions...
+        </h2>
         <p class="text-sm">Please wait while we process your CSV file.</p>
       </div>
     </div>
@@ -292,9 +294,9 @@ const { action } = Astro.props;
     <!-- Detailed Results -->
     <div class="card bg-surface shadow border border-edge">
       <div class="card-section">
-        <h3 class="card-heading text-lg" tabindex="-1" data-csv-step-focus>
+        <h2 class="card-heading text-lg" tabindex="-1" data-csv-step-focus>
           Import details
-        </h3>
+        </h2>
 
         <!-- Stats Grid -->
         <div
