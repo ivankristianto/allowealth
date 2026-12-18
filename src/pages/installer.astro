@@ -22,15 +22,15 @@ if (hasUsers(getDb())) {
 }
 ---
 
-<AuthLayout title="allowealth - Setup">
-  <div class="card bg-surface shadow-2xl border border-edge">
-    <div class="card-section p-8">
+<AuthLayout title="Setup">
+  <div class="card bg-surface border border-edge">
+    <div class="card-section p-4 sm:p-6">
       <div class="flex flex-col items-center gap-2 mb-6">
         <div class="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center">
           <Server size={24} class="text-accent stroke-current" aria-hidden="true" />
         </div>
-        <h2 class="text-2xl font-bold text-center">Initial Setup</h2>
-        <p class="text-sm text-ink/60 text-center">
+        <h1 class="text-xl font-semibold text-center">Initial Setup</h1>
+        <p class="text-sm text-ink-muted text-center">
           Create your workspace and admin account to get started.
         </p>
       </div>
@@ -51,9 +51,7 @@ if (hasUsers(getDb())) {
             />
           </FormField>
 
-          <div class={`${divider} gap-4 text-ink/40 text-xs uppercase tracking-widest my-2`}>
-            Admin Account
-          </div>
+          <div class={`${divider} gap-4 text-ink-muted text-xs my-2`}>Admin Account</div>
 
           <FormField label="Full Name" htmlFor="name" required>
             <Input type="text" id="name" name="name" placeholder="Your full name" required />
@@ -93,7 +91,12 @@ if (hasUsers(getDb())) {
             />
           </FormField>
 
-          <Button type="submit" variant="accent" className="w-full mt-2" id="installer-submit">
+          <Button
+            type="submit"
+            variant="accent"
+            className="mt-2 min-h-11 w-full"
+            id="installer-submit"
+          >
             Complete Setup
           </Button>
         </fieldset>

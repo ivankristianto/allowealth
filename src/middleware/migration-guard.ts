@@ -14,6 +14,7 @@
 
 import type { MiddlewareHandler } from 'astro';
 import { MigrationService } from '@/services/migration.service';
+import { maintenancePage } from '@/lib/ui/system-response';
 
 /**
  * Paths that always bypass the migration check.
@@ -36,54 +37,6 @@ function isPasslisted(pathname: string): boolean {
     PASSLIST_EXACT.includes(pathname) ||
     PASSLIST_PREFIX.some((prefix) => pathname.startsWith(prefix))
   );
-}
-
-function maintenancePage(): Response {
-  const html = `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Maintenance — allowealth</title>
-    <style>
-      :root { color-scheme: light dark; }
-      body {
-        margin: 0;
-        min-height: 100dvh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-family: Inter, system-ui, sans-serif;
-        background: var(--color-surface, #f8fafc);
-        color: var(--color-ink, #1e293b);
-      }
-      .card {
-        text-align: center;
-        max-width: 400px;
-        padding: 2.5rem 2rem;
-      }
-      h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 0.5rem; }
-      p { font-size: 0.9rem; color: #64748b; margin: 0; }
-      .logo { font-size: 1.5rem; font-weight: 700; margin-bottom: 1.5rem; letter-spacing: -0.02em; }
-    </style>
-  </head>
-  <body>
-    <div class="card">
-      <div class="logo">allowealth</div>
-      <h1>Undergoing scheduled maintenance</h1>
-      <p>The application is being upgraded. Please check back shortly.</p>
-    </div>
-  </body>
-</html>`;
-
-  return new Response(html, {
-    status: 503,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'Retry-After': '60',
-    },
-  });
 }
 
 export const migrationGuard: MiddlewareHandler = async (context, next) => {

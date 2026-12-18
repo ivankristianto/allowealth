@@ -18,16 +18,16 @@ export interface Props {
 const { redirectTo = '' } = Astro.props;
 ---
 
-<div class="card bg-surface shadow-2xl border border-edge" data-mfa-verify-card>
-  <div class="card-section p-8">
+<div class="card bg-surface border border-edge" data-mfa-verify-card>
+  <div class="card-section p-4 sm:p-6">
     <div class="text-center mb-6">
       <div class="flex justify-center mb-4">
         <div class="rounded-full bg-accent/10 p-4">
           <ShieldCheck size={32} class="stroke-accent" aria-hidden="true" />
         </div>
       </div>
-      <h2 class="text-2xl font-bold">Two-Factor Authentication</h2>
-      <p class="text-sm text-ink/60 mt-2" id="mfa-instructions">
+      <h1 class="text-xl font-semibold">Two-Factor Authentication</h1>
+      <p class="text-sm text-ink-muted mt-2" id="mfa-instructions">
         Enter the 6-digit code from your authenticator app
       </p>
     </div>
@@ -39,7 +39,7 @@ const { redirectTo = '' } = Astro.props;
       </div>
     </div>
 
-    <form method="post" id="mfa-form" data-redirect={redirectTo} class="space-y-5" novalidate>
+    <form method="post" id="mfa-form" data-redirect={redirectTo} class="space-y-4" novalidate>
       <div id="totp-section">
         <FormField label="Verification Code" htmlFor="mfa-code" required>
           <input
@@ -50,7 +50,7 @@ const { redirectTo = '' } = Astro.props;
             aria-required="true"
             aria-describedby="mfa-instructions mfa-messages"
             placeholder="000000"
-            class="input w-full rounded-lg py-4 px-6 h-14 text-center text-2xl font-bold tracking-[0.5em] border border-edge"
+            class="input w-full rounded-lg py-4 px-6 min-h-11 text-center text-xl font-semibold tracking-[0.5em] border border-edge"
             inputmode="numeric"
             autocomplete="one-time-code"
             maxlength="6"
@@ -69,7 +69,7 @@ const { redirectTo = '' } = Astro.props;
             aria-required="true"
             aria-describedby="mfa-instructions mfa-messages"
             placeholder="XXXXX-XXXXX"
-            class="input w-full rounded-lg py-4 px-6 h-14 text-center text-lg font-bold tracking-widest border border-edge"
+            class="input w-full rounded-lg py-4 px-6 min-h-11 text-center text-lg font-bold tracking-widest border border-edge"
             autocomplete="off"
             data-testid="backup-code-input"
           />
@@ -81,7 +81,7 @@ const { redirectTo = '' } = Astro.props;
           id="mfa-submit-button"
           type="submit"
           variant="accent"
-          className="w-full h-14 rounded-2xl"
+          className="w-full min-h-11 rounded-2xl"
           data-testid="mfa-verify-btn"
         >
           <span data-button-text>Verify</span>

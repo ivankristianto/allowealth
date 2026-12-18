@@ -152,10 +152,10 @@ import Button from '@/components/atoms/Button.astro';
       role="alert"
     ></div>
 
-    <div class="flex justify-between gap-3 pt-2">
+    <div class="flex flex-wrap justify-between gap-2 pt-2">
       <a
         href="/onboarding?reset=allocation"
-        class="button button-ghost min-h-[44px] gap-2 rounded-lg sm:rounded-xl"
+        class="button button-ghost min-h-11 gap-2 rounded-lg sm:rounded-xl"
       >
         <ArrowLeft size={16} class="stroke-current" aria-hidden="true" />
         Back
@@ -165,14 +165,14 @@ import Button from '@/components/atoms/Button.astro';
           type="button"
           id="onboarding-skip-expense"
           variant="outline"
-          className="min-h-[44px] rounded-lg border-edge px-4 text-ink hover:border-edge hover:bg-surface-raised hover:text-ink sm:rounded-xl"
+          className="min-h-11 rounded-lg border-edge px-4 text-ink hover:border-edge hover:bg-surface-raised hover:text-ink sm:rounded-xl"
         >
           Skip for now
         </Button>
         <Button
           type="submit"
           variant="primary"
-          className="min-h-[44px] gap-2 rounded-lg px-6 sm:rounded-xl"
+          className="min-h-11 gap-2 rounded-lg px-3 sm:px-6 sm:rounded-xl"
         >
           Complete setup
           <CircleCheckBig size={16} class="stroke-current" aria-hidden="true" />
