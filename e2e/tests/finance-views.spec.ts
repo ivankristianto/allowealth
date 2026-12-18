@@ -66,3 +66,41 @@ test('opens Bulk Add at 320px after navigating to a category search with no resu
   await expect(dialog).toBeHidden();
   await expect(bulkAdd).toBeFocused();
 });
+
+test.describe('Account Detail tabs', () => {
+  test.use({ hasTouch: true });
+
+  test('fit 44px touch targets at 320px and keep keyboard navigation after opening an account', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const name = `Account tabs ${generateTestId()}`;
+    await createAccountViaAPI(page.request, { name, type: 'cash', balance: 0 });
+
+    await page.goto('/accounts');
+    await page.getByTestId('account-row-open').filter({ hasText: name }).tap();
+    await page.getByRole('link', { name: 'Open account and transactions' }).tap();
+
+    const tabs = page.getByRole('tablist', { name: 'Account views' });
+    const transactions = tabs.getByRole('tab', { name: /Transactions/ });
+    const history = tabs.getByRole('tab', { name: 'Balance history' });
+    for (const tab of [transactions, history]) {
+      await expect(tab).toBeVisible();
+      const bounds = (await tab.boundingBox())!;
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+    }
+
+    await transactions.press('ArrowRight');
+    await expect(history).toBeFocused();
+    await expect(page.getByRole('tabpanel', { name: 'Balance history' })).toBeVisible();
+    await transactions.tap();
+    await expect(page.getByRole('tabpanel', { name: /Transactions/ })).toBeVisible();
+    await history.tap();
+    await expect(history).toHaveAttribute('aria-selected', 'true');
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(history).toHaveCSS('min-height', '36px');
+  });
+});
