@@ -15,28 +15,54 @@ test('the narrow mobile dock keeps Accounts and More readable and keyboard acces
   const dock = page.getByRole('navigation', { name: 'Mobile navigation' });
   const accounts = dock.getByRole('link', { name: 'Accounts' });
   const more = dock.getByRole('button', { name: 'More' });
+  const sheet = page.getByRole('dialog', { name: 'More' });
+  const openAndCloseMore = async () => {
+    await expect(more).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+  };
+
+  await more.focus();
+  await openAndCloseMore();
+
   await page.evaluate(() => {
-    document.addEventListener(
-      'astro:after-swap',
-      () => {
-        const button = document.querySelector<HTMLButtonElement>('[data-more-open]');
-        const sheet = document.querySelector<HTMLDialogElement>('[data-more-sheet]');
-        if (!button?.checkVisibility({ visibilityProperty: true }) || !sheet) return;
-        button.click();
-        document.documentElement.dataset.mobileNavAtSwap = sheet.open ? 'opened' : 'missed';
-        sheet.close();
-      },
-      { once: true }
-    );
+    const showModal = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function () {
+      if (this.matches('[data-more-sheet]')) {
+        const root = document.documentElement;
+        root.dataset.moreOpens = String(Number(root.dataset.moreOpens ?? 0) + 1);
+      }
+      return showModal.call(this);
+    };
+    document.addEventListener('astro:after-swap', () => {
+      const button = document.querySelector<HTMLButtonElement>('[data-more-open]');
+      const sheet = document.querySelector<HTMLDialogElement>('[data-more-sheet]');
+      if (!button?.checkVisibility({ visibilityProperty: true }) || !sheet) return;
+      button.click();
+      document.documentElement.dataset.mobileNavAtSwap = sheet.open ? 'opened' : 'missed';
+      sheet.close();
+    });
   });
-  await accounts.focus();
-  await page.keyboard.press('Enter');
-  await expect(accounts).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('html')).toHaveAttribute('data-mobile-nav-at-swap', 'opened');
+
+  const html = page.locator('html');
+  const activity = dock.getByRole('link', { name: 'Activity' });
+  for (const link of [accounts, activity, accounts]) {
+    await link.focus();
+    await page.keyboard.press('Enter');
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(html).toHaveAttribute('data-mobile-nav-at-swap', 'opened');
+    await expect(html).toHaveAttribute('data-more-opens', '1');
+    await accounts.focus();
+    await page.keyboard.press('Tab');
+    await openAndCloseMore();
+    await expect(html).toHaveAttribute('data-more-opens', '2');
+  }
 
   const label = accounts.getByText('Accounts', { exact: true });
-  const labelFits = () =>
-    label.evaluate((element) => {
+  expect(
+    await label.evaluate((element) => {
       const tab = element.closest('a')!.getBoundingClientRect();
       const text = document.createRange();
       text.selectNodeContents(element);
@@ -44,17 +70,13 @@ test('the narrow mobile dock keeps Accounts and More readable and keyboard acces
       return (
         text.getClientRects().length === 1 && bounds.left >= tab.left && bounds.right <= tab.right
       );
-    });
-  expect(await labelFits()).toBe(true);
+    })
+  ).toBe(true);
 
-  await accounts.focus();
-  await page.keyboard.press('Tab');
-  await expect(more).toBeFocused();
+  await page.evaluate(() => document.dispatchEvent(new Event('app-lock:shield')));
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'More' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(more).toBeFocused();
-  expect(await labelFits()).toBe(true);
+  await expect(sheet).toBeHidden();
+  await expect(html).toHaveAttribute('data-more-opens', '2');
 });
 
 test('the signed-out App Lock action is rounded and opens sign-in', async ({ page }) => {

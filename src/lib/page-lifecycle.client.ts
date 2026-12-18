@@ -16,7 +16,7 @@
  */
 export function onPageReady(
   setup: (signal: AbortSignal) => void,
-  navigationEvent: 'astro:page-load' | 'astro:after-swap' = 'astro:page-load'
+  { afterSwap = false } = {}
 ): void {
   let controller: AbortController | null = null;
   let initializedBody: HTMLElement | null = null;
@@ -34,6 +34,7 @@ export function onPageReady(
   } else {
     run();
   }
-  document.addEventListener(navigationEvent, run);
+  if (afterSwap) document.addEventListener('astro:after-swap', run);
+  document.addEventListener('astro:page-load', run);
   document.addEventListener('app-lock:shield', () => controller?.abort());
 }

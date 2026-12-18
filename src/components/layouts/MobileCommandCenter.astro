@@ -275,5 +275,5 @@ const sheetRowClass =
   import { initMobileNav } from './MobileCommandCenter.client';
   import { onPageReady } from '@/lib/page-lifecycle.client';
 
-  onPageReady(initMobileNav, 'astro:after-swap');
+  onPageReady(initMobileNav, { afterSwap: true });
 </script>
