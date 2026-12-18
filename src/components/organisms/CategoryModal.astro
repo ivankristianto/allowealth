@@ -70,11 +70,18 @@ import Button from '@/components/atoms/Button.astro';
           class:list={['w-12 h-12 rounded-2xl flex items-center justify-center', iconBgClass]}
           data-modal-icon-container
         >
-          {isEditMode ? (
-            <Pencil size={24} class:list={['stroke-current', iconColorClass]} aria-hidden="true" />
-          ) : (
-            <Plus size={24} class:list={['stroke-current', iconColorClass]} aria-hidden="true" />
-          )}
+          <Pencil
+            size={24}
+            class:list={['stroke-current', iconColorClass, !isEditMode && 'hidden']}
+            data-category-mode-icon="edit"
+            aria-hidden="true"
+          />
+          <Plus
+            size={24}
+            class:list={['stroke-current', iconColorClass, isEditMode && 'hidden']}
+            data-category-mode-icon="create"
+            aria-hidden="true"
+          />
         </div>
 
         <!-- Title and subtitle -->
@@ -537,5 +544,6 @@ import Button from '@/components/atoms/Button.astro';
   }
 
   // Re-initialize on Astro page transitions
+  document.addEventListener('astro:after-swap', initCategoryModals);
   document.addEventListener('astro:page-load', initCategoryModals);
 </script>

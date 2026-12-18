@@ -189,7 +189,7 @@ function updateViewMode(mode: 'monthly' | 'trends'): void {
   // Update tab visual state
   document.querySelectorAll('[data-view-tab]').forEach((tab) => {
     const isActive = tab.getAttribute('data-view-tab') === mode;
-    tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    tab.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     tab.classList.toggle('bg-surface', isActive);
     tab.classList.toggle('shadow', isActive);
     tab.classList.toggle('text-primary', isActive);

@@ -130,10 +130,10 @@ const typeOptions = [
 ---
 
 <ProtectedLayout title="Recurring Forecast" currentPath="/recurring/forecast">
-  <div class="mx-auto max-w-7xl space-y-5 px-1 pb-10 sm:space-y-6 sm:px-2 lg:px-6">
+  <div class="mx-auto max-w-7xl space-y-3 pb-10 sm:px-2 lg:px-6">
     <Breadcrumb items={[{ label: 'Recurring', href: '/recurring' }, { label: 'Forecast' }]} />
 
-    <section class="sticky top-0 z-sticky rounded-lg border border-edge bg-surface p-4 shadow-sm sm:p-5">
+    <section class="rounded-card border border-edge bg-surface p-2 sm:px-3">
       <form
         id="forecast-filters"
         method="get"
@@ -145,7 +145,7 @@ const typeOptions = [
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Type filter pills */}
           <div
-            class="flex bg-surface-raised p-1 rounded-xl sm:rounded-2xl shrink-0"
+            class="flex max-w-full flex-wrap rounded-xl bg-surface-raised p-1"
             role="group"
             aria-label="Filter by type"
           >
@@ -155,7 +155,7 @@ const typeOptions = [
                 variant="ghost"
                 size="sm"
                 className={[
-                  'min-h-[44px] min-w-[44px] rounded-lg border-0 px-3 py-2 text-xs font-bold transition-all sm:rounded-xl sm:px-5 sm:py-2.5',
+                  'min-h-11 min-w-11 rounded-lg border-0 px-3 py-2 text-xs font-bold transition-all sm:rounded-xl sm:px-5 sm:py-2.5',
                   typeFilter === opt.value
                     ? 'bg-surface text-primary shadow'
                     : 'text-ink/50 hover:text-ink/70',
@@ -186,7 +186,7 @@ const typeOptions = [
 
           {/* Range pills */}
           <div
-            class="flex gap-0.5 rounded-xl bg-surface-raised p-1 shrink-0"
+            class="flex max-w-full flex-wrap gap-0.5 rounded-xl bg-surface-raised p-1"
             role="group"
             aria-label="Forecast range"
           >
@@ -209,11 +209,8 @@ const typeOptions = [
           </div>
 
           {/* Include Paused toggle */}
-          <label
-            class="flex cursor-pointer items-center gap-2 shrink-0 ml-auto"
-            for="show-paused-toggle"
-          >
-            <span class="text-xs font-bold text-ink/50">Include Paused</span>
+          <label class="flex min-h-11 cursor-pointer items-center gap-2" for="show-paused-toggle">
+            <span class="text-xs font-semibold text-ink-muted">Include Paused</span>
             <input
               type="checkbox"
               id="show-paused-toggle"

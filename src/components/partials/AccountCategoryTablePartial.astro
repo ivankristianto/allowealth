@@ -19,12 +19,12 @@ const tabOf = (category: AccountCategoryWithCount): AccountCategoryTab =>
 const emptyTabs = (['account', 'liability'] as const).filter(
   (tab) => !categories.some((category) => tabOf(category) === tab)
 );
-const headerCell = 'px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest';
+const headerCell = 'px-3 py-2 sm:px-4 text-xs font-semibold text-ink-muted';
 ---
 
 <div class="bg-surface rounded-card border border-edge shadow-sm overflow-hidden">
   <div class="table-scroll-hint">
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Categories table">
       <table
         class="w-full text-left border-collapse"
         role="table"
@@ -41,7 +41,7 @@ const headerCell = 'px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-w
             <th scope="col" class={`${headerCell} hidden md:table-cell`}>
               Description
             </th>
-            <th scope="col" class={headerCell}>
+            <th scope="col" class={`${headerCell} hidden sm:table-cell`}>
               Type
             </th>
             <th scope="col" class={headerCell}>
@@ -62,36 +62,36 @@ const headerCell = 'px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-w
                 data-category-row={category.id}
                 data-category-type={categoryType}
               >
-                <td class="px-8 py-5">
-                  <div class="flex items-center gap-3">
-                    <span class="text-base font-bold text-ink tracking-tight leading-none">
+                <td class="px-3 py-2 sm:px-4">
+                  <div class="flex flex-wrap items-center gap-1">
+                    <span class="wrap-anywhere text-sm font-semibold text-ink">
                       {category.name}
                     </span>
                     {category.isSystem && <span class="badge badge-ghost text-xs">System</span>}
                   </div>
                 </td>
-                <td class="px-8 py-5 hidden md:table-cell">
+                <td class="px-3 py-2 sm:px-4 hidden md:table-cell">
                   <span class="text-sm text-ink/60 font-medium">{category.description || '—'}</span>
                 </td>
-                <td class="px-8 py-5">
+                <td class="hidden px-3 py-2 sm:table-cell sm:px-4">
                   <span class="text-sm font-semibold text-ink">
                     {category.isLiability ? 'Liability' : 'Account'}
                   </span>
                 </td>
-                <td class="px-8 py-5">
+                <td class="px-3 py-2 sm:px-4">
                   <span class="text-sm font-semibold text-ink">{category.accountCount}</span>
                 </td>
-                <td class="px-8 py-5 text-right">
+                <td class="px-3 py-2 sm:px-4 text-right">
                   {category.isSystem ? (
                     <span class="text-xs text-ink/30 font-medium">System</span>
                   ) : (
-                    <div class="flex items-center justify-end gap-2">
+                    <div class="flex items-center justify-end gap-1">
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         shape="square"
-                        className="rounded-xl border-0 text-ink/30 hover:bg-primary/10 hover:text-primary"
+                        className="size-11 min-h-11 rounded-xl border-0 text-ink-muted hover:bg-primary/10 hover:text-primary"
                         data-action="edit-account-category"
                         data-category-id={category.id}
                         data-category-name={category.name}
@@ -106,7 +106,7 @@ const headerCell = 'px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-w
                         variant="ghost"
                         size="sm"
                         shape="square"
-                        className="rounded-xl border-0 text-ink/30 hover:bg-danger/10 hover:text-danger"
+                        className="size-11 min-h-11 rounded-xl border-0 text-ink-muted hover:bg-danger/10 hover:text-danger"
                         data-action="delete-account-category"
                         data-category-id={category.id}
                         data-category-name={category.name}
@@ -123,7 +123,7 @@ const headerCell = 'px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-w
           })}
           {emptyTabs.map((tab) => (
             <tr class={tab === typeFilter ? '' : 'hidden'} data-category-type={tab}>
-              <td colspan={5} class="py-24 text-center">
+              <td colspan={5} class="px-3 py-8 text-center">
                 <div class="w-20 h-20 bg-surface-raised mx-auto rounded-3xl flex items-center justify-center text-ink/30 mb-6 shadow-inner">
                   <Folder size={40} class="stroke-current" aria-hidden="true" />
                 </div>

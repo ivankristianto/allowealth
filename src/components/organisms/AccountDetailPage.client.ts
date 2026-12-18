@@ -19,7 +19,9 @@ function reloadPage(): void {
 
 function showTab(root: HTMLElement, tabId: string): void {
   root.querySelectorAll<HTMLButtonElement>('[data-tab-btn]').forEach((button) => {
-    button.setAttribute('aria-selected', String(button.dataset.tabBtn === tabId));
+    const isActive = button.dataset.tabBtn === tabId;
+    button.setAttribute('aria-selected', String(isActive));
+    button.tabIndex = isActive ? 0 : -1;
   });
   root.querySelectorAll<HTMLElement>('[data-tab-panel]').forEach((panel) => {
     panel.hidden = panel.dataset.tabPanel !== tabId;
@@ -54,6 +56,28 @@ export function initAccountDetailPage(): void {
   onPageReady((signal) => {
     const page = document.querySelector<HTMLElement>('[data-account-detail]');
     if (!page) return;
+
+    page.querySelector('[data-account-tabs]')?.addEventListener(
+      'keydown',
+      (event: Event) => {
+        if (!(event instanceof KeyboardEvent)) return;
+        const current =
+          event.target instanceof HTMLElement ? event.target.closest('[data-tab-btn]') : null;
+        if (!current || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        const tabs = [...page.querySelectorAll<HTMLButtonElement>('[data-tab-btn]')];
+        const target =
+          event.key === 'Home'
+            ? tabs[0]
+            : event.key === 'End'
+              ? tabs.at(-1)
+              : tabs.find((tab) => tab !== current);
+        if (!target?.dataset.tabBtn) return;
+        event.preventDefault();
+        showTab(page, target.dataset.tabBtn);
+        target.focus();
+      },
+      { signal }
+    );
 
     initTransactionRowActions(signal, {
       onDeleted: reloadPage,
@@ -97,7 +121,7 @@ export function initAccountDetailPage(): void {
           const tabId = tabButton.dataset.tabBtn || tabButton.dataset.tabTarget;
           if (tabId) showTab(page, tabId);
           if (tabButton.dataset.tabTarget) {
-            page.querySelector('[data-account-tabs]')?.scrollIntoView({ block: 'start' });
+            page.querySelector<HTMLButtonElement>('[data-tab-btn][aria-selected="true"]')?.focus();
           }
           return;
         }
