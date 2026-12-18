@@ -14,6 +14,6 @@ const url = new URL(Astro.request.url);
 const redirect = sanitizePostAuthRedirect(url.searchParams.get('redirect'));
 ---
 
-<AuthLayout title="allowealth - Verify Identity">
+<AuthLayout title="Verify Identity">
   <MfaVerifyForm redirectTo={redirect} />
 </AuthLayout>

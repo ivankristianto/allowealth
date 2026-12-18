@@ -13,19 +13,7 @@
 import type { MiddlewareHandler } from 'astro';
 import { isMigrationApplied, hasUsers } from '@/lib/installer/detection';
 import { getDb } from '@/db';
-
-/** Escape HTML special characters to prevent XSS in error pages */
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function createMigrationFailedResponse(error: unknown): Response {
-  const message = error instanceof Error ? error.message : String(error);
-  return new Response(
-    `<html><body><h1>Migration Failed</h1><pre>${escapeHtml(message)}</pre><p>Fix the issue and reload.</p></body></html>`,
-    { status: 500, headers: { 'Content-Type': 'text/html' } }
-  );
-}
+import { createMigrationFailedResponse } from '@/lib/ui/system-response';
 
 /** Paths that skip detection entirely */
 const STATIC_PREFIXES = ['/_astro/', '/favicon', '/scripts/'] as const;
