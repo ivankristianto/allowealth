@@ -20,9 +20,9 @@ const currencyOptions = CURRENCY_OPTIONS.map((opt) => ({
 }));
 
 const fieldClass =
-  'select h-12 w-full rounded-lg border border-edge bg-surface py-3 pl-4 pr-10 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+  'select min-h-11 w-full rounded-lg border border-edge bg-surface py-3 pl-4 pr-10 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
 const lockedClass = 'cursor-not-allowed bg-surface-raised text-ink';
-const cardClass = 'card border border-edge bg-surface';
+const cardClass = 'card rounded-card border border-edge bg-surface shadow-sm';
 
 const weekStartOptions = [
   { value: 'monday', label: 'Monday' },
@@ -32,11 +32,11 @@ const weekStartOptions = [
 const timezoneOptions = getTimeZoneOptions(settings.timezone);
 ---
 
-<form method="post" id="workspace-settings-form" class="space-y-5 lg:space-y-6">
+<form method="post" id="workspace-settings-form" class="space-y-3 sm:space-y-4">
   <section class={cardClass} aria-labelledby="settings-workspace-name">
-    <div class="card-section space-y-4 p-5 sm:p-6">
+    <div class="card-section gap-3 p-3 sm:p-4">
       <div>
-        <h2 id="settings-workspace-name" class="text-lg font-bold text-primary">
+        <h2 id="settings-workspace-name" class="text-base font-semibold text-primary">
           Name
         </h2>
         <p class="text-sm text-ink-muted">Every member sees this name in the app.</p>
@@ -49,15 +49,15 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
             id="workspace-name"
             name="workspaceName"
             value={workspaceName}
-            class="input h-12 w-full rounded-lg border border-edge bg-surface px-4 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            class="input min-h-11 w-full rounded-lg border border-edge bg-surface px-4 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             placeholder="My Workspace"
           />
         </div>
       ) : (
         <div>
-          <p class="flex h-12 items-center gap-3 rounded-lg border border-edge bg-surface-raised px-4">
+          <p class="flex min-h-11 items-center gap-2 rounded-lg border border-edge bg-surface-raised px-3 py-1">
             <BuildingComplex size={20} class="stroke-current text-ink-muted" aria-hidden="true" />
-            <span class="text-base font-semibold">{workspaceName}</span>
+            <span class="min-w-0 wrap-anywhere text-base font-semibold">{workspaceName}</span>
           </p>
           <p class="mt-2 text-sm text-ink-muted">Only admins can change the workspace name.</p>
         </div>
@@ -66,9 +66,9 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
   </section>
 
   <section class={cardClass} aria-labelledby="settings-workspace-money">
-    <div class="card-section space-y-4 p-5 sm:p-6">
+    <div class="card-section gap-3 p-3 sm:p-4">
       <div>
-        <h2 id="settings-workspace-money" class="text-lg font-bold text-primary">
+        <h2 id="settings-workspace-money" class="text-base font-semibold text-primary">
           Currencies and calendar
         </h2>
         <p class="text-sm text-ink-muted">Used by every account, budget and report here.</p>

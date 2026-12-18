@@ -12,9 +12,17 @@ test('imports a CSV transaction using the named keyboard file chooser', async ({
   await createAccountViaAPI(request, { name: account, type: 'cash', balance: 1234500 });
   await createCategoryViaAPI(request, { name: category, type: 'expense' });
 
-  await page.goto('/transactions/import');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/settings/data');
+  await page.getByRole('link', { name: /Import transactions/ }).press('Enter');
   const drop = page.getByRole('button', { name: 'Drop CSV file here or browse' });
   await expect(drop).toHaveAccessibleDescription(/Expected columns: date, type, amount/);
+  for (const id of ['file-label', 'csv-columns-hint']) {
+    const element = page.locator(`#${id}`);
+    await expect(element).toBeVisible();
+    const right = await element.evaluate((node) => node.getBoundingClientRect().right);
+    expect(right).toBeLessThanOrEqual(320);
+  }
   const chooser = page.waitForEvent('filechooser');
   await drop.press('Enter');
   await (
@@ -27,7 +35,9 @@ test('imports a CSV transaction using the named keyboard file chooser', async ({
     ),
   });
   await expect(page.getByTestId('preview-body')).toContainText(description);
-  await page.getByTestId('proceed-to-mapping-button').click();
-  await page.getByTestId('confirm-import-button').click();
+  await expect(page.getByRole('heading', { name: 'Preview (First 10 rows)' })).toBeFocused();
+  await page.getByTestId('proceed-to-mapping-button').press('Enter');
+  await expect(page.getByRole('heading', { name: 'Map CSV columns' })).toBeFocused();
+  await page.getByTestId('confirm-import-button').press('Enter');
   await expect(page.getByTestId('stat-imported')).toHaveText('1');
 });

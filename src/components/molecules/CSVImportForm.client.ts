@@ -491,18 +491,22 @@ function initCsvImportForm() {
     switch (step) {
       case 'upload':
         stepUpload?.classList.remove('hidden');
+        stepUpload?.querySelector<HTMLElement>('[data-csv-step-focus]')?.focus();
         break;
       case 'preview':
         previewSection?.classList.remove('hidden');
+        previewSection?.querySelector<HTMLElement>('[data-csv-step-focus]')?.focus();
         break;
       case 'mapping':
         mappingSection?.classList.remove('hidden');
+        mappingSection?.querySelector<HTMLElement>('[data-csv-step-focus]')?.focus();
         break;
       case 'import':
         importProgressSection?.classList.remove('hidden');
         break;
       case 'results':
         importResultsSection?.classList.remove('hidden');
+        importResultsSection?.querySelector<HTMLElement>('[data-csv-step-focus]')?.focus();
         break;
     }
   }

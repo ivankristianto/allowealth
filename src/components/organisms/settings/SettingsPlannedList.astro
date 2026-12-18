@@ -17,20 +17,17 @@ const headingId = `planned-${heading.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 ---
 
 <section
-  class="card border border-edge bg-surface"
+  class="card rounded-card border border-edge bg-surface shadow-sm"
   aria-labelledby={headingId}
   data-settings-planned
 >
-  <div class="card-section p-5 sm:p-6">
-    <h2 id={headingId} class="text-lg font-bold text-primary">
+  <div class="card-section gap-1 p-3 sm:p-4">
+    <h2 id={headingId} class="text-base font-semibold text-primary">
       {heading}
     </h2>
-    <p class="mt-1 text-sm text-ink-muted">
-      Designed, not built yet. Nothing here changes your data.
-    </p>
-    <ul class="mt-4 divide-y divide-edge rounded-xl border border-edge">
+    <ul class="divide-y divide-edge">
       {items.map((item) => (
-        <li class="flex items-start gap-3 px-4 py-3" data-planned-setting>
+        <li class="flex items-start gap-2 py-2" data-planned-setting>
           <CircleDashed size={20} class="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
           <div class="min-w-0 flex-1">
             <p class="font-semibold text-ink">{item.title}</p>
