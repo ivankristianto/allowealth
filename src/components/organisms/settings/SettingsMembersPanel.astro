@@ -14,14 +14,14 @@ export interface Props {
 
 const { members, invitations, currentUserId, isAdmin, demoMode } = Astro.props;
 
-const cardClass = 'card border border-edge bg-surface';
+const cardClass = 'card rounded-card border border-edge bg-surface shadow-sm';
 ---
 
 <section class={cardClass} aria-labelledby="settings-members-active" data-testid="settings-members">
-  <div class="card-section space-y-4 p-5 sm:p-6">
+  <div class="card-section gap-3 p-3 sm:p-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0">
-        <h2 id="settings-members-active" class="text-lg font-bold text-primary">
+        <h2 id="settings-members-active" class="text-base font-semibold text-primary">
           {members.length} member{members.length !== 1 ? 's' : ''}
         </h2>
         <p class="text-sm text-ink-muted">Everyone here sees this workspace's money.</p>
@@ -54,9 +54,9 @@ const cardClass = 'card border border-edge bg-surface';
 {/* Pending Invitations (Admin only) */}
 {!demoMode && isAdmin && invitations.length > 0 && (
   <section class={cardClass} aria-labelledby="settings-members-pending">
-    <div class="card-section space-y-4 p-5 sm:p-6">
+    <div class="card-section gap-3 p-3 sm:p-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="settings-members-pending" class="text-lg font-bold text-primary">
+        <h2 id="settings-members-pending" class="text-base font-semibold text-primary">
           Pending invitations
         </h2>
         <span class="badge badge-warning">{invitations.length} pending</span>
@@ -65,16 +65,16 @@ const cardClass = 'card border border-edge bg-surface';
       <ul class="divide-y divide-edge rounded-xl border border-edge" data-invitations-list>
         {invitations.map((invitation) => (
           <li
-            class="flex flex-wrap items-center justify-between gap-3 p-4"
+            class="flex flex-wrap items-center justify-between gap-2 p-2"
             data-invitation-item
             data-invitation-id={invitation.id}
           >
-            <div class="flex min-w-0 items-center gap-4">
+            <div class="flex min-w-0 items-center gap-2">
               <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-warning/10 text-warning">
                 <Mail size={20} class="stroke-current" aria-hidden="true" />
               </div>
               <div class="min-w-0">
-                <p class="truncate font-semibold text-ink">{invitation.email}</p>
+                <p class="wrap-anywhere font-semibold text-ink">{invitation.email}</p>
                 <p class="flex items-center gap-2 text-sm text-ink-muted">
                   <Clock size={14} aria-hidden="true" />
                   <span>

@@ -53,23 +53,23 @@ function getInitials(name: string): string {
     <ul class="divide-y divide-edge-subtle rounded-lg border border-edge bg-surface">
       {members.map((member) => (
         <li
-          class="flex flex-wrap items-center justify-between gap-3 p-4"
+          class="flex flex-wrap items-center justify-between gap-2 p-2"
           data-member-item
           data-member-id={member.id}
         >
-          <div class="flex items-center gap-4">
+          <div class="flex min-w-0 items-center gap-2">
             {/* Avatar */}
-            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-surface-raised text-ink font-semibold text-sm">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-raised text-ink font-semibold text-sm">
               {getInitials(member.name)}
             </div>
 
             {/* Info */}
             <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-2">
-                <p class="font-semibold text-ink truncate">{member.name}</p>
+              <div class="flex flex-wrap items-center gap-1">
+                <p class="font-semibold text-ink wrap-anywhere">{member.name}</p>
                 {member.id === currentUserId && <span class="badge badge-ghost badge-sm">You</span>}
               </div>
-              <p class="text-xs text-ink-muted truncate">{member.email}</p>
+              <p class="text-xs text-ink-muted wrap-anywhere">{member.email}</p>
             </div>
           </div>
 

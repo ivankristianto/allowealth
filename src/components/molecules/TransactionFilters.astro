@@ -8,7 +8,6 @@
  * @param {Array} categories - Available categories
  * @param {Array} accounts - Available accounts
  * @param {Object} values - Current filter values
- * @param {number} count - Number of results
  */
 
 import Input from '../atoms/Input.astro';
@@ -17,7 +16,6 @@ import AccountSelect from '../atoms/AccountSelect.astro';
 import DatePicker from '../atoms/DatePicker.astro';
 import Button from '../atoms/Button.astro';
 import FormField from '../molecules/FormField.astro';
-import { Search } from '@lucide/astro';
 import { AVAILABLE_CURRENCIES, isValidCurrency, type Currency } from '@/lib/constants/currency';
 
 export interface Props {
@@ -34,40 +32,28 @@ export interface Props {
     end_date?: string;
   };
   currencyOptions?: Currency[];
-  count?: number;
 }
 
-const {
-  action,
-  categories = [],
-  accounts = [],
-  values = {},
-  currencyOptions,
-  count = 0,
-} = Astro.props;
+const { action, categories = [], accounts = [], values = {}, currencyOptions } = Astro.props;
 const normalizedCurrencyOptions = (currencyOptions || AVAILABLE_CURRENCIES).filter((currency) =>
   isValidCurrency(currency)
 );
 ---
 
-<form action={action} method="GET" class="space-y-4">
+<form action={action} method="GET" class="space-y-3">
   <!-- Search -->
   <FormField label="Search" htmlFor="search">
-    <div class="inline-flex items-stretch">
-      <Input
-        id="search"
-        name="search"
-        type="text"
-        value={values.search || ''}
-        placeholder="Search by description..."
-      />
-      <Button type="submit" variant="secondary" size="md" aria-label="Search">
-        <Search size={16} class="stroke-current" aria-hidden="true" />
-      </Button>
-    </div>
+    <Input
+      id="search"
+      name="search"
+      type="text"
+      value={values.search || ''}
+      placeholder="Search by description"
+      className="w-full"
+    />
   </FormField>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
     <!-- Type -->
     <FormField label="Type" htmlFor="type">
       <select id="type" name="type" class="select">
@@ -122,16 +108,12 @@ const normalizedCurrencyOptions = (currencyOptions || AVAILABLE_CURRENCIES).filt
     </FormField>
   </div>
 
-  <!-- Actions -->
-  <div class="flex items-center justify-between gap-4">
-    <span class="text-sm text-ink/60">{count} transactions found</span>
-    <div class="flex gap-2">
-      <a href={action} class="button button-ghost rounded-xl">
-        Clear Filters
-      </a>
-      <Button type="submit" variant="accent">
-        Apply Filters
-      </Button>
-    </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <Button type="submit" variant="secondary" className="min-h-11 rounded-xl">
+      Apply filters
+    </Button>
+    <a href={action} class="button button-ghost min-h-11 rounded-xl">
+      Clear filters
+    </a>
   </div>
 </form>

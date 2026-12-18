@@ -38,20 +38,20 @@ const profileDetails = {
 
 <div class="space-y-8">
   {demoMode ? (
-    <div class="card border border-edge bg-surface-raised/60 shadow">
-      <div class="card-section p-6">
+    <div class="card border border-edge rounded-card bg-surface-raised">
+      <div class="card-section p-3 sm:p-4">
         <p class="text-center text-sm text-ink-muted">Profile editing is disabled in demo mode.</p>
       </div>
     </div>
   ) : (
-    <section class="card bg-surface border border-edge">
-      <div class="card-section p-6 space-y-6">
+    <section class="card rounded-card border border-edge bg-surface shadow-sm">
+      <div class="card-section gap-3 p-3 sm:p-4">
         <div class="flex items-center gap-4">
           <IconBadge variant="accent" size="sm">
             <User size={20} class="stroke-current" aria-hidden="true" />
           </IconBadge>
           <div>
-            <h2 class="text-lg font-bold text-primary">Public Profile</h2>
+            <h2 class="text-base font-semibold text-primary">Public Profile</h2>
             <p class="text-sm text-ink-muted">Your name, email and phone</p>
           </div>
         </div>
@@ -59,14 +59,14 @@ const profileDetails = {
         <form
           method="post"
           id="profile-form"
-          class="space-y-6"
+          class="space-y-3"
           novalidate
           data-had-pending-email={pendingEmail ? 'true' : 'false'}
         >
-          <div class="space-y-6">
+          <div class="space-y-3">
             <div class="flex flex-col items-center gap-3">
               <div class="relative inline-flex self-center align-middle">
-                <div class="aspect-square overflow-hidden bg-accent/20 text-accent rounded-full w-20 h-20 flex items-center justify-center">
+                <div class="aspect-square overflow-hidden bg-accent/20 text-accent rounded-full size-11 flex items-center justify-center">
                   <span class="text-2xl font-bold">{profileInitial}</span>
                 </div>
               </div>
@@ -84,7 +84,7 @@ const profileDetails = {
                   placeholder="Your name"
                   value={displayName}
                   required
-                  className="rounded-full py-4 px-6 h-14 text-base font-bold border border-edge"
+                  className="min-h-11 w-full rounded-none"
                 />
               </div>
 
@@ -102,7 +102,7 @@ const profileDetails = {
                   title={patterns.email.title}
                   required
                   data-current-email={displayEmail}
-                  className="rounded-full py-4 px-6 h-14 text-base font-bold border border-edge"
+                  className="min-h-11 w-full rounded-none"
                 />
                 <p class="mt-1.5 text-xs text-ink-muted">
                   Changing your email requires verification and re-login. Make sure the new address
@@ -119,7 +119,7 @@ const profileDetails = {
                     placeholder="Confirm it's you"
                     describedBy="email-change-password-help"
                     data-testid="email-change-password"
-                    inputClassName="rounded-full py-4 px-6 h-14 text-base font-bold border border-edge"
+                    inputClassName="min-h-11 w-full rounded-none"
                   />
                   <p id="email-change-password-help" class="mt-1.5 text-xs text-ink-muted">
                     We'll also let your current address know about the change.
@@ -140,14 +140,14 @@ const profileDetails = {
                         <p class="text-sm font-semibold text-ink">Email change pending</p>
                         <p class="mt-0.5 text-xs text-ink-muted">
                           Confirmation requested for{' '}
-                          <strong class="text-ink/80">{pendingEmail}</strong>
+                          <strong class="wrap-anywhere text-ink/80">{pendingEmail}</strong>
                         </p>
-                        <div class="mt-1.5 -ml-2 flex items-center gap-1">
+                        <div class="mt-1.5 -ml-2 flex flex-wrap items-center gap-1">
                           <Button
                             type="button"
                             id="resend-email-change-btn"
                             variant="ghost"
-                            className="min-h-[44px] min-w-[44px] border-0 bg-transparent px-2 text-xs font-bold text-info underline underline-offset-2 hover:bg-transparent hover:text-info/80"
+                            className="min-h-11 min-w-11 border-0 bg-transparent px-2 text-xs font-bold text-info underline underline-offset-2 hover:bg-transparent hover:text-info/80"
                           >
                             Resend email
                           </Button>
@@ -156,7 +156,7 @@ const profileDetails = {
                             type="button"
                             id="cancel-email-change-btn"
                             variant="ghost"
-                            className="min-h-[44px] min-w-[44px] border-0 bg-transparent px-2 text-xs font-bold text-ink-muted underline underline-offset-2 hover:bg-transparent hover:text-danger/70"
+                            className="min-h-11 min-w-11 border-0 bg-transparent px-2 text-xs font-bold text-ink-muted underline underline-offset-2 hover:bg-transparent hover:text-danger/70"
                           >
                             Cancel change
                           </Button>
@@ -175,7 +175,7 @@ const profileDetails = {
                   name="phone"
                   placeholder="+62 812-3456-7890"
                   value={profileDetails.phone}
-                  className="rounded-full py-4 px-6 h-14 text-base font-bold border border-edge"
+                  className="min-h-11 w-full rounded-none"
                 />
                 <p class="mt-1.5 text-xs text-ink-muted">
                   Include country code, e.g. +62 812 3456 7890
@@ -185,7 +185,7 @@ const profileDetails = {
           </div>
 
           <div class="flex justify-end">
-            <Button type="submit" variant="accent" className="h-14">
+            <Button type="submit" variant="accent" className="min-h-11 rounded-xl">
               Save Profile Changes
             </Button>
           </div>
