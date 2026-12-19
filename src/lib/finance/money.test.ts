@@ -1,0 +1,85 @@
+import { describe, expect, test } from 'bun:test';
+import { convertAmount } from './fx';
+import {
+  moneyString,
+  percentOf,
+  percentString,
+  rateString,
+  reportingDecimals,
+  storedAmountString,
+  sumDecimals,
+  toDecimal,
+} from './money';
+
+describe('money rounding and serialization', () => {
+  test('IDR, JPY and KRW report whole units, other currencies 2 decimals', () => {
+    expect(reportingDecimals('IDR')).toBe(0);
+    expect(reportingDecimals('JPY')).toBe(0);
+    expect(reportingDecimals('KRW')).toBe(0);
+    expect(reportingDecimals('USD')).toBe(2);
+    expect(reportingDecimals('SGD')).toBe(2);
+  });
+
+  test('rounds half up, once, on output', () => {
+    expect(moneyString('1250000.5', 'IDR')).toBe('1250001');
+    expect(moneyString('1250000.49', 'IDR')).toBe('1250000');
+    expect(moneyString('10.005', 'USD')).toBe('10.01');
+    expect(moneyString('10.004', 'USD')).toBe('10.00');
+    expect(moneyString('-10.005', 'USD')).toBe('-10.01');
+  });
+
+  test('never prints a negative zero', () => {
+    expect(moneyString('-0.001', 'USD')).toBe('0.00');
+    expect(moneyString('-0.4', 'IDR')).toBe('0');
+    expect(percentString('-0.00001')).toBe('0.00');
+  });
+
+  test('sums cents that binary floats get wrong', () => {
+    expect(0.1 + 0.2).not.toBe(0.3);
+    expect(sumDecimals(['0.1', '0.2']).toFixed()).toBe('0.3');
+    expect(sumDecimals(['10.10', '20.20']).toFixed()).toBe('30.3');
+  });
+
+  test('keeps every digit of an IDR amount beyond the float-safe integer range', () => {
+    const large = '900719925474099312';
+    expect(Number(large).toString()).not.toBe(large);
+    expect(sumDecimals([large, '1']).toFixed()).toBe('900719925474099313');
+    expect(moneyString(large, 'IDR')).toBe(large);
+  });
+
+  test('never serializes in exponent notation', () => {
+    expect(storedAmountString('1e21')).toBe('1000000000000000000000');
+    expect(rateString('0.0000615')).toBe('0.000062');
+    expect(moneyString('1e15', 'IDR')).toBe('1000000000000000');
+  });
+
+  test('converts USD to IDR exactly, then rounds to whole rupiah', () => {
+    expect(convertAmount('1234.56', '16250.75').toFixed()).toBe('20062525.92');
+    expect(moneyString(convertAmount('1234.56', '16250.75'), 'IDR')).toBe('20062526');
+  });
+
+  test('converts IDR to USD with a 6-decimal inverse rate and rounds to cents', () => {
+    const idrPerUsd = toDecimal('16000');
+    const usdPerIdr = toDecimal(1).dividedBy(idrPerUsd);
+    expect(rateString(usdPerIdr)).toBe('0.000063');
+    // The unrounded inverse keeps the round trip exact
+    expect(moneyString(convertAmount('8000000', usdPerIdr), 'USD')).toBe('500.00');
+  });
+
+  test('summing many converted cents does not drift', () => {
+    const converted = Array.from({ length: 1000 }, () => convertAmount('0.01', '16250'));
+    expect(moneyString(sumDecimals(converted), 'IDR')).toBe('162500');
+  });
+
+  test('percentOf returns null for a zero total and full precision otherwise', () => {
+    expect(percentOf('5', '0')).toBeNull();
+    expect(percentString(percentOf('1', '3')!)).toBe('33.33');
+    expect(percentString(percentOf('2', '3')!)).toBe('66.67');
+  });
+
+  test('rejects values that are not finite decimals', () => {
+    expect(() => toDecimal('abc')).toThrow();
+    expect(() => toDecimal(Number.NaN)).toThrow('Not a finite decimal');
+    expect(() => toDecimal(Number.POSITIVE_INFINITY)).toThrow('Not a finite decimal');
+  });
+});
