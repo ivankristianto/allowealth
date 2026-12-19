@@ -23,6 +23,16 @@ import {
   handleGetAccountSummary,
 } from './dashboard.js';
 import { tokenInfoTool, handleGetTokenInfo } from './token-info.js';
+import {
+  fireSummaryTool,
+  monthlySummaryTool,
+  netWorthBreakdownTool,
+  listExchangeRatesTool,
+  handleGetFireSummary,
+  handleGetMonthlySummary,
+  handleGetNetWorthBreakdown,
+  handleListExchangeRates,
+} from './analytics.js';
 
 type ToolPermissions = readonly Permission[] | typeof ANY_VALID_TOKEN;
 
@@ -40,6 +50,10 @@ export const TOOL_PERMISSIONS: Readonly<Record<string, ToolPermissions>> = {
   get_dashboard: ['accounts:read', 'transactions:read', 'budgets:read'],
   get_account_summary: ['accounts:read'],
   get_token_info: ANY_VALID_TOKEN,
+  get_fire_summary: ['analytics:read'],
+  get_monthly_summary: ['analytics:read'],
+  get_net_worth_breakdown: ['analytics:read'],
+  list_exchange_rates: ['fx:read'],
 };
 
 // Creating or confirming adds a record and overwrites nothing.
@@ -69,6 +83,10 @@ const TOOLS: readonly Tool[] = [
   dashboardTool,
   accountSummaryTool,
   tokenInfoTool,
+  fireSummaryTool,
+  monthlySummaryTool,
+  netWorthBreakdownTool,
+  listExchangeRatesTool,
 ].map((tool) => {
   const required = toolPermissions(tool.name);
   // A tool open to any token reads no workspace data, so it cannot change any either.
@@ -150,6 +168,14 @@ async function runToolCall(
         return await handleGetAccountSummary(args, ctx);
       case 'get_token_info':
         return await handleGetTokenInfo(args, ctx);
+      case 'get_fire_summary':
+        return await handleGetFireSummary(args, ctx);
+      case 'get_monthly_summary':
+        return await handleGetMonthlySummary(args, ctx);
+      case 'get_net_worth_breakdown':
+        return await handleGetNetWorthBreakdown(args, ctx);
+      case 'list_exchange_rates':
+        return await handleListExchangeRates(args, ctx);
       default:
         return {
           isError: true,

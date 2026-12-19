@@ -527,3 +527,114 @@ paths:
           $ref: '../responses/common.yml#/NotFound'
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/cashflows:
+    get:
+      tags: [Accounts]
+      summary: List an account's cashflow ledger
+      description: |
+        Contributions, withdrawals and valuations recorded for the account, oldest first.
+        These are the flows no transfer transaction covers. An account of another workspace
+        returns 404.
+      x-required-permission: accounts:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/AccountCashflowsListResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    post:
+      tags: [Accounts]
+      summary: Record an account cashflow
+      description: |
+        Adds a contribution, withdrawal or valuation to the account in the path. The row is
+        stored in the account currency. A flow also recorded as a transfer transaction counts
+        twice in the cost basis.
+
+        A workspace admin or member may call it with a session.
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/FireAnalytics.yml#/CreateAccountCashflowRequest'
+      responses:
+        '201':
+          description: The row was recorded
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/AccountCashflowResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/cashflows/{cashflowId}:
+    delete:
+      tags: [Accounts]
+      summary: Delete an account cashflow
+      description: |
+        Removes one ledger row. The row must belong to the account in the path, otherwise 404.
+
+        A workspace admin or member may call it with a session.
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+        - name: cashflowId
+          in: path
+          required: true
+          description: Cashflow row ID
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]+$'
+      responses:
+        '200':
+          description: The row was deleted
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/DeletedIdResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

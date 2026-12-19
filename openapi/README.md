@@ -21,6 +21,9 @@ openapi/
 │   ├── forecast.yml                 # Forecast endpoints
 │   ├── calculators.yml              # Calculator endpoints (JSON or rendered HTML partial)
 │   ├── reports.yml                  # Reports endpoints
+│   ├── exchange-rates.yml           # Monthly exchange rate endpoints
+│   ├── sinking-funds.yml            # Sinking funds and safe-to-spend
+│   ├── settings.yml                 # FIRE settings
 │   ├── mcp.yml                      # MCP JSON-RPC endpoint (OAuth tokens and app passwords)
 │   ├── meta.yml                     # GET /api/openapi.json and GET /api/app-password/self
 │   └── admin-diagnostics.yml        # Admin diagnostics endpoint
@@ -92,6 +95,9 @@ openapi/
 │   ├── CategoryDrilldownData.yml    # Category drilldown data
 │   ├── CategoryDrilldownTransaction.yml # Transaction row in a category drilldown
 │   ├── ForecastTimelinePoint.yml    # One point of the wealth forecast timeline
+│   │
+│   │ # Exchange rates, analytics and FIRE
+│   ├── FireAnalytics.yml            # Exchange rates, monthly summary, net worth, FIRE, sinking funds, cashflows
 │   │
 │   │ # Recurring schemas
 │   ├── ConfirmOccurrenceResponse.yml # Confirm result (raw transaction row)

@@ -1,0 +1,1080 @@
+# Exchange rates, analytics, FIRE, sinking funds and account cashflows.
+# Mirrors src/lib/contracts/fire-analytics.ts. Money, rates and percentages are decimal
+# strings, never JSON numbers.
+Currency:
+  type: string
+  enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+
+Month:
+  type: string
+  pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+  example: '2026-03'
+
+IsoDate:
+  type: string
+  format: date
+  example: '2026-03-31'
+
+DecimalString:
+  type: string
+  pattern: '^-?\d+(\.\d+)?$'
+  description: A signed decimal in plain notation. Never a JSON number, never exponent notation.
+  example: '12500000'
+
+MoneyAmountInput:
+  type: string
+  pattern: '^\d{1,15}(\.\d{1,2})?$'
+  description: A positive amount with up to 2 decimal places, as a string.
+  example: '500000.50'
+
+FxRate:
+  type: string
+  pattern: '^\d{1,12}(\.\d{1,6})?$'
+  description: Quote units per 1 base unit, above zero, up to 6 decimal places, as a string.
+  example: '16250.5'
+
+FxRateSource:
+  type: string
+  enum: [identity, spot, previous_month, next_month, default]
+  description: >-
+    Where a rate came from: the month's own stored rate (`spot`), the closest earlier or later
+    stored month, the workspace `default_fx_rate`, or `identity` for the primary currency.
+
+AssetClass:
+  type: string
+  enum: [cash, bond, mutual_fund, stock, gold, crypto, insurance_cash_value, retirement, other]
+
+DeletedId:
+  type: object
+  required: [id]
+  properties:
+    id:
+      type: string
+
+DeletedIdResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/DeletedId'
+
+ExchangeRate:
+  type: object
+  required: [id, base_currency, quote_currency, month, rate, created_at, updated_at]
+  properties:
+    id:
+      type: string
+    base_currency:
+      $ref: '#/Currency'
+    quote_currency:
+      $ref: '#/Currency'
+    month:
+      $ref: '#/Month'
+    rate:
+      $ref: '#/FxRate'
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+ExchangeRateInput:
+  type: object
+  required: [base_currency, quote_currency, month, rate]
+  description: Base and quote currency must differ.
+  properties:
+    base_currency:
+      $ref: '#/Currency'
+    quote_currency:
+      $ref: '#/Currency'
+    month:
+      $ref: '#/Month'
+    rate:
+      $ref: '#/FxRate'
+
+UpsertExchangeRatesRequest:
+  type: object
+  required: [rates]
+  properties:
+    rates:
+      type: array
+      minItems: 1
+      maxItems: 240
+      description: A pair and month may appear only once per request.
+      items:
+        $ref: '#/ExchangeRateInput'
+
+ExchangeRatePairSummary:
+  type: object
+  required: [base_currency, quote_currency, latest, median_12m]
+  properties:
+    base_currency:
+      $ref: '#/Currency'
+    quote_currency:
+      $ref: '#/Currency'
+    latest:
+      type: [object, 'null']
+      description: The most recent stored month among the listed rates.
+      required: [month, rate]
+      properties:
+        month:
+          $ref: '#/Month'
+        rate:
+          $ref: '#/FxRate'
+    median_12m:
+      type: [object, 'null']
+      description: Median of the stored rates in the 12 months ending at `end_month`. Gaps are not filled.
+      required: [rate, end_month, months_used, source]
+      properties:
+        rate:
+          $ref: '#/FxRate'
+        end_month:
+          $ref: '#/Month'
+        months_used:
+          type: integer
+          minimum: 0
+        source:
+          type: string
+          enum: [median, default]
+
+ExchangeRatesList:
+  type: object
+  required: [rates, pairs, default_fx_rate]
+  properties:
+    rates:
+      type: array
+      description: Newest month first.
+      items:
+        $ref: '#/ExchangeRate'
+    pairs:
+      type: array
+      description: One entry per currency pair with stored rates, after filtering.
+      items:
+        $ref: '#/ExchangeRatePairSummary'
+    default_fx_rate:
+      description: Workspace fallback, primary-currency units per 1 unit of the secondary currency.
+      oneOf:
+        - $ref: '#/FxRate'
+        - type: 'null'
+
+ExchangeRatesListResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/ExchangeRatesList'
+
+UpsertExchangeRatesResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          type: object
+          required: [rates]
+          properties:
+            rates:
+              type: array
+              description: The saved rows, in request order.
+              items:
+                $ref: '#/ExchangeRate'
+
+FireSettings:
+  type: object
+  required:
+    [
+      birth_year,
+      target_fire_age,
+      default_real_return_pct,
+      primary_swr_pct,
+      conservative_swr_pct,
+      emergency_fund_months,
+      default_fx_rate,
+    ]
+  properties:
+    birth_year:
+      type: [integer, 'null']
+      minimum: 1900
+      maximum: 2100
+    target_fire_age:
+      type: [integer, 'null']
+      minimum: 18
+      maximum: 100
+    default_real_return_pct:
+      type: string
+      pattern: '^\d{1,3}(\.\d{1,2})?$'
+      description: Above 0, at most 30.
+      example: '4.5'
+    primary_swr_pct:
+      type: string
+      pattern: '^\d{1,3}(\.\d{1,2})?$'
+      description: Primary safe withdrawal rate. Above 0, at most 20.
+      example: '4.0'
+    conservative_swr_pct:
+      type: string
+      pattern: '^\d{1,3}(\.\d{1,2})?$'
+      description: Conservative safe withdrawal rate. Above 0, at most 20.
+      example: '3.5'
+    emergency_fund_months:
+      type: integer
+      minimum: 0
+      maximum: 120
+    default_fx_rate:
+      description: >-
+        Primary-currency units per 1 unit of the secondary currency, used when no rate is stored.
+      oneOf:
+        - $ref: '#/FxRate'
+        - type: 'null'
+
+UpdateFireSettingsRequest:
+  type: object
+  description: Partial update. A field left out keeps its stored value.
+  properties:
+    birth_year:
+      type: [integer, 'null']
+      minimum: 1900
+      maximum: 2100
+    target_fire_age:
+      type: [integer, 'null']
+      minimum: 18
+      maximum: 100
+    default_real_return_pct:
+      type: string
+      pattern: '^\d{1,3}(\.\d{1,2})?$'
+    primary_swr_pct:
+      type: string
+      pattern: '^\d{1,3}(\.\d{1,2})?$'
+    conservative_swr_pct:
+      type: string
+      pattern: '^\d{1,3}(\.\d{1,2})?$'
+    emergency_fund_months:
+      type: integer
+      minimum: 0
+      maximum: 120
+    default_fx_rate:
+      oneOf:
+        - $ref: '#/FxRate'
+        - type: 'null'
+
+FireSettingsResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/FireSettings'
+
+DateRange:
+  type: object
+  required: [start_date, end_date, months]
+  properties:
+    start_date:
+      $ref: '#/IsoDate'
+    end_date:
+      $ref: '#/IsoDate'
+    months:
+      type: integer
+      minimum: 1
+      description: Calendar months the range touches, both ends included. Averages divide by this.
+
+NullableDecimalString:
+  description: Null means not computable, for example a rate with no income.
+  oneOf:
+    - $ref: '#/DecimalString'
+    - type: 'null'
+
+MonthlySummaryRow:
+  type: object
+  required:
+    [
+      month,
+      fx_rate,
+      fx_rate_source,
+      income,
+      passive_income,
+      gross_expense,
+      pass_through,
+      forced_savings,
+      net_burn,
+      savings_rate_pct,
+      by_currency,
+    ]
+  properties:
+    month:
+      $ref: '#/Month'
+    fx_rate:
+      description: Rate applied to the secondary currency this month. Null with one currency or no rate.
+      oneOf:
+        - $ref: '#/FxRate'
+        - type: 'null'
+    fx_rate_source:
+      oneOf:
+        - $ref: '#/FxRateSource'
+        - type: 'null'
+    income:
+      $ref: '#/DecimalString'
+    passive_income:
+      $ref: '#/DecimalString'
+    gross_expense:
+      $ref: '#/DecimalString'
+    pass_through:
+      $ref: '#/DecimalString'
+    forced_savings:
+      $ref: '#/DecimalString'
+    net_burn:
+      $ref: '#/DecimalString'
+    savings_rate_pct:
+      $ref: '#/NullableDecimalString'
+    by_currency:
+      type: array
+      description: Native-currency totals, before conversion.
+      items:
+        type: object
+        required: [currency, income, gross_expense]
+        properties:
+          currency:
+            $ref: '#/Currency'
+          income:
+            $ref: '#/DecimalString'
+          gross_expense:
+            $ref: '#/DecimalString'
+
+MonthlySummaryTotals:
+  type: object
+  required:
+    [income, passive_income, gross_expense, pass_through, forced_savings, net_burn, savings_rate_pct]
+  properties:
+    income:
+      $ref: '#/DecimalString'
+    passive_income:
+      $ref: '#/DecimalString'
+    gross_expense:
+      $ref: '#/DecimalString'
+    pass_through:
+      $ref: '#/DecimalString'
+    forced_savings:
+      $ref: '#/DecimalString'
+    net_burn:
+      $ref: '#/DecimalString'
+    savings_rate_pct:
+      $ref: '#/NullableDecimalString'
+
+MonthlySummary:
+  type: object
+  required: [range, currency, months, totals, missing_fx]
+  properties:
+    range:
+      $ref: '#/DateRange'
+    currency:
+      $ref: '#/Currency'
+    months:
+      type: array
+      description: One row per calendar month in the range, oldest first, empty months included.
+      items:
+        $ref: '#/MonthlySummaryRow'
+    totals:
+      $ref: '#/MonthlySummaryTotals'
+    missing_fx:
+      type: array
+      description: Currencies with activity and no usable rate. Their amounts are left out of the totals.
+      items:
+        $ref: '#/Currency'
+
+MonthlySummaryResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/MonthlySummary'
+
+AppliedFxRate:
+  type: object
+  required: [base_currency, quote_currency, rate, source, source_month]
+  properties:
+    base_currency:
+      $ref: '#/Currency'
+    quote_currency:
+      $ref: '#/Currency'
+    rate:
+      $ref: '#/FxRate'
+    source:
+      $ref: '#/FxRateSource'
+    source_month:
+      oneOf:
+        - $ref: '#/Month'
+        - type: 'null'
+
+NetWorthBreakdown:
+  type: object
+  required:
+    [
+      as_of,
+      currency,
+      fx_rates,
+      total_assets,
+      total_debt,
+      net_worth,
+      liquid_cash,
+      investable,
+      by_asset_class,
+      by_currency,
+      stale_threshold_days,
+      stale_accounts,
+      missing_fx,
+    ]
+  properties:
+    as_of:
+      $ref: '#/IsoDate'
+    currency:
+      $ref: '#/Currency'
+    fx_rates:
+      type: array
+      description: Latest spot rate per non-primary currency held.
+      items:
+        $ref: '#/AppliedFxRate'
+    total_assets:
+      $ref: '#/DecimalString'
+    total_debt:
+      $ref: '#/DecimalString'
+    net_worth:
+      $ref: '#/DecimalString'
+    liquid_cash:
+      $ref: '#/DecimalString'
+    investable:
+      description: bond + mutual_fund + stock + gold
+      $ref: '#/DecimalString'
+    by_asset_class:
+      type: array
+      description: Assets only. Debt is in `total_debt` and `by_currency`.
+      items:
+        type: object
+        required: [asset_class, total, pct_of_assets, account_count, by_currency]
+        properties:
+          asset_class:
+            $ref: '#/AssetClass'
+          total:
+            $ref: '#/DecimalString'
+          pct_of_assets:
+            $ref: '#/NullableDecimalString'
+          account_count:
+            type: integer
+            minimum: 0
+          by_currency:
+            type: array
+            items:
+              type: object
+              required: [currency, amount, amount_converted, account_count]
+              properties:
+                currency:
+                  $ref: '#/Currency'
+                amount:
+                  $ref: '#/DecimalString'
+                amount_converted:
+                  $ref: '#/NullableDecimalString'
+                account_count:
+                  type: integer
+                  minimum: 0
+    by_currency:
+      type: array
+      items:
+        type: object
+        required: [currency, assets, debt, assets_converted, debt_converted, pct_of_assets]
+        properties:
+          currency:
+            $ref: '#/Currency'
+          assets:
+            $ref: '#/DecimalString'
+          debt:
+            $ref: '#/DecimalString'
+          assets_converted:
+            $ref: '#/NullableDecimalString'
+          debt_converted:
+            $ref: '#/NullableDecimalString'
+          pct_of_assets:
+            $ref: '#/NullableDecimalString'
+    stale_threshold_days:
+      type: integer
+      example: 30
+    stale_accounts:
+      type: array
+      description: Active accounts whose balance was last updated more than `stale_threshold_days` ago.
+      items:
+        type: object
+        required:
+          [id, name, type, asset_class, currency, balance, last_updated, days_since_update]
+        properties:
+          id:
+            type: string
+          name:
+            type: string
+          type:
+            type: string
+          asset_class:
+            type: string
+            enum:
+              [cash, bond, mutual_fund, stock, gold, crypto, insurance_cash_value, retirement, other, debt]
+          currency:
+            $ref: '#/Currency'
+          balance:
+            $ref: '#/DecimalString'
+          last_updated:
+            $ref: '#/IsoDate'
+          days_since_update:
+            type: integer
+            minimum: 0
+    missing_fx:
+      type: array
+      items:
+        $ref: '#/Currency'
+
+NetWorthBreakdownResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/NetWorthBreakdown'
+
+FireKpis:
+  type: object
+  required:
+    [
+      true_savings_rate_pct,
+      true_monthly_burn,
+      annualized_burn,
+      annual_surplus,
+      net_worth_spot,
+      invested_plus_gold,
+      liquid_cash,
+      liquid_runway_months,
+      emergency_fund_target,
+      excess_cash_above_ef,
+      passive_income_total,
+      passive_coverage_pct,
+      fire_number_primary,
+      fire_number_conservative,
+    ]
+  properties:
+    true_savings_rate_pct:
+      $ref: '#/NullableDecimalString'
+    true_monthly_burn:
+      $ref: '#/DecimalString'
+    annualized_burn:
+      $ref: '#/DecimalString'
+    annual_surplus:
+      $ref: '#/DecimalString'
+    net_worth_spot:
+      $ref: '#/DecimalString'
+    invested_plus_gold:
+      $ref: '#/DecimalString'
+    liquid_cash:
+      $ref: '#/DecimalString'
+    liquid_runway_months:
+      $ref: '#/NullableDecimalString'
+    emergency_fund_target:
+      $ref: '#/DecimalString'
+    excess_cash_above_ef:
+      $ref: '#/DecimalString'
+    passive_income_total:
+      $ref: '#/DecimalString'
+    passive_coverage_pct:
+      $ref: '#/NullableDecimalString'
+    fire_number_primary:
+      $ref: '#/DecimalString'
+    fire_number_conservative:
+      $ref: '#/DecimalString'
+
+FireSummary:
+  type: object
+  required:
+    [
+      range,
+      as_of,
+      currency,
+      secondary_currency,
+      settings,
+      fx_rates,
+      kpis,
+      monthly,
+      categories,
+      allocation,
+      installment_rolloffs,
+      missing_fx,
+    ]
+  properties:
+    range:
+      $ref: '#/DateRange'
+    as_of:
+      $ref: '#/IsoDate'
+    currency:
+      $ref: '#/Currency'
+    secondary_currency:
+      oneOf:
+        - $ref: '#/Currency'
+        - type: 'null'
+    settings:
+      $ref: '#/FireSettings'
+    fx_rates:
+      type: array
+      items:
+        $ref: '#/AppliedFxRate'
+    kpis:
+      $ref: '#/FireKpis'
+    monthly:
+      type: array
+      items:
+        $ref: '#/MonthlySummaryRow'
+    categories:
+      type: array
+      description: Expense categories with spend in the range, largest first.
+      items:
+        type: object
+        required:
+          [category_id, name, intent, tag, total, monthly_average, pct_of_gross_expense]
+        properties:
+          category_id:
+            type: [string, 'null']
+            description: Null for expenses recorded without a category.
+          name:
+            type: string
+          intent:
+            type: string
+            enum: [consumption, fixed_obligation, pass_through, forced_savings]
+          tag:
+            type: string
+            enum: [fixed, flexible, pass_through, forced_savings]
+          total:
+            $ref: '#/DecimalString'
+          monthly_average:
+            $ref: '#/DecimalString'
+          pct_of_gross_expense:
+            $ref: '#/NullableDecimalString'
+    allocation:
+      type: object
+      required: [total_assets, by_asset_class, by_currency]
+      properties:
+        total_assets:
+          $ref: '#/DecimalString'
+        by_asset_class:
+          type: array
+          items:
+            type: object
+            required: [asset_class, amount, pct]
+            properties:
+              asset_class:
+                $ref: '#/AssetClass'
+              amount:
+                $ref: '#/DecimalString'
+              pct:
+                $ref: '#/NullableDecimalString'
+        by_currency:
+          type: array
+          items:
+            type: object
+            required: [currency, amount, amount_converted, pct]
+            properties:
+              currency:
+                $ref: '#/Currency'
+              amount:
+                $ref: '#/DecimalString'
+              amount_converted:
+                $ref: '#/NullableDecimalString'
+              pct:
+                $ref: '#/NullableDecimalString'
+    installment_rolloffs:
+      type: array
+      description: Active installments, soonest end date first.
+      items:
+        type: object
+        required:
+          [
+            template_id,
+            name,
+            installment_label,
+            category_id,
+            category_name,
+            currency,
+            amount,
+            frequency,
+            interval_count,
+            total_occurrences,
+            completed_occurrences,
+            remaining_occurrences,
+            end_date,
+            monthly_amount,
+            freed_annual_burn,
+            counts_toward_burn,
+          ]
+        properties:
+          template_id:
+            type: string
+          name:
+            type: string
+          installment_label:
+            type: [string, 'null']
+          category_id:
+            type: string
+          category_name:
+            type: string
+          currency:
+            $ref: '#/Currency'
+          amount:
+            $ref: '#/DecimalString'
+          frequency:
+            type: string
+            enum: [weekly, monthly]
+          interval_count:
+            type: integer
+            minimum: 1
+          total_occurrences:
+            type: integer
+            minimum: 1
+          completed_occurrences:
+            type: integer
+            minimum: 0
+          remaining_occurrences:
+            type: integer
+            minimum: 0
+          end_date:
+            $ref: '#/IsoDate'
+          monthly_amount:
+            $ref: '#/NullableDecimalString'
+          freed_annual_burn:
+            $ref: '#/NullableDecimalString'
+          counts_toward_burn:
+            type: boolean
+    missing_fx:
+      type: array
+      items:
+        $ref: '#/Currency'
+
+FireSummaryResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/FireSummary'
+
+SinkingFund:
+  type: object
+  required:
+    [
+      id,
+      name,
+      target_amount,
+      monthly_allocation,
+      currency,
+      linked_category_id,
+      start_month,
+      is_active,
+      reserved_amount,
+      spent_amount,
+      pct_funded,
+    ]
+  properties:
+    id:
+      type: string
+    name:
+      type: string
+    target_amount:
+      $ref: '#/DecimalString'
+    monthly_allocation:
+      $ref: '#/DecimalString'
+    currency:
+      $ref: '#/Currency'
+    linked_category_id:
+      type: [string, 'null']
+    start_month:
+      $ref: '#/Month'
+    is_active:
+      type: boolean
+    reserved_amount:
+      description: Allocations accrued since `start_month`, minus spend in the linked category, 0 to target.
+      $ref: '#/DecimalString'
+    spent_amount:
+      $ref: '#/DecimalString'
+    pct_funded:
+      $ref: '#/NullableDecimalString'
+
+CreateSinkingFundRequest:
+  type: object
+  required: [name, target_amount, monthly_allocation, currency]
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 100
+    target_amount:
+      $ref: '#/MoneyAmountInput'
+    monthly_allocation:
+      $ref: '#/MoneyAmountInput'
+    currency:
+      description: Must be the workspace primary or secondary currency.
+      $ref: '#/Currency'
+    linked_category_id:
+      type: [string, 'null']
+      description: An expense category of the workspace. Its spend draws the reserve down.
+    start_month:
+      description: First month an allocation accrues. Defaults to the current workspace month.
+      $ref: '#/Month'
+
+UpdateSinkingFundRequest:
+  type: object
+  description: Partial update. The currency cannot be changed.
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 100
+    target_amount:
+      $ref: '#/MoneyAmountInput'
+    monthly_allocation:
+      $ref: '#/MoneyAmountInput'
+    linked_category_id:
+      type: [string, 'null']
+    start_month:
+      $ref: '#/Month'
+    is_active:
+      type: boolean
+
+SinkingFundResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/SinkingFund'
+
+SinkingFundsListResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/SinkingFund'
+
+SafeToSpend:
+  type: object
+  required: [as_of, currency, liquid_cash, reserved, safe_to_spend, by_currency, funds, missing_fx]
+  properties:
+    as_of:
+      $ref: '#/IsoDate'
+    currency:
+      $ref: '#/Currency'
+    liquid_cash:
+      $ref: '#/DecimalString'
+    reserved:
+      $ref: '#/DecimalString'
+    safe_to_spend:
+      description: liquid_cash - reserved. Negative when the funds reserve more cash than there is.
+      $ref: '#/DecimalString'
+    by_currency:
+      type: array
+      items:
+        type: object
+        required: [currency, liquid_cash, reserved, safe_to_spend]
+        properties:
+          currency:
+            $ref: '#/Currency'
+          liquid_cash:
+            $ref: '#/DecimalString'
+          reserved:
+            $ref: '#/DecimalString'
+          safe_to_spend:
+            $ref: '#/DecimalString'
+    funds:
+      type: array
+      items:
+        $ref: '#/SinkingFund'
+    missing_fx:
+      type: array
+      items:
+        $ref: '#/Currency'
+
+SafeToSpendResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/SafeToSpend'
+
+AccountCashflow:
+  type: object
+  required: [id, account_id, type, amount, currency, date, notes]
+  properties:
+    id:
+      type: string
+    account_id:
+      type: string
+    type:
+      type: string
+      enum: [contribution, withdrawal, valuation]
+    amount:
+      $ref: '#/DecimalString'
+    currency:
+      $ref: '#/Currency'
+    date:
+      $ref: '#/IsoDate'
+    notes:
+      type: [string, 'null']
+
+CreateAccountCashflowRequest:
+  type: object
+  required: [type, amount, date]
+  properties:
+    type:
+      type: string
+      enum: [contribution, withdrawal, valuation]
+    amount:
+      $ref: '#/MoneyAmountInput'
+    currency:
+      description: Defaults to the account currency and must match it.
+      $ref: '#/Currency'
+    date:
+      description: Not in the future, in the workspace calendar.
+      $ref: '#/IsoDate'
+    notes:
+      type: [string, 'null']
+      maxLength: 200
+
+AccountCashflowResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/AccountCashflow'
+
+AccountCashflowsListResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          type: array
+          description: Oldest first.
+          items:
+            $ref: '#/AccountCashflow'
+
+XirrStatus:
+  type: string
+  enum: [ok, no_cashflows, insufficient_cashflows, no_sign_change, not_converged]
+
+InvestmentPerformance:
+  type: object
+  required: [as_of, currency, accounts, asset_classes, missing_fx]
+  properties:
+    as_of:
+      $ref: '#/IsoDate'
+    currency:
+      $ref: '#/Currency'
+    accounts:
+      type: array
+      description: One row per investment account. Amounts are in the account's own currency.
+      items:
+        type: object
+        required:
+          [
+            account_id,
+            name,
+            type,
+            asset_class,
+            currency,
+            net_invested,
+            current_value,
+            unrealized_gain,
+            unrealized_gain_pct,
+            xirr_pct,
+            xirr_status,
+          ]
+        properties:
+          account_id:
+            type: string
+          name:
+            type: string
+          type:
+            type: string
+          asset_class:
+            $ref: '#/AssetClass'
+          currency:
+            $ref: '#/Currency'
+          net_invested:
+            $ref: '#/DecimalString'
+          current_value:
+            $ref: '#/DecimalString'
+          unrealized_gain:
+            $ref: '#/DecimalString'
+          unrealized_gain_pct:
+            $ref: '#/NullableDecimalString'
+          xirr_pct:
+            description: Annualized money-weighted return in percent, 4 decimals. Null unless `xirr_status` is ok.
+            $ref: '#/NullableDecimalString'
+          xirr_status:
+            $ref: '#/XirrStatus'
+    asset_classes:
+      type: array
+      description: One row per asset class. Amounts are in the primary currency.
+      items:
+        type: object
+        required:
+          [
+            asset_class,
+            account_count,
+            net_invested,
+            current_value,
+            unrealized_gain,
+            unrealized_gain_pct,
+            xirr_pct,
+            xirr_status,
+          ]
+        properties:
+          asset_class:
+            $ref: '#/AssetClass'
+          account_count:
+            type: integer
+            minimum: 0
+          net_invested:
+            $ref: '#/DecimalString'
+          current_value:
+            $ref: '#/DecimalString'
+          unrealized_gain:
+            $ref: '#/DecimalString'
+          unrealized_gain_pct:
+            $ref: '#/NullableDecimalString'
+          xirr_pct:
+            $ref: '#/NullableDecimalString'
+          xirr_status:
+            $ref: '#/XirrStatus'
+    missing_fx:
+      type: array
+      items:
+        $ref: '#/Currency'
+
+InvestmentPerformanceResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/InvestmentPerformance'

@@ -23,6 +23,7 @@ import {
   workspaces,
 } from '@/db/schema';
 import { logAuditEvent } from '@/lib/audit-log';
+import { clearRateLimitStore } from '@/lib/rate-limit';
 import { resetCacheManager } from '@/lib/cache';
 import { mockModuleForFile } from '@/lib/test-helpers/mock-module';
 import * as realAuthServer from '@/lib/auth/server';
@@ -635,6 +636,31 @@ describe('app password authentication on the REST API', () => {
         allowed: ['GET', '/api/reports/expenses'],
         unlisted: ['POST', '/api/reports'],
       },
+      {
+        permission: 'analytics:read',
+        allowed: ['GET', '/api/reports/fire'],
+        unlisted: ['POST', '/api/reports/fire'],
+      },
+      {
+        permission: 'analytics:write',
+        allowed: ['PUT', '/api/settings/fire'],
+        unlisted: ['DELETE', '/api/settings/fire'],
+      },
+      {
+        permission: 'fx:write',
+        allowed: ['POST', '/api/exchange-rates'],
+        unlisted: ['PUT', '/api/exchange-rates/abc123'],
+      },
+      {
+        permission: 'funds:write',
+        allowed: ['DELETE', '/api/sinking-funds/abc123'],
+        unlisted: ['PUT', '/api/sinking-funds/safe-to-spend'],
+      },
+      {
+        permission: 'accounts:write',
+        allowed: ['DELETE', '/api/accounts/abc123/cashflows/def456'],
+        unlisted: ['PUT', '/api/accounts/abc123/cashflows/def456'],
+      },
     ];
 
     for (const { permission, allowed, unlisted } of RESOURCE_CASES) {
@@ -722,8 +748,10 @@ describe('app password authentication on the REST API', () => {
         );
         const mismatches: string[] = [];
         for (const rule of APP_PASSWORD_REST_ROUTES) {
+          // The allowlist has more route and method pairs than one token's 60 requests a minute.
+          clearRateLimitStore();
           for (const method of rule.methods) {
-            const path = rule.path.replaceAll('{id}', 'abc123');
+            const path = rule.path.replace(/\{\w+\}/g, 'abc123');
             const required = rule.permissions[method]!;
             const response = await runChain(createContext(path, { method, bearer: token }));
             const expected = required === ANY_VALID_TOKEN || granted.has(required) ? 200 : 403;
@@ -742,7 +770,7 @@ describe('app password authentication on the REST API', () => {
           const req = r.permissions.GET;
           return req !== undefined && (req === ANY_VALID_TOKEN || !isOptInPermission(req));
         })) {
-          const path = rule.path.replaceAll('{id}', 'abc123');
+          const path = rule.path.replace(/\{\w+\}/g, 'abc123');
           const response = await runChain(createContext(path, { method: 'HEAD', bearer: token }));
           if (response.status !== 200) failures.push(`HEAD ${rule.path} ${response.status}`);
         }

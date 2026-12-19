@@ -68,7 +68,7 @@ describe('MCP tool permissions', () => {
   const toolNames = registerTools().map((tool) => tool.name);
 
   test('every registered tool names known permissions or the any-valid-token marker', () => {
-    expect(toolNames).toHaveLength(9);
+    expect(toolNames).toHaveLength(13);
     const unmapped = toolNames.filter((name) => {
       const required = TOOL_PERMISSIONS[name];
       if (required === ANY_VALID_TOKEN) return false;
@@ -86,7 +86,7 @@ describe('MCP tool permissions', () => {
     expect(open).toEqual(['get_token_info']);
   });
 
-  test('each scope preset sees exactly the tools it saw before permissions', () => {
+  test('each scope preset sees the read tools, and read-write adds only the two add tools', () => {
     const toolsFor = (scope: AppPasswordScope) =>
       registerTools({ permissions: expandPermissionGrants(APP_PASSWORD_PRESETS[scope].grants) })
         .map((tool) => tool.name)
@@ -95,9 +95,13 @@ describe('MCP tool permissions', () => {
       'get_account_summary',
       'get_budget_summary',
       'get_dashboard',
+      'get_fire_summary',
+      'get_monthly_summary',
+      'get_net_worth_breakdown',
       'get_token_info',
       'list_accounts',
       'list_categories',
+      'list_exchange_rates',
       'list_transactions',
     ];
 
@@ -152,6 +156,10 @@ describe('MCP tool annotations', () => {
       get_dashboard: { readOnlyHint: true },
       get_account_summary: { readOnlyHint: true },
       get_token_info: { readOnlyHint: true },
+      get_fire_summary: { readOnlyHint: true },
+      get_monthly_summary: { readOnlyHint: true },
+      get_net_worth_breakdown: { readOnlyHint: true },
+      list_exchange_rates: { readOnlyHint: true },
     });
   });
 });

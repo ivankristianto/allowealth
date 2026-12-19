@@ -10,6 +10,16 @@ CreateAccountRequest:
           maxLength: 255
         categoryId:
           type: string
+        type:
+          type: string
+          enum:
+            [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, other, credit_card, loan]
+          description: >-
+            Optional next to `categoryId`: `gold`, `insurance_cash_value` or `retirement` is stored
+            as the account type and the category is kept, when the category is an asset category
+            with no type of its own (a custom one, Other, or Commodities & Precious Metals). On any
+            other category that returns 400 `ACCOUNT_TYPE_CATEGORY_MISMATCH`. Any other value sent
+            with `categoryId` is ignored and the type comes from the category.
         balance:
           type: string
           pattern: '^\d+(\.\d{1,2})?$'

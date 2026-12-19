@@ -82,8 +82,17 @@ fund, stock and gold. Only active, non-deleted accounts count. An account is sta
 `last_updated` is more than 30 days before the workspace's today.
 
 Existing accounts of type `other` are not reclassified by the migration. A user moves one to
-`gold`, `insurance_cash_value` or `retirement` by editing the account
-(`PUT /api/accounts/:id` with `type`).
+`gold`, `insurance_cash_value` or `retirement` by editing the account.
+
+`POST /api/accounts` and `PUT /api/accounts/:id` take `categoryId` and `type` together. One of
+those three types is stored and the category is kept, when the category is an asset category
+with no type of its own: a custom one, Other, or Commodities & Precious Metals. On any other
+category the request fails with 400 `ACCOUNT_TYPE_CATEGORY_MISMATCH`, because `account_class`
+and the asset or debt split would contradict the category. Any other `type` sent with a
+`categoryId` is ignored and the type comes from the category, as before. A later edit that sends
+only `categoryId` keeps the explicit type while the category still has no type of its own, and
+replaces it when the account moves to a category that has one. The rule lives in
+`resolveAccountTypeForCategory` (`src/lib/constants/account-categories.ts`).
 
 ## Installments
 
@@ -115,3 +124,39 @@ cash (cash, bank and e-wallet accounts) minus what active funds reserve.
 Stored as one validated JSON value in `workspace_meta` under `fire_settings`. It is a single
 small record per workspace that is only read whole, which is what the meta store already does
 for workspace settings, and it needs no table or migration.
+
+## REST routes and MCP tools
+
+Routes are thin: `getWorkspaceUser`, the contract's valibot schema, one service call, the
+`{ success, data }` envelope. Query strings go through `validateQuery` and errors through
+`routeErrorResponse` (both in `src/lib/api-utils.ts`).
+
+| Method and path                                  | Service call                            | App password permission |
+| ------------------------------------------------ | --------------------------------------- | ----------------------- |
+| `GET /api/exchange-rates`                        | `exchangeRateService.list`              | `fx:read`               |
+| `POST /api/exchange-rates`                       | `exchangeRateService.upsertMany`        | `fx:write`              |
+| `DELETE /api/exchange-rates/:id`                 | `exchangeRateService.delete`            | `fx:write`              |
+| `GET /api/reports/fire`                          | `analyticsService.getFireSummary`       | `analytics:read`        |
+| `GET /api/reports/monthly-summary`               | `analyticsService.getMonthlySummary`    | `analytics:read`        |
+| `GET /api/reports/net-worth-breakdown`           | `analyticsService.getNetWorthBreakdown` | `analytics:read`        |
+| `GET /api/reports/investment-performance`        | `accountCashflowService.getPerformance` | `analytics:read`        |
+| `GET /api/settings/fire`                         | `fireSettingsService.get`               | `analytics:read`        |
+| `PUT /api/settings/fire`                         | `fireSettingsService.update`            | `analytics:write`       |
+| `GET /api/sinking-funds`                         | `sinkingFundService.list`               | `funds:read`            |
+| `POST /api/sinking-funds`                        | `sinkingFundService.create`             | `funds:write`           |
+| `PUT /api/sinking-funds/:id`                     | `sinkingFundService.update`             | `funds:write`           |
+| `DELETE /api/sinking-funds/:id`                  | `sinkingFundService.delete`             | `funds:write`           |
+| `GET /api/sinking-funds/safe-to-spend`           | `sinkingFundService.getSafeToSpend`     | `funds:read`            |
+| `GET /api/accounts/:id/cashflows`                | `accountCashflowService.list`           | `accounts:read`         |
+| `POST /api/accounts/:id/cashflows`               | `accountCashflowService.create`         | `accounts:write`        |
+| `DELETE /api/accounts/:id/cashflows/:cashflowId` | `accountCashflowService.delete`         | `accounts:write`        |
+
+With a session, every workspace admin and member may call all of them, the same as workspace
+preferences, budget categories and account edits. Super admins have no workspace and get 401.
+The four write permissions are opt-in, so neither app password preset holds them.
+
+MCP tools `get_fire_summary`, `get_monthly_summary`, `get_net_worth_breakdown` (all
+`analytics:read`) and `list_exchange_rates` (`fx:read`) parse their arguments with the same
+contract schemas and return the service result as JSON, so a tool and its REST route give the
+same object. There is no MCP tool that writes exchange rates: an upsert overwrites, and MCP
+tools only add records (ADR 010).

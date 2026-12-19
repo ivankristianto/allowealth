@@ -34,7 +34,7 @@ function listFileRoutes(): FileRoute[] {
       .replace(/\.ts$/, '')
       .replace(/(^|\/)index$/, '')}`.replace(/\/$/, '');
     routes.push({
-      template: routePath.replace(/\[\.\.\.[^\]]+\]/g, '{rest}').replace(/\[[^\]]+\]/g, '{id}'),
+      template: routePath.replace(/\[\.\.\.[^\]]+\]/g, '{rest}').replace(/\[([^\]]+)\]/g, '{$1}'),
       concretePath: routePath
         .replace(/\[\.\.\.[^\]]+\]/g, 'sign-in/email')
         .replace(/\[[^\]]+\]/g, 'abc123XYZ_-'),
@@ -211,6 +211,75 @@ describe('authorizeAppPasswordRequest', () => {
     expect(authorizeAppPasswordRequest('GET', '/api/transactions/', READ_PERMISSIONS).allowed).toBe(
       true
     );
+  });
+});
+
+describe('FX, analytics, FIRE and sinking fund routes', () => {
+  const READS = [
+    ['/api/exchange-rates', 'fx:read'],
+    ['/api/reports/fire', 'analytics:read'],
+    ['/api/reports/monthly-summary', 'analytics:read'],
+    ['/api/reports/net-worth-breakdown', 'analytics:read'],
+    ['/api/reports/investment-performance', 'analytics:read'],
+    ['/api/settings/fire', 'analytics:read'],
+    ['/api/sinking-funds', 'funds:read'],
+    ['/api/sinking-funds/safe-to-spend', 'funds:read'],
+    ['/api/accounts/abc123/cashflows', 'accounts:read'],
+  ] as const;
+  const WRITES = [
+    ['POST', '/api/exchange-rates', 'fx:write'],
+    ['DELETE', '/api/exchange-rates/abc123', 'fx:write'],
+    ['PUT', '/api/settings/fire', 'analytics:write'],
+    ['POST', '/api/sinking-funds', 'funds:write'],
+    ['PUT', '/api/sinking-funds/abc123', 'funds:write'],
+    ['DELETE', '/api/sinking-funds/abc123', 'funds:write'],
+    ['POST', '/api/accounts/abc123/cashflows', 'accounts:write'],
+    ['DELETE', '/api/accounts/abc123/cashflows/def456', 'accounts:write'],
+  ] as const;
+
+  for (const [path, permission] of READS) {
+    test(`GET ${path} needs ${permission}, which the read preset holds`, () => {
+      expect(authorizeAppPasswordRequest('GET', path, READ_PERMISSIONS).allowed).toBe(true);
+      expect(authorizeAppPasswordRequest('GET', path, [permission]).allowed).toBe(true);
+      expect(
+        authorizeAppPasswordRequest(
+          'GET',
+          path,
+          PERMISSION_IDS.filter((candidate) => candidate !== permission)
+        )
+      ).toMatchObject({ code: 'APP_PASSWORD_PERMISSION_MISSING', details: { permission } });
+    });
+  }
+
+  for (const [method, path, permission] of WRITES) {
+    test(`${method} ${path} is closed to both presets and opens only with ${permission}`, () => {
+      for (const preset of [READ_PERMISSIONS, ALL_PERMISSIONS]) {
+        expect(authorizeAppPasswordRequest(method, path, preset)).toMatchObject({
+          allowed: false,
+          code: 'APP_PASSWORD_PERMISSION_MISSING',
+          details: { permission },
+        });
+      }
+      expect(authorizeAppPasswordRequest(method, path, [permission]).allowed).toBe(true);
+    });
+  }
+
+  test('the fund {id} rule does not open safe-to-spend, and methods without a rule stay closed', () => {
+    for (const [method, path] of [
+      ['PUT', '/api/sinking-funds/safe-to-spend'],
+      ['DELETE', '/api/sinking-funds/safe-to-spend'],
+      ['PUT', '/api/exchange-rates/abc123'],
+      ['POST', '/api/reports/fire'],
+      ['DELETE', '/api/settings/fire'],
+      ['PUT', '/api/accounts/abc123/cashflows/def456'],
+      ['DELETE', '/api/accounts/abc123/cashflows'],
+      ['DELETE', '/api/accounts/abc123/cashflows/a.b'],
+    ] as const) {
+      expect(authorizeAppPasswordRequest(method, path, PERMISSION_IDS)).toMatchObject({
+        allowed: false,
+        code: 'APP_PASSWORD_ROUTE_NOT_ALLOWED',
+      });
+    }
   });
 });
 
