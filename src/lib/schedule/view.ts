@@ -109,10 +109,25 @@ export function cellLabel(
   return `${where}: ${formatExactCurrency(cell.amount, holding.currency)} ${CELL_STATE_LABELS[cell.basis]}${flags}`;
 }
 
-/** "6.6% · every 6 months" */
+const SHORT_FREQUENCY: Record<ScheduleHolding['frequency'], string> = {
+  monthly: 'monthly',
+  quarterly: 'quarterly',
+  semiannual: 'half-yearly',
+  annual: 'yearly',
+  at_maturity: 'at maturity',
+  manual: 'typed by hand',
+};
+
+/** "6.6% · half-yearly", short enough for the name column. */
 export function termsSummary(holding: ScheduleHolding): string {
-  const frequency = SCHEDULE_FREQUENCY_LABELS[holding.frequency].toLowerCase();
-  return holding.coupon_rate_pct ? `${holding.coupon_rate_pct}% · ${frequency}` : frequency;
+  const frequency = SHORT_FREQUENCY[holding.frequency];
+  if (!holding.coupon_rate_pct) return frequency;
+  return `${Number(Number(holding.coupon_rate_pct).toFixed(2))}% · ${frequency}`;
+}
+
+/** A foreign-currency figure in the grid: whole units in the compact view, exact otherwise. */
+export function formatForeignAmount(amount: string, currency: Currency, exact: boolean): string {
+  return formatExactCurrency(exact ? amount : String(Math.round(Number(amount))), currency);
 }
 
 /** How the computed amount came about, for the cell editor. Null when nothing is computed. */

@@ -3,6 +3,7 @@ import type { ScheduleCell } from '@/lib/contracts/schedule';
 import {
   cellLabel,
   formatDay,
+  formatForeignAmount,
   formatGridAmount,
   longMonth,
   ribbonHeights,
@@ -62,6 +63,8 @@ describe('schedule view helpers', () => {
     expect(formatGridAmount('16500000', 'IDR', false)).toBe('16.500');
     expect(formatGridAmount('16500499', 'IDR', false)).toBe('16.500');
     expect(formatGridAmount('16500000', 'IDR', true)).toBe('Rp16.500.000');
+    expect(formatForeignAmount('687.88', 'USD', false)).toBe('$688');
+    expect(formatForeignAmount('687.88', 'USD', true)).toBe('$687.88');
   });
 
   test('cell labels say the state in words', () => {

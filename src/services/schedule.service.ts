@@ -838,6 +838,10 @@ export class ScheduleService {
       ];
     });
 
+    holdings.sort(
+      (a, b) => a.owner_name.localeCompare(b.owner_name) || a.name.localeCompare(b.name)
+    );
+
     const realized = this.buildRealized(income, months, converter, settings, missingFx);
     const secondaryAssumed = converter.secondary ? assumedFor(converter.secondary) : null;
 

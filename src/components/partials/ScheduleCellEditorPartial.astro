@@ -154,32 +154,34 @@ const figure = 'font-mono tabular-nums';
           </a>
         </p>
       )}
-      <ul class="mt-2 divide-y divide-edge-subtle rounded-xl border border-edge">
-        {[...linked, ...free].map((candidate) => (
-          <li class="flex items-center justify-between gap-3 px-3 py-2">
-            <span class="min-w-0 text-sm">
-              <span class:list={['block font-semibold text-ink', figure]}>
-                {formatExactCurrency(candidate.amount, candidate.currency)}
+      {candidates.length > 0 && (
+        <ul class="mt-2 divide-y divide-edge-subtle rounded-xl border border-edge">
+          {[...linked, ...free].map((candidate) => (
+            <li class="flex items-center justify-between gap-3 px-3 py-2">
+              <span class="min-w-0 text-sm">
+                <span class:list={['block font-semibold text-ink', figure]}>
+                  {formatExactCurrency(candidate.amount, candidate.currency)}
+                </span>
+                <span class="block truncate text-xs text-ink-muted">
+                  {formatDay(candidate.date)} · {candidate.landing_account}
+                  {candidate.description && ` · ${candidate.description}`}
+                </span>
               </span>
-              <span class="block truncate text-xs text-ink-muted">
-                {formatDay(candidate.date)} · {candidate.landing_account}
-                {candidate.description && ` · ${candidate.description}`}
-              </span>
-            </span>
-            <button
-              type="button"
-              class:list={[
-                'button button-sm min-h-11 shrink-0 rounded-lg',
-                candidate.linked ? 'button-outline' : 'button-accent',
-              ]}
-              data-receipt-action={candidate.linked ? 'unlink' : 'link'}
-              data-transaction-id={candidate.transaction_id}
-            >
-              {candidate.linked ? 'Unlink' : 'Link'}
-            </button>
-          </li>
-        ))}
-      </ul>
+              <button
+                type="button"
+                class:list={[
+                  'button button-sm min-h-11 shrink-0 rounded-lg',
+                  candidate.linked ? 'button-outline' : 'button-accent',
+                ]}
+                data-receipt-action={candidate.linked ? 'unlink' : 'link'}
+                data-transaction-id={candidate.transaction_id}
+              >
+                {candidate.linked ? 'Unlink' : 'Link'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )}
 

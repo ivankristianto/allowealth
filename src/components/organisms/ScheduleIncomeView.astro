@@ -17,6 +17,7 @@ import {
   CELL_STATE_LABELS,
   cellLabel,
   formatDay,
+  formatForeignAmount,
   formatGridAmount,
   longMonth,
   ribbonHeights,
@@ -74,9 +75,9 @@ const termsOf = (holding: ScheduleHolding) =>
     purchase_price: holding.purchase_price ?? '',
   });
 
-const monthCol = state.exact ? 'min-w-32' : 'w-14 min-w-14';
+const monthCol = state.exact ? 'min-w-32' : 'w-13 min-w-13';
 const nameCol =
-  'sticky left-0 z-10 w-40 min-w-40 max-w-40 border-r border-edge px-3 py-2 text-left 2xl:w-56 2xl:min-w-56 2xl:max-w-56';
+  'sticky left-0 z-10 w-52 min-w-52 max-w-52 border-r border-edge px-3 py-2 text-left';
 const figure = 'font-mono tabular-nums';
 const gridFigure = 'font-mono text-xs tabular-nums';
 
@@ -143,6 +144,9 @@ const realizedSections = [
     <span>
       {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'} Totals count income
       only.
+      {data.holdings.some((holding) => holding.currency !== primary) &&
+        !state.exact &&
+        ' Dollar rows show whole dollars with rupiah beneath.'}
     </span>
     <span class="inline-flex items-center gap-1.5">
       <span class="relative inline-block size-3 bg-surface-raised">
@@ -193,7 +197,7 @@ const realizedSections = [
           {months.map((entry, index) => (
             <th
               scope="col"
-              class:list={[monthCol, 'px-1 py-2 text-right font-semibold', edge(index)]}
+              class:list={[monthCol, 'px-0.5 py-2 text-right font-semibold', edge(index)]}
               aria-current={entry.month === data.current_month ? 'date' : undefined}
             >
               <span
@@ -225,7 +229,7 @@ const realizedSections = [
             {group.months.map((amount, index) => (
               <td
                 class:list={[
-                  'px-1 pb-2 pt-4 text-right font-semibold whitespace-nowrap',
+                  'px-0.5 pb-2 pt-4 text-right font-semibold whitespace-nowrap',
                   gridFigure,
                   edge(index),
                 ]}
@@ -247,7 +251,10 @@ const realizedSections = [
                   data-schedule-terms={termsOf(holding)}
                   aria-label={`Edit the schedule of ${holding.name}`}
                 >
-                  <span class="block truncate text-sm font-semibold text-ink" title={holding.name}>
+                  <span
+                    class="line-clamp-2 text-sm font-semibold wrap-anywhere text-ink"
+                    title={holding.name}
+                  >
                     {holding.name}
                   </span>
                   <span class="block truncate text-xs text-ink-muted">
@@ -272,7 +279,7 @@ const realizedSections = [
                         type="button"
                         tabindex="-1"
                         class:list={[
-                          'flex min-h-11 w-full flex-col items-end justify-center px-1 py-1 whitespace-nowrap hover:bg-surface-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+                          'flex min-h-11 w-full flex-col items-end justify-center px-0.5 py-1 whitespace-nowrap hover:bg-surface-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
                           gridFigure,
                         ]}
                         data-schedule-cell
@@ -312,7 +319,7 @@ const realizedSections = [
                             )}
                             <span>
                               {foreign
-                                ? formatExactCurrency(cell.amount, holding.currency)
+                                ? formatForeignAmount(cell.amount, holding.currency, state.exact)
                                 : grid(cell.amount)}
                             </span>
                             {foreign && (
@@ -331,7 +338,9 @@ const realizedSections = [
               })}
               <td class:list={['px-2 py-1 text-right whitespace-nowrap', gridFigure]}>
                 {holding.currency !== primary && (
-                  <span class="block">{formatExactCurrency(holding.total, holding.currency)}</span>
+                  <span class="block">
+                    {formatForeignAmount(holding.total, holding.currency, state.exact)}
+                  </span>
                 )}
                 <span class:list={[holding.currency !== primary && 'text-xs text-ink-muted']}>
                   {grid(holding.total_converted)}
@@ -365,7 +374,7 @@ const realizedSections = [
             {row.months.map((amount, index) => (
               <td
                 class:list={[
-                  'px-1 py-2.5 text-right whitespace-nowrap',
+                  'px-0.5 py-2.5 text-right whitespace-nowrap',
                   gridFigure,
                   edge(index),
                   row.strong ? 'font-bold' : 'font-medium',
@@ -406,7 +415,7 @@ const realizedSections = [
               </th>
               {row.months.map((amount, index) => (
                 <td
-                  class:list={['px-1 py-2 text-right whitespace-nowrap', gridFigure, edge(index)]}
+                  class:list={['px-0.5 py-2 text-right whitespace-nowrap', gridFigure, edge(index)]}
                 >
                   {isZero(amount) ? '' : grid(amount)}
                 </td>

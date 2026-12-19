@@ -57,9 +57,9 @@ function installmentLine(row: ExpenseScheduleRow, atIndex?: number): string | nu
   return at ? `${at} of ${row.installment.total} · ${end}` : end;
 }
 
-const monthCol = state.exact ? 'min-w-32' : 'w-14 min-w-14';
+const monthCol = state.exact ? 'min-w-32' : 'w-13 min-w-13';
 const nameCol =
-  'sticky left-0 z-10 w-40 min-w-40 max-w-40 border-r border-edge px-3 py-2 text-left 2xl:w-56 2xl:min-w-56 2xl:max-w-56';
+  'sticky left-0 z-10 w-52 min-w-52 max-w-52 border-r border-edge px-3 py-2 text-left';
 const figure = 'font-mono tabular-nums';
 const gridFigure = 'font-mono text-xs tabular-nums';
 ---
@@ -86,7 +86,7 @@ const gridFigure = 'font-mono text-xs tabular-nums';
             Bill
           </th>
           {months.map((entry) => (
-            <th scope="col" class:list={[monthCol, 'px-1 pb-2 pt-4 text-right font-semibold']}>
+            <th scope="col" class:list={[monthCol, 'px-0.5 pb-2 pt-4 text-right font-semibold']}>
               <span
                 class:list={[
                   entry.month === data.current_month &&
@@ -113,7 +113,9 @@ const gridFigure = 'font-mono text-xs tabular-nums';
               <span class="ml-1 font-normal text-ink-muted">{group.count}</span>
             </th>
             {group.months.map((amount) => (
-              <td class:list={['px-1 py-2 text-right font-semibold whitespace-nowrap', gridFigure]}>
+              <td
+                class:list={['px-0.5 py-2 text-right font-semibold whitespace-nowrap', gridFigure]}
+              >
                 {isZero(amount) ? '' : grid(amount)}
               </td>
             ))}
@@ -124,7 +126,10 @@ const gridFigure = 'font-mono text-xs tabular-nums';
           {group.rows.map((row) => (
             <tr class="border-b border-edge">
               <th scope="row" class:list={[nameCol, 'bg-surface font-normal']}>
-                <span class="block truncate text-sm font-semibold text-ink" title={row.name}>
+                <span
+                  class="line-clamp-2 text-sm font-semibold wrap-anywhere text-ink"
+                  title={row.name}
+                >
                   {row.name}
                 </span>
                 <span class="block truncate text-xs text-ink-muted">
@@ -174,7 +179,7 @@ const gridFigure = 'font-mono text-xs tabular-nums';
             Total
           </th>
           {data.totals.months.map((amount) => (
-            <td class:list={['px-1 py-2.5 text-right font-bold whitespace-nowrap', gridFigure]}>
+            <td class:list={['px-0.5 py-2.5 text-right font-bold whitespace-nowrap', gridFigure]}>
               {isZero(amount) ? <span class="text-ink-muted">0</span> : grid(amount)}
             </td>
           ))}
