@@ -8,6 +8,7 @@ import {
   type CreateCategoryInput,
   type UpdateCategoryInput,
 } from '@/lib/validation/categories';
+import { DEFAULT_CATEGORY_INTENT } from '@/lib/enums';
 import { CategoryServiceError, ServiceErrorCode } from './service-errors';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
@@ -60,6 +61,7 @@ export class CategoryService {
           type: validated.type,
           income_source_type:
             validated.type === 'income' ? (validated.income_source_type ?? 'other') : 'other',
+          intent: validated.intent ?? DEFAULT_CATEGORY_INTENT,
           description: validated.description,
           icon: validated.icon,
           color: validated.color,
@@ -150,6 +152,7 @@ export class CategoryService {
     if (validated.icon !== undefined) updateData.icon = validated.icon;
     if (validated.color !== undefined) updateData.color = validated.color;
     if (validated.is_active !== undefined) updateData.is_active = validated.is_active;
+    if (validated.intent !== undefined) updateData.intent = validated.intent;
     if (resolvedCategoryType === 'expense') {
       updateData.income_source_type = 'other';
     } else if (validated.income_source_type !== undefined) {

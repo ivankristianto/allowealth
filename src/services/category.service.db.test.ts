@@ -32,6 +32,83 @@ function storedColor(raw: MemoryDb['raw'], id: string): string {
   ).color;
 }
 
+describe('CategoryService intent on a real database', () => {
+  let memory: MemoryDb;
+  let service: CategoryService;
+
+  beforeEach(() => {
+    resetCacheManager();
+    memory = createMemoryDb();
+    seedWorkspaceOwner(memory.raw, WORKSPACE, USER);
+    service = new CategoryService(memory.db);
+  });
+
+  const storedIntent = (id: string) =>
+    (
+      memory.raw.query('SELECT intent FROM budget_categories WHERE id = ?').get(id) as {
+        intent: string;
+      }
+    ).intent;
+
+  test('a category created without an intent is consumption', async () => {
+    const category = await service.create({
+      workspace_id: WORKSPACE,
+      created_by_user_id: USER,
+      name: 'Groceries',
+      type: 'expense',
+    });
+    expect(category.intent).toBe('consumption');
+  });
+
+  test('a row inserted without the column, as before the migration, reads as consumption', async () => {
+    memory.raw.run(
+      `INSERT INTO budget_categories (id, workspace_id, created_by_user_id, name, type)
+       VALUES ('old', ?, ?, 'Old Category', 'expense')`,
+      [WORKSPACE, USER]
+    );
+    expect((await service.findById('old', WORKSPACE))?.intent).toBe('consumption');
+  });
+
+  test('create and update store each intent', async () => {
+    const category = await service.create({
+      workspace_id: WORKSPACE,
+      created_by_user_id: USER,
+      name: 'Pension Fund',
+      type: 'expense',
+      intent: 'forced_savings',
+    });
+    expect(storedIntent(category.id)).toBe('forced_savings');
+
+    for (const intent of ['pass_through', 'fixed_obligation', 'consumption'] as const) {
+      const updated = await service.update(category.id, WORKSPACE, { intent });
+      expect(updated?.intent).toBe(intent);
+    }
+  });
+
+  test('an update that leaves the intent out keeps it', async () => {
+    const category = await service.create({
+      workspace_id: WORKSPACE,
+      created_by_user_id: USER,
+      name: 'Work Travel',
+      type: 'expense',
+      intent: 'pass_through',
+    });
+    await service.update(category.id, WORKSPACE, { name: 'Work Trips' });
+    expect(storedIntent(category.id)).toBe('pass_through');
+  });
+
+  test('rejects an unknown intent', async () => {
+    const attempt = service.create({
+      workspace_id: WORKSPACE,
+      created_by_user_id: USER,
+      name: 'Mystery',
+      type: 'expense',
+      intent: 'investment' as never,
+    });
+    await expect(attempt).rejects.toThrow();
+  });
+});
+
 describe('CategoryService colours on a real database', () => {
   let memory: MemoryDb;
   let service: CategoryService;
