@@ -1,0 +1,309 @@
+/**
+ * Schedule page: the cell dialog, the holding form and arrow-key movement in the grid.
+ * Every write reloads the page from the server, so no figure is computed in the browser.
+ */
+import { csrfFetch } from '@/lib/csrf-client';
+import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
+import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
+import { onPageReady } from '@/lib/page-lifecycle.client';
+import { addToast } from '@/lib/stores/toastStore';
+
+const SCROLL_KEY = 'schedule-scroll';
+const TERM_FIELDS = [
+  'instrument_group',
+  'frequency',
+  'principal',
+  'coupon_rate_pct',
+  'purchase_date',
+  'maturity_date',
+  'first_payment_date',
+  'disposed_on',
+  'purchase_price',
+] as const;
+
+interface ApiError {
+  error?: { message?: string; details?: Array<{ message?: string }> };
+}
+
+async function errorMessage(response: Response, fallback: string): Promise<string> {
+  const body = (await response.json().catch(() => null)) as ApiError | null;
+  return body?.error?.details?.[0]?.message ?? body?.error?.message ?? fallback;
+}
+
+/** Plain digits with a dot for decimals, from what a person types ("16.500.000" or "960,50"). */
+export function plainAmount(value: string, currency: string): string {
+  const trimmed = value.replace(/\s/g, '');
+  if (currency === 'IDR') return trimmed.replace(/\./g, '').replace(',', '.');
+  return trimmed.replace(/,/g, '');
+}
+
+function showError(target: Element | null, message: string): void {
+  if (!(target instanceof HTMLElement)) return;
+  target.textContent = message;
+  target.classList.remove('hidden');
+}
+
+async function reload(): Promise<void> {
+  sessionStorage.setItem(
+    SCROLL_KEY,
+    JSON.stringify({ path: location.pathname + location.search, y: window.scrollY })
+  );
+  const { navigate } = await import('astro:transitions/client');
+  await navigate(location.pathname + location.search, { history: 'replace' });
+}
+
+function restoreScroll(): void {
+  const saved = sessionStorage.getItem(SCROLL_KEY);
+  if (!saved) return;
+  sessionStorage.removeItem(SCROLL_KEY);
+  const { path, y } = JSON.parse(saved) as { path: string; y: number };
+  if (path === location.pathname + location.search) window.scrollTo(0, y);
+}
+
+async function send(
+  url: string,
+  method: 'PUT' | 'POST' | 'DELETE',
+  body: unknown,
+  failure: string
+): Promise<string | null> {
+  const response = await csrfFetch(url, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return response.ok ? null : errorMessage(response, failure);
+}
+
+async function openCell(dialog: HTMLDialogElement, cell: HTMLElement): Promise<void> {
+  const body = dialog.querySelector<HTMLElement>('[data-cell-body]');
+  const loading = dialog.querySelector<HTMLElement>('[data-cell-loading]');
+  if (!body || !loading) return;
+  body.replaceChildren();
+  loading.hidden = false;
+  cell.focus();
+  dialog.showModal();
+  try {
+    const html = await fetchPartial('/api/schedule/cell', {
+      params: { account_id: cell.dataset.accountId ?? '', month: cell.dataset.month ?? '' },
+    });
+    replaceWithSanitizedHtml(body, html);
+  } catch (error) {
+    const message =
+      error instanceof PartialRequestError ? error.message : 'This month could not be loaded.';
+    dialog.close();
+    addToast(message, 'error');
+  } finally {
+    loading.hidden = true;
+  }
+}
+
+function editorOf(element: Element): HTMLElement | null {
+  return element.closest<HTMLElement>('[data-schedule-editor]');
+}
+
+async function saveOverride(form: HTMLFormElement): Promise<void> {
+  const editor = editorOf(form);
+  const input = form.querySelector<HTMLInputElement>('input[name="amount"]');
+  if (!editor || !input) return;
+  const amount = plainAmount(input.value, editor.dataset.currency ?? 'IDR');
+  if (amount === '') {
+    showError(form.querySelector('[data-override-error]'), 'Type an amount, or reset to computed.');
+    return;
+  }
+  const failure = await send(
+    `/api/accounts/${editor.dataset.accountId}/schedule/overrides/${editor.dataset.month}`,
+    'PUT',
+    { amount },
+    'The amount could not be saved.'
+  );
+  if (failure) {
+    showError(form.querySelector('[data-override-error]'), failure);
+    return;
+  }
+  addToast('Amount saved', 'success');
+  await reload();
+}
+
+async function resetOverride(button: HTMLElement): Promise<void> {
+  const editor = editorOf(button);
+  if (!editor) return;
+  const failure = await send(
+    `/api/accounts/${editor.dataset.accountId}/schedule/overrides/${editor.dataset.month}`,
+    'DELETE',
+    undefined,
+    'The amount could not be reset.'
+  );
+  if (failure) return void addToast(failure, 'error');
+  addToast('Back to the computed amount', 'success');
+  await reload();
+}
+
+async function changeReceipt(button: HTMLElement): Promise<void> {
+  const editor = editorOf(button);
+  const transactionId = button.dataset.transactionId;
+  if (!editor || !transactionId) return;
+  const linking = button.dataset.receiptAction === 'link';
+  const failure = linking
+    ? await send(
+        '/api/schedule/receipts',
+        'POST',
+        { transaction_id: transactionId, account_id: editor.dataset.accountId },
+        'The receipt could not be linked.'
+      )
+    : await send(
+        `/api/schedule/receipts/${transactionId}`,
+        'DELETE',
+        undefined,
+        'The receipt could not be unlinked.'
+      );
+  if (failure) return void addToast(failure, 'error');
+  addToast(linking ? 'Receipt linked' : 'Receipt unlinked', 'success');
+  await reload();
+}
+
+function openTerms(dialog: HTMLDialogElement, trigger: HTMLElement): void {
+  const form = dialog.querySelector<HTMLFormElement>('[data-terms-form]');
+  const title = dialog.querySelector<HTMLElement>('[data-terms-title]');
+  const accountField = dialog.querySelector<HTMLElement>('[data-terms-account-field]');
+  if (!form || !title || !accountField) return;
+
+  const raw = trigger.dataset.scheduleTerms;
+  const terms = raw ? (JSON.parse(raw) as Record<string, string>) : null;
+  form.reset();
+  form.dataset.accountId = terms?.account_id ?? '';
+  form.dataset.currency = terms?.currency ?? '';
+  accountField.hidden = terms !== null;
+  title.textContent = terms ? `Schedule of ${terms.name}` : 'Add a holding schedule';
+  if (terms) {
+    for (const field of TERM_FIELDS) {
+      const control = form.elements.namedItem(field);
+      if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) {
+        control.value = terms[field] ?? '';
+      }
+    }
+  }
+  dialog.querySelector('[data-terms-error]')?.classList.add('hidden');
+  trigger.focus();
+  dialog.showModal();
+}
+
+async function saveTerms(form: HTMLFormElement): Promise<void> {
+  const data = new FormData(form);
+  const accountSelect = form.elements.namedItem('account_id');
+  const accountId =
+    form.dataset.accountId ||
+    (accountSelect instanceof HTMLSelectElement ? accountSelect.value : '');
+  if (!accountId) {
+    showError(form.querySelector('[data-terms-error]'), 'Choose an account.');
+    return;
+  }
+  const currency =
+    form.dataset.currency ||
+    (accountSelect instanceof HTMLSelectElement
+      ? (accountSelect.selectedOptions[0]?.textContent?.match(/\((\w{3})\)\s*$/)?.[1] ?? 'IDR')
+      : 'IDR');
+  const text = (name: string) => String(data.get(name) ?? '').trim();
+  const optional = (name: string) => text(name) || null;
+  const amount = (name: string) => plainAmount(text(name), currency) || null;
+
+  const failure = await send(
+    `/api/accounts/${accountId}/schedule`,
+    'PUT',
+    {
+      instrument_group: text('instrument_group'),
+      frequency: text('frequency'),
+      principal: amount('principal') ?? '',
+      coupon_rate_pct: optional('coupon_rate_pct')?.replace(',', '.') ?? null,
+      purchase_date: text('purchase_date'),
+      maturity_date: optional('maturity_date'),
+      first_payment_date: optional('first_payment_date'),
+      disposed_on: optional('disposed_on'),
+      purchase_price: amount('purchase_price'),
+    },
+    'The schedule could not be saved.'
+  );
+  if (failure) {
+    showError(form.querySelector('[data-terms-error]'), failure);
+    return;
+  }
+  addToast('Schedule saved', 'success');
+  await reload();
+}
+
+/** One tab stop for the grid; arrows, Home and End move between cells. */
+function moveInGrid(event: KeyboardEvent, table: HTMLTableElement): void {
+  const current = (event.target as HTMLElement).closest<HTMLElement>('[data-schedule-cell]');
+  const row = current?.closest('tr');
+  if (!current || !row) return;
+  const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>('tr[data-schedule-row]'));
+  const cellsOf = (target: HTMLTableRowElement) =>
+    Array.from(target.querySelectorAll<HTMLElement>('[data-schedule-cell]'));
+  const cells = cellsOf(row);
+  const column = cells.indexOf(current);
+  const rowIndex = rows.indexOf(row);
+
+  let next: HTMLElement | undefined;
+  if (event.key === 'ArrowRight') next = cells[column + 1];
+  else if (event.key === 'ArrowLeft') next = cells[column - 1];
+  else if (event.key === 'Home') next = cells[0];
+  else if (event.key === 'End') next = cells[cells.length - 1];
+  else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    const month = current.dataset.month;
+    for (let index = rowIndex + step; index >= 0 && index < rows.length && !next; index += step) {
+      next = cellsOf(rows[index]!).find((cell) => cell.dataset.month === month);
+    }
+  }
+  if (!next) return;
+  event.preventDefault();
+  current.tabIndex = -1;
+  next.tabIndex = 0;
+  next.focus();
+}
+
+function initSchedulePage(signal: AbortSignal): void {
+  const page = document.querySelector<HTMLElement>('[data-schedule-page]');
+  if (!page) return;
+  restoreScroll();
+
+  const cellDialog = document.querySelector<HTMLDialogElement>('#schedule-cell-modal');
+  const termsDialog = document.querySelector<HTMLDialogElement>('#schedule-terms-modal');
+  const table = page.querySelector<HTMLTableElement>('[data-schedule-table]');
+  const firstCell = table?.querySelector<HTMLElement>('[data-schedule-cell]');
+  if (firstCell) firstCell.tabIndex = 0;
+
+  document.addEventListener(
+    'click',
+    (event) => {
+      const target = event.target as HTMLElement;
+      const cell = target.closest<HTMLElement>('[data-schedule-cell]');
+      if (cell && cellDialog) return void openCell(cellDialog, cell);
+      const edit = target.closest<HTMLElement>('[data-schedule-edit], [data-schedule-add]');
+      if (edit && termsDialog) return openTerms(termsDialog, edit);
+      const reset = target.closest<HTMLElement>('[data-override-reset]');
+      if (reset) return void resetOverride(reset);
+      const receipt = target.closest<HTMLElement>('[data-receipt-action]');
+      if (receipt) return void changeReceipt(receipt);
+    },
+    { signal }
+  );
+  document.addEventListener(
+    'submit',
+    (event) => {
+      const form = event.target as HTMLFormElement;
+      if (form.matches('[data-override-form]')) {
+        event.preventDefault();
+        void saveOverride(form);
+      } else if (form.matches('[data-terms-form]')) {
+        event.preventDefault();
+        void saveTerms(form);
+      }
+    },
+    { signal }
+  );
+  table?.addEventListener('keydown', (event) => moveInGrid(event, table), { signal });
+}
+
+export function initSchedule(): void {
+  onPageReady(initSchedulePage);
+}

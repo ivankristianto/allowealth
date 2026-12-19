@@ -147,6 +147,13 @@ describe('ScheduleService', () => {
     expect((await cellsOf(2027))['Gov Bond A']!['04']).toBe('scheduled:16500000');
   });
 
+  test('a holding is listed only in the years it was held', async () => {
+    await service.upsert(ws, user, bond, GOV_BOND);
+    expect((await service.getYear(ws, { year: 2024 }, NOW)).holdings).toEqual([]);
+    expect((await service.getYear(ws, { year: 2031 }, NOW)).groups).toEqual([]);
+    expect((await service.getYear(ws, { year: 2030 }, NOW)).holdings).toHaveLength(1);
+  });
+
   test('a rate step recomputes the payments after it', async () => {
     await service.upsert(ws, user, bond, GOV_BOND);
     await service.addRateStep(ws, bond, { effective_from: '2027-10-01', rate_pct: '7' });
@@ -452,6 +459,17 @@ describe('ScheduleService', () => {
         '1000000',
         null,
       ]);
+    });
+
+    test('a paused template is listed but left out of the totals', async () => {
+      template({ name: 'Gym', status: 'paused' });
+      template({ name: 'Internet' });
+      const result = await service.getExpensesYear(ws, { year: 2027 }, NOW);
+      expect(result.rows.map((row) => [row.name, row.status])).toEqual([
+        ['Gym', 'paused'],
+        ['Internet', 'active'],
+      ]);
+      expect(result.totals.total).toBe('12000000');
     });
 
     test('a quarterly bill lands every third month', async () => {

@@ -751,7 +751,7 @@ export class ScheduleService {
     const ownerTotals = new Map<string, Decimal[]>();
     let missedCount = 0;
 
-    const holdings: ScheduleHolding[] = holdingRows.map((row) => {
+    const holdings: ScheduleHolding[] = holdingRows.flatMap((row): ScheduleHolding[] => {
       const currency = row.currency as Currency;
       const accountId = row.schedule.account_id;
       const cells = buildHoldingYear({
@@ -774,6 +774,9 @@ export class ScheduleService {
         storedRate: (month) => converter.rateFor(currency, month)?.rate ?? null,
         assumedRate: assumedFor(currency)?.rate ?? null,
       });
+
+      // A holding shows only in the years it was held or paid something
+      if (!cells.some((cell) => cell.held || cell.amount !== null)) return [];
 
       const group = groupTotals.get(row.schedule.instrument_group)!;
       const owner = ownerTotals.get(row.owner_id) ?? emptyTotals();
@@ -820,17 +823,19 @@ export class ScheduleService {
         };
       });
 
-      return {
-        ...toSchedule(row.schedule),
-        name: row.name,
-        currency,
-        status: row.status as 'active' | 'closed',
-        owner_id: row.owner_id,
-        owner_name: ownerNames.get(row.owner_id) ?? 'Former member',
-        cells: serialized,
-        total: moneyString(total, currency),
-        total_converted: moneyString(totalConverted, primary),
-      };
+      return [
+        {
+          ...toSchedule(row.schedule),
+          name: row.name,
+          currency,
+          status: row.status as 'active' | 'closed',
+          owner_id: row.owner_id,
+          owner_name: ownerNames.get(row.owner_id) ?? 'Former member',
+          cells: serialized,
+          total: moneyString(total, currency),
+          total_converted: moneyString(totalConverted, primary),
+        },
+      ];
     });
 
     const realized = this.buildRealized(income, months, converter, settings, missingFx);
@@ -1035,8 +1040,11 @@ export class ScheduleService {
           missingFx.add(currency);
         } else {
           totalConverted = totalConverted.plus(converted);
-          totals[index] = totals[index]!.plus(converted);
-          groupTotals[kind][index] = groupTotals[kind][index]!.plus(converted);
+          // A paused template stays visible but is not money anyone expects to pay
+          if (template.status !== 'paused') {
+            totals[index] = totals[index]!.plus(converted);
+            groupTotals[kind][index] = groupTotals[kind][index]!.plus(converted);
+          }
         }
         return {
           month,

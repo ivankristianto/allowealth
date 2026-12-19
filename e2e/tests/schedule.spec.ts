@@ -1,0 +1,177 @@
+import type { Page } from '@playwright/test';
+import { expect, test as base } from './test.fixture';
+import { createAccountViaAPI, csrfHeaders, generateTestId } from '../helpers';
+import type { ScheduleYearResponse } from '../../src/lib/contracts/schedule';
+
+// Next year is always open (nothing is recorded in it), so every cell shows the schedule
+const YEAR = new Date().getUTCFullYear() + 1;
+const APRIL = `${YEAR}-04`;
+const SIZES = [
+  { name: 'phone', width: 390, height: 844 },
+  { name: 'desktop', width: 1280, height: 800 },
+] as const;
+
+interface Holding {
+  id: string;
+  name: string;
+}
+
+const test = base.extend<{ holding: Holding }>({
+  holding: async ({ page }, use) => {
+    await page.goto('/schedule');
+    const headers = await csrfHeaders(page.request);
+    const name = `Schedule bond ${generateTestId()}`;
+    const { id } = await createAccountViaAPI(page.request, {
+      name,
+      type: 'bond',
+      balance: 500000000,
+    });
+    const saved = await page.request.put(`/api/accounts/${id}/schedule`, {
+      headers,
+      data: {
+        instrument_group: 'government_bond',
+        principal: '500000000',
+        coupon_rate_pct: '6.6',
+        frequency: 'semiannual',
+        first_payment_date: `${YEAR}-04-15`,
+        purchase_date: `${YEAR - 1}-11-10`,
+        maturity_date: `${YEAR + 4}-10-15`,
+      },
+    });
+    expect(saved.ok()).toBe(true);
+    try {
+      await use({ id, name });
+    } finally {
+      await page.request.delete(`/api/accounts/${id}/schedule`, { headers });
+      await page.request.post(`/api/accounts/${id}/balance`, { headers, data: { balance: '0' } });
+      const removed = await page.request.delete(`/api/accounts/${id}`, { headers });
+      expect(removed.ok()).toBe(true);
+    }
+  },
+});
+
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(String(error)));
+  return errors;
+}
+
+const digits = (text: string | null) => Number((text ?? '').replace(/\D/g, ''));
+
+for (const size of SIZES) {
+  test(`Schedule pages render at ${size.width}x${size.height} with no console errors`, async ({
+    page,
+    holding,
+  }, testInfo) => {
+    const errors = collectErrors(page);
+    await page.setViewportSize({ width: size.width, height: size.height });
+
+    await page.goto(`/schedule?year=${YEAR}&m=${APRIL}`);
+    await expect(page.getByTestId('schedule-page')).toBeVisible();
+    const grid = page.getByTestId('schedule-grid');
+    const monthView = page.getByTestId('schedule-month-view');
+    if (size.name === 'desktop') {
+      await expect(grid).toBeVisible();
+      await expect(monthView).toBeHidden();
+      await expect(grid.locator(`[data-schedule-row="${holding.id}"]`)).toContainText(holding.name);
+    } else {
+      await expect(monthView).toBeVisible();
+      await expect(grid).toBeHidden();
+      await expect(page.getByTestId('schedule-month-heading')).toHaveText(`April ${YEAR}`);
+      await expect(monthView).toContainText(holding.name);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    ).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: testInfo.outputPath(`schedule-income-${size.name}.png`) });
+
+    await page.getByTestId('schedule-tab-expenses').click();
+    await expect(page.getByTestId('schedule-expenses-page')).toBeVisible();
+    await expect(page.getByTestId('schedule-year')).toHaveText(String(YEAR));
+    await page.screenshot({ path: testInfo.outputPath(`schedule-expenses-${size.name}.png`) });
+
+    expect(errors).toEqual([]);
+  });
+}
+
+test('An override changes the cell and the totals, and reset restores them', async ({
+  page,
+  holding,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/schedule?year=${YEAR}&exact=1`);
+
+  const cell = page.locator(
+    `[data-schedule-cell][data-account-id="${holding.id}"][data-month="${APRIL}"]:visible`
+  );
+  const monthTotal = page.locator(`[data-month-total="${APRIL}"]`);
+  const yearTotal = page.locator('[data-year-total]');
+  await expect(cell).toHaveAttribute('data-basis', 'scheduled');
+  expect(digits(await cell.textContent())).toBe(16500000);
+  const monthBefore = digits(await monthTotal.textContent());
+  const yearBefore = digits(await yearTotal.textContent());
+
+  await cell.click();
+  const dialog = page.getByTestId('schedule-cell-modal');
+  await expect(dialog.getByTestId('cell-editor-amount')).toHaveText('Rp16.500.000');
+  await dialog.getByTestId('cell-editor-input').fill('17000000');
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().includes(`/schedule/overrides/${APRIL}`) &&
+        response.request().method() === 'PUT'
+    ),
+    dialog.getByTestId('cell-editor-save').click(),
+  ]);
+
+  await expect(cell).toHaveAttribute('data-basis', 'override');
+  await expect.poll(async () => digits(await cell.textContent())).toBe(17000000);
+  expect(digits(await monthTotal.textContent())).toBe(monthBefore + 500000);
+  expect(digits(await yearTotal.textContent())).toBe(yearBefore + 500000);
+
+  await cell.click();
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().includes(`/schedule/overrides/${APRIL}`) &&
+        response.request().method() === 'DELETE'
+    ),
+    dialog.getByTestId('cell-editor-reset').click(),
+  ]);
+  await expect(cell).toHaveAttribute('data-basis', 'scheduled');
+  await expect.poll(async () => digits(await yearTotal.textContent())).toBe(yearBefore);
+});
+
+test('The year and owner controls change what the grid shows', async ({ page, holding }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/schedule?year=${YEAR}`);
+  const row = page.locator(`[data-schedule-row="${holding.id}"]`);
+  await expect(row).toBeVisible();
+
+  // Two years back the holding was not bought yet, so it is not listed
+  await page.getByTestId('schedule-year-prev').click();
+  await expect(page.getByTestId('schedule-year')).toHaveText(String(YEAR - 1));
+  await page.getByTestId('schedule-year-prev').click();
+  await expect(page.getByTestId('schedule-year')).toHaveText(String(YEAR - 2));
+  await expect(page).toHaveURL(new RegExp(`year=${YEAR - 2}`));
+  await expect(row).toHaveCount(0);
+
+  await page.goto(`/schedule?year=${YEAR}`);
+  const response = await page.request.get(`/api/schedule?year=${YEAR}`);
+  const { data } = (await response.json()) as { data: ScheduleYearResponse };
+  const ownerId = data.holdings.find((entry) => entry.account_id === holding.id)!.owner_id;
+  const other = data.owners.find((owner) => owner.id !== ownerId);
+  test.skip(!other, 'The workspace has one member, so there is no owner filter');
+
+  await page.locator(`[data-testid="schedule-owner"][data-owner="${other!.id}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`owner=${other!.id}`));
+  await expect(row).toHaveCount(0);
+  await page.locator(`[data-testid="schedule-owner"][data-owner="${ownerId}"]`).click();
+  await expect(row).toBeVisible();
+  await page.locator('[data-testid="schedule-owner"][data-owner="all"]').click();
+  await expect(page).not.toHaveURL(/owner=/);
+  await expect(row).toBeVisible();
+});

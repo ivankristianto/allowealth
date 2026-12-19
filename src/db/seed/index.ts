@@ -62,6 +62,7 @@ import { seedPasskeys } from './domains/security';
 import { seedCategories, seedAccountCategories } from './domains/categories';
 import { seedBudgets } from './domains/budgets';
 import { seedFireAnalytics } from './domains/fire';
+import { seedSchedules } from './domains/schedule';
 import {
   seedAccounts,
   seedAccountHistory,
@@ -394,6 +395,7 @@ async function seed() {
     await seedRecurringData(workspaceId, adminUserId, categoryMap, accountMap);
 
     await seedFireAnalytics(workspaceId, adminUserId, categoryMap);
+    await seedSchedules(workspaceId, adminUserId, categoryMap, accountMap);
 
     // Seed account-related data
     await seedAccountHistory(accountMap);

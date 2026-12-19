@@ -1,0 +1,84 @@
+import { describe, expect, test } from 'bun:test';
+import type { ScheduleCell } from '@/lib/contracts/schedule';
+import {
+  cellLabel,
+  formatDay,
+  formatGridAmount,
+  longMonth,
+  ribbonHeights,
+  scheduleHref,
+  selectedMonth,
+  shortMonth,
+  type ScheduleViewState,
+} from './view';
+
+const STATE: ScheduleViewState = {
+  path: '/schedule',
+  year: 2026,
+  owner: null,
+  exact: false,
+  month: '2026-04',
+};
+const HOLDING = { name: 'Gov Bond A', owner_name: 'Ayu', currency: 'IDR' as const };
+const cell = (patch: Partial<ScheduleCell>): ScheduleCell => ({
+  month: '2026-04',
+  held: true,
+  matures: false,
+  basis: 'empty',
+  amount: null,
+  converted: null,
+  expected: null,
+  computed: null,
+  override: null,
+  fx_rate: null,
+  payment_dates: [],
+  ...patch,
+});
+
+describe('schedule view helpers', () => {
+  test('month and day labels use one form', () => {
+    expect(shortMonth('2026-04')).toBe('Apr');
+    expect(longMonth('2026-04')).toBe('April 2026');
+    expect(formatDay('2026-04-05')).toBe('5 Apr 2026');
+  });
+
+  test('links keep the state and drop the month when the year changes', () => {
+    expect(scheduleHref(STATE)).toBe('/schedule?year=2026&m=2026-04');
+    expect(scheduleHref(STATE, { owner: 'u1', exact: true })).toBe(
+      '/schedule?year=2026&owner=u1&exact=1&m=2026-04'
+    );
+    expect(scheduleHref(STATE, { year: 2027 })).toBe('/schedule?year=2027');
+    expect(scheduleHref(STATE, { month: '2026-05' })).toBe('/schedule?year=2026&m=2026-05');
+  });
+
+  test('the phone opens on the requested month, else the current one, else January', () => {
+    const months = ['2026-01', '2026-02', '2026-03'];
+    expect(selectedMonth('2026-02', months, '2026-03')).toBe('2026-02');
+    expect(selectedMonth('2025-02', months, '2026-03')).toBe('2026-03');
+    expect(selectedMonth(null, months, '2027-06')).toBe('2026-01');
+  });
+
+  test('grid amounts are thousands by default and exact on request', () => {
+    expect(formatGridAmount('16500000', 'IDR', false)).toBe('16.500');
+    expect(formatGridAmount('16500499', 'IDR', false)).toBe('16.500');
+    expect(formatGridAmount('16500000', 'IDR', true)).toBe('Rp16.500.000');
+  });
+
+  test('cell labels say the state in words', () => {
+    expect(cellLabel(HOLDING, cell({ held: false }))).toBe('Gov Bond A, Ayu, April 2026: not held');
+    expect(cellLabel(HOLDING, cell({ matures: true }))).toBe(
+      'Gov Bond A, Ayu, April 2026: no payment, matures this month'
+    );
+    expect(cellLabel(HOLDING, cell({ basis: 'received', amount: '16500000' }))).toBe(
+      'Gov Bond A, Ayu, April 2026: Rp16.500.000 received'
+    );
+    expect(cellLabel(HOLDING, cell({ basis: 'missed', amount: '0', expected: '2100000' }))).toBe(
+      'Gov Bond A, Ayu, April 2026: expected Rp2.100.000, nothing received'
+    );
+  });
+
+  test('ribbon bars scale to the largest month and keep small months visible', () => {
+    const months = ['100', '1', '0', ...Array(9).fill('50')];
+    expect(ribbonHeights({ months, total: '0' }).slice(0, 4)).toEqual([100, 8, 0, 50]);
+  });
+});
