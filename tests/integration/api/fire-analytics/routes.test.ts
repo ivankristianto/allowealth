@@ -1,9 +1,10 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { APIRoute } from 'astro';
 import { eq } from 'drizzle-orm';
 import { parse } from 'valibot';
 import { accountCashflows, db, exchangeRates, sinkingFunds } from '@/db';
 import {
+  FIRE_SETTINGS_DEFAULTS,
   accountCashflowSchema,
   fireSettingsSchema,
   fireSummaryResponseSchema,
@@ -33,6 +34,12 @@ import { GET as getFireSettings, PUT as putFireSettings } from '@/pages/api/sett
 import { DELETE as deleteFund, PUT as updateFund } from '@/pages/api/sinking-funds/[id]';
 import { GET as listFunds, POST as createFund } from '@/pages/api/sinking-funds';
 import { GET as safeToSpend } from '@/pages/api/sinking-funds/safe-to-spend';
+import {
+  accountCashflowService,
+  exchangeRateService,
+  fireSettingsService,
+  sinkingFundService,
+} from '@/services';
 import {
   dataOf,
   removeAnalyticsWorkspaces,
@@ -68,6 +75,29 @@ beforeAll(async () => {
 });
 
 afterAll(() => removeAnalyticsWorkspaces([HOME, OTHER]));
+
+const BASE_RATES = [usdRate('2024-02', '15700'), usdRate('2024-03', '15850.123456')] as const;
+
+// Tests run in random order in CI, so each one starts from the same state: two USD rates at
+// home, none elsewhere, default FIRE settings, no funds and no cashflow rows. The services do
+// the resetting, so their caches stay in step with the rows.
+beforeEach(async () => {
+  for (const workspace of [home, other]) {
+    const { workspaceId } = workspace;
+    const { rates } = await exchangeRateService.list(workspaceId);
+    for (const rate of rates) await exchangeRateService.delete(workspaceId, rate.id);
+    for (const fund of await sinkingFundService.list(workspaceId)) {
+      await sinkingFundService.delete(workspaceId, fund.id);
+    }
+    for (const accountId of [workspace.bankAccountId, workspace.stockAccountId]) {
+      for (const row of await accountCashflowService.list(workspaceId, accountId)) {
+        await accountCashflowService.delete(workspaceId, row.id);
+      }
+    }
+    await fireSettingsService.update(workspaceId, { ...FIRE_SETTINGS_DEFAULTS });
+  }
+  await exchangeRateService.upsertMany(home.workspaceId, home.admin.id, [...BASE_RATES]);
+});
 
 interface RouteCase {
   name: string;
@@ -197,6 +227,13 @@ describe('authentication on every FX, analytics and FIRE route', () => {
   }
 
   test('nothing was written by the rejected calls', async () => {
+    for (const route of ROUTES) {
+      for (const user of [null, operator]) {
+        await route.handler(
+          routeContext(user, route.method, route.path, { params: route.params, body: route.body })
+        );
+      }
+    }
     expect(await db.select().from(exchangeRates).where(eq(exchangeRates.month, '2020-01'))).toEqual(
       []
     );
@@ -306,7 +343,10 @@ describe('/api/exchange-rates', () => {
     expect((await list(home.admin)).rates).toHaveLength(2);
 
     await post(other.admin, [usdRate('2024-03', '1')]);
-    expect((await list(home.admin)).rates[0]).toMatchObject({ month: '2024-03', rate: '15900' });
+    expect((await list(home.admin)).rates[0]).toMatchObject({
+      month: '2024-03',
+      rate: '15850.123456',
+    });
   });
 
   test('a member deletes a rate of their own workspace', async () => {
@@ -324,6 +364,12 @@ describe('/api/exchange-rates', () => {
 });
 
 describe('report routes', () => {
+  // Round rates keep the expected totals readable
+  beforeEach(async () => {
+    await exchangeRateService.upsert(home.workspaceId, home.admin.id, usdRate('2024-03', '15900'));
+    await exchangeRateService.upsert(other.workspaceId, other.admin.id, usdRate('2024-03', '1'));
+  });
+
   test('monthly summary returns the month as decimal strings', async () => {
     const response = await monthlySummary(
       routeContext(home.member, 'GET', `/api/reports/monthly-summary${MARCH}`)
@@ -445,6 +491,9 @@ describe('/api/settings/fire', () => {
   });
 
   test('rejects numbers where decimal strings are required', async () => {
+    await putFireSettings(
+      routeContext(home.admin, 'PUT', path, { body: { primary_swr_pct: '3.75' } })
+    );
     for (const body of [
       { primary_swr_pct: 3.75 },
       { default_fx_rate: 16000 },
@@ -465,10 +514,8 @@ describe('/api/settings/fire', () => {
 
 describe('/api/sinking-funds', () => {
   const path = '/api/sinking-funds';
-  let fund: SinkingFund;
-
-  test('a member creates a fund and it is listed with decimal strings', async () => {
-    const response = await createFund(
+  const createCarFund = () =>
+    createFund(
       routeContext(home.member, 'POST', path, {
         body: {
           name: 'Car service',
@@ -480,8 +527,12 @@ describe('/api/sinking-funds', () => {
         },
       })
     );
+  const carFund = async () => parse(sinkingFundSchema, await dataOf(await createCarFund()));
+
+  test('a member creates a fund and it is listed with decimal strings', async () => {
+    const response = await createCarFund();
     expect(response.status).toBe(201);
-    fund = parse(sinkingFundSchema, await dataOf(response));
+    const fund = parse(sinkingFundSchema, await dataOf(response));
     expect(fund).toMatchObject({
       name: 'Car service',
       monthly_allocation: '500000.5',
@@ -516,6 +567,7 @@ describe('/api/sinking-funds', () => {
   });
 
   test('safe-to-spend subtracts the reserve from liquid cash', async () => {
+    const fund = await carFund();
     const response = await safeToSpend(routeContext(home.member, 'GET', `${path}/safe-to-spend`));
     expect(response.status).toBe(200);
     const result = parse(safeToSpendResponseSchema, await dataOf(response));
@@ -525,6 +577,7 @@ describe('/api/sinking-funds', () => {
   });
 
   test('another workspace cannot see, edit or delete the fund', async () => {
+    const fund = await carFund();
     const params = { id: fund.id };
     expect(await dataOf(await listFunds(routeContext(other.admin, 'GET', path)))).toEqual([]);
 
@@ -542,6 +595,7 @@ describe('/api/sinking-funds', () => {
   });
 
   test('a member edits and deletes the fund', async () => {
+    const fund = await carFund();
     const params = { id: fund.id };
     const invalid = await updateFund(
       routeContext(home.member, 'PUT', `${path}/${fund.id}`, { params, body: { target_amount: 5 } })
@@ -573,10 +627,8 @@ describe('/api/accounts/:id/cashflows', () => {
     );
   const list = (user: RouteUser, accountId: string) =>
     listCashflows(routeContext(user, 'GET', pathFor(accountId), { params: { id: accountId } }));
-  let row: AccountCashflow;
-
-  test('a member records a contribution on the account in the path', async () => {
-    const response = await create(home.member, home.stockAccountId, {
+  const recordTopUp = () =>
+    create(home.member, home.stockAccountId, {
       type: 'contribution',
       amount: '250.75',
       date: '2024-02-15',
@@ -584,8 +636,12 @@ describe('/api/accounts/:id/cashflows', () => {
       // Ignored: the account always comes from the path.
       account_id: other.stockAccountId,
     });
+  const topUp = async () => parse(accountCashflowSchema, await dataOf(await recordTopUp()));
+
+  test('a member records a contribution on the account in the path', async () => {
+    const response = await recordTopUp();
     expect(response.status).toBe(201);
-    row = parse(accountCashflowSchema, await dataOf(response));
+    const row = parse(accountCashflowSchema, await dataOf(response));
     expect(row).toMatchObject({
       account_id: home.stockAccountId,
       amount: '250.75',
@@ -614,6 +670,7 @@ describe('/api/accounts/:id/cashflows', () => {
   });
 
   test('another workspace cannot read, add to or delete from the ledger', async () => {
+    const row = await topUp();
     const read = await list(other.admin, home.stockAccountId);
     expect(read.status).toBe(404);
     expect((await errorOf(read)).code).toBe('ACCOUNT_NOT_FOUND');
@@ -639,6 +696,7 @@ describe('/api/accounts/:id/cashflows', () => {
   });
 
   test('a row is deleted only through its own account', async () => {
+    const row = await topUp();
     const wrongAccount = await deleteCashflow(
       routeContext(home.member, 'DELETE', `${pathFor(home.bankAccountId)}/${row.id}`, {
         params: { id: home.bankAccountId, cashflowId: row.id },

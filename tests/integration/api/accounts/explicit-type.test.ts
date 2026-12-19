@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { accountCategories, accounts, db } from '@/db';
 import { ACCOUNT_TYPE_CATEGORY_MISMATCH } from '@/lib/constants/account-categories';
@@ -132,11 +132,16 @@ describe('POST /api/accounts with a category and an explicit type', () => {
 describe('PUT /api/accounts/:id with a category and an explicit type', () => {
   let accountId: string;
 
-  beforeAll(async () => {
+  // A fresh account per test, so no test relies on what an earlier one left behind
+  beforeEach(async () => {
     const account = await dataOf<AccountRow>(await create({ categoryId: category('other') }));
     expect(account.type).toBe('other');
     accountId = account.id;
   });
+
+  async function reclassify(suffix: string, type: string) {
+    expect((await update(accountId, { categoryId: category(suffix), type })).status).toBe(200);
+  }
 
   test('reclassifies an other account to gold and keeps the category sent', async () => {
     const response = await update(accountId, { categoryId: category('metals'), type: 'gold' });
@@ -149,6 +154,7 @@ describe('PUT /api/accounts/:id with a category and an explicit type', () => {
   });
 
   test('a later edit that sends only the category keeps the explicit type', async () => {
+    await reclassify('metals', 'gold');
     expect(
       (await update(accountId, { name: 'Renamed', categoryId: category('metals') })).status
     ).toBe(200);
@@ -168,6 +174,7 @@ describe('PUT /api/accounts/:id with a category and an explicit type', () => {
   });
 
   test('another type sent with the category does not undo the explicit type', async () => {
+    await reclassify('custom', 'gold');
     expect(
       (await update(accountId, { categoryId: category('custom'), type: 'other' })).status
     ).toBe(200);
@@ -186,6 +193,7 @@ describe('PUT /api/accounts/:id with a category and an explicit type', () => {
   });
 
   test('rejects an explicit type that contradicts the category and changes nothing', async () => {
+    await reclassify('custom', 'insurance_cash_value');
     for (const suffix of ['bank', 'card', 'custom-debt']) {
       const response = await update(accountId, { categoryId: category(suffix), type: 'gold' });
       expect(response.status).toBe(400);
@@ -198,6 +206,7 @@ describe('PUT /api/accounts/:id with a category and an explicit type', () => {
   });
 
   test('moving to a category with its own type replaces the explicit type', async () => {
+    await reclassify('metals', 'gold');
     expect((await update(accountId, { categoryId: category('bank') })).status).toBe(200);
     expect(await stored(accountId)).toEqual({
       type: 'bank_account',
@@ -221,7 +230,7 @@ describe('PUT /api/accounts/:id with a category and an explicit type', () => {
     );
     expect(foreignCategory.status).toBe(404);
     expect((await stored(other.bankAccountId)).type).toBe('bank_account');
-    expect((await stored(accountId)).type).toBe('bank_account');
+    expect((await stored(accountId)).type).toBe('other');
   });
 
   test('an unauthenticated caller gets 401', async () => {
