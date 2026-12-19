@@ -160,3 +160,56 @@ MCP tools `get_fire_summary`, `get_monthly_summary`, `get_net_worth_breakdown` (
 contract schemas and return the service result as JSON, so a tool and its REST route give the
 same object. There is no MCP tool that writes exchange rates: an upsert overwrites, and MCP
 tools only add records (ADR 010).
+
+## Report page and settings
+
+| What                                                | Path                                                           |
+| --------------------------------------------------- | -------------------------------------------------------------- |
+| FIRE report                                         | `src/pages/reports/fire/index.astro`                           |
+| Its panels and client scripts                       | `src/components/organisms/fire/`                               |
+| Range, formatting, view model, projection, CSV      | `src/lib/fire/`                                                |
+| FIRE plan, exchange rates, sinking funds (settings) | `src/pages/settings/{fire,exchange-rates,sinking-funds}.astro` |
+
+The report page calls the services directly and renders once on the server. A range change is
+a link or a GET form, so it is an ordinary page load through the client router: one data path
+for every width, the navigation cue while it loads, and no partial refresh that could go stale.
+Settings forms post JSON to the REST routes and then reload the page, so what is shown is what
+was stored.
+
+The range is whole months. `?months=3|6|12|24` ends with the last full month, because averages
+divide by the months a range touches. `?start=YYYY-MM&end=YYYY-MM` is a custom range and may
+include the current month. A range the URL got wrong falls back to 12 months with a notice.
+
+### Simulator
+
+`src/lib/fire/projection.ts` projects the investable portfolio in today's money. The server
+runs it for the first paint and the client reruns the same function when a control moves; the
+table rows are server-rendered and only their text changes.
+
+- Year 0 is today's investable net worth (bond, mutual fund, stock, gold), plus the cash above
+  the emergency fund when "Deploy excess cash" is on.
+- Year k is `previous * (1 + real return) + savings`, never below zero. Savings are the range's
+  annual surplus plus the annual trim.
+- A trim is clamped to `0..annual burn`. It lowers burn and raises savings by the same amount.
+- With "Redirect ending installments" on, an installment adds its monthly amount for each month
+  after its last payment, and burn drops by twelve of them from the year its payments stop.
+  With it off the freed cash is assumed spent, so nothing changes.
+- Targets are `burn / withdrawal rate` for the two rates in the FIRE plan (25x at 4%, 28.6x at
+  3.5%), recomputed each year from that year's burn.
+- Amounts are decimal.js values with 34 significant digits between years and are rounded half
+  up to the currency's reporting precision on output. "Reaches the target" compares the rounded
+  figures, so it agrees with the table.
+
+Without a birth year, or when the age is past the 45 to 60 slider, the target is a number of
+years and rows are labelled by calendar year.
+
+The simulator is the one place decimal.js ships to the browser: a 12.7 kB gzipped chunk that
+only `/reports/fire` loads. Everything else in `src/lib/fire/` that the client imports
+(`format.ts`, `fx-csv.ts`, `simulator-readout.ts`) is free of it.
+
+### Charts and their tables
+
+Each chart canvas has one data table. Collapsed it is `sr-only`, so screen readers always have
+it; the button above it opens the same table on screen
+(`src/components/organisms/fire/table-disclosure.client.ts`). Categories and allocation are
+HTML bars with their figures beside them, not canvases.
