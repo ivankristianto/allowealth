@@ -25,9 +25,9 @@ function monthKey(offset: number): string {
     .slice(0, 7);
 }
 
-function monthName(key: string): string {
+function monthName(key: string, month: 'long' | 'short' = 'long'): string {
   return new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-US', {
-    month: 'long',
+    month,
     year: 'numeric',
     timeZone: 'UTC',
   });
@@ -347,12 +347,12 @@ test.describe('exchange rates', () => {
     await expect(page.locator('[data-fx-preview-summary]')).toHaveText(
       '2 rates ready to import. 2 rows with errors will be skipped.'
     );
-    await expect(preview.getByRole('row', { name: new RegExp(monthName(imported)) })).toContainText(
-      /New month|Replaces/
-    );
-    await expect(preview.getByRole('row', { name: new RegExp(monthName(added)) })).toContainText(
-      'Same as stored'
-    );
+    await expect(
+      preview.getByRole('row', { name: new RegExp(monthName(imported, 'short')) })
+    ).toContainText(/New month|Replaces/);
+    await expect(
+      preview.getByRole('row', { name: new RegExp(monthName(added, 'short')) })
+    ).toContainText('Same as stored');
     await expect(preview.locator('[data-fx-preview-error]')).toHaveCount(2);
     await expect(preview).toContainText('Skipped: Month must look like 2026-01.');
 

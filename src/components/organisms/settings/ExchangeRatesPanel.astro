@@ -235,10 +235,15 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
           role="region"
           aria-label="Import preview"
         >
-          <table class="table w-full" data-testid="fx-preview-table">
+          <table
+            class="table w-full max-sm:[&_td]:px-2 max-sm:[&_th]:px-2"
+            data-testid="fx-preview-table"
+          >
             <thead>
               <tr>
-                <th scope="col">Line</th>
+                <th scope="col" class="w-10">
+                  Line
+                </th>
                 <th scope="col">Month</th>
                 <th scope="col" class="text-right">
                   Rate
@@ -252,9 +257,9 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
         <template data-fx-preview-row>
           <tr>
             <td class="font-mono tabular-nums" data-cell="line"></td>
-            <td data-cell="month"></td>
+            <td class="wrap-break-word" data-cell="month"></td>
             <td class="text-right font-mono tabular-nums" data-cell="rate"></td>
-            <td data-cell="result"></td>
+            <td class="min-w-28" data-cell="result"></td>
           </tr>
         </template>
         <p class="alert alert-danger hidden text-sm" role="alert" data-fx-import-error></p>

@@ -10,7 +10,7 @@ import type { ExchangeRateInput } from '@/lib/contracts/fire-analytics';
 import { formatRateString } from '@/lib/fire/format';
 import { FX_CSV_RATE_PATTERN, parseFxCsv, type FxCsvResult } from '@/lib/fire/fx-csv';
 import { reloadCurrentPage, sendJson } from '@/lib/fire/settings-request.client';
-import { formatPeriodLabel } from '@/lib/utils/date';
+import { formatPeriodLabel, shortPeriodLabel } from '@/lib/utils/date';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
 
@@ -154,7 +154,9 @@ function initExchangeRates(): void {
             ? 'Same as stored'
             : `Replaces ${formatRateString(previous, quote)}`;
       cell('line')!.textContent = String(row.line);
-      cell('month')!.textContent = row.month ? formatPeriodLabel(row.month) : row.raw;
+      cell('month')!.textContent = row.month
+        ? shortPeriodLabel(formatPeriodLabel(row.month))
+        : row.raw;
       cell('rate')!.textContent = row.rate ? formatRateString(row.rate, quote) : '';
       cell('result')!.textContent = result;
       if (row.error) {
