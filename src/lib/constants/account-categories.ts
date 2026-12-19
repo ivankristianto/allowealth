@@ -134,7 +134,7 @@ export function categoryAcceptsExplicitType(category: AccountCategoryTypeSource)
 
 /**
  * The type to store for an account filed under `category`, or null when `requested` contradicts it.
- * A `requested` type outside EXPLICIT_ACCOUNT_TYPES is ignored; `current` keeps an explicit type on edit.
+ * `other` clears an explicit type; any other non-explicit `requested` is ignored and `current` kept.
  */
 export function resolveAccountTypeForCategory(
   category: AccountCategoryTypeSource,
@@ -143,6 +143,7 @@ export function resolveAccountTypeForCategory(
 ): AccountType | null {
   const acceptsExplicit = categoryAcceptsExplicitType(category);
   if (isExplicitAccountType(requested)) return acceptsExplicit ? requested : null;
+  if (requested === 'other') return deriveAccountTypeFromCategory(category);
   if (isExplicitAccountType(current) && acceptsExplicit) return current;
   return deriveAccountTypeFromCategory(category);
 }

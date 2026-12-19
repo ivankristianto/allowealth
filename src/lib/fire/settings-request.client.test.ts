@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { describeFailure } from './settings-request.client';
+import { describeFailure, describeReadFailure, fieldMessages } from './settings-request.client';
 
 describe('describeFailure', () => {
   it('names a permission failure whatever the server said', () => {
@@ -25,5 +25,33 @@ describe('describeFailure', () => {
     );
     expect(describeFailure(500, null)).toBe('The change could not be saved. Try again.');
     expect(describeFailure(401, null)).toBe('Your session has ended. Sign in again to continue.');
+  });
+});
+
+describe('describeReadFailure', () => {
+  it('uses plain words for each kind of failure and never the server text', () => {
+    expect(describeReadFailure(0)).toBe('The server could not be reached. Check your connection.');
+    expect(describeReadFailure(401)).toBe('Your session has ended. Sign in again to continue.');
+    expect(describeReadFailure(403)).toBe('Your account is not allowed to see this.');
+    expect(describeReadFailure(400)).toContain('could not be used');
+    expect(describeReadFailure(500)).toBe('The server had a problem. Try again in a moment.');
+    expect(describeReadFailure(502)).toBe(describeReadFailure(500));
+  });
+});
+
+describe('fieldMessages', () => {
+  it('keys the first message of each field by its name', () => {
+    expect(
+      fieldMessages([
+        { path: ['default_real_return_pct'], message: 'Real return must be between 4 and 8' },
+        { path: ['rates', '0', 'rate'], message: 'Rate must be greater than 0' },
+        { path: ['rates', '1', 'rate'], message: 'A later one' },
+        { path: [], message: 'No field' },
+      ])
+    ).toEqual({
+      default_real_return_pct: 'Real return must be between 4 and 8',
+      rate: 'Rate must be greater than 0',
+    });
+    expect(fieldMessages(undefined)).toEqual({});
   });
 });

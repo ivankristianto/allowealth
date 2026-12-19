@@ -1,0 +1,17 @@
+---
+/** A field's error text. List `${fieldId}-error` in the input's aria-describedby; it is empty until shown. */
+interface Props {
+  fieldId: string;
+  /** The input's `name`, which the form script uses to find this element. */
+  name: string;
+}
+
+const { fieldId, name } = Astro.props;
+---
+
+<p
+  id={`${fieldId}-error`}
+  class="mt-1 text-sm font-semibold text-danger"
+  data-field-error={name}
+  hidden
+></p>

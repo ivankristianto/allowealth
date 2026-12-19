@@ -7,9 +7,15 @@ import {
 import { setButtonLoading } from '@/lib/client-utils';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import type { ExchangeRateInput } from '@/lib/contracts/fire-analytics';
+import { showFieldErrors } from '@/lib/fire/field-errors.client';
+import { validateFxRate } from '@/lib/fire/form-rules';
 import { formatRateString } from '@/lib/fire/format';
 import { FX_CSV_RATE_PATTERN, parseFxCsv, type FxCsvResult } from '@/lib/fire/fx-csv';
-import { reloadCurrentPage, sendJson } from '@/lib/fire/settings-request.client';
+import {
+  SettingsRequestError,
+  reloadCurrentPage,
+  sendJson,
+} from '@/lib/fire/settings-request.client';
 import { formatPeriodLabel, shortPeriodLabel } from '@/lib/utils/date';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
@@ -60,12 +66,9 @@ function initExchangeRates(): void {
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     showError(formError, null);
-    if (!monthInput || !rateInput || !form.reportValidity()) return;
+    if (!monthInput || !rateInput) return;
     const rate = rateInput.value.trim();
-    if (!/[1-9]/.test(rate)) {
-      showError(formError, 'Rate must be greater than 0.');
-      return;
-    }
+    if (showFieldErrors(form, validateFxRate({ month: monthInput.value, rate }))) return;
 
     setButtonLoading(saveButton, true);
     try {
@@ -73,7 +76,8 @@ function initExchangeRates(): void {
       addToast(`Rate saved for ${formatPeriodLabel(monthInput.value)}`, 'success');
       await reloadCurrentPage();
     } catch (error) {
-      showError(formError, errorMessage(error));
+      const fields = error instanceof SettingsRequestError ? error.fields : {};
+      if (!showFieldErrors(form, fields)) showError(formError, errorMessage(error));
       setButtonLoading(saveButton, false);
     }
   });

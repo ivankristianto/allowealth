@@ -17,7 +17,11 @@ const negative = safeToSpend?.safe_to_spend.startsWith('-') ?? false;
 ---
 
 <FirePanel id="fire-sinking-funds" title="Sinking funds" testId="fire-sinking-funds">
-  <a slot="aside" href={manageHref} class="font-semibold text-ink underline underline-offset-2">
+  <a
+    slot="aside"
+    href={manageHref}
+    class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+  >
     Manage
   </a>
 
@@ -73,13 +77,11 @@ const negative = safeToSpend?.safe_to_spend.startsWith('-') ?? false;
             const fundMoney = (amount: string) => formatMoneyString(amount, fund.currency);
             return (
               <li class="border-t border-edge px-3 py-3 sm:px-4" data-fire-fund={fund.id}>
-                <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span class="min-w-0 text-sm font-semibold wrap-break-word">{fund.name}</span>
-                  <span class="font-mono text-sm tabular-nums">
-                    {fundMoney(fund.reserved_amount)}
-                    <span class="text-ink-muted"> of {fundMoney(fund.target_amount)}</span>
-                  </span>
-                </div>
+                <p class="text-sm font-semibold wrap-anywhere">{fund.name}</p>
+                <p class="font-mono text-sm tabular-nums">
+                  {fundMoney(fund.reserved_amount)}
+                  <span class="text-ink-muted"> of {fundMoney(fund.target_amount)}</span>
+                </p>
                 <div
                   class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-raised"
                   role="progressbar"
@@ -93,10 +95,18 @@ const negative = safeToSpend?.safe_to_spend.startsWith('-') ?? false;
                     style={`width: ${Math.min(Number(fund.pct_funded ?? 0), 100).toFixed(1)}%`}
                   />
                 </div>
-                <p class="mt-1 text-sm text-ink-muted">
-                  {fund.pct_funded ? `${formatPercentString(fund.pct_funded, 0)} funded · ` : ''}
-                  {fundMoney(fund.monthly_allocation)} a month
-                  {/[1-9]/.test(fund.spent_amount) && ` · ${fundMoney(fund.spent_amount)} spent`}
+                <p class="mt-1 flex flex-wrap gap-x-3 text-sm text-ink-muted">
+                  {fund.pct_funded && (
+                    <span class="whitespace-nowrap">
+                      {formatPercentString(fund.pct_funded, 0)} funded
+                    </span>
+                  )}
+                  <span class="whitespace-nowrap">
+                    {fundMoney(fund.monthly_allocation)} a month
+                  </span>
+                  {/[1-9]/.test(fund.spent_amount) && (
+                    <span class="whitespace-nowrap">{fundMoney(fund.spent_amount)} spent</span>
+                  )}
                 </p>
               </li>
             );

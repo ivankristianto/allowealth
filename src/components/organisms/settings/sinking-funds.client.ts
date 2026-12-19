@@ -11,7 +11,13 @@ import type {
   SinkingFund,
   UpdateSinkingFundInput,
 } from '@/lib/contracts/fire-analytics';
-import { reloadCurrentPage, sendJson } from '@/lib/fire/settings-request.client';
+import { clearFieldErrors, showFieldErrors } from '@/lib/fire/field-errors.client';
+import { validateSinkingFund } from '@/lib/fire/form-rules';
+import {
+  SettingsRequestError,
+  reloadCurrentPage,
+  sendJson,
+} from '@/lib/fire/settings-request.client';
 import {
   attachAmountFormatter,
   formatAmountForDisplay,
@@ -19,7 +25,6 @@ import {
   type AmountFormatterHandle,
 } from '@/lib/formatting/amount-input';
 import { onPageReady } from '@/lib/page-lifecycle.client';
-import { AMOUNT_PATTERN } from '@/lib/validation/amount';
 import { addToast } from '@/lib/stores/toastStore';
 
 const ENDPOINT = '/api/sinking-funds';
@@ -88,6 +93,7 @@ function initSinkingFunds(signal: AbortSignal): void {
 
   const open = (fund: SinkingFund | null): void => {
     form.reset();
+    clearFieldErrors(form);
     showError(null);
     const editing = fund !== null;
     if (title) title.textContent = editing ? 'Edit fund' : 'Add fund';
@@ -116,6 +122,7 @@ function initSinkingFunds(signal: AbortSignal): void {
     activeRow?.classList.toggle('flex', editing);
     currencyHint?.classList.toggle('hidden', !editing);
     modal.showModal();
+    field<HTMLInputElement>('name')?.focus();
   };
 
   root.querySelector('[data-fund-add]')?.addEventListener('click', () => open(null));
@@ -129,7 +136,6 @@ function initSinkingFunds(signal: AbortSignal): void {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     showError(null);
-    if (!form.reportValidity()) return;
 
     const data = new FormData(form);
     const text = (name: string) => String(data.get(name) ?? '').trim();
@@ -143,10 +149,7 @@ function initSinkingFunds(signal: AbortSignal): void {
       linked_category_id: text('linked_category_id') || null,
       is_active: data.get('is_active') === 'on',
     };
-    if (![fields.target_amount, fields.monthly_allocation].every((v) => AMOUNT_PATTERN.test(v))) {
-      showError('Amounts must be plain numbers with up to 2 decimal places.');
-      return;
-    }
+    if (showFieldErrors(form, validateSinkingFund(fields))) return;
 
     setButtonLoading(saveButton, true);
     try {
@@ -159,7 +162,8 @@ function initSinkingFunds(signal: AbortSignal): void {
       addToast(id ? 'Fund saved' : 'Fund added', 'success');
       await reloadCurrentPage();
     } catch (error) {
-      showError(errorMessage(error));
+      const serverFields = error instanceof SettingsRequestError ? error.fields : {};
+      if (!showFieldErrors(form, serverFields)) showError(errorMessage(error));
     } finally {
       setButtonLoading(saveButton, false);
     }

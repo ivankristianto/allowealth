@@ -9,7 +9,9 @@ export class SettingsRequestError extends Error {
   constructor(
     message: string,
     readonly status: number,
-    readonly code?: string
+    readonly code?: string,
+    /** Validation messages by field name, when the server tied them to fields. */
+    readonly fields: Record<string, string> = {}
   ) {
     super(message);
     this.name = 'SettingsRequestError';
@@ -24,6 +26,19 @@ function firstIssue(details: unknown): string | null {
   return issue?.message ?? null;
 }
 
+/** Server validation issues as messages by field: the last path segment names the field. */
+export function fieldMessages(details: unknown): Record<string, string> {
+  if (!Array.isArray(details)) return {};
+  const fields: Record<string, string> = {};
+  for (const issue of details) {
+    const name = Array.isArray(issue?.path) ? issue.path.at(-1) : undefined;
+    if (typeof name === 'string' && typeof issue.message === 'string' && !(name in fields)) {
+      fields[name] = issue.message;
+    }
+  }
+  return fields;
+}
+
 /** What to show for a failed request. A 403 names the cause, because the server's text may not. */
 export function describeFailure(status: number, body: ErrorBody | null): string {
   if (status === 403) return 'Your account is not allowed to change this.';
@@ -31,6 +46,15 @@ export function describeFailure(status: number, body: ErrorBody | null): string 
   const issue = firstIssue(body?.error?.details);
   if (issue) return issue;
   return body?.error?.message ?? 'The change could not be saved. Try again.';
+}
+
+/** What to show when a read fails. Never the server's own text. */
+export function describeReadFailure(status: number): string {
+  if (status === 0) return 'The server could not be reached. Check your connection.';
+  if (status === 401) return 'Your session has ended. Sign in again to continue.';
+  if (status === 403) return 'Your account is not allowed to see this.';
+  if (status === 400) return 'These settings could not be used. Change one and try again.';
+  return 'The server had a problem. Try again in a moment.';
 }
 
 export async function sendJson<T>(
@@ -55,7 +79,8 @@ export async function sendJson<T>(
     throw new SettingsRequestError(
       describeFailure(response.status, parsed),
       response.status,
-      parsed?.error?.code
+      parsed?.error?.code,
+      fieldMessages(parsed?.error?.details)
     );
   }
   return parsed.data as T;

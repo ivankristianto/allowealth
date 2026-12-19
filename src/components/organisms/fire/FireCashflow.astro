@@ -36,9 +36,12 @@ const chartData = JSON.stringify({
       class="border-t border-edge px-3 py-4 text-sm text-ink-muted sm:px-4"
       data-fire-cashflow-empty
     >
-      No income or spending is recorded in this range.
+      No income or spending is recorded in this range.{' '}
       {longerRangeHref && (
-        <a href={longerRangeHref} class="font-semibold text-ink underline underline-offset-2">
+        <a
+          href={longerRangeHref}
+          class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+        >
           Show the last 24 months
         </a>
       )}
@@ -46,6 +49,9 @@ const chartData = JSON.stringify({
   ) : (
     <>
       <div class="border-t border-edge px-3 py-4 sm:px-4">
+        <p class="mb-1 text-xs text-ink-muted" data-axis-unit>
+          {currency}
+        </p>
         <div class="h-64 w-full sm:h-72" data-fire-cashflow-chart data-chart-data={chartData}>
           <canvas
             class="block max-w-full"
@@ -70,70 +76,84 @@ const chartData = JSON.stringify({
           />
           Monthly table
         </button>
-        <div data-table-scroll>
-          <table class="sr-only" id="fire-cashflow-table" aria-label="Income and net burn by month">
-            <thead>
-              <tr>
-                <th scope="col">Month</th>
-                {showFx && (
-                  <th scope="col" class="text-right">
-                    {secondaryCurrency} rate
+        <div class="table-scroll-hint" data-table-panel>
+          <div
+            class="relative overflow-x-auto"
+            data-table-scroll
+            data-shown-class="table w-full min-w-max text-xs [&_:where(th,td)]:px-2 [&_:where(th,td)]:py-1.5 sm:[&_:where(th,td)]:px-3"
+          >
+            <table class="sr-only" id="fire-cashflow-table" aria-label="Monthly income and burn">
+              <thead>
+                <tr>
+                  <th scope="col" class="sticky left-0 z-[1] bg-surface">
+                    Month
                   </th>
-                )}
-                <th scope="col" class="text-right">
-                  Income
-                </th>
-                <th scope="col" class="text-right">
-                  Gross expense
-                </th>
-                <th scope="col" class="text-right">
-                  Pass-through
-                </th>
-                <th scope="col" class="text-right">
-                  Forced savings
-                </th>
-                <th scope="col" class="text-right">
-                  Net burn
-                </th>
-                <th scope="col" class="text-right">
-                  Savings rate
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {monthly.map((row) => {
-                const note = fxSourceNote(row.fx_rate_source);
-                return (
-                  <tr data-fire-month={row.month}>
-                    <th scope="row" class="font-medium whitespace-nowrap">
-                      {monthLabel(row.month)}
+                  <th scope="col" class="text-right">
+                    Net burn
+                  </th>
+                  <th scope="col" class="text-right">
+                    Savings rate
+                  </th>
+                  <th scope="col" class="text-right">
+                    Income
+                  </th>
+                  <th scope="col" class="text-right">
+                    Gross expense
+                  </th>
+                  <th scope="col" class="text-right">
+                    Pass-through
+                  </th>
+                  <th scope="col" class="text-right">
+                    Forced savings
+                  </th>
+                  {showFx && (
+                    <th scope="col" class="text-right">
+                      {secondaryCurrency} rate
                     </th>
-                    {showFx && (
-                      <td
-                        class="text-right font-mono tabular-nums whitespace-nowrap"
-                        data-fire-fx-rate
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {monthly.map((row) => {
+                  const note = fxSourceNote(row.fx_rate_source);
+                  return (
+                    <tr data-fire-month={row.month}>
+                      <th
+                        scope="row"
+                        class="sticky left-0 z-[1] bg-surface font-medium whitespace-nowrap"
                       >
-                        {row.fx_rate ? formatRateString(row.fx_rate, currency) : 'No rate'}
-                        {note && <span class="block font-sans text-xs text-ink-muted">{note}</span>}
+                        {monthLabel(row.month, true)}
+                      </th>
+                      <td
+                        class="text-right font-mono font-semibold tabular-nums"
+                        data-fire-net-burn
+                      >
+                        {money(row.net_burn)}
                       </td>
-                    )}
-                    <td class="text-right font-mono tabular-nums">{money(row.income)}</td>
-                    <td class="text-right font-mono tabular-nums">{money(row.gross_expense)}</td>
-                    <td class="text-right font-mono tabular-nums">{money(row.pass_through)}</td>
-                    <td class="text-right font-mono tabular-nums">{money(row.forced_savings)}</td>
-                    <td class="text-right font-mono font-semibold tabular-nums">
-                      {money(row.net_burn)}
-                    </td>
-                    <td class="text-right font-mono tabular-nums">
-                      {row.savings_rate_pct
-                        ? formatPercentString(row.savings_rate_pct)
-                        : 'No income'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      <td class="text-right font-mono tabular-nums whitespace-nowrap">
+                        {row.savings_rate_pct
+                          ? formatPercentString(row.savings_rate_pct)
+                          : 'No income'}
+                      </td>
+                      <td class="text-right font-mono tabular-nums">{money(row.income)}</td>
+                      <td class="text-right font-mono tabular-nums">{money(row.gross_expense)}</td>
+                      <td class="text-right font-mono tabular-nums">{money(row.pass_through)}</td>
+                      <td class="text-right font-mono tabular-nums">{money(row.forced_savings)}</td>
+                      {showFx && (
+                        <td
+                          class="text-right font-mono tabular-nums whitespace-nowrap"
+                          data-fire-fx-rate
+                        >
+                          {row.fx_rate ? formatRateString(row.fx_rate, currency) : 'No rate'}
+                          {note && <span class="block font-sans text-ink-muted">{note}</span>}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </>

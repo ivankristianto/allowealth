@@ -2,6 +2,7 @@
 /** Monthly exchange rates for the workspace's currency pair: list, add or change, delete, CSV import. */
 import { Pencil, Save, Trash, Upload } from '@lucide/astro';
 import Button from '@/components/atoms/Button.astro';
+import FieldError from '@/components/atoms/FieldError.astro';
 import Label from '@/components/atoms/Label.astro';
 import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
 import type { Currency } from '@/lib/constants/currency';
@@ -74,7 +75,10 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
           </dd>
           <dd class="text-sm text-ink-muted">
             Used when no month has a rate.{' '}
-            <a href={planHref} class="font-semibold text-ink underline underline-offset-2">
+            <a
+              href={planHref}
+              class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+            >
               Change
             </a>
           </dd>
@@ -96,6 +100,7 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
           <Label htmlFor="fx-month">Month</Label>
           <input
             id="fx-month"
+            aria-describedby="fx-month-error"
             name="month"
             type="month"
             required
@@ -105,6 +110,7 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
             class={fieldClass}
             data-fx-month
           />
+          <FieldError fieldId="fx-month" name="month" />
         </div>
         <div class="min-w-0">
           <Label htmlFor="fx-rate">
@@ -119,10 +125,11 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
             required
             pattern="\d{1,12}(\.\d{1,6})?"
             placeholder="16250.5"
-            aria-describedby="fx-rate-hint"
+            aria-describedby="fx-rate-hint fx-rate-error"
             class={fieldClass}
             data-fx-rate
           />
+          <FieldError fieldId="fx-rate" name="rate" />
           <p id="fx-rate-hint" class="mt-1 text-sm text-ink-muted" data-fx-rate-echo>
             Digits only, with a dot for decimals.
           </p>
@@ -236,16 +243,18 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
           aria-label="Import preview"
         >
           <table
-            class="table w-full max-sm:[&_td]:px-2 max-sm:[&_th]:px-2"
+            class="table w-full table-fixed max-sm:[&_td]:px-2 max-sm:[&_th]:px-2"
             data-testid="fx-preview-table"
           >
             <thead>
               <tr>
-                <th scope="col" class="w-10">
+                <th scope="col" class="w-11 sm:w-16">
                   Line
                 </th>
-                <th scope="col">Month</th>
-                <th scope="col" class="text-right">
+                <th scope="col" class="w-22 sm:w-32">
+                  Month
+                </th>
+                <th scope="col" class="w-18 text-right sm:w-28">
                   Rate
                 </th>
                 <th scope="col">Result</th>
@@ -257,9 +266,9 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
         <template data-fx-preview-row>
           <tr>
             <td class="font-mono tabular-nums" data-cell="line"></td>
-            <td class="wrap-break-word" data-cell="month"></td>
+            <td class="wrap-anywhere" data-cell="month"></td>
             <td class="text-right font-mono tabular-nums" data-cell="rate"></td>
-            <td class="min-w-28" data-cell="result"></td>
+            <td class="wrap-break-word" data-cell="result"></td>
           </tr>
         </template>
         <p class="alert alert-danger hidden text-sm" role="alert" data-fx-import-error></p>

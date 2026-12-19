@@ -6,6 +6,7 @@ import {
   array,
   boolean,
   check,
+  forward,
   integer,
   literal,
   maxLength,
@@ -232,6 +233,22 @@ const percentInputSchema = (label: string, max: number) =>
     )
   );
 
+/** What the simulator's sliders cover. The FIRE plan stores nothing outside them. */
+export const REAL_RETURN_RANGE = { min: 4, max: 8, step: 0.1 } as const;
+export const TARGET_AGE_RANGE = { min: 45, max: 60 } as const;
+export const CAUTIOUS_RATE_MESSAGE = 'The cautious rate must not be above the withdrawal rate';
+
+const realReturnSchema = pipe(
+  string(),
+  regex(/^\d{1,3}(\.\d{1,2})?$/, 'Real return must be a number with up to 2 decimal places'),
+  check(
+    (value) => Number(value) >= REAL_RETURN_RANGE.min && Number(value) <= REAL_RETURN_RANGE.max,
+    `Real return must be between ${REAL_RETURN_RANGE.min} and ${REAL_RETURN_RANGE.max}`
+  )
+);
+
+const targetAgeMessage = `Target FIRE age must be between ${TARGET_AGE_RANGE.min} and ${TARGET_AGE_RANGE.max}`;
+
 export const FIRE_SETTINGS_DEFAULTS = {
   birth_year: null,
   target_fire_age: null,
@@ -242,27 +259,53 @@ export const FIRE_SETTINGS_DEFAULTS = {
   default_fx_rate: null,
 } as const;
 
-export const fireSettingsSchema = object({
-  birth_year: nullable(pipe(number(), integer(), minValue(1900), maxValue(2100))),
-  target_fire_age: nullable(pipe(number(), integer(), minValue(18), maxValue(100))),
-  default_real_return_pct: percentInputSchema('Real return', 30),
+const fireSettingsFields = object({
+  birth_year: nullable(
+    pipe(
+      number(),
+      integer('Birth year must be a whole year'),
+      minValue(1900, 'Birth year must be 1900 or later'),
+      maxValue(2100, 'Birth year must be 2100 or earlier')
+    )
+  ),
+  target_fire_age: nullable(
+    pipe(
+      number(),
+      integer(targetAgeMessage),
+      minValue(TARGET_AGE_RANGE.min, targetAgeMessage),
+      maxValue(TARGET_AGE_RANGE.max, targetAgeMessage)
+    )
+  ),
+  default_real_return_pct: realReturnSchema,
   primary_swr_pct: percentInputSchema('Primary withdrawal rate', 20),
   conservative_swr_pct: percentInputSchema('Conservative withdrawal rate', 20),
   emergency_fund_months: pipe(number(), integer(), minValue(0), maxValue(120)),
   /** Primary-currency units per 1 unit of the secondary currency, used when no rate is stored. */
   default_fx_rate: nullable(fxRateSchema),
 });
+
+/** A cautious rate asks for a bigger portfolio, so it cannot be above the withdrawal rate. */
+export const fireSettingsSchema = pipe(
+  fireSettingsFields,
+  forward(
+    check(
+      (settings) => Number(settings.conservative_swr_pct) <= Number(settings.primary_swr_pct),
+      CAUTIOUS_RATE_MESSAGE
+    ),
+    ['conservative_swr_pct']
+  )
+);
 export type FireSettings = InferOutput<typeof fireSettingsSchema>;
 
 /** Partial update: a field left out keeps its stored value. */
 export const updateFireSettingsSchema = object({
-  birth_year: optional(fireSettingsSchema.entries.birth_year),
-  target_fire_age: optional(fireSettingsSchema.entries.target_fire_age),
-  default_real_return_pct: optional(fireSettingsSchema.entries.default_real_return_pct),
-  primary_swr_pct: optional(fireSettingsSchema.entries.primary_swr_pct),
-  conservative_swr_pct: optional(fireSettingsSchema.entries.conservative_swr_pct),
-  emergency_fund_months: optional(fireSettingsSchema.entries.emergency_fund_months),
-  default_fx_rate: optional(fireSettingsSchema.entries.default_fx_rate),
+  birth_year: optional(fireSettingsFields.entries.birth_year),
+  target_fire_age: optional(fireSettingsFields.entries.target_fire_age),
+  default_real_return_pct: optional(fireSettingsFields.entries.default_real_return_pct),
+  primary_swr_pct: optional(fireSettingsFields.entries.primary_swr_pct),
+  conservative_swr_pct: optional(fireSettingsFields.entries.conservative_swr_pct),
+  emergency_fund_months: optional(fireSettingsFields.entries.emergency_fund_months),
+  default_fx_rate: optional(fireSettingsFields.entries.default_fx_rate),
 });
 export type UpdateFireSettingsInput = InferOutput<typeof updateFireSettingsSchema>;
 

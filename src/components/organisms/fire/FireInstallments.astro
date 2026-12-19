@@ -13,6 +13,12 @@ interface Props {
 
 const { rolloffs, currency } = Astro.props;
 const money = (amount: string) => formatMoneyString(amount, currency);
+const progressText = (rolloff: InstallmentRolloff) =>
+  [
+    `${rolloff.completed_occurrences} of ${rolloff.total_occurrences} paid`,
+    ...(rolloff.skipped_occurrences > 0 ? [`${rolloff.skipped_occurrences} skipped`] : []),
+    `${rolloff.remaining_occurrences} to go`,
+  ].join(', ');
 ---
 
 <FirePanel id="fire-installments" title="Installment roll-off" testId="fire-installments">
@@ -27,7 +33,10 @@ const money = (amount: string) => formatMoneyString(amount, currency);
     >
       No installments are running. A recurring bill set up as an installment shows here with its end
       date and the cash it frees.{' '}
-      <a href="/recurring" class="font-semibold text-ink underline underline-offset-2">
+      <a
+        href="/recurring"
+        class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+      >
         Recurring
       </a>
     </p>
@@ -47,10 +56,7 @@ const money = (amount: string) => formatMoneyString(amount, currency);
               </span>
             </div>
             <p class="text-sm text-ink-muted">
-              Ends {dayLabel(rolloff.end_date)} · {rolloff.completed_occurrences} of{' '}
-              {rolloff.total_occurrences} paid
-              {rolloff.skipped_occurrences > 0 && `, ${rolloff.skipped_occurrences} skipped`},{' '}
-              {rolloff.remaining_occurrences} to go
+              {`Ends ${dayLabel(rolloff.end_date)} · ${progressText(rolloff)}`}
             </p>
             <div
               class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-raised"

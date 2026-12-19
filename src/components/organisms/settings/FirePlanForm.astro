@@ -2,10 +2,12 @@
 /** FIRE plan: the ages, rates and reserves the FIRE report and its simulator start from. */
 import { Save } from '@lucide/astro';
 import Button from '@/components/atoms/Button.astro';
+import FieldError from '@/components/atoms/FieldError.astro';
 import Label from '@/components/atoms/Label.astro';
 import type { Currency } from '@/lib/constants/currency';
 import type { FireSettings } from '@/lib/contracts/fire-analytics';
-import { REAL_RETURN_RANGE, TARGET_AGE_RANGE, targetMultiple } from '@/lib/finance/fire-projection';
+import { REAL_RETURN_RANGE, TARGET_AGE_RANGE } from '@/lib/contracts/fire-analytics';
+import { targetMultiple } from '@/lib/finance/fire-projection';
 
 interface Props {
   settings: FireSettings;
@@ -21,7 +23,13 @@ const fieldClass =
 const hintClass = 'mt-1 text-sm text-ink-muted';
 ---
 
-<form method="post" class="space-y-3 sm:space-y-4" data-fire-plan-form novalidate>
+<form
+  method="post"
+  class="space-y-3 sm:space-y-4"
+  data-fire-plan-form
+  data-current-year={currentYear}
+  novalidate
+>
   <section class={cardClass} aria-labelledby="fire-plan-ages">
     <div class="card-section gap-3 p-3 sm:p-4">
       <div>
@@ -45,9 +53,10 @@ const hintClass = 'mt-1 text-sm text-ink-muted';
             step="1"
             value={settings.birth_year ?? ''}
             placeholder="Not set"
-            aria-describedby="fire-birth-year-hint"
+            aria-describedby="fire-birth-year-hint fire-birth-year-error"
             class={fieldClass}
           />
+          <FieldError fieldId="fire-birth-year" name="birth_year" />
           <p id="fire-birth-year-hint" class={hintClass}>
             Leave empty to project by year.
           </p>
@@ -59,16 +68,17 @@ const hintClass = 'mt-1 text-sm text-ink-muted';
             name="target_fire_age"
             type="number"
             inputmode="numeric"
-            min="18"
-            max="100"
+            min={TARGET_AGE_RANGE.min}
+            max={TARGET_AGE_RANGE.max}
             step="1"
             value={settings.target_fire_age ?? ''}
             placeholder="Not set"
-            aria-describedby="fire-target-age-hint"
+            aria-describedby="fire-target-age-hint fire-target-age-error"
             class={fieldClass}
           />
+          <FieldError fieldId="fire-target-age" name="target_fire_age" />
           <p id="fire-target-age-hint" class={hintClass}>
-            The simulator's slider covers {TARGET_AGE_RANGE.min} to {TARGET_AGE_RANGE.max}.
+            From {TARGET_AGE_RANGE.min} to {TARGET_AGE_RANGE.max}, the ages the simulator covers.
           </p>
         </div>
       </div>
@@ -97,18 +107,20 @@ const hintClass = 'mt-1 text-sm text-ink-muted';
             required
             pattern="\d{1,3}(\.\d{1,2})?"
             value={settings.default_real_return_pct}
-            aria-describedby="fire-real-return-hint"
+            aria-describedby="fire-real-return-hint fire-real-return-error"
             class={fieldClass}
           />
+          <FieldError fieldId="fire-real-return" name="default_real_return_pct" />
           <p id="fire-real-return-hint" class={hintClass}>
-            After inflation. The simulator starts here, within {REAL_RETURN_RANGE.min} to{' '}
-            {REAL_RETURN_RANGE.max}.
+            After inflation, from {REAL_RETURN_RANGE.min} to {REAL_RETURN_RANGE.max}. The simulator
+            starts here.
           </p>
         </div>
         <div class="min-w-0">
           <Label htmlFor="fire-swr-primary">Withdrawal rate</Label>
           <input
             id="fire-swr-primary"
+            aria-describedby="fire-swr-primary-error"
             name="primary_swr_pct"
             type="text"
             inputmode="decimal"
@@ -117,11 +129,13 @@ const hintClass = 'mt-1 text-sm text-ink-muted';
             value={settings.primary_swr_pct}
             class={fieldClass}
           />
+          <FieldError fieldId="fire-swr-primary" name="primary_swr_pct" />
         </div>
         <div class="min-w-0">
           <Label htmlFor="fire-swr-conservative">Cautious rate</Label>
           <input
             id="fire-swr-conservative"
+            aria-describedby="fire-swr-conservative-error"
             name="conservative_swr_pct"
             type="text"
             inputmode="decimal"
@@ -130,6 +144,7 @@ const hintClass = 'mt-1 text-sm text-ink-muted';
             value={settings.conservative_swr_pct}
             class={fieldClass}
           />
+          <FieldError fieldId="fire-swr-conservative" name="conservative_swr_pct" />
         </div>
       </div>
     </div>
@@ -158,9 +173,10 @@ const hintClass = 'mt-1 text-sm text-ink-muted';
             max="120"
             step="1"
             value={settings.emergency_fund_months}
-            aria-describedby="fire-ef-months-hint"
+            aria-describedby="fire-ef-months-hint fire-ef-months-error"
             class={fieldClass}
           />
+          <FieldError fieldId="fire-ef-months" name="emergency_fund_months" />
           <p id="fire-ef-months-hint" class={hintClass}>
             Months of burn held as cash. Cash above it counts as excess.
           </p>
@@ -176,9 +192,10 @@ const hintClass = 'mt-1 text-sm text-ink-muted';
               pattern="\d{1,12}(\.\d{1,6})?"
               value={settings.default_fx_rate ?? ''}
               placeholder="Not set"
-              aria-describedby="fire-default-fx-hint"
+              aria-describedby="fire-default-fx-hint fire-default-fx-error"
               class={fieldClass}
             />
+            <FieldError fieldId="fire-default-fx" name="default_fx_rate" />
             <p id="fire-default-fx-hint" class={hintClass}>
               {currency} for 1 {secondaryCurrency}, used only when no monthly rate is stored.
             </p>

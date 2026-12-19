@@ -205,7 +205,7 @@ import Button from '@/components/atoms/Button.astro';
           </select>
           <p id={`${id}-report-as-hint`} class="ml-1 text-sm text-ink-muted" data-report-as-hint>
             This category has no asset type of its own. Gold counts as investable net worth in the
-            FIRE report.
+            FIRE report. Choose From category to go back to Other.
           </p>
         </div>
 
@@ -364,12 +364,11 @@ import Button from '@/components/atoms/Button.astro';
       const createCategoryBtn = container.querySelector('[data-toggle-custom-type]');
       const reportAsField = container.querySelector<HTMLElement>('[data-report-as-field]');
       const reportAsSelect = container.querySelector<HTMLSelectElement>('[data-report-as-select]');
-      const reportAsHint = container.querySelector<HTMLElement>('[data-report-as-hint]');
-      const reportAsHintText = reportAsHint?.textContent ?? '';
 
-      // `storedType` is the explicit type an edited account already has. The API keeps it
-      // until the account moves to a category with a type of its own, so it cannot be cleared here.
-      const syncReportAs = (storedType = '') => {
+      // The explicit type of the account being edited, kept while its category is changed
+      // and changed back in one dialog. Empty for a new account.
+      let storedType = '';
+      const syncReportAs = () => {
         if (!reportAsField || !reportAsSelect) return;
         const accepts = categorySelect?.selectedOptions[0]?.hasAttribute('data-accepts-type');
         reportAsField.classList.toggle('hidden', !accepts);
@@ -377,16 +376,12 @@ import Button from '@/components/atoms/Button.astro';
           (option) => option.value !== '' && option.value === storedType
         );
         reportAsSelect.value = accepts && explicit ? storedType : '';
-        const fromCategory = reportAsSelect.options[0];
-        if (fromCategory) fromCategory.disabled = Boolean(accepts && explicit);
-        if (reportAsHint) {
-          reportAsHint.textContent =
-            accepts && explicit
-              ? 'To report this account as Other again, move it to a category with its own type.'
-              : reportAsHintText;
-        }
       };
-      categorySelect?.addEventListener('change', () => syncReportAs());
+      categorySelect?.addEventListener('change', syncReportAs);
+      // A choice made by hand is what a later category change should keep
+      reportAsSelect?.addEventListener('change', () => {
+        storedType = reportAsSelect.value;
+      });
 
       // Title and subtitle for dynamic updates
       const titleEl = container.querySelector('[data-modal-title]');
@@ -435,7 +430,8 @@ import Button from '@/components/atoms/Button.astro';
             }
           }
         }
-        syncReportAs(data.type);
+        storedType = data.type ?? '';
+        syncReportAs();
         if (currencySelect) currencySelect.value = data.currency || 'IDR';
         if (balanceInput) balanceInput.value = data.balance || '';
         balanceFormatterHandle?.updateCurrency((currencySelect?.value || 'IDR') as Currency);
@@ -465,6 +461,7 @@ import Button from '@/components/atoms/Button.astro';
       // Function to reset form
       const resetForm = () => {
         form.reset();
+        storedType = '';
         syncReportAs();
         if (accountIdInput) accountIdInput.value = '';
         if (originalOwnerInput) originalOwnerInput.value = '';
@@ -599,10 +596,11 @@ import Button from '@/components/atoms/Button.astro';
           } else {
             payload.type = categoryId;
           }
-          // Sent next to categoryId: the category stays and the asset type refines it
-          const reportAs = reportAsSelect?.value;
-          if (reportAs && !reportAsField?.classList.contains('hidden')) {
-            payload.type = reportAs;
+          // Sent next to categoryId: the category stays and the asset type refines it.
+          // "From category" is sent as `other`, which clears an explicit type on the server,
+          // so what the select shows is what gets stored.
+          if (reportAsSelect && !reportAsField?.classList.contains('hidden')) {
+            payload.type = reportAsSelect.value || 'other';
           }
 
           // For create, include balance (stripped of formatting); for update, use balance endpoint

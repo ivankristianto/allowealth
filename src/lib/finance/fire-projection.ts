@@ -3,11 +3,10 @@
  * GET /api/reports/fire/projection run it, the browser never does.
  */
 import type Decimal from 'decimal.js';
+import { TARGET_AGE_RANGE } from '@/lib/contracts/fire-analytics';
 import { FinanceDecimal, toDecimal, ZERO } from './money';
 import { monthIndex } from './months';
 
-export const REAL_RETURN_RANGE = { min: 4, max: 8, step: 0.1 } as const;
-export const TARGET_AGE_RANGE = { min: 45, max: 60 } as const;
 const HORIZON_WITHOUT_AGE = 25;
 const MIN_HORIZON = 5;
 

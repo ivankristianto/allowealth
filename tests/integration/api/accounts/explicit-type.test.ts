@@ -173,12 +173,40 @@ describe('PUT /api/accounts/:id with a category and an explicit type', () => {
     });
   });
 
-  test('another type sent with the category does not undo the explicit type', async () => {
+  test('a type no category is asked to hold does not undo the explicit type', async () => {
     await reclassify('custom', 'gold');
+    expect(
+      (await update(accountId, { categoryId: category('custom'), type: 'stock' })).status
+    ).toBe(200);
+    expect((await stored(accountId)).type).toBe('gold');
+  });
+
+  test('other sent with the category clears the explicit type in one save', async () => {
+    await reclassify('custom', 'retirement');
     expect(
       (await update(accountId, { categoryId: category('custom'), type: 'other' })).status
     ).toBe(200);
-    expect((await stored(accountId)).type).toBe('gold');
+    expect(await stored(accountId)).toEqual({
+      type: 'other',
+      account_class: 'non_liquid',
+      category_id: category('custom'),
+    });
+  });
+
+  test('other sent alone clears the explicit type and keeps the category', async () => {
+    await reclassify('metals', 'gold');
+    expect((await update(accountId, { type: 'other' })).status).toBe(200);
+    expect(await stored(accountId)).toMatchObject({
+      type: 'other',
+      category_id: category('metals'),
+    });
+  });
+
+  test('other sent with a category that has its own type still takes the category type', async () => {
+    expect((await update(accountId, { categoryId: category('bank'), type: 'other' })).status).toBe(
+      200
+    );
+    expect((await stored(accountId)).type).toBe('bank_account');
   });
 
   test('switching between the three types works with or without the category', async () => {

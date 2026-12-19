@@ -359,7 +359,7 @@ describe('report labels', () => {
   it('explains a rate that is not the month’s own', () => {
     expect(fxSourceNote('spot')).toBeNull();
     expect(fxSourceNote(null)).toBeNull();
-    expect(fxSourceNote('previous_month')).toBe('carried from an earlier month');
-    expect(fxSourceNote('default')).toBe('workspace default rate');
+    expect(fxSourceNote('previous_month')).toBe('earlier month');
+    expect(fxSourceNote('default')).toBe('default rate');
   });
 });

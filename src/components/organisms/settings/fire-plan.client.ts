@@ -1,7 +1,13 @@
 /** Saves the FIRE plan form through PUT /api/settings/fire. */
 import { setButtonLoading } from '@/lib/client-utils';
-import type { UpdateFireSettingsInput } from '@/lib/contracts/fire-analytics';
-import { sendJson } from '@/lib/fire/settings-request.client';
+import {
+  REAL_RETURN_RANGE,
+  TARGET_AGE_RANGE,
+  type UpdateFireSettingsInput,
+} from '@/lib/contracts/fire-analytics';
+import { showFieldErrors } from '@/lib/fire/field-errors.client';
+import { validateFirePlan } from '@/lib/fire/form-rules';
+import { SettingsRequestError, sendJson } from '@/lib/fire/settings-request.client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
 
@@ -26,20 +32,30 @@ function initFirePlanForm(): void {
   if (!form) return;
   const saveButton = form.querySelector<HTMLButtonElement>('[data-fire-plan-save]');
   const errorBox = form.querySelector<HTMLElement>('[data-fire-plan-error]');
+  const limits = {
+    currentYear: Number(form.dataset.currentYear),
+    realReturn: REAL_RETURN_RANGE,
+    targetAge: TARGET_AGE_RANGE,
+  };
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     errorBox?.classList.add('hidden');
-    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const values = Object.fromEntries([...data].map(([name, value]) => [name, String(value)]));
+    if (showFieldErrors(form, validateFirePlan(values, limits))) return;
 
     if (saveButton) setButtonLoading(saveButton, true);
     try {
-      await sendJson('/api/settings/fire', 'PUT', readFirePlan(new FormData(form)));
+      await sendJson('/api/settings/fire', 'PUT', readFirePlan(data));
       addToast('FIRE plan saved', 'success');
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'The plan could not be saved.';
+      // The server names the field when it can; anything else goes in the form's own alert
+      const fields = error instanceof SettingsRequestError ? error.fields : {};
+      if (showFieldErrors(form, fields)) return;
       if (errorBox) {
-        errorBox.textContent = message;
+        errorBox.textContent =
+          error instanceof Error ? error.message : 'The plan could not be saved.';
         errorBox.classList.remove('hidden');
       }
     } finally {

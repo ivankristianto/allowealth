@@ -26,7 +26,7 @@ const columns = [
     title: 'Fixed',
     subtotal: groups.subtotals.fixed,
     rows: groups.fixed,
-    bar: 'bg-ink-muted',
+    bar: 'bg-primary/70',
     none: 'No spending in a category marked as a fixed obligation.',
   },
   {
@@ -34,7 +34,7 @@ const columns = [
     title: 'Flexible',
     subtotal: groups.subtotals.flexible,
     rows: groups.flexible,
-    bar: 'bg-info',
+    bar: 'bg-primary/35',
     none: 'No flexible spending in this range.',
   },
 ];
@@ -115,7 +115,10 @@ const columns = [
           {groups.outsideBurn.length === 0
             ? 'No category is marked pass-through or forced savings.'
             : 'These count in gross expense and are left out of net burn.'}{' '}
-          <a href={categoriesHref} class="font-semibold text-ink underline underline-offset-2">
+          <a
+            href={categoriesHref}
+            class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+          >
             Set how a category counts
           </a>
         </p>

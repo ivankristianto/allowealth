@@ -2,6 +2,7 @@
 /** Sinking funds: the list, and one dialog that adds a fund or changes one. */
 import { Pencil, Plus, Trash } from '@lucide/astro';
 import Button from '@/components/atoms/Button.astro';
+import FieldError from '@/components/atoms/FieldError.astro';
 import Label from '@/components/atoms/Label.astro';
 import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
 import Modal from '@/components/molecules/Modal.astro';
@@ -65,7 +66,7 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
             <li class="flex items-start gap-2 py-2 pr-1 pl-3 sm:pl-4" data-fund-row={fund.id}>
               <div class="min-w-0 flex-1 py-1">
                 <p class="flex flex-wrap items-center gap-x-2 font-semibold">
-                  <span class="wrap-break-word">{fund.name}</span>
+                  <span class="min-w-0 wrap-anywhere">{fund.name}</span>
                   {!fund.is_active && (
                     <span class="badge badge-outline text-ink-muted">Paused</span>
                   )}
@@ -119,6 +120,7 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
       <Label htmlFor="fund-name">Name</Label>
       <input
         id="fund-name"
+        aria-describedby="fund-name-error"
         name="name"
         type="text"
         required
@@ -126,12 +128,14 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
         placeholder="School fees"
         class={fieldClass}
       />
+      <FieldError fieldId="fund-name" name="name" />
     </div>
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="min-w-0">
         <Label htmlFor="fund-target">Target amount</Label>
         <input
           id="fund-target"
+          aria-describedby="fund-target-error"
           name="target_amount"
           type="text"
           inputmode="decimal"
@@ -140,11 +144,13 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
           class:list={[fieldClass, 'font-mono tabular-nums']}
           data-fund-amount
         />
+        <FieldError fieldId="fund-target" name="target_amount" />
       </div>
       <div class="min-w-0">
         <Label htmlFor="fund-monthly">Set aside each month</Label>
         <input
           id="fund-monthly"
+          aria-describedby="fund-monthly-error"
           name="monthly_allocation"
           type="text"
           inputmode="decimal"
@@ -153,6 +159,7 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
           class:list={[fieldClass, 'font-mono tabular-nums']}
           data-fund-amount
         />
+        <FieldError fieldId="fund-monthly" name="monthly_allocation" />
       </div>
     </div>
     <div class="grid gap-4 sm:grid-cols-2">
@@ -180,6 +187,7 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
         <Label htmlFor="fund-start">First month</Label>
         <input
           id="fund-start"
+          aria-describedby="fund-start-error"
           name="start_month"
           type="month"
           required
@@ -187,6 +195,7 @@ const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
           placeholder="YYYY-MM"
           class={fieldClass}
         />
+        <FieldError fieldId="fund-start" name="start_month" />
       </div>
     </div>
     <div>

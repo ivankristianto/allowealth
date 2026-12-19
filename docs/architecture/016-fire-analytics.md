@@ -105,10 +105,12 @@ Existing accounts of type `other` are not reclassified by the migration. A user 
 those three types is stored and the category is kept, when the category is an asset category
 with no type of its own: a custom one, Other, or Commodities & Precious Metals. On any other
 category the request fails with 400 `ACCOUNT_TYPE_CATEGORY_MISMATCH`, because `account_class`
-and the asset or debt split would contradict the category. Any other `type` sent with a
-`categoryId` is ignored and the type comes from the category, as before. A later edit that sends
-only `categoryId` keeps the explicit type while the category still has no type of its own, and
-replaces it when the account moves to a category that has one. The rule lives in
+and the asset or debt split would contradict the category. A later edit that sends only
+`categoryId` keeps the explicit type while the category still has no type of its own, and
+replaces it when the account moves to a category that has one. `type: "other"` clears an
+explicit type in one request, with the `categoryId` or alone, and leaves the account in its
+category. Any other `type` sent with a `categoryId` is ignored. The account form sends `other`
+for its "From category" choice, so what the form shows is what gets stored. The rule lives in
 `resolveAccountTypeForCategory` (`src/lib/constants/account-categories.ts`).
 
 ## Installments
@@ -217,6 +219,10 @@ The range is whole months. `?months=3|6|12|24` ends with the last full month, be
 divide by the months a range touches. `?start=YYYY-MM&end=YYYY-MM` is a custom range and may
 include the current month. A range the URL got wrong falls back to 12 months with a notice.
 
+The report is always in the workspace's primary currency. The header's currency switch is not
+shown on this page and a `currency` query parameter is ignored; a line under the range control
+names the currency.
+
 ### Simulator
 
 `src/lib/finance/fire-projection.ts` projects the investable portfolio in today's money. It is
@@ -231,7 +237,11 @@ server-rendered and only their text changes.
   already loaded.
 - A newer request aborts the one in flight. While one is pending the result area is
   `aria-busy` and dimmed, with the earlier chart and table still shown.
-- A failed request leaves the earlier figures in place, says so, and offers a retry.
+- A failed request leaves the earlier figures in place, says so in plain words (never the
+  server's text), and offers a retry.
+- Below `lg` the projected figure, the busy mark and the error sit in a block pinned under the
+  app header, so they stay on screen while a control further down the page is used.
+- One polite live region announces the settled figure. The slider outputs are not live.
 
 The model:
 
@@ -256,9 +266,18 @@ The model:
 Without a birth year, or when the age is past the 45 to 60 slider, the target is a number of
 years and rows are labelled by calendar year.
 
+The FIRE plan stores only what the simulator can use: a real return from 4 to 8, a target age
+from 45 to 60, and a cautious withdrawal rate no higher than the withdrawal rate. The schema
+refuses anything else, and the settings form says so on the field (`aria-invalid` plus the
+message in `aria-describedby`), with the same rules in `src/lib/fire/form-rules.ts`.
+
 ### Charts and their tables
 
 Each chart canvas has one data table. Collapsed it is `sr-only`, so screen readers always have
 it; the button above it opens the same table on screen
-(`src/components/organisms/fire/table-disclosure.client.ts`). Categories and allocation are
-HTML bars with their figures beside them, not canvases.
+(`src/components/organisms/fire/table-disclosure.client.ts`). Opened, a table is compact, uses
+short month labels, pins its first column and puts the columns people open it for first (net
+burn and savings rate; the portfolio). At 1280px both tables fit. On a phone what does not fit
+scrolls sideways under the app's scroll cue. Chart axes carry their unit in words above the
+chart ("IDR · millions"). Categories and allocation are HTML bars with their figures beside
+them, not canvases, in ink and accent tints: status colours keep their meaning.

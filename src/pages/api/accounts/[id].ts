@@ -120,6 +120,12 @@ export const PUT: APIRoute = async (context) => {
           ACCOUNT_TYPE_CATEGORY_MISMATCH
         );
       }
+    } else if (
+      validation.data.type === 'other' &&
+      isExplicitAccountType((await accountService.findById(id, auth.workspaceId))?.type)
+    ) {
+      // Clears an explicit type and leaves the account in the category it is filed under
+      resolvedType = 'other';
     } else if (validation.data.type) {
       const categoryName = DEFAULT_CATEGORY_NAME_BY_TYPE.get(validation.data.type);
       if (categoryName) {

@@ -4,7 +4,7 @@ import FirePanel from './FirePanel.astro';
 import type { Currency } from '@/lib/constants/currency';
 import type { FireAllocation } from '@/lib/contracts/fire-analytics';
 import { formatMoneyString, formatPercentString } from '@/lib/fire/format';
-import { ASSET_CLASS_LABELS, ASSET_CLASS_SWATCHES } from '@/lib/fire/report-view';
+import { ASSET_CLASS_LABELS, ASSET_CLASS_SWATCHES, SERIES_SWATCHES } from '@/lib/fire/report-view';
 
 interface Props {
   allocation: FireAllocation;
@@ -13,7 +13,6 @@ interface Props {
 
 const { allocation, currency } = Astro.props;
 const money = (amount: string) => formatMoneyString(amount, currency);
-const CURRENCY_SWATCHES = ['bg-success', 'bg-info', 'bg-warning', 'bg-ink-muted/40'];
 
 const sections = [
   {
@@ -32,7 +31,7 @@ const sections = [
     title: 'By currency',
     rows: allocation.by_currency.map((row, index) => ({
       label: row.currency,
-      swatch: CURRENCY_SWATCHES[Math.min(index, CURRENCY_SWATCHES.length - 1)]!,
+      swatch: SERIES_SWATCHES[Math.min(index, SERIES_SWATCHES.length - 1)]!,
       pct: row.pct,
       amount: row.amount_converted ? money(row.amount_converted) : 'No rate',
       note:

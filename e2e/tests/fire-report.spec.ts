@@ -100,7 +100,7 @@ test.describe('FIRE report', () => {
       account_id: wallet.id,
       frequency: 'monthly',
       day_of_month: 5,
-      start_date: `${monthKey(0)}-05`,
+      start_date: `${monthKey(1)}-05`,
       total_occurrences: 10,
       is_installment: true,
     });
@@ -208,7 +208,9 @@ test.describe('FIRE report', () => {
 
       await simulator.getByLabel(/^Annual trim/).fill('12000000');
       await expect.poll(amount).toBeGreaterThan(withRolloff);
-      await expect(simulator.locator('[data-sim-result]')).toHaveAttribute('aria-busy', 'false');
+      for (const block of await simulator.locator('[data-sim-result]').all()) {
+        await expect(block).toHaveAttribute('aria-busy', 'false');
+      }
 
       // The table is the chart's text equivalent: its row for the target age holds the same figure
       const toggle = simulator.getByRole('button', { name: 'Year-by-year table' });
@@ -216,7 +218,7 @@ test.describe('FIRE report', () => {
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       const row = simulator.getByRole('row', { name: /^51 \(\d{4}\)/ });
       await expect(row).toBeVisible();
-      await expect(row.getByRole('cell').nth(1)).toHaveText(await portfolio.innerText());
+      await expect(row.getByRole('cell').first()).toHaveText(await portfolio.innerText());
 
       expect(await horizontalOverflow(page)).toBe(0);
       expect(errors).toEqual([]);
@@ -243,9 +245,15 @@ test.describe('FIRE report', () => {
     await page.keyboard.press('End');
     const error = simulator.locator('[data-sim-error]');
     await expect(error).toBeVisible();
-    await expect(error).toContainText('The projection could not be updated');
+    await expect(error).toContainText(
+      'Not updated, still showing the earlier figures. The server had a problem.'
+    );
+    await expect(error).not.toContainText('Synthetic');
     await expect(portfolio).toHaveText(before);
-    await expect(simulator.locator('[data-sim-result]')).toHaveAttribute('aria-busy', 'false');
+    await expect(simulator.locator('[data-sim-result]').first()).toHaveAttribute(
+      'aria-busy',
+      'false'
+    );
 
     fail = false;
     await error.getByRole('button', { name: 'Try again' }).click();
@@ -262,6 +270,140 @@ test.describe('FIRE report', () => {
     await expect.poll(() => requests).toBe(settled + 1);
     await page.waitForTimeout(400);
     expect(requests).toBe(settled + 1);
+  });
+
+  test('on a phone the projected figure stays in view while each control is used', async ({
+    page,
+  }) => {
+    const viewport = { width: 390, height: 844 };
+    await page.setViewportSize(viewport);
+    await page.goto('/reports/fire');
+    const simulator = page.getByTestId('fire-simulator');
+    const portfolio = simulator.getByTestId('fire-sim-portfolio');
+    const header = page.locator('[data-app-header]');
+    const bottomNav = page.locator('[data-bottom-nav]');
+
+    const controls = [
+      simulator.getByLabel('Expected real return'),
+      simulator.getByLabel('Target FIRE age'),
+      simulator.getByRole('switch', { name: 'Deploy excess cash' }),
+      simulator.getByRole('switch', { name: 'Redirect ending installments' }),
+      simulator.getByLabel(/^Annual trim/),
+    ];
+    for (const control of controls) {
+      // Centre the control, as a thumb would have it, then use it
+      await control.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      await control.focus();
+      // Space flips a switch; a digit goes into the trim field; a slider takes an arrow key
+      const kind = await control.getAttribute('type');
+      await page.keyboard.press(kind === 'checkbox' ? ' ' : kind === 'range' ? 'ArrowRight' : '5');
+
+      const [figure, used, top, bottom] = await Promise.all([
+        portfolio.boundingBox(),
+        control.boundingBox(),
+        header.boundingBox(),
+        bottomNav.boundingBox(),
+      ]);
+      // The control is on screen, and so is the whole figure: below the header, above the tab bar
+      expect(used!.y).toBeGreaterThan(top!.y + top!.height);
+      expect(used!.y + used!.height).toBeLessThan(bottom!.y);
+      expect(figure!.y).toBeGreaterThanOrEqual(top!.y + top!.height);
+      expect(figure!.y + figure!.height).toBeLessThanOrEqual(bottom!.y);
+      expect(figure!.y + figure!.height).toBeLessThanOrEqual(used!.y);
+      await expect(portfolio).toBeInViewport({ ratio: 1 });
+    }
+
+    // The busy state and a failure show in the same pinned block
+    await page.route(/\/api\/reports\/fire\/projection\?/, (route) =>
+      route.fulfill({ status: 500, body: 'Synthetic projection failure' })
+    );
+    await controls[0]!.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await controls[0]!.focus();
+    await page.keyboard.press('End');
+    const error = simulator.locator('[data-sim-error]');
+    await expect(error).toBeVisible();
+    await expect(error).toBeInViewport({ ratio: 1 });
+    await expect(error.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
+  });
+
+  test('the monthly and year tables fit at 1280 and keep their key columns in view at 390', async ({
+    page,
+  }) => {
+    const open = async () => {
+      await page.goto('/reports/fire');
+      await page.getByRole('button', { name: 'Monthly table' }).click();
+      await page.getByRole('button', { name: 'Year-by-year table' }).click();
+    };
+    const tables = {
+      monthly: page.locator('#fire-cashflow-table'),
+      yearly: page.locator('#fire-sim-table'),
+    };
+    const scrollOf = (table: typeof tables.monthly) =>
+      table.evaluate((element) => {
+        const scroller = element.closest('[data-table-scroll]')!;
+        return { content: scroller.scrollWidth, box: scroller.clientWidth };
+      });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open();
+    for (const table of Object.values(tables)) {
+      const { content, box } = await scrollOf(table);
+      expect(content).toBeLessThanOrEqual(box);
+    }
+    await expect(tables.monthly.getByRole('columnheader').nth(1)).toHaveText('Net burn');
+    await expect(tables.monthly.getByRole('columnheader').nth(2)).toHaveText('Savings rate');
+    // Short month labels, the same as the chart's axis
+    await expect(tables.monthly.locator(`[data-fire-month="${monthKey(-1)}"] th`)).toHaveText(
+      monthName(monthKey(-1), 'short')
+    );
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open();
+    const keyColumns: Array<[typeof tables.monthly, string[]]> = [
+      [tables.monthly, ['Month', 'Net burn', 'Savings rate']],
+      [tables.yearly, ['Age (year)', 'Portfolio']],
+    ];
+    for (const [table, names] of keyColumns) {
+      await table.scrollIntoViewIfNeeded();
+      for (const name of names) {
+        const box = await table.getByRole('columnheader', { name, exact: true }).boundingBox();
+        expect(box!.x).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+      }
+      // What does not fit scrolls sideways with a cue, and the first column stays put
+      const { content, box } = await scrollOf(table);
+      if (content > box) {
+        const panel = table.locator('xpath=ancestor::*[@data-table-panel]');
+        await expect(panel.locator('.scroll-hint-fade-right')).toHaveCSS('opacity', '1');
+        const first = table.getByRole('rowheader').first();
+        const before = await first.boundingBox();
+        await table.evaluate((element) => {
+          element.closest('[data-table-scroll]')!.scrollLeft = 200;
+        });
+        expect((await first.boundingBox())!.x).toBe(before!.x);
+        await expect(first).toBeInViewport({ ratio: 1 });
+      }
+    }
+    expect(await horizontalOverflow(page)).toBe(0);
+  });
+
+  test('the report is in the primary currency and offers no currency switch', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/reports/fire');
+    const burn = page.locator('[data-kpi="monthly-burn"] [data-kpi-value]');
+    const inPrimary = await burn.innerText();
+    await expect(page.locator('[data-fire-currency-note]')).toContainText(
+      "All figures are in IDR, the workspace's primary currency."
+    );
+    await expect(page.locator('[data-app-header] [data-currency-switcher]')).toHaveCount(0);
+
+    await page.goto('/reports/fire?currency=USD');
+    await expect(burn).toHaveText(inPrimary);
+    await expect(page.locator('[data-fire-currency-note]')).toContainText('IDR');
+
+    // The switch is still there on a page that uses it
+    await page.goto('/reports');
+    await expect(page.locator('[data-app-header] [data-currency-switcher]').first()).toBeAttached();
   });
 
   test('range presets and the custom range reload the report', async ({ page }) => {

@@ -6,7 +6,7 @@
 import { ChevronDown } from '@lucide/astro';
 import FirePanel from './FirePanel.astro';
 import type { FireProjectionResponse } from '@/lib/contracts/fire-analytics';
-import { REAL_RETURN_RANGE } from '@/lib/finance/fire-projection';
+import { REAL_RETURN_RANGE } from '@/lib/contracts/fire-analytics';
 import { formatMoneyString } from '@/lib/fire/format';
 import type { FireSimulatorModel } from '@/lib/fire/report-view';
 import {
@@ -36,7 +36,8 @@ const readout =
 const rows = projection ? buildSimulatorRows(projection) : [];
 
 const targetText = (value: number) => targetValueText(model.targetMode, value);
-const rangeClass = 'h-11 w-full cursor-pointer accent-accent disabled:cursor-not-allowed';
+const rangeClass =
+  'h-11 w-full cursor-pointer accent-accent focus-visible:-outline-offset-4 disabled:cursor-not-allowed';
 const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
 ---
 
@@ -53,20 +54,21 @@ const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
   ) : (
     <>
       <div
-        class="grid gap-x-8 gap-y-5 border-t border-edge px-3 py-4 sm:px-4 lg:grid-cols-[19rem_minmax(0,1fr)]"
+        class="grid gap-x-8 gap-y-4 border-t border-edge px-3 pb-4 sm:px-4 lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:pt-4"
         data-fire-sim
         data-sim-projection={JSON.stringify(projection)}
         data-sim-target-mode={model.targetMode}
         data-sim-start-date={range.start_date}
         data-sim-end-date={range.end_date}
       >
-        <div class="space-y-4">
+        <div class="space-y-4 max-lg:[&_input]:scroll-mt-40 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <div>
             <div class="flex items-baseline justify-between gap-3">
               <label for="fire-sim-return" class="text-sm font-semibold">
                 Expected real return
               </label>
               <output
+                aria-live="off"
                 for="fire-sim-return"
                 class="font-mono text-sm font-bold tabular-nums"
                 data-sim-return-output
@@ -97,6 +99,7 @@ const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
                 {model.targetMode === 'age' ? 'Target FIRE age' : 'Years from now'}
               </label>
               <output
+                aria-live="off"
                 for="fire-sim-target"
                 class="font-mono text-sm font-bold tabular-nums"
                 data-sim-target-output
@@ -125,7 +128,10 @@ const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
                 {model.ageNote === 'no_birth_year'
                   ? 'No birth year is set, so the target is a number of years instead of an age.'
                   : 'Your age is past the 45 to 60 range, so the target is a number of years.'}{' '}
-                <a href={settingsHref} class="font-semibold text-ink underline underline-offset-2">
+                <a
+                  href={settingsHref}
+                  class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+                >
                   {model.ageNote === 'no_birth_year' ? 'Set your birth year' : 'FIRE plan settings'}
                 </a>
               </p>
@@ -191,75 +197,82 @@ const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
           </div>
         </div>
 
+        {/* Below lg this sticks under the app header, so the figure stays in view while a control moves */}
         <div
-          class="min-w-0 space-y-4 transition-opacity aria-busy:opacity-60 motion-reduce:transition-none"
+          class="sticky top-[calc(var(--app-header-top)+3.5rem+1px)] z-10 order-first -mx-3 border-b border-edge bg-surface px-3 py-2 transition-opacity aria-busy:opacity-60 motion-reduce:transition-none sm:-mx-4 sm:px-4 lg:static lg:order-none lg:col-start-2 lg:row-start-1 lg:mx-0 lg:border-0 lg:p-0"
           aria-busy="false"
           data-sim-result
+          data-sim-readout
         >
-          <div class="alert alert-warning text-sm" role="alert" data-sim-error hidden>
-            <span>
-              The projection could not be updated, so the figures below are from the earlier
-              settings. <span data-sim-error-detail></span>
-            </span>
+          <dl class="min-w-0">
+            <dt class="text-sm text-ink-muted">
+              <span data-sim-target-label>{readout.targetLabel}</span>
+              <span class="ml-2 inline-flex items-center gap-1.5" data-sim-status hidden>
+                <span class={spinnerClass('xs')} aria-hidden="true" />
+                Updating
+              </span>
+            </dt>
+            <dd
+              class="font-mono text-xl font-bold tabular-nums wrap-anywhere lg:text-2xl"
+              data-sim-portfolio
+              data-testid="fire-sim-portfolio"
+            >
+              {readout.portfolio}
+            </dd>
+            <dd class="text-sm text-ink-muted max-lg:line-clamp-1" data-sim-gap>
+              {readout.gap}
+            </dd>
+          </dl>
+          <div
+            class="mt-2 flex items-center justify-between gap-3 rounded-lg border border-edge bg-surface-raised px-3 py-1 text-sm"
+            role="alert"
+            data-sim-error
+            hidden
+          >
+            <span data-sim-error-detail></span>
             <button
               type="button"
-              class="min-h-11 font-bold underline underline-offset-2"
+              class="min-h-11 shrink-0 font-bold whitespace-nowrap underline underline-offset-2"
               data-sim-retry
             >
               Try again
             </button>
           </div>
-          <dl
-            class="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
-            aria-live="polite"
-            data-sim-readout
-          >
-            <div class="min-w-0">
-              <dt class="text-sm text-ink-muted">
-                <span data-sim-target-label>{readout.targetLabel}</span>
-                <span
-                  class="ml-2 inline-flex items-center gap-1.5"
-                  role="status"
-                  data-sim-status
-                  hidden
-                >
-                  <span class={spinnerClass('xs')} aria-hidden="true" />
-                  Updating
-                </span>
-              </dt>
-              <dd
-                class="font-mono text-2xl font-bold tabular-nums wrap-anywhere"
-                data-sim-portfolio
-                data-testid="fire-sim-portfolio"
-              >
-                {readout.portfolio}
-              </dd>
-              <dd class="text-sm text-ink-muted" data-sim-gap>
-                {readout.gap}
+          {/* One announcement per settled projection, instead of every changed node */}
+          <p class="sr-only" role="status" aria-live="polite" data-sim-announce></p>
+        </div>
+
+        <div
+          class="min-w-0 space-y-4 transition-opacity aria-busy:opacity-60 motion-reduce:transition-none lg:col-start-2 lg:row-start-2"
+          aria-busy="false"
+          data-sim-result
+        >
+          <dl class="grid grid-cols-2 gap-x-4 text-sm">
+            <div>
+              <dt class="text-ink-muted">Covers {multiples.primary}x burn</dt>
+              <dd class="font-semibold" data-sim-reaches-primary>
+                {readout.reachesPrimary}
               </dd>
             </div>
-            <div class="grid min-w-0 grid-cols-2 gap-x-4 sm:grid-cols-1 sm:gap-y-2">
-              <div>
-                <dt class="text-sm text-ink-muted">Covers {multiples.primary}x burn</dt>
-                <dd class="text-sm font-semibold" data-sim-reaches-primary>
-                  {readout.reachesPrimary}
-                </dd>
-              </div>
-              <div>
-                <dt class="text-sm text-ink-muted">Covers {multiples.conservative}x burn</dt>
-                <dd class="text-sm font-semibold" data-sim-reaches-conservative>
-                  {readout.reachesConservative}
-                </dd>
-              </div>
+            <div>
+              <dt class="text-ink-muted">Covers {multiples.conservative}x burn</dt>
+              <dd class="font-semibold" data-sim-reaches-conservative>
+                {readout.reachesConservative}
+              </dd>
             </div>
           </dl>
 
-          <div class="h-64 w-full sm:h-72" data-sim-chart>
-            <canvas
-              class="block max-w-full"
-              role="img"
-              aria-label="Projected portfolio against the two FIRE targets. The same figures are in the year-by-year table."
-            />
+          <div>
+            <p class="mb-1 text-xs text-ink-muted" data-axis-unit>
+              {currency}
+            </p>
+            <div class="h-64 w-full sm:h-72" data-sim-chart>
+              <canvas
+                class="block max-w-full"
+                role="img"
+                aria-label="Projected portfolio against the two FIRE targets. The same figures are in the year-by-year table."
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -279,39 +292,50 @@ const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
           />
           Year-by-year table
         </button>
-        <div data-table-scroll>
-          <table class="sr-only" id="fire-sim-table" aria-label="Projected portfolio by year">
-            <thead>
-              <tr>
-                <th scope="col">{inputs.birthYear === null ? 'Year' : 'Age (year)'}</th>
-                <th scope="col" class="text-right">
-                  Added
-                </th>
-                <th scope="col" class="text-right">
-                  Portfolio
-                </th>
-                <th scope="col" class="text-right">
-                  {multiples.primary}x target
-                </th>
-                <th scope="col" class="text-right">
-                  {multiples.conservative}x target
-                </th>
-              </tr>
-            </thead>
-            <tbody data-sim-rows>
-              {rows.map((row) => (
+        <div class="table-scroll-hint" data-table-panel>
+          <div
+            class="relative overflow-x-auto"
+            data-table-scroll
+            data-shown-class="table w-full min-w-max text-xs [&_:where(th,td)]:px-2 [&_:where(th,td)]:py-1.5 sm:[&_:where(th,td)]:px-3"
+          >
+            <table class="sr-only" id="fire-sim-table" aria-label="Projected portfolio by year">
+              <thead>
                 <tr>
-                  <th scope="row" class="font-medium whitespace-nowrap">
-                    {row.when}
+                  <th scope="col" class="sticky left-0 z-[1] bg-surface">
+                    {inputs.birthYear === null ? 'Year' : 'Age (year)'}
                   </th>
-                  <td class="text-right font-mono tabular-nums">{row.contribution}</td>
-                  <td class="text-right font-mono font-semibold tabular-nums">{row.portfolio}</td>
-                  <td class="text-right font-mono tabular-nums">{row.targetPrimary}</td>
-                  <td class="text-right font-mono tabular-nums">{row.targetConservative}</td>
+                  <th scope="col" class="text-right">
+                    Portfolio
+                  </th>
+                  <th scope="col" class="text-right">
+                    {multiples.primary}x target
+                  </th>
+                  <th scope="col" class="text-right">
+                    Added
+                  </th>
+                  <th scope="col" class="text-right">
+                    {multiples.conservative}x target
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody data-sim-rows>
+                {rows.map((row) => (
+                  <tr>
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-[1] bg-surface font-medium whitespace-nowrap"
+                    >
+                      {row.when}
+                    </th>
+                    <td class="text-right font-mono font-semibold tabular-nums">{row.portfolio}</td>
+                    <td class="text-right font-mono tabular-nums">{row.targetPrimary}</td>
+                    <td class="text-right font-mono tabular-nums">{row.contribution}</td>
+                    <td class="text-right font-mono tabular-nums">{row.targetConservative}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </>

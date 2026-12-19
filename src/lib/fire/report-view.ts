@@ -8,14 +8,13 @@ import type {
   FireSummaryResponse,
   FxRateSource,
 } from '@/lib/contracts/fire-analytics';
+import { REAL_RETURN_RANGE, TARGET_AGE_RANGE } from '@/lib/contracts/fire-analytics';
 import { moneyString, reportingDecimals, sumDecimals, toDecimal } from '@/lib/finance/money';
-import { formatPeriodLabel, shortPeriodLabel } from '@/lib/utils/date';
+import { formatDate, formatPeriodLabel, shortPeriodLabel } from '@/lib/utils/date';
 import { formatMoneyString, formatPercentString, formatRateString } from './format';
 import {
   projectionHorizon,
   projectPortfolio,
-  REAL_RETURN_RANGE,
-  TARGET_AGE_RANGE,
   targetMultiple,
   type ProjectionInputs,
   type ProjectionOptions,
@@ -36,18 +35,23 @@ export const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
   other: 'Other',
 };
 
-/** Swatches from theme tokens; every one is also named in text beside it. */
+/**
+ * Series colours from the ink and accent tokens only: status tokens (success, warning, info)
+ * keep their meaning. Every swatch is also named in text beside it.
+ */
 export const ASSET_CLASS_SWATCHES: Record<AssetClass, string> = {
-  cash: 'bg-info',
-  bond: 'bg-primary',
-  mutual_fund: 'bg-accent',
-  stock: 'bg-warning',
-  gold: 'bg-warning/50',
-  crypto: 'bg-info/50',
-  insurance_cash_value: 'bg-primary/50',
-  retirement: 'bg-accent/50',
-  other: 'bg-ink-muted/40',
+  cash: 'bg-primary',
+  bond: 'bg-primary/70',
+  mutual_fund: 'bg-primary/45',
+  stock: 'bg-accent',
+  gold: 'bg-accent/60',
+  crypto: 'bg-accent/35',
+  insurance_cash_value: 'bg-primary/30',
+  retirement: 'bg-primary/20',
+  other: 'bg-ink-muted/25',
 };
+
+export const SERIES_SWATCHES = ['bg-primary', 'bg-primary/45', 'bg-accent', 'bg-ink-muted/25'];
 
 export const CATEGORY_TAG_LABELS: Record<FireCategoryTag, string> = {
   fixed: 'Fixed',
@@ -59,9 +63,9 @@ export const CATEGORY_TAG_LABELS: Record<FireCategoryTag, string> = {
 const FX_SOURCE_NOTES: Record<FxRateSource, string | null> = {
   identity: null,
   spot: null,
-  previous_month: 'carried from an earlier month',
-  next_month: 'taken from a later month',
-  default: 'workspace default rate',
+  previous_month: 'earlier month',
+  next_month: 'later month',
+  default: 'default rate',
 };
 
 export function fxSourceNote(source: FxRateSource | null): string | null {
@@ -329,12 +333,8 @@ export function hasCashflow(summary: Pick<FireSummaryResponse, 'monthly'>): bool
   return summary.monthly.some((row) => /[1-9]/.test(row.income) || /[1-9]/.test(row.gross_expense));
 }
 
-/** "May 18, 2026" from a YYYY-MM-DD date, the short date form the rest of the app shows. */
+/** A YYYY-MM-DD day through the app's shared short date format. */
 export function dayLabel(isoDate: string): string {
-  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
+  // Noon UTC is the same calendar day in every zone the server could run in
+  return formatDate(new Date(`${isoDate}T12:00:00Z`), 'short');
 }

@@ -15,8 +15,9 @@ UpdateAccountRequest:
         account stays in its category. Sent with `categoryId`, one of those three is stored and
         the category is kept, when the category is an asset category with no type of its own (a
         custom one, Other, or Commodities & Precious Metals); on any other category that returns
-        400 `ACCOUNT_TYPE_CATEGORY_MISMATCH`. Any other value sent with `categoryId` is ignored
-        and the type comes from the category.
+        400 `ACCOUNT_TYPE_CATEGORY_MISMATCH`. `other` clears one of those three types, with
+        `categoryId` or alone, and the account stays in its category. Any other value sent with
+        `categoryId` is ignored and the type comes from the category.
     categoryId:
       type: string
       description: >-

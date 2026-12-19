@@ -79,6 +79,14 @@ const fundsHref = settingsSection('sinking-funds').href;
       <FireRangeControl range={range} currentMonth={currentMonth} />
     </div>
 
+    {summary && (
+      <p class="text-sm text-ink-muted" data-fire-currency-note>
+        All figures are in {summary.currency}, the workspace's primary currency.
+        {summary.secondary_currency &&
+          ` ${summary.secondary_currency} amounts are converted at the stored exchange rates.`}
+      </p>
+    )}
+
     {!summary ? (
       <p class="alert alert-warning" role="alert" data-fire-unavailable>
         The FIRE report could not be loaded. Reload the page to try again.

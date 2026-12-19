@@ -1,6 +1,7 @@
 /** Grouped bars for the FIRE report's monthly income and net burn. */
 import { Chart } from '@/lib/chart-setup';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { axisCaption, axisTick, axisUnit } from '@/lib/fire/axis-unit';
 import { formatCurrency } from '@/lib/formatting/currency-client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { getChartThemeColors, getCssVar } from '@/lib/utils/chart-theme';
@@ -46,6 +47,10 @@ function initCashflowChart(signal: AbortSignal): void {
   const canvas = container?.querySelector('canvas');
   const data = container && readData(container);
   if (!canvas || !data) return;
+
+  const unit = axisUnit(Math.max(0, ...data.income, ...data.netBurn));
+  const caption = container.parentElement?.querySelector('[data-axis-unit]');
+  if (caption) caption.textContent = axisCaption(data.currency, unit);
 
   const chart: BarChart = new Chart(canvas, {
     type: 'bar',
@@ -97,7 +102,7 @@ function initCashflowChart(signal: AbortSignal): void {
           ticks: {
             maxTicksLimit: 6,
             font: { size: 13 },
-            callback: (value) => formatCurrency(Number(value), data.currency, { compact: true }),
+            callback: (value) => axisTick(Number(value), unit),
           },
         },
       },

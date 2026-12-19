@@ -54,11 +54,43 @@ test.describe('FIRE settings', () => {
     await expect(page.locator('[data-sim-target-output]')).toHaveText('Age 55');
     await expect(page.locator('[data-kpi="runway"]')).toContainText('9-month');
 
-    // A rate the server rejects shows its message and stores nothing
+    // Values outside what the simulator uses are named on their fields and nothing is saved
     await page.goto('/settings/fire');
-    await page.getByLabel('Real return').fill('45');
+    const realReturn = page.getByLabel('Real return');
+    const targetAge = page.getByLabel('Target FIRE age');
+    const cautious = page.getByLabel('Cautious rate');
+    await realReturn.fill('12');
+    await targetAge.fill('70');
+    await cautious.fill('4.5');
     await page.getByRole('button', { name: 'Save FIRE plan' }).click();
-    await expect(page.locator('[data-fire-plan-error]')).toContainText('at most 30');
+    for (const [field, message] of [
+      [realReturn, 'Enter a percentage from 4 to 8, such as 4.5.'],
+      [targetAge, 'Enter an age from 45 to 60, or leave it empty.'],
+      [cautious, 'The cautious rate must not be above the withdrawal rate.'],
+    ] as const) {
+      await expect(field).toHaveAttribute('aria-invalid', 'true');
+      await expect(field).toHaveAccessibleDescription(new RegExp(message.replace(/[.]/g, '\\.')));
+    }
+    // Focus lands on the first field that is wrong, in page order
+    await expect(targetAge).toBeFocused();
+    expect(await getJson(page, '/api/settings/fire')).toMatchObject({
+      target_fire_age: 55,
+      default_real_return_pct: original.default_real_return_pct,
+    });
+
+    // The server refuses the same values when a client skips the form
+    const refused = await page.request.put(`${E2E_BASE_URL}/api/settings/fire`, {
+      headers: await csrfHeaders(page.request),
+      data: { default_real_return_pct: '12' },
+    });
+    expect(refused.status()).toBe(400);
+    const tooCautious = await page.request.put(`${E2E_BASE_URL}/api/settings/fire`, {
+      headers: await csrfHeaders(page.request),
+      data: { conservative_swr_pct: '9', primary_swr_pct: '4' },
+    });
+    expect(tooCautious.status()).toBe(400);
+    await targetAge.fill('55');
+    await cautious.fill(original.conservative_swr_pct);
 
     // Clearing the birth year stores null and the simulator counts years
     await page.getByLabel('Real return').fill(original.default_real_return_pct);
@@ -75,8 +107,7 @@ test.describe('FIRE settings', () => {
       data: original,
     });
     expect(restored.ok()).toBe(true);
-    // The rejected save is the one request allowed to fail
-    expect(errors.filter((error) => !error.includes('400'))).toEqual([]);
+    expect(errors).toEqual([]);
   });
 
   test('a sinking fund can be added, changed and deleted', async ({ page }) => {
@@ -168,5 +199,55 @@ test.describe('FIRE settings', () => {
 
     await page.goto('/reports/fire');
     await expect(page.locator('[data-fire-allocation="asset-class"]')).toContainText('Gold');
+
+    const typeOf = async () => {
+      const all = await getJson(page, '/api/accounts');
+      const rows = Array.isArray(all) ? all : all.accounts;
+      return rows.find((account: { name: string }) => account.name === name).type;
+    };
+    const openEdit = async () => {
+      await page.goto('/accounts');
+      const row = page.locator('[data-account-row]', { hasText: name }).first();
+      // Desktop shows Edit on hover
+      await row.hover();
+      await row.locator('[data-row-actions] > [data-edit-account]').click();
+      await expect(form.getByTestId('account-name-input')).toHaveValue(name);
+    };
+
+    // A category round trip in one dialog keeps showing the stored type, and saving keeps it
+    await openEdit();
+    await expect(reportAs).toHaveValue('gold');
+    await category.selectOption({ label: 'Bank Account' });
+    await expect(reportAs).toBeHidden();
+    await category.selectOption({ label: 'Commodities & Precious Metals' });
+    await expect(reportAs).toHaveValue('gold');
+    await form.getByTestId('account-submit-btn').click();
+    await expect(page.locator('dialog#account-form-modal[open]')).toHaveCount(0);
+    expect(await typeOf()).toBe('gold');
+
+    // From category clears the type in one save: what the select shows is what is stored
+    await openEdit();
+    await reportAs.selectOption({ label: 'From category (Other)' });
+    await form.getByTestId('account-submit-btn').click();
+    await expect(page.locator('dialog#account-form-modal[open]')).toHaveCount(0);
+    expect(await typeOf()).toBe('other');
+    await openEdit();
+    await expect(reportAs).toHaveValue('');
+  });
+
+  test('a mistyped exchange rate is explained on its field', async ({ page }) => {
+    await page.goto('/settings/exchange-rates');
+    const rate = page.getByLabel('IDR for 1 USD');
+    await rate.fill('16.250,5');
+    await page.getByRole('button', { name: 'Save rate' }).click();
+
+    await expect(rate).toHaveAttribute('aria-invalid', 'true');
+    await expect(rate).toHaveAccessibleDescription(
+      /Use digits with a dot for decimals, up to 6 of them, such as 16250\.5\./
+    );
+    await expect(rate).toBeFocused();
+
+    await rate.fill('16250.5');
+    await expect(page.locator('[data-fx-rate-echo]')).toHaveText('1 USD = 16.250,5 IDR');
   });
 });

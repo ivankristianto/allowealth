@@ -18,12 +18,16 @@ import {
   targetYearIndex,
   type SimulatorTargetMode,
 } from '@/lib/fire/simulator-readout';
+import { axisCaption, axisTick, axisUnit, type AxisUnit } from '@/lib/fire/axis-unit';
+import { describeReadFailure } from '@/lib/fire/settings-request.client';
 import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
 import { formatCurrency } from '@/lib/formatting/currency-client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { getChartThemeColors, getCssVar } from '@/lib/utils/chart-theme';
 
 type LineChart = Chart<'line', number[], string>;
+
+const ANNOUNCE_DELAY_MS = 600;
 
 function readProjection(root: HTMLElement): FireProjectionResponse | null {
   try {
@@ -61,6 +65,9 @@ function applyTheme(chart: LineChart): void {
     if (axis?.grid) axis.grid.color = theme.gridLine;
   }
 }
+
+// Set on each draw, because the controls can move the axis from millions to billions
+let unit: AxisUnit = { divisor: 1, label: '' };
 
 function createChart(canvas: HTMLCanvasElement, projection: FireProjectionResponse): LineChart {
   const { currency, target_multiples: multiples } = projection;
@@ -120,7 +127,7 @@ function createChart(canvas: HTMLCanvasElement, projection: FireProjectionRespon
           ticks: {
             maxTicksLimit: 6,
             font: { size: 13 },
-            callback: (value) => formatCurrency(Number(value), currency, { compact: true }),
+            callback: (value) => axisTick(Number(value), unit),
           },
         },
       },
@@ -146,6 +153,11 @@ function drawChart(
   chart.data.datasets.forEach((dataset, index) => {
     dataset.data = series[index] ?? [];
   });
+  unit = axisUnit(Math.max(0, ...series.flat()));
+  const caption = chart.canvas
+    .closest('[data-sim-chart]')
+    ?.parentElement?.querySelector('[data-axis-unit]');
+  if (caption) caption.textContent = axisCaption(projection.currency, unit);
   const portfolio = chart.data.datasets[0];
   if (portfolio) portfolio.pointRadius = years.map((year) => (year.index === targetIndex ? 5 : 0));
   chart.update('none');
@@ -161,12 +173,13 @@ function initSimulator(signal: AbortSignal): void {
   const deployInput = root.querySelector<HTMLInputElement>('[data-sim-deploy]');
   const redirectInput = root.querySelector<HTMLInputElement>('[data-sim-redirect]');
   const trimInput = root.querySelector<HTMLInputElement>('[data-sim-trim]');
-  const result = root.querySelector<HTMLElement>('[data-sim-result]');
+  const results = [...root.querySelectorAll<HTMLElement>('[data-sim-result]')];
+  const announcer = root.querySelector<HTMLElement>('[data-sim-announce]');
   const status = root.querySelector<HTMLElement>('[data-sim-status]');
   const errorBox = root.querySelector<HTMLElement>('[data-sim-error]');
   const canvas = root.querySelector<HTMLCanvasElement>('[data-sim-chart] canvas');
   const rows = document.querySelector('[data-sim-rows]');
-  if (!returnInput || !targetInput || !trimInput || !result) return;
+  if (!returnInput || !targetInput || !trimInput || results.length === 0) return;
 
   const mode: SimulatorTargetMode = root.dataset.simTargetMode === 'years' ? 'years' : 'age';
   const range = {
@@ -178,6 +191,7 @@ function initSimulator(signal: AbortSignal): void {
   let projection = initial;
   let request: AbortController | null = null;
   let debounce: ReturnType<typeof setTimeout> | undefined;
+  let announceTimer: ReturnType<typeof setTimeout> | undefined;
 
   const readControls = (): SimulatorControls => ({
     realReturnPct: Number(returnInput.value).toFixed(1),
@@ -204,11 +218,12 @@ function initSimulator(signal: AbortSignal): void {
     buildSimulatorRows(projection).forEach((row, index) => {
       const cells = rows?.children[index]?.children;
       if (!cells) return;
+      // Same column order as the table: when, portfolio, first target, added, second target
       const values = [
         row.when,
-        row.contribution,
         row.portfolio,
         row.targetPrimary,
+        row.contribution,
         row.targetConservative,
       ];
       values.forEach((value, cell) => {
@@ -218,17 +233,28 @@ function initSimulator(signal: AbortSignal): void {
     });
 
     if (chart) drawChart(chart, projection, targetIndex);
+
+    // One polite announcement once the controls rest, not one per changed node
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => {
+      if (announcer)
+        announcer.textContent = `${readout.targetLabel}: ${readout.portfolio}. ${readout.gap}`;
+    }, ANNOUNCE_DELAY_MS);
   };
 
   const setBusy = (busy: boolean): void => {
-    result.setAttribute('aria-busy', String(busy));
+    for (const result of results) result.setAttribute('aria-busy', String(busy));
     if (status) status.hidden = !busy;
   };
 
-  const showError = (detail: string | null): void => {
+  const showError = (reason: string | null): void => {
     if (!errorBox) return;
-    setText(errorBox, '[data-sim-error-detail]', detail ?? '');
-    errorBox.hidden = detail === null;
+    setText(
+      errorBox,
+      '[data-sim-error-detail]',
+      reason === null ? '' : `Not updated, still showing the earlier figures. ${reason}`
+    );
+    errorBox.hidden = reason === null;
   };
 
   const load = async (): Promise<void> => {
@@ -241,25 +267,20 @@ function initSimulator(signal: AbortSignal): void {
     try {
       const response = await csrfFetch(
         `${PROJECTION_ENDPOINT}?${projectionQuery(range, readControls())}`,
-        {
-          signal: controller.signal,
-          headers: { Accept: 'application/json' },
-        }
-      );
-      const body = (await response.json().catch(() => null)) as {
+        { signal: controller.signal, headers: { Accept: 'application/json' } }
+      ).catch(() => null);
+      if (controller.signal.aborted) return;
+      const body = (await response?.json().catch(() => null)) as {
         success?: boolean;
         data?: FireProjectionResponse;
-        error?: { message?: string };
       } | null;
       if (controller.signal.aborted) return;
-      if (!response.ok || !body?.success || !body.data) {
-        throw new Error(body?.error?.message ?? `The server answered ${response.status}.`);
+      if (!response?.ok || !body?.success || !body.data) {
+        showError(describeReadFailure(response?.status ?? 0));
+        return;
       }
       projection = body.data;
       render();
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      showError(error instanceof Error ? error.message : 'The server could not be reached.');
     } finally {
       if (request === controller) {
         request = null;
@@ -295,6 +316,7 @@ function initSimulator(signal: AbortSignal): void {
 
   signal.addEventListener('abort', () => {
     clearTimeout(debounce);
+    clearTimeout(announceTimer);
     request?.abort();
     themeObserver.disconnect();
     formatter.cleanup();
