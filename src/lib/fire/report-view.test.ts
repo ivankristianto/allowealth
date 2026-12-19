@@ -1,0 +1,283 @@
+import { describe, expect, it } from 'bun:test';
+import type { FireSummaryResponse } from '@/lib/contracts/fire-analytics';
+import {
+  buildFireKpis,
+  buildFireSimulator,
+  dayLabel,
+  fxSourceNote,
+  groupFireCategories,
+  hasCashflow,
+  monthLabel,
+} from './report-view';
+
+function summary(overrides: Partial<FireSummaryResponse> = {}): FireSummaryResponse {
+  return {
+    range: { start_date: '2026-01-01', end_date: '2026-06-30', months: 6 },
+    as_of: '2026-07-10',
+    currency: 'IDR',
+    secondary_currency: 'USD',
+    settings: {
+      birth_year: 1986,
+      target_fire_age: 50,
+      default_real_return_pct: '4.5',
+      primary_swr_pct: '4.0',
+      conservative_swr_pct: '3.5',
+      emergency_fund_months: 6,
+      default_fx_rate: null,
+    },
+    fx_rates: [
+      {
+        base_currency: 'USD',
+        quote_currency: 'IDR',
+        rate: '16250',
+        source: 'spot',
+        source_month: '2026-07',
+      },
+    ],
+    kpis: {
+      true_savings_rate_pct: '32.50',
+      true_monthly_burn: '20000000',
+      annualized_burn: '240000000',
+      annual_surplus: '115000000',
+      net_worth_spot: '1500000000',
+      invested_plus_gold: '900000000',
+      liquid_cash: '200000000',
+      liquid_runway_months: '10.0',
+      emergency_fund_target: '120000000',
+      excess_cash_above_ef: '80000000',
+      passive_income_total: '12000000',
+      passive_coverage_pct: '10.00',
+      fire_number_primary: '6000000000',
+      fire_number_conservative: '6857142857',
+    },
+    monthly: [],
+    categories: [],
+    allocation: { total_assets: '0', by_asset_class: [], by_currency: [] },
+    installment_rolloffs: [],
+    missing_fx: [],
+    ...overrides,
+  };
+}
+
+const withKpis = (kpis: Partial<FireSummaryResponse['kpis']>) =>
+  summary({ kpis: { ...summary().kpis, ...kpis } });
+const withSettings = (settings: Partial<FireSummaryResponse['settings']>) =>
+  summary({ settings: { ...summary().settings, ...settings } });
+
+describe('buildFireKpis', () => {
+  it('formats the five headline figures', () => {
+    const kpis = buildFireKpis(summary());
+
+    expect(kpis.map((kpi) => [kpi.key, kpi.value, kpi.hint])).toEqual([
+      ['savings-rate', '32.5%', 'Forced savings count as saved'],
+      ['monthly-burn', 'Rp20.000.000', 'Rp240.000.000 a year'],
+      ['net-worth', 'Rp1.500.000.000', 'USD at 16.250'],
+      ['runway', '10.0 months', 'Rp80.000.000 above the 6-month fund'],
+      ['passive-coverage', '10.0%', 'Rp12.000.000 passive income'],
+    ]);
+  });
+
+  it('says why a figure is missing instead of showing zero', () => {
+    const kpis = buildFireKpis(
+      withKpis({
+        true_savings_rate_pct: null,
+        liquid_runway_months: null,
+        passive_coverage_pct: null,
+      })
+    );
+    const byKey = Object.fromEntries(kpis.map((kpi) => [kpi.key, kpi]));
+
+    expect(byKey['savings-rate']).toMatchObject({ value: null, hint: 'No income in this range' });
+    expect(byKey['runway']).toMatchObject({ value: null, hint: 'No burn in this range' });
+    expect(byKey['passive-coverage']).toMatchObject({ value: null });
+  });
+
+  it('marks a negative savings rate and a cash shortfall', () => {
+    const kpis = buildFireKpis(
+      withKpis({ true_savings_rate_pct: '-12.00', excess_cash_above_ef: '0' })
+    );
+
+    expect(kpis[0]).toMatchObject({ tone: 'danger', hint: 'Burn was higher than income' });
+    expect(kpis[3]?.hint).toBe('Under the 6-month emergency fund');
+  });
+
+  it('names the invested amount when the workspace holds one currency', () => {
+    const [, , netWorth] = buildFireKpis(summary({ fx_rates: [], secondary_currency: null }));
+
+    expect(netWorth?.hint).toBe('Rp900.000.000 invested');
+  });
+});
+
+describe('buildFireSimulator', () => {
+  it('starts from the investable portfolio, the surplus and the plan settings', () => {
+    const model = buildFireSimulator(summary());
+
+    expect(model).toMatchObject({
+      available: true,
+      targetMode: 'age',
+      target: { min: 45, max: 60, value: 50 },
+      ageNote: null,
+      canDeployExcess: true,
+      canRedirect: false,
+      multiples: { primary: '25', conservative: '28.6' },
+      options: { realReturnPct: '4.5', deployExcessCash: false, annualTrim: '0' },
+    });
+    expect(model.inputs).toMatchObject({
+      asOf: '2026-07-10',
+      birthYear: 1986,
+      decimals: 0,
+      startingPortfolio: '900000000',
+      excessCash: '80000000',
+      annualSurplus: '115000000',
+      annualBurn: '240000000',
+      horizonYears: 20,
+    });
+  });
+
+  it('counts years when no birth year is set', () => {
+    const model = buildFireSimulator(withSettings({ birth_year: null, target_fire_age: null }));
+
+    expect(model).toMatchObject({
+      targetMode: 'years',
+      target: { min: 1, max: 25, value: 15 },
+      ageNote: 'no_birth_year',
+    });
+  });
+
+  it('keeps the target age ahead of the current age and inside the slider', () => {
+    const fiftyTwo = buildFireSimulator(withSettings({ birth_year: 1974 }));
+    const sixtyFive = buildFireSimulator(withSettings({ birth_year: 1961 }));
+
+    expect(fiftyTwo.target).toEqual({ min: 53, max: 60, value: 53 });
+    expect(sixtyFive).toMatchObject({ targetMode: 'years', ageNote: 'past_range' });
+    expect(buildFireSimulator(withSettings({ target_fire_age: 70 })).target.value).toBe(60);
+  });
+
+  it('clamps the default return into the slider range', () => {
+    expect(
+      buildFireSimulator(withSettings({ default_real_return_pct: '12' })).options
+    ).toMatchObject({
+      realReturnPct: '8.0',
+    });
+    expect(
+      buildFireSimulator(withSettings({ default_real_return_pct: '2.5' })).options
+    ).toMatchObject({
+      realReturnPct: '4.0',
+    });
+  });
+
+  it('passes on only the installments that are part of burn and could be converted', () => {
+    const rolloff = {
+      template_id: 't1',
+      name: 'Laptop',
+      installment_label: null,
+      category_id: 'c1',
+      category_name: 'Gadgets',
+      currency: 'IDR' as const,
+      amount: '1500000',
+      frequency: 'monthly' as const,
+      interval_count: 1,
+      total_occurrences: 12,
+      completed_occurrences: 4,
+      remaining_occurrences: 8,
+      end_date: '2027-03-15',
+      monthly_amount: '1500000',
+      freed_annual_burn: '18000000',
+      counts_toward_burn: true,
+    };
+    const model = buildFireSimulator(
+      summary({
+        installment_rolloffs: [
+          rolloff,
+          { ...rolloff, template_id: 't2', counts_toward_burn: false },
+          { ...rolloff, template_id: 't3', monthly_amount: null, freed_annual_burn: null },
+        ],
+      })
+    );
+
+    expect(model.canRedirect).toBe(true);
+    expect(model.inputs.rolloffs).toEqual([{ endMonth: '2027-03', monthlyAmount: '1500000' }]);
+  });
+
+  it('is unavailable without burn, and uses cents for a two-decimal currency', () => {
+    expect(buildFireSimulator(withKpis({ annualized_burn: '0' })).available).toBe(false);
+    expect(buildFireSimulator(summary({ currency: 'USD' })).inputs.decimals).toBe(2);
+  });
+});
+
+describe('groupFireCategories', () => {
+  const category = (
+    name: string,
+    tag: 'fixed' | 'flexible' | 'pass_through' | 'forced_savings',
+    average: string
+  ) => ({
+    category_id: name,
+    name,
+    intent: 'consumption' as const,
+    tag,
+    total: average,
+    monthly_average: average,
+    pct_of_gross_expense: '10.00',
+  });
+
+  it('splits fixed from flexible and keeps pass-through outside burn', () => {
+    const groups = groupFireCategories(
+      [
+        category('Rent', 'fixed', '4000000'),
+        category('Groceries', 'flexible', '2000000.40'),
+        category('Dining', 'flexible', '1000000.40'),
+        category('Work travel', 'pass_through', '8000000'),
+        category('Pension', 'forced_savings', '500000'),
+      ],
+      'IDR'
+    );
+
+    expect(groups.fixed.map((row) => row.name)).toEqual(['Rent']);
+    expect(groups.flexible.map((row) => row.name)).toEqual(['Groceries', 'Dining']);
+    expect(groups.outsideBurn.map((row) => row.name)).toEqual(['Work travel', 'Pension']);
+    expect(groups.subtotals).toEqual({ fixed: '4000000', flexible: '3000001' });
+  });
+
+  it('scales bars to the largest burn category, and to the largest of all when shown together', () => {
+    const groups = groupFireCategories(
+      [category('Rent', 'fixed', '4000000'), category('Work travel', 'pass_through', '8000000')],
+      'IDR'
+    );
+
+    expect(groups.fixed[0]).toMatchObject({ share: 100, shareAll: 50 });
+    expect(groups.outsideBurn[0]).toMatchObject({ share: 100, shareAll: 100 });
+  });
+
+  it('handles a range with no spending', () => {
+    expect(groupFireCategories([], 'IDR')).toEqual({
+      fixed: [],
+      flexible: [],
+      outsideBurn: [],
+      subtotals: { fixed: '0', flexible: '0' },
+    });
+  });
+});
+
+describe('report labels', () => {
+  const month = (income: string, expense: string) =>
+    ({ income, gross_expense: expense }) as FireSummaryResponse['monthly'][number];
+
+  it('detects a range without income or spending', () => {
+    expect(hasCashflow({ monthly: [month('0', '0'), month('0.00', '0')] })).toBe(false);
+    expect(hasCashflow({ monthly: [month('0', '0'), month('0', '150000')] })).toBe(true);
+    expect(hasCashflow({ monthly: [] })).toBe(false);
+  });
+
+  it('labels months and days the way the rest of the app does', () => {
+    expect(monthLabel('2026-03')).toBe('March 2026');
+    expect(monthLabel('2026-03', true)).toBe('Mar 2026');
+    expect(dayLabel('2026-05-18')).toBe('May 18, 2026');
+  });
+
+  it('explains a rate that is not the month’s own', () => {
+    expect(fxSourceNote('spot')).toBeNull();
+    expect(fxSourceNote(null)).toBeNull();
+    expect(fxSourceNote('previous_month')).toBe('carried from an earlier month');
+    expect(fxSourceNote('default')).toBe('workspace default rate');
+  });
+});

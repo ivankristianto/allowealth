@@ -1,0 +1,290 @@
+/** Turns the FIRE summary into what the report page shows: headline figures, simulator setup, category groups. */
+import type { Currency } from '@/lib/constants/currency';
+import type {
+  AssetClass,
+  FireCategory,
+  FireCategoryTag,
+  FireSummaryResponse,
+  FxRateSource,
+} from '@/lib/contracts/fire-analytics';
+import { moneyString, sumDecimals } from '@/lib/finance/money';
+import { formatPeriodLabel, shortPeriodLabel } from '@/lib/utils/date';
+import { formatMoneyString, formatPercentString, formatRateString } from './format';
+import {
+  projectionHorizon,
+  REAL_RETURN_RANGE,
+  TARGET_AGE_RANGE,
+  targetMultiple,
+  type ProjectionInputs,
+  type ProjectionOptions,
+} from './projection';
+
+const WHOLE_UNIT_CURRENCIES: ReadonlySet<Currency> = new Set<Currency>(['IDR', 'JPY', 'KRW']);
+const DEFAULT_TARGET_AGE = 50;
+const DEFAULT_TARGET_YEARS = 15;
+
+export const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
+  cash: 'Cash',
+  bond: 'Bonds',
+  mutual_fund: 'Mutual funds',
+  stock: 'Stocks',
+  gold: 'Gold',
+  crypto: 'Crypto',
+  insurance_cash_value: 'Insurance cash value',
+  retirement: 'Retirement',
+  other: 'Other',
+};
+
+/** Swatches from theme tokens; every one is also named in text beside it. */
+export const ASSET_CLASS_SWATCHES: Record<AssetClass, string> = {
+  cash: 'bg-info',
+  bond: 'bg-primary',
+  mutual_fund: 'bg-accent',
+  stock: 'bg-warning',
+  gold: 'bg-warning/50',
+  crypto: 'bg-info/50',
+  insurance_cash_value: 'bg-primary/50',
+  retirement: 'bg-accent/50',
+  other: 'bg-ink-muted/40',
+};
+
+export const CATEGORY_TAG_LABELS: Record<FireCategoryTag, string> = {
+  fixed: 'Fixed',
+  flexible: 'Flexible',
+  pass_through: 'Pass-through',
+  forced_savings: 'Forced savings',
+};
+
+const FX_SOURCE_NOTES: Record<FxRateSource, string | null> = {
+  identity: null,
+  spot: null,
+  previous_month: 'carried from an earlier month',
+  next_month: 'taken from a later month',
+  default: 'workspace default rate',
+};
+
+export function fxSourceNote(source: FxRateSource | null): string | null {
+  return source ? FX_SOURCE_NOTES[source] : null;
+}
+
+export function monthLabel(month: string, short = false): string {
+  const label = formatPeriodLabel(month);
+  return short ? shortPeriodLabel(label) : label;
+}
+
+export type KpiTone = 'ink' | 'danger';
+
+export interface FireKpi {
+  key: string;
+  label: string;
+  /** Null when the figure cannot be computed; `hint` then says why. */
+  value: string | null;
+  hint: string;
+  tone: KpiTone;
+}
+
+export function buildFireKpis(summary: FireSummaryResponse): FireKpi[] {
+  const { kpis, currency, settings } = summary;
+  const money = (amount: string) => formatMoneyString(amount, currency);
+  const isNegative = (value: string | null) => value !== null && value.startsWith('-');
+  const efMonths = settings.emergency_fund_months;
+  const hasExcess = /[1-9]/.test(kpis.excess_cash_above_ef);
+  const spot = summary.fx_rates[0];
+
+  return [
+    {
+      key: 'savings-rate',
+      label: 'True savings rate',
+      value: kpis.true_savings_rate_pct && formatPercentString(kpis.true_savings_rate_pct),
+      hint:
+        kpis.true_savings_rate_pct === null
+          ? 'No income in this range'
+          : isNegative(kpis.true_savings_rate_pct)
+            ? 'Burn was higher than income'
+            : 'Forced savings count as saved',
+      tone: isNegative(kpis.true_savings_rate_pct) ? 'danger' : 'ink',
+    },
+    {
+      key: 'monthly-burn',
+      label: 'True monthly burn',
+      value: money(kpis.true_monthly_burn),
+      hint: `${money(kpis.annualized_burn)} a year`,
+      tone: 'ink',
+    },
+    {
+      key: 'net-worth',
+      label: 'Spot net worth',
+      value: money(kpis.net_worth_spot),
+      hint: spot
+        ? `${spot.base_currency} at ${formatRateString(spot.rate, spot.quote_currency)}`
+        : `${money(kpis.invested_plus_gold)} invested`,
+      tone: isNegative(kpis.net_worth_spot) ? 'danger' : 'ink',
+    },
+    {
+      key: 'runway',
+      label: 'Liquid runway',
+      value: kpis.liquid_runway_months && `${Number(kpis.liquid_runway_months).toFixed(1)} months`,
+      hint:
+        kpis.liquid_runway_months === null
+          ? 'No burn in this range'
+          : hasExcess
+            ? `${money(kpis.excess_cash_above_ef)} above the ${efMonths}-month fund`
+            : `Under the ${efMonths}-month emergency fund`,
+      tone: 'ink',
+    },
+    {
+      key: 'passive-coverage',
+      label: 'Passive coverage',
+      value: kpis.passive_coverage_pct && formatPercentString(kpis.passive_coverage_pct),
+      hint:
+        kpis.passive_coverage_pct === null
+          ? 'No burn in this range'
+          : `${money(kpis.passive_income_total)} passive income`,
+      tone: 'ink',
+    },
+  ];
+}
+
+export interface FireSimulatorModel {
+  /** False when there is no burn to size a target on. */
+  available: boolean;
+  currency: Currency;
+  inputs: ProjectionInputs;
+  options: ProjectionOptions;
+  /** Ages when the birth year puts today below the top of the range, else years from now. */
+  targetMode: 'age' | 'years';
+  target: { min: number; max: number; value: number };
+  /** Why the target is set in years, when it is. */
+  ageNote: 'no_birth_year' | 'past_range' | null;
+  canDeployExcess: boolean;
+  canRedirect: boolean;
+  multiples: { primary: string; conservative: string };
+}
+
+function clampNumber(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+export function buildFireSimulator(summary: FireSummaryResponse): FireSimulatorModel {
+  const { kpis, settings, currency, as_of: asOf } = summary;
+  const horizonYears = projectionHorizon(asOf, settings.birth_year);
+  const age = settings.birth_year === null ? null : Number(asOf.slice(0, 4)) - settings.birth_year;
+  const targetMode = age !== null && age < TARGET_AGE_RANGE.max ? 'age' : 'years';
+  const rolloffs = summary.installment_rolloffs.flatMap((rolloff) =>
+    rolloff.counts_toward_burn && rolloff.monthly_amount !== null
+      ? [{ endMonth: rolloff.end_date.slice(0, 7), monthlyAmount: rolloff.monthly_amount }]
+      : []
+  );
+
+  let target: FireSimulatorModel['target'];
+  if (targetMode === 'age' && age !== null) {
+    const min = Math.max(TARGET_AGE_RANGE.min, age + 1);
+    target = {
+      min,
+      max: TARGET_AGE_RANGE.max,
+      value: clampNumber(settings.target_fire_age ?? DEFAULT_TARGET_AGE, min, TARGET_AGE_RANGE.max),
+    };
+  } else {
+    target = { min: 1, max: horizonYears, value: Math.min(DEFAULT_TARGET_YEARS, horizonYears) };
+  }
+
+  const realReturn = clampNumber(
+    Number(settings.default_real_return_pct),
+    REAL_RETURN_RANGE.min,
+    REAL_RETURN_RANGE.max
+  );
+
+  return {
+    available: /[1-9]/.test(kpis.annualized_burn) && !kpis.annualized_burn.startsWith('-'),
+    currency,
+    inputs: {
+      asOf,
+      birthYear: settings.birth_year,
+      decimals: WHOLE_UNIT_CURRENCIES.has(currency) ? 0 : 2,
+      startingPortfolio: kpis.invested_plus_gold,
+      excessCash: kpis.excess_cash_above_ef,
+      annualSurplus: kpis.annual_surplus,
+      annualBurn: kpis.annualized_burn,
+      primarySwrPct: settings.primary_swr_pct,
+      conservativeSwrPct: settings.conservative_swr_pct,
+      rolloffs,
+      horizonYears,
+    },
+    options: {
+      realReturnPct: realReturn.toFixed(1),
+      deployExcessCash: false,
+      redirectRolloffs: false,
+      annualTrim: '0',
+    },
+    targetMode,
+    target,
+    ageNote: age === null ? 'no_birth_year' : targetMode === 'years' ? 'past_range' : null,
+    canDeployExcess: /[1-9]/.test(kpis.excess_cash_above_ef),
+    canRedirect: rolloffs.length > 0,
+    multiples: {
+      primary: targetMultiple(settings.primary_swr_pct),
+      conservative: targetMultiple(settings.conservative_swr_pct),
+    },
+  };
+}
+
+export interface FireCategoryRow extends FireCategory {
+  /** Bar length in percent of the longest bar among burn categories, and among all of them. */
+  share: number;
+  shareAll: number;
+}
+
+export interface FireCategoryGroups {
+  fixed: FireCategoryRow[];
+  flexible: FireCategoryRow[];
+  /** Pass-through and forced savings: in gross expense, outside net burn. */
+  outsideBurn: FireCategoryRow[];
+  /** Monthly averages added up per group. */
+  subtotals: { fixed: string; flexible: string };
+}
+
+export function groupFireCategories(
+  categories: readonly FireCategory[],
+  currency: Currency
+): FireCategoryGroups {
+  const inBurn = (category: FireCategory) =>
+    category.tag === 'fixed' || category.tag === 'flexible';
+  const longest = (rows: readonly FireCategory[]) =>
+    Math.max(0, ...rows.map((row) => Number(row.monthly_average)));
+  const maxBurn = longest(categories.filter(inBurn));
+  const maxAll = longest(categories);
+  const percentOf = (amount: string, max: number) =>
+    max > 0 ? Math.min(Math.max((Number(amount) / max) * 100, 0), 100) : 0;
+  const rows = categories.map((category) => ({
+    ...category,
+    share: percentOf(category.monthly_average, maxBurn),
+    shareAll: percentOf(category.monthly_average, maxAll),
+  }));
+
+  const fixed = rows.filter((row) => row.tag === 'fixed');
+  const flexible = rows.filter((row) => row.tag === 'flexible');
+  const subtotal = (group: readonly FireCategory[]) =>
+    moneyString(sumDecimals(group.map((row) => row.monthly_average)), currency);
+
+  return {
+    fixed,
+    flexible,
+    outsideBurn: rows.filter((row) => !inBurn(row)),
+    subtotals: { fixed: subtotal(fixed), flexible: subtotal(flexible) },
+  };
+}
+
+/** True when the range has any income or spending the totals could count. */
+export function hasCashflow(summary: Pick<FireSummaryResponse, 'monthly'>): boolean {
+  return summary.monthly.some((row) => /[1-9]/.test(row.income) || /[1-9]/.test(row.gross_expense));
+}
+
+/** "May 18, 2026" from a YYYY-MM-DD date, the short date form the rest of the app shows. */
+export function dayLabel(isoDate: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
