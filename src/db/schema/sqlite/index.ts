@@ -23,6 +23,7 @@ export * from './budgets';
 export * from './exchange-rates';
 export * from './sinking-funds';
 export * from './account-cashflows';
+export * from './account-schedules';
 export * from './oauth-accounts';
 export * from './oauth-provider';
 export * from './mcp-app-passwords';

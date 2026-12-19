@@ -1,0 +1,297 @@
+/**
+ * Request and response contract for the investment schedule. REST routes and pages share it.
+ * No server imports, so client scripts can use the types.
+ *
+ * Money and rates are decimal strings. Holding amounts are in the account's currency;
+ * `converted` amounts and every total are in the workspace's primary currency.
+ */
+import {
+  array,
+  check,
+  forward,
+  maxLength,
+  nullable,
+  nullish,
+  object,
+  optional,
+  picklist,
+  pipe,
+  regex,
+  string,
+  type InferOutput,
+} from 'valibot';
+import type { Currency } from '@/lib/constants/currency';
+import { fxRateSchema, isoDateSchema, monthSchema } from '@/lib/contracts/fire-analytics';
+import { INSTRUMENT_GROUPS, SCHEDULE_FREQUENCIES } from '@/lib/constants/schedule';
+import { nonNegativeAmountSchema, positiveAmountSchema } from '@/lib/validation/amount';
+
+export const instrumentGroupSchema = picklist(INSTRUMENT_GROUPS);
+export const scheduleFrequencySchema = picklist(SCHEDULE_FREQUENCIES);
+
+const ratePctSchema = pipe(
+  string(),
+  regex(/^\d{1,2}(\.\d{1,4})?$/, 'Rate must be a percentage with up to 4 decimal places'),
+  check((value) => Number(value) < 100, 'Rate must be below 100')
+);
+
+const PERIODIC = new Set(['monthly', 'quarterly', 'semiannual', 'annual']);
+
+const scheduleTermsFields = {
+  instrument_group: instrumentGroupSchema,
+  principal: positiveAmountSchema('Principal'),
+  coupon_rate_pct: nullish(ratePctSchema),
+  frequency: scheduleFrequencySchema,
+  first_payment_date: nullish(isoDateSchema),
+  purchase_date: isoDateSchema,
+  maturity_date: nullish(isoDateSchema),
+  disposed_on: nullish(isoDateSchema),
+  purchase_price: nullish(positiveAmountSchema('Purchase price')),
+};
+
+type TermsInput = InferOutput<ReturnType<typeof object<typeof scheduleTermsFields>>>;
+
+/** PUT /api/accounts/:id/schedule: the whole schedule of one holding. */
+export const upsertScheduleSchema = pipe(
+  object(scheduleTermsFields),
+  forward(
+    check(
+      (input: TermsInput) => input.frequency === 'manual' || Boolean(input.coupon_rate_pct),
+      'A rate is required unless every month is typed by hand'
+    ),
+    ['coupon_rate_pct']
+  ),
+  forward(
+    check(
+      (input: TermsInput) => !PERIODIC.has(input.frequency) || Boolean(input.first_payment_date),
+      'The first payment date is required for a repeating payment'
+    ),
+    ['first_payment_date']
+  ),
+  forward(
+    check(
+      (input: TermsInput) =>
+        input.frequency !== 'at_maturity' ||
+        Boolean(input.maturity_date) ||
+        Boolean(input.first_payment_date),
+      'A maturity date is required for a payment at maturity'
+    ),
+    ['maturity_date']
+  ),
+  forward(
+    check(
+      (input: TermsInput) => !input.maturity_date || input.maturity_date >= input.purchase_date,
+      'Maturity cannot be before the purchase date'
+    ),
+    ['maturity_date']
+  ),
+  forward(
+    check(
+      (input: TermsInput) => !input.disposed_on || input.disposed_on >= input.purchase_date,
+      'The sale date cannot be before the purchase date'
+    ),
+    ['disposed_on']
+  )
+);
+export type UpsertScheduleInput = InferOutput<typeof upsertScheduleSchema>;
+
+/** PUT /api/accounts/:id/schedule/overrides/:month */
+export const setOverrideSchema = object({
+  amount: nonNegativeAmountSchema('Amount'),
+  note: optional(nullable(pipe(string(), maxLength(200, 'Note is too long')))),
+});
+export type SetOverrideInput = InferOutput<typeof setOverrideSchema>;
+
+/** POST /api/accounts/:id/schedule/rate-steps */
+export const createRateStepSchema = object({
+  effective_from: isoDateSchema,
+  rate_pct: ratePctSchema,
+});
+export type CreateRateStepInput = InferOutput<typeof createRateStepSchema>;
+
+/** POST /api/schedule/receipts */
+export const linkReceiptSchema = object({
+  transaction_id: pipe(string(), regex(/^[A-Za-z0-9_-]{1,64}$/, 'Invalid transaction id')),
+  account_id: pipe(string(), regex(/^[A-Za-z0-9_-]{1,64}$/, 'Invalid account id')),
+});
+export type LinkReceiptInput = InferOutput<typeof linkReceiptSchema>;
+
+const yearSchema = pipe(
+  string(),
+  regex(/^(19|20|21)\d{2}$/, 'Year must be four digits between 1900 and 2199')
+);
+
+export const scheduleYearQuerySchema = object({
+  year: optional(yearSchema),
+  owner: optional(pipe(string(), regex(/^[A-Za-z0-9_-]{1,64}$/, 'Invalid owner id'))),
+});
+
+export const receiptCandidatesQuerySchema = object({
+  account_id: linkReceiptSchema.entries.account_id,
+  month: monthSchema,
+});
+
+export const SCHEDULE_SETTINGS_DEFAULTS = {
+  projection_fx_rate: null,
+  capital_gain_category_ids: [],
+} as const;
+
+export const scheduleSettingsSchema = object({
+  /** Primary-currency units per 1 unit of the secondary currency for months not yet received. */
+  projection_fx_rate: nullable(fxRateSchema),
+  /** Income categories that hold sale proceeds or gains: shown apart, outside passive coverage. */
+  capital_gain_category_ids: pipe(array(string()), maxLength(50)),
+});
+export type ScheduleSettings = InferOutput<typeof scheduleSettingsSchema>;
+
+export const updateScheduleSettingsSchema = object({
+  projection_fx_rate: optional(scheduleSettingsSchema.entries.projection_fx_rate),
+  capital_gain_category_ids: optional(scheduleSettingsSchema.entries.capital_gain_category_ids),
+});
+export type UpdateScheduleSettingsInput = InferOutput<typeof updateScheduleSettingsSchema>;
+
+export type InstrumentGroup = InferOutput<typeof instrumentGroupSchema>;
+export type ScheduleFrequency = InferOutput<typeof scheduleFrequencySchema>;
+export type ScheduleCellBasis = 'received' | 'missed' | 'scheduled' | 'override' | 'empty';
+
+export interface AccountSchedule {
+  account_id: string;
+  instrument_group: InstrumentGroup;
+  principal: string;
+  coupon_rate_pct: string | null;
+  frequency: ScheduleFrequency;
+  first_payment_date: string | null;
+  purchase_date: string;
+  maturity_date: string | null;
+  disposed_on: string | null;
+  purchase_price: string | null;
+}
+
+export interface ScheduleOverride {
+  month: string;
+  amount: string;
+  note: string | null;
+}
+
+export interface RateStep {
+  id: string;
+  effective_from: string;
+  rate_pct: string;
+}
+
+export interface AccountScheduleDetail {
+  schedule: AccountSchedule | null;
+  overrides: ScheduleOverride[];
+  rate_steps: RateStep[];
+}
+
+export interface ScheduleCell {
+  month: string;
+  held: boolean;
+  matures: boolean;
+  basis: ScheduleCellBasis;
+  /** The one value of the cell in the account's currency; null when empty. */
+  amount: string | null;
+  /** `amount` in the primary currency; null when empty or no rate is known. */
+  converted: string | null;
+  /** What the schedule says: the override if any, else the computed amount. */
+  expected: string | null;
+  computed: string | null;
+  override: string | null;
+  fx_rate: string | null;
+  payment_dates: string[];
+}
+
+export interface ScheduleHolding extends AccountSchedule {
+  name: string;
+  currency: Currency;
+  status: 'active' | 'closed';
+  owner_id: string;
+  owner_name: string;
+  cells: ScheduleCell[];
+  /** Year total in the account's currency and in the primary currency. */
+  total: string;
+  total_converted: string;
+}
+
+export interface ScheduleTotalsRow {
+  months: string[];
+  total: string;
+}
+
+export interface ScheduleRealizedRow extends ScheduleTotalsRow {
+  category_id: string;
+  name: string;
+}
+
+export interface ScheduleYearResponse {
+  year: number;
+  currency: Currency;
+  current_month: string;
+  months: Array<{ month: string; closed: boolean }>;
+  owner_id: string | null;
+  owners: Array<{ id: string; name: string }>;
+  holdings: ScheduleHolding[];
+  groups: Array<ScheduleTotalsRow & { instrument_group: InstrumentGroup; count: number }>;
+  owner_totals: Array<ScheduleTotalsRow & { owner_id: string; owner_name: string }>;
+  totals: ScheduleTotalsRow;
+  missed_count: number;
+  realized: {
+    /** Passive income not linked to a holding, per category. */
+    passive: ScheduleRealizedRow[];
+    passive_totals: ScheduleTotalsRow;
+    /** Sale proceeds and gains, outside passive coverage. */
+    gains: ScheduleRealizedRow[];
+    gains_totals: ScheduleTotalsRow;
+    /** Linked receipts plus unlinked passive income: equals the FIRE passive income KPI. */
+    passive_income_totals: ScheduleTotalsRow;
+  };
+  assumed_fx: {
+    currency: Currency;
+    rate: string;
+    source: 'setting' | 'latest_stored' | 'default';
+  } | null;
+  missing_fx: Currency[];
+}
+
+export interface ReceiptCandidate {
+  transaction_id: string;
+  date: string;
+  amount: string;
+  currency: Currency;
+  description: string | null;
+  landing_account: string;
+  category: string;
+  linked: boolean;
+}
+
+export interface ExpenseScheduleRow {
+  template_id: string;
+  name: string;
+  kind: 'installment' | 'bill';
+  currency: Currency;
+  status: string;
+  /** Per month in the template's currency; null when nothing is due. */
+  months: Array<{
+    month: string;
+    amount: string | null;
+    converted: string | null;
+    installment_number: number | null;
+    is_last: boolean;
+  }>;
+  total_converted: string;
+  installment: { total: number; end_month: string; monthly_converted: string } | null;
+}
+
+export interface ExpenseScheduleResponse {
+  year: number;
+  currency: Currency;
+  current_month: string;
+  months: Array<{ month: string; closed: boolean }>;
+  rows: ExpenseScheduleRow[];
+  groups: Array<ScheduleTotalsRow & { kind: 'installment' | 'bill'; count: number }>;
+  totals: ScheduleTotalsRow;
+  /** Installments whose last payment falls in this year. */
+  ending: Array<{ name: string; end_month: string; monthly_freed: string; annual_freed: string }>;
+  assumed_fx: ScheduleYearResponse['assumed_fx'];
+  missing_fx: Currency[];
+}

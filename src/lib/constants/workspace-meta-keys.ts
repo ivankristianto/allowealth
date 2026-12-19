@@ -20,6 +20,7 @@ export const WORKSPACE_META_KEYS = {
   ONBOARDING_EXPENSE_SKIPPED: 'onboarding_expense_skipped',
   TIMEZONE: 'timezone',
   FIRE_SETTINGS: 'fire_settings',
+  SCHEDULE_SETTINGS: 'schedule_settings',
 } as const;
 
 /**
@@ -40,6 +41,7 @@ export const WORKSPACE_META_DEFAULTS: Record<WorkspaceMetaKey, string> = {
   [WORKSPACE_META_KEYS.ONBOARDING_EXPENSE_SKIPPED]: 'false',
   [WORKSPACE_META_KEYS.TIMEZONE]: DEFAULT_WORKSPACE_TIMEZONE,
   [WORKSPACE_META_KEYS.FIRE_SETTINGS]: '',
+  [WORKSPACE_META_KEYS.SCHEDULE_SETTINGS]: '',
 };
 
 /**

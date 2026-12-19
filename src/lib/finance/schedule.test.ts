@@ -1,0 +1,431 @@
+import { describe, expect, test } from 'bun:test';
+import { toDecimal } from './money';
+import {
+  buildHoldingYear,
+  computePayments,
+  isMonthClosed,
+  resolveCell,
+  type HoldingYearInput,
+  type ScheduleTerms,
+} from './schedule';
+
+const BOND: ScheduleTerms = {
+  instrument_group: 'government_bond',
+  principal: '500000000',
+  coupon_rate_pct: '6.6',
+  frequency: 'semiannual',
+  first_payment_date: '2025-04-15',
+  purchase_date: '2025-01-10',
+  maturity_date: '2030-10-15',
+  disposed_on: null,
+};
+
+// Jan to Nov 2026 are closed, as on a workspace backfilled through November
+const closedThroughNov2026 = (month: string) =>
+  isMonthClosed(month, { current: '2026-12', first: '2026-01', last: '2026-11' });
+
+function year(
+  overrides: Partial<HoldingYearInput> & { terms: ScheduleTerms },
+  yearNumber = 2026
+): ReturnType<typeof buildHoldingYear> {
+  return buildHoldingYear({
+    year: yearNumber,
+    currency: 'IDR',
+    reportCurrency: 'IDR',
+    steps: [],
+    overrides: new Map(),
+    receipts: new Map(),
+    isClosed: closedThroughNov2026,
+    storedRate: () => null,
+    assumedRate: null,
+    ...overrides,
+  });
+}
+
+const shown = (cells: ReturnType<typeof buildHoldingYear>) =>
+  Object.fromEntries(
+    cells
+      .filter((cell) => cell.amount !== null)
+      .map((cell) => [cell.month.slice(5), `${cell.basis}:${cell.amount!.toFixed()}`])
+  );
+
+describe('computePayments', () => {
+  test('a semiannual bond pays principal × rate ÷ 2 on the anchor day', () => {
+    const payments = computePayments(BOND, [], 'IDR', '2026-12-31');
+    expect(payments.map((payment) => [payment.date, payment.amount.toFixed()])).toEqual([
+      ['2025-04-15', '16500000'],
+      ['2025-10-15', '16500000'],
+      ['2026-04-15', '16500000'],
+      ['2026-10-15', '16500000'],
+    ]);
+  });
+
+  test('keeps only dates after purchase and up to maturity', () => {
+    const terms = { ...BOND, purchase_date: '2025-06-01', maturity_date: '2026-04-15' };
+    expect(computePayments(terms, [], 'IDR', '2027-12-31').map((payment) => payment.date)).toEqual([
+      '2025-10-15',
+      '2026-04-15',
+    ]);
+  });
+
+  test('clamps a month-end anchor to short months without drifting', () => {
+    const terms: ScheduleTerms = {
+      ...BOND,
+      frequency: 'monthly',
+      first_payment_date: '2026-01-31',
+      purchase_date: '2026-01-01',
+      maturity_date: '2026-04-30',
+    };
+    expect(computePayments(terms, [], 'IDR', '2026-12-31').map((payment) => payment.date)).toEqual([
+      '2026-01-31',
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+    ]);
+  });
+
+  test('a floating-rate step changes the payments dated on or after it', () => {
+    const terms: ScheduleTerms = {
+      ...BOND,
+      principal: '200000000',
+      coupon_rate_pct: '6',
+      frequency: 'monthly',
+      first_payment_date: '2026-01-10',
+      purchase_date: '2025-12-01',
+      maturity_date: '2026-05-10',
+    };
+    const payments = computePayments(
+      terms,
+      [{ effective_from: '2026-03-10', rate_pct: '6.6' }],
+      'IDR',
+      '2026-12-31'
+    );
+    expect(payments.map((payment) => payment.amount.toFixed())).toEqual([
+      '1000000',
+      '1000000',
+      '1100000',
+      '1100000',
+      '1100000',
+    ]);
+  });
+
+  test('a deposit paid at maturity accrues actual days over 365', () => {
+    const deposit: ScheduleTerms = {
+      instrument_group: 'time_deposit',
+      principal: '100000000',
+      coupon_rate_pct: '5',
+      frequency: 'at_maturity',
+      first_payment_date: null,
+      purchase_date: '2026-03-13',
+      maturity_date: '2026-06-13',
+      disposed_on: null,
+    };
+    // 92 days: 100,000,000 × 5% × 92 ÷ 365 = 1,260,273.97
+    expect(computePayments(deposit, [], 'IDR', '2026-12-31')).toEqual([
+      { date: '2026-06-13', amount: toDecimal('1260274'), rate_pct: '5' },
+    ]);
+  });
+
+  test('a deposit paid after maturity keeps the interest and moves the date', () => {
+    const deposit: ScheduleTerms = {
+      instrument_group: 'time_deposit',
+      principal: '100000000',
+      coupon_rate_pct: '5',
+      frequency: 'at_maturity',
+      first_payment_date: '2026-07-02',
+      purchase_date: '2026-03-13',
+      maturity_date: '2026-06-13',
+      disposed_on: null,
+    };
+    expect(computePayments(deposit, [], 'IDR', '2026-12-31')).toEqual([
+      { date: '2026-07-02', amount: toDecimal('1260274'), rate_pct: '5' },
+    ]);
+  });
+
+  test('a deposit with monthly interest counts the days of each period', () => {
+    const deposit: ScheduleTerms = {
+      instrument_group: 'time_deposit',
+      principal: '73000000',
+      coupon_rate_pct: '5',
+      frequency: 'monthly',
+      first_payment_date: '2026-02-01',
+      purchase_date: '2026-01-01',
+      maturity_date: '2026-04-01',
+      disposed_on: null,
+    };
+    // 31, 28 and 31 days at 10,000 a day
+    expect(
+      computePayments(deposit, [], 'IDR', '2026-12-31').map((payment) => payment.amount.toFixed())
+    ).toEqual(['310000', '280000', '310000']);
+  });
+
+  test('a manual holding computes nothing', () => {
+    const manual = { ...BOND, frequency: 'manual' as const, coupon_rate_pct: null };
+    expect(computePayments(manual, [], 'IDR', '2030-12-31')).toEqual([]);
+  });
+
+  test('USD coupons round to cents', () => {
+    const usd = { ...BOND, principal: '40000', coupon_rate_pct: '4.8' };
+    expect(computePayments(usd, [], 'USD', '2025-04-30')[0]!.amount.toFixed(2)).toBe('960.00');
+  });
+});
+
+describe('isMonthClosed', () => {
+  const recorded = { current: '2027-01', first: '2026-01', last: '2026-11' };
+
+  test('a finished month with records in it or after it is closed', () => {
+    expect(isMonthClosed('2026-04', recorded)).toBe(true);
+    expect(isMonthClosed('2026-11', recorded)).toBe(true);
+  });
+
+  test('a finished month that is not backfilled yet stays open', () => {
+    expect(isMonthClosed('2026-12', recorded)).toBe(false);
+  });
+
+  test('the current month, future months and months before any record are open', () => {
+    expect(isMonthClosed('2027-01', recorded)).toBe(false);
+    expect(isMonthClosed('2027-06', recorded)).toBe(false);
+    expect(isMonthClosed('2025-12', recorded)).toBe(false);
+  });
+
+  test('a workspace with no transactions has no closed month', () => {
+    expect(isMonthClosed('2020-01', { current: '2027-01', first: null, last: null })).toBe(false);
+  });
+});
+
+describe('resolveCell', () => {
+  const amount = (value: string | null) => (value === null ? null : toDecimal(value));
+  const resolve = (
+    closed: boolean,
+    computed: string | null,
+    override: string | null,
+    received: string | null
+  ) => {
+    const cell = resolveCell({
+      closed,
+      computed: amount(computed),
+      override: amount(override),
+      received: amount(received),
+    });
+    return `${cell.basis}:${cell.amount?.toFixed() ?? '-'}`;
+  };
+
+  test('closed month with a receipt shows the receipt, never receipt plus schedule', () => {
+    expect(resolve(true, '2100000', null, '700000')).toBe('received:700000');
+    expect(resolve(true, '2100000', '900000', '700000')).toBe('received:700000');
+  });
+
+  test('closed month with nothing received counts zero and is flagged', () => {
+    expect(resolve(true, '2100000', null, null)).toBe('missed:0');
+    expect(resolve(true, null, '500000', null)).toBe('missed:0');
+  });
+
+  test('closed month with nothing expected is empty', () => {
+    expect(resolve(true, null, null, null)).toBe('empty:-');
+    expect(resolve(true, null, '0', null)).toBe('empty:-');
+  });
+
+  test('open month shows the override, else the computed amount', () => {
+    expect(resolve(false, '2100000', null, null)).toBe('scheduled:2100000');
+    expect(resolve(false, '2100000', '700000', null)).toBe('override:700000');
+    expect(resolve(false, '2100000', '0', null)).toBe('override:0');
+    expect(resolve(false, null, null, null)).toBe('empty:-');
+  });
+
+  test('open month with an early receipt shows the receipt', () => {
+    expect(resolve(false, '2100000', '700000', '2050000')).toBe('received:2050000');
+  });
+});
+
+describe('buildHoldingYear', () => {
+  test('regular coupon: received in a closed month, scheduled in an open one', () => {
+    const cells = year({ terms: BOND, receipts: new Map([['2026-04', '16500000']]) });
+    expect(shown(cells)).toEqual({ '04': 'received:16500000', '10': 'missed:0' });
+    expect(shown(year({ terms: BOND }, 2027))).toEqual({
+      '04': 'scheduled:16500000',
+      '10': 'scheduled:16500000',
+    });
+  });
+
+  test('irregular first coupon: the receipt shows in a closed month, an override in an open one', () => {
+    const terms: ScheduleTerms = {
+      instrument_group: 'corporate_bond',
+      principal: '100000000',
+      coupon_rate_pct: '8.4',
+      frequency: 'quarterly',
+      first_payment_date: '2026-02-20',
+      purchase_date: '2026-01-20',
+      maturity_date: '2029-02-20',
+      disposed_on: null,
+    };
+    const closed = year({ terms, receipts: new Map([['2026-02', '700000']]) });
+    expect(closed[1]).toMatchObject({ basis: 'received' });
+    expect(closed[1]!.amount!.toFixed()).toBe('700000');
+    expect(closed[1]!.expected!.toFixed()).toBe('2100000');
+
+    const open = year(
+      {
+        terms: { ...terms, first_payment_date: '2027-02-20', purchase_date: '2027-01-20' },
+        overrides: new Map([['2027-02', '700000']]),
+        isClosed: () => false,
+      },
+      2027
+    );
+    expect(shown(open)).toEqual({
+      '02': 'override:700000',
+      '05': 'scheduled:2100000',
+      '08': 'scheduled:2100000',
+      '11': 'scheduled:2100000',
+    });
+  });
+
+  test('irregular last coupon is an override on the final month', () => {
+    const terms = { ...BOND, maturity_date: '2027-04-15' };
+    const cells = year({ terms, overrides: new Map([['2027-04', '17100000']]) }, 2027);
+    expect(shown(cells)).toEqual({ '04': 'override:17100000' });
+    expect(cells[3]).toMatchObject({ matures: true, held: true });
+    expect(cells[4]).toMatchObject({ held: false, basis: 'empty' });
+  });
+
+  test('a quarterly row with four different amounts is typed, and empty months stay empty', () => {
+    const manual: ScheduleTerms = {
+      instrument_group: 'corporate_bond',
+      principal: '200000000',
+      coupon_rate_pct: null,
+      frequency: 'manual',
+      first_payment_date: null,
+      purchase_date: '2025-05-26',
+      maturity_date: '2035-05-26',
+      disposed_on: null,
+    };
+    const cells = year(
+      {
+        terms: manual,
+        overrides: new Map([
+          ['2027-02', '2300000'],
+          ['2027-05', '2243000'],
+          ['2027-08', '2318000'],
+          ['2027-11', '2898000'],
+        ]),
+      },
+      2027
+    );
+    expect(shown(cells)).toEqual({
+      '02': 'override:2300000',
+      '05': 'override:2243000',
+      '08': 'override:2318000',
+      '11': 'override:2898000',
+    });
+    expect(cells.every((cell) => cell.held)).toBe(true);
+  });
+
+  test('a holding with no payout yet is held from its purchase month and empty until it pays', () => {
+    const terms = {
+      ...BOND,
+      purchase_date: '2026-12-03',
+      first_payment_date: '2027-05-15',
+      maturity_date: '2030-11-15',
+    };
+    const cells = year({ terms });
+    expect(cells.map((cell) => cell.held)).toEqual([...Array(11).fill(false), true]);
+    expect(shown(cells)).toEqual({});
+    expect(shown(year({ terms }, 2027))).toEqual({
+      '05': 'scheduled:16500000',
+      '11': 'scheduled:16500000',
+    });
+  });
+
+  test('mid-year start and end: cells exist only while held', () => {
+    const terms: ScheduleTerms = {
+      ...BOND,
+      frequency: 'monthly',
+      principal: '120000000',
+      coupon_rate_pct: '6',
+      purchase_date: '2027-03-05',
+      first_payment_date: '2027-04-10',
+      maturity_date: '2027-08-10',
+    };
+    const cells = year({ terms }, 2027);
+    expect(cells.filter((cell) => cell.held).map((cell) => cell.month.slice(5))).toEqual([
+      '03',
+      '04',
+      '05',
+      '06',
+      '07',
+      '08',
+    ]);
+    expect(Object.keys(shown(cells)).sort()).toEqual(['04', '05', '06', '07', '08']);
+  });
+
+  test('USD coupon: received months use the stored rate, scheduled months the assumed rate', () => {
+    const usd: ScheduleTerms = {
+      ...BOND,
+      principal: '40000',
+      coupon_rate_pct: '4.8',
+      first_payment_date: '2025-01-11',
+      purchase_date: '2024-11-01',
+      maturity_date: '2048-01-11',
+    };
+    const fx = {
+      currency: 'USD' as const,
+      storedRate: (month: string) => (month === '2026-01' ? toDecimal('16250') : null),
+      assumedRate: toDecimal('16500'),
+    };
+    const closed = year({ terms: usd, ...fx, receipts: new Map([['2026-01', '960.00']]) });
+    expect(closed[0]).toMatchObject({ basis: 'received' });
+    expect(closed[0]!.amount!.toFixed(2)).toBe('960.00');
+    expect(closed[0]!.converted!.toFixed()).toBe('15600000');
+    expect(closed[0]!.fx_rate!.toFixed()).toBe('16250');
+
+    const open = year({ terms: usd, ...fx }, 2027);
+    expect(open[6]).toMatchObject({ basis: 'scheduled' });
+    expect(open[6]!.amount!.toFixed(2)).toBe('960.00');
+    expect(open[6]!.converted!.toFixed()).toBe('15840000');
+  });
+
+  test('a USD cell with no known rate keeps its amount and has no converted value', () => {
+    const usd = { ...BOND, principal: '40000', coupon_rate_pct: '4.8' };
+    const cells = year({ terms: usd, currency: 'USD' }, 2027);
+    expect(cells[3]!.amount!.toFixed(2)).toBe('960.00');
+    expect(cells[3]!.converted).toBeNull();
+  });
+
+  test('missed receipt: the closed month counts zero, and a late receipt shows where it landed', () => {
+    const terms: ScheduleTerms = {
+      instrument_group: 'corporate_bond',
+      principal: '100000000',
+      coupon_rate_pct: '8.4',
+      frequency: 'quarterly',
+      first_payment_date: '2026-02-20',
+      purchase_date: '2025-11-20',
+      maturity_date: '2029-02-20',
+      disposed_on: null,
+    };
+    const cells = year({
+      terms,
+      receipts: new Map([
+        ['2026-02', '2100000'],
+        ['2026-05', '2100000'],
+        ['2026-08', '2100000'],
+        ['2026-12', '2100000'],
+      ]),
+    });
+    expect(shown(cells)).toEqual({
+      '02': 'received:2100000',
+      '05': 'received:2100000',
+      '08': 'received:2100000',
+      '11': 'missed:0',
+      '12': 'received:2100000',
+    });
+    expect(cells[10]!.expected!.toFixed()).toBe('2100000');
+  });
+
+  test('a holding sold early stops paying after the sale and keeps earlier receipts', () => {
+    const terms = { ...BOND, disposed_on: '2026-08-10' };
+    const cells = year({ terms, receipts: new Map([['2026-04', '16500000']]) });
+    expect(shown(cells)).toEqual({ '04': 'received:16500000' });
+    expect(cells[7]).toMatchObject({ held: true });
+    expect(cells[8]).toMatchObject({ held: false });
+    expect(cells.some((cell) => cell.matures)).toBe(false);
+  });
+});

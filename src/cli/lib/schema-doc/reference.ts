@@ -42,6 +42,16 @@ export const TABLE_GROUPS: TableGroup[] = [
     tables: ['exchange_rates', 'sinking_funds', 'account_cashflows'],
   },
   {
+    title: 'Investment schedule',
+    note: 'Coupon terms per holding account. Payments are computed on read; only hand edits, rate changes and receipt links are stored.',
+    tables: [
+      'account_schedules',
+      'account_schedule_overrides',
+      'account_rate_steps',
+      'schedule_receipts',
+    ],
+  },
+  {
     title: 'Workspaces & users',
     note: 'The tenant boundary, its members, their preferences, MCP app passwords and the audit trail.',
     tables: [

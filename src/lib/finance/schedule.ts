@@ -1,0 +1,259 @@
+import type Decimal from 'decimal.js';
+import type { Currency } from '@/lib/constants/currency';
+import type { InstrumentGroup, ScheduleFrequency } from '@/lib/constants/schedule';
+import { ZERO, roundMoney, toDecimal } from './money';
+import { addMonths, daysBetween, lastDayOfMonth, monthOfDate } from './months';
+
+const PERIOD_MONTHS: Partial<Record<ScheduleFrequency, number>> = {
+  monthly: 1,
+  quarterly: 3,
+  semiannual: 6,
+  annual: 12,
+};
+
+const DAYS_PER_YEAR = 365;
+
+export interface ScheduleTerms {
+  instrument_group: InstrumentGroup;
+  principal: string;
+  /** Annual percent as paid into the bank. Null when `frequency` is `manual`. */
+  coupon_rate_pct: string | null;
+  frequency: ScheduleFrequency;
+  first_payment_date: string | null;
+  purchase_date: string;
+  maturity_date: string | null;
+  disposed_on: string | null;
+}
+
+export interface RateStep {
+  effective_from: string;
+  rate_pct: string;
+}
+
+export interface ScheduledPayment {
+  date: string;
+  amount: Decimal;
+  rate_pct: string;
+}
+
+/** Shift a date by whole months, keeping the anchor's day where the month has it. */
+function shiftDate(anchor: string, months: number): string {
+  const month = addMonths(monthOfDate(anchor), months);
+  const lastDay = lastDayOfMonth(month);
+  const wanted = `${month}-${anchor.slice(8, 10)}`;
+  return wanted > lastDay ? lastDay : wanted;
+}
+
+/** The last day the holding is held: the earlier of maturity and disposal, null when open-ended. */
+export function lastHeldDate(terms: ScheduleTerms): string | null {
+  const ends = [terms.maturity_date, terms.disposed_on].filter(
+    (value): value is string => value !== null
+  );
+  return ends.length === 0 ? null : ends.sort()[0]!;
+}
+
+function rateOn(terms: ScheduleTerms, steps: readonly RateStep[], date: string): string | null {
+  let current: RateStep | null = null;
+  for (const step of steps) {
+    if (step.effective_from <= date && (!current || step.effective_from > current.effective_from)) {
+      current = step;
+    }
+  }
+  return current?.rate_pct ?? terms.coupon_rate_pct;
+}
+
+function soldBeforePayout(terms: ScheduleTerms, payoutDate: string): boolean {
+  return terms.disposed_on !== null && terms.disposed_on < (terms.maturity_date ?? payoutDate);
+}
+
+/** Payment dates up to `until`, each with the date interest started accruing for it. */
+function paymentPeriods(
+  terms: ScheduleTerms,
+  until: string
+): Array<{ date: string; accrues_from: string; accrues_to: string }> {
+  if (terms.frequency === 'manual') return [];
+
+  if (terms.frequency === 'at_maturity') {
+    const date = terms.first_payment_date ?? terms.maturity_date;
+    if (!date || date > until || date <= terms.purchase_date || soldBeforePayout(terms, date)) {
+      return [];
+    }
+    // Interest stops at maturity even when the bank pays it out later
+    return [{ date, accrues_from: terms.purchase_date, accrues_to: terms.maturity_date ?? date }];
+  }
+
+  const periodMonths = PERIOD_MONTHS[terms.frequency]!;
+  if (!terms.first_payment_date) return [];
+  const lastHeld = lastHeldDate(terms);
+  const end = lastHeld !== null && lastHeld < until ? lastHeld : until;
+
+  const periods: Array<{ date: string; accrues_from: string; accrues_to: string }> = [];
+  let previous = terms.purchase_date;
+  for (let index = 0; ; index += 1) {
+    const date = shiftDate(terms.first_payment_date, index * periodMonths);
+    if (date > end) break;
+    if (date > terms.purchase_date) {
+      periods.push({ date, accrues_from: previous, accrues_to: date });
+      previous = date;
+    }
+  }
+  return periods;
+}
+
+/**
+ * Every payment of a holding up to `until` (YYYY-MM-DD), each rounded once.
+ * Bonds pay equal periods (principal × rate × months ÷ 12); time deposits and anything paid
+ * at maturity accrue by actual days over 365.
+ */
+export function computePayments(
+  terms: ScheduleTerms,
+  steps: readonly RateStep[],
+  currency: Currency,
+  until: string
+): ScheduledPayment[] {
+  const principal = toDecimal(terms.principal);
+  const periodMonths = PERIOD_MONTHS[terms.frequency];
+  const byDays = terms.instrument_group === 'time_deposit' || periodMonths === undefined;
+
+  return paymentPeriods(terms, until).flatMap((period) => {
+    const ratePct = rateOn(terms, steps, period.date);
+    if (ratePct === null) return [];
+    const annual = principal.times(toDecimal(ratePct)).dividedBy(100);
+    const amount = byDays
+      ? annual.times(daysBetween(period.accrues_from, period.accrues_to)).dividedBy(DAYS_PER_YEAR)
+      : annual.times(periodMonths).dividedBy(12);
+    return [{ date: period.date, amount: roundMoney(amount, currency), rate_pct: ratePct }];
+  });
+}
+
+export interface RecordedMonths {
+  /** The workspace's current month. */
+  current: string;
+  /** First and last month with any transaction; null when the workspace has none. */
+  first: string | null;
+  last: string | null;
+}
+
+/** A month is closed once it is over and the workspace has records in it or after it. */
+export function isMonthClosed(month: string, recorded: RecordedMonths): boolean {
+  if (recorded.first === null || recorded.last === null) return false;
+  return month < recorded.current && month <= recorded.last && month >= recorded.first;
+}
+
+export type CellBasis = 'received' | 'missed' | 'scheduled' | 'override' | 'empty';
+
+export interface ResolvedCell {
+  basis: CellBasis;
+  /** The one value the cell shows and totals count. Null for an empty cell. */
+  amount: Decimal | null;
+  /** What the schedule says for the month: the override if there is one, else the computed sum. */
+  expected: Decimal | null;
+}
+
+/**
+ * The one-value rule. A linked receipt always wins. Without one, a closed month counts zero
+ * (flagged as missed when something was expected) and an open month shows the schedule.
+ * The receipt and the schedule are never added together.
+ */
+export function resolveCell(facts: {
+  closed: boolean;
+  computed: Decimal | null;
+  override: Decimal | null;
+  received: Decimal | null;
+}): ResolvedCell {
+  const expected = facts.override ?? facts.computed;
+  if (facts.received !== null) {
+    return { basis: 'received', amount: facts.received, expected };
+  }
+  if (facts.closed) {
+    return expected !== null && expected.greaterThan(0)
+      ? { basis: 'missed', amount: ZERO, expected }
+      : { basis: 'empty', amount: null, expected };
+  }
+  if (expected === null) return { basis: 'empty', amount: null, expected };
+  return { basis: facts.override !== null ? 'override' : 'scheduled', amount: expected, expected };
+}
+
+export interface HoldingYearInput {
+  year: number;
+  /** The holding's own currency and the currency totals are reported in. */
+  currency: Currency;
+  reportCurrency: Currency;
+  terms: ScheduleTerms;
+  steps: readonly RateStep[];
+  /** Hand-edited amounts by month (YYYY-MM), in the holding's currency. */
+  overrides: ReadonlyMap<string, string>;
+  /** Sum of linked receipts by month, in the holding's currency. */
+  receipts: ReadonlyMap<string, string>;
+  isClosed: (month: string) => boolean;
+  /** Stored rate into the report currency for a month that has receipts. */
+  storedRate: (month: string) => Decimal | null;
+  /** The one assumed rate for months that show the schedule. */
+  assumedRate: Decimal | null;
+}
+
+export interface HoldingCell extends ResolvedCell {
+  month: string;
+  held: boolean;
+  matures: boolean;
+  computed: Decimal | null;
+  payment_dates: string[];
+  /** `amount` in the report currency; null when empty or when no rate is known. */
+  converted: Decimal | null;
+  fx_rate: Decimal | null;
+}
+
+function yearMonths(year: number): string[] {
+  const january = `${String(year).padStart(4, '0')}-01`;
+  return Array.from({ length: 12 }, (_, index) => addMonths(january, index));
+}
+
+/** The twelve cells of one holding for a calendar year. */
+export function buildHoldingYear(input: HoldingYearInput): HoldingCell[] {
+  const months = yearMonths(input.year);
+  const payments = computePayments(
+    input.terms,
+    input.steps,
+    input.currency,
+    lastDayOfMonth(months[11]!)
+  );
+  const firstHeld = monthOfDate(input.terms.purchase_date);
+  const lastHeld = lastHeldDate(input.terms);
+  const lastHeldMonth = lastHeld === null ? null : monthOfDate(lastHeld);
+  const sameCurrency = input.currency === input.reportCurrency;
+
+  return months.map((month) => {
+    const due = payments.filter((payment) => monthOfDate(payment.date) === month);
+    const computed =
+      due.length === 0 ? null : due.reduce((sum, payment) => sum.plus(payment.amount), ZERO);
+    const override = input.overrides.get(month);
+    const received = input.receipts.get(month);
+    const cell = resolveCell({
+      closed: input.isClosed(month),
+      computed,
+      override: override === undefined ? null : toDecimal(override),
+      received: received === undefined ? null : toDecimal(received),
+    });
+
+    let rate: Decimal | null = null;
+    if (cell.amount !== null) {
+      if (sameCurrency) rate = toDecimal(1);
+      else rate = cell.basis === 'received' ? input.storedRate(month) : input.assumedRate;
+    }
+
+    return {
+      ...cell,
+      month,
+      held: month >= firstHeld && (lastHeldMonth === null || month <= lastHeldMonth),
+      matures:
+        input.terms.maturity_date !== null && monthOfDate(input.terms.maturity_date) === month,
+      computed,
+      payment_dates: due.map((payment) => payment.date),
+      converted:
+        cell.amount === null || rate === null
+          ? null
+          : roundMoney(cell.amount.times(rate), input.reportCurrency),
+      fx_rate: sameCurrency ? null : rate,
+    };
+  });
+}
