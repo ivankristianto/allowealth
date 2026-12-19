@@ -54,36 +54,40 @@ export function parseFxCsv(text: string): FxCsvResult {
   const seen = new Map<string, number>();
   const valid: FxCsvResult['valid'] = [];
 
-  text.split(/\r?\n/).forEach((raw, index) => {
-    const line = index + 1;
-    if (raw.trim() === '') return;
-    const cells = splitLine(raw);
-    if (rows.length === 0 && isHeader(cells)) return;
+  // Excel's UTF-8 export starts with a byte order mark
+  text
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .forEach((raw, index) => {
+      const line = index + 1;
+      if (raw.trim() === '') return;
+      const cells = splitLine(raw);
+      if (rows.length === 0 && isHeader(cells)) return;
 
-    const month = readMonth(cells[0] ?? '');
-    const rate = cells[1] ?? '';
-    let error: string | null = null;
+      const month = readMonth(cells[0] ?? '');
+      const rate = cells[1] ?? '';
+      let error: string | null = null;
 
-    if (cells.length !== 2) {
-      error = 'Expected two values: a month and a rate.';
-    } else if (!month) {
-      error = 'Month must look like 2026-01.';
-    } else if (!FX_CSV_RATE_PATTERN.test(rate)) {
-      error = 'Rate must be a plain number with a dot for decimals, up to 6 of them.';
-    } else if (!/[1-9]/.test(rate)) {
-      error = 'Rate must be greater than 0.';
-    } else if (seen.has(month)) {
-      error = `This month is already on line ${seen.get(month)}.`;
-    } else if (valid.length >= FX_CSV_MAX_ROWS) {
-      error = `Only ${FX_CSV_MAX_ROWS} rates can be imported at once.`;
-    }
+      if (cells.length !== 2) {
+        error = 'Expected two values: a month and a rate.';
+      } else if (!month) {
+        error = 'Month must look like 2026-01.';
+      } else if (!FX_CSV_RATE_PATTERN.test(rate)) {
+        error = 'Rate must be a plain number with a dot for decimals, up to 6 of them.';
+      } else if (!/[1-9]/.test(rate)) {
+        error = 'Rate must be greater than 0.';
+      } else if (seen.has(month)) {
+        error = `This month is already on line ${seen.get(month)}.`;
+      } else if (valid.length >= FX_CSV_MAX_ROWS) {
+        error = `Only ${FX_CSV_MAX_ROWS} rates can be imported at once.`;
+      }
 
-    if (!error && month) {
-      seen.set(month, line);
-      valid.push({ month, rate });
-    }
-    rows.push({ line, raw: raw.trim(), month, rate: error ? null : rate, error });
-  });
+      if (!error && month) {
+        seen.set(month, line);
+        valid.push({ month, rate });
+      }
+      rows.push({ line, raw: raw.trim(), month, rate: error ? null : rate, error });
+    });
 
   return { rows, valid };
 }

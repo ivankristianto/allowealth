@@ -1,11 +1,10 @@
 /**
- * FIRE projection in real terms. Pure decimal.js, server only like the rest of this folder:
- * the report page and GET /api/reports/fire/projection run it, the browser never does.
- * Amounts go in and come out as plain decimal strings.
+ * FIRE projection in real terms, decimal strings in and out. Server only: the report page and
+ * GET /api/reports/fire/projection run it, the browser never does.
  */
-import Decimal from 'decimal.js';
-
-const D = Decimal.clone({ precision: 34, rounding: Decimal.ROUND_HALF_UP });
+import type Decimal from 'decimal.js';
+import { FinanceDecimal, toDecimal, ZERO } from './money';
+import { monthIndex } from './months';
 
 export const REAL_RETURN_RANGE = { min: 4, max: 8, step: 0.1 } as const;
 export const TARGET_AGE_RANGE = { min: 45, max: 60 } as const;
@@ -68,19 +67,8 @@ export interface Projection {
   reachesConservative: ProjectionYear | null;
 }
 
-function monthIndex(month: string): number {
-  const [year, monthOfYear] = month.split('-').map(Number) as [number, number];
-  return year * 12 + (monthOfYear - 1);
-}
-
-function parseAmount(value: string): Decimal {
-  const parsed = new D(value);
-  if (!parsed.isFinite()) throw new Error(`Not a finite decimal: ${value}`);
-  return parsed;
-}
-
 function clamp(value: Decimal, min: Decimal, max: Decimal): Decimal {
-  return Decimal.max(min, Decimal.min(value, max));
+  return FinanceDecimal.max(min, FinanceDecimal.min(value, max));
 }
 
 /** Years to project: up to the top of the target age range, at least five. */
@@ -92,35 +80,34 @@ export function projectionHorizon(asOf: string, birthYear: number | null): numbe
 
 /** Portfolio size a withdrawal rate asks for, as a multiple of yearly burn: 4 gives "25", 3.5 "28.6". */
 export function targetMultiple(swrPct: string): string {
-  return new D(100).dividedBy(parseAmount(swrPct)).toDecimalPlaces(1).toString();
+  return toDecimal(100).dividedBy(toDecimal(swrPct)).toDecimalPlaces(1).toString();
 }
 
 /**
  * Year k compounds the previous balance at the real return, then adds that year's savings.
- * A redirected installment adds its payments from the month after its last one and lowers
- * the burn the targets are sized on. Without the redirect the freed cash is assumed spent.
+ * The model, with trim and redirected installments, is in ADR 016, Simulator.
  */
 export function projectPortfolio(inputs: ProjectionInputs, options: ProjectionOptions): Projection {
-  const zero = new D(0);
-  const burn = Decimal.max(parseAmount(inputs.annualBurn), zero);
-  const trim = clamp(parseAmount(options.annualTrim || '0'), zero, burn);
-  const growth = parseAmount(options.realReturnPct).dividedBy(100).plus(1);
-  const surplus = parseAmount(inputs.annualContribution).plus(trim);
+  const zero = ZERO;
+  const burn = FinanceDecimal.max(toDecimal(inputs.annualBurn), zero);
+  const trim = clamp(toDecimal(options.annualTrim || '0'), zero, burn);
+  const growth = toDecimal(options.realReturnPct).dividedBy(100).plus(1);
+  const surplus = toDecimal(inputs.annualContribution).plus(trim);
   const startMonth = monthIndex(inputs.asOf.slice(0, 7));
   const startYear = Number(inputs.asOf.slice(0, 4));
   const startAge = inputs.birthYear === null ? null : startYear - inputs.birthYear;
   const rolloffs = options.redirectRolloffs
     ? inputs.rolloffs.map((rolloff) => ({
         end: monthIndex(rolloff.endMonth),
-        monthly: parseAmount(rolloff.monthlyAmount),
+        monthly: toDecimal(rolloff.monthlyAmount),
       }))
     : [];
   const swr = [inputs.primarySwrPct, inputs.conservativeSwrPct].map((pct) =>
-    parseAmount(pct).dividedBy(100)
+    toDecimal(pct).dividedBy(100)
   ) as [Decimal, Decimal];
 
-  let portfolio = parseAmount(inputs.startingPortfolio);
-  if (options.deployExcessCash) portfolio = portfolio.plus(parseAmount(inputs.excessCash));
+  let portfolio = toDecimal(inputs.startingPortfolio);
+  if (options.deployExcessCash) portfolio = portfolio.plus(toDecimal(inputs.excessCash));
 
   const years: ProjectionYear[] = [];
   let reachesPrimary: ProjectionYear | null = null;
@@ -141,9 +128,9 @@ export function projectPortfolio(inputs: ProjectionInputs, options: ProjectionOp
     }
 
     const contribution = index === 0 ? zero : surplus.plus(redirected);
-    if (index > 0) portfolio = Decimal.max(portfolio.times(growth).plus(contribution), zero);
+    if (index > 0) portfolio = FinanceDecimal.max(portfolio.times(growth).plus(contribution), zero);
 
-    const yearBurn = Decimal.max(burn.minus(trim).minus(endedBurn), zero);
+    const yearBurn = FinanceDecimal.max(burn.minus(trim).minus(endedBurn), zero);
     const row: ProjectionYear = {
       index,
       year: startYear + index,
@@ -155,11 +142,11 @@ export function projectPortfolio(inputs: ProjectionInputs, options: ProjectionOp
       gapPrimary: '0',
     };
     // From the rounded figures, so the gap is what the table's two columns subtract to
-    row.gapPrimary = new D(row.portfolio).minus(row.targetPrimary).toFixed(inputs.decimals);
+    row.gapPrimary = toDecimal(row.portfolio).minus(row.targetPrimary).toFixed(inputs.decimals);
     years.push(row);
     // Compare the rounded figures, so the answer matches what the table shows.
-    reachesPrimary ??= new D(row.portfolio).gte(row.targetPrimary) ? row : null;
-    reachesConservative ??= new D(row.portfolio).gte(row.targetConservative) ? row : null;
+    reachesPrimary ??= toDecimal(row.portfolio).gte(row.targetPrimary) ? row : null;
+    reachesConservative ??= toDecimal(row.portfolio).gte(row.targetConservative) ? row : null;
   }
 
   return { years, reachesPrimary, reachesConservative };

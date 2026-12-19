@@ -3,9 +3,8 @@ import { ZERO, toDecimal, type DecimalInput } from './money';
 import { monthsBetween } from './months';
 
 /**
- * Cash a sinking fund holds back as of `asOfMonth`: one allocation per month since
- * `start_month` (both ends included), minus what was already spent from it, kept between
- * zero and the target. Spending the saved amount empties the bucket, and it refills.
+ * Cash a fund holds back as of `asOfMonth`: one allocation per month since `start_month`,
+ * minus what was spent from it, kept between zero and the target.
  */
 export function reservedAmount(fund: {
   target_amount: DecimalInput;

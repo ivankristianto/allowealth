@@ -564,8 +564,10 @@ paths:
       summary: Record an account cashflow
       description: |
         Adds a contribution, withdrawal or valuation to the account in the path. The row is
-        stored in the account currency. A flow also recorded as a transfer transaction counts
-        twice in the cost basis.
+        stored in the account currency. A contribution or withdrawal that repeats a transfer of
+        the same amount, day and direction on the account is refused with 409 (`CONFLICT`),
+        because the transfer already counts in the cost basis. A transfer recorded on another
+        day or for another amount is not detected and would count twice.
 
         A workspace admin or member may call it with a session.
       x-required-permission: accounts:write
@@ -595,6 +597,12 @@ paths:
           $ref: '../responses/common.yml#/Forbidden'
         '404':
           $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: A transfer already records this flow on the account (`CONFLICT`)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
         '429':
           $ref: '../responses/common.yml#/TooManyRequests'
         '500':

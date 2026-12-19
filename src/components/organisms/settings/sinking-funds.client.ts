@@ -19,10 +19,10 @@ import {
   type AmountFormatterHandle,
 } from '@/lib/formatting/amount-input';
 import { onPageReady } from '@/lib/page-lifecycle.client';
+import { AMOUNT_PATTERN } from '@/lib/validation/amount';
 import { addToast } from '@/lib/stores/toastStore';
 
 const ENDPOINT = '/api/sinking-funds';
-const AMOUNT_PATTERN = /^\d{1,15}(\.\d{1,2})?$/;
 
 interface FundFields {
   name: string;

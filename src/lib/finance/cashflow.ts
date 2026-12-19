@@ -74,13 +74,8 @@ function savingsRate(income: Decimal, netBurn: Decimal): string | null {
 }
 
 /**
- * Turn grouped income and expense totals into monthly burn figures in `reportCurrency`.
- *
- * - Pass-through expenses (money spent on someone else's behalf) stay in gross expense and are
- *   taken out of net burn. Pass-through income (the money coming back) is not income.
- * - Forced savings are taken out of net burn too, so the savings rate counts them as saved.
- * - Each monthly figure is rounded once; totals are the sum of the rounded rows, so a table of
- *   the rows adds up to the totals.
+ * Grouped income and expense totals as monthly burn in `reportCurrency`. Each monthly figure
+ * is rounded once and totals sum the rounded rows. Intent rules: ADR 016, cash-flow semantics.
  */
 export function summarizeCashflow(input: {
   rows: readonly CashflowTotal[];

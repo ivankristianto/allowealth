@@ -4,7 +4,8 @@ export function isMonthKey(value: string): boolean {
   return MONTH_PATTERN.test(value);
 }
 
-function monthIndex(month: string): number {
+/** Months since year 0, so two keys subtract to a month count. */
+export function monthIndex(month: string): number {
   if (!isMonthKey(month)) throw new Error(`Invalid month: ${month}`);
   const [year, monthOfYear] = month.split('-').map(Number) as [number, number];
   return year * 12 + (monthOfYear - 1);

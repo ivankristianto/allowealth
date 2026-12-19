@@ -73,6 +73,11 @@ describe('parseFxCsv', () => {
     expect(rows.at(-1)?.error).toBe('Only 240 rates can be imported at once.');
   });
 
+  it('ignores the byte order mark a spreadsheet export starts with', () => {
+    expect(parseFxCsv('\uFEFF2026-01,16250').valid).toEqual([{ month: '2026-01', rate: '16250' }]);
+    expect(parseFxCsv('\uFEFFmonth,rate\n2026-01,16250').rows).toHaveLength(1);
+  });
+
   it('returns nothing for empty input', () => {
     expect(parseFxCsv('  \n\n')).toEqual({ rows: [], valid: [] });
   });

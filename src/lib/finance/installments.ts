@@ -21,9 +21,8 @@ export interface InstallmentProgress {
 }
 
 /**
- * Progress by date: an occurrence due on or before `today` has elapsed whether or not anyone
- * confirmed it, so backfilled history counts down. Payments confirmed ahead of schedule count
- * too. Completed, skipped and remaining add up to the occurrences the schedule holds.
+ * Progress by date: an occurrence due on or before `today` has elapsed, confirmed or not,
+ * so backfilled history counts down. Completed, skipped and remaining add up to the schedule.
  */
 export function installmentProgress(
   schedule: InstallmentSchedule,
@@ -41,13 +40,24 @@ export function installmentProgress(
       schedule.interval_count
     );
 
+  // Due dates rise with the offset, so a binary search counts them without walking the schedule
+  const dueOnOrBefore = (limit: string, count: number): number => {
+    let low = 0;
+    let high = count;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      const due = dueDate(middle);
+      // A year past 9999 has more digits and would sort before the limit as text
+      if (due.length === limit.length && due <= limit) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+
+  const tracked = total - paidBeforeTracking;
   // A template end date before the last due date cuts the schedule short
-  let scheduled = total - paidBeforeTracking;
-  while (scheduled > 0 && schedule.end_date && dueDate(scheduled - 1) > schedule.end_date) {
-    scheduled -= 1;
-  }
-  let elapsed = 0;
-  while (elapsed < scheduled && dueDate(elapsed) <= today) elapsed += 1;
+  const scheduled = schedule.end_date ? dueOnOrBefore(schedule.end_date, tracked) : tracked;
+  const elapsed = dueOnOrBefore(today, scheduled);
 
   const skipped = Math.min(counts.skipped, scheduled);
   const used = Math.min(Math.max(elapsed, counts.confirmed + skipped), scheduled);

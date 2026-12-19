@@ -1,10 +1,10 @@
+import { AMOUNT_PATTERN } from '@/lib/validation/amount';
+
 /** The simulator's request to GET /api/reports/fire/projection. No money math: values pass through. */
 
 export const PROJECTION_ENDPOINT = '/api/reports/fire/projection';
 /** Slider and typing changes wait this long, so a drag asks once it settles. */
 export const PROJECTION_DEBOUNCE_MS = 150;
-
-const AMOUNT_PATTERN = /^\d{1,15}(\.\d{1,2})?$/;
 
 export interface SimulatorControls {
   realReturnPct: string;

@@ -32,11 +32,8 @@ import { WorkspaceMetaService } from './workspace-meta.service';
 type ExchangeRateRow = typeof import('@/db').exchangeRates.$inferSelect;
 
 /**
- * Converts any currency into the workspace's primary currency.
- *
- * A month without a stored rate uses the closest earlier month, then the closest later one.
- * With no stored rate at all, the secondary currency uses the workspace `default_fx_rate`
- * and every other currency is unconvertible (null).
+ * Converts any currency into the workspace's primary currency, null when no rate applies.
+ * Fallback order: ADR 016, Exchange rates.
  */
 export interface FxConverter {
   primary: Currency;

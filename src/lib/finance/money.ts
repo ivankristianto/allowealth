@@ -2,15 +2,8 @@ import Decimal from 'decimal.js';
 import type { Currency } from '@/lib/constants/currency';
 
 /**
- * Decimal rules for analytics, FX and FIRE math.
- *
- * - Every amount, rate and percentage is a decimal.js value while it is being computed and a
- *   plain decimal string ("1234.50", never exponent notation) once it is stored or serialized.
- * - Intermediate results keep 34 significant digits. Rounding happens once, on output, half up.
- * - Stored transaction and balance amounts keep their own 2 decimal places and are never rewritten.
- * - Derived amounts (conversions, sums, averages) round to the currency's reporting precision:
- *   whole units for IDR, JPY and KRW, 2 decimals for every other currency.
- * - FX rates carry up to 6 decimals, percentages 2, XIRR percentages 4.
+ * decimal.js for analytics, FX and FIRE math: 34 significant digits while computing, rounded
+ * once on output, half up. The rounding rules per kind of figure are in ADR 016, Decimals.
  */
 export const FinanceDecimal = Decimal.clone({ precision: 34, rounding: Decimal.ROUND_HALF_UP });
 export type FinanceDecimal = Decimal;

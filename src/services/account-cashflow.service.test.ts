@@ -64,6 +64,29 @@ describe('AccountCashflowService', () => {
       ]);
     });
 
+    test('refuses a row that repeats a transfer of the same amount, day and direction', async () => {
+      const fund = fixture.addAccount({ name: 'Bond Fund', type: 'bond', balance: '0' });
+      fixture.addTransaction({
+        type: 'transfer',
+        amount: '500.00',
+        date: '2024-03-04',
+        accountId: checking,
+        toAccountId: fund,
+      });
+      const row = { account_id: fund, amount: '500', date: '2024-03-04' } as const;
+
+      const duplicate = service.create(ws, user, { ...row, type: 'contribution' });
+      await expect(duplicate).rejects.toMatchObject({ code: 'CONFLICT', statusCode: 409 });
+      expect(await service.list(ws, fund)).toEqual([]);
+
+      // The other direction, another day, another amount and a valuation are different flows
+      await service.create(ws, user, { ...row, type: 'withdrawal' });
+      await service.create(ws, user, { ...row, type: 'contribution', date: '2024-03-05' });
+      await service.create(ws, user, { ...row, type: 'contribution', amount: '500.01' });
+      await service.create(ws, user, { ...row, type: 'valuation' });
+      expect(await service.list(ws, fund)).toHaveLength(4);
+    });
+
     const rejected: Array<[string, Record<string, unknown>]> = [
       ['a currency other than the account currency', { currency: 'USD' }],
       ['a future date', { date: '2999-01-01' }],

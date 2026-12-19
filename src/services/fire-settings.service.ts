@@ -16,9 +16,8 @@ import { WorkspaceMetaService } from './workspace-meta.service';
 const log = createLogger('fire-settings');
 
 /**
- * Workspace FIRE preferences, stored as one validated JSON value in `workspace_meta`
- * (`fire_settings`). It is a single small record per workspace that is only ever read whole,
- * which is what the meta store already does for workspace settings.
+ * Workspace FIRE preferences: one validated JSON value in `workspace_meta` (`fire_settings`),
+ * a small record that is only ever read whole.
  */
 export class FireSettingsService {
   private meta: WorkspaceMetaService;

@@ -161,3 +161,19 @@ describe('roll-off projection', () => {
     expect(freedAnnualBurn(monthly).toFixed()).toBe('5226');
   });
 });
+
+describe('installmentProgress on a very long schedule', () => {
+  test('counts due dates without walking every occurrence', () => {
+    const long = { ...SCHEDULE, total_occurrences: 5_000_000, end_date: '2025-06-30' };
+    const started = performance.now();
+    const progress = installmentProgress(long, { confirmed: 0, skipped: 0 }, '2025-03-20');
+
+    expect(progress).toEqual({
+      completed_occurrences: 3,
+      skipped_occurrences: 0,
+      remaining_occurrences: 3,
+      end_date: '2025-06-15',
+    });
+    expect(performance.now() - started).toBeLessThan(50);
+  });
+});

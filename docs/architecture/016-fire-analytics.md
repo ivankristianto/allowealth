@@ -33,6 +33,16 @@ The contract file has no server imports, so client scripts can import its types 
 - Monthly rows are rounded first and totals are the sum of the rounded rows, so a table of the
   rows adds up to the totals.
 
+## Wire format
+
+- REST wraps every response in `{ success: true, data }`. MCP tools return the same `data`
+  object as their JSON result.
+- Money, rates and percentages are decimal strings, never JSON numbers. A client may turn one
+  into a number to place a mark on a chart, never to compute with it.
+- Converted amounts are in the workspace's primary currency (`currency` on each response).
+- A null amount or percentage means "not computable", for example a savings rate with no income.
+- Dates are `YYYY-MM-DD` and months `YYYY-MM`, both in the workspace calendar.
+
 ## Exchange rates
 
 `exchange_rates` holds one rate per workspace, currency pair and month. A rate is quote units
@@ -48,7 +58,10 @@ Rate for a month, in order:
 5. nothing. The currency is listed in `missing_fx` and its amounts are left out of converted
    totals. `ExchangeRateService.convert` throws a 404 instead.
 
-A pair stored only in the other direction is inverted on read. The latest spot rate is the
+A pair stored only in the other direction is converted by dividing by the stored rate, at full
+precision; a reciprocal is never rounded and then multiplied. Where a response reports the rate
+it applied, a rate below 1 carries 12 significant digits (`0.0000630909912327`, not
+`0.000063`), so a reader who multiplies by it lands on the same amount. The latest spot rate is the
 newest stored month at or before the current workspace month. The 12-month median uses the
 stored months in the window and does not fill gaps.
 
@@ -73,13 +86,17 @@ Historical cash flow converts at its own month's rate. Balances convert at the l
 - `savings_rate_pct = (income - net_burn) / income * 100`, null when income is zero.
 - Passive income is income in categories with `income_source_type = 'passive'`.
 - An expense without a category counts as consumption.
+- `by_currency` on a monthly row holds native totals before conversion. Its `income` leaves out
+  pass-through income, as the headline `income` does, so the native rows add up to it.
 
 ## Net worth
 
 Asset class comes from `accounts.type`: cash, bank account and e-wallet are `cash`, credit card
 and loan are debt, every other type is its own class. Investable net worth is bond, mutual
 fund, stock and gold. Only active, non-deleted accounts count. An account is stale when its
-`last_updated` is more than 30 days before the workspace's today.
+`last_updated` is more than 30 days before the workspace's today. Both days are read in the
+workspace time zone: an update at 01:00 in Jakarta belongs to that day, not to the UTC day
+before it.
 
 Existing accounts of type `other` are not reclassified by the migration. A user moves one to
 `gold`, `insurance_cash_value` or `retirement` by editing the account.
@@ -96,16 +113,29 @@ replaces it when the account moves to a category that has one. The rule lives in
 
 ## Installments
 
-Progress is computed from `recurring_occurrences`, not stored, because the occurrences already
-are the record of what was paid. `completed = starting_occurrence_number - 1 + confirmed`,
-`remaining = total - (starting_occurrence_number - 1) - confirmed - skipped`, and the end date
-is the due date of the last occurrence.
+Progress is computed, not stored, and it goes by date. An occurrence due on or before the
+workspace's today has elapsed whether or not anyone confirmed it, so history loaded by a
+backfill counts down like history entered by hand. Payments confirmed ahead of their due date
+count as well.
+
+- `used = max(occurrences due by today, confirmed + skipped)`, capped at the schedule
+- `completed = starting_occurrence_number - 1 + used - skipped`
+- `remaining = scheduled - used`
+- the end date is the due date of the last scheduled occurrence
+
+Completed, skipped and remaining add up to the total. A template `end_date` before the last due
+date cuts the schedule short. An installment with nothing remaining is not listed, so every
+listed one ends after today.
 
 ## Cost basis and XIRR
 
 Flows into an investment account come from its opening balance (dated at the first history
 entry), transfer transactions in and out, and `account_cashflows` rows for anything no transfer
-recorded. Recording the same flow both as a transfer and as a ledger row counts it twice. The
+recorded. Recording the same flow both as a transfer and as a ledger row counts it twice.
+`POST /api/accounts/:id/cashflows` refuses the common case with 409: a contribution or
+withdrawal that repeats a transfer of the same amount, day and direction on that account. A
+transfer on another day or for another amount is not detected, and neither is a transfer added
+after the ledger row. The ledger has no link to a transaction; adding one is the real fix. The
 current value is the account balance, or a `valuation` row dated after the balance was last
 updated.
 
@@ -156,6 +186,12 @@ With a session, every workspace admin and member may call all of them, the same 
 preferences, budget categories and account edits. Super admins have no workspace and get 401.
 The four write permissions are opt-in, so neither app password preset holds them.
 
+Rows that name an account and its balance need `accounts:read` as well as `analytics:read`
+when the caller is an app password or an MCP token: `stale_accounts` in the net worth breakdown
+and `accounts` in investment performance. Without it the totals come back complete, the rows
+come back empty, and `account_rows_withheld` is true. A signed-in session always gets the rows.
+Installment roll-offs name recurring templates, not accounts, and are not withheld.
+
 MCP tools `get_fire_summary`, `get_monthly_summary`, `get_net_worth_breakdown` (all
 `analytics:read`) and `list_exchange_rates` (`fx:read`) parse their arguments with the same
 contract schemas and return the service result as JSON, so a tool and its REST route give the
@@ -202,7 +238,11 @@ The model:
 - Year 0 is today's investable net worth (bond, mutual fund, stock, gold), plus the cash above
   the emergency fund when "Deploy excess cash" is on.
 - Year k is `previous * (1 + real return) + savings`, never below zero. Savings are the range's
-  annual surplus plus the annual trim.
+  annual surplus, less forced savings, plus the annual trim.
+- Forced savings count as saved in the savings rate and the surplus, but they land in accounts
+  the projected portfolio does not hold (a pension, say, is `retirement`, which is not
+  investable). Adding them to the portfolio every year would overstate it, so the projection
+  leaves them out. The retirement balance itself is in net worth, not in the projection.
 - A trim is clamped to `0..annual burn`. It lowers burn and raises savings by the same amount.
 - With "Redirect ending installments" on, an installment adds its monthly amount for each month
   after its last payment, and burn drops by twelve of them from the year its payments stop.

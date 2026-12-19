@@ -1,17 +1,6 @@
 /**
- * Request and response contract for exchange rates, analytics and the FIRE report.
- * REST routes, MCP tools and pages share it. No server imports, so client scripts can use it.
- *
- * Wire format:
- * - REST wraps every response below in `{ success: true, data }` (`successResponse`).
- *   MCP tools return the same object as their JSON result.
- * - Money, rates and percentages are decimal strings, never JSON numbers. Parse them with
- *   decimal.js on the server and with `Number()` only for display on the client.
- * - Converted amounts are in the workspace's primary currency (`currency` on each response),
- *   rounded to whole units for IDR, JPY and KRW and to 2 decimals otherwise.
- * - Rates have up to 6 decimals, percentages 2, XIRR percentages 4.
- * - A null amount or percentage means "not computable" (for example a rate with no income).
- * - Dates are `YYYY-MM-DD`, months are `YYYY-MM`, both in the workspace calendar.
+ * Request and response contract for exchange rates, analytics and the FIRE report, shared by
+ * REST, MCP and pages. No server imports. Wire format: ADR 016, Decimals and Wire format.
  */
 import {
   array,
@@ -37,10 +26,7 @@ import {
 } from 'valibot';
 import { AVAILABLE_CURRENCIES } from '@/lib/constants/currency';
 import { CATEGORY_INTENTS } from '@/lib/enums';
-
-// ---------------------------------------------------------------------------
-// Shared pieces
-// ---------------------------------------------------------------------------
+import { nonNegativeAmountSchema, positiveAmountSchema } from '@/lib/validation/amount';
 
 export const currencySchema = picklist(AVAILABLE_CURRENCIES);
 
@@ -80,11 +66,6 @@ export const reportedFxRateSchema = pipe(
   string(),
   regex(/^\d{1,12}(\.\d{1,24})?$/, 'Rate must be a plain positive decimal'),
   check((value) => /[1-9]/.test(value), 'Rate must be greater than 0')
-);
-
-const moneyAmountSchema = pipe(
-  string(),
-  regex(/^\d{1,15}(\.\d{1,2})?$/, 'Amount must be a plain number with up to 2 decimal places')
 );
 
 export const fxRateSourceSchema = picklist([
@@ -149,10 +130,6 @@ function rangeIsBounded(input: RangeInput): boolean {
   const [endYear, endMonth] = input.end_date.split('-').map(Number) as [number, number];
   return (endYear - startYear) * 12 + (endMonth - startMonth) + 1 <= MAX_RANGE_MONTHS;
 }
-
-// ---------------------------------------------------------------------------
-// GET / POST /api/exchange-rates
-// ---------------------------------------------------------------------------
 
 export const exchangeRateSchema = object({
   id: string(),
@@ -245,10 +222,6 @@ export const upsertExchangeRatesResponseSchema = object({
 });
 export type UpsertExchangeRatesResponse = InferOutput<typeof upsertExchangeRatesResponseSchema>;
 
-// ---------------------------------------------------------------------------
-// Workspace FIRE settings
-// ---------------------------------------------------------------------------
-
 const percentInputSchema = (label: string, max: number) =>
   pipe(
     string(),
@@ -292,10 +265,6 @@ export const updateFireSettingsSchema = object({
   default_fx_rate: optional(fireSettingsSchema.entries.default_fx_rate),
 });
 export type UpdateFireSettingsInput = InferOutput<typeof updateFireSettingsSchema>;
-
-// ---------------------------------------------------------------------------
-// MCP get_monthly_summary(start_date, end_date)
-// ---------------------------------------------------------------------------
 
 /** Both dates are required for this tool. */
 export const monthlySummaryRequestSchema = pipe(
@@ -353,10 +322,6 @@ export const monthlySummaryResponseSchema = object({
   missing_fx: array(currencySchema),
 });
 export type MonthlySummaryResponse = InferOutput<typeof monthlySummaryResponseSchema>;
-
-// ---------------------------------------------------------------------------
-// MCP get_net_worth_breakdown()
-// ---------------------------------------------------------------------------
 
 /** The tool takes no arguments. */
 export const netWorthBreakdownRequestSchema = object({});
@@ -438,14 +403,9 @@ export const netWorthBreakdownResponseSchema = object({
 });
 export type NetWorthBreakdownResponse = InferOutput<typeof netWorthBreakdownResponseSchema>;
 
-// ---------------------------------------------------------------------------
-// GET /api/reports/fire and MCP get_fire_summary
-// ---------------------------------------------------------------------------
-
 /**
- * `GET /api/reports/fire?start_date&end_date` query and `get_fire_summary` arguments.
- * Send both dates or neither. With neither, the range is the 12 full months before the
- * current workspace month.
+ * `GET /api/reports/fire` query and `get_fire_summary` arguments. Send both dates or neither;
+ * with neither the range is the 12 full months before the current workspace month.
  */
 export const fireSummaryRequestSchema = pipe(
   object({
@@ -579,10 +539,6 @@ export const fireSummaryResponseSchema = object({
 });
 export type FireSummaryResponse = InferOutput<typeof fireSummaryResponseSchema>;
 
-// ---------------------------------------------------------------------------
-// GET /api/reports/fire/projection
-// ---------------------------------------------------------------------------
-
 const booleanParamSchema = picklist(['true', 'false']);
 
 /**
@@ -600,7 +556,7 @@ export const fireProjectionRequestSchema = pipe(
     /** Invest an installment's payments once it ends, and take them out of burn. */
     redirect_rolloffs: optional(booleanParamSchema, 'false'),
     /** Yearly spending cut moved from burn to savings; clamped to the yearly burn. */
-    annual_trim: optional(moneyAmountSchema, '0'),
+    annual_trim: optional(nonNegativeAmountSchema('Annual trim'), '0'),
   }),
   check((input) => rangeIsComplete(input), 'Send both start_date and end_date, or neither'),
   check((input) => rangeIsOrdered(input), 'start_date must not be after end_date'),
@@ -648,10 +604,6 @@ export const fireProjectionResponseSchema = object({
 });
 export type FireProjectionResponse = InferOutput<typeof fireProjectionResponseSchema>;
 
-// ---------------------------------------------------------------------------
-// Sinking funds and Safe-to-Spend
-// ---------------------------------------------------------------------------
-
 const sinkingFundNameSchema = pipe(
   string(),
   minLength(1, 'Name is required'),
@@ -660,8 +612,8 @@ const sinkingFundNameSchema = pipe(
 
 export const createSinkingFundSchema = object({
   name: sinkingFundNameSchema,
-  target_amount: moneyAmountSchema,
-  monthly_allocation: moneyAmountSchema,
+  target_amount: positiveAmountSchema('Target amount'),
+  monthly_allocation: nonNegativeAmountSchema('Monthly allocation'),
   currency: currencySchema,
   linked_category_id: optional(nullable(pipe(string(), minLength(1)))),
   /** First month an allocation accrues. Defaults to the current workspace month. */
@@ -671,8 +623,8 @@ export type CreateSinkingFundInput = InferOutput<typeof createSinkingFundSchema>
 
 export const updateSinkingFundSchema = object({
   name: optional(sinkingFundNameSchema),
-  target_amount: optional(moneyAmountSchema),
-  monthly_allocation: optional(moneyAmountSchema),
+  target_amount: optional(positiveAmountSchema('Target amount')),
+  monthly_allocation: optional(nonNegativeAmountSchema('Monthly allocation')),
   linked_category_id: optional(nullable(pipe(string(), minLength(1)))),
   start_month: optional(monthSchema),
   is_active: optional(boolean()),
@@ -717,10 +669,6 @@ export const safeToSpendResponseSchema = object({
 });
 export type SafeToSpendResponse = InferOutput<typeof safeToSpendResponseSchema>;
 
-// ---------------------------------------------------------------------------
-// Account cashflow ledger, cost basis and XIRR
-// ---------------------------------------------------------------------------
-
 export const ACCOUNT_CASHFLOW_TYPES = ['contribution', 'withdrawal', 'valuation'] as const;
 export const accountCashflowTypeSchema = picklist(ACCOUNT_CASHFLOW_TYPES);
 export type AccountCashflowType = InferOutput<typeof accountCashflowTypeSchema>;
@@ -728,7 +676,7 @@ export type AccountCashflowType = InferOutput<typeof accountCashflowTypeSchema>;
 export const createAccountCashflowSchema = object({
   account_id: pipe(string(), minLength(1)),
   type: accountCashflowTypeSchema,
-  amount: moneyAmountSchema,
+  amount: positiveAmountSchema(),
   /** Defaults to the account's currency and must match it. */
   currency: optional(currencySchema),
   date: isoDateSchema,

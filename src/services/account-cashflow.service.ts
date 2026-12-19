@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type Decimal from 'decimal.js';
 import { nanoid } from 'nanoid';
 import { type Database, type IDatabase, getActiveSchema } from '@/db';
@@ -76,13 +76,8 @@ function serializePerformance(performance: InvestmentPerformance, currency: Curr
 }
 
 /**
- * Cost basis and returns for investment accounts.
- *
- * Money put into an account comes from three places, none of which needs a backfill:
- * 1. the opening balance, dated at the account's first history entry;
- * 2. transfer transactions into the account (contributions) and out of it (withdrawals);
- * 3. `account_cashflows` rows, for flows that were never recorded as a transfer.
- * The current value is the account balance, or a later `valuation` row when there is one.
+ * Cost basis and returns for investment accounts, from the opening balance, transfers in and
+ * out, and `account_cashflows` rows. Details: ADR 016, Cost basis and XIRR.
  */
 export class AccountCashflowService {
   private meta: WorkspaceMetaService;
@@ -116,6 +111,33 @@ export class AccountCashflowService {
     return account;
   }
 
+  /** True when a transfer on the same day already moved this amount the same way on the account. */
+  private async duplicatesTransfer(
+    workspaceId: string,
+    accountId: string,
+    flow: Pick<CreateAccountCashflowInput, 'type' | 'amount' | 'date'>
+  ): Promise<boolean> {
+    if (flow.type === 'valuation') return false;
+    const { transactions } = this.schema;
+    const side =
+      flow.type === 'contribution' ? transactions.to_account_id : transactions.account_id;
+    const sameDay = await this.typedDb
+      .select({ amount: transactions.amount })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.workspace_id, workspaceId),
+          eq(transactions.type, 'transfer'),
+          eq(side, accountId),
+          gte(transactions.transaction_date, new Date(`${flow.date}T00:00:00.000Z`)),
+          lte(transactions.transaction_date, new Date(`${flow.date}T23:59:59.999Z`)),
+          isNull(transactions.deleted_at)
+        )
+      );
+    const amount = toDecimal(flow.amount);
+    return sameDay.some((transfer) => toDecimal(transfer.amount).equals(amount));
+  }
+
   /** Record a contribution, withdrawal or valuation that no transfer transaction covers. */
   async create(
     workspaceId: string,
@@ -138,6 +160,14 @@ export class AccountCashflowService {
       throw new AnalyticsServiceError(
         ServiceErrorCode.VALIDATION_ERROR,
         'Date cannot be in the future'
+      );
+    }
+
+    if (await this.duplicatesTransfer(workspaceId, account.id, valid)) {
+      throw new AnalyticsServiceError(
+        ServiceErrorCode.CONFLICT,
+        'A transfer of the same amount on this account and day is already counted. Recording it here would count it twice.',
+        409
       );
     }
 
