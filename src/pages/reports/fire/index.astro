@@ -1,0 +1,122 @@
+---
+/**
+ * FIRE report: headline figures, the simulator, cash flow, categories, allocation,
+ * installments and sinking funds, all from the analytics services for one date range.
+ */
+import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
+import FireAllocation from '@/components/organisms/fire/FireAllocation.astro';
+import FireCashflow from '@/components/organisms/fire/FireCashflow.astro';
+import FireCategories from '@/components/organisms/fire/FireCategories.astro';
+import FireInstallments from '@/components/organisms/fire/FireInstallments.astro';
+import FireKpiStrip from '@/components/organisms/fire/FireKpiStrip.astro';
+import FireNotices from '@/components/organisms/fire/FireNotices.astro';
+import FireRangeControl from '@/components/organisms/fire/FireRangeControl.astro';
+import FireSimulator from '@/components/organisms/fire/FireSimulator.astro';
+import FireSinkingFunds from '@/components/organisms/fire/FireSinkingFunds.astro';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import { STALE_ACCOUNT_DAYS } from '@/lib/contracts/fire-analytics';
+import { FIRE_REPORT_PATH, fireRangeHref, resolveFireRange } from '@/lib/fire/report-range';
+import {
+  buildFireKpis,
+  buildFireSimulator,
+  groupFireCategories,
+  hasCashflow,
+} from '@/lib/fire/report-view';
+import { createLogger } from '@/lib/logger';
+import { settingsSection } from '@/lib/settings/sections';
+import { getCurrentMonthISO } from '@/lib/utils/date';
+import { analyticsService, sinkingFundService, workspaceMetaService } from '@/services';
+
+const log = createLogger('fire-report');
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) {
+  return Astro.redirect('/login');
+}
+
+const timeZone = await workspaceMetaService.getTimezone(user.workspaceId);
+const currentMonth = getCurrentMonthISO(timeZone);
+const range = resolveFireRange(Astro.url.searchParams, currentMonth);
+
+// One failed section must not blank the others, so each load reports its own error
+const [summary, safeToSpend, netWorth] = await Promise.all([
+  analyticsService
+    .getFireSummary(user.workspaceId, { start_date: range.start_date, end_date: range.end_date })
+    .catch((error: unknown) => {
+      log.error('FIRE summary failed', error);
+      return null;
+    }),
+  sinkingFundService.getSafeToSpend(user.workspaceId).catch((error: unknown) => {
+    log.error('Safe-to-spend failed', error);
+    return null;
+  }),
+  analyticsService.getNetWorthBreakdown(user.workspaceId).catch((error: unknown) => {
+    log.error('Net worth breakdown failed', error);
+    return null;
+  }),
+]);
+
+const ratesHref = settingsSection('exchange-rates').href;
+const planHref = settingsSection('fire').href;
+const fundsHref = settingsSection('sinking-funds').href;
+---
+
+<ProtectedLayout title="FIRE Report" currentPath={FIRE_REPORT_PATH}>
+  <div
+    class="mx-auto max-w-7xl min-w-0 space-y-3 pb-10 sm:space-y-4 sm:px-2 lg:px-6"
+    data-fire-report
+    data-range-start={range.startMonth}
+    data-range-end={range.endMonth}
+  >
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-start">
+      <Breadcrumb items={[{ label: 'Overview', href: '/reports' }, { label: 'FIRE' }]} />
+      <FireRangeControl range={range} currentMonth={currentMonth} />
+    </div>
+
+    {!summary ? (
+      <p class="alert alert-warning" role="alert" data-fire-unavailable>
+        The FIRE report could not be loaded. Reload the page to try again.
+      </p>
+    ) : (
+      <>
+        <FireNotices
+          currency={summary.currency}
+          missingFx={summary.missing_fx}
+          staleAccounts={netWorth?.stale_accounts ?? []}
+          staleDays={netWorth?.stale_threshold_days ?? STALE_ACCOUNT_DAYS}
+          ratesHref={ratesHref}
+          rangeRejected={range.rejected}
+        />
+        <FireKpiStrip kpis={buildFireKpis(summary)} />
+        <FireSimulator model={buildFireSimulator(summary)} settingsHref={planHref} />
+        <FireCashflow
+          monthly={summary.monthly}
+          currency={summary.currency}
+          secondaryCurrency={summary.secondary_currency}
+          rangeLabel={range.label}
+          hasActivity={hasCashflow(summary)}
+          longerRangeHref={range.preset === 24 ? null : fireRangeHref(24)}
+        />
+        <div class="grid gap-3 sm:gap-4 lg:grid-cols-2 lg:items-start">
+          <div class="min-w-0 space-y-3 sm:space-y-4">
+            <FireCategories
+              groups={groupFireCategories(summary.categories, summary.currency)}
+              currency={summary.currency}
+              categoriesHref="/budget/categories"
+            />
+            <FireInstallments
+              rolloffs={summary.installment_rolloffs}
+              currency={summary.currency}
+              asOf={summary.as_of}
+            />
+          </div>
+          <div class="min-w-0 space-y-3 sm:space-y-4">
+            <FireAllocation allocation={summary.allocation} currency={summary.currency} />
+            <FireSinkingFunds safeToSpend={safeToSpend} manageHref={fundsHref} />
+          </div>
+        </div>
+      </>
+    )}
+  </div>
+</ProtectedLayout>

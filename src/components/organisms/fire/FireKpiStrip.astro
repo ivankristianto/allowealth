@@ -1,0 +1,42 @@
+---
+/** The five headline figures as one bordered strip: two columns on phones, five from lg. */
+import type { FireKpi } from '@/lib/fire/report-view';
+
+interface Props {
+  kpis: FireKpi[];
+}
+
+const { kpis } = Astro.props;
+---
+
+<dl
+  class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-edge bg-edge shadow-sm lg:grid-cols-5"
+  aria-label="FIRE headline figures"
+  data-testid="fire-kpis"
+>
+  {kpis.map((kpi, index) => (
+    <div
+      class:list={[
+        'min-w-0 bg-surface px-3 py-2.5 sm:px-4',
+        index === kpis.length - 1 && kpis.length % 2 === 1 && 'max-lg:col-span-2',
+      ]}
+      data-kpi={kpi.key}
+    >
+      <dt class="text-xs font-semibold text-ink-muted">{kpi.label}</dt>
+      <dd
+        class:list={[
+          'mt-0.5 font-mono text-base font-bold tabular-nums wrap-anywhere',
+          kpi.value === null
+            ? 'text-ink-muted'
+            : kpi.tone === 'danger'
+              ? 'text-danger'
+              : 'text-ink',
+        ]}
+        data-kpi-value
+      >
+        {kpi.value ?? 'Not available'}
+      </dd>
+      <dd class="mt-0.5 text-xs text-ink-muted">{kpi.hint}</dd>
+    </div>
+  ))}
+</dl>

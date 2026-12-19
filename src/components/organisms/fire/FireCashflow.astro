@@ -1,0 +1,146 @@
+---
+/** Monthly income against net burn: grouped bars, with the full monthly figures in a table. */
+import { ChevronDown } from '@lucide/astro';
+import FirePanel from './FirePanel.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { MonthlySummaryRow } from '@/lib/contracts/fire-analytics';
+import { formatMoneyString, formatPercentString, formatRateString } from '@/lib/fire/format';
+import { fxSourceNote, monthLabel } from '@/lib/fire/report-view';
+
+interface Props {
+  monthly: MonthlySummaryRow[];
+  currency: Currency;
+  secondaryCurrency: Currency | null;
+  rangeLabel: string;
+  hasActivity: boolean;
+  longerRangeHref: string | null;
+}
+
+const { monthly, currency, secondaryCurrency, rangeLabel, hasActivity, longerRangeHref } =
+  Astro.props;
+const money = (amount: string) => formatMoneyString(amount, currency);
+const showFx = secondaryCurrency !== null;
+const chartData = JSON.stringify({
+  currency,
+  labels: monthly.map((row) => monthLabel(row.month, true)),
+  income: monthly.map((row) => Number(row.income)),
+  netBurn: monthly.map((row) => Number(row.net_burn)),
+});
+---
+
+<FirePanel id="fire-cashflow" title="Monthly income vs net burn" testId="fire-cashflow">
+  <Fragment slot="aside">{rangeLabel}</Fragment>
+
+  {!hasActivity ? (
+    <p
+      class="border-t border-edge px-3 py-4 text-sm text-ink-muted sm:px-4"
+      data-fire-cashflow-empty
+    >
+      No income or spending is recorded in this range.
+      {longerRangeHref && (
+        <a href={longerRangeHref} class="font-semibold text-ink underline underline-offset-2">
+          Show the last 24 months
+        </a>
+      )}
+    </p>
+  ) : (
+    <>
+      <div class="border-t border-edge px-3 py-4 sm:px-4">
+        <div class="h-64 w-full sm:h-72" data-fire-cashflow-chart data-chart-data={chartData}>
+          <canvas
+            class="block max-w-full"
+            role="img"
+            aria-label={`Income and net burn by month, ${rangeLabel}. The same figures are in the monthly table.`}
+          />
+        </div>
+      </div>
+
+      <div class="border-t border-edge" data-table-disclosure>
+        <button
+          type="button"
+          class="group flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-semibold hover:bg-surface-raised sm:px-4"
+          aria-expanded="false"
+          aria-controls="fire-cashflow-table"
+          data-table-toggle
+        >
+          <ChevronDown
+            size={16}
+            class="transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
+          Monthly table
+        </button>
+        <div data-table-scroll>
+          <table class="sr-only" id="fire-cashflow-table" aria-label="Income and net burn by month">
+            <thead>
+              <tr>
+                <th scope="col">Month</th>
+                {showFx && (
+                  <th scope="col" class="text-right">
+                    {secondaryCurrency} rate
+                  </th>
+                )}
+                <th scope="col" class="text-right">
+                  Income
+                </th>
+                <th scope="col" class="text-right">
+                  Gross expense
+                </th>
+                <th scope="col" class="text-right">
+                  Pass-through
+                </th>
+                <th scope="col" class="text-right">
+                  Forced savings
+                </th>
+                <th scope="col" class="text-right">
+                  Net burn
+                </th>
+                <th scope="col" class="text-right">
+                  Savings rate
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {monthly.map((row) => {
+                const note = fxSourceNote(row.fx_rate_source);
+                return (
+                  <tr data-fire-month={row.month}>
+                    <th scope="row" class="font-medium whitespace-nowrap">
+                      {monthLabel(row.month)}
+                    </th>
+                    {showFx && (
+                      <td
+                        class="text-right font-mono tabular-nums whitespace-nowrap"
+                        data-fire-fx-rate
+                      >
+                        {row.fx_rate ? formatRateString(row.fx_rate, currency) : 'No rate'}
+                        {note && <span class="block font-sans text-xs text-ink-muted">{note}</span>}
+                      </td>
+                    )}
+                    <td class="text-right font-mono tabular-nums">{money(row.income)}</td>
+                    <td class="text-right font-mono tabular-nums">{money(row.gross_expense)}</td>
+                    <td class="text-right font-mono tabular-nums">{money(row.pass_through)}</td>
+                    <td class="text-right font-mono tabular-nums">{money(row.forced_savings)}</td>
+                    <td class="text-right font-mono font-semibold tabular-nums">
+                      {money(row.net_burn)}
+                    </td>
+                    <td class="text-right font-mono tabular-nums">
+                      {row.savings_rate_pct
+                        ? formatPercentString(row.savings_rate_pct)
+                        : 'No income'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  )}
+</FirePanel>
+
+<script>
+  import './FireCashflow.client';
+  import './table-disclosure.client';
+</script>

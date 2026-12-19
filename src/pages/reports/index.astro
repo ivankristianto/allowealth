@@ -11,7 +11,9 @@
  * @see docs/architecture/002-interactive-pages.md
  */
 
+import { ChevronRight, Flame } from '@lucide/astro';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
+import { FIRE_REPORT_PATH } from '@/lib/fire/report-range';
 import { resolveReportView } from '@/lib/reporting/report-view';
 import ReportUpdateStatus from '@/components/partials/ReportUpdateStatus.astro';
 import CategoryDrillDownModal from '@/components/organisms/CategoryDrillDownModal.astro';
@@ -113,6 +115,23 @@ const wealth = await loadOverviewWealth(user.workspaceId, currency).catch((error
         />
       )}
     </IslandRegion>
+
+    <nav aria-label="More reports">
+      <a
+        href={FIRE_REPORT_PATH}
+        class="flex min-h-13 items-center gap-3 rounded-card border border-edge bg-surface px-3 py-2 hover:bg-surface-raised active:bg-surface-strong sm:px-4"
+        data-testid="reports-fire-link"
+      >
+        <Flame size={20} class="shrink-0 text-ink-muted" aria-hidden="true" />
+        <span class="min-w-0 flex-1">
+          <span class="block font-semibold text-ink">FIRE report</span>
+          <span class="block text-sm text-ink-muted">
+            True savings rate, burn, runway and a FIRE simulator
+          </span>
+        </span>
+        <ChevronRight size={18} class="shrink-0 text-ink-muted" aria-hidden="true" />
+      </a>
+    </nav>
 
     {/* Charts */}
     <IslandRegion name="charts" class="inert:opacity-50">

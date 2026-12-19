@@ -1,0 +1,104 @@
+---
+/** Assets by class and by currency: one stacked bar each, with every share written out beside it. */
+import FirePanel from './FirePanel.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { FireAllocation } from '@/lib/contracts/fire-analytics';
+import { formatMoneyString, formatPercentString } from '@/lib/fire/format';
+import { ASSET_CLASS_LABELS, ASSET_CLASS_SWATCHES } from '@/lib/fire/report-view';
+
+interface Props {
+  allocation: FireAllocation;
+  currency: Currency;
+}
+
+const { allocation, currency } = Astro.props;
+const money = (amount: string) => formatMoneyString(amount, currency);
+const CURRENCY_SWATCHES = ['bg-success', 'bg-info', 'bg-warning', 'bg-ink-muted/40'];
+
+const sections = [
+  {
+    key: 'asset-class',
+    title: 'By asset class',
+    rows: allocation.by_asset_class.map((row) => ({
+      label: ASSET_CLASS_LABELS[row.asset_class],
+      swatch: ASSET_CLASS_SWATCHES[row.asset_class],
+      pct: row.pct,
+      amount: money(row.amount),
+      note: null as string | null,
+    })),
+  },
+  {
+    key: 'currency',
+    title: 'By currency',
+    rows: allocation.by_currency.map((row, index) => ({
+      label: row.currency,
+      swatch: CURRENCY_SWATCHES[Math.min(index, CURRENCY_SWATCHES.length - 1)]!,
+      pct: row.pct,
+      amount: row.amount_converted ? money(row.amount_converted) : 'No rate',
+      note:
+        row.currency === currency ? null : `${formatMoneyString(row.amount, row.currency)} held`,
+    })),
+  },
+];
+const empty = allocation.by_asset_class.length === 0;
+---
+
+<FirePanel id="fire-allocation" title="Asset and currency allocation" testId="fire-allocation">
+  <Fragment slot="aside">{money(allocation.total_assets)} in assets</Fragment>
+
+  {empty ? (
+    <p class="border-t border-edge px-3 py-4 text-sm text-ink-muted sm:px-4">
+      No active account holds a balance yet.
+    </p>
+  ) : (
+    sections.map((section) => (
+      <div class="border-t border-edge px-3 py-3 sm:px-4" data-fire-allocation={section.key}>
+        <h3 class="text-sm font-semibold text-ink-muted">{section.title}</h3>
+        <div
+          class="mt-2 flex h-3 gap-px overflow-hidden rounded-full bg-surface-raised"
+          aria-hidden="true"
+        >
+          {section.rows.map((row) => (
+            <div class={row.swatch} style={`width: ${Number(row.pct ?? 0).toFixed(2)}%`} />
+          ))}
+        </div>
+        <table class="mt-2 w-full text-sm">
+          <caption class="sr-only">{section.title}</caption>
+          <thead class="sr-only">
+            <tr>
+              <th scope="col">{section.key === 'currency' ? 'Currency' : 'Asset class'}</th>
+              <th scope="col">Share</th>
+              <th scope="col">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {section.rows.map((row) => (
+              <tr>
+                <th scope="row" class="py-1 text-left font-medium">
+                  <span class="flex items-center gap-2">
+                    <span
+                      class:list={['size-2.5 shrink-0 rounded-sm', row.swatch]}
+                      aria-hidden="true"
+                    />
+                    <span class="min-w-0">
+                      {row.label}
+                      {row.note && (
+                        <span class="block text-xs font-normal text-ink-muted">{row.note}</span>
+                      )}
+                    </span>
+                  </span>
+                </th>
+                <td class="w-16 py-1 text-right font-mono tabular-nums text-ink-muted">
+                  {row.pct ? formatPercentString(row.pct) : ''}
+                </td>
+                <td class="py-1 pl-3 text-right font-mono tabular-nums wrap-anywhere">
+                  {row.amount}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ))
+  )}
+</FirePanel>

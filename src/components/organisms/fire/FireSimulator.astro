@@ -1,0 +1,293 @@
+---
+/**
+ * FIRE simulator. The server paints the default projection; the client reruns the same
+ * `projectPortfolio` when a control moves and rewrites the text, the table and the chart.
+ */
+import { ChevronDown } from '@lucide/astro';
+import FirePanel from './FirePanel.astro';
+import { formatMoneyString } from '@/lib/fire/format';
+import { projectPortfolio, REAL_RETURN_RANGE, targetYearIndex } from '@/lib/fire/projection';
+import type { FireSimulatorModel } from '@/lib/fire/report-view';
+import { buildSimulatorReadout, buildSimulatorRows } from '@/lib/fire/simulator-readout';
+import { switchSmClass } from '@/lib/ui/switch';
+
+interface Props {
+  model: FireSimulatorModel;
+  settingsHref: string;
+}
+
+const { model, settingsHref } = Astro.props;
+const { inputs, options, target, multiples, currency } = model;
+const money = (amount: string) => formatMoneyString(amount, currency);
+
+const projection = model.available ? projectPortfolio(inputs, options) : null;
+const context = { currency, decimals: inputs.decimals, targetMode: model.targetMode, multiples };
+const readout =
+  projection &&
+  buildSimulatorReadout(
+    context,
+    projection,
+    targetYearIndex(inputs, model.targetMode, target.value)
+  );
+const rows = projection ? buildSimulatorRows(context, projection) : [];
+
+const clientModel = JSON.stringify({ inputs, currency, targetMode: model.targetMode, multiples });
+const targetText = (value: number) =>
+  model.targetMode === 'age' ? `Age ${value}` : `${value} ${value === 1 ? 'year' : 'years'}`;
+const rangeClass = 'h-11 w-full cursor-pointer accent-accent disabled:cursor-not-allowed';
+const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
+---
+
+<FirePanel id="fire-simulator" title="FIRE simulator" testId="fire-simulator">
+  <Fragment slot="aside">
+    In today's money, from {money(inputs.startingPortfolio)} invested
+  </Fragment>
+
+  {!projection || !readout ? (
+    <p class="border-t border-edge px-3 py-4 text-sm text-ink-muted sm:px-4" data-fire-sim-empty>
+      There is no spending in this range, so there is no yearly burn to size a FIRE target on.
+      Choose a range that has transactions.
+    </p>
+  ) : (
+    <>
+      <div
+        class="grid gap-x-8 gap-y-5 border-t border-edge px-3 py-4 sm:px-4 lg:grid-cols-[19rem_minmax(0,1fr)]"
+        data-fire-sim
+        data-sim-model={clientModel}
+      >
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-baseline justify-between gap-3">
+              <label for="fire-sim-return" class="text-sm font-semibold">
+                Expected real return
+              </label>
+              <output
+                for="fire-sim-return"
+                class="font-mono text-sm font-bold tabular-nums"
+                data-sim-return-output
+              >
+                {options.realReturnPct}%
+              </output>
+            </div>
+            <input
+              id="fire-sim-return"
+              type="range"
+              min={REAL_RETURN_RANGE.min}
+              max={REAL_RETURN_RANGE.max}
+              step={REAL_RETURN_RANGE.step}
+              value={options.realReturnPct}
+              aria-valuetext={`${options.realReturnPct} percent a year after inflation`}
+              class={rangeClass}
+              data-sim-return
+            />
+            <div class="flex justify-between text-xs text-ink-muted" aria-hidden="true">
+              <span>{REAL_RETURN_RANGE.min.toFixed(1)}%</span>
+              <span>{REAL_RETURN_RANGE.max.toFixed(1)}%</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-baseline justify-between gap-3">
+              <label for="fire-sim-target" class="text-sm font-semibold">
+                {model.targetMode === 'age' ? 'Target FIRE age' : 'Years from now'}
+              </label>
+              <output
+                for="fire-sim-target"
+                class="font-mono text-sm font-bold tabular-nums"
+                data-sim-target-output
+              >
+                {targetText(target.value)}
+              </output>
+            </div>
+            <input
+              id="fire-sim-target"
+              type="range"
+              min={target.min}
+              max={target.max}
+              step="1"
+              value={target.value}
+              aria-valuetext={targetText(target.value)}
+              aria-describedby={model.ageNote ? 'fire-sim-age-note' : undefined}
+              class={rangeClass}
+              data-sim-target
+            />
+            <div class="flex justify-between text-xs text-ink-muted" aria-hidden="true">
+              <span>{target.min}</span>
+              <span>{target.max}</span>
+            </div>
+            {model.ageNote && (
+              <p id="fire-sim-age-note" class="mt-1 text-sm text-ink-muted" data-fire-age-note>
+                {model.ageNote === 'no_birth_year'
+                  ? 'No birth year is set, so the target is a number of years instead of an age.'
+                  : 'Your age is past the 45 to 60 range, so the target is a number of years.'}{' '}
+                <a href={settingsHref} class="font-semibold text-ink underline underline-offset-2">
+                  {model.ageNote === 'no_birth_year' ? 'Set your birth year' : 'FIRE plan settings'}
+                </a>
+              </p>
+            )}
+          </div>
+
+          <div class="divide-y divide-edge border-y border-edge">
+            <div class="py-1">
+              <label class={switchRowClass}>
+                <span class="text-sm font-semibold">Deploy excess cash</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  class={switchSmClass}
+                  disabled={!model.canDeployExcess}
+                  aria-describedby="fire-sim-deploy-hint"
+                  data-sim-deploy
+                />
+              </label>
+              <p id="fire-sim-deploy-hint" class="pb-2 text-xs text-ink-muted">
+                {model.canDeployExcess
+                  ? `Invests the ${money(inputs.excessCash)} held above the emergency fund.`
+                  : 'There is no cash above the emergency fund to invest.'}
+              </p>
+            </div>
+            <div class="py-1">
+              <label class={switchRowClass}>
+                <span class="text-sm font-semibold">Redirect ending installments</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  class={switchSmClass}
+                  disabled={!model.canRedirect}
+                  aria-describedby="fire-sim-redirect-hint"
+                  data-sim-redirect
+                />
+              </label>
+              <p id="fire-sim-redirect-hint" class="pb-2 text-xs text-ink-muted">
+                {model.canRedirect
+                  ? 'Once an installment ends, its payment is invested and leaves the burn.'
+                  : 'No active installment counts toward burn.'}
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label for="fire-sim-trim" class="text-sm font-semibold">
+              Annual trim ({currency})
+            </label>
+            <input
+              id="fire-sim-trim"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="0"
+              aria-describedby="fire-sim-trim-hint"
+              class="input mt-1 min-h-11 w-full rounded-lg border border-edge bg-surface px-3 font-mono tabular-nums"
+              data-sim-trim
+            />
+            <p id="fire-sim-trim-hint" class="mt-1 text-xs text-ink-muted">
+              Optional. Spending cut each year: it lowers the burn and is invested instead.
+            </p>
+          </div>
+        </div>
+
+        <div class="min-w-0 space-y-4">
+          <dl
+            class="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+            aria-live="polite"
+            data-sim-readout
+          >
+            <div class="min-w-0">
+              <dt class="text-sm text-ink-muted" data-sim-target-label>
+                {readout.targetLabel}
+              </dt>
+              <dd
+                class="font-mono text-2xl font-bold tabular-nums wrap-anywhere"
+                data-sim-portfolio
+                data-testid="fire-sim-portfolio"
+              >
+                {readout.portfolio}
+              </dd>
+              <dd class="text-sm text-ink-muted" data-sim-gap>
+                {readout.gap}
+              </dd>
+            </div>
+            <div class="grid min-w-0 grid-cols-2 gap-x-4 sm:grid-cols-1 sm:gap-y-2">
+              <div>
+                <dt class="text-sm text-ink-muted">Covers {multiples.primary}x burn</dt>
+                <dd class="text-sm font-semibold" data-sim-reaches-primary>
+                  {readout.reachesPrimary}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-sm text-ink-muted">Covers {multiples.conservative}x burn</dt>
+                <dd class="text-sm font-semibold" data-sim-reaches-conservative>
+                  {readout.reachesConservative}
+                </dd>
+              </div>
+            </div>
+          </dl>
+
+          <div class="h-64 w-full sm:h-72" data-sim-chart>
+            <canvas
+              class="block max-w-full"
+              role="img"
+              aria-label="Projected portfolio against the two FIRE targets. The same figures are in the year-by-year table."
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="border-t border-edge" data-table-disclosure>
+        <button
+          type="button"
+          class="group flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-semibold hover:bg-surface-raised sm:px-4"
+          aria-expanded="false"
+          aria-controls="fire-sim-table"
+          data-table-toggle
+        >
+          <ChevronDown
+            size={16}
+            class="transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
+          Year-by-year table
+        </button>
+        <div data-table-scroll>
+          <table class="sr-only" id="fire-sim-table" aria-label="Projected portfolio by year">
+            <thead>
+              <tr>
+                <th scope="col">{inputs.birthYear === null ? 'Year' : 'Age (year)'}</th>
+                <th scope="col" class="text-right">
+                  Added
+                </th>
+                <th scope="col" class="text-right">
+                  Portfolio
+                </th>
+                <th scope="col" class="text-right">
+                  {multiples.primary}x target
+                </th>
+                <th scope="col" class="text-right">
+                  {multiples.conservative}x target
+                </th>
+              </tr>
+            </thead>
+            <tbody data-sim-rows>
+              {rows.map((row) => (
+                <tr>
+                  <th scope="row" class="font-medium whitespace-nowrap">
+                    {row.when}
+                  </th>
+                  <td class="text-right font-mono tabular-nums">{row.contribution}</td>
+                  <td class="text-right font-mono font-semibold tabular-nums">{row.portfolio}</td>
+                  <td class="text-right font-mono tabular-nums">{row.targetPrimary}</td>
+                  <td class="text-right font-mono tabular-nums">{row.targetConservative}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  )}
+</FirePanel>
+
+<script>
+  import './FireSimulator.client';
+  import './table-disclosure.client';
+</script>
