@@ -156,6 +156,9 @@ type AccountType =
   | 'bond'
   | 'crypto'
   | 'stock'
+  | 'gold'
+  | 'insurance_cash_value'
+  | 'retirement'
   | 'other'
   | 'credit_card'
   | 'loan';

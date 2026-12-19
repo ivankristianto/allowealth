@@ -23,7 +23,7 @@ paths:
           description: Filter by account type. An unknown value is ignored (no filter, no error).
           schema:
             type: string
-            enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, other, credit_card, loan]
+            enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, other, credit_card, loan]
         - name: categoryId
           in: query
           description: Filter by account category ID. An unknown ID returns an empty list.
@@ -364,7 +364,7 @@ paths:
           description: Filter by account type
           schema:
             type: string
-            enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, other, credit_card, loan]
+            enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, other, credit_card, loan]
         - name: currency
           in: query
           description: Filter by currency

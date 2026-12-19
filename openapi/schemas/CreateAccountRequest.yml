@@ -32,7 +32,7 @@ CreateAccountRequest:
         type:
           type: string
           enum:
-            [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, other, credit_card, loan]
+            [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, other, credit_card, loan]
         balance:
           type: string
           pattern: '^\d+(\.\d{1,2})?$'

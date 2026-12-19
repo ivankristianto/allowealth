@@ -9,6 +9,7 @@ import {
   isValidationError,
 } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
+import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import {
   DEFAULT_CATEGORY_NAME_BY_TYPE,
   DEFAULT_TYPE_BY_CATEGORY_NAME,
@@ -22,20 +23,7 @@ import { AVAILABLE_CURRENCIES } from '@/lib/constants/currency';
 const updateAccountSchema = object({
   name: optional(pipe(string(), minLength(1), maxLength(255))),
   categoryId: optional(pipe(string(), minLength(1))),
-  type: optional(
-    picklist([
-      'cash',
-      'bank_account',
-      'e_wallet',
-      'mutual_fund',
-      'bond',
-      'crypto',
-      'stock',
-      'other',
-      'credit_card',
-      'loan',
-    ])
-  ),
+  type: optional(picklist(Object.keys(ACCOUNT_TYPE_LABELS) as [AccountType, ...AccountType[]])),
   currency: optional(picklist(AVAILABLE_CURRENCIES)),
 });
 
