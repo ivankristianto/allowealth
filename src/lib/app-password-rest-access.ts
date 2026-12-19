@@ -95,6 +95,23 @@ export const APP_PASSWORD_REST_ROUTES: readonly AppPasswordRestRoute[] = [
   rule('/api/sinking-funds', { GET: 'funds:read', POST: 'funds:write' }),
   rule('/api/sinking-funds/{id}', { PUT: 'funds:write', DELETE: 'funds:write' }),
   rule('/api/sinking-funds/safe-to-spend', { GET: 'funds:read' }),
+
+  rule('/api/accounts/{id}/schedule', {
+    GET: 'accounts:read',
+    PUT: 'accounts:write',
+    DELETE: 'accounts:write',
+  }),
+  rule('/api/accounts/{id}/schedule/overrides/{month}', {
+    PUT: 'accounts:write',
+    DELETE: 'accounts:write',
+  }),
+  rule('/api/accounts/{id}/schedule/rate-steps', { POST: 'accounts:write' }),
+  rule('/api/accounts/{id}/schedule/rate-steps/{stepId}', { DELETE: 'accounts:write' }),
+  rule('/api/schedule', { GET: 'analytics:read' }),
+  rule('/api/schedule/expenses', { GET: 'analytics:read' }),
+  rule('/api/schedule/settings', { GET: 'analytics:read', PUT: 'analytics:write' }),
+  rule('/api/schedule/receipts', { GET: 'accounts:read', POST: 'accounts:write' }),
+  rule('/api/schedule/receipts/{transactionId}', { DELETE: 'accounts:write' }),
 ];
 
 export type AppPasswordRestDecision =
