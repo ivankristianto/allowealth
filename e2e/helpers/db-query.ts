@@ -10,6 +10,7 @@
  *   create-token <email>         - Insert a verification token valid for 24 hours, print the raw token
  *   create-expired-token <email> - Insert an already-expired verification token, print the raw token
  *   email-state <email>          - Print the app and Better Auth emails and any pending email change
+ *   age-account <account id>     - Move an account's last update 45 days back, print the rows changed
  */
 /* eslint-disable no-console */
 import { Database } from 'bun:sqlite';
@@ -74,6 +75,21 @@ switch (queryType) {
         pendingEmail: string | null;
       } | null;
       console.log(JSON.stringify(row));
+    } finally {
+      db.close();
+    }
+    break;
+  }
+
+  case 'age-account': {
+    const db = new Database(dbPath);
+    try {
+      const staleSeconds = Math.floor(Date.now() / 1000) - 45 * 24 * 60 * 60;
+      // Account ids are case-sensitive, so this reads the raw argument
+      const result = db
+        .prepare('UPDATE accounts SET last_updated = ? WHERE id = ?')
+        .run(staleSeconds, param);
+      console.log(JSON.stringify({ changed: result.changes }));
     } finally {
       db.close();
     }

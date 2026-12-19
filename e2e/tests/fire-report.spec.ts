@@ -1,0 +1,406 @@
+import { randomUUID } from 'node:crypto';
+import { DEFAULT_CATEGORY_COLOR } from '../../src/lib/category-colors';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { makeAccountStale } from '../helpers/account-age';
+import {
+  createAccountViaAPI,
+  createCategoryViaAPI,
+  csrfHeaders,
+  registerUserViaAPI,
+  setBudgetViaAPI,
+} from '../helpers/api-helpers';
+import { E2E_BASE_URL } from '../helpers/server-url';
+import { expect, test } from './test.fixture';
+
+const VIEWPORTS = [
+  { name: 'phone', width: 390, height: 844 },
+  { name: 'desktop', width: 1280, height: 800 },
+] as const;
+
+/** YYYY-MM for a month `offset` months from the current UTC month. */
+function monthKey(offset: number): string {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1))
+    .toISOString()
+    .slice(0, 7);
+}
+
+function monthName(key: string): string {
+  return new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+function watchConsole(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(String(error)));
+  return errors;
+}
+
+/** Sideways scroll a user could reach: the document, and ancestors that do not clip (the app shell clips its off-canvas sidebar). */
+async function horizontalOverflow(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    let widest = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    let element = document.querySelector('[data-fire-report]')?.parentElement ?? null;
+    while (element) {
+      const clips = ['clip', 'hidden'].includes(getComputedStyle(element).overflowX);
+      if (!clips) widest = Math.max(widest, element.scrollWidth - element.clientWidth);
+      element = element.parentElement;
+    }
+    return widest;
+  });
+}
+
+async function postJson(request: APIRequestContext, path: string, data: unknown) {
+  const response = await request.post(`${E2E_BASE_URL}${path}`, {
+    headers: await csrfHeaders(request),
+    data,
+  });
+  if (!response.ok()) {
+    throw new Error(`POST ${path} failed: ${response.status()} ${await response.text()}`);
+  }
+  return (await response.json()).data;
+}
+
+const digits = (text: string) => BigInt(text.replace(/\D/g, '') || '0');
+
+test.describe('FIRE report', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  const installmentName = `E2E Sofa Plan ${randomUUID().slice(0, 8)}`;
+  const staleAccountName = `E2E Old Jar ${randomUUID().slice(0, 8)}`;
+
+  test.beforeAll(async ({ browser }) => {
+    const context = await browser.newContext({ storageState: 'e2e/.auth/user.json' });
+    const request = context.request;
+    // The page sets the CSRF cookie the API helpers read
+    const page = await context.newPage();
+    await page.goto(`${E2E_BASE_URL}/reports`);
+
+    const category = await createCategoryViaAPI(request, {
+      name: `E2E Furniture ${randomUUID().slice(0, 8)}`,
+      type: 'expense',
+    });
+    const wallet = await createAccountViaAPI(request, {
+      name: `E2E Wallet ${randomUUID().slice(0, 8)}`,
+      type: 'cash',
+      balance: 2_500_000,
+    });
+    await postJson(request, '/api/recurring', {
+      name: installmentName,
+      type: 'expense',
+      amount: '750000',
+      currency: 'IDR',
+      category_id: category.id,
+      account_id: wallet.id,
+      frequency: 'monthly',
+      day_of_month: 5,
+      start_date: `${monthKey(0)}-05`,
+      total_occurrences: 10,
+      is_installment: true,
+    });
+
+    const jar = await createAccountViaAPI(request, {
+      name: staleAccountName,
+      type: 'cash',
+      balance: 125_000,
+    });
+    makeAccountStale(jar.id);
+    await context.close();
+  });
+
+  for (const viewport of VIEWPORTS) {
+    test(`renders at ${viewport.width}x${viewport.height} without console errors or overflow`, async ({
+      page,
+    }, testInfo) => {
+      const errors = watchConsole(page);
+      await page.setViewportSize(viewport);
+      await page.goto('/reports/fire');
+
+      const report = page.locator('[data-fire-report]');
+      await expect(report.getByTestId('fire-kpis').locator('[data-kpi]')).toHaveCount(5);
+      for (const key of [
+        'savings-rate',
+        'monthly-burn',
+        'net-worth',
+        'runway',
+        'passive-coverage',
+      ]) {
+        await expect(report.locator(`[data-kpi="${key}"] [data-kpi-value]`)).not.toBeEmpty();
+      }
+      await expect(report.getByTestId('fire-sim-portfolio')).toHaveText(/\d/);
+
+      for (const selector of ['[data-sim-chart] canvas', '[data-fire-cashflow-chart] canvas']) {
+        const box = await report.locator(selector).boundingBox();
+        expect(box?.width ?? 0).toBeGreaterThan(200);
+        expect(box?.height ?? 0).toBeGreaterThan(150);
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewport.width);
+      }
+
+      await expect(report.getByTestId('fire-categories')).toBeVisible();
+      await expect(report.getByTestId('fire-allocation')).toContainText('By currency');
+      await expect(report.getByTestId('fire-safe-to-spend')).toHaveText(/\d/);
+
+      const installment = report.locator('[data-fire-installment]', { hasText: installmentName });
+      await expect(installment).toContainText('0 of 10 paid, 10 to go');
+      await expect(installment).toContainText('Frees Rp9.000.000 a year once it ends');
+
+      const stale = report.locator('[data-fire-stale]');
+      await expect(stale).toContainText('more than 30 days old');
+      await stale.locator('summary').click();
+      await expect(stale.getByRole('link', { name: new RegExp(staleAccountName) })).toContainText(
+        '45 days ago'
+      );
+
+      expect(await horizontalOverflow(page)).toBe(0);
+      await page.screenshot({
+        path: testInfo.outputPath(`fire-report-${viewport.name}.png`),
+        fullPage: true,
+      });
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('moving the simulator controls changes the projected portfolio at the target age', async ({
+    page,
+  }) => {
+    const errors = watchConsole(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/reports/fire');
+
+    const simulator = page.getByTestId('fire-simulator');
+    const portfolio = simulator.getByTestId('fire-sim-portfolio');
+    const label = simulator.locator('[data-sim-target-label]');
+    const returnSlider = simulator.getByLabel('Expected real return');
+    const ageSlider = simulator.getByLabel('Target FIRE age');
+    await expect(label).toHaveText(/^Portfolio at age 50, in \d{4}$/);
+    const atDefault = digits(await portfolio.innerText());
+
+    // Keyboard only: End moves a range input to its maximum
+    await returnSlider.focus();
+    await page.keyboard.press('End');
+    await expect(simulator.locator('[data-sim-return-output]')).toHaveText('8.0%');
+    await expect(returnSlider).toHaveAttribute('aria-valuetext', /8\.0 percent/);
+    await expect.poll(async () => digits(await portfolio.innerText())).toBeGreaterThan(atDefault);
+    const atEightPercent = digits(await portfolio.innerText());
+
+    await ageSlider.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(simulator.locator('[data-sim-target-output]')).toHaveText('Age 51');
+    await expect(label).toHaveText(/^Portfolio at age 51, in \d{4}$/);
+    await expect
+      .poll(async () => digits(await portfolio.innerText()))
+      .toBeGreaterThan(atEightPercent);
+    const atFiftyOne = digits(await portfolio.innerText());
+
+    await simulator.getByRole('switch', { name: 'Deploy excess cash' }).check();
+    await expect.poll(async () => digits(await portfolio.innerText())).toBeGreaterThan(atFiftyOne);
+    const withCash = digits(await portfolio.innerText());
+
+    await simulator.getByRole('switch', { name: 'Redirect ending installments' }).check();
+    await expect.poll(async () => digits(await portfolio.innerText())).toBeGreaterThan(withCash);
+    const withRolloff = digits(await portfolio.innerText());
+
+    await simulator.getByLabel(/^Annual trim/).fill('12000000');
+    await expect.poll(async () => digits(await portfolio.innerText())).toBeGreaterThan(withRolloff);
+
+    // The table is the chart's text equivalent: its row for the target age holds the same figure
+    const toggle = simulator.getByRole('button', { name: 'Year-by-year table' });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const row = simulator.getByRole('row', { name: /^51 \(\d{4}\)/ });
+    await expect(row).toBeVisible();
+    await expect(row.getByRole('cell').nth(1)).toHaveText(await portfolio.innerText());
+
+    expect(errors).toEqual([]);
+  });
+
+  test('range presets and the custom range reload the report', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/reports/fire');
+    const report = page.locator('[data-fire-report]');
+    const defaultStart = await report.getAttribute('data-range-start');
+
+    await page.getByRole('link', { name: 'Last 3 months' }).click();
+    await expect(page).toHaveURL(/\/reports\/fire\?months=3$/);
+    await expect(report).not.toHaveAttribute('data-range-start', defaultStart ?? '');
+    await expect(page.getByRole('link', { name: 'Last 3 months' })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
+
+    await page.locator('[data-fire-range-custom]').click();
+    await page.getByLabel('From').selectOption(monthKey(-2));
+    await page.getByLabel('To', { exact: true }).selectOption(monthKey(-1));
+    await page.getByRole('button', { name: 'Show range' }).click();
+    await expect(report).toHaveAttribute('data-range-start', monthKey(-2));
+    await expect(report).toHaveAttribute('data-range-end', monthKey(-1));
+
+    await page.goto(`/reports/fire?start=${monthKey(-1)}&end=${monthKey(-3)}`);
+    await expect(page.locator('[data-fire-range-rejected]')).toBeVisible();
+    await expect(report).toHaveAttribute('data-range-start', defaultStart ?? '');
+  });
+
+  test('pass-through categories stay hidden until the switch is on', async ({ page }) => {
+    const name = `E2E Client Trip ${randomUUID().slice(0, 8)}`;
+    await page.goto('/reports/fire');
+    const category = await postJson(page.request, '/api/categories', {
+      name,
+      type: 'expense',
+      icon: 'tag',
+      color: DEFAULT_CATEGORY_COLOR,
+      intent: 'pass_through',
+    });
+    const wallet = await createAccountViaAPI(page.request, {
+      name: `E2E Trip Wallet ${randomUUID().slice(0, 8)}`,
+      type: 'cash',
+      balance: 5_000_000,
+    });
+    await postJson(page.request, '/api/transactions', {
+      type: 'expense',
+      amount: '1800000',
+      currency: 'IDR',
+      category_id: category.id,
+      account_id: wallet.id,
+      transaction_date: `${monthKey(-1)}-10`,
+      description: 'Trip paid back later',
+    });
+
+    await page.goto('/reports/fire');
+    const panel = page.getByTestId('fire-categories');
+    const row = panel.getByText(name);
+    await expect(row).toBeHidden();
+    await panel.getByRole('switch', { name: 'Show pass-through and forced savings' }).check();
+    await expect(row).toBeVisible();
+  });
+});
+
+test.describe('exchange rates', () => {
+  test('a rate can be added and imported, then shows in the FIRE report', async ({ page }) => {
+    const errors = watchConsole(page);
+    const added = monthKey(-2);
+    const imported = monthKey(-3);
+    await page.goto('/settings/exchange-rates');
+
+    await page.getByLabel('Month', { exact: true }).fill(added);
+    await page.getByLabel('IDR for 1 USD').fill('17111.5');
+    await expect(page.locator('[data-fx-rate-echo]')).toHaveText('1 USD = 17.111,5 IDR');
+    await page.getByRole('button', { name: 'Save rate' }).click();
+    await expect(page.locator(`[data-fx-row="${added}"] [data-fx-row-rate]`)).toHaveText(
+      '17.111,5'
+    );
+
+    await page
+      .getByLabel('Paste rows')
+      .fill(`month,rate\n${imported},17222\n${added},17111.5\nnot-a-month,5\n${monthKey(-4)},abc`);
+    await page.getByRole('button', { name: 'Preview' }).click();
+    const preview = page.getByTestId('fx-preview-table');
+    await expect(page.locator('[data-fx-preview-summary]')).toHaveText(
+      '2 rates ready to import. 2 rows with errors will be skipped.'
+    );
+    await expect(preview.getByRole('row', { name: new RegExp(monthName(imported)) })).toContainText(
+      /New month|Replaces/
+    );
+    await expect(preview.getByRole('row', { name: new RegExp(monthName(added)) })).toContainText(
+      'Same as stored'
+    );
+    await expect(preview.locator('[data-fx-preview-error]')).toHaveCount(2);
+    await expect(preview).toContainText('Skipped: Month must look like 2026-01.');
+
+    await page.getByRole('button', { name: 'Import 2 rates' }).click();
+    await expect(page.locator(`[data-fx-row="${imported}"] [data-fx-row-rate]`)).toHaveText(
+      '17.222'
+    );
+
+    await page.goto('/reports/fire');
+    const cashflow = page.getByTestId('fire-cashflow');
+    await cashflow.getByRole('button', { name: 'Monthly table' }).click();
+    await expect(cashflow.locator(`[data-fire-month="${added}"] [data-fire-fx-rate]`)).toHaveText(
+      '17.111,5'
+    );
+    await expect(
+      cashflow.locator(`[data-fire-month="${imported}"] [data-fire-fx-rate]`)
+    ).toHaveText('17.222');
+
+    // Delete what this test stored, so the seeded rates stay as they were for other specs
+    await page.goto('/settings/exchange-rates');
+    await page.getByRole('button', { name: `Delete the rate for ${monthName(imported)}` }).click();
+    await page.getByTestId('fx-delete-confirm').click();
+    await expect(page.locator(`[data-fx-row="${imported}"]`)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('a new workspace sees honest empty states and can add the missing rate from the report', async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      storageState: undefined,
+      viewport: { width: 390, height: 844 },
+    });
+    const page = await context.newPage();
+    const errors = watchConsole(page);
+    try {
+      await registerUserViaAPI(page.request, {
+        email: `fire-${randomUUID()}@example.com`,
+        password: 'TestPassword123!',
+        name: 'Fire Test User',
+      });
+      await page.goto('/onboarding');
+      const settings = await page.request.put(`${E2E_BASE_URL}/api/workspace/settings`, {
+        headers: await csrfHeaders(page.request),
+        data: { currency: 'IDR', secondaryCurrency: 'USD', monthlyIncome: { IDR: '1000000' } },
+      });
+      expect(settings.ok()).toBe(true);
+      const category = await createCategoryViaAPI(page.request, {
+        name: 'Test Expenses',
+        type: 'expense',
+      });
+      await createAccountViaAPI(page.request, {
+        name: 'Test Wallet',
+        type: 'cash',
+        balance: 100000,
+      });
+      await createAccountViaAPI(page.request, {
+        name: 'Test Dollars',
+        type: 'bank_account',
+        balance: 250,
+        currency: 'USD',
+      });
+      await setBudgetViaAPI(page.request, category.id, 50000);
+      await postJson(page.request, '/api/onboarding/skip-first-expense', undefined);
+
+      await page.goto('/reports/fire');
+      const report = page.locator('[data-fire-report]');
+      await expect(report.locator('[data-fire-missing-fx]')).toContainText(
+        'USD amounts are left out of every total'
+      );
+      await expect(report.locator('[data-kpi="savings-rate"]')).toContainText('Not available');
+      await expect(report.locator('[data-fire-sim-empty]')).toBeVisible();
+      await expect(report.locator('[data-fire-cashflow-empty]')).toBeVisible();
+      await expect(report.locator('[data-fire-installments-empty]')).toBeVisible();
+      await expect(report.locator('[data-fire-funds-empty]')).toBeVisible();
+      expect(await horizontalOverflow(page)).toBe(0);
+
+      await report.getByRole('link', { name: 'Add exchange rates' }).click();
+      await expect(page).toHaveURL(/\/settings\/exchange-rates$/);
+      await expect(page.locator('[data-fx-empty]')).toBeVisible();
+      await page.getByLabel('IDR for 1 USD').fill('16000');
+      await page.getByRole('button', { name: 'Save rate' }).click();
+      await expect(page.locator('[data-fx-list] [data-fx-row-rate]')).toHaveText('16.000');
+
+      await page.goto('/reports/fire');
+      await expect(report.locator('[data-fire-missing-fx]')).toHaveCount(0);
+      await expect(report.getByTestId('fire-allocation')).toContainText('$250 held');
+      expect(errors).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
