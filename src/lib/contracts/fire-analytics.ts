@@ -27,6 +27,7 @@ import {
 } from 'valibot';
 import { AVAILABLE_CURRENCIES } from '@/lib/constants/currency';
 import { CATEGORY_INTENTS } from '@/lib/enums';
+import { REAL_RETURN_RANGE, TARGET_AGE_RANGE } from '@/lib/fire/plan-limits';
 import { nonNegativeAmountSchema, positiveAmountSchema } from '@/lib/validation/amount';
 
 export const currencySchema = picklist(AVAILABLE_CURRENCIES);
@@ -233,9 +234,7 @@ const percentInputSchema = (label: string, max: number) =>
     )
   );
 
-/** What the simulator's sliders cover. The FIRE plan stores nothing outside them. */
-export const REAL_RETURN_RANGE = { min: 4, max: 8, step: 0.1 } as const;
-export const TARGET_AGE_RANGE = { min: 45, max: 60 } as const;
+export { REAL_RETURN_RANGE, TARGET_AGE_RANGE };
 export const CAUTIOUS_RATE_MESSAGE = 'The cautious rate must not be above the withdrawal rate';
 
 const realReturnSchema = pipe(

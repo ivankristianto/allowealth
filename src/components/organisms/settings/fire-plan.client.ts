@@ -1,10 +1,7 @@
 /** Saves the FIRE plan form through PUT /api/settings/fire. */
 import { setButtonLoading } from '@/lib/client-utils';
-import {
-  REAL_RETURN_RANGE,
-  TARGET_AGE_RANGE,
-  type UpdateFireSettingsInput,
-} from '@/lib/contracts/fire-analytics';
+import type { UpdateFireSettingsInput } from '@/lib/contracts/fire-analytics';
+import { REAL_RETURN_RANGE, TARGET_AGE_RANGE } from '@/lib/fire/plan-limits';
 import { showFieldErrors } from '@/lib/fire/field-errors.client';
 import { validateFirePlan } from '@/lib/fire/form-rules';
 import { SettingsRequestError, sendJson } from '@/lib/fire/settings-request.client';
