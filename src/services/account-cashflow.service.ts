@@ -156,8 +156,11 @@ export class AccountCashflowService {
     return toContract(row!);
   }
 
-  /** Ledger rows of one account, oldest first. */
+  /** Ledger rows of one account, oldest first. Throws a 404 for an account outside the workspace. */
   async list(workspaceId: string, accountId: string): Promise<AccountCashflow[]> {
+    if (!(await this.findAccount(workspaceId, accountId))) {
+      throw new AnalyticsServiceError(ServiceErrorCode.ACCOUNT_NOT_FOUND, 'Account not found', 404);
+    }
     const { accountCashflows } = this.schema;
     const rows = await this.typedDb
       .select()
@@ -172,12 +175,18 @@ export class AccountCashflowService {
     return rows.map(toContract);
   }
 
-  /** Returns false when the row does not exist in this workspace. */
-  async delete(workspaceId: string, id: string): Promise<boolean> {
+  /** Returns false when the row does not exist in this workspace, or not on `accountId` when given. */
+  async delete(workspaceId: string, id: string, accountId?: string): Promise<boolean> {
     const { accountCashflows } = this.schema;
     const deleted = await this.typedDb
       .delete(accountCashflows)
-      .where(and(eq(accountCashflows.id, id), eq(accountCashflows.workspace_id, workspaceId)))
+      .where(
+        and(
+          eq(accountCashflows.id, id),
+          eq(accountCashflows.workspace_id, workspaceId),
+          accountId === undefined ? undefined : eq(accountCashflows.account_id, accountId)
+        )
+      )
       .returning({ id: accountCashflows.id });
     if (deleted.length > 0) await invalidateTags([CacheTags.workspace(workspaceId)]);
     return deleted.length > 0;

@@ -105,9 +105,28 @@ describe('AccountCashflowService', () => {
           date: '2024-02-01',
         })
       ).rejects.toMatchObject({ statusCode: 404 });
-      expect(await service.list(other.workspaceId, fund)).toEqual([]);
+      await expect(service.list(other.workspaceId, fund)).rejects.toMatchObject({
+        statusCode: 404,
+        code: 'ACCOUNT_NOT_FOUND',
+      });
       expect(await service.delete(other.workspaceId, row.id)).toBe(false);
       expect(await service.delete(ws, row.id)).toBe(true);
+    });
+
+    test('a row is deleted through its own account only when the account is named', async () => {
+      const fund = fixture.addAccount({ name: 'Bond Fund', type: 'bond', balance: '0' });
+      const stocks = fixture.addAccount({ name: 'Stocks', type: 'stock', balance: '0' });
+      const row = await service.create(ws, user, {
+        account_id: fund,
+        type: 'contribution',
+        amount: '100',
+        date: '2024-02-01',
+      });
+
+      expect(await service.delete(ws, row.id, stocks)).toBe(false);
+      expect(await service.list(ws, fund)).toHaveLength(1);
+      expect(await service.delete(ws, row.id, fund)).toBe(true);
+      expect(await service.list(ws, fund)).toEqual([]);
     });
   });
 

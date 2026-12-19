@@ -24,8 +24,10 @@ import {
 import { logError } from '@/lib/utils';
 import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import {
+  ACCOUNT_TYPE_CATEGORY_MISMATCH,
+  ACCOUNT_TYPE_CATEGORY_MISMATCH_MESSAGE,
   DEFAULT_CATEGORY_NAME_BY_TYPE,
-  DEFAULT_TYPE_BY_CATEGORY_NAME,
+  resolveAccountTypeForCategory,
 } from '@/lib/constants/account-categories';
 import { getCacheManager, CacheTags } from '@/lib/cache';
 import { AVAILABLE_CURRENCIES, isValidCurrency } from '@/lib/constants/currency';
@@ -220,12 +222,16 @@ export const POST: APIRoute = async (context) => {
       if (!category) {
         return errorResponse('Category not found', 404);
       }
+      const type = resolveAccountTypeForCategory(category, validation.data.type);
+      if (!type) {
+        return errorResponse(
+          ACCOUNT_TYPE_CATEGORY_MISMATCH_MESSAGE,
+          400,
+          ACCOUNT_TYPE_CATEGORY_MISMATCH
+        );
+      }
       resolvedCategoryId = category.id;
-      // Custom categories always map to 'other' type since they don't have legacy type mappings.
-      // System categories use their defined legacy type from DEFAULT_ACCOUNT_CATEGORIES.
-      resolvedType = category.is_system
-        ? DEFAULT_TYPE_BY_CATEGORY_NAME.get(category.name) || 'other'
-        : 'other';
+      resolvedType = type;
     } else if (validation.data.type) {
       const categoryName = DEFAULT_CATEGORY_NAME_BY_TYPE.get(validation.data.type);
       if (categoryName) {

@@ -101,3 +101,52 @@ export const DEFAULT_CATEGORY_NAME_BY_TYPE: ReadonlyMap<AccountType, string> = (
   }
   return byType;
 })();
+
+/** Types a caller may set next to a category, because no default category stands for them. */
+export const EXPLICIT_ACCOUNT_TYPES = [
+  'gold',
+  'insurance_cash_value',
+  'retirement',
+] as const satisfies readonly AccountType[];
+export type ExplicitAccountType = (typeof EXPLICIT_ACCOUNT_TYPES)[number];
+
+export function isExplicitAccountType(type: unknown): type is ExplicitAccountType {
+  return (EXPLICIT_ACCOUNT_TYPES as readonly unknown[]).includes(type);
+}
+
+export interface AccountCategoryTypeSource {
+  name: string;
+  is_system: boolean;
+  is_liability: boolean;
+}
+
+/** The type a category gives its accounts: a default category's own type, `other` for a custom one. */
+export function deriveAccountTypeFromCategory(category: AccountCategoryTypeSource): AccountType {
+  return category.is_system
+    ? (DEFAULT_TYPE_BY_CATEGORY_NAME.get(category.name) ?? 'other')
+    : 'other';
+}
+
+/** True for an asset category with no type of its own, where an explicit type can refine `other`. */
+export function categoryAcceptsExplicitType(category: AccountCategoryTypeSource): boolean {
+  return !category.is_liability && deriveAccountTypeFromCategory(category) === 'other';
+}
+
+/**
+ * The type to store for an account filed under `category`, or null when `requested` contradicts it.
+ * A `requested` type outside EXPLICIT_ACCOUNT_TYPES is ignored; `current` keeps an explicit type on edit.
+ */
+export function resolveAccountTypeForCategory(
+  category: AccountCategoryTypeSource,
+  requested?: AccountType,
+  current?: AccountType
+): AccountType | null {
+  const acceptsExplicit = categoryAcceptsExplicitType(category);
+  if (isExplicitAccountType(requested)) return acceptsExplicit ? requested : null;
+  if (isExplicitAccountType(current) && acceptsExplicit) return current;
+  return deriveAccountTypeFromCategory(category);
+}
+
+export const ACCOUNT_TYPE_CATEGORY_MISMATCH = 'ACCOUNT_TYPE_CATEGORY_MISMATCH';
+export const ACCOUNT_TYPE_CATEGORY_MISMATCH_MESSAGE =
+  'This account type can only be set on an asset category without a type of its own';
