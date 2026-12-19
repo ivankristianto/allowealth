@@ -1,0 +1,117 @@
+# ADR 016: FX rates, analytics and FIRE core
+
+How monthly exchange rates, cash-flow classification, net worth, cost basis and the FIRE
+summary are computed. REST routes, MCP tools and pages all call the same services and return
+what the services return.
+
+## Where things live
+
+| What                                               | Path                                       |
+| -------------------------------------------------- | ------------------------------------------ |
+| Request and response contract (valibot + types)    | `src/lib/contracts/fire-analytics.ts`      |
+| Pure decimal.js math (no database)                 | `src/lib/finance/`                         |
+| Exchange rates and currency conversion             | `src/services/exchange-rate.service.ts`    |
+| FIRE settings                                      | `src/services/fire-settings.service.ts`    |
+| Monthly summary, net worth breakdown, FIRE summary | `src/services/analytics.service.ts`        |
+| Sinking funds and Safe-to-Spend                    | `src/services/sinking-fund.service.ts`     |
+| Contribution ledger, cost basis and XIRR           | `src/services/account-cashflow.service.ts` |
+
+The contract file has no server imports, so client scripts can import its types and schemas.
+`src/lib/finance/` imports decimal.js and must stay out of client bundles.
+
+## Decimals
+
+- Money, rates and percentages are decimal.js values while computed and plain decimal strings
+  once stored or serialized. No JSON numbers, no exponent notation.
+- Intermediate results keep 34 significant digits. Rounding happens once, on output, half up.
+- Stored transaction and balance amounts keep their 2 decimal places and are never rewritten.
+- Derived amounts round to the currency's reporting precision: whole units for IDR, JPY and
+  KRW, 2 decimals for every other currency. `CURRENCY_META` still allows 2 decimals for stored
+  IDR amounts, so a native IDR total can carry cents while a converted one never does.
+- FX rates have up to 6 decimals, percentages 2, XIRR percentages 4.
+- SQL sums use integer cents (`sumExactMoneyCents`) and are divided once in decimal.js.
+- Monthly rows are rounded first and totals are the sum of the rounded rows, so a table of the
+  rows adds up to the totals.
+
+## Exchange rates
+
+`exchange_rates` holds one rate per workspace, currency pair and month. A rate is quote units
+per 1 base unit: USD to IDR at 16250 means 1 USD is 16250 IDR.
+
+Rate for a month, in order:
+
+1. the stored rate of that month (`spot`);
+2. the closest earlier stored month (`previous_month`);
+3. the closest later stored month (`next_month`);
+4. the workspace `default_fx_rate` (`default`), which is primary-currency units per 1 unit of
+   the secondary currency and applies to that pair only;
+5. nothing. The currency is listed in `missing_fx` and its amounts are left out of converted
+   totals. `ExchangeRateService.convert` throws a 404 instead.
+
+A pair stored only in the other direction is inverted on read. The latest spot rate is the
+newest stored month at or before the current workspace month. The 12-month median uses the
+stored months in the window and does not fill gaps.
+
+Historical cash flow converts at its own month's rate. Balances convert at the latest spot rate.
+
+## Cash-flow semantics
+
+- Transfers are `transactions.type = 'transfer'` with `account_id` as the source and
+  `to_account_id` as the destination. This shape predates this work and is unchanged. The
+  analytics queries select income and expense rows only, so a transfer can never count as
+  either.
+- `budget_categories.intent` decides how a category counts:
+
+  | Intent             | Expense                                           | Income           |
+  | ------------------ | ------------------------------------------------- | ---------------- |
+  | `consumption`      | In net burn, tagged flexible                      | Counts as income |
+  | `fixed_obligation` | In net burn, tagged fixed                         | Counts as income |
+  | `pass_through`     | In gross expense, out of net burn                 | Not income       |
+  | `forced_savings`   | In gross expense, out of net burn, so it is saved | Counts as income |
+
+- `net_burn = gross_expense - pass_through - forced_savings`
+- `savings_rate_pct = (income - net_burn) / income * 100`, null when income is zero.
+- Passive income is income in categories with `income_source_type = 'passive'`.
+- An expense without a category counts as consumption.
+
+## Net worth
+
+Asset class comes from `accounts.type`: cash, bank account and e-wallet are `cash`, credit card
+and loan are debt, every other type is its own class. Investable net worth is bond, mutual
+fund, stock and gold. Only active, non-deleted accounts count. An account is stale when its
+`last_updated` is more than 30 days before the workspace's today.
+
+Existing accounts of type `other` are not reclassified by the migration. A user moves one to
+`gold`, `insurance_cash_value` or `retirement` by editing the account
+(`PUT /api/accounts/:id` with `type`).
+
+## Installments
+
+Progress is computed from `recurring_occurrences`, not stored, because the occurrences already
+are the record of what was paid. `completed = starting_occurrence_number - 1 + confirmed`,
+`remaining = total - (starting_occurrence_number - 1) - confirmed - skipped`, and the end date
+is the due date of the last occurrence.
+
+## Cost basis and XIRR
+
+Flows into an investment account come from its opening balance (dated at the first history
+entry), transfer transactions in and out, and `account_cashflows` rows for anything no transfer
+recorded. Recording the same flow both as a transfer and as a ledger row counts it twice. The
+current value is the account balance, or a `valuation` row dated after the balance was last
+updated.
+
+XIRR is actual/365, solved with Newton's method and a bisection fallback between -99.9999% and
+1000%. It reports a status instead of a number when there are no cashflows, fewer than two
+dated cashflows, no sign change, or no root in that range.
+
+## Sinking funds
+
+A fund reserves `monthly_allocation` for each month since `start_month`, minus expenses in its
+linked category since then, kept between zero and `target_amount`. Safe-to-Spend is liquid
+cash (cash, bank and e-wallet accounts) minus what active funds reserve.
+
+## FIRE settings
+
+Stored as one validated JSON value in `workspace_meta` under `fire_settings`. It is a single
+small record per workspace that is only read whole, which is what the meta store already does
+for workspace settings, and it needs no table or migration.
