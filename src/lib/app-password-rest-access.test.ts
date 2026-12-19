@@ -218,6 +218,7 @@ describe('FX, analytics, FIRE and sinking fund routes', () => {
   const READS = [
     ['/api/exchange-rates', 'fx:read'],
     ['/api/reports/fire', 'analytics:read'],
+    ['/api/reports/fire/projection', 'analytics:read'],
     ['/api/reports/monthly-summary', 'analytics:read'],
     ['/api/reports/net-worth-breakdown', 'analytics:read'],
     ['/api/reports/investment-performance', 'analytics:read'],
@@ -270,6 +271,7 @@ describe('FX, analytics, FIRE and sinking fund routes', () => {
       ['DELETE', '/api/sinking-funds/safe-to-spend'],
       ['PUT', '/api/exchange-rates/abc123'],
       ['POST', '/api/reports/fire'],
+      ['POST', '/api/reports/fire/projection'],
       ['DELETE', '/api/settings/fire'],
       ['PUT', '/api/accounts/abc123/cashflows/def456'],
       ['DELETE', '/api/accounts/abc123/cashflows'],

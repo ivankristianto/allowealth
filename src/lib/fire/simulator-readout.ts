@@ -1,14 +1,11 @@
-/** The simulator's text: one function for the server's first paint and the client's updates. */
-import type { Currency } from '@/lib/constants/currency';
+/**
+ * The simulator's text, from a projection the server computed. One function for the first
+ * paint and for the client's updates. Formatting only: no arithmetic on money.
+ */
+import type { FireProjectionResponse, FireProjectionYear } from '@/lib/contracts/fire-analytics';
 import { formatMoneyString } from './format';
-import { gapToTarget, type Projection, type ProjectionYear } from './projection';
 
-export interface SimulatorReadoutContext {
-  currency: Currency;
-  decimals: 0 | 2;
-  targetMode: 'age' | 'years';
-  multiples: { primary: string; conservative: string };
-}
+export type SimulatorTargetMode = 'age' | 'years';
 
 export interface SimulatorReadout {
   targetLabel: string;
@@ -26,12 +23,25 @@ export interface SimulatorTableRow {
   targetConservative: string;
 }
 
-/** "Age 52" when the birth year is known, else the calendar year. */
-export function yearLabel(year: ProjectionYear): string {
-  return year.age === null ? String(year.year) : `Age ${year.age}`;
+/** Years from today that a target slider value points at: an age, or a count of years. */
+export function targetYearIndex(
+  projection: Pick<FireProjectionResponse, 'years'>,
+  mode: SimulatorTargetMode,
+  value: number
+): number {
+  const startAge = projection.years[0]?.age ?? null;
+  const index = mode === 'years' || startAge === null ? value : value - startAge;
+  return Math.min(Math.max(index, 0), Math.max(projection.years.length - 1, 0));
 }
 
-function reachedText(year: ProjectionYear | null, last: ProjectionYear | undefined): string {
+export function targetValueText(mode: SimulatorTargetMode, value: number): string {
+  return mode === 'age' ? `Age ${value}` : `${value} ${value === 1 ? 'year' : 'years'}`;
+}
+
+function reachedText(
+  year: FireProjectionYear | undefined,
+  last: FireProjectionYear | undefined
+): string {
   if (year) {
     if (year.index === 0) return 'Covered today';
     return year.age === null ? `In ${year.year}` : `At age ${year.age}, in ${year.year}`;
@@ -41,26 +51,27 @@ function reachedText(year: ProjectionYear | null, last: ProjectionYear | undefin
 }
 
 export function buildSimulatorReadout(
-  context: SimulatorReadoutContext,
-  projection: Projection,
+  projection: FireProjectionResponse,
   targetIndex: number
 ): SimulatorReadout {
-  const money = (amount: string) => formatMoneyString(amount, context.currency);
-  const last = projection.years.at(-1);
-  const target = projection.years[Math.min(Math.max(targetIndex, 0), projection.years.length - 1)];
+  const money = (amount: string) => formatMoneyString(amount, projection.currency);
+  const { years } = projection;
+  const last = years.at(-1);
+  const reached = (index: number | null) =>
+    reachedText(index === null ? undefined : years[index], last);
+  const target = years[Math.min(Math.max(targetIndex, 0), years.length - 1)];
   if (!target) {
     return {
       targetLabel: 'Portfolio',
       portfolio: money('0'),
       gap: '',
-      reachesPrimary: reachedText(null, last),
-      reachesConservative: reachedText(null, last),
+      reachesPrimary: reached(null),
+      reachesConservative: reached(null),
     };
   }
 
-  const gap = gapToTarget(target.portfolio, target.targetPrimary, context.decimals);
-  const short = gap.startsWith('-');
-  const multiple = `${context.multiples.primary}x target`;
+  const short = target.gap_to_primary.startsWith('-');
+  const multiple = `${projection.target_multiples.primary}x target`;
   return {
     targetLabel:
       target.age === null
@@ -68,23 +79,20 @@ export function buildSimulatorReadout(
         : `Portfolio at age ${target.age}, in ${target.year}`,
     portfolio: money(target.portfolio),
     gap: short
-      ? `${money(gap.slice(1))} short of the ${multiple} of ${money(target.targetPrimary)}`
-      : `${money(gap)} above the ${multiple} of ${money(target.targetPrimary)}`,
-    reachesPrimary: reachedText(projection.reachesPrimary, last),
-    reachesConservative: reachedText(projection.reachesConservative, last),
+      ? `${money(target.gap_to_primary.slice(1))} short of the ${multiple} of ${money(target.target_primary)}`
+      : `${money(target.gap_to_primary)} above the ${multiple} of ${money(target.target_primary)}`,
+    reachesPrimary: reached(projection.reaches_primary_index),
+    reachesConservative: reached(projection.reaches_conservative_index),
   };
 }
 
-export function buildSimulatorRows(
-  context: Pick<SimulatorReadoutContext, 'currency'>,
-  projection: Projection
-): SimulatorTableRow[] {
-  const money = (amount: string) => formatMoneyString(amount, context.currency);
+export function buildSimulatorRows(projection: FireProjectionResponse): SimulatorTableRow[] {
+  const money = (amount: string) => formatMoneyString(amount, projection.currency);
   return projection.years.map((year) => ({
     when: year.age === null ? String(year.year) : `${year.age} (${year.year})`,
     contribution: money(year.contribution),
     portfolio: money(year.portfolio),
-    targetPrimary: money(year.targetPrimary),
-    targetConservative: money(year.targetConservative),
+    targetPrimary: money(year.target_primary),
+    targetConservative: money(year.target_conservative),
   }));
 }

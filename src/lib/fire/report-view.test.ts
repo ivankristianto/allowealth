@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { FireSummaryResponse } from '@/lib/contracts/fire-analytics';
 import {
   buildFireKpis,
+  buildFireProjection,
   buildFireSimulator,
   dayLabel,
   fxSourceNote,
@@ -202,6 +203,66 @@ describe('buildFireSimulator', () => {
   it('is unavailable without burn, and uses cents for a two-decimal currency', () => {
     expect(buildFireSimulator(withKpis({ annualized_burn: '0' })).available).toBe(false);
     expect(buildFireSimulator(summary({ currency: 'USD' })).inputs.decimals).toBe(2);
+  });
+});
+
+describe('buildFireProjection', () => {
+  const options = {
+    realReturnPct: '5',
+    deployExcessCash: false,
+    redirectRolloffs: false,
+    annualTrim: '0',
+  };
+
+  it('projects from the summary and reports rows in the contract shape', () => {
+    const projection = buildFireProjection(summary(), options);
+
+    expect(projection).toMatchObject({
+      as_of: '2026-07-10',
+      currency: 'IDR',
+      starting_portfolio: '900000000',
+      target_multiples: { primary: '25', conservative: '28.6' },
+      options: { real_return_pct: '5', deploy_excess_cash: false, annual_trim: '0' },
+    });
+    expect(projection.years).toHaveLength(21);
+    expect(projection.years[0]).toEqual({
+      index: 0,
+      year: 2026,
+      age: 40,
+      contribution: '0',
+      portfolio: '900000000',
+      target_primary: '6000000000',
+      target_conservative: '6857142857',
+      gap_to_primary: '-5100000000',
+    });
+    // 900,000,000 * 1.05 + 115,000,000
+    expect(projection.years[1]).toMatchObject({
+      portfolio: '1060000000',
+      contribution: '115000000',
+    });
+  });
+
+  it('applies the controls', () => {
+    const projection = buildFireProjection(summary(), {
+      ...options,
+      deployExcessCash: true,
+      annualTrim: '40000000',
+    });
+
+    expect(projection.years[0]).toMatchObject({
+      portfolio: '980000000',
+      target_primary: '5000000000',
+    });
+    expect(projection.years[1]?.contribution).toBe('155000000');
+  });
+
+  it('points at the first year that covers each target', () => {
+    const rich = buildFireProjection(withKpis({ invested_plus_gold: '6500000000' }), options);
+
+    expect(rich.reaches_primary_index).toBe(0);
+    expect(rich.reaches_conservative_index).toBe(1);
+    // Year 19 is about 5.79 billion and year 20 about 6.19 billion, against 6 billion
+    expect(buildFireProjection(summary(), options).reaches_primary_index).toBe(20);
   });
 });
 

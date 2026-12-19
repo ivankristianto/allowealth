@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  gapToTarget,
   projectionHorizon,
   projectPortfolio,
   targetMultiple,
   yearAtAge,
   type ProjectionInputs,
   type ProjectionOptions,
-} from './projection';
+} from './fire-projection';
 
 const inputs: ProjectionInputs = {
   asOf: '2026-06-15',
@@ -133,6 +132,16 @@ describe('projectPortfolio', () => {
     );
   });
 
+  it('reports the gap between the rounded portfolio and its target', () => {
+    const close = { ...inputs, startingPortfolio: '9000', horizonYears: 2 };
+
+    expect(projectPortfolio(close, options).years.map((year) => year.gapPrimary)).toEqual([
+      '-1000',
+      '0',
+      '1100',
+    ]);
+  });
+
   it('reports the first year each target is covered', () => {
     const close = { ...inputs, startingPortfolio: '9000', horizonYears: 4 };
     const projection = projectPortfolio(close, options);
@@ -173,10 +182,5 @@ describe('projection helpers', () => {
   it('names the target multiple of a withdrawal rate', () => {
     expect(targetMultiple('4.0')).toBe('25');
     expect(targetMultiple('3.5')).toBe('28.6');
-  });
-
-  it('measures the gap to a target', () => {
-    expect(gapToTarget('1200', '1000', 0)).toBe('200');
-    expect(gapToTarget('999.995', '1000', 2)).toBe('-0.01');
   });
 });

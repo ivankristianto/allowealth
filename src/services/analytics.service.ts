@@ -5,11 +5,14 @@ import {
   ASSET_CLASSES,
   INVESTABLE_ASSET_CLASSES,
   STALE_ACCOUNT_DAYS,
+  fireProjectionRequestSchema,
   fireSummaryRequestSchema,
   monthlySummaryRequestSchema,
   type AppliedFxRate,
   type AssetClass,
   type DateRange,
+  type FireProjectionRequest,
+  type FireProjectionResponse,
   type FireSummaryRequest,
   type FireSummaryResponse,
   type InstallmentRolloff,
@@ -19,6 +22,7 @@ import {
   type StaleAccount,
 } from '@/lib/contracts/fire-analytics';
 import type { CategoryIntent } from '@/lib/enums';
+import { buildFireProjection } from '@/lib/fire/report-view';
 import { assetClassOf } from '@/lib/finance/asset-class';
 import {
   computeFireKpis,
@@ -441,6 +445,26 @@ export class AnalyticsService {
     return rolloffs.sort(
       (a, b) => a.end_date.localeCompare(b.end_date) || a.name.localeCompare(b.name)
     );
+  }
+
+  /** The simulator's year-by-year projection, from the FIRE summary of the same range. */
+  async getFireProjection(
+    workspaceId: string,
+    request: FireProjectionRequest,
+    now: Date = new Date()
+  ): Promise<FireProjectionResponse> {
+    const valid = parseInput(fireProjectionRequestSchema, request);
+    const summary = await this.getFireSummary(
+      workspaceId,
+      { start_date: valid.start_date, end_date: valid.end_date },
+      now
+    );
+    return buildFireProjection(summary, {
+      realReturnPct: valid.real_return_pct,
+      deployExcessCash: valid.deploy_excess_cash === 'true',
+      redirectRolloffs: valid.redirect_rolloffs === 'true',
+      annualTrim: valid.annual_trim,
+    });
   }
 
   /** The FIRE report: KPIs, monthly burn, categories, allocation and installment roll-offs. */

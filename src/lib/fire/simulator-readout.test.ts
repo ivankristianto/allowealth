@@ -1,39 +1,56 @@
 import { describe, expect, it } from 'bun:test';
-import { projectPortfolio, type ProjectionInputs } from './projection';
-import { buildSimulatorReadout, buildSimulatorRows, yearLabel } from './simulator-readout';
+import type { FireProjectionResponse, FireProjectionYear } from '@/lib/contracts/fire-analytics';
+import {
+  buildSimulatorReadout,
+  buildSimulatorRows,
+  targetValueText,
+  targetYearIndex,
+} from './simulator-readout';
 
-const inputs: ProjectionInputs = {
-  asOf: '2026-06-15',
-  birthYear: 1986,
-  decimals: 0,
-  startingPortfolio: '9000',
-  excessCash: '0',
-  annualSurplus: '100',
-  annualBurn: '400',
-  primarySwrPct: '4.0',
-  conservativeSwrPct: '3.5',
-  rolloffs: [],
-  horizonYears: 4,
-};
-const options = {
-  realReturnPct: '10',
-  deployExcessCash: false,
-  redirectRolloffs: false,
-  annualTrim: '0',
-};
-const context = {
-  currency: 'IDR' as const,
-  decimals: 0 as const,
-  targetMode: 'age' as const,
-  multiples: { primary: '25', conservative: '28.6' },
-};
+const year = (
+  index: number,
+  portfolio: string,
+  age: number | null = 40 + index
+): FireProjectionYear => ({
+  index,
+  year: 2026 + index,
+  age,
+  contribution: index === 0 ? '0' : '100',
+  portfolio,
+  target_primary: '10000',
+  target_conservative: '11429',
+  gap_to_primary: String(Number(portfolio) - 10000),
+});
+
+function projection(overrides: Partial<FireProjectionResponse> = {}): FireProjectionResponse {
+  return {
+    range: { start_date: '2025-07-01', end_date: '2026-06-30', months: 12 },
+    as_of: '2026-07-10',
+    currency: 'IDR',
+    options: {
+      real_return_pct: '10',
+      deploy_excess_cash: false,
+      redirect_rolloffs: false,
+      annual_trim: '0',
+    },
+    starting_portfolio: '9000',
+    target_multiples: { primary: '25', conservative: '28.6' },
+    years: [
+      year(0, '9000'),
+      year(1, '10000'),
+      year(2, '11100'),
+      year(3, '12310'),
+      year(4, '13641'),
+    ],
+    reaches_primary_index: 1,
+    reaches_conservative_index: 3,
+    ...overrides,
+  };
+}
 
 describe('buildSimulatorReadout', () => {
-  // 9000, 10000, 11100, 12310, 13641 against targets of 10000 and 11429
-  const projection = projectPortfolio(inputs, options);
-
   it('describes the target year, the gap and when each target is covered', () => {
-    expect(buildSimulatorReadout(context, projection, 2)).toEqual({
+    expect(buildSimulatorReadout(projection(), 2)).toEqual({
       targetLabel: 'Portfolio at age 42, in 2028',
       portfolio: 'Rp11.100',
       gap: 'Rp1.100 above the 25x target of Rp10.000',
@@ -43,41 +60,51 @@ describe('buildSimulatorReadout', () => {
   });
 
   it('says how far short the portfolio is', () => {
-    expect(buildSimulatorReadout(context, projection, 0).gap).toBe(
+    expect(buildSimulatorReadout(projection(), 0).gap).toBe(
       'Rp1.000 short of the 25x target of Rp10.000'
     );
   });
 
   it('says when a target is out of reach or already covered', () => {
-    const poor = projectPortfolio({ ...inputs, startingPortfolio: '10' }, options);
-    const rich = projectPortfolio({ ...inputs, startingPortfolio: '50000' }, options);
+    const outOfReach = projection({ reaches_primary_index: null, reaches_conservative_index: 0 });
 
-    expect(buildSimulatorReadout(context, poor, 1).reachesPrimary).toBe('Not by age 44');
-    expect(buildSimulatorReadout(context, rich, 1).reachesConservative).toBe('Covered today');
+    expect(buildSimulatorReadout(outOfReach, 1).reachesPrimary).toBe('Not by age 44');
+    expect(buildSimulatorReadout(outOfReach, 1).reachesConservative).toBe('Covered today');
   });
 
   it('uses calendar years without a birth year', () => {
-    const byYear = projectPortfolio(
-      { ...inputs, birthYear: null, startingPortfolio: '10' },
-      options
-    );
-    const readout = buildSimulatorReadout({ ...context, targetMode: 'years' }, byYear, 3);
+    const byYear = projection({
+      years: [year(0, '10', null), year(1, '111', null), year(2, '222', null)],
+      reaches_primary_index: null,
+    });
+    const readout = buildSimulatorReadout(byYear, 2);
 
-    expect(readout.targetLabel).toBe('Portfolio in 2029');
-    expect(readout.reachesPrimary).toBe('Not by 2030');
-    expect(yearLabel(byYear.years[1]!)).toBe('2027');
+    expect(readout.targetLabel).toBe('Portfolio in 2028');
+    expect(readout.reachesPrimary).toBe('Not by 2028');
   });
 
   it('clamps a target past the projected years to the last one', () => {
-    expect(buildSimulatorReadout(context, projection, 99).targetLabel).toBe(
+    expect(buildSimulatorReadout(projection(), 99).targetLabel).toBe(
       'Portfolio at age 44, in 2030'
     );
+  });
+
+  it('formats cents for a two-decimal currency', () => {
+    const cents = projection({
+      currency: 'USD',
+      years: [{ ...year(0, '1045.06'), target_primary: '2500.00', gap_to_primary: '-1454.94' }],
+    });
+
+    expect(buildSimulatorReadout(cents, 0)).toMatchObject({
+      portfolio: '$1,045.06',
+      gap: '$1,454.94 short of the 25x target of $2,500',
+    });
   });
 });
 
 describe('buildSimulatorRows', () => {
   it('formats one row per projected year', () => {
-    const rows = buildSimulatorRows(context, projectPortfolio(inputs, options));
+    const rows = buildSimulatorRows(projection());
 
     expect(rows).toHaveLength(5);
     expect(rows[1]).toEqual({
@@ -87,5 +114,23 @@ describe('buildSimulatorRows', () => {
       targetPrimary: 'Rp10.000',
       targetConservative: 'Rp11.429',
     });
+  });
+});
+
+describe('target slider', () => {
+  it('turns an age into years from today, and leaves a year count as it is', () => {
+    expect(targetYearIndex(projection(), 'age', 43)).toBe(3);
+    expect(targetYearIndex(projection(), 'years', 2)).toBe(2);
+  });
+
+  it('stays inside the projected years', () => {
+    expect(targetYearIndex(projection(), 'age', 30)).toBe(0);
+    expect(targetYearIndex(projection(), 'years', 50)).toBe(4);
+  });
+
+  it('names the slider value', () => {
+    expect(targetValueText('age', 52)).toBe('Age 52');
+    expect(targetValueText('years', 1)).toBe('1 year');
+    expect(targetValueText('years', 12)).toBe('12 years');
   });
 });

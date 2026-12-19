@@ -1,6 +1,7 @@
 /**
- * FIRE projection in real terms. Pure decimal.js, no server imports: the report page and its
- * client script run the same code. Amounts go in and come out as plain decimal strings.
+ * FIRE projection in real terms. Pure decimal.js, server only like the rest of this folder:
+ * the report page and GET /api/reports/fire/projection run it, the browser never does.
+ * Amounts go in and come out as plain decimal strings.
  */
 import Decimal from 'decimal.js';
 
@@ -56,6 +57,8 @@ export interface ProjectionYear {
   portfolio: string;
   targetPrimary: string;
   targetConservative: string;
+  /** portfolio - targetPrimary, negative while the portfolio is short of the target. */
+  gapPrimary: string;
 }
 
 export interface Projection {
@@ -85,16 +88,6 @@ export function projectionHorizon(asOf: string, birthYear: number | null): numbe
   if (birthYear === null) return HORIZON_WITHOUT_AGE;
   const age = Number(asOf.slice(0, 4)) - birthYear;
   return Math.max(TARGET_AGE_RANGE.max - age, MIN_HORIZON);
-}
-
-/** Years from today that a target slider value points at: an age, or a count of years. */
-export function targetYearIndex(
-  inputs: Pick<ProjectionInputs, 'asOf' | 'birthYear'>,
-  mode: 'age' | 'years',
-  value: number
-): number {
-  if (mode === 'years' || inputs.birthYear === null) return value;
-  return value - (Number(inputs.asOf.slice(0, 4)) - inputs.birthYear);
 }
 
 /** Portfolio size a withdrawal rate asks for, as a multiple of yearly burn: 4 gives "25", 3.5 "28.6". */
@@ -159,7 +152,10 @@ export function projectPortfolio(inputs: ProjectionInputs, options: ProjectionOp
       portfolio: portfolio.toFixed(inputs.decimals),
       targetPrimary: yearBurn.dividedBy(swr[0]).toFixed(inputs.decimals),
       targetConservative: yearBurn.dividedBy(swr[1]).toFixed(inputs.decimals),
+      gapPrimary: '0',
     };
+    // From the rounded figures, so the gap is what the table's two columns subtract to
+    row.gapPrimary = new D(row.portfolio).minus(row.targetPrimary).toFixed(inputs.decimals);
     years.push(row);
     // Compare the rounded figures, so the answer matches what the table shows.
     reachesPrimary ??= new D(row.portfolio).gte(row.targetPrimary) ? row : null;
@@ -172,9 +168,4 @@ export function projectPortfolio(inputs: ProjectionInputs, options: ProjectionOp
 /** The projected row for an age, null when the age is outside the projected years. */
 export function yearAtAge(projection: Projection, age: number): ProjectionYear | null {
   return projection.years.find((year) => year.age === age) ?? null;
-}
-
-/** `amount - target` as a decimal string, for "ahead by" and "short by" readouts. */
-export function gapToTarget(amount: string, target: string, decimals: 0 | 2): string {
-  return new D(amount).minus(target).toFixed(decimals);
 }

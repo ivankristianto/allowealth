@@ -1,75 +1,69 @@
-/** Reruns the projection when a simulator control moves and updates the text, table and chart. */
+/**
+ * FIRE simulator controls. The projection is computed on the server: a control change asks
+ * GET /api/reports/fire/projection for a new one. This script only formats and draws it.
+ */
 import { Chart } from '@/lib/chart-setup';
-import type { Currency } from '@/lib/constants/currency';
+import type { FireProjectionResponse } from '@/lib/contracts/fire-analytics';
+import { csrfFetch } from '@/lib/csrf-client';
 import {
-  projectPortfolio,
-  targetYearIndex,
-  type Projection,
-  type ProjectionInputs,
-  type ProjectionOptions,
-} from '@/lib/fire/projection';
+  PROJECTION_DEBOUNCE_MS,
+  PROJECTION_ENDPOINT,
+  projectionQuery,
+  type SimulatorControls,
+} from '@/lib/fire/projection-query';
 import {
   buildSimulatorReadout,
   buildSimulatorRows,
-  yearLabel,
-  type SimulatorReadoutContext,
+  targetValueText,
+  targetYearIndex,
+  type SimulatorTargetMode,
 } from '@/lib/fire/simulator-readout';
-import { stripAmountFormatting, attachAmountFormatter } from '@/lib/formatting/amount-input';
+import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
 import { formatCurrency } from '@/lib/formatting/currency-client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { getChartThemeColors, getCssVar } from '@/lib/utils/chart-theme';
 
-interface SimulatorModel {
-  inputs: ProjectionInputs;
-  currency: Currency;
-  targetMode: 'age' | 'years';
-  multiples: { primary: string; conservative: string };
-}
-
 type LineChart = Chart<'line', number[], string>;
 
-function readModel(root: HTMLElement): SimulatorModel | null {
+function readProjection(root: HTMLElement): FireProjectionResponse | null {
   try {
-    return JSON.parse(root.dataset.simModel ?? '') as SimulatorModel;
+    return JSON.parse(root.dataset.simProjection ?? '') as FireProjectionResponse;
   } catch {
     return null;
   }
 }
 
-function setText(root: HTMLElement, selector: string, text: string): void {
+function setText(root: ParentNode, selector: string, text: string): void {
   const element = root.querySelector(selector);
   if (element && element.textContent !== text) element.textContent = text;
 }
 
-function lineColors() {
-  const theme = getChartThemeColors();
-  return { ...theme, portfolio: theme.accent, target: getCssVar('--color-ink-muted') };
-}
-
 function applyTheme(chart: LineChart): void {
-  const colors = lineColors();
+  const theme = getChartThemeColors();
+  const target = getCssVar('--color-ink-muted');
   const [portfolio, primary, conservative] = chart.data.datasets;
   if (portfolio) {
-    portfolio.borderColor = colors.portfolio;
-    portfolio.pointBackgroundColor = colors.portfolio;
+    portfolio.borderColor = theme.accent;
+    portfolio.pointBackgroundColor = theme.accent;
   }
   for (const dataset of [primary, conservative]) {
-    if (dataset) dataset.borderColor = colors.target;
+    if (dataset) dataset.borderColor = target;
   }
   const { plugins, scales } = chart.options;
-  if (plugins?.legend?.labels) plugins.legend.labels.color = colors.legendText;
+  if (plugins?.legend?.labels) plugins.legend.labels.color = theme.legendText;
   if (plugins?.tooltip) {
-    plugins.tooltip.backgroundColor = colors.tooltipBg;
-    plugins.tooltip.titleColor = colors.tooltipTitle;
-    plugins.tooltip.bodyColor = colors.tooltipBody;
+    plugins.tooltip.backgroundColor = theme.tooltipBg;
+    plugins.tooltip.titleColor = theme.tooltipTitle;
+    plugins.tooltip.bodyColor = theme.tooltipBody;
   }
   for (const axis of [scales?.x, scales?.y]) {
-    if (axis?.ticks) axis.ticks.color = colors.tickText;
-    if (axis?.grid) axis.grid.color = colors.gridLine;
+    if (axis?.ticks) axis.ticks.color = theme.tickText;
+    if (axis?.grid) axis.grid.color = theme.gridLine;
   }
 }
 
-function createChart(canvas: HTMLCanvasElement, model: SimulatorModel): LineChart {
+function createChart(canvas: HTMLCanvasElement, projection: FireProjectionResponse): LineChart {
+  const { currency, target_multiples: multiples } = projection;
   const chart: LineChart = new Chart(canvas, {
     type: 'line',
     data: {
@@ -77,7 +71,7 @@ function createChart(canvas: HTMLCanvasElement, model: SimulatorModel): LineChar
       datasets: [
         { label: 'Projected portfolio', data: [], borderWidth: 2.5, tension: 0.2, pointRadius: 0 },
         {
-          label: `${model.multiples.primary}x target`,
+          label: `${multiples.primary}x target`,
           data: [],
           borderWidth: 1.5,
           borderDash: [7, 4],
@@ -85,7 +79,7 @@ function createChart(canvas: HTMLCanvasElement, model: SimulatorModel): LineChar
           stepped: true,
         },
         {
-          label: `${model.multiples.conservative}x target`,
+          label: `${multiples.conservative}x target`,
           data: [],
           borderWidth: 1.5,
           borderDash: [2, 4],
@@ -97,7 +91,7 @@ function createChart(canvas: HTMLCanvasElement, model: SimulatorModel): LineChar
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      // Values follow the slider under the thumb; a tween would trail it
+      // A redraw follows every control change; a tween would trail the slider
       animation: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
@@ -110,7 +104,7 @@ function createChart(canvas: HTMLCanvasElement, model: SimulatorModel): LineChar
           cornerRadius: 8,
           callbacks: {
             label: (item) =>
-              `${item.dataset.label ?? ''}: ${formatCurrency(item.parsed.y ?? 0, model.currency, { trimZeroFraction: true })}`,
+              `${item.dataset.label ?? ''}: ${formatCurrency(item.parsed.y ?? 0, currency, { trimZeroFraction: true })}`,
           },
         },
       },
@@ -126,7 +120,7 @@ function createChart(canvas: HTMLCanvasElement, model: SimulatorModel): LineChar
           ticks: {
             maxTicksLimit: 6,
             font: { size: 13 },
-            callback: (value) => formatCurrency(Number(value), model.currency, { compact: true }),
+            callback: (value) => formatCurrency(Number(value), currency, { compact: true }),
           },
         },
       },
@@ -136,15 +130,18 @@ function createChart(canvas: HTMLCanvasElement, model: SimulatorModel): LineChar
   return chart;
 }
 
-function drawChart(chart: LineChart, projection: Projection, targetIndex: number): void {
+/** Plot positions only: the figures a person reads come from the decimal strings. */
+function drawChart(
+  chart: LineChart,
+  projection: FireProjectionResponse,
+  targetIndex: number
+): void {
   const { years } = projection;
-  chart.data.labels = years.map((year) =>
-    year.age === null ? String(year.year) : String(year.age)
-  );
+  chart.data.labels = years.map((year) => String(year.age ?? year.year));
   const series = [
     years.map((year) => Number(year.portfolio)),
-    years.map((year) => Number(year.targetPrimary)),
-    years.map((year) => Number(year.targetConservative)),
+    years.map((year) => Number(year.target_primary)),
+    years.map((year) => Number(year.target_conservative)),
   ];
   chart.data.datasets.forEach((dataset, index) => {
     dataset.data = series[index] ?? [];
@@ -156,51 +153,45 @@ function drawChart(chart: LineChart, projection: Projection, targetIndex: number
 
 function initSimulator(signal: AbortSignal): void {
   const root = document.querySelector<HTMLElement>('[data-fire-sim]');
-  const model = root && readModel(root);
-  if (!root || !model) return;
+  const initial = root && readProjection(root);
+  if (!root || !initial) return;
 
   const returnInput = root.querySelector<HTMLInputElement>('[data-sim-return]');
   const targetInput = root.querySelector<HTMLInputElement>('[data-sim-target]');
   const deployInput = root.querySelector<HTMLInputElement>('[data-sim-deploy]');
   const redirectInput = root.querySelector<HTMLInputElement>('[data-sim-redirect]');
   const trimInput = root.querySelector<HTMLInputElement>('[data-sim-trim]');
+  const result = root.querySelector<HTMLElement>('[data-sim-result]');
+  const status = root.querySelector<HTMLElement>('[data-sim-status]');
+  const errorBox = root.querySelector<HTMLElement>('[data-sim-error]');
   const canvas = root.querySelector<HTMLCanvasElement>('[data-sim-chart] canvas');
   const rows = document.querySelector('[data-sim-rows]');
-  if (!returnInput || !targetInput || !trimInput) return;
+  if (!returnInput || !targetInput || !trimInput || !result) return;
 
-  const context: SimulatorReadoutContext = {
-    currency: model.currency,
-    decimals: model.inputs.decimals,
-    targetMode: model.targetMode,
-    multiples: model.multiples,
+  const mode: SimulatorTargetMode = root.dataset.simTargetMode === 'years' ? 'years' : 'age';
+  const range = {
+    startDate: root.dataset.simStartDate ?? '',
+    endDate: root.dataset.simEndDate ?? '',
   };
-  const chart = canvas ? createChart(canvas, model) : null;
-  const formatter = attachAmountFormatter(trimInput, model.currency);
+  const chart = canvas ? createChart(canvas, initial) : null;
+  const formatter = attachAmountFormatter(trimInput, initial.currency);
+  let projection = initial;
+  let request: AbortController | null = null;
+  let debounce: ReturnType<typeof setTimeout> | undefined;
 
-  const readOptions = (): ProjectionOptions => {
-    const trim = stripAmountFormatting(trimInput.value, model.currency);
-    return {
-      realReturnPct: Number(returnInput.value).toFixed(1),
-      deployExcessCash: deployInput?.checked ?? false,
-      redirectRolloffs: redirectInput?.checked ?? false,
-      annualTrim: /^\d+(\.\d+)?$/.test(trim) ? trim : '0',
-    };
-  };
+  const readControls = (): SimulatorControls => ({
+    realReturnPct: Number(returnInput.value).toFixed(1),
+    deployExcessCash: deployInput?.checked ?? false,
+    redirectRolloffs: redirectInput?.checked ?? false,
+    annualTrim: stripAmountFormatting(trimInput.value, initial.currency),
+  });
 
   const render = (): void => {
-    const options = readOptions();
     const target = Number(targetInput.value);
-    const targetIndex = targetYearIndex(model.inputs, model.targetMode, target);
-    const projection = projectPortfolio(model.inputs, options);
-    const readout = buildSimulatorReadout(context, projection, targetIndex);
-    const targetText =
-      model.targetMode === 'age' ? `Age ${target}` : `${target} ${target === 1 ? 'year' : 'years'}`;
+    const targetIndex = targetYearIndex(projection, mode, target);
+    const readout = buildSimulatorReadout(projection, targetIndex);
+    const targetText = targetValueText(mode, target);
 
-    setText(root, '[data-sim-return-output]', `${options.realReturnPct}%`);
-    returnInput.setAttribute(
-      'aria-valuetext',
-      `${options.realReturnPct} percent a year after inflation`
-    );
     setText(root, '[data-sim-target-output]', targetText);
     targetInput.setAttribute('aria-valuetext', targetText);
     setText(root, '[data-sim-target-label]', readout.targetLabel);
@@ -210,7 +201,7 @@ function initSimulator(signal: AbortSignal): void {
     setText(root, '[data-sim-reaches-conservative]', readout.reachesConservative);
 
     // The server rendered one row per projected year; only their text changes
-    buildSimulatorRows(context, projection).forEach((row, index) => {
+    buildSimulatorRows(projection).forEach((row, index) => {
       const cells = rows?.children[index]?.children;
       if (!cells) return;
       const values = [
@@ -227,14 +218,73 @@ function initSimulator(signal: AbortSignal): void {
     });
 
     if (chart) drawChart(chart, projection, targetIndex);
-    root.dataset.simTargetYear = yearLabel(projection.years[targetIndex] ?? projection.years[0]!);
   };
 
-  for (const input of [returnInput, targetInput, trimInput]) {
-    input.addEventListener('input', render);
-  }
-  deployInput?.addEventListener('change', render);
-  redirectInput?.addEventListener('change', render);
+  const setBusy = (busy: boolean): void => {
+    result.setAttribute('aria-busy', String(busy));
+    if (status) status.hidden = !busy;
+  };
+
+  const showError = (detail: string | null): void => {
+    if (!errorBox) return;
+    setText(errorBox, '[data-sim-error-detail]', detail ?? '');
+    errorBox.hidden = detail === null;
+  };
+
+  const load = async (): Promise<void> => {
+    // A newer change makes the request in flight stale: drop it
+    request?.abort();
+    const controller = new AbortController();
+    request = controller;
+    setBusy(true);
+    showError(null);
+    try {
+      const response = await csrfFetch(
+        `${PROJECTION_ENDPOINT}?${projectionQuery(range, readControls())}`,
+        {
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        }
+      );
+      const body = (await response.json().catch(() => null)) as {
+        success?: boolean;
+        data?: FireProjectionResponse;
+        error?: { message?: string };
+      } | null;
+      if (controller.signal.aborted) return;
+      if (!response.ok || !body?.success || !body.data) {
+        throw new Error(body?.error?.message ?? `The server answered ${response.status}.`);
+      }
+      projection = body.data;
+      render();
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      showError(error instanceof Error ? error.message : 'The server could not be reached.');
+    } finally {
+      if (request === controller) {
+        request = null;
+        setBusy(false);
+      }
+    }
+  };
+
+  const scheduleLoad = (): void => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => void load(), PROJECTION_DEBOUNCE_MS);
+  };
+
+  returnInput.addEventListener('input', () => {
+    const value = Number(returnInput.value).toFixed(1);
+    setText(root, '[data-sim-return-output]', `${value}%`);
+    returnInput.setAttribute('aria-valuetext', `${value} percent a year after inflation`);
+    scheduleLoad();
+  });
+  trimInput.addEventListener('input', scheduleLoad);
+  deployInput?.addEventListener('change', () => void load());
+  redirectInput?.addEventListener('change', () => void load());
+  // The target only picks a row of the projection already loaded
+  targetInput.addEventListener('input', render);
+  root.querySelector('[data-sim-retry]')?.addEventListener('click', () => void load());
 
   const themeObserver = new MutationObserver(() => {
     if (!chart) return;
@@ -244,6 +294,8 @@ function initSimulator(signal: AbortSignal): void {
   themeObserver.observe(document.documentElement, { attributeFilter: ['data-theme'] });
 
   signal.addEventListener('abort', () => {
+    clearTimeout(debounce);
+    request?.abort();
     themeObserver.disconnect();
     formatter.cleanup();
     chart?.destroy();

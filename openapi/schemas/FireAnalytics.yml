@@ -767,6 +767,111 @@ FireSummaryResponse:
         data:
           $ref: '#/FireSummary'
 
+FireProjectionYear:
+  type: object
+  required:
+    [
+      index,
+      year,
+      age,
+      contribution,
+      portfolio,
+      target_primary,
+      target_conservative,
+      gap_to_primary,
+    ]
+  properties:
+    index:
+      type: integer
+      minimum: 0
+      description: 0 is `as_of`, 1 is twelve months later.
+    year:
+      type: integer
+    age:
+      type: [integer, 'null']
+      description: Null when the FIRE plan has no birth year.
+    contribution:
+      $ref: '#/DecimalString'
+      description: Added at the end of this year; "0" for year 0.
+    portfolio:
+      $ref: '#/DecimalString'
+    target_primary:
+      $ref: '#/DecimalString'
+      description: Yearly burn in this year over the primary withdrawal rate.
+    target_conservative:
+      $ref: '#/DecimalString'
+    gap_to_primary:
+      $ref: '#/DecimalString'
+      description: portfolio - target_primary; negative while the portfolio is short of the target.
+
+FireProjection:
+  type: object
+  required:
+    [
+      range,
+      as_of,
+      currency,
+      options,
+      starting_portfolio,
+      target_multiples,
+      years,
+      reaches_primary_index,
+      reaches_conservative_index,
+    ]
+  properties:
+    range:
+      $ref: '#/DateRange'
+    as_of:
+      $ref: '#/IsoDate'
+    currency:
+      $ref: '#/Currency'
+    options:
+      type: object
+      description: The controls this projection was computed for.
+      required: [real_return_pct, deploy_excess_cash, redirect_rolloffs, annual_trim]
+      properties:
+        real_return_pct:
+          $ref: '#/DecimalString'
+        deploy_excess_cash:
+          type: boolean
+        redirect_rolloffs:
+          type: boolean
+        annual_trim:
+          $ref: '#/DecimalString'
+    starting_portfolio:
+      $ref: '#/DecimalString'
+      description: Investable net worth today, before any excess cash is added.
+    target_multiples:
+      type: object
+      description: Targets as multiples of yearly burn, "25" at 4% and "28.6" at 3.5%.
+      required: [primary, conservative]
+      properties:
+        primary:
+          type: string
+        conservative:
+          type: string
+    years:
+      type: array
+      description: One row per year, today first, in today's money.
+      items:
+        $ref: '#/FireProjectionYear'
+    reaches_primary_index:
+      type: [integer, 'null']
+      minimum: 0
+      description: '`index` of the first year that covers the primary target; null when none does.'
+    reaches_conservative_index:
+      type: [integer, 'null']
+      minimum: 0
+
+FireProjectionResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/FireProjection'
+
 SinkingFund:
   type: object
   required:

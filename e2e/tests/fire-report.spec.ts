@@ -166,58 +166,102 @@ test.describe('FIRE report', () => {
     });
   }
 
-  test('moving the simulator controls changes the projected portfolio at the target age', async ({
+  for (const viewport of VIEWPORTS) {
+    test(`each simulator control changes the portfolio at the target age at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      const errors = watchConsole(page);
+      await page.setViewportSize(viewport);
+      await page.goto('/reports/fire');
+
+      const simulator = page.getByTestId('fire-simulator');
+      const portfolio = simulator.getByTestId('fire-sim-portfolio');
+      const label = simulator.locator('[data-sim-target-label]');
+      const returnSlider = simulator.getByLabel('Expected real return');
+      const ageSlider = simulator.getByLabel('Target FIRE age');
+      const amount = async () => digits(await portfolio.innerText());
+      await expect(label).toHaveText(/^Portfolio at age 50, in \d{4}$/);
+      const atDefault = await amount();
+
+      // Keyboard only: End moves a range input to its maximum
+      await returnSlider.focus();
+      await page.keyboard.press('End');
+      await expect(simulator.locator('[data-sim-return-output]')).toHaveText('8.0%');
+      await expect(returnSlider).toHaveAttribute('aria-valuetext', /8\.0 percent/);
+      await expect.poll(amount).toBeGreaterThan(atDefault);
+      const atEightPercent = await amount();
+
+      await ageSlider.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(simulator.locator('[data-sim-target-output]')).toHaveText('Age 51');
+      await expect(label).toHaveText(/^Portfolio at age 51, in \d{4}$/);
+      await expect.poll(amount).toBeGreaterThan(atEightPercent);
+      const atFiftyOne = await amount();
+
+      await simulator.getByRole('switch', { name: 'Deploy excess cash' }).check();
+      await expect.poll(amount).toBeGreaterThan(atFiftyOne);
+      const withCash = await amount();
+
+      await simulator.getByRole('switch', { name: 'Redirect ending installments' }).check();
+      await expect.poll(amount).toBeGreaterThan(withCash);
+      const withRolloff = await amount();
+
+      await simulator.getByLabel(/^Annual trim/).fill('12000000');
+      await expect.poll(amount).toBeGreaterThan(withRolloff);
+      await expect(simulator.locator('[data-sim-result]')).toHaveAttribute('aria-busy', 'false');
+
+      // The table is the chart's text equivalent: its row for the target age holds the same figure
+      const toggle = simulator.getByRole('button', { name: 'Year-by-year table' });
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      const row = simulator.getByRole('row', { name: /^51 \(\d{4}\)/ });
+      await expect(row).toBeVisible();
+      await expect(row.getByRole('cell').nth(1)).toHaveText(await portfolio.innerText());
+
+      expect(await horizontalOverflow(page)).toBe(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('a failed projection keeps the earlier figures, says so, and recovers on retry', async ({
     page,
   }) => {
-    const errors = watchConsole(page);
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/reports/fire');
-
     const simulator = page.getByTestId('fire-simulator');
     const portfolio = simulator.getByTestId('fire-sim-portfolio');
-    const label = simulator.locator('[data-sim-target-label]');
-    const returnSlider = simulator.getByLabel('Expected real return');
-    const ageSlider = simulator.getByLabel('Target FIRE age');
-    await expect(label).toHaveText(/^Portfolio at age 50, in \d{4}$/);
-    const atDefault = digits(await portfolio.innerText());
+    const before = await portfolio.innerText();
+    let fail = true;
+    let requests = 0;
+    await page.route(/\/api\/reports\/fire\/projection\?/, async (route) => {
+      requests += 1;
+      if (fail) await route.fulfill({ status: 500, body: 'Synthetic projection failure' });
+      else await route.continue();
+    });
 
-    // Keyboard only: End moves a range input to its maximum
-    await returnSlider.focus();
+    await simulator.getByLabel('Expected real return').focus();
     await page.keyboard.press('End');
-    await expect(simulator.locator('[data-sim-return-output]')).toHaveText('8.0%');
-    await expect(returnSlider).toHaveAttribute('aria-valuetext', /8\.0 percent/);
-    await expect.poll(async () => digits(await portfolio.innerText())).toBeGreaterThan(atDefault);
-    const atEightPercent = digits(await portfolio.innerText());
+    const error = simulator.locator('[data-sim-error]');
+    await expect(error).toBeVisible();
+    await expect(error).toContainText('The projection could not be updated');
+    await expect(portfolio).toHaveText(before);
+    await expect(simulator.locator('[data-sim-result]')).toHaveAttribute('aria-busy', 'false');
 
-    await ageSlider.focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(simulator.locator('[data-sim-target-output]')).toHaveText('Age 51');
-    await expect(label).toHaveText(/^Portfolio at age 51, in \d{4}$/);
+    fail = false;
+    await error.getByRole('button', { name: 'Try again' }).click();
+    await expect(error).toBeHidden();
     await expect
       .poll(async () => digits(await portfolio.innerText()))
-      .toBeGreaterThan(atEightPercent);
-    const atFiftyOne = digits(await portfolio.innerText());
+      .toBeGreaterThan(digits(before));
 
-    await simulator.getByRole('switch', { name: 'Deploy excess cash' }).check();
-    await expect.poll(async () => digits(await portfolio.innerText())).toBeGreaterThan(atFiftyOne);
-    const withCash = digits(await portfolio.innerText());
-
-    await simulator.getByRole('switch', { name: 'Redirect ending installments' }).check();
-    await expect.poll(async () => digits(await portfolio.innerText())).toBeGreaterThan(withCash);
-    const withRolloff = digits(await portfolio.innerText());
-
-    await simulator.getByLabel(/^Annual trim/).fill('12000000');
-    await expect.poll(async () => digits(await portfolio.innerText())).toBeGreaterThan(withRolloff);
-
-    // The table is the chart's text equivalent: its row for the target age holds the same figure
-    const toggle = simulator.getByRole('button', { name: 'Year-by-year table' });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const row = simulator.getByRole('row', { name: /^51 \(\d{4}\)/ });
-    await expect(row).toBeVisible();
-    await expect(row.getByRole('cell').nth(1)).toHaveText(await portfolio.innerText());
-
-    expect(errors).toEqual([]);
+    // A burst of key presses settles into one request, not one per step
+    const settled = requests;
+    await simulator.getByLabel('Expected real return').focus();
+    for (let step = 0; step < 6; step += 1) await page.keyboard.press('ArrowLeft');
+    await expect(simulator.locator('[data-sim-return-output]')).toHaveText('7.4%');
+    await expect.poll(() => requests).toBe(settled + 1);
+    await page.waitForTimeout(400);
+    expect(requests).toBe(settled + 1);
   });
 
   test('range presets and the custom range reload the report', async ({ page }) => {

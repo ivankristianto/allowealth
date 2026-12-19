@@ -137,6 +137,7 @@ Routes are thin: `getWorkspaceUser`, the contract's valibot schema, one service 
 | `POST /api/exchange-rates`                       | `exchangeRateService.upsertMany`        | `fx:write`              |
 | `DELETE /api/exchange-rates/:id`                 | `exchangeRateService.delete`            | `fx:write`              |
 | `GET /api/reports/fire`                          | `analyticsService.getFireSummary`       | `analytics:read`        |
+| `GET /api/reports/fire/projection`               | `analyticsService.getFireProjection`    | `analytics:read`        |
 | `GET /api/reports/monthly-summary`               | `analyticsService.getMonthlySummary`    | `analytics:read`        |
 | `GET /api/reports/net-worth-breakdown`           | `analyticsService.getNetWorthBreakdown` | `analytics:read`        |
 | `GET /api/reports/investment-performance`        | `accountCashflowService.getPerformance` | `analytics:read`        |
@@ -167,7 +168,7 @@ tools only add records (ADR 010).
 | --------------------------------------------------- | -------------------------------------------------------------- |
 | FIRE report                                         | `src/pages/reports/fire/index.astro`                           |
 | Its panels and client scripts                       | `src/components/organisms/fire/`                               |
-| Range, formatting, view model, projection, CSV      | `src/lib/fire/`                                                |
+| Range, formatting, view model, readout text, CSV    | `src/lib/fire/`                                                |
 | FIRE plan, exchange rates, sinking funds (settings) | `src/pages/settings/{fire,exchange-rates,sinking-funds}.astro` |
 
 The report page calls the services directly and renders once on the server. A range change is
@@ -182,9 +183,21 @@ include the current month. A range the URL got wrong falls back to 12 months wit
 
 ### Simulator
 
-`src/lib/fire/projection.ts` projects the investable portfolio in today's money. The server
-runs it for the first paint and the client reruns the same function when a control moves; the
-table rows are server-rendered and only their text changes.
+`src/lib/finance/fire-projection.ts` projects the investable portfolio in today's money. It is
+decimal.js and server only. The page runs it for the first paint, so the chart is never empty,
+and `GET /api/reports/fire/projection` runs it again when a control moves. The browser holds no
+money math: `FireSimulator.client.ts` sends the control values, formats the decimal strings it
+gets back (`src/lib/fire/simulator-readout.ts`) and draws them. The table rows are
+server-rendered and only their text changes.
+
+- The return slider and the trim field wait 150 ms after the last change before asking. The
+  two switches ask at once. The target slider asks nothing: it picks a row of the projection
+  already loaded.
+- A newer request aborts the one in flight. While one is pending the result area is
+  `aria-busy` and dimmed, with the earlier chart and table still shown.
+- A failed request leaves the earlier figures in place, says so, and offers a retry.
+
+The model:
 
 - Year 0 is today's investable net worth (bond, mutual fund, stock, gold), plus the cash above
   the emergency fund when "Deploy excess cash" is on.
@@ -196,16 +209,12 @@ table rows are server-rendered and only their text changes.
   With it off the freed cash is assumed spent, so nothing changes.
 - Targets are `burn / withdrawal rate` for the two rates in the FIRE plan (25x at 4%, 28.6x at
   3.5%), recomputed each year from that year's burn.
-- Amounts are decimal.js values with 34 significant digits between years and are rounded half
-  up to the currency's reporting precision on output. "Reaches the target" compares the rounded
-  figures, so it agrees with the table.
+- Amounts keep 34 significant digits between years and are rounded half up to the currency's
+  reporting precision on output. "Reaches the target" and the gap to the target both use the
+  rounded figures, so they agree with the table.
 
 Without a birth year, or when the age is past the 45 to 60 slider, the target is a number of
 years and rows are labelled by calendar year.
-
-The simulator is the one place decimal.js ships to the browser: a 12.7 kB gzipped chunk that
-only `/reports/fire` loads. Everything else in `src/lib/fire/` that the client imports
-(`format.ts`, `fx-csv.ts`, `simulator-readout.ts`) is free of it.
 
 ### Charts and their tables
 

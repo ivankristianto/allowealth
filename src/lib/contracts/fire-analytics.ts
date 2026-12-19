@@ -568,6 +568,75 @@ export const fireSummaryResponseSchema = object({
 export type FireSummaryResponse = InferOutput<typeof fireSummaryResponseSchema>;
 
 // ---------------------------------------------------------------------------
+// GET /api/reports/fire/projection
+// ---------------------------------------------------------------------------
+
+const booleanParamSchema = picklist(['true', 'false']);
+
+/**
+ * `GET /api/reports/fire/projection` query: the FIRE report's range plus the simulator
+ * controls. The range follows `fireSummaryRequestSchema`: both dates or neither.
+ */
+export const fireProjectionRequestSchema = pipe(
+  object({
+    start_date: optional(isoDateSchema),
+    end_date: optional(isoDateSchema),
+    /** Yearly return after inflation, in percent. */
+    real_return_pct: percentInputSchema('Real return', 30),
+    /** Add the cash above the emergency fund to the starting portfolio. */
+    deploy_excess_cash: optional(booleanParamSchema, 'false'),
+    /** Invest an installment's payments once it ends, and take them out of burn. */
+    redirect_rolloffs: optional(booleanParamSchema, 'false'),
+    /** Yearly spending cut moved from burn to savings; clamped to the yearly burn. */
+    annual_trim: optional(moneyAmountSchema, '0'),
+  }),
+  check((input) => rangeIsComplete(input), 'Send both start_date and end_date, or neither'),
+  check((input) => rangeIsOrdered(input), 'start_date must not be after end_date'),
+  check((input) => rangeIsBounded(input), `The range can cover at most ${MAX_RANGE_MONTHS} months`)
+);
+export type FireProjectionRequest = InferInput<typeof fireProjectionRequestSchema>;
+
+export const fireProjectionYearSchema = object({
+  /** 0 is `as_of`, 1 is twelve months later. */
+  index: pipe(number(), integer(), minValue(0)),
+  year: pipe(number(), integer()),
+  /** Null when the FIRE plan has no birth year. */
+  age: nullable(pipe(number(), integer())),
+  /** Added at the end of this year; "0" for year 0. */
+  contribution: decimalStringSchema,
+  portfolio: decimalStringSchema,
+  /** Yearly burn in this year over the primary withdrawal rate. */
+  target_primary: decimalStringSchema,
+  target_conservative: decimalStringSchema,
+  /** portfolio - target_primary; negative while the portfolio is short of the target. */
+  gap_to_primary: decimalStringSchema,
+});
+export type FireProjectionYear = InferOutput<typeof fireProjectionYearSchema>;
+
+export const fireProjectionResponseSchema = object({
+  range: dateRangeSchema,
+  as_of: isoDateSchema,
+  currency: currencySchema,
+  /** The controls this projection was computed for. */
+  options: object({
+    real_return_pct: decimalStringSchema,
+    deploy_excess_cash: boolean(),
+    redirect_rolloffs: boolean(),
+    annual_trim: decimalStringSchema,
+  }),
+  /** Investable net worth today, before any excess cash is added. */
+  starting_portfolio: decimalStringSchema,
+  /** Targets as multiples of yearly burn: "25" at 4%, "28.6" at 3.5%. */
+  target_multiples: object({ primary: string(), conservative: string() }),
+  /** One row per year, today first, in today's money. */
+  years: array(fireProjectionYearSchema),
+  /** `index` of the first year that covers each target; null when none does. */
+  reaches_primary_index: nullable(pipe(number(), integer(), minValue(0))),
+  reaches_conservative_index: nullable(pipe(number(), integer(), minValue(0))),
+});
+export type FireProjectionResponse = InferOutput<typeof fireProjectionResponseSchema>;
+
+// ---------------------------------------------------------------------------
 // Sinking funds and Safe-to-Spend
 // ---------------------------------------------------------------------------
 

@@ -8,6 +8,7 @@ import { GET as listCashflows, POST as createCashflow } from '@/pages/api/accoun
 import { DELETE as deleteRate } from '@/pages/api/exchange-rates/[id]';
 import { GET as listRates, POST as upsertRates } from '@/pages/api/exchange-rates';
 import { GET as fireReport } from '@/pages/api/reports/fire';
+import { GET as fireProjection } from '@/pages/api/reports/fire/projection';
 import { GET as investmentPerformance } from '@/pages/api/reports/investment-performance';
 import { GET as monthlySummary } from '@/pages/api/reports/monthly-summary';
 import { GET as netWorthBreakdown } from '@/pages/api/reports/net-worth-breakdown';
@@ -213,6 +214,14 @@ describe('OpenAPI matches what the FX, analytics and FIRE routes return', () => 
         query,
       });
       expect(fire.allocation).toBeDefined();
+
+      const projection = await documented<{ years: unknown[] }>({
+        handler: fireProjection,
+        method: 'GET',
+        template: '/api/reports/fire/projection',
+        query: `${query ? `${query}&` : '?'}real_return_pct=4.5&deploy_excess_cash=true&annual_trim=100000`,
+      });
+      expect(projection.years.length).toBeGreaterThan(1);
     }
   });
 

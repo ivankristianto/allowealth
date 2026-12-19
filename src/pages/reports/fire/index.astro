@@ -19,6 +19,7 @@ import { STALE_ACCOUNT_DAYS } from '@/lib/contracts/fire-analytics';
 import { FIRE_REPORT_PATH, fireRangeHref, resolveFireRange } from '@/lib/fire/report-range';
 import {
   buildFireKpis,
+  buildFireProjection,
   buildFireSimulator,
   groupFireCategories,
   hasCashflow,
@@ -57,6 +58,10 @@ const [summary, safeToSpend, netWorth] = await Promise.all([
   }),
 ]);
 
+const simulator = summary && buildFireSimulator(summary);
+const projection =
+  summary && simulator?.available ? buildFireProjection(summary, simulator.options) : null;
+
 const ratesHref = settingsSection('exchange-rates').href;
 const planHref = settingsSection('fire').href;
 const fundsHref = settingsSection('sinking-funds').href;
@@ -89,7 +94,14 @@ const fundsHref = settingsSection('sinking-funds').href;
           rangeRejected={range.rejected}
         />
         <FireKpiStrip kpis={buildFireKpis(summary)} />
-        <FireSimulator model={buildFireSimulator(summary)} settingsHref={planHref} />
+        {simulator && (
+          <FireSimulator
+            model={simulator}
+            projection={projection}
+            range={range}
+            settingsHref={planHref}
+          />
+        )}
         <FireCashflow
           monthly={summary.monthly}
           currency={summary.currency}

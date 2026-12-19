@@ -1,39 +1,41 @@
 ---
 /**
- * FIRE simulator. The server paints the default projection; the client reruns the same
- * `projectPortfolio` when a control moves and rewrites the text, the table and the chart.
+ * FIRE simulator. The server paints the default projection. When a control moves, the client
+ * asks GET /api/reports/fire/projection for a new one and rewrites the text, table and chart.
  */
 import { ChevronDown } from '@lucide/astro';
 import FirePanel from './FirePanel.astro';
+import type { FireProjectionResponse } from '@/lib/contracts/fire-analytics';
+import { REAL_RETURN_RANGE } from '@/lib/finance/fire-projection';
 import { formatMoneyString } from '@/lib/fire/format';
-import { projectPortfolio, REAL_RETURN_RANGE, targetYearIndex } from '@/lib/fire/projection';
 import type { FireSimulatorModel } from '@/lib/fire/report-view';
-import { buildSimulatorReadout, buildSimulatorRows } from '@/lib/fire/simulator-readout';
+import {
+  buildSimulatorReadout,
+  buildSimulatorRows,
+  targetValueText,
+  targetYearIndex,
+} from '@/lib/fire/simulator-readout';
+import { spinnerClass } from '@/lib/ui/spinner';
 import { switchSmClass } from '@/lib/ui/switch';
 
 interface Props {
   model: FireSimulatorModel;
+  /** The projection for `model.options`, null when the simulator is unavailable. */
+  projection: FireProjectionResponse | null;
+  range: { start_date: string; end_date: string };
   settingsHref: string;
 }
 
-const { model, settingsHref } = Astro.props;
+const { model, projection, range, settingsHref } = Astro.props;
 const { inputs, options, target, multiples, currency } = model;
 const money = (amount: string) => formatMoneyString(amount, currency);
 
-const projection = model.available ? projectPortfolio(inputs, options) : null;
-const context = { currency, decimals: inputs.decimals, targetMode: model.targetMode, multiples };
 const readout =
   projection &&
-  buildSimulatorReadout(
-    context,
-    projection,
-    targetYearIndex(inputs, model.targetMode, target.value)
-  );
-const rows = projection ? buildSimulatorRows(context, projection) : [];
+  buildSimulatorReadout(projection, targetYearIndex(projection, model.targetMode, target.value));
+const rows = projection ? buildSimulatorRows(projection) : [];
 
-const clientModel = JSON.stringify({ inputs, currency, targetMode: model.targetMode, multiples });
-const targetText = (value: number) =>
-  model.targetMode === 'age' ? `Age ${value}` : `${value} ${value === 1 ? 'year' : 'years'}`;
+const targetText = (value: number) => targetValueText(model.targetMode, value);
 const rangeClass = 'h-11 w-full cursor-pointer accent-accent disabled:cursor-not-allowed';
 const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
 ---
@@ -53,7 +55,10 @@ const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
       <div
         class="grid gap-x-8 gap-y-5 border-t border-edge px-3 py-4 sm:px-4 lg:grid-cols-[19rem_minmax(0,1fr)]"
         data-fire-sim
-        data-sim-model={clientModel}
+        data-sim-projection={JSON.stringify(projection)}
+        data-sim-target-mode={model.targetMode}
+        data-sim-start-date={range.start_date}
+        data-sim-end-date={range.end_date}
       >
         <div class="space-y-4">
           <div>
@@ -186,15 +191,41 @@ const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
           </div>
         </div>
 
-        <div class="min-w-0 space-y-4">
+        <div
+          class="min-w-0 space-y-4 transition-opacity aria-busy:opacity-60 motion-reduce:transition-none"
+          aria-busy="false"
+          data-sim-result
+        >
+          <div class="alert alert-warning text-sm" role="alert" data-sim-error hidden>
+            <span>
+              The projection could not be updated, so the figures below are from the earlier
+              settings. <span data-sim-error-detail></span>
+            </span>
+            <button
+              type="button"
+              class="min-h-11 font-bold underline underline-offset-2"
+              data-sim-retry
+            >
+              Try again
+            </button>
+          </div>
           <dl
             class="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
             aria-live="polite"
             data-sim-readout
           >
             <div class="min-w-0">
-              <dt class="text-sm text-ink-muted" data-sim-target-label>
-                {readout.targetLabel}
+              <dt class="text-sm text-ink-muted">
+                <span data-sim-target-label>{readout.targetLabel}</span>
+                <span
+                  class="ml-2 inline-flex items-center gap-1.5"
+                  role="status"
+                  data-sim-status
+                  hidden
+                >
+                  <span class={spinnerClass('xs')} aria-hidden="true" />
+                  Updating
+                </span>
               </dt>
               <dd
                 class="font-mono text-2xl font-bold tabular-nums wrap-anywhere"

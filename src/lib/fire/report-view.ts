@@ -4,6 +4,7 @@ import type {
   AssetClass,
   FireCategory,
   FireCategoryTag,
+  FireProjectionResponse,
   FireSummaryResponse,
   FxRateSource,
 } from '@/lib/contracts/fire-analytics';
@@ -12,12 +13,13 @@ import { formatPeriodLabel, shortPeriodLabel } from '@/lib/utils/date';
 import { formatMoneyString, formatPercentString, formatRateString } from './format';
 import {
   projectionHorizon,
+  projectPortfolio,
   REAL_RETURN_RANGE,
   TARGET_AGE_RANGE,
   targetMultiple,
   type ProjectionInputs,
   type ProjectionOptions,
-} from './projection';
+} from '@/lib/finance/fire-projection';
 
 const WHOLE_UNIT_CURRENCIES: ReadonlySet<Currency> = new Set<Currency>(['IDR', 'JPY', 'KRW']);
 const DEFAULT_TARGET_AGE = 50;
@@ -225,6 +227,40 @@ export function buildFireSimulator(summary: FireSummaryResponse): FireSimulatorM
       primary: targetMultiple(settings.primary_swr_pct),
       conservative: targetMultiple(settings.conservative_swr_pct),
     },
+  };
+}
+
+/** Runs the projection for a summary and shapes it as the projection route's response. */
+export function buildFireProjection(
+  summary: FireSummaryResponse,
+  options: ProjectionOptions
+): FireProjectionResponse {
+  const { inputs, multiples } = buildFireSimulator(summary);
+  const projection = projectPortfolio(inputs, options);
+  return {
+    range: summary.range,
+    as_of: summary.as_of,
+    currency: summary.currency,
+    options: {
+      real_return_pct: options.realReturnPct,
+      deploy_excess_cash: options.deployExcessCash,
+      redirect_rolloffs: options.redirectRolloffs,
+      annual_trim: options.annualTrim,
+    },
+    starting_portfolio: inputs.startingPortfolio,
+    target_multiples: multiples,
+    years: projection.years.map((year) => ({
+      index: year.index,
+      year: year.year,
+      age: year.age,
+      contribution: year.contribution,
+      portfolio: year.portfolio,
+      target_primary: year.targetPrimary,
+      target_conservative: year.targetConservative,
+      gap_to_primary: year.gapPrimary,
+    })),
+    reaches_primary_index: projection.reachesPrimary?.index ?? null,
+    reaches_conservative_index: projection.reachesConservative?.index ?? null,
   };
 }
 
