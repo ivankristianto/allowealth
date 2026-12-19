@@ -699,6 +699,88 @@ describe('AnalyticsService', () => {
       expect(rolloffs.every((rolloff) => rolloff.end_date > asOf)).toBe(true);
     });
 
+    test('averages start at the first month with records, in the summary and the projection', async () => {
+      const salary = fixture.addCategory({ name: 'Salary', type: 'income' });
+      const rent = fixture.addCategory({ name: 'Rent', intent: 'fixed_obligation' });
+      // A workspace whose records begin in March: January and February are not zero-spend months
+      for (const month of ['2025-03', '2025-05']) {
+        fixture.addTransaction({
+          type: 'income',
+          amount: '20000000',
+          date: `${month}-25`,
+          accountId: checking,
+          categoryId: salary,
+        });
+        fixture.addTransaction({
+          type: 'expense',
+          amount: '9000000',
+          date: `${month}-02`,
+          accountId: checking,
+          categoryId: rent,
+        });
+      }
+      const range = { start_date: '2025-01-01', end_date: '2025-06-30' };
+
+      const summary = await service.getFireSummary(ws, range, NOW);
+
+      // March to June is four months, the quiet April and June included: 18,000,000 / 4
+      expect(summary).toMatchObject({
+        range: { months: 6 },
+        months_averaged: 4,
+        first_active_month: '2025-03',
+      });
+      expect(summary.kpis).toMatchObject({
+        true_monthly_burn: '4500000',
+        annualized_burn: '54000000',
+        annual_surplus: '66000000',
+        fire_number_primary: '1350000000',
+      });
+      expect(summary.categories[0]).toMatchObject({ name: 'Rent', monthly_average: '4500000' });
+
+      const projection = await service.getFireProjection(
+        ws,
+        { ...range, real_return_pct: '5.0' },
+        NOW
+      );
+      expect(projection.years[1]?.contribution).toBe('66000000');
+      expect(projection.years[0]?.target_primary).toBe('1350000000');
+
+      const empty = await service.getFireSummary(
+        ws,
+        { start_date: '2024-01-01', end_date: '2024-03-31' },
+        NOW
+      );
+      expect(empty).toMatchObject({ months_averaged: 0, first_active_month: null });
+      expect(empty.kpis).toMatchObject({ true_monthly_burn: '0', liquid_runway_months: null });
+    });
+
+    test('a stored installment with an absurd count cannot break the report or the projection', async () => {
+      const carLoan = fixture.addCategory({ name: 'Car Loan', intent: 'fixed_obligation' });
+      // Rows like these predate the cap on total_occurrences
+      for (const [id, total] of [
+        ['huge', 200_000],
+        ['huger', 5_000_000],
+        ['past-32-bits', 2_147_483_648],
+      ] as const) {
+        addInstallment({ id, name: id, categoryId: carLoan, amount: '1000000', total });
+      }
+
+      const summary = await service.getFireSummary(ws, Q1, NOW);
+      expect(summary.installment_rolloffs).toHaveLength(3);
+      for (const rolloff of summary.installment_rolloffs) {
+        expect(rolloff.end_date).toMatch(/^9999-\d{2}-\d{2}$/);
+      }
+      expect(() => parse(fireSummaryResponseSchema, summary)).not.toThrow();
+
+      const projection = await service.getFireProjection(
+        ws,
+        { ...Q1, real_return_pct: '5.0', redirect_rolloffs: 'true' },
+        NOW
+      );
+      expect(projection.years.length).toBeGreaterThan(1);
+      expect(projection.years.every((year) => /^-?\d+$/.test(year.portfolio))).toBe(true);
+    });
+
     test('carries the workspace settings and matches the committed response schema', async () => {
       await new FireSettingsService(fixture.memory.db).update(ws, {
         birth_year: 1990,

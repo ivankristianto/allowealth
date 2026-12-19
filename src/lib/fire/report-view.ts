@@ -85,7 +85,19 @@ export interface FireKpi {
   /** Null when the figure cannot be computed; `hint` then says why. */
   value: string | null;
   hint: string;
+  /** A second line, for what the figure rests on. */
+  note?: string;
   tone: KpiTone;
+}
+
+/** Says how many months the averages cover, and where they start when the range begins earlier. */
+export function averagingNote(
+  summary: Pick<FireSummaryResponse, 'months_averaged' | 'first_active_month' | 'range'>
+): string {
+  const { months_averaged: months, first_active_month: first, range } = summary;
+  if (months === 0 || first === null) return 'No records in this range';
+  const span = `Average of ${months} ${months === 1 ? 'month' : 'months'}`;
+  return months < range.months ? `${span}, from ${monthLabel(first)}` : span;
 }
 
 export function buildFireKpis(summary: FireSummaryResponse): FireKpi[] {
@@ -114,6 +126,7 @@ export function buildFireKpis(summary: FireSummaryResponse): FireKpi[] {
       label: 'True monthly burn',
       value: money(kpis.true_monthly_burn),
       hint: `${money(kpis.annualized_burn)} a year`,
+      note: averagingNote(summary),
       tone: 'ink',
     },
     {
@@ -175,10 +188,12 @@ function clampNumber(value: number, min: number, max: number): number {
  * saved, but they go to accounts (a pension, say) the projected portfolio does not hold.
  */
 export function investableContribution(
-  summary: Pick<FireSummaryResponse, 'kpis' | 'monthly' | 'range' | 'currency'>
+  summary: Pick<FireSummaryResponse, 'kpis' | 'monthly' | 'months_averaged' | 'currency'>
 ): string {
   const forcedSavings = sumDecimals(summary.monthly.map((row) => row.forced_savings));
-  const yearlyForcedSavings = forcedSavings.times(12).dividedBy(Math.max(summary.range.months, 1));
+  const yearlyForcedSavings = forcedSavings
+    .times(12)
+    .dividedBy(Math.max(summary.months_averaged, 1));
   return moneyString(
     toDecimal(summary.kpis.annual_surplus).minus(yearlyForcedSavings),
     summary.currency

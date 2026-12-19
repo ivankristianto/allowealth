@@ -37,6 +37,10 @@ export interface CashflowTotal {
 export type MonthlyRateLookup = (currency: Currency, month: string) => ResolvedRate | null;
 
 export interface CashflowSummary {
+  /** First month in the range with any income or expense row; null for an empty range. */
+  first_active_month: string | null;
+  /** Months from `first_active_month` to the end of the range. Averages divide by this. */
+  months_averaged: number;
   months: MonthlySummaryRow[];
   totals: MonthlySummaryTotals;
   categories: FireCategory[];
@@ -92,10 +96,12 @@ export function summarizeCashflow(input: {
     { category_id: string | null; name: string; intent: CategoryIntent; total: Decimal }
   >();
   const missing = new Set<Currency>();
+  let firstActiveMonth: string | null = null;
 
   for (const row of rows) {
     const month = buckets.get(row.month);
     if (!month) continue;
+    if (firstActiveMonth === null || row.month < firstActiveMonth) firstActiveMonth = row.month;
     const amount = toDecimal(row.total);
     const intent: CategoryIntent = row.intent ?? 'consumption';
 
@@ -183,7 +189,11 @@ export function summarizeCashflow(input: {
     };
   });
 
-  const monthCount = Math.max(months.length, 1);
+  // Months before the first record are not months of zero spending, so they stay out of the
+  // divisor. A quiet month after it is real and stays in.
+  const monthsAveraged =
+    firstActiveMonth === null ? 0 : months.filter((month) => month >= firstActiveMonth!).length;
+  const monthCount = Math.max(monthsAveraged, 1);
   const categoryRows: FireCategory[] = [...categories.values()]
     .sort((a, b) => b.total.comparedTo(a.total) || a.name.localeCompare(b.name))
     .map((category) => {
@@ -200,6 +210,8 @@ export function summarizeCashflow(input: {
     });
 
   return {
+    first_active_month: firstActiveMonth,
+    months_averaged: monthsAveraged,
     months: monthRows,
     totals: {
       income: moneyString(totals.income, reportCurrency),

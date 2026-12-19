@@ -5,6 +5,7 @@ export type FieldErrors = Record<string, string>;
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 const RATE_PATTERN = /^\d{1,12}(\.\d{1,6})?$/;
+const DEFAULT_RATE_PATTERN = /^\d{1,12}(\.\d{1,18})?$/;
 const PERCENT_PATTERN = /^\d{1,3}(\.\d{1,2})?$/;
 const WHOLE_NUMBER = /^\d+$/;
 
@@ -20,6 +21,14 @@ function percentIn(value: string, min: number, max: number, minExclusive = false
   if (!PERCENT_PATTERN.test(value)) return false;
   const number = Number(value);
   return (minExclusive ? number > min : number >= min) && number <= max;
+}
+
+/** The default rate takes 18 decimals: a strong primary currency prices the other in millionths. */
+export function defaultRateError(rate: string): string | null {
+  if (!DEFAULT_RATE_PATTERN.test(rate)) {
+    return 'Use digits with a dot for decimals, up to 18 of them, such as 16250.5 or 0.0000631.';
+  }
+  return /[1-9]/.test(rate) ? null : 'The rate must be greater than 0.';
 }
 
 export function rateError(rate: string): string | null {
@@ -71,7 +80,7 @@ export function validateFirePlan(
     errors.emergency_fund_months = 'Enter a whole number of months from 0 to 120.';
   }
   if (value('default_fx_rate')) {
-    const error = rateError(value('default_fx_rate'));
+    const error = defaultRateError(value('default_fx_rate'));
     if (error) errors.default_fx_rate = error;
   }
   return errors;

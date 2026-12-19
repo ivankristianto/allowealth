@@ -55,10 +55,14 @@ const intervalCountValidation = pipe(
   maxValue(52, 'Interval count must be between 1 and 52')
 );
 
+/** A hundred years of monthly payments. Past this an end date leaves the four-digit years. */
+export const MAX_TOTAL_OCCURRENCES = 1200;
+
 const totalOccurrencesValidation = pipe(
   number(),
   integer('Total occurrences must be an integer'),
-  minValue(1, 'Total occurrences must be at least 1')
+  minValue(1, 'Total occurrences must be at least 1'),
+  maxValue(MAX_TOTAL_OCCURRENCES, `Total occurrences must be at most ${MAX_TOTAL_OCCURRENCES}`)
 );
 
 const startingOccurrenceValidation = pipe(
@@ -221,7 +225,7 @@ export const createRecurringTemplateAPISchema = pipe(
     interval_count: optional(coercedInteger('Interval count', 1, 52), 1),
     start_date: dateStringValidation,
     end_date: optional(dateStringValidation),
-    total_occurrences: optional(coercedInteger('Total occurrences', 1)),
+    total_occurrences: optional(coercedInteger('Total occurrences', 1, MAX_TOTAL_OCCURRENCES)),
     is_installment: optional(
       union([
         boolean(),
@@ -268,7 +272,9 @@ export const updateRecurringTemplateAPISchema = strictObject({
   interval_count: optional(coercedInteger('Interval count', 1, 52)),
   start_date: optional(dateStringValidation),
   end_date: optional(nullable(dateStringValidation)),
-  total_occurrences: optional(nullable(coercedInteger('Total occurrences', 1))),
+  total_occurrences: optional(
+    nullable(coercedInteger('Total occurrences', 1, MAX_TOTAL_OCCURRENCES))
+  ),
   is_installment: coercedBoolean,
   installment_label: optional(nullable(pipe(string(), maxLength(100)))),
   starting_occurrence_number: optional(coercedInteger('Starting occurrence number', 1)),

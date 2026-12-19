@@ -33,6 +33,14 @@ FxRate:
   description: Quote units per 1 base unit, above zero, up to 6 decimal places, as a string.
   example: '16250.5'
 
+DefaultFxRate:
+  type: string
+  pattern: '^\d{1,12}(\.\d{1,18})?$'
+  description: >-
+    The workspace fallback rate, primary-currency units per 1 unit of the secondary currency,
+    above zero, as a string. Up to 18 decimals, so a strong primary currency keeps its digits.
+  example: '0.0000630909912327'
+
 ReportedFxRate:
   type: string
   pattern: '^\d{1,12}(\.\d{1,24})?$'
@@ -165,7 +173,7 @@ ExchangeRatesList:
     default_fx_rate:
       description: Workspace fallback, primary-currency units per 1 unit of the secondary currency.
       oneOf:
-        - $ref: '#/FxRate'
+        - $ref: '#/DefaultFxRate'
         - type: 'null'
 
 ExchangeRatesListResponse:
@@ -237,7 +245,7 @@ FireSettings:
       description: >-
         Primary-currency units per 1 unit of the secondary currency, used when no rate is stored.
       oneOf:
-        - $ref: '#/FxRate'
+        - $ref: '#/DefaultFxRate'
         - type: 'null'
 
 UpdateFireSettingsRequest:
@@ -267,7 +275,7 @@ UpdateFireSettingsRequest:
       maximum: 120
     default_fx_rate:
       oneOf:
-        - $ref: '#/FxRate'
+        - $ref: '#/DefaultFxRate'
         - type: 'null'
 
 FireSettingsResponse:
@@ -617,6 +625,8 @@ FireSummary:
       currency,
       secondary_currency,
       settings,
+      months_averaged,
+      first_active_month,
       fx_rates,
       kpis,
       monthly,
@@ -638,6 +648,19 @@ FireSummary:
         - type: 'null'
     settings:
       $ref: '#/FireSettings'
+    months_averaged:
+      type: integer
+      minimum: 0
+      description: >-
+        Months every average divides by (monthly burn, annual surplus, category averages): from
+        the first month in the range with an income or expense record through the end of the
+        range. Months before the first record are left out; a quiet month after it counts. 0
+        when the range has no records.
+    first_active_month:
+      description: First month in the range with an income or expense record.
+      oneOf:
+        - $ref: '#/Month'
+        - type: 'null'
     fx_rates:
       type: array
       items:

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { parse } from 'valibot';
-import { createRecurringTemplateAPISchema, createRecurringTemplateSchema } from './recurring';
+import {
+  MAX_TOTAL_OCCURRENCES,
+  createRecurringTemplateAPISchema,
+  createRecurringTemplateSchema,
+  updateRecurringTemplateAPISchema,
+} from './recurring';
 
 const basePayload = {
   workspace_id: 'workspace-1',
@@ -84,5 +89,32 @@ describe('recurring validation', () => {
     expect(parsed.total_occurrences).toBe(6);
     expect(parsed.starting_occurrence_number).toBe(2);
     expect(parsed.status).toBe('active');
+  });
+
+  it('caps total_occurrences for new and edited templates, in the service and API schemas', () => {
+    const { workspace_id: _workspaceId, created_by_user_id: _userId, ...apiPayload } = basePayload;
+    const over = MAX_TOTAL_OCCURRENCES + 1;
+
+    expect(MAX_TOTAL_OCCURRENCES).toBe(1200);
+    for (const total of [over, 200_000, 2_147_483_648]) {
+      expect(() =>
+        parse(createRecurringTemplateSchema, { ...basePayload, total_occurrences: total })
+      ).toThrow('at most 1200');
+      expect(() =>
+        parse(createRecurringTemplateAPISchema, { ...apiPayload, total_occurrences: String(total) })
+      ).toThrow('at most 1200');
+      expect(() => parse(updateRecurringTemplateAPISchema, { total_occurrences: total })).toThrow(
+        'at most 1200'
+      );
+    }
+    expect(
+      parse(createRecurringTemplateSchema, {
+        ...basePayload,
+        total_occurrences: MAX_TOTAL_OCCURRENCES,
+      }).total_occurrences
+    ).toBe(MAX_TOTAL_OCCURRENCES);
+    expect(parse(updateRecurringTemplateAPISchema, { total_occurrences: null })).toEqual({
+      total_occurrences: null,
+    });
   });
 });

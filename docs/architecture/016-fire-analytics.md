@@ -54,7 +54,9 @@ Rate for a month, in order:
 2. the closest earlier stored month (`previous_month`);
 3. the closest later stored month (`next_month`);
 4. the workspace `default_fx_rate` (`default`), which is primary-currency units per 1 unit of
-   the secondary currency and applies to that pair only;
+   the secondary currency and applies to that pair only. It takes up to 18 decimals, because a
+   strong primary currency prices the other in millionths (USD per IDR is about
+   0.0000630909912327);
 5. nothing. The currency is listed in `missing_fx` and its amounts are left out of converted
    totals. `ExchangeRateService.convert` throws a 404 instead.
 
@@ -86,6 +88,13 @@ Historical cash flow converts at its own month's rate. Balances convert at the l
 - `savings_rate_pct = (income - net_burn) / income * 100`, null when income is zero.
 - Passive income is income in categories with `income_source_type = 'passive'`.
 - An expense without a category counts as consumption.
+- Averages (monthly burn, annual surplus, category averages, and so runway and the FIRE
+  numbers) divide by `months_averaged`: the months from the first month in the range that has
+  an income or expense record through the end of the range. Months before the first record are
+  not months of zero spending, so they are left out. A quiet month after it is real and counts.
+  A range with no records has `months_averaged: 0` and a burn of 0 with null runway. The
+  response also gives `first_active_month`, and the page prints "Average of 5 months, from
+  July 2026" under the burn figure.
 - `by_currency` on a monthly row holds native totals before conversion. Its `income` leaves out
   pass-through income, as the headline `income` does, so the native rows add up to it.
 
@@ -125,6 +134,11 @@ count as well.
 - `remaining = scheduled - used`
 - the end date is the due date of the last scheduled occurrence
 
+`total_occurrences` is capped at 1200 for new and edited templates (a hundred years of monthly
+payments). A row stored before the cap can hold any number: the schedule is cut at year 9999, so
+the end date is always a `YYYY-MM-DD` date, and a roll-off whose end date is not one is left
+out of the list and never reaches the projection.
+
 Completed, skipped and remaining add up to the total. A template `end_date` before the last due
 date cuts the schedule short. An installment with nothing remaining is not listed, so every
 listed one ends after today.
@@ -161,7 +175,9 @@ for workspace settings, and it needs no table or migration.
 
 Routes are thin: `getWorkspaceUser`, the contract's valibot schema, one service call, the
 `{ success, data }` envelope. Query strings go through `validateQuery` and errors through
-`routeErrorResponse` (both in `src/lib/api-utils.ts`).
+`routeErrorResponse` (both in `src/lib/api-utils.ts`). A validation error names its field in
+`error.details[].path`, whether the body schema found it or a service found it on a merged
+record (a cautious rate above the stored withdrawal rate, for example).
 
 | Method and path                                  | Service call                            | App password permission |
 | ------------------------------------------------ | --------------------------------------- | ----------------------- |

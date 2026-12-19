@@ -141,6 +141,16 @@ describe('applyRate', () => {
     }
   });
 
+  test('a default rate for a strong primary currency keeps its digits', () => {
+    // USD primary, IDR secondary: the fallback is USD per 1 IDR
+    const precise = resolveMonthlyRate([], '2024-03', '0.0000630909912327')!;
+    const sixDecimals = resolveMonthlyRate([], '2024-03', '0.000063')!;
+
+    expect(precise.source).toBe('default');
+    expect(applyRate('20000000', precise).toFixed(2)).toBe('1261.82');
+    expect(applyRate('20000000', sixDecimals).toFixed(2)).toBe('1260.00');
+  });
+
   test('a rounded reciprocal would lose the cents this keeps', () => {
     const rate = resolveMonthlyRate(invertRates(stored), '2024-03')!;
     expect(applyRate('1000000', rate).toFixed(2)).toBe('63.09');

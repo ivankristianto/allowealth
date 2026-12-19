@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { FireSummaryResponse } from '@/lib/contracts/fire-analytics';
 import {
+  averagingNote,
   investableContribution,
   buildFireKpis,
   buildFireProjection,
@@ -52,6 +53,8 @@ function summary(overrides: Partial<FireSummaryResponse> = {}): FireSummaryRespo
       fire_number_primary: '6000000000',
       fire_number_conservative: '6857142857',
     },
+    months_averaged: 6,
+    first_active_month: '2026-01',
     monthly: [],
     categories: [],
     allocation: { total_assets: '0', by_asset_class: [], by_currency: [] },
@@ -77,6 +80,21 @@ describe('buildFireKpis', () => {
       ['runway', '10.0 months', 'Rp80.000.000 above the 6-month fund'],
       ['passive-coverage', '10.0%', 'Rp12.000.000 passive income'],
     ]);
+  });
+
+  it('says how many months the burn is averaged over, and from when if the range starts earlier', () => {
+    const burn = (changes: Partial<FireSummaryResponse>) =>
+      buildFireKpis(summary(changes)).find((kpi) => kpi.key === 'monthly-burn')?.note;
+
+    expect(burn({})).toBe('Average of 6 months');
+    expect(burn({ months_averaged: 4, first_active_month: '2026-03' })).toBe(
+      'Average of 4 months, from March 2026'
+    );
+    expect(burn({ months_averaged: 1, first_active_month: '2026-06' })).toBe(
+      'Average of 1 month, from June 2026'
+    );
+    expect(burn({ months_averaged: 0, first_active_month: null })).toBe('No records in this range');
+    expect(averagingNote(summary())).toBe('Average of 6 months');
   });
 
   it('says why a figure is missing instead of showing zero', () => {
@@ -145,6 +163,8 @@ describe('buildFireSimulator', () => {
     });
 
     expect(investableContribution(pension)).toBe('103000000');
+    // Three months of records in the same range: the same 6,000,000 is 24,000,000 a year
+    expect(investableContribution({ ...pension, months_averaged: 3 })).toBe('91000000');
     expect(buildFireSimulator(pension).inputs.annualContribution).toBe('103000000');
     expect(buildFireSimulator(summary()).inputs.annualContribution).toBe('115000000');
 

@@ -178,6 +178,98 @@ describe('summarizeCashflow', () => {
     ]);
   });
 
+  describe('months the averages divide by', () => {
+    const YEAR = [
+      '2025-01',
+      '2025-02',
+      '2025-03',
+      '2025-04',
+      '2025-05',
+      '2025-06',
+      '2025-07',
+      '2025-08',
+      '2025-09',
+      '2025-10',
+      '2025-11',
+      '2025-12',
+    ];
+    const rent = (month: string) =>
+      row({ type: 'expense', total: '6000000', category_id: 'rent', month });
+    const kpis = (summary: ReturnType<typeof summarize>) =>
+      computeFireKpis({
+        totals: summary.totals,
+        monthCount: summary.months_averaged,
+        currency: 'IDR',
+        netWorth: '0',
+        investable: '0',
+        liquidCash: '36000000',
+        settings: { ...FIRE_SETTINGS_DEFAULTS, emergency_fund_months: 6 },
+      });
+
+    test('a range with records in every month divides by all of them', () => {
+      const summary = summarize(YEAR.map(rent), YEAR);
+
+      expect(summary).toMatchObject({ months_averaged: 12, first_active_month: '2025-01' });
+      expect(summary.categories[0]?.monthly_average).toBe('6000000');
+      expect(kpis(summary)).toMatchObject({
+        true_monthly_burn: '6000000',
+        liquid_runway_months: '6.0',
+      });
+    });
+
+    test('records that start partway through count from their first month', () => {
+      // Nine empty months, then three of 6,000,000: the burn is 6,000,000, not 1,500,000
+      const summary = summarize(YEAR.slice(9).map(rent), YEAR);
+
+      expect(summary).toMatchObject({ months_averaged: 3, first_active_month: '2025-10' });
+      expect(summary.categories[0]?.monthly_average).toBe('6000000');
+      expect(kpis(summary)).toMatchObject({
+        true_monthly_burn: '6000000',
+        annualized_burn: '72000000',
+        liquid_runway_months: '6.0',
+        fire_number_primary: '1800000000',
+      });
+    });
+
+    test('a quiet month after the first record still counts', () => {
+      // October and December have rent, November has nothing: 12,000,000 over three months
+      const summary = summarize([rent('2025-10'), rent('2025-12')], YEAR);
+
+      expect(summary).toMatchObject({ months_averaged: 3, first_active_month: '2025-10' });
+      expect(kpis(summary).true_monthly_burn).toBe('4000000');
+    });
+
+    test('income alone starts the count, and so does a pass-through row', () => {
+      const salary = row({ type: 'income', total: '9000000', month: '2025-08' });
+      const refund = row({
+        type: 'income',
+        total: '1',
+        month: '2025-06',
+        intent: 'pass_through',
+      });
+
+      expect(summarize([salary, rent('2025-12')], YEAR).months_averaged).toBe(5);
+      expect(summarize([refund, rent('2025-12')], YEAR).months_averaged).toBe(7);
+    });
+
+    test('an empty range divides by nothing and reports no burn', () => {
+      const summary = summarize([], YEAR);
+
+      expect(summary).toMatchObject({ months_averaged: 0, first_active_month: null });
+      expect(kpis(summary)).toMatchObject({
+        true_monthly_burn: '0',
+        liquid_runway_months: null,
+        true_savings_rate_pct: null,
+      });
+    });
+
+    test('a record outside the range does not start the count', () => {
+      const summary = summarize([rent('2024-12'), rent('2025-11')], YEAR);
+
+      expect(summary).toMatchObject({ months_averaged: 2, first_active_month: '2025-11' });
+    });
+  });
+
   test('keeps native totals per currency next to the converted figures', () => {
     const summary = summarize([
       row({ type: 'expense', total: '500000' }),

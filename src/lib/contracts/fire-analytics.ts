@@ -63,6 +63,18 @@ export const fxRateSchema = pipe(
   check((value) => /[1-9]/.test(value), 'Rate must be greater than 0')
 );
 
+export const DEFAULT_FX_RATE_PATTERN = /^\d{1,12}(\.\d{1,18})?$/;
+
+/**
+ * The workspace fallback rate. 18 decimals, because a strong primary currency needs them:
+ * IDR to USD is about 0.0000630909912327, which 6 decimals would cut to 2 digits.
+ */
+export const defaultFxRateSchema = pipe(
+  string(),
+  regex(DEFAULT_FX_RATE_PATTERN, 'Rate must be a positive number with up to 18 decimal places'),
+  check((value) => /[1-9]/.test(value), 'Rate must be greater than 0')
+);
+
 /** A rate a response reports. An inverted pair needs more than 6 decimals to keep its digits. */
 export const reportedFxRateSchema = pipe(
   string(),
@@ -106,7 +118,7 @@ export const categoryIntentSchema = picklist(CATEGORY_INTENTS);
 export const dateRangeSchema = object({
   start_date: isoDateSchema,
   end_date: isoDateSchema,
-  /** Calendar months the range touches, both ends included. Averages divide by this. */
+  /** Calendar months the range touches, both ends included. */
   months: pipe(number(), integer(), minValue(1)),
 });
 export type DateRange = InferOutput<typeof dateRangeSchema>;
@@ -183,7 +195,7 @@ export const listExchangeRatesResponseSchema = object({
   /** One entry per currency pair that has stored rates, after filtering. */
   pairs: array(exchangeRatePairSummarySchema),
   /** Workspace fallback: primary-currency units per 1 unit of the secondary currency. */
-  default_fx_rate: nullable(fxRateSchema),
+  default_fx_rate: nullable(defaultFxRateSchema),
 });
 export type ListExchangeRatesResponse = InferOutput<typeof listExchangeRatesResponseSchema>;
 
@@ -280,7 +292,7 @@ const fireSettingsFields = object({
   conservative_swr_pct: percentInputSchema('Conservative withdrawal rate', 20),
   emergency_fund_months: pipe(number(), integer(), minValue(0), maxValue(120)),
   /** Primary-currency units per 1 unit of the secondary currency, used when no rate is stored. */
-  default_fx_rate: nullable(fxRateSchema),
+  default_fx_rate: nullable(defaultFxRateSchema),
 });
 
 /** A cautious rate asks for a bigger portfolio, so it cannot be above the withdrawal rate. */
@@ -463,7 +475,7 @@ export type FireSummaryRequest = InferInput<typeof fireSummaryRequestSchema>;
 export const fireKpisSchema = object({
   /** (income - net burn) / income over the range, forced savings counted as saved. */
   true_savings_rate_pct: nullable(decimalStringSchema),
-  /** Average net burn per month over the range. */
+  /** Net burn per month, averaged over `months_averaged`. */
   true_monthly_burn: decimalStringSchema,
   /** true_monthly_burn * 12 */
   annualized_burn: decimalStringSchema,
@@ -568,6 +580,12 @@ export const fireSummaryResponseSchema = object({
   currency: currencySchema,
   secondary_currency: nullable(currencySchema),
   settings: fireSettingsSchema,
+  /**
+   * Months every average divides by: from the first month in the range with an income or
+   * expense record through the end of the range. 0 when the range has no records.
+   */
+  months_averaged: pipe(number(), integer(), minValue(0)),
+  first_active_month: nullable(monthSchema),
   /** Latest spot rate per non-primary currency held, used for the balance figures. */
   fx_rates: array(appliedFxRateSchema),
   kpis: fireKpisSchema,

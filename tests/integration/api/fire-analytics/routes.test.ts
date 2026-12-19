@@ -507,6 +507,51 @@ describe('/api/settings/fire', () => {
     expect((await get(home.admin)).primary_swr_pct).toBe('3.75');
   });
 
+  test('the default rate keeps the decimals an inverted pair needs', async () => {
+    const response = await putFireSettings(
+      routeContext(home.admin, 'PUT', path, { body: { default_fx_rate: '0.0000630909912327' } })
+    );
+    expect(response.status).toBe(200);
+    expect((await get(home.member)).default_fx_rate).toBe('0.0000630909912327');
+
+    const tooFine = await putFireSettings(
+      routeContext(home.admin, 'PUT', path, {
+        body: { default_fx_rate: '0.0000000000000000001' },
+      })
+    );
+    expect(tooFine.status).toBe(400);
+  });
+
+  test('a cautious rate above the withdrawal rate is refused on its field', async () => {
+    const refused = async (body: Record<string, string>) => {
+      const response = await putFireSettings(routeContext(home.admin, 'PUT', path, { body }));
+      expect(response.status).toBe(400);
+      return (await response.json()) as {
+        error: {
+          code: string;
+          message: string;
+          details: Array<{ path: string[]; message: string }>;
+        };
+      };
+    };
+    const message = 'The cautious rate must not be above the withdrawal rate';
+
+    // Both sent together, and one sent against the stored other: the merged record is checked
+    for (const body of [
+      { primary_swr_pct: '3.0', conservative_swr_pct: '3.5' },
+      { conservative_swr_pct: '4.5' },
+      { primary_swr_pct: '3.0' },
+    ]) {
+      const { error } = await refused(body);
+      expect(error).toMatchObject({ code: 'VALIDATION_ERROR', message });
+      expect(error.details).toEqual([{ path: ['conservative_swr_pct'], message, code: 'check' }]);
+    }
+    expect(await get(home.admin)).toMatchObject({
+      primary_swr_pct: '4.0',
+      conservative_swr_pct: '3.5',
+    });
+  });
+
   test('another workspace keeps its own settings', async () => {
     expect(await get(other.admin)).toMatchObject({ birth_year: null, primary_swr_pct: '4.0' });
   });

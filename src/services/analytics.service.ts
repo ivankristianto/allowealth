@@ -63,6 +63,7 @@ import { WorkspaceMetaService } from './workspace-meta.service';
 import type Decimal from 'decimal.js';
 
 const DEFAULT_RANGE_MONTHS = 12;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 interface ClassTotals {
   total: Decimal;
@@ -420,6 +421,8 @@ export class AnalyticsService {
         today
       );
       if (progress.remaining_occurrences === 0) continue;
+      // A stored row could still carry a start date this cannot place; leave it out, do not fail
+      if (!ISO_DAY.test(progress.end_date)) continue;
 
       const currency = template.currency as Currency;
       const rate = converter.latestFor(currency, currentMonth);
@@ -514,10 +517,12 @@ export class AnalyticsService {
       currency: converter.primary,
       secondary_currency: converter.secondary,
       settings,
+      months_averaged: summary.months_averaged,
+      first_active_month: summary.first_active_month,
       fx_rates: netWorth.fx_rates,
       kpis: computeFireKpis({
         totals: summary.totals,
-        monthCount: range.months,
+        monthCount: summary.months_averaged,
         currency: converter.primary,
         netWorth: netWorth.net_worth,
         investable: netWorth.investable,

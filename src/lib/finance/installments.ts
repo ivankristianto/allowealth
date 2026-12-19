@@ -12,6 +12,8 @@ export interface InstallmentSchedule {
   end_date: string | null;
 }
 
+const LAST_ISO_DAY = '9999-12-31';
+
 export interface InstallmentProgress {
   completed_occurrences: number;
   skipped_occurrences: number;
@@ -45,7 +47,8 @@ export function installmentProgress(
     let low = 0;
     let high = count;
     while (low < high) {
-      const middle = (low + high) >> 1;
+      // No bit shift: a stored count can be past 32 bits
+      const middle = Math.floor((low + high) / 2);
       const due = dueDate(middle);
       // A year past 9999 has more digits and would sort before the limit as text
       if (due.length === limit.length && due <= limit) low = middle + 1;
@@ -55,8 +58,11 @@ export function installmentProgress(
   };
 
   const tracked = total - paidBeforeTracking;
-  // A template end date before the last due date cuts the schedule short
-  const scheduled = schedule.end_date ? dueOnOrBefore(schedule.end_date, tracked) : tracked;
+  // A template end date before the last due date cuts the schedule short. So does year 9999:
+  // an absurd stored count must not yield a date that is not YYYY-MM-DD.
+  const lastDay =
+    schedule.end_date && schedule.end_date < LAST_ISO_DAY ? schedule.end_date : LAST_ISO_DAY;
+  const scheduled = dueOnOrBefore(lastDay, tracked);
   const elapsed = dueOnOrBefore(today, scheduled);
 
   const skipped = Math.min(counts.skipped, scheduled);

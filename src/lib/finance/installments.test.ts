@@ -177,3 +177,39 @@ describe('installmentProgress on a very long schedule', () => {
     expect(performance.now() - started).toBeLessThan(50);
   });
 });
+
+describe('installmentProgress with a stored count no real schedule has', () => {
+  const none = { confirmed: 0, skipped: 0 };
+  const isoDay = /^\d{4}-\d{2}-\d{2}$/;
+
+  for (const total of [200_000, 5_000_000, 2_147_483_648, 2 ** 40]) {
+    test(`${total} occurrences still end on a four-digit-year date`, () => {
+      const progress = installmentProgress(
+        { ...SCHEDULE, total_occurrences: total },
+        none,
+        '2025-03-20'
+      );
+
+      expect(progress.end_date).toMatch(isoDay);
+      expect(progress.end_date.slice(0, 4)).toBe('9999');
+      expect(progress.completed_occurrences).toBe(3);
+      // January 2025 to December 9999, monthly, less the three that have passed
+      expect(progress.remaining_occurrences).toBe((9999 - 2025 + 1) * 12 - 3);
+    });
+  }
+
+  test('a count past 32 bits with an end date keeps the installment listed', () => {
+    const progress = installmentProgress(
+      { ...SCHEDULE, total_occurrences: 2_147_483_648, end_date: '2025-06-30' },
+      none,
+      '2025-03-20'
+    );
+
+    expect(progress).toEqual({
+      completed_occurrences: 3,
+      skipped_occurrences: 0,
+      remaining_occurrences: 3,
+      end_date: '2025-06-15',
+    });
+  });
+});

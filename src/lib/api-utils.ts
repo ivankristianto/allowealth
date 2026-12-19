@@ -196,7 +196,14 @@ export function routeErrorResponse(error: unknown, action: string): Response {
     return errorResponse('Unauthorized', 401);
   }
   if (error instanceof ServiceError) {
-    return errorResponse(error.message, error.statusCode, error.code);
+    // A service that validated a merged record names the fields, as body validation does
+    const issues = error.details?.issues;
+    return errorResponse(
+      error.message,
+      error.statusCode,
+      error.code,
+      Array.isArray(issues) ? issues : undefined
+    );
   }
   const errorId = logError(`Failed to ${action}`, error);
   return errorResponse(`Failed to ${action}`, 500, 'INTERNAL_ERROR', { errorId });

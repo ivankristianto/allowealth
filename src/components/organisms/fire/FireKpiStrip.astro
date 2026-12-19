@@ -37,6 +37,11 @@ const { kpis } = Astro.props;
         {kpi.value ?? 'Not available'}
       </dd>
       <dd class="mt-0.5 text-xs text-ink-muted">{kpi.hint}</dd>
+      {kpi.note && (
+        <dd class="text-xs text-ink-muted" data-kpi-note>
+          {kpi.note}
+        </dd>
+      )}
     </div>
   ))}
 </dl>
