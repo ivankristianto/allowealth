@@ -1,0 +1,35 @@
+---
+/** FIRE plan settings: ages, return and withdrawal rates, emergency fund and the fallback rate. */
+import FirePlanForm from '@/components/organisms/settings/FirePlanForm.astro';
+import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
+import { FIRE_REPORT_PATH } from '@/lib/fire/report-range';
+import { getCurrentDateISO } from '@/lib/utils/date';
+import { fireSettingsService, workspaceMetaService } from '@/services';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/login?error=unauthorized');
+// Super admins have no workspace; their area is /admin.
+if (!user.workspaceId) return Astro.redirect('/admin');
+
+const [settings, currencies, timeZone] = await Promise.all([
+  fireSettingsService.get(user.workspaceId),
+  workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
+  workspaceMetaService.getTimezone(user.workspaceId),
+]);
+---
+
+<SettingsSectionPage sectionId="fire">
+  <FirePlanForm
+    settings={settings}
+    currency={currencies.primary}
+    secondaryCurrency={currencies.secondary}
+    currentYear={Number(getCurrentDateISO(timeZone).slice(0, 4))}
+  />
+  <p class="text-sm text-ink-muted">
+    These settings feed the{' '}
+    <a href={FIRE_REPORT_PATH} class="font-semibold text-ink underline underline-offset-2">
+      FIRE report
+    </a>
+    .
+  </p>
+</SettingsSectionPage>

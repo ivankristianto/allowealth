@@ -26,7 +26,14 @@ describe('settings sections', () => {
       'apps',
       'activity',
     ]);
-    expect(sectionsInGroup('workspace').map((s) => s.id)).toEqual(['workspace', 'members', 'data']);
+    expect(sectionsInGroup('workspace').map((s) => s.id)).toEqual([
+      'workspace',
+      'members',
+      'fire',
+      'exchange-rates',
+      'sinking-funds',
+      'data',
+    ]);
   });
 
   it('throws on an unknown section id', () => {

@@ -65,6 +65,27 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     group: 'workspace',
   },
   {
+    id: 'fire',
+    href: '/settings/fire',
+    label: 'FIRE plan',
+    description: 'Birth year, target age, return and withdrawal rates',
+    group: 'workspace',
+  },
+  {
+    id: 'exchange-rates',
+    href: '/settings/exchange-rates',
+    label: 'Exchange rates',
+    description: 'Monthly rates between your two currencies',
+    group: 'workspace',
+  },
+  {
+    id: 'sinking-funds',
+    href: '/settings/sinking-funds',
+    label: 'Sinking funds',
+    description: 'Cash set aside each month for known costs',
+    group: 'workspace',
+  },
+  {
     id: 'data',
     href: '/settings/data',
     label: 'Data',
