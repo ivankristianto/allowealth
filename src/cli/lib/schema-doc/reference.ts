@@ -37,6 +37,11 @@ export const TABLE_GROUPS: TableGroup[] = [
     ],
   },
   {
+    title: 'Analytics & FIRE',
+    note: 'Monthly FX spot rates, sinking funds, and the contribution ledger behind cost basis and XIRR.',
+    tables: ['exchange_rates', 'sinking_funds', 'account_cashflows'],
+  },
+  {
     title: 'Workspaces & users',
     note: 'The tenant boundary, its members, their preferences, MCP app passwords and the audit trail.',
     tables: [

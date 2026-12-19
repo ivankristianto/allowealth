@@ -557,6 +557,7 @@ The DB table is named `budget_categories`; the Drizzle export is `categories` fo
   - `created_by_user_id`: User who created this category
   - `name`: Category name
   - `type`: 'expense' | 'income'
+  - `intent`: How the category counts toward household burn: 'consumption' (default) | 'fixed_obligation' | 'pass_through' | 'forced_savings'
   - `description`: Optional description (max 200 chars)
   - `icon`: Lucide icon name (default: 'tag')
   - `color`: Semantic theme color class (default: 'bg-neutral')
@@ -642,7 +643,7 @@ Accounts representing both accounts (what you own) and liabilities (what you owe
 - **Key Fields**:
   - `workspace_id`: Workspace this account belongs to
   - `created_by_user_id`: User who created this account
-  - `type`: Account type ('cash', 'bank_account', 'e_wallet', 'mutual_fund', 'bond', 'crypto', 'stock', 'other') or Liability type ('credit_card', 'loan')
+  - `type`: Account type ('cash', 'bank_account', 'e_wallet', 'mutual_fund', 'bond', 'crypto', 'stock', 'gold', 'insurance_cash_value', 'retirement', 'other') or Liability type ('credit_card', 'loan')
   - `account_class`: Classification for allocation calculations ('liquid' | 'non_liquid' | 'debt')
   - `balance`: Current value (positive for accounts, positive for liabilities - represents amount owed) (string for precision)
   - `initial_balance`: Original balance at creation (string for precision)
@@ -717,6 +718,53 @@ Individual account values within a snapshot.
   - `balance`: Account value at snapshot time (string for precision)
   - `currency`: Currency code (e.g., IDR, USD)
 - **Use Case**: Detailed breakdown of monthly net worth
+
+### Analytics & FIRE
+
+#### `exchange_rates`
+
+Monthly FX spot rates per workspace.
+
+- **Primary Key**: `id` (text)
+- **Foreign Keys**:
+  - `workspace_id` → `workspaces.id` (cascade delete)
+  - `created_by_user_id` → `users.id` (set null)
+- **Key Fields**:
+  - `base_currency`, `quote_currency`: The pair, e.g. USD and IDR
+  - `month`: `YYYY-MM`
+  - `rate`: Quote units per 1 base unit, decimal string with up to 6 places
+- **Constraints**: Unique on (`workspace_id`, `base_currency`, `quote_currency`, `month`)
+- **Use Case**: Converting a month's cash flow at that month's rate, 12-month median rates, and the latest spot rate for net worth
+
+#### `sinking_funds`
+
+Buckets that hold back liquid cash for lumpy costs.
+
+- **Primary Key**: `id` (text)
+- **Foreign Keys**:
+  - `workspace_id` → `workspaces.id` (cascade delete)
+  - `created_by_user_id` → `users.id`
+  - `linked_category_id` → `budget_categories.id` (set null)
+- **Key Fields**:
+  - `target_amount`, `monthly_allocation`: Decimal strings in `currency`
+  - `start_month`: `YYYY-MM`, the first month an allocation accrues
+  - `is_active`: An inactive fund reserves nothing
+- **Use Case**: Safe-to-Spend, which is liquid cash minus what active funds reserve. The reserved amount is computed, not stored
+
+#### `account_cashflows`
+
+Contributions, withdrawals and valuations that no transfer transaction recorded.
+
+- **Primary Key**: `id` (text)
+- **Foreign Keys**:
+  - `workspace_id` → `workspaces.id` (cascade delete)
+  - `account_id` → `accounts.id` (cascade delete)
+  - `created_by_user_id` → `users.id` (set null)
+- **Key Fields**:
+  - `type`: 'contribution' | 'withdrawal' | 'valuation'
+  - `amount`: Positive decimal string in the account's `currency`
+  - `flow_date`: `YYYY-MM-DD` in the workspace calendar
+- **Use Case**: Cost basis, unrealized gain and XIRR. Opening balances and transfer transactions count as flows without a row here
 
 ## Data Type Conventions
 
