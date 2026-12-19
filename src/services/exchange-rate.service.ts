@@ -14,7 +14,7 @@ import {
 } from '@/lib/contracts/fire-analytics';
 import {
   IDENTITY_RATE,
-  convertAmount,
+  applyRate,
   invertRates,
   latestRate,
   medianRate,
@@ -23,7 +23,7 @@ import {
   type MonthlyRate,
   type ResolvedRate,
 } from '@/lib/finance/fx';
-import { rateString, roundMoney, type DecimalInput } from '@/lib/finance/money';
+import { rateString, reportedRateString, roundMoney, type DecimalInput } from '@/lib/finance/money';
 import { parseInput } from './base/parse-input';
 import { FireSettingsService } from './fire-settings.service';
 import { AnalyticsServiceError, ServiceErrorCode } from './service-errors';
@@ -220,7 +220,7 @@ export class ExchangeRateService {
     if (!settings.default_fx_rate || !secondary) return null;
     if (base === secondary && quote === primary) return settings.default_fx_rate;
     if (base === primary && quote === secondary) {
-      return invertRates([{ month: '', rate: settings.default_fx_rate }])[0]!.rate;
+      return invertRates([{ month: '', rate: settings.default_fx_rate }])[0]!;
     }
     return null;
   }
@@ -284,8 +284,8 @@ export class ExchangeRateService {
       );
     }
     return {
-      amount: roundMoney(convertAmount(input.amount, resolved.rate), input.to).toFixed(),
-      rate: rateString(resolved.rate),
+      amount: roundMoney(applyRate(input.amount, resolved), input.to).toFixed(),
+      rate: reportedRateString(resolved.rate),
       source: resolved.source,
     };
   }

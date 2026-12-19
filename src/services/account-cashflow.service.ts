@@ -22,6 +22,7 @@ import {
   percentString,
   toDecimal,
 } from '@/lib/finance/money';
+import { applyRate } from '@/lib/finance/fx';
 import { monthOfDate } from '@/lib/finance/months';
 import {
   computePerformance,
@@ -29,6 +30,7 @@ import {
   type InvestmentPerformance,
 } from '@/lib/finance/performance';
 import type { AccountType } from '@/lib/types/account';
+import { getCurrentDateISO } from '@/lib/utils/date';
 import { normalizeAmount } from '@/lib/validation/amount';
 import { parseInput } from './base/parse-input';
 import { ExchangeRateService } from './exchange-rate.service';
@@ -51,6 +53,7 @@ function toContract(row: AccountCashflowRow): AccountCashflow {
   };
 }
 
+/** Transaction dates are stored as UTC midnight of the workspace calendar day. */
 function isoDay(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
@@ -197,10 +200,13 @@ export class AccountCashflowService {
     workspaceId: string,
     now: Date = new Date()
   ): Promise<InvestmentPerformanceResponse> {
-    const [today, converter] = await Promise.all([
-      this.meta.getWorkspaceToday(workspaceId, now),
+    const [timeZone, converter] = await Promise.all([
+      this.meta.getTimezone(workspaceId),
       this.exchangeRates.getConverter(workspaceId),
     ]);
+    const today = getCurrentDateISO(timeZone, now);
+    // Instants (an account's opening, its last balance update) fall on the workspace's day
+    const workspaceDay = (instant: Date) => getCurrentDateISO(timeZone, instant);
     const primary = converter.primary;
     const { accounts, accountHistory, accountCashflows, transactions } = this.schema;
 
@@ -229,7 +235,14 @@ export class AccountCashflowService {
       )
       .orderBy(asc(accounts.name));
     if (investmentAccounts.length === 0) {
-      return { as_of: today, currency: primary, accounts: [], asset_classes: [], missing_fx: [] };
+      return {
+        as_of: today,
+        currency: primary,
+        accounts: [],
+        account_rows_withheld: false,
+        asset_classes: [],
+        missing_fx: [],
+      };
     }
 
     const accountIds = investmentAccounts.map((account) => account.id);
@@ -281,7 +294,7 @@ export class AccountCashflowService {
       if (opening.greaterThan(0)) {
         const openedAt =
           account.opened_at === null ? account.created_at : new Date(account.opened_at * 1000);
-        flows.push({ date: isoDay(openedAt), type: 'contribution', amount: opening });
+        flows.push({ date: workspaceDay(openedAt), type: 'contribution', amount: opening });
       }
       for (const transfer of transfers) {
         const date = isoDay(transfer.transaction_date);
@@ -294,7 +307,7 @@ export class AccountCashflowService {
       }
 
       let value = toDecimal(account.balance);
-      let valueDate = isoDay(account.last_updated);
+      let valueDate = workspaceDay(account.last_updated);
       for (const row of ledger) {
         if (row.account_id !== account.id) continue;
         if (row.type === 'valuation') {
@@ -325,7 +338,7 @@ export class AccountCashflowService {
           convertible = false;
           break;
         }
-        converted.push({ ...flow, amount: toDecimal(flow.amount).times(rate.rate) });
+        converted.push({ ...flow, amount: applyRate(flow.amount, rate) });
       }
       if (!convertible || !latest) {
         missing.add(currency);
@@ -334,7 +347,7 @@ export class AccountCashflowService {
       const classTotals = perClass.get(assetClass) ?? { flows: [], value: ZERO, account_count: 0 };
       perClass.set(assetClass, classTotals);
       classTotals.flows.push(...converted);
-      classTotals.value = classTotals.value.plus(value.times(latest.rate));
+      classTotals.value = classTotals.value.plus(applyRate(value, latest));
       classTotals.account_count += 1;
     }
 
@@ -353,6 +366,7 @@ export class AccountCashflowService {
       as_of: today,
       currency: primary,
       accounts: accountRows,
+      account_rows_withheld: false,
       asset_classes: classRows,
       missing_fx: [...missing].sort(),
     };

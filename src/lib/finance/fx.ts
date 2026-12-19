@@ -5,12 +5,17 @@ import { addMonths } from './months';
 export interface MonthlyRate {
   month: string;
   rate: string;
+  /** Set when `rate` is the reciprocal of a rate stored the other way round. */
+  stored_inverse?: string;
 }
 
 export type FxRateSource = 'identity' | 'spot' | 'previous_month' | 'next_month' | 'default';
 
 export interface ResolvedRate {
+  /** Multiplier. For a pair stored the other way round this is a reciprocal, for display only. */
   rate: Decimal;
+  /** The stored rate of an inverted pair. `applyRate` divides by it and never rounds a reciprocal. */
+  divisor?: Decimal;
   source: FxRateSource;
   /** The stored month the rate came from; null for identity and default rates. */
   source_month: string | null;
@@ -28,9 +33,21 @@ export const IDENTITY_RATE: ResolvedRate = {
   source_month: null,
 };
 
-function defaultRate(fallback: DecimalInput | null | undefined): ResolvedRate | null {
+export type FallbackRate = DecimalInput | Pick<MonthlyRate, 'rate' | 'stored_inverse'>;
+
+function rateParts(entry: Pick<MonthlyRate, 'rate' | 'stored_inverse'>) {
+  return entry.stored_inverse === undefined
+    ? { rate: toDecimal(entry.rate) }
+    : { rate: toDecimal(entry.rate), divisor: toDecimal(entry.stored_inverse) };
+}
+
+function defaultRate(fallback: FallbackRate | null | undefined): ResolvedRate | null {
   if (fallback === null || fallback === undefined) return null;
-  return { rate: toDecimal(fallback), source: 'default', source_month: null };
+  const parts =
+    typeof fallback === 'object' && 'rate' in fallback
+      ? rateParts(fallback)
+      : { rate: toDecimal(fallback) };
+  return { ...parts, source: 'default', source_month: null };
 }
 
 /**
@@ -40,14 +57,14 @@ function defaultRate(fallback: DecimalInput | null | undefined): ResolvedRate | 
 export function resolveMonthlyRate(
   rates: readonly MonthlyRate[],
   month: string,
-  fallback?: DecimalInput | null
+  fallback?: FallbackRate | null
 ): ResolvedRate | null {
   let previous: MonthlyRate | null = null;
   let next: MonthlyRate | null = null;
 
   for (const entry of rates) {
     if (entry.month === month) {
-      return { rate: toDecimal(entry.rate), source: 'spot', source_month: entry.month };
+      return { ...rateParts(entry), source: 'spot', source_month: entry.month };
     }
     if (entry.month < month && (previous === null || entry.month > previous.month)) {
       previous = entry;
@@ -59,13 +76,13 @@ export function resolveMonthlyRate(
 
   if (previous) {
     return {
-      rate: toDecimal(previous.rate),
+      ...rateParts(previous),
       source: 'previous_month',
       source_month: previous.month,
     };
   }
   if (next) {
-    return { rate: toDecimal(next.rate), source: 'next_month', source_month: next.month };
+    return { ...rateParts(next), source: 'next_month', source_month: next.month };
   }
   return defaultRate(fallback);
 }
@@ -73,7 +90,7 @@ export function resolveMonthlyRate(
 /** The most recent stored rate at or before `asOfMonth` (any month when omitted), else `fallback`. */
 export function latestRate(
   rates: readonly MonthlyRate[],
-  fallback?: DecimalInput | null,
+  fallback?: FallbackRate | null,
   asOfMonth?: string
 ): ResolvedRate | null {
   let latest: MonthlyRate | null = null;
@@ -82,7 +99,7 @@ export function latestRate(
     if (latest === null || entry.month > latest.month) latest = entry;
   }
   if (latest) {
-    return { rate: toDecimal(latest.rate), source: 'spot', source_month: latest.month };
+    return { ...rateParts(latest), source: 'spot', source_month: latest.month };
   }
   return defaultRate(fallback);
 }
@@ -94,7 +111,7 @@ export function latestRate(
 export function medianRate(
   rates: readonly MonthlyRate[],
   endMonth: string,
-  fallback?: DecimalInput | null,
+  fallback?: FallbackRate | null,
   windowMonths = 12
 ): MedianRate | null {
   const startMonth = addMonths(endMonth, -(windowMonths - 1));
@@ -121,11 +138,19 @@ export function convertAmount(amount: DecimalInput, rate: DecimalInput): Decimal
   return toDecimal(amount).times(toDecimal(rate));
 }
 
-/** Turn stored base→quote rates into quote→base rates. */
+/** `amount` converted at a resolved rate, unrounded: multiplied, or divided for an inverted pair. */
+export function applyRate(amount: DecimalInput, rate: ResolvedRate): Decimal {
+  return rate.divisor
+    ? toDecimal(amount).dividedBy(rate.divisor)
+    : toDecimal(amount).times(rate.rate);
+}
+
+/** Turn stored base→quote rates into quote→base rates that remember the stored value. */
 export function invertRates(rates: readonly MonthlyRate[]): MonthlyRate[] {
   const one = new FinanceDecimal(1);
   return rates.map((entry) => ({
     month: entry.month,
     rate: one.dividedBy(toDecimal(entry.rate)).toFixed(),
+    stored_inverse: entry.rate,
   }));
 }

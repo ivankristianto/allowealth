@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import { parse } from 'valibot';
 import * as schema from '@/db/schema/sqlite';
 import { resetCacheManager } from '@/lib/cache';
@@ -13,6 +14,7 @@ import { ExchangeRateService } from './exchange-rate.service';
 import { FireSettingsService } from './fire-settings.service';
 import { ServiceError } from './service-errors';
 import { createFinanceFixture, type FinanceFixture } from './test-helpers/finance-fixtures';
+import { WorkspaceMetaService } from './workspace-meta.service';
 
 const NOW = new Date('2025-07-10T03:00:00Z');
 const Q1 = { start_date: '2025-01-01', end_date: '2025-03-31' };
@@ -333,6 +335,33 @@ describe('AnalyticsService', () => {
       ]);
     });
 
+    test('measures staleness in the workspace calendar, not in UTC', async () => {
+      await new WorkspaceMetaService(fixture.memory.db).setTimezone(ws, 'Asia/Jakarta');
+      const morning = fixture.addAccount({ name: 'Morning Update', type: 'cash', balance: '1' });
+      const evening = fixture.addAccount({ name: 'Evening Update', type: 'cash', balance: '1' });
+      const setUpdated = (id: string, instant: string) =>
+        fixture.memory.db
+          .update(schema.accounts)
+          .set({ last_updated: new Date(instant) })
+          .where(eq(schema.accounts.id, id))
+          .run();
+      // 01:00 on 2 March in Jakarta, which is still 1 March in UTC
+      setUpdated(morning, '2024-03-01T18:00:00Z');
+      // 23:00 on 1 March in Jakarta
+      setUpdated(evening, '2024-03-01T16:00:00Z');
+
+      // 17:00 on 1 April in Jakarta: 30 days after 2 March, 31 after 1 March
+      const breakdown = await service.getNetWorthBreakdown(ws, new Date('2024-04-01T10:00:00Z'));
+      const byName = new Map(breakdown.stale_accounts.map((account) => [account.name, account]));
+
+      expect(breakdown.as_of).toBe('2024-04-01');
+      expect(byName.has('Morning Update')).toBe(false);
+      expect(byName.get('Evening Update')).toMatchObject({
+        last_updated: '2024-03-01',
+        days_since_update: 31,
+      });
+    });
+
     test('flags active accounts last updated more than 30 days ago, oldest first', async () => {
       const breakdown = await service.getNetWorthBreakdown(ws, NOW);
 
@@ -610,8 +639,10 @@ describe('AnalyticsService', () => {
         template_id: 'car',
         category_name: 'Car Loan',
         total_occurrences: 36,
-        completed_occurrences: 30,
-        remaining_occurrences: 6,
+        // Payments 25 to 31 were due by 10 July; six of them were confirmed
+        completed_occurrences: 31,
+        skipped_occurrences: 0,
+        remaining_occurrences: 5,
         end_date: '2025-12-05',
         monthly_amount: '4500000',
         freed_annual_burn: '54000000',
@@ -621,12 +652,51 @@ describe('AnalyticsService', () => {
       expect(rolloffs[0]).toMatchObject({
         currency: 'USD',
         amount: '50',
-        remaining_occurrences: 3,
+        completed_occurrences: 4,
+        remaining_occurrences: 2,
         end_date: '2025-09-05',
         monthly_amount: '810000',
         freed_annual_burn: '9720000',
       });
       expect(rolloffs[2]?.counts_toward_burn).toBe(false);
+    });
+
+    test('counts an installment down by date when nobody confirmed its occurrences', async () => {
+      const carLoan = fixture.addCategory({ name: 'Car Loan', intent: 'fixed_obligation' });
+      // Backfilled history: no occurrence was ever confirmed
+      addInstallment({
+        id: 'running',
+        name: 'Still Running',
+        categoryId: carLoan,
+        amount: '1000000',
+        total: 12,
+        startDate: '2025-03-05',
+      });
+      addInstallment({
+        id: 'ran-out',
+        name: 'Schedule Ended',
+        categoryId: carLoan,
+        amount: '1000000',
+        total: 6,
+        startDate: '2024-11-05',
+      });
+
+      const { installment_rolloffs: rolloffs, as_of: asOf } = await service.getFireSummary(
+        ws,
+        Q1,
+        NOW
+      );
+
+      // March to July are due by 10 July; the schedule that ended in April is no longer listed
+      expect(rolloffs).toHaveLength(1);
+      expect(rolloffs[0]).toMatchObject({
+        name: 'Still Running',
+        completed_occurrences: 5,
+        skipped_occurrences: 0,
+        remaining_occurrences: 7,
+        end_date: '2026-02-05',
+      });
+      expect(rolloffs.every((rolloff) => rolloff.end_date > asOf)).toBe(true);
     });
 
     test('carries the workspace settings and matches the committed response schema', async () => {

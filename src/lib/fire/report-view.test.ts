@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { FireSummaryResponse } from '@/lib/contracts/fire-analytics';
 import {
+  investableContribution,
   buildFireKpis,
   buildFireProjection,
   buildFireSimulator,
@@ -129,10 +130,29 @@ describe('buildFireSimulator', () => {
       decimals: 0,
       startingPortfolio: '900000000',
       excessCash: '80000000',
-      annualSurplus: '115000000',
+      annualContribution: '115000000',
       annualBurn: '240000000',
       horizonYears: 20,
     });
+  });
+
+  it('leaves forced savings out of what the portfolio receives each year', () => {
+    // 6 months with 1,000,000 a month into a pension: 12,000,000 a year never reaches the portfolio
+    const month = (name: string) =>
+      ({ month: name, forced_savings: '1000000' }) as FireSummaryResponse['monthly'][number];
+    const pension = summary({
+      monthly: ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'].map(month),
+    });
+
+    expect(investableContribution(pension)).toBe('103000000');
+    expect(buildFireSimulator(pension).inputs.annualContribution).toBe('103000000');
+    expect(buildFireSimulator(summary()).inputs.annualContribution).toBe('115000000');
+
+    const options = buildFireSimulator(pension).options;
+    const withPension = buildFireProjection(pension, options).years[1]!;
+    const without = buildFireProjection(summary(), options).years[1]!;
+    expect(withPension.contribution).toBe('103000000');
+    expect(BigInt(without.portfolio) - BigInt(withPension.portfolio)).toBe(12000000n);
   });
 
   it('counts years when no birth year is set', () => {
@@ -180,6 +200,7 @@ describe('buildFireSimulator', () => {
       interval_count: 1,
       total_occurrences: 12,
       completed_occurrences: 4,
+      skipped_occurrences: 0,
       remaining_occurrences: 8,
       end_date: '2027-03-15',
       monthly_amount: '1500000',

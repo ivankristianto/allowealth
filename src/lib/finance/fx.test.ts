@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { invertRates, latestRate, medianRate, resolveMonthlyRate, type MonthlyRate } from './fx';
+import {
+  applyRate,
+  invertRates,
+  latestRate,
+  medianRate,
+  resolveMonthlyRate,
+  type MonthlyRate,
+} from './fx';
+import { toDecimal } from './money';
 
 const RATES: MonthlyRate[] = [
   { month: '2025-03', rate: '16400' },
@@ -103,9 +111,39 @@ describe('medianRate', () => {
 });
 
 describe('invertRates', () => {
-  test('turns base→quote rates into quote→base rates that round-trip', () => {
+  test('turns base→quote rates into quote→base rates that remember the stored rate', () => {
     const [inverted] = invertRates([{ month: '2025-01', rate: '16000' }]);
-    expect(inverted?.month).toBe('2025-01');
-    expect(inverted?.rate).toBe('0.0000625');
+    expect(inverted).toEqual({ month: '2025-01', rate: '0.0000625', stored_inverse: '16000' });
+  });
+});
+
+describe('applyRate', () => {
+  const stored = [{ month: '2024-03', rate: '15850.123456' }];
+
+  test('multiplies by a rate stored in the direction asked for', () => {
+    const rate = resolveMonthlyRate(stored, '2024-03')!;
+    expect(rate.divisor).toBeUndefined();
+    expect(applyRate('10.07', rate).toFixed(6)).toBe('159610.743202');
+  });
+
+  test('divides by the stored rate of an inverted pair, in every fallback', () => {
+    const inverted = invertRates(stored);
+    for (const rate of [
+      resolveMonthlyRate(inverted, '2024-03')!,
+      resolveMonthlyRate(inverted, '2024-05')!,
+      resolveMonthlyRate(inverted, '2024-01')!,
+      latestRate(inverted)!,
+      resolveMonthlyRate([], '2024-03', inverted[0])!,
+    ]) {
+      expect(rate.divisor?.toFixed()).toBe('15850.123456');
+      // 3 * 15850.123456 / 15850.123456 is exactly 3; a rounded reciprocal would miss it
+      expect(applyRate('47550.370368', rate).toFixed()).toBe('3');
+    }
+  });
+
+  test('a rounded reciprocal would lose the cents this keeps', () => {
+    const rate = resolveMonthlyRate(invertRates(stored), '2024-03')!;
+    expect(applyRate('1000000', rate).toFixed(2)).toBe('63.09');
+    expect(toDecimal('1000000').times('0.000063').toFixed(2)).toBe('63.00');
   });
 });

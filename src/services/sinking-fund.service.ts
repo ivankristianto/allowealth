@@ -20,6 +20,7 @@ import {
   storedAmountString,
   toDecimal,
 } from '@/lib/finance/money';
+import { applyRate } from '@/lib/finance/fx';
 import { monthOfDate } from '@/lib/finance/months';
 import { reservedAmount, safeToSpend } from '@/lib/finance/sinking-funds';
 import { normalizeAmount } from '@/lib/validation/amount';
@@ -312,8 +313,8 @@ export class SinkingFundService {
         missing.add(currency);
         continue;
       }
-      liquidTotal = liquidTotal.plus(totals.liquid.times(rate.rate));
-      reservedTotal = reservedTotal.plus(totals.reserved.times(rate.rate));
+      liquidTotal = liquidTotal.plus(applyRate(totals.liquid, rate));
+      reservedTotal = reservedTotal.plus(applyRate(totals.reserved, rate));
     }
 
     return {

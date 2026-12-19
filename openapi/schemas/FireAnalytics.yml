@@ -33,6 +33,14 @@ FxRate:
   description: Quote units per 1 base unit, above zero, up to 6 decimal places, as a string.
   example: '16250.5'
 
+ReportedFxRate:
+  type: string
+  pattern: '^\d{1,12}(\.\d{1,24})?$'
+  description: >-
+    A rate a response applied, as a string. Up to 6 decimals, or 12 significant digits when the
+    pair is stored the other way round and the rate is a reciprocal.
+  example: '0.0000630910050364'
+
 FxRateSource:
   type: string
   enum: [identity, spot, previous_month, next_month, default]
@@ -312,7 +320,7 @@ MonthlySummaryRow:
     fx_rate:
       description: Rate applied to the secondary currency this month. Null with one currency or no rate.
       oneOf:
-        - $ref: '#/FxRate'
+        - $ref: '#/ReportedFxRate'
         - type: 'null'
     fx_rate_source:
       oneOf:
@@ -405,7 +413,7 @@ AppliedFxRate:
     quote_currency:
       $ref: '#/Currency'
     rate:
-      $ref: '#/FxRate'
+      $ref: '#/ReportedFxRate'
     source:
       $ref: '#/FxRateSource'
     source_month:
@@ -429,6 +437,7 @@ NetWorthBreakdown:
       by_currency,
       stale_threshold_days,
       stale_accounts,
+      account_rows_withheld,
       missing_fx,
     ]
   properties:
@@ -504,6 +513,11 @@ NetWorthBreakdown:
     stale_threshold_days:
       type: integer
       example: 30
+    account_rows_withheld:
+      type: boolean
+      description: >-
+        True when the request used a token without `accounts:read`. `stale_accounts` is then
+        empty whatever the balances are.
     stale_accounts:
       type: array
       description: Active accounts whose balance was last updated more than `stale_threshold_days` ago.
@@ -709,6 +723,7 @@ FireSummary:
             interval_count,
             total_occurrences,
             completed_occurrences,
+            skipped_occurrences,
             remaining_occurrences,
             end_date,
             monthly_amount,
@@ -742,11 +757,19 @@ FireSummary:
           completed_occurrences:
             type: integer
             minimum: 0
+            description: >-
+              Paid, or due on or before `as_of` and not skipped. An occurrence nobody confirmed
+              still counts once its due date has passed.
+          skipped_occurrences:
+            type: integer
+            minimum: 0
           remaining_occurrences:
             type: integer
             minimum: 0
+            description: Still to come. With completed and skipped it adds up to the schedule.
           end_date:
             $ref: '#/IsoDate'
+            description: Due date of the last scheduled occurrence.
           monthly_amount:
             $ref: '#/NullableDecimalString'
           freed_annual_burn:
@@ -1087,8 +1110,13 @@ XirrStatus:
 
 InvestmentPerformance:
   type: object
-  required: [as_of, currency, accounts, asset_classes, missing_fx]
+  required: [as_of, currency, accounts, account_rows_withheld, asset_classes, missing_fx]
   properties:
+    account_rows_withheld:
+      type: boolean
+      description: >-
+        True when the request used a token without `accounts:read`. `accounts` is then empty;
+        the per-class totals are still complete.
     as_of:
       $ref: '#/IsoDate'
     currency:

@@ -75,6 +75,13 @@ export const fxRateSchema = pipe(
   check((value) => /[1-9]/.test(value), 'Rate must be greater than 0')
 );
 
+/** A rate a response reports. An inverted pair needs more than 6 decimals to keep its digits. */
+export const reportedFxRateSchema = pipe(
+  string(),
+  regex(/^\d{1,12}(\.\d{1,24})?$/, 'Rate must be a plain positive decimal'),
+  check((value) => /[1-9]/.test(value), 'Rate must be greater than 0')
+);
+
 const moneyAmountSchema = pipe(
   string(),
   regex(/^\d{1,15}(\.\d{1,2})?$/, 'Amount must be a plain number with up to 2 decimal places')
@@ -300,7 +307,7 @@ export type MonthlySummaryRequest = InferOutput<typeof monthlySummaryRequestSche
 
 export const monthlyCurrencyTotalsSchema = object({
   currency: currencySchema,
-  /** Native-currency totals, before conversion. */
+  /** Native-currency totals, before conversion. Like `income`, this leaves out pass-through income. */
   income: decimalStringSchema,
   gross_expense: decimalStringSchema,
 });
@@ -308,7 +315,7 @@ export const monthlyCurrencyTotalsSchema = object({
 export const monthlySummaryRowSchema = object({
   month: monthSchema,
   /** Rate applied to the secondary currency this month; null with a single currency or no rate. */
-  fx_rate: nullable(fxRateSchema),
+  fx_rate: nullable(reportedFxRateSchema),
   fx_rate_source: nullable(fxRateSourceSchema),
   /** Income in the primary currency, pass-through income (reimbursements received) left out. */
   income: decimalStringSchema,
@@ -358,7 +365,7 @@ export type NetWorthBreakdownRequest = InferOutput<typeof netWorthBreakdownReque
 export const appliedFxRateSchema = object({
   base_currency: currencySchema,
   quote_currency: currencySchema,
-  rate: fxRateSchema,
+  rate: reportedFxRateSchema,
   source: fxRateSourceSchema,
   source_month: nullable(monthSchema),
 });
@@ -425,6 +432,8 @@ export const netWorthBreakdownResponseSchema = object({
   stale_threshold_days: number(),
   /** Active accounts whose balance was last updated more than `stale_threshold_days` ago. */
   stale_accounts: array(staleAccountSchema),
+  /** True when the token lacks `accounts:read`, so `stale_accounts` was emptied. */
+  account_rows_withheld: boolean(),
   missing_fx: array(currencySchema),
 });
 export type NetWorthBreakdownResponse = InferOutput<typeof netWorthBreakdownResponseSchema>;
@@ -535,9 +544,12 @@ export const installmentRolloffSchema = object({
   frequency: picklist(['weekly', 'monthly']),
   interval_count: pipe(number(), integer(), minValue(1)),
   total_occurrences: pipe(number(), integer(), minValue(1)),
+  /** Paid, or due on or before `as_of` and not skipped: an unconfirmed past occurrence counts. */
   completed_occurrences: pipe(number(), integer(), minValue(0)),
+  skipped_occurrences: pipe(number(), integer(), minValue(0)),
+  /** Still to come. With completed and skipped it adds up to the scheduled occurrences. */
   remaining_occurrences: pipe(number(), integer(), minValue(0)),
-  /** Due date of the last occurrence. */
+  /** Due date of the last scheduled occurrence, always after `as_of` for a listed installment. */
   end_date: isoDateSchema,
   /** Cost of one month of this installment in the primary currency. */
   monthly_amount: nullable(decimalStringSchema),
@@ -779,6 +791,8 @@ export const investmentPerformanceResponseSchema = object({
   as_of: isoDateSchema,
   currency: currencySchema,
   accounts: array(accountPerformanceSchema),
+  /** True when the token lacks `accounts:read`, so `accounts` was emptied. */
+  account_rows_withheld: boolean(),
   asset_classes: array(assetClassPerformanceSchema),
   missing_fx: array(currencySchema),
 });

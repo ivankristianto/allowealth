@@ -8,7 +8,7 @@ import type {
   FireSummaryResponse,
   FxRateSource,
 } from '@/lib/contracts/fire-analytics';
-import { moneyString, sumDecimals } from '@/lib/finance/money';
+import { moneyString, reportingDecimals, sumDecimals, toDecimal } from '@/lib/finance/money';
 import { formatPeriodLabel, shortPeriodLabel } from '@/lib/utils/date';
 import { formatMoneyString, formatPercentString, formatRateString } from './format';
 import {
@@ -21,7 +21,6 @@ import {
   type ProjectionOptions,
 } from '@/lib/finance/fire-projection';
 
-const WHOLE_UNIT_CURRENCIES: ReadonlySet<Currency> = new Set<Currency>(['IDR', 'JPY', 'KRW']);
 const DEFAULT_TARGET_AGE = 50;
 const DEFAULT_TARGET_YEARS = 15;
 
@@ -167,6 +166,21 @@ function clampNumber(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+/**
+ * Yearly savings that land in the investable portfolio. The surplus counts forced savings as
+ * saved, but they go to accounts (a pension, say) the projected portfolio does not hold.
+ */
+export function investableContribution(
+  summary: Pick<FireSummaryResponse, 'kpis' | 'monthly' | 'range' | 'currency'>
+): string {
+  const forcedSavings = sumDecimals(summary.monthly.map((row) => row.forced_savings));
+  const yearlyForcedSavings = forcedSavings.times(12).dividedBy(Math.max(summary.range.months, 1));
+  return moneyString(
+    toDecimal(summary.kpis.annual_surplus).minus(yearlyForcedSavings),
+    summary.currency
+  );
+}
+
 export function buildFireSimulator(summary: FireSummaryResponse): FireSimulatorModel {
   const { kpis, settings, currency, as_of: asOf } = summary;
   const horizonYears = projectionHorizon(asOf, settings.birth_year);
@@ -202,10 +216,10 @@ export function buildFireSimulator(summary: FireSummaryResponse): FireSimulatorM
     inputs: {
       asOf,
       birthYear: settings.birth_year,
-      decimals: WHOLE_UNIT_CURRENCIES.has(currency) ? 0 : 2,
+      decimals: reportingDecimals(currency),
       startingPortfolio: kpis.invested_plus_gold,
       excessCash: kpis.excess_cash_above_ef,
-      annualSurplus: kpis.annual_surplus,
+      annualContribution: investableContribution(summary),
       annualBurn: kpis.annualized_burn,
       primarySwrPct: settings.primary_swr_pct,
       conservativeSwrPct: settings.conservative_swr_pct,

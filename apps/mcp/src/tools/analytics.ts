@@ -7,6 +7,7 @@ import {
   monthlySummaryRequestSchema,
   netWorthBreakdownRequestSchema,
 } from '@/lib/contracts/fire-analytics';
+import { limitNetWorthBreakdown } from '@/lib/permissions/account-rows';
 import type { ToolContext } from './types.js';
 
 const DECIMALS_NOTE =
@@ -57,7 +58,7 @@ export const monthlySummaryTool: Tool = {
 
 export const netWorthBreakdownTool: Tool = {
   name: 'get_net_worth_breakdown',
-  description: `Current balances grouped by asset class and by currency at the latest exchange rate, with net worth, liquid cash, investable assets and the accounts whose balance is more than 30 days old. Same JSON as GET /api/reports/net-worth-breakdown. ${DECIMALS_NOTE}`,
+  description: `Current balances grouped by asset class and by currency at the latest exchange rate, with net worth, liquid cash, investable assets and the accounts whose balance is more than 30 days old. The stale accounts are listed only for a token that also holds accounts:read; without it account_rows_withheld is true. Same JSON as GET /api/reports/net-worth-breakdown. ${DECIMALS_NOTE}`,
   inputSchema: { type: 'object', properties: {} },
 };
 
@@ -92,7 +93,8 @@ export async function handleGetMonthlySummary(args: Record<string, unknown>, ctx
 
 export async function handleGetNetWorthBreakdown(args: Record<string, unknown>, ctx: ToolContext) {
   parse(netWorthBreakdownRequestSchema, args);
-  return jsonResult(await ctx.services.analytics.getNetWorthBreakdown(ctx.auth.workspaceId));
+  const breakdown = await ctx.services.analytics.getNetWorthBreakdown(ctx.auth.workspaceId);
+  return jsonResult(limitNetWorthBreakdown(breakdown, ctx.auth.permissions));
 }
 
 export async function handleListExchangeRates(args: Record<string, unknown>, ctx: ToolContext) {

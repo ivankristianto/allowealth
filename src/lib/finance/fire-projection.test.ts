@@ -14,7 +14,7 @@ const inputs: ProjectionInputs = {
   decimals: 0,
   startingPortfolio: '1000',
   excessCash: '500',
-  annualSurplus: '100',
+  annualContribution: '100',
   annualBurn: '400',
   primarySwrPct: '4.0',
   conservativeSwrPct: '3.5',
@@ -94,7 +94,7 @@ describe('projectPortfolio', () => {
   });
 
   it('never lets a negative surplus take the portfolio below zero', () => {
-    const spending = { ...inputs, startingPortfolio: '100', annualSurplus: '-300' };
+    const spending = { ...inputs, startingPortfolio: '100', annualContribution: '-300' };
 
     expect(portfolios({}, spending)).toEqual(['100', '0', '0', '0']);
   });
@@ -104,7 +104,7 @@ describe('projectPortfolio', () => {
       ...inputs,
       decimals: 2,
       startingPortfolio: '1000.05',
-      annualSurplus: '0.005',
+      annualContribution: '0.005',
       annualBurn: '100',
     };
     const { years } = projectPortfolio(cents, { ...options, realReturnPct: '4.5' });
@@ -120,13 +120,13 @@ describe('projectPortfolio', () => {
       ...inputs,
       decimals: 2 as const,
       startingPortfolio: '0.1',
-      annualSurplus: '0.2',
+      annualContribution: '0.2',
     };
 
     expect(projectPortfolio(drift, { ...options, realReturnPct: '0' }).years[1]?.portfolio).toBe(
       '0.30'
     );
-    const large = { ...inputs, startingPortfolio: '9007199254740993', annualSurplus: '0' };
+    const large = { ...inputs, startingPortfolio: '9007199254740993', annualContribution: '0' };
     expect(projectPortfolio(large, { ...options, realReturnPct: '0' }).years[3]?.portfolio).toBe(
       '9007199254740993'
     );

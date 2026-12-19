@@ -16,44 +16,100 @@ const SCHEDULE: InstallmentSchedule = {
   end_date: null,
 };
 
+// Payments fall on the 15th of each month of 2025
+const BEFORE_FIRST = '2025-01-01';
+
 describe('installmentProgress', () => {
   test('a new installment has everything remaining and ends on its last due date', () => {
-    expect(installmentProgress(SCHEDULE, { confirmed: 0, skipped: 0 })).toEqual({
+    expect(installmentProgress(SCHEDULE, { confirmed: 0, skipped: 0 }, BEFORE_FIRST)).toEqual({
       completed_occurrences: 0,
+      skipped_occurrences: 0,
       remaining_occurrences: 12,
       end_date: '2025-12-15',
     });
   });
 
   test('confirmed occurrences move from remaining to completed', () => {
-    expect(installmentProgress(SCHEDULE, { confirmed: 5, skipped: 0 })).toMatchObject({
+    expect(installmentProgress(SCHEDULE, { confirmed: 5, skipped: 0 }, '2025-05-20')).toEqual({
       completed_occurrences: 5,
+      skipped_occurrences: 0,
       remaining_occurrences: 7,
+      end_date: '2025-12-15',
     });
+  });
+
+  test('unconfirmed occurrences count once their due date has passed', () => {
+    // Backfilled history: five due dates gone by, none confirmed
+    expect(installmentProgress(SCHEDULE, { confirmed: 0, skipped: 0 }, '2025-05-15')).toMatchObject(
+      { completed_occurrences: 5, remaining_occurrences: 7 }
+    );
+    // The day before the fifth is due
+    expect(installmentProgress(SCHEDULE, { confirmed: 0, skipped: 0 }, '2025-05-14')).toMatchObject(
+      { completed_occurrences: 4, remaining_occurrences: 8 }
+    );
+  });
+
+  test('a schedule that has run out has nothing remaining, confirmed or not', () => {
+    for (const confirmed of [0, 2, 12]) {
+      expect(installmentProgress(SCHEDULE, { confirmed, skipped: 0 }, '2026-06-01')).toMatchObject({
+        completed_occurrences: 12,
+        remaining_occurrences: 0,
+        end_date: '2025-12-15',
+      });
+    }
+  });
+
+  test('a skipped occurrence uses its slot without counting as paid', () => {
+    expect(installmentProgress(SCHEDULE, { confirmed: 3, skipped: 1 }, '2025-04-20')).toEqual({
+      completed_occurrences: 3,
+      skipped_occurrences: 1,
+      remaining_occurrences: 8,
+      end_date: '2025-12-15',
+    });
+  });
+
+  test('confirmed, skipped and unconfirmed together still add up to the total', () => {
+    // Six due dates passed: 2 confirmed, 1 skipped, 3 never confirmed
+    const mixed = installmentProgress(SCHEDULE, { confirmed: 2, skipped: 1 }, '2025-06-30');
+    expect(mixed).toMatchObject({
+      completed_occurrences: 5,
+      skipped_occurrences: 1,
+      remaining_occurrences: 6,
+    });
+    expect(
+      mixed.completed_occurrences + mixed.skipped_occurrences + mixed.remaining_occurrences
+    ).toBe(SCHEDULE.total_occurrences);
+
+    // One skipped out of 24, the first due date just passed: 0 paid, 1 skipped, 23 to go
+    const long = { ...SCHEDULE, total_occurrences: 24 };
+    expect(installmentProgress(long, { confirmed: 0, skipped: 1 }, '2025-01-20')).toMatchObject({
+      completed_occurrences: 0,
+      skipped_occurrences: 1,
+      remaining_occurrences: 23,
+    });
+  });
+
+  test('payments confirmed ahead of schedule count before their due date', () => {
+    expect(installmentProgress(SCHEDULE, { confirmed: 4, skipped: 0 }, '2025-02-01')).toMatchObject(
+      { completed_occurrences: 4, remaining_occurrences: 8 }
+    );
   });
 
   test('occurrences paid before tracking started count as completed', () => {
     // Tracking starts at payment 25 of 36, so the first due date is payment 25
     const midway = { ...SCHEDULE, total_occurrences: 36, starting_occurrence_number: 25 };
-    expect(installmentProgress(midway, { confirmed: 2, skipped: 0 })).toEqual({
+    expect(installmentProgress(midway, { confirmed: 2, skipped: 0 }, '2025-02-20')).toEqual({
       completed_occurrences: 26,
+      skipped_occurrences: 0,
       remaining_occurrences: 10,
       end_date: '2025-12-15',
     });
   });
 
-  test('a skipped occurrence lowers what remains without counting as completed', () => {
-    expect(installmentProgress(SCHEDULE, { confirmed: 3, skipped: 1 })).toMatchObject({
-      completed_occurrences: 3,
-      remaining_occurrences: 8,
-    });
-  });
-
-  test('a finished installment has nothing remaining and never exceeds its total', () => {
-    expect(installmentProgress(SCHEDULE, { confirmed: 13, skipped: 0 })).toMatchObject({
-      completed_occurrences: 12,
-      remaining_occurrences: 0,
-    });
+  test('never exceeds its total', () => {
+    expect(
+      installmentProgress(SCHEDULE, { confirmed: 13, skipped: 0 }, BEFORE_FIRST)
+    ).toMatchObject({ completed_occurrences: 12, remaining_occurrences: 0 });
   });
 
   test('clamps the last due date to the end of a short month', () => {
@@ -63,21 +119,27 @@ describe('installmentProgress', () => {
       day_of_month: 31,
       total_occurrences: 2,
     };
-    expect(installmentProgress(monthEnd, { confirmed: 0, skipped: 0 }).end_date).toBe('2025-02-28');
+    expect(installmentProgress(monthEnd, { confirmed: 0, skipped: 0 }, BEFORE_FIRST).end_date).toBe(
+      '2025-02-28'
+    );
   });
 
-  test('uses the template end date when it comes before the last occurrence', () => {
+  test('a template end date before the last occurrence cuts the schedule short', () => {
     const cut = { ...SCHEDULE, end_date: '2025-09-30' };
-    expect(installmentProgress(cut, { confirmed: 0, skipped: 0 }).end_date).toBe('2025-09-30');
+    expect(installmentProgress(cut, { confirmed: 0, skipped: 0 }, '2025-03-20')).toEqual({
+      completed_occurrences: 3,
+      skipped_occurrences: 0,
+      remaining_occurrences: 6,
+      end_date: '2025-09-15',
+    });
   });
 
   test('weekly and every-other-month schedules end on the right date', () => {
+    const none = { confirmed: 0, skipped: 0 };
     const weekly = { ...SCHEDULE, frequency: 'weekly' as const, total_occurrences: 4 };
-    expect(installmentProgress(weekly, { confirmed: 0, skipped: 0 }).end_date).toBe('2025-02-05');
+    expect(installmentProgress(weekly, none, BEFORE_FIRST).end_date).toBe('2025-02-05');
     const bimonthly = { ...SCHEDULE, interval_count: 2, total_occurrences: 3 };
-    expect(installmentProgress(bimonthly, { confirmed: 0, skipped: 0 }).end_date).toBe(
-      '2025-05-15'
-    );
+    expect(installmentProgress(bimonthly, none, BEFORE_FIRST).end_date).toBe('2025-05-15');
   });
 });
 

@@ -76,6 +76,24 @@ describe('summarizeCashflow', () => {
     expect(summary.months[0]?.savings_rate_pct).toBe('50.00');
   });
 
+  test('the native totals leave out pass-through income too, so they add up to the headline', () => {
+    const summary = summarize([
+      row({ type: 'income', total: '30000000', category_id: 'salary' }),
+      row({
+        type: 'income',
+        total: '4000000',
+        category_id: 'reimbursement',
+        intent: 'pass_through',
+      }),
+      row({ type: 'expense', total: '2500000', category_id: 'trip', intent: 'pass_through' }),
+    ]);
+
+    expect(summary.months[0]?.by_currency).toEqual([
+      { currency: 'IDR', income: '30000000', gross_expense: '2500000' },
+    ]);
+    expect(summary.months[0]?.income).toBe('30000000');
+  });
+
   test('forced savings are reclassified out of burn and count as saved', () => {
     const summary = summarize([
       row({ type: 'income', total: '20000000', category_id: 'salary' }),

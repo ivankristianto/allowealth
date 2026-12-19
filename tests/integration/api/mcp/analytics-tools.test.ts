@@ -4,6 +4,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { parse } from 'valibot';
 import { db } from '@/db';
 import {
+  accounts,
   exchangeRates,
   mcpAppPasswords,
   oauthAccessToken,
@@ -16,6 +17,7 @@ import {
   listExchangeRatesResponseSchema,
   monthlySummaryResponseSchema,
   netWorthBreakdownResponseSchema,
+  type NetWorthBreakdownResponse,
 } from '@/lib/contracts/fire-analytics';
 import { getSeededMcpOAuthClients } from '@/lib/mcp-oauth';
 import type { PermissionGrant } from '@/lib/permissions/registry';
@@ -136,7 +138,13 @@ beforeAll(async () => {
   );
 });
 
-beforeEach(() => clearRateLimitStore());
+beforeEach(async () => {
+  clearRateLimitStore();
+  // A user may hold five app passwords, so each test starts with none
+  await db
+    .delete(mcpAppPasswords)
+    .where(inArray(mcpAppPasswords.user_id, [home.admin.id, home.member.id, other.member.id]));
+});
 
 afterAll(async () => {
   await removeTokens();
@@ -171,6 +179,37 @@ describe('MCP analytics and exchange rate tools', () => {
       'list_exchange_rates',
     ]) {
       expect(byName.get(name)!.annotations).toEqual({ readOnlyHint: true });
+    }
+  });
+
+  test('the stale accounts need accounts:read next to analytics:read', async () => {
+    const staleSince = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
+    await db
+      .update(accounts)
+      .set({ last_updated: staleSince })
+      .where(eq(accounts.id, home.bankAccountId));
+    try {
+      const both = (await toolJson(
+        await tokenFor(home.member, ['analytics:read', 'accounts:read']),
+        'get_net_worth_breakdown'
+      )) as NetWorthBreakdownResponse;
+      const analyticsOnly = (await toolJson(
+        await tokenFor(home.member, ['analytics:read']),
+        'get_net_worth_breakdown'
+      )) as NetWorthBreakdownResponse;
+
+      expect(both.account_rows_withheld).toBe(false);
+      expect(both.stale_accounts.map((account) => account.id)).toEqual([home.bankAccountId]);
+      expect(analyticsOnly.account_rows_withheld).toBe(true);
+      expect(analyticsOnly.stale_accounts).toEqual([]);
+      expect(JSON.stringify(analyticsOnly)).not.toContain('Everyday account');
+      expect(analyticsOnly.net_worth).toBe(both.net_worth);
+      expect(analyticsOnly.by_asset_class).toEqual(both.by_asset_class);
+    } finally {
+      await db
+        .update(accounts)
+        .set({ last_updated: new Date() })
+        .where(eq(accounts.id, home.bankAccountId));
     }
   });
 

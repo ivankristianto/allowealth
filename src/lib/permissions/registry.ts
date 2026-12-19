@@ -105,7 +105,7 @@ export const PERMISSIONS = [
     id: 'analytics:read',
     label: 'Read analytics',
     description:
-      'View the monthly summary, net worth breakdown, investment performance, FIRE summary and FIRE settings.',
+      'View the monthly summary, net worth breakdown, investment performance, FIRE summary and FIRE settings. Rows that name an account also need Read accounts.',
   },
   {
     id: 'analytics:write',

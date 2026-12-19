@@ -40,7 +40,7 @@ import {
   moneyString,
   percentOf,
   percentString,
-  rateString,
+  reportedRateString,
   storedAmountString,
   toDecimal,
 } from '@/lib/finance/money';
@@ -52,7 +52,9 @@ import {
   monthOfDate,
   monthRange,
 } from '@/lib/finance/months';
+import { applyRate } from '@/lib/finance/fx';
 import type { AccountType } from '@/lib/types/account';
+import { getCurrentDateISO } from '@/lib/utils/date';
 import { parseInput } from './base/parse-input';
 import { sumExactMoneyCents } from './base/money-sql';
 import { ExchangeRateService, type FxConverter } from './exchange-rate.service';
@@ -190,16 +192,17 @@ export class AnalyticsService {
     workspaceId: string,
     now: Date = new Date()
   ): Promise<NetWorthBreakdownResponse> {
-    const [today, converter] = await Promise.all([
-      this.meta.getWorkspaceToday(workspaceId, now),
+    const [timeZone, converter] = await Promise.all([
+      this.meta.getTimezone(workspaceId),
       this.exchangeRates.getConverter(workspaceId),
     ]);
-    return this.buildNetWorth(workspaceId, today, converter);
+    return this.buildNetWorth(workspaceId, getCurrentDateISO(timeZone, now), timeZone, converter);
   }
 
   private async buildNetWorth(
     workspaceId: string,
     today: string,
+    timeZone: string,
     converter: FxConverter
   ): Promise<NetWorthBreakdownResponse> {
     const { accounts } = this.schema;
@@ -236,14 +239,14 @@ export class AnalyticsService {
       const assetClass = assetClassOf(account.type as AccountType);
       const balance = toDecimal(account.balance);
       const rate = converter.latestFor(currency, currentMonth);
-      const converted = rate ? balance.times(rate.rate) : null;
+      const converted = rate ? applyRate(balance, rate) : null;
 
       if (!rate) missing.add(currency);
       else if (currency !== primary) {
         fxRates.set(currency, {
           base_currency: currency,
           quote_currency: primary,
-          rate: rateString(rate.rate),
+          rate: reportedRateString(rate.rate),
           source: rate.source,
           source_month: rate.source_month,
         });
@@ -288,7 +291,8 @@ export class AnalyticsService {
         }
       }
 
-      const lastUpdated = account.last_updated.toISOString().slice(0, 10);
+      // Both ends in the workspace calendar: a UTC day would flag a morning update a day early
+      const lastUpdated = getCurrentDateISO(timeZone, account.last_updated);
       const daysSinceUpdate = Math.max(daysBetween(lastUpdated, today), 0);
       if (daysSinceUpdate > STALE_ACCOUNT_DAYS) {
         stale.push({
@@ -359,6 +363,7 @@ export class AnalyticsService {
         })),
       stale_threshold_days: STALE_ACCOUNT_DAYS,
       stale_accounts: stale.sort((a, b) => b.days_since_update - a.days_since_update),
+      account_rows_withheld: false,
       missing_fx: [...missing].sort(),
     };
   }
@@ -411,15 +416,17 @@ export class AnalyticsService {
       if (!template.total_occurrences) continue;
       const progress = installmentProgress(
         { ...template, total_occurrences: template.total_occurrences },
-        { confirmed: Number(template.confirmed), skipped: Number(template.skipped) }
+        { confirmed: Number(template.confirmed), skipped: Number(template.skipped) },
+        today
       );
       if (progress.remaining_occurrences === 0) continue;
 
       const currency = template.currency as Currency;
       const rate = converter.latestFor(currency, currentMonth);
       const monthly = rate
-        ? monthlyEquivalent(template.amount, template.frequency, template.interval_count).times(
-            rate.rate
+        ? applyRate(
+            monthlyEquivalent(template.amount, template.frequency, template.interval_count),
+            rate
           )
         : null;
 
@@ -474,11 +481,12 @@ export class AnalyticsService {
     now: Date = new Date()
   ): Promise<FireSummaryResponse> {
     const validRequest = parseInput(fireSummaryRequestSchema, request);
-    const [today, converter, settings] = await Promise.all([
-      this.meta.getWorkspaceToday(workspaceId, now),
+    const [timeZone, converter, settings] = await Promise.all([
+      this.meta.getTimezone(workspaceId),
       this.exchangeRates.getConverter(workspaceId),
       this.fireSettings.get(workspaceId),
     ]);
+    const today = getCurrentDateISO(timeZone, now);
 
     const currentMonth = monthOfDate(today);
     const range =
@@ -491,7 +499,7 @@ export class AnalyticsService {
 
     const [summary, netWorth, installmentRolloffs] = await Promise.all([
       this.summarizeRange(workspaceId, range, converter),
-      this.buildNetWorth(workspaceId, today, converter),
+      this.buildNetWorth(workspaceId, today, timeZone, converter),
       this.loadInstallmentRolloffs(workspaceId, today, converter),
     ]);
 

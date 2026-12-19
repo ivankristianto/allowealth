@@ -14,37 +14,50 @@ export interface InstallmentSchedule {
 
 export interface InstallmentProgress {
   completed_occurrences: number;
+  skipped_occurrences: number;
   remaining_occurrences: number;
-  /** Due date of the last occurrence, or the template's own end date when that is earlier. */
+  /** Due date of the last scheduled occurrence. */
   end_date: string;
 }
 
 /**
- * Progress of an installment, derived from its occurrences. Occurrences before
- * `starting_occurrence_number` were paid before tracking began and count as completed.
- * A skipped occurrence uses up its number without being paid, so it lowers what remains
- * without raising what is completed.
+ * Progress by date: an occurrence due on or before `today` has elapsed whether or not anyone
+ * confirmed it, so backfilled history counts down. Payments confirmed ahead of schedule count
+ * too. Completed, skipped and remaining add up to the occurrences the schedule holds.
  */
 export function installmentProgress(
   schedule: InstallmentSchedule,
-  counts: { confirmed: number; skipped: number }
+  counts: { confirmed: number; skipped: number },
+  today: string
 ): InstallmentProgress {
   const total = schedule.total_occurrences;
-  const paidBeforeTracking = Math.max(schedule.starting_occurrence_number - 1, 0);
-  const completed = Math.min(paidBeforeTracking + counts.confirmed, total);
-  const remaining = Math.max(total - paidBeforeTracking - counts.confirmed - counts.skipped, 0);
+  const paidBeforeTracking = Math.min(Math.max(schedule.starting_occurrence_number - 1, 0), total);
+  const dueDate = (offset: number) =>
+    calculateDueDate(
+      schedule.start_date,
+      schedule.day_of_month,
+      offset,
+      schedule.frequency,
+      schedule.interval_count
+    );
 
-  const lastDueDate = calculateDueDate(
-    schedule.start_date,
-    schedule.day_of_month,
-    Math.max(total - schedule.starting_occurrence_number, 0),
-    schedule.frequency,
-    schedule.interval_count
-  );
-  const endDate =
-    schedule.end_date && schedule.end_date < lastDueDate ? schedule.end_date : lastDueDate;
+  // A template end date before the last due date cuts the schedule short
+  let scheduled = total - paidBeforeTracking;
+  while (scheduled > 0 && schedule.end_date && dueDate(scheduled - 1) > schedule.end_date) {
+    scheduled -= 1;
+  }
+  let elapsed = 0;
+  while (elapsed < scheduled && dueDate(elapsed) <= today) elapsed += 1;
 
-  return { completed_occurrences: completed, remaining_occurrences: remaining, end_date: endDate };
+  const skipped = Math.min(counts.skipped, scheduled);
+  const used = Math.min(Math.max(elapsed, counts.confirmed + skipped), scheduled);
+
+  return {
+    completed_occurrences: paidBeforeTracking + used - skipped,
+    skipped_occurrences: skipped,
+    remaining_occurrences: scheduled - used,
+    end_date: dueDate(Math.max(scheduled - 1, 0)),
+  };
 }
 
 /** What one month of a recurring amount costs: weekly amounts are spread over 52 weeks a year. */

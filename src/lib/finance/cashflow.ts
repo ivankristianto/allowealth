@@ -9,13 +9,13 @@ import type {
   MonthlySummaryRow,
   MonthlySummaryTotals,
 } from '@/lib/contracts/fire-analytics';
-import type { ResolvedRate } from './fx';
+import { applyRate, type ResolvedRate } from './fx';
 import {
   ZERO,
   moneyString,
   percentOf,
   percentString,
-  rateString,
+  reportedRateString,
   roundMoney,
   storedAmountString,
   toDecimal,
@@ -108,15 +108,17 @@ export function summarizeCashflow(input: {
     native.set(row.month, monthNative);
     const nativeTotals = monthNative.get(row.currency) ?? { income: ZERO, gross_expense: ZERO };
     monthNative.set(row.currency, nativeTotals);
-    if (row.type === 'income') nativeTotals.income = nativeTotals.income.plus(amount);
-    else nativeTotals.gross_expense = nativeTotals.gross_expense.plus(amount);
+    // Pass-through income is money coming back, so it is not income here or in the headline
+    if (row.type === 'expense')
+      nativeTotals.gross_expense = nativeTotals.gross_expense.plus(amount);
+    else if (intent !== 'pass_through') nativeTotals.income = nativeTotals.income.plus(amount);
 
     const rate = rateFor(row.currency, row.month);
     if (rate === null) {
       missing.add(row.currency);
       continue;
     }
-    const converted = amount.times(rate.rate);
+    const converted = applyRate(amount, rate);
 
     if (row.type === 'income') {
       if (intent === 'pass_through') continue;
@@ -165,7 +167,7 @@ export function summarizeCashflow(input: {
 
     return {
       month: monthKey,
-      fx_rate: secondaryRate ? rateString(secondaryRate.rate) : null,
+      fx_rate: secondaryRate ? reportedRateString(secondaryRate.rate) : null,
       fx_rate_source: secondaryRate ? secondaryRate.source : null,
       income: moneyString(income, reportCurrency),
       passive_income: moneyString(passiveIncome, reportCurrency),

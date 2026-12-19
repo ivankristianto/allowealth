@@ -29,8 +29,8 @@ export interface ProjectionInputs {
   startingPortfolio: string;
   /** Liquid cash above the emergency fund target. */
   excessCash: string;
-  /** Yearly amount added to the portfolio at today's income and burn. */
-  annualSurplus: string;
+  /** Yearly savings that reach this portfolio: the surplus without forced savings. */
+  annualContribution: string;
   annualBurn: string;
   primarySwrPct: string;
   conservativeSwrPct: string;
@@ -105,7 +105,7 @@ export function projectPortfolio(inputs: ProjectionInputs, options: ProjectionOp
   const burn = Decimal.max(parseAmount(inputs.annualBurn), zero);
   const trim = clamp(parseAmount(options.annualTrim || '0'), zero, burn);
   const growth = parseAmount(options.realReturnPct).dividedBy(100).plus(1);
-  const surplus = parseAmount(inputs.annualSurplus).plus(trim);
+  const surplus = parseAmount(inputs.annualContribution).plus(trim);
   const startMonth = monthIndex(inputs.asOf.slice(0, 7));
   const startYear = Number(inputs.asOf.slice(0, 4));
   const startAge = inputs.birthYear === null ? null : startYear - inputs.birthYear;

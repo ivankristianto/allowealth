@@ -126,7 +126,12 @@ export function routeContext(
   user: RouteUser | null,
   method: string,
   path: string,
-  options: { body?: unknown; params?: Record<string, string> } = {}
+  options: {
+    body?: unknown;
+    params?: Record<string, string>;
+    /** Permissions of the app password the request came with; omit for a signed-in session. */
+    tokenPermissions?: readonly string[];
+  } = {}
 ): APIContext {
   const url = new URL(path, 'http://localhost');
   return {
@@ -137,7 +142,12 @@ export function routeContext(
     }),
     url,
     params: options.params ?? {},
-    locals: user ? { user } : {},
+    locals: {
+      ...(user ? { user } : {}),
+      ...(options.tokenPermissions
+        ? { appPassword: { tokenId: 'test-token', permissions: options.tokenPermissions } }
+        : {}),
+    },
   } as unknown as APIContext;
 }
 

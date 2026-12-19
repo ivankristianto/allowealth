@@ -9,10 +9,9 @@ import { dayLabel } from '@/lib/fire/report-view';
 interface Props {
   rolloffs: InstallmentRolloff[];
   currency: Currency;
-  asOf: string;
 }
 
-const { rolloffs, currency, asOf } = Astro.props;
+const { rolloffs, currency } = Astro.props;
 const money = (amount: string) => formatMoneyString(amount, currency);
 ---
 
@@ -35,7 +34,6 @@ const money = (amount: string) => formatMoneyString(amount, currency);
   ) : (
     <ul>
       {rolloffs.map((rolloff) => {
-        const pastDue = rolloff.end_date < asOf;
         const paid = (rolloff.completed_occurrences / rolloff.total_occurrences) * 100;
         return (
           <li
@@ -49,9 +47,10 @@ const money = (amount: string) => formatMoneyString(amount, currency);
               </span>
             </div>
             <p class="text-sm text-ink-muted">
-              {pastDue ? 'Last payment was due ' : 'Ends '}
-              {dayLabel(rolloff.end_date)} · {rolloff.completed_occurrences} of{' '}
-              {rolloff.total_occurrences} paid, {rolloff.remaining_occurrences} to go
+              Ends {dayLabel(rolloff.end_date)} · {rolloff.completed_occurrences} of{' '}
+              {rolloff.total_occurrences} paid
+              {rolloff.skipped_occurrences > 0 && `, ${rolloff.skipped_occurrences} skipped`},{' '}
+              {rolloff.remaining_occurrences} to go
             </p>
             <div
               class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-raised"

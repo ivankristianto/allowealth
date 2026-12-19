@@ -5,6 +5,7 @@ import {
   percentOf,
   percentString,
   rateString,
+  reportedRateString,
   reportingDecimals,
   storedAmountString,
   sumDecimals,
@@ -81,5 +82,22 @@ describe('money rounding and serialization', () => {
     expect(() => toDecimal('abc')).toThrow();
     expect(() => toDecimal(Number.NaN)).toThrow('Not a finite decimal');
     expect(() => toDecimal(Number.POSITIVE_INFINITY)).toThrow('Not a finite decimal');
+  });
+});
+
+describe('reportedRateString', () => {
+  test('keeps a stored-direction rate at its 6 decimals', () => {
+    expect(reportedRateString('15850.123456')).toBe('15850.123456');
+    expect(reportedRateString('16250')).toBe('16250');
+    expect(reportedRateString('16250.1234564')).toBe('16250.123456');
+  });
+
+  test('gives a reciprocal 12 significant digits, so multiplying by it round-trips', () => {
+    const reciprocal = toDecimal(1).dividedBy('15850.123456');
+    const reported = reportedRateString(reciprocal);
+
+    expect(reported).toBe('0.0000630909912327');
+    expect(toDecimal('1000000').times(reported).toFixed(2)).toBe('63.09');
+    expect(reportedRateString(toDecimal(1).dividedBy('2500000'))).toBe('0.0000004');
   });
 });

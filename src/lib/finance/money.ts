@@ -16,6 +16,7 @@ export const FinanceDecimal = Decimal.clone({ precision: 34, rounding: Decimal.R
 export type FinanceDecimal = Decimal;
 
 export const RATE_DECIMALS = 6;
+export const REPORTED_RATE_DIGITS = 12;
 export const PERCENT_DECIMALS = 2;
 export const XIRR_PERCENT_DECIMALS = 4;
 
@@ -60,6 +61,16 @@ export function storedAmountString(value: DecimalInput): string {
 
 export function rateString(value: DecimalInput): string {
   return toDecimal(value).toDecimalPlaces(RATE_DECIMALS, Decimal.ROUND_HALF_UP).toFixed();
+}
+
+/**
+ * A rate a response reports: 6 decimals from 1 up, 12 significant digits below 1. The
+ * reciprocal of 15850 is 0.0000630915, which 6 decimals would cut to 2 digits.
+ */
+export function reportedRateString(value: DecimalInput): string {
+  const rate = toDecimal(value);
+  if (rate.gte(1)) return rateString(rate);
+  return rate.toSignificantDigits(REPORTED_RATE_DIGITS, Decimal.ROUND_HALF_UP).toFixed();
 }
 
 export function percentString(value: DecimalInput, decimals = PERCENT_DECIMALS): string {
