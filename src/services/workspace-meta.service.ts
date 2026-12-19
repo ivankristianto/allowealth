@@ -20,6 +20,8 @@
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
+import { safeParse } from 'valibot';
+import { fireSettingsSchema } from '@/lib/contracts/fire-analytics';
 import { findWorkspace } from '@/lib/workspace-context';
 import { createMetaService } from './base/meta.factory';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
@@ -187,6 +189,24 @@ function validateMetaValue(key: WorkspaceMetaKey, value: string): void {
     case WORKSPACE_META_KEYS.TIMEZONE:
       if (normalizeTimeZone(value) !== value) {
         throw new Error(`Invalid timezone: ${value}. Use an IANA name such as Asia/Jakarta`);
+      }
+      break;
+
+    case WORKSPACE_META_KEYS.FIRE_SETTINGS:
+      // Empty string is valid (unset); anything else is the full settings object as JSON
+      if (value.length > 0) {
+        let parsed: unknown;
+
+        try {
+          parsed = JSON.parse(value);
+        } catch {
+          throw new Error('FIRE settings must be valid JSON');
+        }
+
+        const result = safeParse(fireSettingsSchema, parsed);
+        if (!result.success) {
+          throw new Error(`Invalid FIRE settings: ${result.issues[0].message}`);
+        }
       }
       break;
 

@@ -19,6 +19,7 @@ export const WORKSPACE_META_KEYS = {
   FORECAST_ANNUAL_RATE: 'forecast_annual_rate',
   ONBOARDING_EXPENSE_SKIPPED: 'onboarding_expense_skipped',
   TIMEZONE: 'timezone',
+  FIRE_SETTINGS: 'fire_settings',
 } as const;
 
 /**
@@ -38,6 +39,7 @@ export const WORKSPACE_META_DEFAULTS: Record<WorkspaceMetaKey, string> = {
   [WORKSPACE_META_KEYS.FORECAST_ANNUAL_RATE]: '7',
   [WORKSPACE_META_KEYS.ONBOARDING_EXPENSE_SKIPPED]: 'false',
   [WORKSPACE_META_KEYS.TIMEZONE]: DEFAULT_WORKSPACE_TIMEZONE,
+  [WORKSPACE_META_KEYS.FIRE_SETTINGS]: '',
 };
 
 /**
