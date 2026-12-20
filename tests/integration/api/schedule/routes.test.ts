@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { APIRoute } from 'astro';
 import { eq, inArray } from 'drizzle-orm';
 import {
@@ -137,7 +137,8 @@ const link = (user: RouteUser, transactionId: string, accountId: string) =>
     })
   );
 
-beforeAll(async () => {
+// Every test starts from the same two workspaces, so the file passes in any order
+beforeEach(async () => {
   await removeAnalyticsWorkspaces([HOME, OTHER]);
   home = await seedAnalyticsWorkspace(HOME);
   other = await seedAnalyticsWorkspace(OTHER);
@@ -264,6 +265,13 @@ describe('authentication on every schedule route', () => {
   }
 
   test('nothing was written by the rejected calls', async () => {
+    for (const route of ROUTES) {
+      for (const user of [null, operator]) {
+        await route.handler(
+          routeContext(user, route.method, route.path, { params: route.params, body: route.body })
+        );
+      }
+    }
     const workspaceIds = [HOME, OTHER];
     expect(
       await db
@@ -330,6 +338,7 @@ describe('/api/accounts/:id/schedule', () => {
   });
 
   test('another workspace cannot read, write or delete the schedule', async () => {
+    await put(home.admin, homeData.bondId);
     const read = await getSchedule(
       routeContext(other.admin, 'GET', schedulePath(homeData.bondId), {
         params: { id: homeData.bondId },
@@ -352,6 +361,10 @@ describe('/api/accounts/:id/schedule', () => {
 });
 
 describe('overrides and rate steps', () => {
+  beforeEach(async () => {
+    await put(home.admin, homeData.bondId);
+  });
+
   test('an override changes the cell and the totals, and deleting it restores them', async () => {
     const saved = await override(home.member, homeData.bondId, '2027-04', { amount: '17000000' });
     expect(saved.status).toBe(200);
@@ -433,7 +446,13 @@ describe('overrides and rate steps', () => {
   });
 });
 
+const EARLIER_TERMS = { ...TERMS, first_payment_date: '2024-04-15', purchase_date: '2024-01-10' };
+
 describe('/api/schedule/receipts', () => {
+  beforeEach(async () => {
+    await put(home.admin, homeData.bondId);
+  });
+
   test('lists the candidate, links it, and shows it as received in a closed month', async () => {
     const candidates = await dataOf<ReceiptCandidate[]>(
       await listReceipts(
@@ -449,11 +468,7 @@ describe('/api/schedule/receipts', () => {
     ]);
 
     // The schedule starts paying in April 2025, so move it back to cover the 2024 receipt
-    await put(home.admin, homeData.bondId, {
-      ...TERMS,
-      first_payment_date: '2024-04-15',
-      purchase_date: '2024-01-10',
-    });
+    await put(home.admin, homeData.bondId, EARLIER_TERMS);
     expect((await link(home.member, homeData.receiptId, homeData.bondId)).status).toBe(201);
     expect((await link(home.member, homeData.receiptId, homeData.bondId)).status).toBe(409);
 
@@ -465,6 +480,8 @@ describe('/api/schedule/receipts', () => {
 
   test('another workspace cannot link, list or unlink across the boundary', async () => {
     await put(other.admin, otherData.bondId);
+    await put(home.admin, homeData.bondId, EARLIER_TERMS);
+    expect((await link(home.member, homeData.receiptId, homeData.bondId)).status).toBe(201);
     expect((await link(other.admin, homeData.receiptId, otherData.bondId)).status).toBe(404);
     expect((await link(other.admin, otherData.receiptId, homeData.bondId)).status).toBe(404);
     expect((await link(home.admin, otherData.receiptId, homeData.bondId)).status).toBe(404);
@@ -502,6 +519,10 @@ describe('/api/schedule/receipts', () => {
 });
 
 describe('/api/schedule and its settings', () => {
+  beforeEach(async () => {
+    await put(home.admin, homeData.bondId);
+  });
+
   test('rejects a bad year and an owner that is not an id', async () => {
     for (const query of ['?year=27', '?year=abcd', '?owner=a%20b']) {
       const response = await getYear(routeContext(home.admin, 'GET', `/api/schedule${query}`));
