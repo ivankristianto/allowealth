@@ -20,9 +20,10 @@ foreign key.
 
 1. **Workspace isolation.** A workspace is one household's books. Financial rows carry
    `workspace_id` with `ON DELETE CASCADE`, and every service query filters on it.
-2. **Attribution.** Financial rows record `created_by_user_id`. Older tables require it. Tables
-   added from migration 0014 on allow null with `ON DELETE SET NULL`, so a removed member never
-   blocks a delete.
+2. **Attribution.** Financial rows record `created_by_user_id`. Tables before migration 0014
+   require it, and so does `sinking_funds`. `exchange_rates`, `account_cashflows` and the four
+   schedule tables allow null with `ON DELETE SET NULL`, so removing a member never blocks a
+   delete. The schema reference lists the rule for each table.
 3. **Decimal strings.** Money, rates and percentages are text, never floats. Math runs on
    decimal.js in the app or on integer cents in SQL (ADR 016).
 4. **Soft deletes where history matters.** `transactions`, `accounts` and `users` use

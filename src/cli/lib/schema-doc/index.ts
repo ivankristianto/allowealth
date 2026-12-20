@@ -36,6 +36,8 @@ export function generateSchemaDoc(generatedAt: Date = new Date()): string {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    // The test rebuilds the page from its printed date, so the label cannot depend on the machine's zone
+    timeZone: 'UTC',
   });
   return template
     .replace('{{FIG_FINANCIAL_CORE}}', financialCoreFigure())

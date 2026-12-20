@@ -177,7 +177,8 @@ After seeding, you can log in with:
 
 ### Seeded Data
 
-The seeder creates sample data with invented names and amounts. With the defaults it adds:
+The seeder creates sample data with invented names and amounts. `bun run db:seed --yes` and
+`bun run db:reset --yes` seed 6 months and add:
 
 - **2 users** in one workspace: an admin (`demo@example.com`) and a member (`member@example.com`)
 - **21 budget categories** (6 income, 15 expense) and monthly budgets
@@ -187,6 +188,9 @@ The seeder creates sample data with invented names and amounts. With the default
 - **12 monthly USD to IDR exchange rates**, 2 sinking funds and a FIRE plan
 - **5 holding schedules** (bonds and time deposits) with a rate change, a hand-edited month and
   receipt links
+
+`bun run aw db seed --yes` defaults to 3 months, so it adds about 160 transactions. Pass
+`--months=6` to match.
 
 ### Seed Commands
 
