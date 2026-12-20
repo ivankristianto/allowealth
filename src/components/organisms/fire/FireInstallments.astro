@@ -1,18 +1,41 @@
 ---
-/** Active installments, soonest end first, with the cash each frees once it is paid off. */
+/**
+ * Active installments, soonest end first, with the cash each frees once it is paid off. Those
+ * outside net burn (pass-through, forced savings) are listed and totalled apart.
+ */
 import FirePanel from './FirePanel.astro';
 import type { Currency } from '@/lib/constants/currency';
-import type { InstallmentRolloff } from '@/lib/contracts/fire-analytics';
+import type { InstallmentRolloff, InstallmentTotals } from '@/lib/contracts/fire-analytics';
 import { formatMoneyString } from '@/lib/fire/format';
 import { dayLabel } from '@/lib/fire/report-view';
 
 interface Props {
   rolloffs: InstallmentRolloff[];
+  totals: InstallmentTotals;
   currency: Currency;
 }
 
-const { rolloffs, currency } = Astro.props;
+const { rolloffs, totals, currency } = Astro.props;
+const groups = [
+  {
+    key: 'in-burn',
+    title: 'In household burn',
+    rows: rolloffs.filter((rolloff) => rolloff.counts_toward_burn),
+    monthly: totals.in_burn.monthly_amount,
+    freed: totals.in_burn.freed_annual_burn as string | null,
+    unconverted: totals.in_burn.unconverted,
+  },
+  {
+    key: 'outside-burn',
+    title: 'Outside burn: paid back or saved',
+    rows: rolloffs.filter((rolloff) => !rolloff.counts_toward_burn),
+    monthly: totals.outside_burn.monthly_amount,
+    freed: null,
+    unconverted: totals.outside_burn.unconverted,
+  },
+].filter((group) => group.rows.length > 0);
 const money = (amount: string) => formatMoneyString(amount, currency);
+const figureClass = 'font-mono font-semibold tabular-nums whitespace-nowrap';
 const progressText = (rolloff: InstallmentRolloff) =>
   [
     `${rolloff.completed_occurrences} of ${rolloff.total_occurrences} paid`,
@@ -41,55 +64,86 @@ const progressText = (rolloff: InstallmentRolloff) =>
       </a>
     </p>
   ) : (
-    <ul>
-      {rolloffs.map((rolloff) => {
-        const paid = (rolloff.completed_occurrences / rolloff.total_occurrences) * 100;
-        return (
-          <li
-            class="border-t border-edge px-3 py-3 sm:px-4"
-            data-fire-installment={rolloff.template_id}
-          >
-            <div class="flex items-baseline justify-between gap-3">
-              <span class="min-w-0 text-sm font-semibold wrap-break-word">{rolloff.name}</span>
-              <span class="shrink-0 font-mono text-sm tabular-nums whitespace-nowrap">
-                {rolloff.monthly_amount ? `${money(rolloff.monthly_amount)} a month` : 'No rate'}
-              </span>
-            </div>
-            <p class="text-sm text-ink-muted">
-              {`Ends ${dayLabel(rolloff.end_date)} · ${progressText(rolloff)}`}
+    <div>
+      {groups.map((group) => (
+        <section
+          aria-labelledby={`fire-installments-${group.key}`}
+          data-fire-installment-group={group.key}
+        >
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-edge bg-surface-raised px-3 py-2 sm:px-4">
+            <h3 id={`fire-installments-${group.key}`} class="text-sm font-bold">
+              {group.title}
+            </h3>
+            <p class="text-sm text-ink-muted" data-fire-installment-total>
+              {/* One expression, so no source line break renders as a space before a comma */}
+              {[
+                <span class={figureClass}>{money(group.monthly)}</span>,
+                group.freed ? ' a month, frees ' : ' a month, never in burn',
+                group.freed && <span class={figureClass}>{money(group.freed)}</span>,
+                group.freed && ' a year once all end',
+                group.unconverted > 0 && `. ${group.unconverted} without an exchange rate left out`,
+              ]}
             </p>
-            <div
-              class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-raised"
-              role="progressbar"
-              aria-label={`${rolloff.name} payments made`}
-              aria-valuemin="0"
-              aria-valuemax={rolloff.total_occurrences}
-              aria-valuenow={rolloff.completed_occurrences}
-            >
-              <div class="h-full rounded-full bg-ink-muted" style={`width: ${paid.toFixed(1)}%`} />
-            </div>
-            <p class="mt-2 text-sm">
-              {!rolloff.counts_toward_burn ? (
-                <span class="text-ink-muted">
-                  Outside net burn ({rolloff.category_name}), so finishing it frees nothing.
-                </span>
-              ) : rolloff.freed_annual_burn ? (
-                <>
-                  Frees{' '}
-                  <span class="font-mono font-semibold tabular-nums whitespace-nowrap">
-                    {money(rolloff.freed_annual_burn)}
-                  </span>{' '}
-                  a year once it ends
-                </>
-              ) : (
-                <span class="text-ink-muted">
-                  No {rolloff.currency} exchange rate, so the freed cash cannot be converted.
-                </span>
-              )}
-            </p>
-          </li>
-        );
-      })}
-    </ul>
+          </div>
+          <ul>
+            {group.rows.map((rolloff) => {
+              const paid = (rolloff.completed_occurrences / rolloff.total_occurrences) * 100;
+              return (
+                <li
+                  class="border-t border-edge px-3 py-3 sm:px-4"
+                  data-fire-installment={rolloff.template_id}
+                >
+                  <div class="flex items-baseline justify-between gap-3">
+                    <span class="min-w-0 text-sm font-semibold wrap-break-word">
+                      {rolloff.name}
+                    </span>
+                    <span class="shrink-0 font-mono text-sm tabular-nums whitespace-nowrap">
+                      {rolloff.monthly_amount
+                        ? `${money(rolloff.monthly_amount)} a month`
+                        : 'No rate'}
+                    </span>
+                  </div>
+                  <p class="text-sm text-ink-muted">
+                    {`Ends ${dayLabel(rolloff.end_date)} · ${progressText(rolloff)}`}
+                  </p>
+                  <div
+                    class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-raised"
+                    role="progressbar"
+                    aria-label={`${rolloff.name} payments made`}
+                    aria-valuemin="0"
+                    aria-valuemax={rolloff.total_occurrences}
+                    aria-valuenow={rolloff.completed_occurrences}
+                  >
+                    <div
+                      class="h-full rounded-full bg-ink-muted"
+                      style={`width: ${paid.toFixed(1)}%`}
+                    />
+                  </div>
+                  <p class="mt-2 text-sm">
+                    {!rolloff.counts_toward_burn ? (
+                      <span class="text-ink-muted">
+                        Outside net burn ({rolloff.category_name}), so finishing it frees nothing.
+                      </span>
+                    ) : rolloff.freed_annual_burn ? (
+                      <>
+                        Frees{' '}
+                        <span class="font-mono font-semibold tabular-nums whitespace-nowrap">
+                          {money(rolloff.freed_annual_burn)}
+                        </span>{' '}
+                        a year once it ends
+                      </>
+                    ) : (
+                      <span class="text-ink-muted">
+                        No {rolloff.currency} exchange rate, so the freed cash cannot be converted.
+                      </span>
+                    )}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
   )}
 </FirePanel>

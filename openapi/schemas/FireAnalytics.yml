@@ -212,6 +212,7 @@ FireSettings:
       conservative_swr_pct,
       emergency_fund_months,
       default_fx_rate,
+      classification_reviewed,
     ]
   properties:
     birth_year:
@@ -247,6 +248,23 @@ FireSettings:
       oneOf:
         - $ref: '#/DefaultFxRate'
         - type: 'null'
+    classification_reviewed:
+      $ref: '#/ClassificationReviewed'
+
+ClassificationReviewed:
+  type: array
+  maxItems: 60
+  description: >-
+    Rows of the FIRE report's classification check kept as they are, read only. A category kept
+    as everyday spending is `category:<id>:consumption`, an account kept as Other is
+    `account:<id>:other`. A kept row is not listed while it keeps that classification; a change
+    of intent or type drops its key. Add one with `keep_classification`.
+  items:
+    $ref: '#/ClassificationReviewKey'
+
+ClassificationReviewKey:
+  type: string
+  pattern: '^(category:[\w-]{1,64}:consumption|account:[\w-]{1,64}:other)$'
 
 UpdateFireSettingsRequest:
   type: object
@@ -277,6 +295,14 @@ UpdateFireSettingsRequest:
       oneOf:
         - $ref: '#/DefaultFxRate'
         - type: 'null'
+    keep_classification:
+      description: >-
+        Adds one row to `classification_reviewed`, after checking that the category is still
+        everyday spending or the account still Other (409 when it changed). Keys whose rows no
+        longer hold the kept classification are pruned on the same write. Unknown fields,
+        `classification_reviewed` included, are ignored.
+      allOf:
+        - $ref: '#/ClassificationReviewKey'
 
 FireSettingsResponse:
   allOf:
@@ -637,6 +663,7 @@ FireSummary:
       categories,
       allocation,
       installment_rolloffs,
+      installment_totals,
       missing_fx,
     ]
   properties:
@@ -803,6 +830,40 @@ FireSummary:
             $ref: '#/NullableDecimalString'
           counts_toward_burn:
             type: boolean
+    installment_totals:
+      type: object
+      description: >-
+        Roll-offs split by `counts_toward_burn`. Pass-through and forced-savings installments are
+        never in net burn, so they are totalled apart from household spending. Sums are of the
+        rounded rows; `unconverted` counts rows with no exchange rate, left out of the sums.
+      required: [in_burn, outside_burn]
+      properties:
+        in_burn:
+          type: object
+          required: [count, monthly_amount, freed_annual_burn, unconverted]
+          properties:
+            count:
+              type: integer
+              minimum: 0
+            monthly_amount:
+              $ref: '#/DecimalString'
+            freed_annual_burn:
+              $ref: '#/DecimalString'
+            unconverted:
+              type: integer
+              minimum: 0
+        outside_burn:
+          type: object
+          required: [count, monthly_amount, unconverted]
+          properties:
+            count:
+              type: integer
+              minimum: 0
+            monthly_amount:
+              $ref: '#/DecimalString'
+            unconverted:
+              type: integer
+              minimum: 0
     missing_fx:
       type: array
       items:

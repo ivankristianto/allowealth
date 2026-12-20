@@ -1,0 +1,80 @@
+---
+/**
+ * One classification-check row: name and figure (with the note under them when there is one),
+ * then the choice and Save on one line. The label is for screen readers; the name sits above.
+ */
+import type { CheckRowView } from '@/lib/fire/classification-labels';
+
+interface Props {
+  kind: 'category' | 'account';
+  row: CheckRowView;
+  current: string;
+  label: string;
+  options: ReadonlyArray<{ value: string; label: string }>;
+}
+
+const { kind, row, current, label, options } = Astro.props;
+const { id, name } = row;
+const fieldId = `reclass-${kind}-${id}`;
+---
+
+<li class="border-t border-edge px-3 py-2.5 text-sm sm:px-4" data-reclass-row={`${kind}:${id}`}>
+  <form
+    class="grid gap-x-4 gap-y-1.5 md:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] md:items-center"
+    method="post"
+    data-reclass-form
+    data-kind={kind}
+    data-id={id}
+    data-name={name}
+    data-current={current}
+    novalidate
+  >
+    <div class="min-w-0">
+      {row.note === null ? (
+        <p class="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span class="min-w-0 font-semibold wrap-anywhere">{name}</span>
+          <span class="font-mono text-ink-muted tabular-nums">{row.figure}</span>
+        </p>
+      ) : (
+        <>
+          <p class="font-semibold wrap-anywhere">{name}</p>
+          <p class="text-ink-muted">
+            {/* One expression, so no source line break renders as a space before the note */}
+            {[<span class="font-mono tabular-nums">{row.figure}</span>, row.note]}
+          </p>
+        </>
+      )}
+    </div>
+    <div class="flex min-w-0 items-center gap-2">
+      <label for={fieldId} class="sr-only">
+        {label}
+      </label>
+      <select
+        id={fieldId}
+        name={kind === 'category' ? 'intent' : 'type'}
+        class="select min-h-11 w-full min-w-0 flex-1 rounded-lg border border-edge bg-surface pr-9 pl-3 text-sm"
+        aria-describedby={`${fieldId}-error`}
+      >
+        {options.map((option) => (
+          <option value={option.value} selected={option.value === current}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <button
+        type="submit"
+        class="button button-outline button-sm min-h-11 shrink-0 rounded-lg px-4"
+        disabled
+        data-reclass-save
+      >
+        Save<span class="sr-only"> {name}</span>
+      </button>
+    </div>
+    <p
+      id={`${fieldId}-error`}
+      class="text-sm text-danger empty:hidden md:col-span-2"
+      role="alert"
+      data-reclass-error
+    />
+  </form>
+</li>

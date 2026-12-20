@@ -11,6 +11,8 @@ import { nanoid } from 'nanoid';
 import { AccountServiceError, ServiceError, ServiceErrorCode } from './service-errors';
 import { safeParse } from 'valibot';
 import { logAuditEvent } from '@/lib/audit-log';
+import { classificationReviewKey } from '@/lib/fire/classification-review-key';
+import { FireSettingsService } from './fire-settings.service';
 import { isValidAmount, positiveAmountMessage } from '@/lib/validation/amount';
 import { createTransactionSchema } from '@/lib/validation/transactions';
 import type { AccountType, Currency } from '@/lib/types/account';
@@ -359,6 +361,15 @@ export class AccountService {
       );
 
     await invalidateTags([CacheTags.workspace(workspaceId)]);
+
+    if (input.type !== undefined && input.type !== 'other') {
+      // The reclassification is saved; a stale review only means the row stays off the check
+      await new FireSettingsService(this.db)
+        .forgetClassificationReview(workspaceId, classificationReviewKey('account', id))
+        .catch((error: unknown) => {
+          log.warn('could not drop the classification review', { workspaceId, id, error });
+        });
+    }
 
     return this.findByIdIncludingClosed(id, workspaceId);
   }

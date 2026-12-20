@@ -57,6 +57,14 @@ paths:
           $ref: '../responses/common.yml#/Unauthorized'
         '403':
           $ref: '../responses/common.yml#/Forbidden'
+        '409':
+          description: >-
+            `keep_classification` names a row that no longer holds the kept classification, or
+            no longer exists. Nothing is stored.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
         '429':
           $ref: '../responses/common.yml#/TooManyRequests'
         '500':

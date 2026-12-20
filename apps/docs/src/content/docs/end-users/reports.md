@@ -49,6 +49,15 @@ Averages divide by the months from your first record in the range, so months bef
 
 How a category counts toward burn is set on the category under **Counts toward burn as**: everyday spending, fixed obligation, pass-through (paid back or passed on) or forced savings. Income counts as passive when the category's **Income Source** is set to passive income.
 
+**Classification check** appears above the headline figures when something may be counted wrong:
+
+- a category still counted as everyday spending whose name suggests the money is paid back (reimbursement, on behalf, work expenses and the like), or that is 20% or more of spending in the range
+- an account filed as Other, which is left out of invested net worth
+
+Open it to change how a category counts, or to set an account to Gold, Insurance cash value or Retirement. When one is already right, save it with **keep as is** and it is not listed again while it stays that way. The page reloads its figures right away, and a line under the headline figures says what changed: annualized burn, invested plus gold and the FIRE number, each with its earlier value when it moved.
+
+**Installment roll-off** lists installments in two groups. Those in household burn show what they cost a month and the burn they free once they end. Those in a pass-through or forced-savings category are listed apart with their own total, because they were never part of burn.
+
 ## Summary Cards
 
 The top section displays key metrics:

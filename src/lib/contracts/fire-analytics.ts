@@ -270,6 +270,23 @@ export const FIRE_SETTINGS_DEFAULTS = {
   default_fx_rate: null,
 } as const;
 
+/**
+ * Rows of the report's classification check kept as they are (`classificationReviewKey`). The
+ * whole record shares a 4096-byte workspace_meta value, so the list stays short.
+ */
+export const MAX_CLASSIFICATION_REVIEWS = 60;
+const classificationReviewKeySchema = pipe(
+  string(),
+  regex(
+    /^(category:[\w-]{1,64}:consumption|account:[\w-]{1,64}:other)$/,
+    'A review names a category kept as everyday spending or an account kept as Other'
+  )
+);
+const classificationReviewedSchema = pipe(
+  array(classificationReviewKeySchema),
+  maxLength(MAX_CLASSIFICATION_REVIEWS, `At most ${MAX_CLASSIFICATION_REVIEWS} reviews are kept`)
+);
+
 const fireSettingsFields = object({
   birth_year: nullable(
     pipe(
@@ -293,6 +310,8 @@ const fireSettingsFields = object({
   emergency_fund_months: pipe(number(), integer(), minValue(0), maxValue(120)),
   /** Primary-currency units per 1 unit of the secondary currency, used when no rate is stored. */
   default_fx_rate: nullable(defaultFxRateSchema),
+  // Records saved before this field existed have none
+  classification_reviewed: optional(classificationReviewedSchema, () => []),
 });
 
 /** A cautious rate asks for a bigger portfolio, so it cannot be above the withdrawal rate. */
@@ -317,6 +336,8 @@ export const updateFireSettingsSchema = object({
   conservative_swr_pct: optional(fireSettingsFields.entries.conservative_swr_pct),
   emergency_fund_months: optional(fireSettingsFields.entries.emergency_fund_months),
   default_fx_rate: optional(fireSettingsFields.entries.default_fx_rate),
+  /** Adds one row to `classification_reviewed`; the list itself is never sent whole. */
+  keep_classification: optional(classificationReviewKeySchema),
 });
 export type UpdateFireSettingsInput = InferOutput<typeof updateFireSettingsSchema>;
 
@@ -576,6 +597,25 @@ export const installmentRolloffSchema = object({
 });
 export type InstallmentRolloff = InferOutput<typeof installmentRolloffSchema>;
 
+/**
+ * Roll-offs split by `counts_toward_burn`. Sums are of the rounded rows in the primary currency;
+ * `unconverted` counts rows left out of the sums for want of an exchange rate.
+ */
+export const installmentTotalsSchema = object({
+  in_burn: object({
+    count: pipe(number(), integer(), minValue(0)),
+    monthly_amount: decimalStringSchema,
+    freed_annual_burn: decimalStringSchema,
+    unconverted: pipe(number(), integer(), minValue(0)),
+  }),
+  outside_burn: object({
+    count: pipe(number(), integer(), minValue(0)),
+    monthly_amount: decimalStringSchema,
+    unconverted: pipe(number(), integer(), minValue(0)),
+  }),
+});
+export type InstallmentTotals = InferOutput<typeof installmentTotalsSchema>;
+
 export const fireSummaryResponseSchema = object({
   range: dateRangeSchema,
   as_of: isoDateSchema,
@@ -597,6 +637,7 @@ export const fireSummaryResponseSchema = object({
   allocation: fireAllocationSchema,
   /** Active installments, soonest end date first. */
   installment_rolloffs: array(installmentRolloffSchema),
+  installment_totals: installmentTotalsSchema,
   missing_fx: array(currencySchema),
 });
 export type FireSummaryResponse = InferOutput<typeof fireSummaryResponseSchema>;

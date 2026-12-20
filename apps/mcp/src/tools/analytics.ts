@@ -33,7 +33,7 @@ const currencyProperty = (description: string) => ({
 
 export const fireSummaryTool: Tool = {
   name: 'get_fire_summary',
-  description: `FIRE summary computed on the server: savings rate, monthly burn, net worth, runway, FIRE numbers, monthly rows, expense categories, allocation and installment roll-offs. Send both dates or neither; with neither the range is the 12 full months before the current month. Same JSON as GET /api/reports/fire. ${DECIMALS_NOTE}`,
+  description: `FIRE summary computed on the server: savings rate, monthly burn, net worth, runway, FIRE numbers, monthly rows, expense categories, allocation, installment roll-offs and their totals in and outside net burn. Send both dates or neither; with neither the range is the 12 full months before the current month. Same JSON as GET /api/reports/fire. ${DECIMALS_NOTE}`,
   inputSchema: {
     type: 'object',
     properties: {

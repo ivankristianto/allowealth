@@ -238,6 +238,7 @@ describe('OpenAPI matches what the FX, analytics and FIRE routes return', () => 
         conservative_swr_pct: '3.5',
         emergency_fund_months: 12,
         default_fx_rate: null,
+        classification_reviewed: [],
       },
     };
     expect(schemaViolations(document, valid, schema)).toEqual([]);

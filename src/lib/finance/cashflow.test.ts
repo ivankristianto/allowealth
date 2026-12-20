@@ -203,7 +203,11 @@ describe('summarizeCashflow', () => {
         netWorth: '0',
         investable: '0',
         liquidCash: '36000000',
-        settings: { ...FIRE_SETTINGS_DEFAULTS, emergency_fund_months: 6 },
+        settings: {
+          ...FIRE_SETTINGS_DEFAULTS,
+          classification_reviewed: [],
+          emergency_fund_months: 6,
+        },
       });
 
     test('a range with records in every month divides by all of them', () => {
@@ -393,7 +397,7 @@ describe('computeFireKpis', () => {
       netWorth: '5000000000',
       investable: '3000000000',
       liquidCash: '400000000',
-      settings: { ...FIRE_SETTINGS_DEFAULTS },
+      settings: { ...FIRE_SETTINGS_DEFAULTS, classification_reviewed: [] },
       ...overrides,
     });
   }

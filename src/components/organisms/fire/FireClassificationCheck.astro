@@ -1,0 +1,142 @@
+---
+/**
+ * Classification check: categories and accounts that may be counted wrong, each with a small
+ * form that saves through the category or account API. Rendered only when there is something.
+ */
+import { ListChecks } from '@lucide/astro';
+import type { Currency } from '@/lib/constants/currency';
+import { HIGH_SHARE_PCT, type ClassificationCheck } from '@/lib/fire/classification-check';
+import { CHECK_ACCOUNT_TYPE_OPTIONS, CHECK_INTENT_OPTIONS } from '@/lib/fire/classification-labels';
+import { formatMoneyString, formatPercentString } from '@/lib/fire/format';
+import FireReclassList from './FireReclassList.astro';
+
+interface Props {
+  check: ClassificationCheck;
+  currency: Currency;
+  figures: { annualizedBurn: string; investedPlusGold: string; fireNumber: string; swrPct: string };
+  categoriesHref: string;
+  accountsHref: string;
+}
+
+const { check, currency, figures, categoriesHref, accountsHref } = Astro.props;
+const money = (amount: string) => formatMoneyString(amount, currency);
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const parts = [
+  check.categories.length > 0 && count(check.categories.length, 'category', 'categories'),
+  check.accounts.length > 0 && count(check.accounts.length, 'account', 'accounts'),
+].filter(Boolean);
+const categoryViews = check.categories.map((row) => ({
+  id: row.id,
+  name: row.name,
+  figure: money(row.monthly_average),
+  note: [
+    ' a month',
+    row.pct_of_gross_expense && `, ${formatPercentString(row.pct_of_gross_expense)} of spending`,
+    row.reason === 'name' ? '. The name suggests it is paid back.' : '.',
+  ]
+    .filter(Boolean)
+    .join(''),
+}));
+const accountViews = check.accounts.map((row) => ({
+  id: row.id,
+  name: row.name,
+  figure: formatMoneyString(row.balance, row.currency),
+  note: null,
+}));
+const linkClass = '-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2';
+---
+
+<details
+  class="rounded-card border border-edge bg-surface"
+  data-fire-reclass
+  data-testid="fire-classification-check"
+>
+  <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm sm:px-4">
+    <ListChecks size={18} class="shrink-0 text-ink-muted" aria-hidden="true" />
+    <span class="min-w-0 flex-1">
+      <span class="font-semibold">Classification check: {parts.join(' and ')} to review.</span>{' '}
+      <span class="text-ink-muted max-sm:hidden">
+        How each one counts changes burn and the FIRE number.
+      </span>
+    </span>
+    <span class="shrink-0 font-semibold underline underline-offset-2">Review</span>
+  </summary>
+
+  <div class="border-t border-edge px-3 py-2.5 text-sm sm:px-4">
+    <dl class="grid gap-y-0.5 sm:grid-cols-3 sm:gap-x-6" aria-label="Figures a change here moves">
+      <div class="flex min-w-0 items-baseline justify-between gap-3 sm:block">
+        <dt class="text-xs font-semibold text-ink-muted">Annualized burn</dt>
+        <dd class="font-mono text-sm font-semibold whitespace-nowrap tabular-nums">
+          {money(figures.annualizedBurn)}
+        </dd>
+      </div>
+      <div class="flex min-w-0 items-baseline justify-between gap-3 sm:block">
+        <dt class="text-xs font-semibold text-ink-muted">Invested plus gold</dt>
+        <dd class="font-mono text-sm font-semibold whitespace-nowrap tabular-nums">
+          {money(figures.investedPlusGold)}
+        </dd>
+      </div>
+      <div class="flex min-w-0 items-baseline justify-between gap-3 sm:block">
+        <dt class="text-xs font-semibold text-ink-muted">
+          FIRE number at {formatPercentString(figures.swrPct)}
+        </dt>
+        <dd class="font-mono text-sm font-semibold whitespace-nowrap tabular-nums">
+          {money(figures.fireNumber)}
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  {check.categories.length > 0 && (
+    <section class="border-t border-edge" aria-labelledby="fire-reclass-categories">
+      <h3 id="fire-reclass-categories" class="px-3 pt-3 text-sm font-bold sm:px-4">
+        Categories counted as everyday spending
+      </h3>
+      <p class="px-3 text-sm text-ink-muted sm:px-4">
+        Listed when the name suggests the money is paid back, or it is {HIGH_SHARE_PCT}% or more of
+        spending. Keep as is when it is right.
+      </p>
+      <FireReclassList
+        kind="category"
+        noun="categories"
+        rows={categoryViews}
+        current="consumption"
+        label={(name: string) => `How ${name} counts`}
+        options={CHECK_INTENT_OPTIONS}
+      />
+    </section>
+  )}
+
+  {check.accounts.length > 0 && (
+    <section class="border-t border-edge" aria-labelledby="fire-reclass-accounts">
+      <h3 id="fire-reclass-accounts" class="px-3 pt-3 text-sm font-bold sm:px-4">
+        Accounts filed as Other
+      </h3>
+      <p class="px-3 text-sm text-ink-muted sm:px-4">
+        Other is left out of invested net worth; Gold counts toward it. Keep as is when it is right.
+      </p>
+      <FireReclassList
+        kind="account"
+        noun="accounts"
+        rows={accountViews}
+        current="other"
+        label={(name: string) => `Asset type of ${name}`}
+        options={CHECK_ACCOUNT_TYPE_OPTIONS}
+      />
+    </section>
+  )}
+
+  <p class="border-t border-edge px-3 py-3 text-sm text-ink-muted sm:px-4">
+    {[
+      'Everything else is in ',
+      <a href={categoriesHref} class={linkClass}>
+        Categories
+      </a>,
+      ' and ',
+      <a href={accountsHref} class={linkClass}>
+        Accounts
+      </a>,
+      '.',
+    ]}
+  </p>
+</details>
