@@ -29,34 +29,74 @@ describe('FireSettingsService', () => {
     });
   });
 
-  test('a reclassified category or account loses its review, and only that one', async () => {
-    const ws = fixture.workspaceId;
-    const travel = fixture.addCategory({ name: 'Travel' });
-    const dining = fixture.addCategory({ name: 'Dining' });
-    const coins = fixture.addAccount({ name: 'Coins', type: 'other', balance: '100' });
-    const keys = [
-      `category:${travel}:consumption`,
-      `category:${dining}:consumption`,
-      `account:${coins}:other`,
-    ];
-    await service.update(ws, { classification_reviewed: keys });
+  describe('classification reviews', () => {
+    let travel: string;
+    let dining: string;
+    let coins: string;
+    const keep = (key: string) => service.update(fixture.workspaceId, { keep_classification: key });
+    const reviewed = async () => (await service.get(fixture.workspaceId)).classification_reviewed;
 
-    const categories = new CategoryService(fixture.memory.db);
-    await categories.update(travel, ws, { name: 'Trips' });
-    expect((await service.get(ws)).classification_reviewed).toEqual(keys);
+    beforeEach(() => {
+      travel = fixture.addCategory({ name: 'Travel' });
+      dining = fixture.addCategory({ name: 'Dining' });
+      coins = fixture.addAccount({ name: 'Coins', type: 'other', balance: '100' });
+    });
 
-    await categories.update(travel, ws, { intent: 'pass_through' });
-    await new AccountService(fixture.memory.db).update(coins, ws, { type: 'gold' });
-    expect((await service.get(ws)).classification_reviewed).toEqual([keys[1]]);
-  });
+    test('kept rows survive a plan save and keeps sent together', async () => {
+      await Promise.all([
+        keep(`category:${travel}:consumption`),
+        keep(`account:${coins}:other`),
+        service.update(fixture.workspaceId, { birth_year: 1990 }),
+      ]);
 
-  test('stores classification reviews apart from the plan, so a plan save keeps them', async () => {
-    const reviewed = ['category:cat_1:consumption', 'account:acc-2:other'];
-    await service.update(fixture.workspaceId, { classification_reviewed: reviewed });
-    const updated = await service.update(fixture.workspaceId, { birth_year: 1990 });
+      expect(new Set(await reviewed())).toEqual(
+        new Set([`category:${travel}:consumption`, `account:${coins}:other`])
+      );
+      expect((await service.get(fixture.workspaceId)).birth_year).toBe(1990);
+    });
 
-    expect(updated.classification_reviewed).toEqual(reviewed);
-    expect((await service.get(fixture.workspaceId)).classification_reviewed).toEqual(reviewed);
+    test('refuses to keep a row that changed since the page loaded', async () => {
+      await new CategoryService(fixture.memory.db).update(travel, fixture.workspaceId, {
+        intent: 'pass_through',
+      });
+
+      await expect(keep(`category:${travel}:consumption`)).rejects.toMatchObject({
+        statusCode: 409,
+      });
+      expect(await reviewed()).toEqual([]);
+    });
+
+    test('a reclassified row loses its review and comes back if it returns', async () => {
+      const categories = new CategoryService(fixture.memory.db);
+      await keep(`category:${travel}:consumption`);
+      await keep(`category:${dining}:consumption`);
+      await keep(`account:${coins}:other`);
+
+      await categories.update(travel, fixture.workspaceId, { name: 'Trips' });
+      expect(await reviewed()).toHaveLength(3);
+
+      await categories.update(travel, fixture.workspaceId, { intent: 'pass_through' });
+      await categories.update(travel, fixture.workspaceId, { intent: 'consumption' });
+      await new AccountService(fixture.memory.db).update(coins, fixture.workspaceId, {
+        type: 'gold',
+      });
+      expect(await reviewed()).toEqual([`category:${dining}:consumption`]);
+    });
+
+    test('ignores a whole list sent in place of one kept row', async () => {
+      const updated = await service.update(fixture.workspaceId, {
+        classification_reviewed: [`category:${travel}:consumption`],
+      } as never);
+      expect(updated.classification_reviewed).toEqual([]);
+    });
+
+    test('a keep drops reviews whose rows are gone', async () => {
+      await keep(`category:${travel}:consumption`);
+      await new CategoryService(fixture.memory.db).delete(travel, fixture.workspaceId);
+      await keep(`category:${dining}:consumption`);
+
+      expect(await reviewed()).toEqual([`category:${dining}:consumption`]);
+    });
   });
 
   test('a partial update keeps every other field', async () => {
@@ -86,12 +126,10 @@ describe('FireSettingsService', () => {
     ['a fractional target age', { target_fire_age: 48.5 }],
     ['a zero default rate', { default_fx_rate: '0' }],
     [
-      'a review kept for a classification the check never lists',
-      {
-        classification_reviewed: ['category:cat_1:pass_through'],
-      },
+      'a review for a classification the check never lists',
+      { keep_classification: 'category:c1:fixed_obligation' },
     ],
-    ['a review key that is not a row', { classification_reviewed: ['note: groceries are fine'] }],
+    ['a review key that is not a row', { keep_classification: 'note: groceries are fine' }],
   ];
   for (const [label, patch] of rejected) {
     test(`rejects ${label} and keeps what was stored`, async () => {

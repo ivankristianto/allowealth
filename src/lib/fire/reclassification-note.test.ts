@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { describeReclassification, parsePending } from './reclassification-note';
+import { describeReclassification, focusOrder, parsePending } from './reclassification-note';
 
 const before = { annualizedBurn: 'Rp120', investedPlusGold: 'Rp50', fireNumber: 'Rp3.000' };
 
@@ -31,5 +31,13 @@ describe('parsePending', () => {
     expect(parsePending(JSON.stringify({ ...note, rows: 'account:a' }))).toBeNull();
     expect(parsePending('not json')).toBeNull();
     expect(parsePending(null)).toBeNull();
+  });
+});
+
+describe('focusOrder', () => {
+  test('tries the saved row, then the rows after it, then the nearest before it', () => {
+    expect(focusOrder(['a', 'b', 'c', 'd'], 'b')).toEqual(['b', 'c', 'd', 'a']);
+    expect(focusOrder(['a', 'b', 'c'], 'c')).toEqual(['c', 'b', 'a']);
+    expect(focusOrder(['a'], 'gone')).toEqual(['gone']);
   });
 });

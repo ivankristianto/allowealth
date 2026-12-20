@@ -86,24 +86,6 @@ export async function sendJson<T>(
   return parsed.data as T;
 }
 
-/** GET with the same envelope and readable errors as `sendJson`. */
-export async function readJson<T>(url: string): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(url, { headers: { Accept: 'application/json' } });
-  } catch {
-    throw new SettingsRequestError(describeReadFailure(0), 0);
-  }
-  const parsed = (await response.json().catch(() => null)) as {
-    success?: boolean;
-    data?: T;
-  } | null;
-  if (!response.ok || !parsed?.success) {
-    throw new SettingsRequestError(describeReadFailure(response.status), response.status);
-  }
-  return parsed.data as T;
-}
-
 /** Soft-reloads the page so the server renders the saved state. Toasts survive the swap. */
 export async function reloadCurrentPage(): Promise<void> {
   const { navigate } = await import('astro:transitions/client');

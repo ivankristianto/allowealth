@@ -57,3 +57,9 @@ export function parsePending(raw: string | null): PendingReclassification | null
     return null;
   }
 }
+
+/** The saved row, then the rows after it, then those before: a saved row usually leaves the list. */
+export function focusOrder(rows: readonly string[], saved: string): string[] {
+  const index = rows.indexOf(saved);
+  return index < 0 ? [saved] : [saved, ...rows.slice(index + 1), ...rows.slice(0, index).reverse()];
+}

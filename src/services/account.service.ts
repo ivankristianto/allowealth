@@ -360,14 +360,16 @@ export class AccountService {
         and(eq(this.schema.accounts.id, id), eq(this.schema.accounts.workspace_id, workspaceId))
       );
 
-    if (input.type !== undefined && input.type !== 'other') {
-      await new FireSettingsService(this.db).forgetClassificationReview(
-        workspaceId,
-        classificationReviewKey('account', id)
-      );
-    }
-
     await invalidateTags([CacheTags.workspace(workspaceId)]);
+
+    if (input.type !== undefined && input.type !== 'other') {
+      // The reclassification is saved; a stale review only means the row stays off the check
+      await new FireSettingsService(this.db)
+        .forgetClassificationReview(workspaceId, classificationReviewKey('account', id))
+        .catch((error: unknown) => {
+          log.warn('could not drop the classification review', { workspaceId, id, error });
+        });
+    }
 
     return this.findByIdIncludingClosed(id, workspaceId);
   }

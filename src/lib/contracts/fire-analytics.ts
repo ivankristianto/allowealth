@@ -270,18 +270,20 @@ export const FIRE_SETTINGS_DEFAULTS = {
   default_fx_rate: null,
 } as const;
 
-/** Rows of the report's classification check kept as they are (`classificationReviewKey`). */
-export const MAX_CLASSIFICATION_REVIEWS = 500;
+/**
+ * Rows of the report's classification check kept as they are (`classificationReviewKey`). The
+ * whole record shares a 4096-byte workspace_meta value, so the list stays short.
+ */
+export const MAX_CLASSIFICATION_REVIEWS = 60;
+const classificationReviewKeySchema = pipe(
+  string(),
+  regex(
+    /^(category:[\w-]{1,64}:consumption|account:[\w-]{1,64}:other)$/,
+    'A review names a category kept as everyday spending or an account kept as Other'
+  )
+);
 const classificationReviewedSchema = pipe(
-  array(
-    pipe(
-      string(),
-      regex(
-        /^(category:[\w-]{1,64}:consumption|account:[\w-]{1,64}:other)$/,
-        'A review names a category kept as everyday spending or an account kept as Other'
-      )
-    )
-  ),
+  array(classificationReviewKeySchema),
   maxLength(MAX_CLASSIFICATION_REVIEWS, `At most ${MAX_CLASSIFICATION_REVIEWS} reviews are kept`)
 );
 
@@ -334,7 +336,8 @@ export const updateFireSettingsSchema = object({
   conservative_swr_pct: optional(fireSettingsFields.entries.conservative_swr_pct),
   emergency_fund_months: optional(fireSettingsFields.entries.emergency_fund_months),
   default_fx_rate: optional(fireSettingsFields.entries.default_fx_rate),
-  classification_reviewed: optional(classificationReviewedSchema),
+  /** Adds one row to `classification_reviewed`; the list itself is never sent whole. */
+  keep_classification: optional(classificationReviewKeySchema),
 });
 export type UpdateFireSettingsInput = InferOutput<typeof updateFireSettingsSchema>;
 

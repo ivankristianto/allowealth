@@ -7,11 +7,12 @@ import { setButtonLoading } from '@/lib/client-utils';
 import { classificationReviewKey } from '@/lib/fire/classification-review-key';
 import {
   describeReclassification,
+  focusOrder,
   parsePending,
   type FireFigures,
   type PendingReclassification,
 } from '@/lib/fire/reclassification-note';
-import { readJson, reloadCurrentPage, sendJson } from '@/lib/fire/settings-request.client';
+import { reloadCurrentPage, sendJson } from '@/lib/fire/settings-request.client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 
 const PENDING_KEY = 'fire-reclassification';
@@ -43,13 +44,6 @@ function clearError(form: HTMLFormElement, select: HTMLSelectElement): void {
   select.removeAttribute('aria-invalid');
 }
 
-/** The stored list read just before the write, so a save from another tab or member is kept. */
-async function withReview(kind: 'category' | 'account', id: string): Promise<string[]> {
-  const settings = await readJson<{ classification_reviewed?: string[] }>('/api/settings/fire');
-  const stored = settings.classification_reviewed ?? [];
-  return [...new Set([...stored, classificationReviewKey(kind, id)])];
-}
-
 /** One save at a time: the page reloads after each, and two saves would race for the note. */
 function setSaving(saving: boolean): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>(
@@ -74,7 +68,7 @@ async function save(form: HTMLFormElement, status: HTMLElement): Promise<void> {
   try {
     if (keep) {
       await sendJson('/api/settings/fire', 'PUT', {
-        classification_reviewed: await withReview(isCategory ? 'category' : 'account', id),
+        keep_classification: classificationReviewKey(isCategory ? 'category' : 'account', id),
       });
     } else {
       await sendJson(
@@ -106,13 +100,13 @@ async function save(form: HTMLFormElement, status: HTMLElement): Promise<void> {
   await reloadCurrentPage();
 }
 
-/** The saved row, then the rows after it, then those before: a saved row usually leaves the list. */
 function focusCandidates(saved: string): string[] {
-  const rows = [...document.querySelectorAll<HTMLElement>('[data-reclass-row]')].map(
-    (row) => row.dataset.reclassRow ?? ''
+  return focusOrder(
+    [...document.querySelectorAll<HTMLElement>('[data-reclass-row]')].map(
+      (row) => row.dataset.reclassRow ?? ''
+    ),
+    saved
   );
-  const index = rows.indexOf(saved);
-  return index < 0 ? [saved] : [saved, ...rows.slice(index + 1), ...rows.slice(0, index).reverse()];
 }
 
 /** Runs once after the reload that a save started: scroll, focus, then the announcement. */

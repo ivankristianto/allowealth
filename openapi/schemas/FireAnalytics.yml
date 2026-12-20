@@ -253,15 +253,18 @@ FireSettings:
 
 ClassificationReviewed:
   type: array
-  maxItems: 500
+  maxItems: 60
   description: >-
-    Rows of the FIRE report's classification check kept as they are. A category kept as everyday
-    spending is `category:<id>:consumption`, an account kept as Other is `account:<id>:other`.
-    A kept row is not listed again while it keeps that classification. Sending the field replaces
-    the stored list.
+    Rows of the FIRE report's classification check kept as they are, read only. A category kept
+    as everyday spending is `category:<id>:consumption`, an account kept as Other is
+    `account:<id>:other`. A kept row is not listed while it keeps that classification; a change
+    of intent or type drops its key. Add one with `keep_classification`.
   items:
-    type: string
-    pattern: '^(category:[\w-]{1,64}:consumption|account:[\w-]{1,64}:other)$'
+    $ref: '#/ClassificationReviewKey'
+
+ClassificationReviewKey:
+  type: string
+  pattern: '^(category:[\w-]{1,64}:consumption|account:[\w-]{1,64}:other)$'
 
 UpdateFireSettingsRequest:
   type: object
@@ -292,8 +295,14 @@ UpdateFireSettingsRequest:
       oneOf:
         - $ref: '#/DefaultFxRate'
         - type: 'null'
-    classification_reviewed:
-      $ref: '#/ClassificationReviewed'
+    keep_classification:
+      description: >-
+        Adds one row to `classification_reviewed`, after checking that the category is still
+        everyday spending or the account still Other (409 when it changed). Keys whose rows no
+        longer hold the kept classification are pruned on the same write. Unknown fields,
+        `classification_reviewed` included, are ignored.
+      allOf:
+        - $ref: '#/ClassificationReviewKey'
 
 FireSettingsResponse:
   allOf:

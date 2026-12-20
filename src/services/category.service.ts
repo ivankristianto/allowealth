@@ -16,8 +16,11 @@ import { cacheOrFetch } from '@/lib/cache/cache-or-fetch';
 import { createCrudService } from './base/crud.factory';
 import { FireSettingsService } from './fire-settings.service';
 import { classificationReviewKey } from '@/lib/fire/classification-review-key';
+import { createLogger } from '@/lib/logger';
 
 export { type CreateCategoryInput, type UpdateCategoryInput };
+
+const log = createLogger('category');
 
 export class CategoryService {
   private get schema() {
@@ -174,14 +177,16 @@ export class CategoryService {
         );
     });
 
-    if (validated.intent !== undefined && validated.intent !== 'consumption') {
-      await new FireSettingsService(this.db).forgetClassificationReview(
-        workspaceId,
-        classificationReviewKey('category', id)
-      );
-    }
-
     await invalidateTags([CacheTags.workspace(workspaceId)]);
+
+    if (validated.intent !== undefined && validated.intent !== 'consumption') {
+      // The reclassification is saved; a stale review only means the row stays off the check
+      await new FireSettingsService(this.db)
+        .forgetClassificationReview(workspaceId, classificationReviewKey('category', id))
+        .catch((error: unknown) => {
+          log.warn('could not drop the classification review', { workspaceId, id, error });
+        });
+    }
 
     return this.findById(id, workspaceId, perf);
   }

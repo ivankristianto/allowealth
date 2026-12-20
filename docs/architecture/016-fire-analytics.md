@@ -259,22 +259,30 @@ Each row is a small form: the category's intent, or the account's type (`gold`,
 `insurance_cash_value`, `retirement`, or `other`). Saving a new classification sends
 `PUT /api/categories/:id` with `{ intent }` or `PUT /api/accounts/:id` with `{ type }`, the same
 routes, session checks and CSRF header as the category and account forms. Saving the current
-one ("keep as is") adds the row to `classification_reviewed` in the FIRE settings through
-`PUT /api/settings/fire`. A review key names the row and the classification kept
-(`category:<id>:consumption`, `account:<id>:other`), and a kept row is not listed while it
-keeps that classification. `CategoryService.update` and `AccountService.update` drop the key
-when an intent or type moves away from it, whichever page or tool made the change, so a row
-that later returns to it is listed again. The list holds at most 500 keys and sending it
-replaces the stored one, so the check reads it with `GET /api/settings/fire` right before it
-writes, and allows one save at a time. The FIRE plan form never sends it, so a plan save keeps
-it. Neither route writes
-an audit log entry, here or from those forms. After a save the page soft-reloads like the
-settings forms, opens the check again, restores the scroll position and moves focus to the
-nearest row still listed (the saved row usually leaves the list, so the next one, else the one
-before), or to the check's summary when none is left. A polite status
-under the headline figures then names the change and gives annualized burn, invested plus gold
-and the primary FIRE number, each with its value before the save when it moved. Both values are
-the server's own formatted figures, so the browser computes nothing.
+one ("keep as is") sends `{ keep_classification: "<key>" }` to `PUT /api/settings/fire`. A
+review key names the row and the classification kept (`category:<id>:consumption`,
+`account:<id>:other`), and a kept row is not listed while it keeps that classification.
+
+- The service adds the key only after checking the row still holds that classification, and
+  answers 409 when it does not, so a stale tab cannot store a review for a state nobody saw.
+- The same write prunes keys whose rows were deleted or reclassified. The list is capped at 60:
+  the whole record shares one 4096-byte workspace_meta value.
+- `CategoryService.update` and `AccountService.update` drop the key when an intent or type
+  moves away from it, whatever made the change, so a row that later returns is listed again.
+  A failed drop is logged and leaves the saved change in place.
+- Every read-modify-write of the record (plan save, keep, drop) runs through one
+  per-workspace queue in `FireSettingsService`. The app is one Bun process on SQLite, so this
+  keeps two tabs or members from overwriting each other. A second process writing the record
+  (the `aw` CLI, say) is not covered.
+- The client never sends the list, and the check allows one save at a time.
+
+None of these routes writes an audit log entry, here or from the other forms. After a save the page
+soft-reloads like the settings forms, opens the check again, restores the scroll position and moves
+focus to the nearest row still listed (the saved row usually leaves the list, so the next one, else
+the one before), or to the check's summary when none is left. A polite status under the headline
+figures then names the change and gives annualized burn, invested plus gold and the primary FIRE
+number, each with its value before the save when it moved. Both values are the server's own
+formatted figures, so the browser computes nothing.
 
 The range is whole months. `?months=3|6|12|24` ends with the last full month, because averages
 divide by the months a range touches. `?start=YYYY-MM&end=YYYY-MM` is a custom range and may

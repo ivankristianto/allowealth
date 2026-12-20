@@ -83,7 +83,7 @@ const [summary, safeToSpend, netWorth, otherAccounts] = await Promise.all([
     })
     .catch((error: unknown) => {
       log.error('Accounts for the classification check failed', error);
-      return [];
+      return null;
     }),
 ]);
 
@@ -91,7 +91,7 @@ const classification =
   summary &&
   buildClassificationCheck(
     summary.categories,
-    otherAccounts,
+    otherAccounts ?? [],
     new Set(summary.settings.classification_reviewed)
   );
 const figure = (amount: string) => (summary ? formatMoneyString(amount, summary.currency) : '');
@@ -139,6 +139,12 @@ const fundsHref = settingsSection('sinking-funds').href;
           ratesHref={ratesHref}
           rangeRejected={range.rejected}
         />
+        {otherAccounts === null && (
+          <p class="alert alert-warning text-sm" role="status" data-fire-reclass-accounts-failed>
+            Accounts could not be loaded, so the classification check leaves out accounts filed as
+            Other. Reload the page to try again.
+          </p>
+        )}
         {classification && hasClassificationWork(classification) && (
           <FireClassificationCheck
             check={classification}
