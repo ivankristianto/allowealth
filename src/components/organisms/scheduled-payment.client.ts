@@ -1,5 +1,5 @@
 /**
- * The record payment form, shared by the schedule's cell dialog and Recurring's scheduled income.
+ * The record payment form, shared by the schedule's cell dialog and Recurring's queue and calendar.
  * The server computes every figure; this only reads the form and posts it.
  */
 import { setButtonLoading } from '@/lib/client-utils';

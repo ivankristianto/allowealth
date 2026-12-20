@@ -1,28 +1,8 @@
 ---
 import RecurringPendingList from '@/components/organisms/RecurringPendingList.astro';
-import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
+import type { Props as PendingListProps } from '@/components/organisms/RecurringPendingList.astro';
 
-export interface Props {
-  occurrences: RecurringOccurrenceOutput[];
-  hasTemplates?: boolean;
-  monthLabel: string;
-  todayIso: string;
-  typeFilter?: 'all' | 'income' | 'expense';
-}
-
-const {
-  occurrences = [],
-  hasTemplates = false,
-  monthLabel,
-  todayIso,
-  typeFilter = 'all',
-} = Astro.props;
+export type Props = PendingListProps;
 ---
 
-<RecurringPendingList
-  occurrences={occurrences}
-  hasTemplates={hasTemplates}
-  monthLabel={monthLabel}
-  todayIso={todayIso}
-  typeFilter={typeFilter}
-/>
+<RecurringPendingList {...Astro.props} />

@@ -71,7 +71,13 @@ export const GET: APIRoute = async (context) => {
     }
     if (data.calendar) {
       html.calendar = await container.renderToString(RecurringCalendarPartial, {
-        props: { calendarData: data.calendar, year, month, todayIso },
+        props: {
+          calendarData: data.calendar.days,
+          scheduledPayments: data.calendar.scheduled.payments,
+          year,
+          month,
+          todayIso,
+        },
       });
     }
     if (data.templates) {

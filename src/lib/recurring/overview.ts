@@ -11,7 +11,11 @@ import {
   buildRecurringMonthlySummary,
   type RecurringMonthlySummary,
 } from '@/lib/utils/recurring-summary';
-import type { NextHoldingPayment, NextHoldingPaymentsResponse } from '@/lib/contracts/schedule';
+import type {
+  NextHoldingPayment,
+  NextHoldingPaymentsResponse,
+  OpenPaymentsResponse,
+} from '@/lib/contracts/schedule';
 import { recurringOccurrenceService, recurringTemplateService, scheduleService } from '@/services';
 import { RECURRING_TEMPLATE_LIMIT, type RecurringOverviewParams } from './overview-params';
 
@@ -26,8 +30,12 @@ export const RECURRING_OVERVIEW_PARTIALS: Record<string, RecurringOverviewPart[]
 
 export interface RecurringOverviewData {
   summary?: RecurringMonthlySummary;
-  pending?: { occurrences: RecurringOccurrenceOutput[]; hasTemplates: boolean };
-  calendar?: RecurringCalendarDay[];
+  pending?: {
+    occurrences: RecurringOccurrenceOutput[];
+    hasTemplates: boolean;
+    scheduled: OpenPaymentsResponse;
+  };
+  calendar?: { days: RecurringCalendarDay[]; scheduled: OpenPaymentsResponse };
   templates?: RecurringTemplatePage;
 }
 
@@ -64,7 +72,7 @@ export async function loadRecurringOverview(
 ): Promise<RecurringOverviewData> {
   const wants = (part: RecurringOverviewPart) => parts.includes(part);
   const [year, month] = params.month.split('-').map(Number);
-  const [pendingResult, hasTemplates, calendar, nextPayments] = await Promise.all([
+  const [pendingResult, hasTemplates, calendar, scheduled, nextPayments] = await Promise.all([
     wants('stats') || wants('pending')
       ? recurringOccurrenceService.findPending(
           workspaceId,
@@ -77,6 +85,9 @@ export async function loadRecurringOverview(
     wants('calendar')
       ? recurringOccurrenceService.getCalendarData(workspaceId, year, month)
       : undefined,
+    wants('stats') || wants('pending') || wants('calendar')
+      ? scheduleService.listMonthPayments(workspaceId, params.month)
+      : undefined,
     wants('templates') && params.type !== 'expense'
       ? scheduleService.listNextHoldingPayments(workspaceId)
       : undefined,
@@ -86,17 +97,27 @@ export async function loadRecurringOverview(
     ? await loadTemplatePage(workspaceId, params, nextPayments, perf)
     : undefined;
 
+  // Last month's unpaid payments ride along in the current month's queue, not in its totals
+  const inMonth = scheduled?.payments.filter((payment) => payment.month === params.month) ?? [];
+
   return {
     // Counted from the queue the page shows, so the strip and the queue always agree
     summary:
       wants('stats') && pendingResult
-        ? buildRecurringMonthlySummary(pendingResult.occurrences)
+        ? buildRecurringMonthlySummary(pendingResult.occurrences, inMonth)
         : undefined,
     pending:
-      wants('pending') && pendingResult
-        ? { occurrences: pendingResult.occurrences, hasTemplates: hasTemplates ?? false }
+      wants('pending') && pendingResult && scheduled
+        ? {
+            occurrences: pendingResult.occurrences,
+            hasTemplates: hasTemplates ?? false,
+            scheduled,
+          }
         : undefined,
-    calendar,
+    calendar:
+      calendar && scheduled
+        ? { days: calendar, scheduled: { ...scheduled, payments: inMonth } }
+        : undefined,
     templates,
   };
 }
