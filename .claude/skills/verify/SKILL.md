@@ -19,8 +19,8 @@ description: Verify each change through its normal entry point before committing
   export PUBLIC_URL=http://127.0.0.1:4391
   export BETTER_AUTH_SECRET=local-fixture-only-not-a-production-secret
   bun install --frozen-lockfile
-  bun run db:migrate
-  bun run db:seed --yes
+  bun run aw db migrate
+  bun run aw db seed --yes
   bun run build
   HOST=127.0.0.1 PORT=4391 bun dist/server/entry.mjs > "$verify_dir/app.log" 2>&1 &
   app_pid=$!
@@ -33,15 +33,23 @@ description: Verify each change through its normal entry point before committing
   done
   curl -fsS "$PUBLIC_URL/login" > /dev/null || { cat "$verify_dir/app.log"; exit 1; }
 
-  curl -fsS -c "$verify_dir/cookies" -o /dev/null -w 'Fixture sign-in %{http_code}\n' \
+  require_status() {
+    local expected=$1 label=$2 status
+    shift 2
+    status=$(curl -sS -o /dev/null -w '%{http_code}' "$@") || return 1
+    printf '%s %s\n' "$label" "$status"
+    if [ "$status" != "$expected" ]; then
+      printf 'Expected HTTP %s for %s\n' "$expected" "$label" >&2
+      return 1
+    fi
+  }
+
+  require_status 200 'Fixture sign-in' -c "$verify_dir/cookies" \
     -H "Origin: $PUBLIC_URL" -H 'Content-Type: application/json' \
     -d '{"email":"demo@example.com","password":"demo123456789"}' \
     "$PUBLIC_URL/api/auth/sign-in/email"
-  curl -fsS -b "$verify_dir/cookies" -o /dev/null -w 'Accounts with session %{http_code}\n' \
-    "$PUBLIC_URL/api/accounts"
-  status=$(curl -sS -o /dev/null -w '%{http_code}' "$PUBLIC_URL/api/accounts")
-  printf 'Accounts without session %s\n' "$status"
-  test "$status" = 401
+  require_status 200 'Accounts with session' -b "$verify_dir/cookies" "$PUBLIC_URL/api/accounts"
+  require_status 401 'Accounts without session' "$PUBLIC_URL/api/accounts"
 
   # Run the changed flow here while the server is running.
 )

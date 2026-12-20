@@ -79,6 +79,8 @@ The app runs on **Bun** and builds with the `@astrojs/node` adapter.
 
 - ❌ **Create standalone scripts in `src/cli/` or `scripts/`** — use `aw` subcommands instead; the `aw` CLI (`bun run aw`) is the single entry point
 
+- The sole bootstrap exception is `scripts/check.sh`. The Claude Code Stop hook needs it before dependencies are installed. Keep application commands in `aw`.
+
 ## Subprocess Patterns
 
 - ✅ **Use `execFileSync` with argv array for subprocess calls** - avoids shell injection and special character issues in parameters
