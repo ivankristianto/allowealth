@@ -69,6 +69,7 @@ test.describe('Timezone picker', () => {
   }
 
   test('Escape restores the saved zone and free text is never submitted', async ({ page }) => {
+    await setWorkspaceTimezoneViaAPI(page.request, 'UTC');
     await page.goto('/settings/workspace');
     const combobox = timezoneCombobox(page);
     await combobox.click();

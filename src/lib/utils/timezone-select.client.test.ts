@@ -23,12 +23,21 @@ describe('selectTimeZoneOption', () => {
     expect(select.options).toHaveLength(2);
   });
 
-  test('adds and selects a zone the list spells differently', () => {
+  test('selects the listed spelling of a renamed zone', () => {
     const select = zoneSelect(['UTC', 'Asia/Calcutta']);
 
     selectTimeZoneOption(select, 'Asia/Kolkata');
 
-    expect(select.value).toBe('Asia/Kolkata');
-    expect(select.options[0]?.textContent).toBe('Asia/Kolkata (UTC+05:30)');
+    expect(select.value).toBe('Asia/Calcutta');
+    expect(select.options).toHaveLength(2);
+  });
+
+  test('adds and selects a zone the list lacks', () => {
+    const select = zoneSelect(['UTC']);
+
+    selectTimeZoneOption(select, 'Asia/Kathmandu');
+
+    expect(select.value).toBe('Asia/Kathmandu');
+    expect(select.options[0]?.textContent).toBe('Asia/Kathmandu (UTC+05:45)');
   });
 });

@@ -24,6 +24,7 @@ import {
   getCurrentMonthISO,
   addDaysISO,
   getDatePartsInTimeZone,
+  getTimeZoneOptions,
   normalizeTimeZone,
   parseMonthKey,
   parseMonthKeyToISO,
@@ -581,5 +582,20 @@ describe('month key utilities', () => {
       expect(result[0].key).toBe('06-2026');
       expect(result[0].label).toBe('June 2026');
     });
+  });
+});
+
+describe('getTimeZoneOptions', () => {
+  test('lists the runtime zones without Etc/ names, whose sign reads backwards', () => {
+    const zones = getTimeZoneOptions('UTC');
+    expect(zones).toContain('Asia/Jakarta');
+    expect(zones.some((zone) => zone.startsWith('Etc/'))).toBe(false);
+  });
+
+  test('keeps a saved Etc/ zone and a saved current spelling', () => {
+    expect(getTimeZoneOptions('Etc/GMT+7')[0]).toBe('Etc/GMT+7');
+    const zones = getTimeZoneOptions('Asia/Kolkata');
+    expect(zones).toContain('Asia/Kolkata');
+    expect(zones).not.toContain('Asia/Calcutta');
   });
 });

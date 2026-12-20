@@ -2,6 +2,8 @@
  * Date formatting and validation utilities
  */
 
+import { withSavedTimeZone } from '@/lib/utils/timezone-search';
+
 /**
  * Full month names (January-December), indexed 0-11.
  * Use with 1-based month numbers: `MONTH_NAMES[month - 1]`
@@ -289,10 +291,13 @@ export function normalizeTimeZone(value: unknown): string | null {
   }
 }
 
-/** Zones for a timezone select: the runtime's list, plus `saved` when the list lacks it. */
+/**
+ * Zones for a timezone select: the runtime's list, with `saved` kept under its own spelling.
+ * Etc/GMT+7 means UTC-07:00 (POSIX sign), so Etc/ names are left out unless saved.
+ */
 export function getTimeZoneOptions(saved: string): string[] {
-  const zones = Intl.supportedValuesOf('timeZone');
-  return zones.includes(saved) ? zones : [saved, ...zones];
+  const zones = Intl.supportedValuesOf('timeZone').filter((zone) => !zone.startsWith('Etc/'));
+  return withSavedTimeZone(zones, saved);
 }
 
 /** The zone this runtime runs in: the browser's on the client, the process's on the server. */

@@ -27,17 +27,13 @@ const {
   describedBy,
   selectClass = '',
   selectAttrs = {},
-  inputClass = 'input min-h-11 w-full rounded-lg border border-edge bg-surface py-3 pl-4 pr-12 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+  inputClass = 'input min-h-11 w-full rounded-lg border border-edge pr-12',
 } = Astro.props;
 
+// Offsets are computed per request, so a label is right on the day a zone changes offset
 const choices = buildTimeZoneChoices(getTimeZoneOptions(value));
 const current = choices.find((choice) => choice.value === value);
 const listboxId = `${id}-listbox`;
-const inputId = `${id}-search`;
-const statusId = `${id}-status`;
-const optionClass =
-  'flex min-h-11 cursor-pointer touch-manipulation items-center rounded-lg px-3 py-2 text-base text-ink wrap-anywhere [contain-intrinsic-size:auto_2.75rem] [content-visibility:auto] aria-selected:font-semibold hover:bg-surface-raised data-active:bg-surface-strong data-active:ring-2 data-active:ring-inset data-active:ring-accent';
-const groupLabelClass = 'px-3 pb-1 pt-2 text-xs font-semibold text-ink-muted';
 ---
 
 <div class="relative min-w-0 scroll-mt-24" data-timezone-picker>
@@ -58,7 +54,7 @@ const groupLabelClass = 'px-3 pb-1 pt-2 text-xs font-semibold text-ink-muted';
 
   <div class="relative" hidden data-timezone-field>
     <input
-      id={inputId}
+      id={`${id}-search`}
       type="text"
       role="combobox"
       class={inputClass}
@@ -92,6 +88,7 @@ const groupLabelClass = 'px-3 pb-1 pt-2 text-xs font-semibold text-ink-muted';
     hidden
     data-timezone-popup
   >
+    {/* Options are built in the browser from the select above, so the page carries the list once */}
     <div
       id={listboxId}
       role="listbox"
@@ -99,49 +96,12 @@ const groupLabelClass = 'px-3 pb-1 pt-2 text-xs font-semibold text-ink-muted';
       translate="no"
       class="max-h-80 overflow-y-auto overscroll-contain"
       data-timezone-listbox
-    >
-      <ul role="group" aria-labelledby={`${id}-suggested`} data-timezone-suggested>
-        <li role="presentation" id={`${id}-suggested`} class={groupLabelClass}>
-          Suggested
-        </li>
-        {current && (
-          <li
-            role="option"
-            id={`${id}-opt-current`}
-            class={optionClass}
-            aria-selected="true"
-            data-value={current.value}
-            data-search={current.search}
-            data-suggestion="current"
-          >
-            {current.label}
-            <span class="ml-auto pl-3 text-xs font-normal text-ink-muted">Saved</span>
-          </li>
-        )}
-      </ul>
-      <ul role="group" aria-labelledby={`${id}-all`} data-timezone-all>
-        <li role="presentation" id={`${id}-all`} class={groupLabelClass}>
-          All timezones
-        </li>
-        {choices.map((choice, index) => (
-          <li
-            role="option"
-            id={`${id}-opt-${index}`}
-            class={optionClass}
-            aria-selected={choice.value === value ? 'true' : 'false'}
-            data-value={choice.value}
-            data-search={choice.search}
-          >
-            {choice.label}
-          </li>
-        ))}
-      </ul>
-    </div>
+    ></div>
     <p class="px-3 py-3 text-sm text-ink-muted" hidden data-timezone-empty>
       No timezone matches
     </p>
   </div>
-  <p id={statusId} class="sr-only" role="status" aria-live="polite" data-timezone-status></p>
+  <p class="sr-only" role="status" aria-live="polite" data-timezone-status></p>
 </div>
 
 <script>

@@ -21,6 +21,8 @@ const currencyOptions = CURRENCY_OPTIONS.map((opt) => ({
 
 const fieldClass =
   'select min-h-11 w-full rounded-lg border border-edge bg-surface py-3 pl-4 pr-10 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+const timezoneInputClass =
+  'input min-h-11 w-full rounded-lg border border-edge bg-surface py-3 pl-4 pr-12 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
 const lockedClass = 'cursor-not-allowed bg-surface-raised text-ink';
 const cardClass = 'card rounded-card border border-edge bg-surface shadow-sm';
 
@@ -150,6 +152,7 @@ const weekStartOptions = [
             describedBy="workspace-timezone-help"
             selectClass={fieldClass}
             selectAttrs={{ 'data-saved-timezone': settings.timezone }}
+            inputClass={timezoneInputClass}
           />
         </div>
       </div>
