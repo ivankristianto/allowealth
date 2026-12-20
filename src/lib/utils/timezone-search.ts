@@ -144,9 +144,16 @@ export function buildTimeZoneChoice(timeZone: string, now: Date = new Date()): T
   const longName = zoneNamePart(zoneFormatters(timeZone).long, now) ?? '';
   const names = [
     ...new Set(
-      [timeZone, modern, modern.split('/').pop() ?? '', ...(TIME_ZONE_ALIASES[modern] ?? [])].map(
-        normalizeTimeZoneSearch
-      )
+      [
+        timeZone,
+        modern,
+        // A runtime that lists the current name should still find the old one
+        LEGACY_ZONE_NAMES[modern] ?? '',
+        modern.split('/').pop() ?? '',
+        ...(TIME_ZONE_ALIASES[modern] ?? []),
+      ]
+        .filter(Boolean)
+        .map(normalizeTimeZoneSearch)
     ),
   ];
   // Etc/GMT+7 is UTC-07:00 (POSIX sign), so its offset words would match the opposite search

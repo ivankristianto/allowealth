@@ -297,6 +297,8 @@ export function normalizeTimeZone(value: unknown): string | null {
  */
 export function getTimeZoneOptions(saved: string): string[] {
   const zones = Intl.supportedValuesOf('timeZone').filter((zone) => !zone.startsWith('Etc/'));
+  // UTC is the app's default; some ICU builds list it only as Etc/UTC
+  if (!zones.includes('UTC')) zones.push('UTC');
   return withSavedTimeZone(zones, saved);
 }
 

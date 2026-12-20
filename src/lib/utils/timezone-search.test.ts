@@ -18,14 +18,32 @@ const JULY = new Date('2027-07-15T12:00:00Z');
 const NY_BEFORE_DST = new Date('2027-03-14T06:30:00Z');
 const NY_AFTER_DST = new Date('2027-03-14T07:30:00Z');
 
-// The runtime list (Bun, Chromium) uses old spellings for renamed zones
-const RUNTIME_ZONES = Intl.supportedValuesOf('timeZone');
+// Runtimes differ: macOS Bun and Chromium list old spellings of renamed zones, Linux Bun (CI)
+// lists current ones. Fixed lists keep the tests independent of the machine.
+const LEGACY_LIST = [
+  'Africa/Abidjan',
+  'Africa/Bangui',
+  'America/Godthab',
+  'America/Indiana/Knox',
+  'America/New_York',
+  'Antarctica/Vostok',
+  'Asia/Calcutta',
+  'Asia/Katmandu',
+  'Asia/Rangoon',
+  'Asia/Saigon',
+  'Asia/Tokyo',
+  'Asia/Ust-Nera',
+  'Europe/Kiev',
+  'Europe/London',
+  'UTC',
+];
+const MODERN_LIST = LEGACY_LIST.map(modernTimeZoneName);
 
 function matches(zone: string, query: string, now = JANUARY): boolean {
   return rankTimeZoneMatch(buildTimeZoneChoice(zone, now), query) !== NO_MATCH;
 }
 
-function topValues(query: string, count = 3, zones = RUNTIME_ZONES): string[] {
+function topValues(query: string, count = 3, zones = LEGACY_LIST): string[] {
   return rankTimeZoneChoices(buildTimeZoneChoices(zones, JANUARY), query)
     .slice(0, count)
     .map((choice) => choice.value);
@@ -89,7 +107,7 @@ describe('ranking', () => {
 
   test('a city that starts with the query beats a match inside a word', () => {
     expect(topValues('tok', 1)).toEqual(['Asia/Tokyo']);
-    const ranked = topValues('tok', RUNTIME_ZONES.length);
+    const ranked = topValues('tok', LEGACY_LIST.length);
     expect(ranked.indexOf('Asia/Tokyo')).toBeLessThan(ranked.indexOf('Antarctica/Vostok'));
   });
 
@@ -110,12 +128,6 @@ describe('ranking', () => {
 });
 
 describe('renamed zones', () => {
-  test('the runtime list still uses the old spellings this module maps', () => {
-    for (const legacy of ['Asia/Calcutta', 'Asia/Katmandu', 'Europe/Kiev', 'Asia/Saigon']) {
-      expect(RUNTIME_ZONES).toContain(legacy);
-    }
-  });
-
   test('searching the current name finds the listed zone first', () => {
     expect(topValues('kolkata', 1)).toEqual(['Asia/Calcutta']);
     expect(topValues('kathmandu', 1)).toEqual(['Asia/Katmandu']);
@@ -128,6 +140,14 @@ describe('renamed zones', () => {
   test('the old name still finds it too', () => {
     expect(topValues('calcutta', 1)).toEqual(['Asia/Calcutta']);
     expect(topValues('kiev', 1)).toEqual(['Europe/Kiev']);
+  });
+
+  test('a runtime that lists current names finds both spellings', () => {
+    expect(topValues('kolkata', 1, MODERN_LIST)).toEqual(['Asia/Kolkata']);
+    expect(topValues('calcutta', 1, MODERN_LIST)).toEqual(['Asia/Kolkata']);
+    expect(topValues('saigon', 1, MODERN_LIST)).toEqual(['Asia/Ho_Chi_Minh']);
+    expect(withSavedTimeZone(MODERN_LIST, 'Asia/Calcutta')).toContain('Asia/Calcutta');
+    expect(withSavedTimeZone(MODERN_LIST, 'Asia/Calcutta')).not.toContain('Asia/Kolkata');
   });
 
   test('labels show the current name but keep the listed ID as the value', () => {

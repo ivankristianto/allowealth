@@ -589,6 +589,7 @@ describe('getTimeZoneOptions', () => {
   test('lists the runtime zones without Etc/ names, whose sign reads backwards', () => {
     const zones = getTimeZoneOptions('UTC');
     expect(zones).toContain('Asia/Jakarta');
+    expect(zones).toContain('UTC');
     expect(zones.some((zone) => zone.startsWith('Etc/'))).toBe(false);
   });
 
