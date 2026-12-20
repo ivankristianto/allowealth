@@ -51,7 +51,10 @@ function scheduledRow(payment: OpenPayment, todayIso: string): QueueRow {
         ? 'Upcoming'
         : timing === 'Due today'
           ? 'Due today'
-          : 'Expected';
+          : // The month is still open, so a passed expected day is late, not overdue
+            expected !== null && expected < todayIso
+            ? 'Not in yet'
+            : 'Expected';
   return {
     kind: 'scheduled',
     payment,

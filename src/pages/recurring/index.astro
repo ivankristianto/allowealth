@@ -150,7 +150,11 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
   >
     <div aria-live="polite" aria-atomic="true">
       <IslandRegion name="stats" id="recurring-stats-container" class="inert:opacity-50">
-        <RecurringStatsPartial summary={summary} monthLabel={selectedMonthLabel} />
+        <RecurringStatsPartial
+          summary={summary}
+          monthLabel={selectedMonthLabel}
+          duplicates={overview.duplicates}
+        />
       </IslandRegion>
     </div>
 

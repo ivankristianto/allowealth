@@ -1,5 +1,7 @@
 ---
+import ScheduledIncomeDuplicates from '@/components/molecules/ScheduledIncomeDuplicates.astro';
 import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import type { DuplicateIncomeTemplate } from '@/lib/contracts/schedule';
 import type { SummaryStripItem } from '@/components/molecules/summary-strip';
 import { formatExactCurrency } from '@/lib/formatting/currency';
 import type { RecurringMonthlySummary } from '@/lib/utils/recurring-summary';
@@ -7,9 +9,10 @@ import type { RecurringMonthlySummary } from '@/lib/utils/recurring-summary';
 export interface Props {
   summary: RecurringMonthlySummary;
   monthLabel: string;
+  duplicates?: DuplicateIncomeTemplate[];
 }
 
-const { summary, monthLabel } = Astro.props;
+const { summary, monthLabel, duplicates = [] } = Astro.props;
 
 const isNetNegative = summary.netByCurrency.some((entry) => entry.net.startsWith('-'));
 const scheduled = summary.scheduledIncomeByCurrency
@@ -25,9 +28,10 @@ const items: SummaryStripItem[] = [
       currency: entry.currency,
     })),
     tone: 'success',
-    hint: scheduled ? `Incl. ${scheduled} from schedules` : undefined,
+    // The slim strip keeps the hint beside the label, so the amounts go in the info popover
+    hint: scheduled ? `incl. ${summary.scheduledIncomeCount} scheduled` : undefined,
     info: scheduled
-      ? `Includes the coupons and interest your holdings' schedules expect in ${monthLabel} that are not recorded yet.`
+      ? `Includes ${scheduled} of coupons and interest your holdings' schedules expect in ${monthLabel} that are not recorded yet.`
       : undefined,
   },
   {
@@ -59,3 +63,8 @@ const items: SummaryStripItem[] = [
   slim
   exactAmounts
 />
+{duplicates.length > 0 && (
+  <div class="mt-2">
+    <ScheduledIncomeDuplicates templates={duplicates} />
+  </div>
+)}

@@ -23,6 +23,7 @@ export interface RecurringMonthlySummary {
   netByCurrency: CurrencyCashflow[];
   /** The part of `incomeByCurrency` that holdings' schedules expect. */
   scheduledIncomeByCurrency: CurrencyAmount[];
+  scheduledIncomeCount: number;
 }
 
 type Totals = Map<Currency, Decimal>;
@@ -85,5 +86,6 @@ export function buildRecurringMonthlySummary(
     expenseByCurrency: mapAmounts(expenses),
     netByCurrency,
     scheduledIncomeByCurrency: mapAmounts(scheduled),
+    scheduledIncomeCount: scheduledPayments.length,
   };
 }

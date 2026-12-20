@@ -12,6 +12,7 @@ import {
   type RecurringMonthlySummary,
 } from '@/lib/utils/recurring-summary';
 import type {
+  DuplicateIncomeTemplate,
   NextHoldingPayment,
   NextHoldingPaymentsResponse,
   OpenPaymentsResponse,
@@ -30,6 +31,8 @@ export const RECURRING_OVERVIEW_PARTIALS: Record<string, RecurringOverviewPart[]
 
 export interface RecurringOverviewData {
   summary?: RecurringMonthlySummary;
+  /** Income templates that repeat a holding's payments; shown with the totals, above both views. */
+  duplicates?: DuplicateIncomeTemplate[];
   pending?: {
     occurrences: RecurringOccurrenceOutput[];
     hasTemplates: boolean;
@@ -106,6 +109,7 @@ export async function loadRecurringOverview(
       wants('stats') && pendingResult
         ? buildRecurringMonthlySummary(pendingResult.occurrences, inMonth)
         : undefined,
+    duplicates: wants('stats') ? scheduled?.duplicate_templates : undefined,
     pending:
       wants('pending') && pendingResult && scheduled
         ? {

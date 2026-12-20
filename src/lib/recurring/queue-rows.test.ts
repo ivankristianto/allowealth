@@ -40,7 +40,7 @@ describe('buildQueueRows', () => {
     expect(rows.map(describeRow)).toEqual([
       'h3:Overdue:Nov not received',
       'o1:Overdue:true',
-      'h4:Scheduled:Expected',
+      'h4:Scheduled:Not in yet',
       'o2:Due today:true',
       'h2:Due today:Due today',
       'o3:Scheduled:false',

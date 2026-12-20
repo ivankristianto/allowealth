@@ -56,7 +56,7 @@ export const GET: APIRoute = async (context) => {
     const html: Record<string, string> = {};
     if (data.summary) {
       html.stats = await container.renderToString(RecurringStatsPartial, {
-        props: { summary: data.summary, monthLabel },
+        props: { summary: data.summary, monthLabel, duplicates: data.duplicates },
       });
     }
     if (data.pending) {

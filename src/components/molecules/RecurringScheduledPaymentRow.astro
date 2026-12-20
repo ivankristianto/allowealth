@@ -1,6 +1,7 @@
 ---
 /** A payment a holding's schedule expects, as a queue row; Record opens the payment dialog. */
 import { CalendarClock, Flag } from '@lucide/astro';
+import type { Currency } from '@/lib/constants/currency';
 import type { OpenPayment } from '@/lib/contracts/schedule';
 import { formatExactCurrency } from '@/lib/formatting/currency';
 import { longMonth, shortMonth } from '@/lib/schedule/view';
@@ -8,7 +9,7 @@ import { longMonth, shortMonth } from '@/lib/schedule/view';
 export interface Props {
   payment: OpenPayment;
   /** Primary currency, for the converted amount. */
-  primaryCurrency: string;
+  primaryCurrency: Currency;
   timingLabel: string;
   timingClass: string;
   hidden: boolean;
@@ -27,9 +28,7 @@ const {
 const figure = 'tabular-nums';
 const amount = formatExactCurrency(payment.amount, payment.currency);
 const converted =
-  payment.converted === null
-    ? null
-    : formatExactCurrency(payment.converted, primaryCurrency as OpenPayment['currency']);
+  payment.converted === null ? null : formatExactCurrency(payment.converted, primaryCurrency);
 const dateLabel = payment.estimated_date
   ? new Date(`${payment.estimated_date}T00:00:00Z`).toLocaleDateString('en-US', {
       month: 'short',
@@ -45,6 +44,9 @@ const scheduleParams = new URLSearchParams({ year: payment.month.slice(0, 4), m:
 const scheduleHref = `/schedule?${scheduleParams.toString()}#schedule-row-${payment.account_id}`;
 const title = `${payment.name}, ${longMonth(payment.month)}`;
 const recordLabel = `Record ${payment.name} payment for ${longMonth(payment.month)}`;
+const scheduleLabel = `Open ${payment.name}, ${longMonth(payment.month)}, on the schedule`;
+const scheduleLinkClass =
+  'link inline-flex min-h-11 items-center text-xs font-semibold whitespace-nowrap underline underline-offset-2';
 // Upcoming months open on the 1st; a month before last can only be settled on the schedule
 const upcomingNote =
   payment.state === 'upcoming' ? `Record from ${shortMonth(payment.month)} 1` : null;
@@ -101,7 +103,7 @@ const rowAttributes = {
       ) : upcomingNote ? (
         <span class="text-xs whitespace-nowrap text-ink-muted">{upcomingNote}</span>
       ) : (
-        <a class="link link-quiet text-xs whitespace-nowrap" href={scheduleHref}>
+        <a class={scheduleLinkClass} href={scheduleHref} aria-label={scheduleLabel}>
           Open schedule
         </a>
       )}
@@ -133,12 +135,12 @@ const rowAttributes = {
         )}
         <span class:list={['font-semibold', timingClass]}>{timingLabel}</span>
         {upcomingNote && <span>{upcomingNote}</span>}
-        {!payment.recordable && !upcomingNote && (
-          <a class="link link-quiet" href={scheduleHref}>
-            Open schedule
-          </a>
-        )}
       </p>
+      {!payment.recordable && !upcomingNote && (
+        <a class={`${scheduleLinkClass} col-span-2`} href={scheduleHref} aria-label={scheduleLabel}>
+          Open schedule
+        </a>
+      )}
       {payment.matures && (
         <p class="col-span-2 mt-1 flex items-center gap-1 text-xs text-ink-muted">
           <Flag size={12} class="shrink-0" aria-hidden="true" />
