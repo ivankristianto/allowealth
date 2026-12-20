@@ -34,6 +34,7 @@ import { getCurrentMonthISO } from '@/lib/utils/date';
 import {
   accountCategoryService,
   accountService,
+  categoryService,
   analyticsService,
   sinkingFundService,
   workspaceMetaService,
@@ -51,7 +52,7 @@ const currentMonth = getCurrentMonthISO(timeZone);
 const range = resolveFireRange(Astro.url.searchParams, currentMonth);
 
 // One failed section must not blank the others, so each load reports its own error
-const [summary, safeToSpend, netWorth, otherAccounts] = await Promise.all([
+const [summary, safeToSpend, netWorth, otherAccounts, activeCategoryIds] = await Promise.all([
   analyticsService
     .getFireSummary(user.workspaceId, { start_date: range.start_date, end_date: range.end_date })
     .catch((error: unknown) => {
@@ -85,15 +86,22 @@ const [summary, safeToSpend, netWorth, otherAccounts] = await Promise.all([
       log.error('Accounts for the classification check failed', error);
       return null;
     }),
+  categoryService
+    .findAll(user.workspaceId, { type: 'expense', is_active: true })
+    .then((categories) => new Set(categories.map((category) => category.id)))
+    .catch((error: unknown) => {
+      log.error('Categories for the classification check failed', error);
+      return null;
+    }),
 ]);
 
 const classification =
   summary &&
-  buildClassificationCheck(
-    summary.categories,
-    otherAccounts ?? [],
-    new Set(summary.settings.classification_reviewed)
-  );
+  buildClassificationCheck(summary.categories, otherAccounts ?? [], {
+    reviewed: new Set(summary.settings.classification_reviewed),
+    // Without the list nothing can be shown as editable, so no category is listed
+    activeCategoryIds: activeCategoryIds ?? new Set(),
+  });
 const figure = (amount: string) => (summary ? formatMoneyString(amount, summary.currency) : '');
 
 const simulator = summary && buildFireSimulator(summary);
@@ -139,10 +147,10 @@ const fundsHref = settingsSection('sinking-funds').href;
           ratesHref={ratesHref}
           rangeRejected={range.rejected}
         />
-        {otherAccounts === null && (
-          <p class="alert alert-warning text-sm" role="status" data-fire-reclass-accounts-failed>
-            Accounts could not be loaded, so the classification check leaves out accounts filed as
-            Other. Reload the page to try again.
+        {(otherAccounts === null || activeCategoryIds === null) && (
+          <p class="alert alert-warning text-sm" role="status" data-fire-reclass-load-failed>
+            The classification check could not load every category and account, so some may be
+            missing from it. Reload the page to try again.
           </p>
         )}
         {classification && hasClassificationWork(classification) && (

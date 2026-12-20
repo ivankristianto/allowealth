@@ -57,21 +57,28 @@ function reviewReason(category: FireCategory): CategoryReviewReason | null {
   return share !== null && toDecimal(share).gte(HIGH_SHARE_PCT) ? 'share' : null;
 }
 
+export interface ClassificationCheckOptions {
+  /** Review keys (`classificationReviewKey`) of rows kept as they are. */
+  reviewed?: ReadonlySet<string>;
+  /** Categories that can still be edited; a deleted one with spend in the range is left out. */
+  activeCategoryIds?: ReadonlySet<string>;
+}
+
 /**
  * Categories keep the summary's order (largest first). Accounts are those of type `other`
- * whose category takes an explicit type, so every listed one can be saved. A row in `reviewed`
- * (see `classificationReviewKey`) was kept as it is and is left out.
+ * whose category takes an explicit type, so every listed row can be saved or kept.
  */
 export function buildClassificationCheck(
   categories: readonly FireCategory[],
   accounts: readonly OtherAccountSource[],
-  reviewed: ReadonlySet<string> = new Set()
+  { reviewed = new Set(), activeCategoryIds }: ClassificationCheckOptions = {}
 ): ClassificationCheck {
   return {
     categories: categories.flatMap((category) => {
       const reason = reviewReason(category);
       return reason &&
         category.category_id &&
+        (!activeCategoryIds || activeCategoryIds.has(category.category_id)) &&
         !reviewed.has(classificationReviewKey('category', category.category_id))
         ? [
             {

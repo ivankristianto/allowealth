@@ -250,9 +250,10 @@ was stored.
 A collapsible check above the headline figures lists what may be counted wrong. It is rendered
 only when something is listed (`src/lib/fire/classification-check.ts`):
 
-- an expense category with spend in the range, still `consumption`, whose name has a word that
-  usually means the money comes back (reimburse, pass-through, on behalf, paid back, titipan,
-  talangan, business, office or work expenses), or that is 20% or more of gross expense;
+- an active expense category with spend in the range, still `consumption`, whose name has a
+  word that usually means the money comes back (reimburse, pass-through, on behalf, paid back,
+  titipan, talangan, business, office or work expenses), or that is 20% or more of gross
+  expense. A deleted category with spend in the range is left out: it cannot be edited;
 - an active account of type `other` whose category takes an explicit type (see Net worth).
 
 Each row is a small form: the category's intent, or the account's type (`gold`,

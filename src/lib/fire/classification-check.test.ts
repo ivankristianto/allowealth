@@ -40,6 +40,15 @@ describe('buildClassificationCheck', () => {
     ]);
   });
 
+  test('leaves out a deleted category that still has spend in the range', () => {
+    const check = buildClassificationCheck(
+      [category({ name: 'Old Reimbursements' }), category({ name: 'Work Expenses' })],
+      [],
+      { activeCategoryIds: new Set(['work-expenses']) }
+    );
+    expect(check.categories.map((row) => row.name)).toEqual(['Work Expenses']);
+  });
+
   test('does not read a word inside another as a match', () => {
     const check = buildClassificationCheck([category({ name: 'Workshop Supplies' })], []);
     expect(hasClassificationWork(check)).toBe(false);
@@ -56,11 +65,13 @@ describe('buildClassificationCheck', () => {
         { ...base, id: 'car', name: 'Car', type: 'other', category: customAsset },
         { ...base, id: 'coins', name: 'Coins', type: 'other', category: customAsset },
       ],
-      new Set([
-        'category:groceries:consumption',
-        'account:car:other',
-        'category:school-fees:fixed_obligation',
-      ])
+      {
+        reviewed: new Set([
+          'category:groceries:consumption',
+          'account:car:other',
+          'category:school-fees:fixed_obligation',
+        ]),
+      }
     );
 
     expect(check.categories.map((row) => row.name)).toEqual(['School Fees']);
