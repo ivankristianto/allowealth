@@ -33,6 +33,7 @@ import {
 import {
   freedAnnualBurn,
   installmentProgress,
+  installmentTotals,
   monthlyEquivalent,
 } from '@/lib/finance/installments';
 import {
@@ -555,6 +556,7 @@ export class AnalyticsService {
         })),
       },
       installment_rolloffs: installmentRolloffs,
+      installment_totals: installmentTotals(installmentRolloffs, converter.primary),
       missing_fx: [...missing].sort(),
     };
   }

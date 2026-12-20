@@ -576,6 +576,25 @@ export const installmentRolloffSchema = object({
 });
 export type InstallmentRolloff = InferOutput<typeof installmentRolloffSchema>;
 
+/**
+ * Roll-offs split by `counts_toward_burn`. Sums are of the rounded rows in the primary currency;
+ * `unconverted` counts rows left out of the sums for want of an exchange rate.
+ */
+export const installmentTotalsSchema = object({
+  in_burn: object({
+    count: pipe(number(), integer(), minValue(0)),
+    monthly_amount: decimalStringSchema,
+    freed_annual_burn: decimalStringSchema,
+    unconverted: pipe(number(), integer(), minValue(0)),
+  }),
+  outside_burn: object({
+    count: pipe(number(), integer(), minValue(0)),
+    monthly_amount: decimalStringSchema,
+    unconverted: pipe(number(), integer(), minValue(0)),
+  }),
+});
+export type InstallmentTotals = InferOutput<typeof installmentTotalsSchema>;
+
 export const fireSummaryResponseSchema = object({
   range: dateRangeSchema,
   as_of: isoDateSchema,
@@ -597,6 +616,7 @@ export const fireSummaryResponseSchema = object({
   allocation: fireAllocationSchema,
   /** Active installments, soonest end date first. */
   installment_rolloffs: array(installmentRolloffSchema),
+  installment_totals: installmentTotalsSchema,
   missing_fx: array(currencySchema),
 });
 export type FireSummaryResponse = InferOutput<typeof fireSummaryResponseSchema>;

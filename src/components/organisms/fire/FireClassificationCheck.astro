@@ -1,0 +1,225 @@
+---
+/**
+ * Classification check: categories and accounts that may be counted wrong, each with a small
+ * form that saves through the category or account API. Rendered only when there is something.
+ */
+import { ListChecks } from '@lucide/astro';
+import type { Currency } from '@/lib/constants/currency';
+import { EXPLICIT_ACCOUNT_TYPES } from '@/lib/constants/account-categories';
+import type { ClassificationCheck } from '@/lib/fire/classification-check';
+import { CATEGORY_INTENT_OPTIONS } from '@/lib/fire/category-intent';
+import { formatMoneyString, formatPercentString } from '@/lib/fire/format';
+import { ACCOUNT_TYPE_LABELS } from '@/lib/types/account';
+
+interface Props {
+  check: ClassificationCheck;
+  currency: Currency;
+  figures: { annualizedBurn: string; investedPlusGold: string; fireNumber: string; swrPct: string };
+  categoriesHref: string;
+  accountsHref: string;
+}
+
+const { check, currency, figures, categoriesHref, accountsHref } = Astro.props;
+const money = (amount: string) => formatMoneyString(amount, currency);
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const parts = [
+  check.categories.length > 0 && count(check.categories.length, 'category', 'categories'),
+  check.accounts.length > 0 && count(check.accounts.length, 'account', 'accounts'),
+].filter(Boolean);
+const accountTypeOptions = [
+  { value: 'other', label: 'Other, leave as is' },
+  ...EXPLICIT_ACCOUNT_TYPES.map((value) => ({ value, label: ACCOUNT_TYPE_LABELS[value] })),
+];
+const fieldClass =
+  'select min-h-11 w-full min-w-0 rounded-lg border border-edge bg-surface pl-3 pr-9 text-sm';
+const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-lg px-4';
+---
+
+<details
+  class="rounded-card border border-edge bg-surface"
+  data-fire-reclass
+  data-testid="fire-classification-check"
+>
+  <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm sm:px-4">
+    <ListChecks size={18} class="shrink-0 text-ink-muted" aria-hidden="true" />
+    <span class="min-w-0 flex-1">
+      <span class="font-semibold">Classification check: {parts.join(' and ')} to review.</span>{' '}
+      <span class="text-ink-muted">How each one counts changes burn and the FIRE number.</span>
+    </span>
+    <span class="shrink-0 font-semibold underline underline-offset-2">Review</span>
+  </summary>
+
+  <div class="border-t border-edge px-3 py-3 text-sm sm:px-4">
+    <dl class="grid gap-x-6 gap-y-1 sm:grid-cols-3" aria-label="Figures a change here moves">
+      <div>
+        <dt class="text-xs font-semibold text-ink-muted">Annualized burn</dt>
+        <dd class="font-mono font-semibold tabular-nums">{money(figures.annualizedBurn)}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-semibold text-ink-muted">Invested plus gold</dt>
+        <dd class="font-mono font-semibold tabular-nums">{money(figures.investedPlusGold)}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-semibold text-ink-muted">
+          FIRE number at {formatPercentString(figures.swrPct)}
+        </dt>
+        <dd class="font-mono font-semibold tabular-nums">{money(figures.fireNumber)}</dd>
+      </div>
+    </dl>
+  </div>
+
+  {check.categories.length > 0 && (
+    <section class="border-t border-edge" aria-labelledby="fire-reclass-categories">
+      <h3 id="fire-reclass-categories" class="px-3 pt-3 text-sm font-bold sm:px-4">
+        Categories counted as everyday spending
+      </h3>
+      <p class="px-3 text-sm text-ink-muted sm:px-4">
+        Listed when the name suggests the money is paid back, or the category is 20% or more of
+        spending in this range. Spending that is paid back or saved does not belong in burn.
+      </p>
+      <ul class="mt-1">
+        {check.categories.map((row) => (
+          <li
+            class="border-t border-edge px-3 py-3 text-sm sm:px-4"
+            data-reclass-row={`category:${row.id}`}
+          >
+            <form
+              class="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] md:items-end"
+              method="post"
+              data-reclass-form
+              data-kind="category"
+              data-id={row.id}
+              data-name={row.name}
+              data-current="consumption"
+              novalidate
+            >
+              <div class="min-w-0">
+                <p class="font-semibold wrap-anywhere">{row.name}</p>
+                <p class="text-ink-muted">
+                  <span class="font-mono tabular-nums">{money(row.monthly_average)}</span> a month
+                  {row.pct_of_gross_expense &&
+                    `, ${formatPercentString(row.pct_of_gross_expense)} of spending`}
+                  {row.reason === 'name' ? '. The name suggests it is paid back.' : '.'}
+                </p>
+              </div>
+              <div class="min-w-0">
+                <label
+                  for={`reclass-category-${row.id}`}
+                  class="block text-xs font-semibold text-ink-muted"
+                >
+                  How {row.name} counts
+                </label>
+                <select
+                  id={`reclass-category-${row.id}`}
+                  name="intent"
+                  class={fieldClass}
+                  aria-describedby={`reclass-category-${row.id}-error`}
+                >
+                  {CATEGORY_INTENT_OPTIONS.map((option) => (
+                    <option value={option.value} selected={option.value === 'consumption'}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button type="submit" class={buttonClass}>
+                Save<span class="sr-only"> {row.name}</span>
+              </button>
+              <p
+                id={`reclass-category-${row.id}-error`}
+                class="text-sm text-danger empty:hidden md:col-span-3"
+                role="alert"
+                data-reclass-error
+              />
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {check.accounts.length > 0 && (
+    <section class="border-t border-edge" aria-labelledby="fire-reclass-accounts">
+      <h3 id="fire-reclass-accounts" class="px-3 pt-3 text-sm font-bold sm:px-4">
+        Accounts filed as Other
+      </h3>
+      <p class="px-3 text-sm text-ink-muted sm:px-4">
+        Other is left out of invested net worth. Gold counts toward it; insurance cash value and
+        retirement are shown as their own classes.
+      </p>
+      <ul class="mt-1">
+        {check.accounts.map((row) => (
+          <li
+            class="border-t border-edge px-3 py-3 text-sm sm:px-4"
+            data-reclass-row={`account:${row.id}`}
+          >
+            <form
+              class="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] md:items-end"
+              method="post"
+              data-reclass-form
+              data-kind="account"
+              data-id={row.id}
+              data-name={row.name}
+              data-current="other"
+              novalidate
+            >
+              <div class="min-w-0">
+                <p class="font-semibold wrap-anywhere">{row.name}</p>
+                <p class="font-mono text-ink-muted tabular-nums">
+                  {formatMoneyString(row.balance, row.currency)}
+                </p>
+              </div>
+              <div class="min-w-0">
+                <label
+                  for={`reclass-account-${row.id}`}
+                  class="block text-xs font-semibold text-ink-muted"
+                >
+                  Asset type of {row.name}
+                </label>
+                <select
+                  id={`reclass-account-${row.id}`}
+                  name="type"
+                  class={fieldClass}
+                  aria-describedby={`reclass-account-${row.id}-error`}
+                >
+                  {accountTypeOptions.map((option) => (
+                    <option value={option.value} selected={option.value === 'other'}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button type="submit" class={buttonClass}>
+                Save<span class="sr-only"> {row.name}</span>
+              </button>
+              <p
+                id={`reclass-account-${row.id}-error`}
+                class="text-sm text-danger empty:hidden md:col-span-3"
+                role="alert"
+                data-reclass-error
+              />
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <p class="border-t border-edge px-3 py-3 text-sm text-ink-muted sm:px-4">
+    Everything else is in{' '}
+    <a
+      href={categoriesHref}
+      class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+    >
+      Categories
+    </a>{' '}
+    and{' '}
+    <a
+      href={accountsHref}
+      class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+    >
+      Accounts
+    </a>
+    .
+  </p>
+</details>

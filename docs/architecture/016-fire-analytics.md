@@ -114,7 +114,8 @@ workspace time zone: an update at 01:00 in Jakarta belongs to that day, not to t
 before it.
 
 Existing accounts of type `other` are not reclassified by the migration. A user moves one to
-`gold`, `insurance_cash_value` or `retirement` by editing the account.
+`gold`, `insurance_cash_value` or `retirement` by editing the account, or from the FIRE
+report's classification check.
 
 `POST /api/accounts` and `PUT /api/accounts/:id` take `categoryId` and `type` together. One of
 those three types is stored and the category is kept, when the category is an asset category
@@ -148,6 +149,13 @@ out of the list and never reaches the projection.
 Completed, skipped and remaining add up to the total. A template `end_date` before the last due
 date cuts the schedule short. An installment with nothing remaining is not listed, so every
 listed one ends after today.
+
+`counts_toward_burn` is false for an installment in a pass-through or forced-savings category:
+it was never in net burn, so its end frees nothing. `installment_totals` sums the listed rows on
+each side (`in_burn` with its `freed_annual_burn`, `outside_burn` without one), from the rounded
+row amounts, so each total matches its rows. A row with no exchange rate is counted in
+`unconverted` and left out of the sums. The report lists the two groups apart, each under its
+own total, so a reimbursed installment never reads as household spending.
 
 ## Cost basis and XIRR
 
@@ -236,6 +244,27 @@ a link or a GET form, so it is an ordinary page load through the client router: 
 for every width, the navigation cue while it loads, and no partial refresh that could go stale.
 Settings forms post JSON to the REST routes and then reload the page, so what is shown is what
 was stored.
+
+### Classification check
+
+A collapsible check above the headline figures lists what may be counted wrong. It is rendered
+only when something is listed (`src/lib/fire/classification-check.ts`):
+
+- an expense category with spend in the range, still `consumption`, whose name has a word that
+  usually means the money comes back (reimburse, pass-through, on behalf, paid back, titipan,
+  talangan, business, office or work expenses), or that is 20% or more of gross expense;
+- an active account of type `other` whose category takes an explicit type (see Net worth).
+
+Each row is a small form: the category's intent, or the account's type (`gold`,
+`insurance_cash_value`, `retirement`, or left as `other`). Saving sends
+`PUT /api/categories/:id` with `{ intent }` or `PUT /api/accounts/:id` with `{ type }`, the same
+routes, session checks and CSRF header as the category and account forms. Neither route writes
+an audit log entry, here or from those forms. After a save the page soft-reloads like the
+settings forms, restores the scroll position, opens the check again and moves focus to the
+row's control, or to the check's summary when the row is no longer listed. A polite status
+under the headline figures then names the change and gives annualized burn, invested plus gold
+and the primary FIRE number, each with its value before the save when it moved. Both values are
+the server's own formatted figures, so the browser computes nothing.
 
 The range is whole months. `?months=3|6|12|24` ends with the last full month, because averages
 divide by the months a range touches. `?start=YYYY-MM&end=YYYY-MM` is a custom range and may

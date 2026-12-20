@@ -637,6 +637,7 @@ FireSummary:
       categories,
       allocation,
       installment_rolloffs,
+      installment_totals,
       missing_fx,
     ]
   properties:
@@ -803,6 +804,40 @@ FireSummary:
             $ref: '#/NullableDecimalString'
           counts_toward_burn:
             type: boolean
+    installment_totals:
+      type: object
+      description: >-
+        Roll-offs split by `counts_toward_burn`. Pass-through and forced-savings installments are
+        never in net burn, so they are totalled apart from household spending. Sums are of the
+        rounded rows; `unconverted` counts rows with no exchange rate, left out of the sums.
+      required: [in_burn, outside_burn]
+      properties:
+        in_burn:
+          type: object
+          required: [count, monthly_amount, freed_annual_burn, unconverted]
+          properties:
+            count:
+              type: integer
+              minimum: 0
+            monthly_amount:
+              $ref: '#/DecimalString'
+            freed_annual_burn:
+              $ref: '#/DecimalString'
+            unconverted:
+              type: integer
+              minimum: 0
+        outside_burn:
+          type: object
+          required: [count, monthly_amount, unconverted]
+          properties:
+            count:
+              type: integer
+              minimum: 0
+            monthly_amount:
+              $ref: '#/DecimalString'
+            unconverted:
+              type: integer
+              minimum: 0
     missing_fx:
       type: array
       items:
