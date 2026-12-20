@@ -137,6 +137,63 @@ describe('scheduled income', () => {
       expect((await open())[0]!.landing_account).toBeNull();
     });
 
+    test('a stored payout account is prefilled before the learned one', async () => {
+      const savings = fixture.addAccount({ name: 'Savings', type: 'bank_account', balance: '0' });
+      // No receipt yet: the stored account alone decides
+      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, payout_account_id: savings });
+      expect((await open())[0]!.landing_account).toEqual({ id: savings, name: 'Savings' });
+
+      // A receipt that landed elsewhere does not override the stored account
+      await linked('2026-11-10');
+      const [december] = await open();
+      expect(december).toMatchObject({
+        landing_account: { id: savings, name: 'Savings' },
+        category: { id: interest, name: 'Interest' },
+      });
+
+      // Cleared again, the learned account comes back
+      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, payout_account_id: null });
+      expect((await open())[0]!.landing_account).toEqual({ id: bank, name: 'Everyday' });
+    });
+
+    test('a closed stored payout account is not prefilled and does not fall back', async () => {
+      const savings = fixture.addAccount({ name: 'Savings', type: 'bank_account', balance: '0' });
+      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, payout_account_id: savings });
+      await linked('2026-11-10');
+      fixture.memory.db
+        .update(schema.accounts)
+        .set({ status: 'closed' })
+        .where(eq(schema.accounts.id, savings))
+        .run();
+      expect((await open())[0]!.landing_account).toBeNull();
+    });
+
+    test('a template paying into the stored payout account is flagged before any receipt', async () => {
+      const savings = fixture.addAccount({ name: 'Savings', type: 'bank_account', balance: '0' });
+      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, payout_account_id: savings });
+      fixture.memory.db
+        .insert(schema.recurringTemplates)
+        .values({
+          id: nanoid(),
+          workspace_id: ws,
+          created_by_user_id: user,
+          name: 'Bond coupon',
+          type: 'income',
+          amount: '500000',
+          currency: 'IDR',
+          category_id: interest,
+          account_id: savings,
+          day_of_month: 10,
+          start_date: '2026-01-10',
+          status: 'active',
+        })
+        .run();
+      const { duplicate_templates } = await service.listOpenPayments(ws, {}, NOW);
+      expect(duplicate_templates.map((entry) => [entry.name, entry.account_name])).toEqual([
+        ['Bond coupon', 'Savings'],
+      ]);
+    });
+
     test('an override replaces the amount, and an override of zero removes the month', async () => {
       await service.setOverride(ws, user, bond, '2026-12', { amount: '480000' });
       await service.setOverride(ws, user, bond, '2027-01', { amount: '0' });

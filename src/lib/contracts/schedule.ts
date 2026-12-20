@@ -388,7 +388,7 @@ export interface OpenPayment {
   principal: string;
   /** `amount` in the primary currency at the latest month-end rate, for reference only. */
   converted: string | null;
-  /** Where the last counting receipt landed; null when there is none or that account is closed. */
+  /** The stored payout account, else where the last counting receipt landed; null when closed. */
   landing_account: { id: string; name: string } | null;
   /** Category of the last counting receipt, when it is still a passive income category. */
   category: { id: string; name: string } | null;

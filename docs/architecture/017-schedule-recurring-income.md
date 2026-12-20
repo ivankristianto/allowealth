@@ -19,7 +19,8 @@ double count.
 Column facts are in [database-schema.md](database-schema.md).
 
 ```
-accounts (the holding) ──1:1── account_schedules        terms: principal, rate, frequency, dates
+accounts (the holding) ──1:1── account_schedules        terms: principal, rate, frequency, dates,
+   │                                                       payout_account_id (where payments land)
    │                     ──1:n── account_schedule_overrides (account_id, month)   hand edits
    │                     ──1:n── account_rate_steps                               rate changes
    │
@@ -39,8 +40,9 @@ recurring_templates (account_id = where money lands, fixed amount, weekly or mon
 - The shared key across holding, receipt and any expected payment is therefore
   **(holding `account_id`, payment month)**. It is not unique per receipt: a payment split over
   two transactions has two links with the same key.
-- The landing account is not stored on the schedule. It is the account earlier receipts of the
-  holding landed in (always one account per holding in practice).
+- The landing account is `account_schedules.payout_account_id` when it is set (migration 0017,
+  see ADR 018). When it is empty, it is the account the holding's last counting receipt landed in.
+  Neither is a new key: a recorded payment is still one transaction plus one receipt link.
 
 ## Options
 
@@ -75,8 +77,11 @@ schedule says. Nothing is stored until it is confirmed.
 section). App passwords need `accounts:read`, `transactions:read` and `recurring:read` to list,
 and `accounts:write`, `accounts:read`, `transactions:read` and `transactions:create` to record.
 
-The form prefills the expected amount, the estimated date, the landing account of the last
-receipt and its category. The same action can sit in the schedule's cell dialog for an open
+The form prefills the expected amount, the estimated date, the landing account and the
+category of the last counting receipt. The landing account is the stored payout account; only
+when that is empty does the form fall back to the account the last counting receipt landed in. A
+closed account is never prefilled, and a closed stored account does not fall back to the learned
+one: the person picks an open account. The same action can sit in the schedule's cell dialog for an open
 month, so both screens record a payment the same way.
 
 ## Behaviour
@@ -89,9 +94,9 @@ month, so both screens record a payment the same way.
   says it comes back as a transfer, and it is never added to the amount.
 - **Disposed holdings and closed accounts:** no rows once `disposed_on` has passed, and none
   after maturity. A closed holding account shows only its maturity month. A closed landing
-  account is not prefilled; the person picks an open one.
+  account, stored or learned, is not prefilled; the person picks an open one.
 - **Existing manual templates:** an active income template whose account is a holding's landing
-  account and whose category is passive would describe the same money. The section flags it
+  account (stored payout account, else learned) and whose category is passive would describe the same money. The section flags it
   with an option to end the template (`POST /api/recurring/:id/complete`, status `completed`),
   never deleting it or its confirmed occurrences; only its pending occurrences after today go.
 - **Counted once:** a confirmed payment is one transaction with one receipt link. The schedule
@@ -102,8 +107,9 @@ month, so both screens record a payment the same way.
 
 ## Migration
 
-None for option B. A later `payout_account_id` on `account_schedules` would let a person set
-the landing account before the first receipt; it is additive and optional.
+None of its own. Option B reads the nullable `account_schedules.payout_account_id` that
+migration 0017 added with the schedule's "Pays into" field (ADR 018), so a person can set the
+landing account before the first receipt.
 
 ## What was built
 

@@ -968,7 +968,15 @@ export class ScheduleService {
     for (const row of receipts) {
       if (!lastReceipt.has(row.holding_id)) lastReceipt.set(row.holding_id, row);
     }
-    const landingIds = [...new Set(receipts.map((row) => row.landing_id))];
+    // The stored payout account wins; only without one does the last counted receipt's account
+    const landingByHolding = new Map(
+      holdingRows.flatMap((row) => {
+        const id =
+          row.schedule.payout_account_id ?? lastReceipt.get(row.schedule.account_id)?.landing_id;
+        return id ? [[row.schedule.account_id, id] as const] : [];
+      })
+    );
+    const landingIds = [...new Set(landingByHolding.values())];
     const categoryIds = [
       ...new Set([...lastReceipt.values()].flatMap((row) => row.category_id ?? [])),
     ];
@@ -1052,7 +1060,9 @@ export class ScheduleService {
         lastDayOfMonth(window[2]!)
       );
       const last = lastReceipt.get(accountId) ?? null;
-      const landing = last ? (openLanding.get(last.landing_id) ?? null) : null;
+      // A closed account is never prefilled, and a closed stored one does not fall back
+      const landingId = landingByHolding.get(accountId);
+      const landing = landingId ? (openLanding.get(landingId) ?? null) : null;
       const category =
         last?.category_id != null ? (passiveCategories.get(last.category_id) ?? null) : null;
       const rate =
@@ -1127,13 +1137,10 @@ export class ScheduleService {
     );
 
     const holdingsByLanding = new Map<string, string[]>();
-    for (const [holdingId, receipt] of lastReceipt) {
-      const name = holdingRows.find((entry) => entry.schedule.account_id === holdingId)?.name;
-      if (!name) continue;
-      holdingsByLanding.set(receipt.landing_id, [
-        ...(holdingsByLanding.get(receipt.landing_id) ?? []),
-        name,
-      ]);
+    for (const row of holdingRows) {
+      const landingId = landingByHolding.get(row.schedule.account_id);
+      if (!landingId) continue;
+      holdingsByLanding.set(landingId, [...(holdingsByLanding.get(landingId) ?? []), row.name]);
     }
 
     return {
