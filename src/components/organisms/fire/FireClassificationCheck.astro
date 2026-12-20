@@ -6,7 +6,7 @@
 import { ListChecks } from '@lucide/astro';
 import type { Currency } from '@/lib/constants/currency';
 import { EXPLICIT_ACCOUNT_TYPES } from '@/lib/constants/account-categories';
-import type { ClassificationCheck } from '@/lib/fire/classification-check';
+import { HIGH_SHARE_PCT, type ClassificationCheck } from '@/lib/fire/classification-check';
 import { CATEGORY_INTENT_OPTIONS } from '@/lib/fire/category-intent';
 import { formatMoneyString, formatPercentString } from '@/lib/fire/format';
 import { ACCOUNT_TYPE_LABELS } from '@/lib/types/account';
@@ -78,10 +78,10 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
         Categories counted as everyday spending
       </h3>
       <p class="px-3 text-sm text-ink-muted sm:px-4">
-        Listed when the name suggests the money is paid back, or the category is 20% or more of
-        spending in this range. Spending that is paid back or saved does not belong in burn. Save
-        with keep as is when a category is right, and it is not listed again while it stays everyday
-        spending.
+        Listed when the name suggests the money is paid back, or the category is {HIGH_SHARE_PCT}%
+        or more of spending in this range. Spending that is paid back or saved does not belong in
+        burn. Save with keep as is when a category is right, and it is not listed again while it
+        stays everyday spending.
       </p>
       <ul class="mt-1">
         {check.categories.map((row) => (
@@ -132,7 +132,7 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
                   ))}
                 </select>
               </div>
-              <button type="submit" class={buttonClass}>
+              <button type="submit" class={buttonClass} disabled data-reclass-save>
                 Save<span class="sr-only"> {row.name}</span>
               </button>
               <p
@@ -200,7 +200,7 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
                   ))}
                 </select>
               </div>
-              <button type="submit" class={buttonClass}>
+              <button type="submit" class={buttonClass} disabled data-reclass-save>
                 Save<span class="sr-only"> {row.name}</span>
               </button>
               <p

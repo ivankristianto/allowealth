@@ -141,6 +141,8 @@ function init(signal: AbortSignal): void {
     return;
   }
   settlePending(status);
+  // Rendered disabled, so a submit before this script binds cannot post the page to itself
+  setSaving(false);
 
   // Capture phase: ClientRouter turns a bubbling POST submit into a page navigation
   document.addEventListener(

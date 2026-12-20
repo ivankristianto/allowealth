@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
+import * as schema from '@/db/schema/sqlite';
 import { resetCacheManager } from '@/lib/cache';
 import { AccountService } from './account.service';
 import { CategoryService } from './category.service';
@@ -90,12 +92,31 @@ describe('FireSettingsService', () => {
       expect(updated.classification_reviewed).toEqual([]);
     });
 
-    test('a keep drops reviews whose rows are gone', async () => {
+    test('a keep drops reviews whose rows were deleted, not those only closed', async () => {
+      const box = fixture.addAccount({ name: 'Box', type: 'other', balance: '100' });
+      await keep(`account:${coins}:other`);
+      await keep(`account:${box}:other`);
       await keep(`category:${travel}:consumption`);
       await new CategoryService(fixture.memory.db).delete(travel, fixture.workspaceId);
+      fixture.memory.db
+        .update(schema.accounts)
+        .set({ status: 'closed' })
+        .where(eq(schema.accounts.id, box))
+        .run();
+      fixture.memory.db
+        .update(schema.accounts)
+        .set({ deleted_at: new Date() })
+        .where(eq(schema.accounts.id, coins))
+        .run();
       await keep(`category:${dining}:consumption`);
 
-      expect(await reviewed()).toEqual([`category:${dining}:consumption`]);
+      expect(new Set(await reviewed())).toEqual(
+        new Set([
+          `account:${box}:other`,
+          `category:${travel}:consumption`,
+          `category:${dining}:consumption`,
+        ])
+      );
     });
   });
 

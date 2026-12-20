@@ -141,7 +141,10 @@ export class FireSettingsService {
     return next;
   }
 
-  /** The keys whose category is still active everyday spending, or account still an active Other. */
+  /**
+   * The keys whose category is still everyday spending or account still Other. Deactivating a
+   * category or closing an account can be undone, so neither drops a review; deleting does.
+   */
   private async liveReviewKeys(workspaceId: string, keys: string[]): Promise<Set<string>> {
     const ids = (kind: 'category' | 'account') =>
       keys.map(parseReviewKey).flatMap((parsed) => (parsed.kind === kind ? [parsed.id] : []));
@@ -158,8 +161,7 @@ export class FireSettingsService {
               and(
                 eq(categories.workspace_id, workspaceId),
                 inArray(categories.id, categoryIds),
-                eq(categories.intent, 'consumption'),
-                eq(categories.is_active, true)
+                eq(categories.intent, 'consumption')
               )
             ),
       accountIds.length === 0
@@ -172,7 +174,6 @@ export class FireSettingsService {
                 eq(accounts.workspace_id, workspaceId),
                 inArray(accounts.id, accountIds),
                 eq(accounts.type, 'other'),
-                eq(accounts.status, 'active'),
                 isNull(accounts.deleted_at)
               )
             ),

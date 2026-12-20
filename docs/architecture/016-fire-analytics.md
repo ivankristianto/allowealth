@@ -245,6 +245,14 @@ for every width, the navigation cue while it loads, and no partial refresh that 
 Settings forms post JSON to the REST routes and then reload the page, so what is shown is what
 was stored.
 
+The range is whole months. `?months=3|6|12|24` ends with the last full month, because averages
+divide by the months a range touches. `?start=YYYY-MM&end=YYYY-MM` is a custom range and may
+include the current month. A range the URL got wrong falls back to 12 months with a notice.
+
+The report is always in the workspace's primary currency. The header's currency switch is not
+shown on this page and a `currency` query parameter is ignored; a line under the range control
+names the currency.
+
 ### Classification check
 
 A collapsible check above the headline figures lists what may be counted wrong. It is rendered
@@ -266,7 +274,8 @@ review key names the row and the classification kept (`category:<id>:consumption
 
 - The service adds the key only after checking the row still holds that classification, and
   answers 409 when it does not, so a stale tab cannot store a review for a state nobody saw.
-- The same write prunes keys whose rows were deleted or reclassified. The list is capped at 60:
+- The same write prunes keys whose rows were deleted or reclassified (a deactivated category or
+  closed account keeps its key: both can be undone). The list is capped at 60:
   the whole record shares one 4096-byte workspace_meta value.
 - `CategoryService.update` and `AccountService.update` drop the key when an intent or type
   moves away from it, whatever made the change, so a row that later returns is listed again.
@@ -277,6 +286,10 @@ review key names the row and the classification kept (`category:<id>:consumption
   (the `aw` CLI, say) is not covered.
 - The client never sends the list, and the check allows one save at a time.
 
+`classification_reviewed` holds category and account ids, so it reaches anyone who can read the FIRE
+settings or the summary's `settings`, app passwords without `accounts:read` included. They are ids
+only, with no names or balances.
+
 None of these routes writes an audit log entry, here or from the other forms. After a save the page
 soft-reloads like the settings forms, opens the check again, restores the scroll position and moves
 focus to the nearest row still listed (the saved row usually leaves the list, so the next one, else
@@ -284,14 +297,6 @@ the one before), or to the check's summary when none is left. A polite status un
 figures then names the change and gives annualized burn, invested plus gold and the primary FIRE
 number, each with its value before the save when it moved. Both values are the server's own
 formatted figures, so the browser computes nothing.
-
-The range is whole months. `?months=3|6|12|24` ends with the last full month, because averages
-divide by the months a range touches. `?start=YYYY-MM&end=YYYY-MM` is a custom range and may
-include the current month. A range the URL got wrong falls back to 12 months with a notice.
-
-The report is always in the workspace's primary currency. The header's currency switch is not
-shown on this page and a `currency` query parameter is ignored; a line under the range control
-names the currency.
 
 ### Simulator
 
