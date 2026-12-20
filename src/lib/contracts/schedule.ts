@@ -336,6 +336,8 @@ export interface ExpenseScheduleRow {
   kind: 'installment' | 'bill';
   currency: Currency;
   status: string;
+  /** False for a pass-through or forced savings category, as in the FIRE report's burn. */
+  counts_toward_burn: boolean;
   /** Per month in the template's currency; null when nothing is due. */
   months: Array<{
     month: string;
@@ -429,4 +431,23 @@ export interface RecordedPayment {
   month: string;
   /** Set when the money arrived the month after the one it pays. */
   due_month: string | null;
+}
+
+/**
+ * Scheduled income and recurring expenses per month for any run of months, in the primary
+ * currency. Expenses leave out paused templates and those that do not count toward burn.
+ */
+export interface ScheduleMonthRange {
+  currency: Currency;
+  current_month: string;
+  months: string[];
+  income: {
+    groups: Array<{ instrument_group: InstrumentGroup; months: string[] }>;
+    totals: string[];
+  };
+  expenses: { bills: string[]; installments: string[] };
+  /** Holdings with a schedule; false means there is no scheduled income to show. */
+  has_holdings: boolean;
+  future_fx: ScheduleYearResponse['future_fx'];
+  missing_fx: Currency[];
 }

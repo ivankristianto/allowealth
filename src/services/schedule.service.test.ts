@@ -1192,4 +1192,79 @@ describe('ScheduleService', () => {
       ).toEqual(['2027-02', '2027-05', '2027-08', '2027-11']);
     });
   });
+
+  describe('a run of months across a year end', () => {
+    const template = (
+      values: Partial<typeof schema.recurringTemplates.$inferInsert>,
+      intent: 'consumption' | 'pass_through' = 'consumption'
+    ) => {
+      const category = fixture.addCategory({ name: `Cat ${nanoid(4)}`, intent });
+      fixture.memory.db
+        .insert(schema.recurringTemplates)
+        .values({
+          id: nanoid(),
+          workspace_id: ws,
+          created_by_user_id: user,
+          name: 'Bill',
+          type: 'expense',
+          amount: '1000000',
+          currency: 'IDR',
+          category_id: category,
+          account_id: bank,
+          day_of_month: 5,
+          start_date: '2025-01-05',
+          ...values,
+        })
+        .run();
+    };
+
+    test('income and counted expenses line up month by month from both years', async () => {
+      await service.upsert(ws, user, bond, GOV_BOND);
+      const october = receipt('2026-10-17', '16500000');
+      await service.linkReceipt(ws, user, { transaction_id: october, account_id: bond });
+      template({ name: 'Internet' });
+      template({ name: 'Paid back by work', amount: '700000' }, 'pass_through');
+      template({ name: 'Gym', status: 'paused' });
+      template({
+        name: 'Car loan',
+        amount: '4000000',
+        is_installment: true,
+        total_occurrences: 48,
+        starting_occurrence_number: 40,
+        start_date: '2026-12-05',
+      });
+
+      const result = await service.getMonthRange(ws, { from: '2026-09', months: 15 }, NOW);
+
+      expect(result.months[0]).toBe('2026-09');
+      expect(result.months[14]).toBe('2027-11');
+      expect(result.current_month).toBe('2026-12');
+      expect(result.has_holdings).toBe(true);
+      const paid = (values: string[]) => result.months.filter((_, index) => values[index] !== '0');
+      expect(paid(result.income.totals)).toEqual(['2026-10', '2027-04', '2027-10']);
+      expect(result.income.totals[1]).toBe('16500000');
+      expect(result.income.groups.map((group) => group.instrument_group)).toEqual([
+        'government_bond',
+      ]);
+      expect(new Set(result.expenses.bills)).toEqual(new Set(['1000000']));
+      expect(paid(result.expenses.installments)).toEqual(result.months.slice(3, 12));
+      expect(result.expenses.installments[3]).toBe('4000000');
+    });
+
+    test('a pass-through template is marked as not counting toward burn', async () => {
+      template({ name: 'Paid back by work' }, 'pass_through');
+      template({ name: 'Internet' });
+      const year = await service.getExpensesYear(ws, { year: 2027 }, NOW);
+      expect(year.rows.map((row) => [row.name, row.counts_toward_burn])).toEqual([
+        ['Internet', true],
+        ['Paid back by work', false],
+      ]);
+    });
+
+    test('a workspace without holdings says so', async () => {
+      const result = await service.getMonthRange(ws, { from: '2026-12', months: 2 }, NOW);
+      expect(result.has_holdings).toBe(false);
+      expect(result.income.totals).toEqual(['0', '0']);
+    });
+  });
 });

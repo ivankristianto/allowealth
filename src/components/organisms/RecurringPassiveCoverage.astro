@@ -1,0 +1,425 @@
+---
+/**
+ * Scheduled passive income against recurring expenses, month by month, on /recurring/forecast.
+ * Server-rendered from `loadPassiveCoverage`; the view switch is a plain link.
+ */
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
+import { INSTRUMENT_GROUP_LABELS } from '@/lib/constants/schedule';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import { formatMonthHeader } from '@/lib/formatting/date';
+import { FIRE_REPORT_PATH } from '@/lib/fire/report-range';
+import type { CoverageMonth, CoverageView } from '@/lib/recurring/passive-coverage';
+import type { PassiveCoverageData } from '@/lib/recurring/passive-coverage-server';
+import { INSTRUMENT_MARKS, markClasses } from '@/lib/schedule/category-marks';
+
+export interface Props {
+  data: PassiveCoverageData;
+  viewHrefs: Record<CoverageView, string>;
+}
+
+const { data, viewHrefs } = Astro.props;
+const { coverage, spendingRange } = data;
+const { currency, summary, months } = coverage;
+
+const money = (amount: string) => formatExactCurrency(amount, currency);
+const isNegative = (amount: string) => amount.startsWith('-');
+const isPositive = (amount: string) => !isNegative(amount) && /[1-9]/.test(amount);
+const signed = (amount: string) => `${isPositive(amount) ? '+' : ''}${money(amount)}`;
+const gapTone = (amount: string) => (isNegative(amount) ? 'text-danger' : 'text-success');
+const percentLabel = (value: string | null) => (value === null ? 'No expenses due' : `${value}%`);
+
+const isBills = coverage.view === 'bills';
+const expenseLabel = isBills ? 'Recurring bills' : 'Recurring expenses';
+const forwardCount = months.filter((month) => month.phase !== 'look_back').length;
+const lastForward = months[months.length - 1]?.month ?? coverage.current_month;
+const windowLabel = `${formatMonthHeader(coverage.current_month)} to ${formatMonthHeader(lastForward)}`;
+
+const items: SummaryStripItem[] = [
+  {
+    key: 'income',
+    label: 'Passive income',
+    amounts: [{ amount: summary.income, currency }],
+    tone: 'success',
+  },
+  {
+    key: 'expenses',
+    label: expenseLabel,
+    shortLabel: isBills ? 'Bills' : 'Expenses',
+    amounts: [{ amount: summary.expenses, currency }],
+  },
+  {
+    key: 'coverage',
+    label: 'Coverage',
+    value: summary.coverage_pct === null ? 'No expenses' : `${summary.coverage_pct}%`,
+  },
+  {
+    key: 'gap',
+    label: isNegative(summary.gap) ? 'Gap' : 'Surplus',
+    amounts: [{ amount: summary.gap, currency }],
+    tone: signTone(isNegative(summary.gap) ? -1 : 1),
+  },
+  {
+    key: 'first-covered',
+    label: 'First covered month',
+    shortLabel: 'First covered',
+    value:
+      summary.first_covered_month === null
+        ? 'None yet'
+        : formatMonthHeader(summary.first_covered_month),
+  },
+];
+
+const fx = coverage.future_fx;
+const fxNote = fx
+  ? `${fx.currency} at ${fx.rate}${fx.month ? `, the ${formatMonthHeader(fx.month)} month-end rate` : ', the workspace default rate'}, for months not received yet.`
+  : '';
+
+const groups = coverage.groups.map((group) => ({
+  ...group,
+  label: INSTRUMENT_GROUP_LABELS[group.instrument_group],
+  mark: markClasses(INSTRUMENT_MARKS[group.instrument_group]),
+  row: INSTRUMENT_MARKS[group.instrument_group].row,
+}));
+
+const phaseLabel: Record<CoverageMonth['phase'], string | null> = {
+  look_back: 'Received',
+  current: 'This month',
+  forward: null,
+};
+const muted = (month: CoverageMonth) => (month.phase === 'look_back' ? 'text-ink-muted' : '');
+
+// Chart marks only: amounts stay strings everywhere else
+const chartMax = Math.max(
+  1,
+  ...months.flatMap((month) => [Number(month.income), Number(month.expenses)])
+);
+const chartWidth = 720;
+const chartHeight = 160;
+const slot = chartWidth / Math.max(months.length, 1);
+const barWidth = Math.max(4, slot * 0.32);
+const barHeight = (amount: string) => (Number(amount) / chartMax) * (chartHeight - 8);
+const lookBackCount = months.filter((month) => month.phase === 'look_back').length;
+
+const cellClass = 'px-3 py-2 text-right whitespace-nowrap tabular-nums';
+const nameClass =
+  'sticky left-0 z-10 w-40 min-w-40 border-r border-edge px-3 py-2 text-left font-medium sm:w-56 sm:min-w-56';
+---
+
+<section
+  class="space-y-3 rounded-card border border-edge bg-surface p-3 sm:p-4"
+  aria-labelledby="passive-coverage-title"
+  data-testid="passive-coverage"
+>
+  <div class="flex flex-wrap items-start justify-between gap-2">
+    <div class="min-w-0">
+      <h2 id="passive-coverage-title" class="text-base font-bold text-ink">
+        Passive income vs recurring expenses
+      </h2>
+      <p class="text-xs text-ink-muted">
+        Payments scheduled from your holdings against active recurring expenses, {windowLabel}, in{' '}
+        {currency}. Pass-through and forced savings categories are left out, as in the FIRE report.
+      </p>
+    </div>
+    <div
+      class="flex flex-wrap gap-0.5 rounded-xl bg-surface-raised p-1"
+      role="group"
+      aria-label="Expenses to compare"
+    >
+      {(['all', 'bills'] as const).map((view) => (
+        <a
+          href={viewHrefs[view]}
+          class:list={[
+            'flex min-h-11 items-center rounded-lg px-3 py-1.5 text-xs font-bold transition-all',
+            coverage.view === view
+              ? 'bg-surface text-primary shadow'
+              : 'text-ink/50 hover:text-ink/70',
+          ]}
+          aria-current={coverage.view === view ? 'true' : undefined}
+          data-coverage-view={view}
+        >
+          {view === 'all' ? 'All recurring' : 'Bills only'}
+        </a>
+      ))}
+    </div>
+  </div>
+
+  {!coverage.has_holdings ? (
+    <p class="rounded-lg bg-surface-raised px-3 py-3 text-sm text-ink-muted">
+      No holding has a payment schedule yet. Add one on the{' '}
+      <a href="/schedule" class="font-semibold text-info underline">
+        investment schedule
+      </a>{' '}
+      to compare passive income with recurring expenses.
+    </p>
+  ) : (
+    <>
+      <SummaryStrip
+        items={items}
+        ariaLabel="Passive income coverage, next 12 months"
+        slim
+        exactAmounts
+        slimColumns="grid-cols-5"
+        slimStacked
+      />
+
+      <p class="text-sm text-ink" data-testid="passive-coverage-spending">
+        {summary.spending_coverage_pct !== null && summary.average_monthly_spending !== null ? (
+          <>
+            That is <strong>{summary.spending_coverage_pct}%</strong> of average total spending (
+            {money(summary.average_monthly_spending)} a month, {spendingRange.label}).{' '}
+          </>
+        ) : (
+          <>No average total spending to compare with yet. </>
+        )}
+        <a href={FIRE_REPORT_PATH} class="font-semibold text-info underline">
+          FIRE report
+        </a>
+      </p>
+
+      {coverage.missing_fx.length > 0 && (
+        <p class="rounded-lg bg-surface-raised px-3 py-2 text-sm text-warning" role="status">
+          No exchange rate for {coverage.missing_fx.join(', ')}, so those amounts are left out.
+        </p>
+      )}
+
+      <figure class="m-0">
+        <svg
+          viewBox={`0 0 ${chartWidth} ${chartHeight + 4}`}
+          class="block h-40 w-full"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={`Bars of scheduled passive income and ${expenseLabel.toLowerCase()} per month, ${formatMonthHeader(months[0]?.month ?? coverage.current_month)} to ${formatMonthHeader(lastForward)}. The table below lists every amount.`}
+        >
+          {lookBackCount > 0 && (
+            <rect
+              x="0"
+              y="0"
+              width={slot * lookBackCount}
+              height={chartHeight}
+              class="fill-surface-raised"
+            />
+          )}
+          {months.map((month, index) => {
+            const center = slot * index + slot / 2;
+            return (
+              <>
+                <rect
+                  x={center - barWidth - 1}
+                  y={chartHeight - barHeight(month.income)}
+                  width={barWidth}
+                  height={barHeight(month.income)}
+                  class="fill-success"
+                />
+                <rect
+                  x={center + 1}
+                  y={chartHeight - barHeight(month.expenses)}
+                  width={barWidth}
+                  height={barHeight(month.expenses)}
+                  class="fill-series-3"
+                />
+              </>
+            );
+          })}
+          <line x1="0" x2={chartWidth} y1={chartHeight} y2={chartHeight} class="stroke-edge" />
+        </svg>
+        <figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block size-2.5 rounded-sm bg-success" aria-hidden="true" />
+            Scheduled passive income
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block size-2.5 rounded-sm bg-series-3" aria-hidden="true" />
+            {expenseLabel}
+          </span>
+          {lookBackCount > 0 && <span>Shaded: last {lookBackCount} months, as received</span>}
+        </figcaption>
+      </figure>
+
+      <div class="hidden md:block">
+        <div
+          class="overflow-x-auto rounded-lg border border-edge"
+          tabindex="0"
+          role="region"
+          aria-label="Passive income coverage by month"
+        >
+          <table class="w-max min-w-full border-collapse text-sm">
+            <caption class="sr-only">
+              Scheduled passive income, {expenseLabel.toLowerCase()} and coverage by month
+            </caption>
+            <thead>
+              <tr class="border-b border-edge bg-surface-raised">
+                <th
+                  scope="col"
+                  class={`${nameClass} bg-surface-raised text-xs font-bold uppercase tracking-widest text-ink-muted`}
+                >
+                  Month
+                </th>
+                {months.map((month) => (
+                  <th
+                    scope="col"
+                    class:list={[
+                      cellClass,
+                      'text-xs font-bold',
+                      month.phase === 'look_back' ? 'text-ink-muted' : 'text-ink',
+                      month.phase === 'current' && 'shadow-[inset_0_-3px_0_var(--color-ink)]',
+                    ]}
+                  >
+                    {formatMonthHeader(month.month)}
+                    {phaseLabel[month.phase] && (
+                      <span class="block text-xs font-medium text-ink-muted">
+                        {phaseLabel[month.phase]}
+                      </span>
+                    )}
+                  </th>
+                ))}
+                <th scope="col" class={`${cellClass} text-xs font-bold text-ink`}>
+                  Next {forwardCount} months
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-edge">
+              <tr class="bg-surface font-bold">
+                <th scope="row" class={`${nameClass} bg-surface font-bold`}>
+                  Scheduled passive income
+                </th>
+                {months.map((month) => (
+                  <td class:list={[cellClass, muted(month)]}>{money(month.income)}</td>
+                ))}
+                <td class={cellClass}>{money(summary.income)}</td>
+              </tr>
+              {groups.map((group) => (
+                <tr class={group.row}>
+                  <th scope="row" class={`${nameClass} ${group.row}`}>
+                    <span class="inline-flex items-center gap-2">
+                      <span class={group.mark} aria-hidden="true" />
+                      {group.label}
+                    </span>
+                  </th>
+                  {group.months.map((amount, index) => (
+                    <td class:list={[cellClass, muted(months[index]!)]}>{money(amount)}</td>
+                  ))}
+                  <td class={cellClass}>{money(group.total)}</td>
+                </tr>
+              ))}
+              <tr class="bg-surface font-bold">
+                <th scope="row" class={`${nameClass} bg-surface font-bold`}>
+                  {expenseLabel}
+                </th>
+                {months.map((month) => (
+                  <td class:list={[cellClass, muted(month)]}>{money(month.expenses)}</td>
+                ))}
+                <td class={cellClass}>{money(summary.expenses)}</td>
+              </tr>
+              {!isBills && (
+                <>
+                  <tr class="bg-surface-raised">
+                    <th scope="row" class={`${nameClass} bg-surface-raised`}>
+                      Bills
+                    </th>
+                    {months.map((month) => (
+                      <td class:list={[cellClass, muted(month)]}>{money(month.bills)}</td>
+                    ))}
+                    <td class={cellClass}>{money(summary.bills)}</td>
+                  </tr>
+                  <tr class="bg-surface-raised">
+                    <th scope="row" class={`${nameClass} bg-surface-raised`}>
+                      Installments
+                    </th>
+                    {months.map((month) => (
+                      <td class:list={[cellClass, muted(month)]}>{money(month.installments)}</td>
+                    ))}
+                    <td class={cellClass}>{money(summary.installments)}</td>
+                  </tr>
+                </>
+              )}
+              <tr class="border-t-2 border-edge bg-surface font-bold">
+                <th scope="row" class={`${nameClass} bg-surface font-bold`}>
+                  Gap or surplus
+                </th>
+                {months.map((month) => (
+                  <td class:list={[cellClass, gapTone(month.gap)]}>{signed(month.gap)}</td>
+                ))}
+                <td class:list={[cellClass, gapTone(summary.gap)]}>{signed(summary.gap)}</td>
+              </tr>
+              <tr class="bg-surface">
+                <th scope="row" class={`${nameClass} bg-surface`}>
+                  Coverage
+                </th>
+                {months.map((month) => (
+                  <td class:list={[cellClass, muted(month)]}>
+                    {month.coverage_pct === null ? 'None due' : `${month.coverage_pct}%`}
+                  </td>
+                ))}
+                <td class={cellClass}>
+                  {summary.coverage_pct === null ? 'None due' : `${summary.coverage_pct}%`}
+                </td>
+              </tr>
+              <tr class="bg-surface">
+                <th scope="row" class={`${nameClass} bg-surface`}>
+                  Running total
+                </th>
+                {months.map((month) => (
+                  <td class:list={[cellClass, month.running !== null && gapTone(month.running)]}>
+                    {month.running === null ? '' : signed(month.running)}
+                  </td>
+                ))}
+                <td class={cellClass} />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <ol class="space-y-2 md:hidden" aria-label="Passive income coverage by month">
+        {months.map((month) => {
+          const fill = month.coverage_pct === null ? 0 : Math.min(100, Number(month.coverage_pct));
+          return (
+            <li
+              class:list={[
+                'rounded-lg border border-edge bg-surface px-3 py-2.5',
+                month.phase === 'look_back' && 'bg-surface-raised',
+              ]}
+            >
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-sm font-bold text-ink">
+                  {formatMonthHeader(month.month)}
+                  {phaseLabel[month.phase] && (
+                    <span class="ml-1 rounded-full bg-surface-strong px-2 py-0.5 text-xs font-semibold text-ink-muted">
+                      {phaseLabel[month.phase]}
+                    </span>
+                  )}
+                </span>
+                <span class:list={['text-sm font-bold tabular-nums', gapTone(month.gap)]}>
+                  {signed(month.gap)}
+                </span>
+              </div>
+              <dl class="mt-1 space-y-0.5 text-sm tabular-nums">
+                <div class="flex justify-between gap-2">
+                  <dt class="text-ink-muted">Passive income</dt>
+                  <dd>{money(month.income)}</dd>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <dt class="text-ink-muted">{expenseLabel}</dt>
+                  <dd>{money(month.expenses)}</dd>
+                </div>
+              </dl>
+              <div class="mt-2 h-2 overflow-hidden rounded-sm bg-surface-strong" aria-hidden="true">
+                <div
+                  class:list={['h-full', fill >= 100 ? 'bg-success' : 'bg-warning']}
+                  style={`width: ${fill}%`}
+                />
+              </div>
+              <div class="mt-1 flex justify-between gap-2 text-xs text-ink-muted tabular-nums">
+                <span>{percentLabel(month.coverage_pct)}</span>
+                {month.running !== null && <span>Running {signed(month.running)}</span>}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      {fxNote && <p class="text-xs text-ink-muted">{fxNote}</p>}
+    </>
+  )}
+</section>

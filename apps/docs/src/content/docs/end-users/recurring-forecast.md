@@ -18,6 +18,25 @@ The recurring forecast shows projected cash flow from your recurring templates o
 2. Click the **Forecast** button in the page header
 3. The forecast table loads with all active templates
 
+## Passive Income vs Recurring Expenses
+
+The top of the page compares the payments your holdings are scheduled to make with your recurring expenses, month by month. It answers one question: does passive income pay for what recurs?
+
+- **Scheduled passive income** comes from the [investment schedule](/end-users/schedule): coupons, interest and the last coupon at maturity. A month that has passed shows what you received; a month to come shows what is expected. Returned principal is a transfer, so it never counts as income. A payment in another currency uses the schedule's exchange rate, named under the table.
+- **Recurring expenses** are your active expense templates. Paused templates are left out, and so are templates in a pass-through or forced savings category, the same rule the FIRE report uses.
+- **Bills only** shows the comparison without installments, for the costs that stay after a loan or a paid-off purchase ends.
+
+The figures cover this month and the next eleven:
+
+- **Coverage** - Scheduled income as a share of recurring expenses
+- **Gap or surplus** - Income minus expenses
+- **First covered month** - The first month whose income meets its expenses
+- **Average total spending** - The same income against your average monthly spending from the FIRE report, which includes everything you spend, not only what recurs
+
+The table and the phone list also show the last three months as received, and a running total from this month. Coupons arrive in lumps, so the running total often tells more than a single month.
+
+Recurring income templates are not part of this comparison. Record holding payments through the schedule, so each one counts once.
+
 ## Reading the Table
 
 The forecast displays a grid:

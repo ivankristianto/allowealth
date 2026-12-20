@@ -27,6 +27,18 @@ Forecasts are computed via pure date math, not pre-generated occurrence rows. Th
 
 Forecast data uses a 6-hour TTL (21600s) and is tagged with `CacheTags.workspace(workspaceId)`. All template mutations (create, update, pause, resume, cancel) and occurrence mutations (confirm, skip) invalidate the forecast cache. This is safe because forecast data only changes when templates change.
 
+### Passive income coverage
+
+`/recurring/forecast` opens with scheduled passive income against recurring expenses: the last
+three months as received, then the current month and the eleven after it. Both sides come from
+`ScheduleService.getMonthRange`, which reads `getYear` and `getExpensesYear` for each calendar
+year the window touches, so the schedule's one-value cell, its FX rule and its expense dates
+apply unchanged. Expenses leave out paused templates and pass-through or forced savings
+categories (the FIRE burn rule). Income templates are not counted, so a holding payment recorded
+as a transaction, or a template that duplicates a holding, cannot count twice. The page compares
+the forward income with the FIRE report's average monthly burn as well. The figures are computed
+on read and are not cached.
+
 ## Consequences
 
 Positive:
@@ -47,4 +59,5 @@ Tradeoffs:
 - Design doc: `docs/plans/2026-03-07-recurring-frequency-forecast-design.md`
 - Cache architecture: ADR 008 (`docs/architecture/008-cache-abstraction.md`)
 - Forecast service: `src/services/recurring-forecast.service.ts`
+- Passive income coverage: `src/lib/recurring/passive-coverage.ts`, `ScheduleService.getMonthRange`
 - Date calculation: `src/lib/utils/recurring-dates.ts`

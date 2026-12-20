@@ -6,12 +6,15 @@ import ForecastCashflowChart from '@/components/organisms/ForecastCashflowChart.
 import type { ForecastChartDataPoint } from '@/components/organisms/ForecastCashflowChart.astro';
 import ForecastSummary from '@/components/organisms/ForecastSummary.astro';
 import ForecastTable from '@/components/organisms/ForecastTable.astro';
+import RecurringPassiveCoverage from '@/components/organisms/RecurringPassiveCoverage.astro';
 import MultiSelectDropdown from '@/components/molecules/MultiSelectDropdown.astro';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { formatMonthHeader } from '@/lib/formatting';
 import { getAccountTypeLabel } from '@/lib/types/account';
 import { buildForecastFilters } from '@/lib/utils/recurring-forecast-filters';
+import { parseCoverageView, type CoverageView } from '@/lib/recurring/passive-coverage';
+import { loadPassiveCoverage } from '@/lib/recurring/passive-coverage-server';
 import { accountService, recurringForecastService, workspaceMetaService } from '@/services';
 import { Wallet } from '@lucide/astro';
 import { switchSmClass } from '@/lib/ui/switch';
@@ -22,13 +25,15 @@ if (!hasWorkspace(user)) {
 }
 
 const { monthCount, ...filters } = buildForecastFilters(Astro.url.searchParams);
+const coverageView = parseCoverageView(Astro.url.searchParams.get('coverage'));
 
 const perf = Astro.locals.perf;
 
-const [forecast, accounts, currencyConfig] = await Promise.all([
+const [forecast, accounts, currencyConfig, passiveCoverage] = await Promise.all([
   recurringForecastService.getForecast(user.workspaceId, filters, monthCount, perf),
   accountService.findAll(user.workspaceId, undefined, perf),
   workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
+  loadPassiveCoverage(user.workspaceId, coverageView),
 ]);
 
 const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value || '';
@@ -98,6 +103,7 @@ function buildFilterUrl(overrides: Record<string, string | undefined>): string {
   if (filters.type) params.set('type', filters.type);
   if (selectedAccounts.length > 0) params.set('accounts', selectedAccounts.join(','));
   if (filters.status === 'all') params.set('status', 'all');
+  if (coverageView === 'bills') params.set('coverage', 'bills');
 
   for (const [key, value] of Object.entries(overrides)) {
     if (value === undefined || value === '') {
@@ -111,6 +117,12 @@ function buildFilterUrl(overrides: Record<string, string | undefined>): string {
   const qs = params.toString();
   return qs ? `/recurring/forecast?${qs}` : '/recurring/forecast';
 }
+
+const keptMonthCount = monthCount === 12 ? undefined : String(monthCount);
+const coverageHrefs: Record<CoverageView, string> = {
+  all: buildFilterUrl({ coverage: undefined, monthCount: keptMonthCount }),
+  bills: buildFilterUrl({ coverage: 'bills', monthCount: keptMonthCount }),
+};
 
 const showPaused = filters.status === 'all';
 const typeFilter = filters.type ?? '';
@@ -132,6 +144,8 @@ const typeOptions = [
 <ProtectedLayout title="Recurring Forecast" currentPath="/recurring/forecast">
   <div class="mx-auto max-w-7xl space-y-3 pb-10 sm:px-2 lg:px-6">
     <Breadcrumb items={[{ label: 'Recurring', href: '/recurring' }, { label: 'Forecast' }]} />
+
+    <RecurringPassiveCoverage data={passiveCoverage} viewHrefs={coverageHrefs} />
 
     <section class="rounded-card border border-edge bg-surface p-2 sm:px-3">
       <form
@@ -224,6 +238,7 @@ const typeOptions = [
           {/* Hidden inputs for form state */}
           <input type="hidden" name="type" value={typeFilter} id="forecast-type-hidden" />
           {monthCount !== 12 && <input type="hidden" name="monthCount" value={monthCount} />}
+          {coverageView === 'bills' && <input type="hidden" name="coverage" value="bills" />}
           {showPaused && (
             <input type="hidden" name="status" value="all" id="forecast-status-hidden" />
           )}
