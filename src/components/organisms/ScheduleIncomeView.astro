@@ -296,6 +296,7 @@ const realizedSections = [
               return (
                 <tr
                   id={`schedule-row-${holding.account_id}`}
+                  class="scroll-mt-12"
                   data-schedule-row={holding.account_id}
                   data-group={group.instrument_group}
                 >
@@ -767,7 +768,7 @@ const realizedSections = [
           {group.paying.map((holding) => {
             const cell = holding.cells[monthIndex]!;
             return (
-              <li class={group.tint.row}>
+              <li class={group.tint.row} data-schedule-month-holding={holding.account_id}>
                 <button
                   type="button"
                   class="flex w-full flex-col gap-1.5 px-4 py-3 text-left hover:bg-surface-strong/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"

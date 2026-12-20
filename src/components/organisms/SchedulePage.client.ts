@@ -469,10 +469,25 @@ async function recordFromCell(form: HTMLFormElement): Promise<void> {
   await reload();
 }
 
+/**
+ * Bring the holding a link names (`#schedule-row-<id>`) into view. Below lg the grid is hidden,
+ * so its row cannot be the target; the month view lists the same holding.
+ */
+function scrollToLinkedHolding(page: HTMLElement): void {
+  const id = /^#schedule-row-([\w-]+)$/.exec(location.hash)?.[1];
+  if (!id) return;
+  const row = document.getElementById(`schedule-row-${id}`);
+  const target = row?.checkVisibility()
+    ? row
+    : page.querySelector<HTMLElement>(`[data-schedule-month-holding="${id}"]`);
+  target?.scrollIntoView({ block: 'start' });
+}
+
 function initSchedulePage(signal: AbortSignal): void {
   const page = document.querySelector<HTMLElement>('[data-schedule-page]');
   if (!page) return;
   restoreScroll();
+  scrollToLinkedHolding(page);
 
   const cellDialog = document.querySelector<HTMLDialogElement>('#schedule-cell-modal');
   const termsDialog = document.querySelector<HTMLDialogElement>('#schedule-terms-modal');
