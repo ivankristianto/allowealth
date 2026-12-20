@@ -1,7 +1,18 @@
 ---
 import Button from '@/components/atoms/Button.astro';
-import { EllipsisVertical, Pause, Play, Ban, Pencil } from '@lucide/astro';
+import {
+  EllipsisVertical,
+  Pause,
+  Play,
+  Ban,
+  Pencil,
+  CalendarClock,
+  ChevronRight,
+} from '@lucide/astro';
 import { formatCurrency } from '@/lib/formatting';
+import { DEFAULT_CURRENCY, isValidCurrency } from '@/lib/constants/currency';
+import type { NextHoldingPayment } from '@/lib/contracts/schedule';
+import { holdingListRow } from '@/lib/recurring/holding-rows';
 import EmptyState from '@/components/atoms/EmptyState.astro';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import type { RecurringTemplateOutput } from '@/lib/types/recurring';
@@ -12,9 +23,24 @@ export interface Props {
   page?: number;
   limit?: number;
   search?: string;
+  /** Scheduled holdings with a payment ahead; read-only, opened on the schedule page. */
+  holdings?: NextHoldingPayment[];
+  currency?: string;
+  showOwner?: boolean;
 }
 
-const { templates = [], total = 0, page = 1, limit = 10, search = '' } = Astro.props;
+const {
+  templates = [],
+  total = 0,
+  page = 1,
+  limit = 10,
+  search = '',
+  holdings = [],
+  currency = DEFAULT_CURRENCY,
+  showOwner = false,
+} = Astro.props;
+const primary = isValidCurrency(currency) ? currency : DEFAULT_CURRENCY;
+const holdingRows = holdings.map((holding) => holdingListRow(holding, primary, showOwner));
 
 const totalPages = Math.max(1, Math.ceil(total / limit));
 
@@ -37,7 +63,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
 ---
 
 <section class="space-y-3 sm:space-y-4" data-testid="recurring-template-list">
-  {templates.length === 0 ? (
+  {templates.length === 0 && holdingRows.length === 0 ? (
     <div class="rounded-2xl border border-edge bg-surface shadow-sm">
       <EmptyState
         title="No recurring transactions found"
@@ -176,6 +202,39 @@ const menuUid = Math.random().toString(36).slice(2, 7);
             </article>
           );
         })}
+        {holdingRows.map((row) => (
+          <a
+            href={row.href}
+            class="flex items-start gap-2.5 rounded-2xl border border-edge bg-surface px-3 py-3 shadow-sm hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent"
+            data-testid="recurring-holding-row"
+          >
+            <div class="min-w-0 flex-1 space-y-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="badge badge-sm badge-success font-bold">Income</span>
+                <span class="badge badge-sm badge-info gap-1 font-bold">
+                  <CalendarClock size={12} aria-hidden="true" />
+                  From schedule
+                </span>
+              </div>
+              <div class="space-y-1">
+                <p class="truncate text-sm font-semibold text-ink">{row.name}</p>
+                <p class="text-xs text-ink/70">{row.details}</p>
+              </div>
+              <p class="text-sm font-bold text-success tabular-nums">
+                {row.amount}
+                {row.converted && (
+                  <span class="ml-1 text-xs font-normal text-ink-muted">{row.converted}</span>
+                )}
+              </p>
+              <p class="text-xs text-ink/70">
+                {row.cadence && `${row.cadence} · `}
+                {row.next}
+              </p>
+            </div>
+            <ChevronRight size={18} class="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
+            <span class="sr-only">Open schedule</span>
+          </a>
+        ))}
       </div>
 
       <div class="hidden overflow-x-auto rounded-2xl border border-edge bg-surface shadow-sm md:block">
@@ -332,6 +391,48 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                 </tr>
               );
             })}
+            {holdingRows.map((row) => (
+              <tr data-testid="recurring-holding-row">
+                <td>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="badge badge-sm badge-success font-bold">Income</span>
+                    <span class="badge badge-sm badge-info gap-1 font-bold">
+                      <CalendarClock size={12} aria-hidden="true" />
+                      From schedule
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <div class="space-y-1">
+                    <a href={row.href} class="link link-quiet font-semibold text-ink">
+                      {row.name}
+                    </a>
+                    <p class="text-xs text-ink/60">{row.details}</p>
+                  </div>
+                </td>
+                <td>
+                  <p class="text-sm font-bold text-success tabular-nums">{row.amount}</p>
+                  {row.converted && (
+                    <p class="text-xs text-ink-muted tabular-nums">{row.converted}</p>
+                  )}
+                </td>
+                <td>
+                  <div class="space-y-1 text-xs text-ink/70">
+                    {row.cadence && <p>{row.cadence}</p>}
+                    <p>{row.next}</p>
+                  </div>
+                </td>
+                <td>
+                  <a
+                    href={row.href}
+                    class="button button-ghost button-sm button-square h-11 min-h-11 w-11 min-w-11 rounded-lg border-0"
+                    aria-label={`Open the schedule for ${row.name}`}
+                  >
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </a>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

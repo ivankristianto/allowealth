@@ -23,6 +23,9 @@ import {
   type ExpenseScheduleResponse,
   type ExpenseScheduleRow,
   type LinkReceiptInput,
+  type NextHoldingPayment,
+  type NextHoldingPaymentsResponse,
+  type ScheduleFrequency,
   type OpenPayment,
   type OpenPaymentsResponse,
   type PaymentFormChoices,
@@ -44,7 +47,13 @@ import {
 } from '@/lib/contracts/schedule';
 
 import { ZERO, moneyString, rateString, roundMoney, toDecimal } from '@/lib/finance/money';
-import { addMonths, isMonthKey, lastDayOfMonth, monthOfDate } from '@/lib/finance/months';
+import {
+  addMonths,
+  isMonthKey,
+  lastDayOfMonth,
+  monthOfDate,
+  monthRange,
+} from '@/lib/finance/months';
 import {
   buildHoldingYear,
   computePayments,
@@ -143,6 +152,9 @@ function totalsRow(months: readonly Decimal[], currency: Currency): ScheduleTota
  * links from income transactions to the holding that paid them. Nothing computed is stored;
  * `getYear` runs the schedule math on every read.
  */
+// Far enough for a deposit paid at maturity; coupon holdings pay within a year
+const NEXT_PAYMENT_HORIZON_MONTHS = 60;
+
 export class ScheduleService {
   private meta: WorkspaceMetaService;
   private exchangeRates: ExchangeRateService;
@@ -867,13 +879,50 @@ export class ScheduleService {
     request: { accountId?: string } = {},
     now: Date = new Date()
   ): Promise<OpenPaymentsResponse> {
+    const { open } = await this.openPaymentsIn(workspaceId, request.accountId, -1, 1, now);
+    return open;
+  }
+
+  /**
+   * Each holding's next payment from this month on that has no counting receipt, for the
+   * Recurring list. Holdings with nothing ahead (matured, sold, closed) are left out.
+   */
+  async listNextHoldingPayments(
+    workspaceId: string,
+    now: Date = new Date()
+  ): Promise<NextHoldingPaymentsResponse> {
+    const { open, frequencies } = await this.openPaymentsIn(
+      workspaceId,
+      undefined,
+      0,
+      NEXT_PAYMENT_HORIZON_MONTHS,
+      now
+    );
+    const seen = new Set<string>();
+    const payments = open.payments.flatMap((payment): NextHoldingPayment[] => {
+      if (seen.has(payment.account_id)) return [];
+      seen.add(payment.account_id);
+      return [{ ...payment, frequency: frequencies.get(payment.account_id)! }];
+    });
+    return { currency: open.currency, current_month: open.current_month, payments };
+  }
+
+  /** Open payments from `fromOffset` to `throughOffset` months around the current month. */
+  private async openPaymentsIn(
+    workspaceId: string,
+    accountId: string | undefined,
+    fromOffset: number,
+    throughOffset: number,
+    now: Date
+  ): Promise<{ open: OpenPaymentsResponse; frequencies: Map<string, ScheduleFrequency> }> {
     const [recorded, converter, settings] = await Promise.all([
       this.recordedMonths(workspaceId, now),
       this.exchangeRates.getConverter(workspaceId),
       this.getSettings(workspaceId),
     ]);
     const { current, today } = recorded;
-    const window = [addMonths(current, -1), current, addMonths(current, 1)];
+    const window = monthRange(addMonths(current, fromOffset), addMonths(current, throughOffset));
+    const windowEnd = window[window.length - 1]!;
     const gainIds = settings.capital_gain_category_ids;
     const {
       accounts,
@@ -889,7 +938,7 @@ export class ScheduleService {
     const holding = this.holdingAccounts;
     const counts = this.countsAsReceipt(gainIds);
     const receiptMonth = sql<string>`COALESCE(${scheduleReceipts.due_month}, strftime('%Y-%m', ${transactions.transaction_date}, 'unixepoch'))`;
-    const ofHolding = request.accountId === undefined ? undefined : request.accountId;
+    const ofHolding = accountId;
 
     const [holdingRows, overrides, steps, received, receipts] = await Promise.all([
       this.typedDb
@@ -918,7 +967,7 @@ export class ScheduleService {
           and(
             eq(accountScheduleOverrides.workspace_id, workspaceId),
             gte(accountScheduleOverrides.month, window[0]!),
-            lte(accountScheduleOverrides.month, window[2]!)
+            lte(accountScheduleOverrides.month, windowEnd)
           )
         ),
       this.typedDb
@@ -937,7 +986,7 @@ export class ScheduleService {
             isNull(transactions.deleted_at),
             sql`${counts} = 1`,
             sql`${receiptMonth} >= ${window[0]!}`,
-            sql`${receiptMonth} <= ${window[2]!}`
+            sql`${receiptMonth} <= ${windowEnd}`
           )
         ),
       // One row per holding: SQLite fills bare columns from the row that holds the MAX
@@ -1053,8 +1102,9 @@ export class ScheduleService {
         terms,
         steps.filter((step) => step.account_id === accountId),
         currency,
-        lastDayOfMonth(window[2]!)
+        lastDayOfMonth(windowEnd)
       );
+      const dueByMonth = Map.groupBy(due, (payment) => monthOfDate(payment.date));
       const last = lastReceipt.get(accountId) ?? null;
       // A closed account is never prefilled, and a closed stored one does not fall back
       const landingId = landingByHolding.get(accountId);
@@ -1076,7 +1126,7 @@ export class ScheduleService {
       return window.flatMap((month): OpenPayment[] => {
         if (month < firstHeldMonth || (lastHeldMonth !== null && month > lastHeldMonth)) return [];
         if (receivedKeys.has(`${accountId}:${month}`)) return [];
-        const inMonth = due.filter((payment) => monthOfDate(payment.date) === month);
+        const inMonth = dueByMonth.get(month) ?? [];
         const computed =
           inMonth.length === 0
             ? null
@@ -1146,7 +1196,7 @@ export class ScheduleService {
       holdingsByLanding.set(landingId, [...(holdingsByLanding.get(landingId) ?? []), row.name]);
     }
 
-    return {
+    const open: OpenPaymentsResponse = {
       currency: converter.primary,
       current_month: current,
       today,
@@ -1167,6 +1217,10 @@ export class ScheduleService {
         ];
       }),
     };
+    const frequencies = new Map(
+      holdingRows.map((row) => [row.schedule.account_id, row.schedule.frequency] as const)
+    );
+    return { open, frequencies };
   }
 
   /**

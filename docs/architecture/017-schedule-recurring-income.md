@@ -134,6 +134,12 @@ or link insert leaves no row), two submits racing past the open check, and the d
 one e2e flow records a
 payment on Recurring and reads it as received on the schedule.
 
+Later, Recurring's Schedules list (All and Income tabs) also shows one read-only row per holding
+with a payment ahead: its next open month from this month on, within five years, from
+`ScheduleService.listNextHoldingPayments` (the same computation as the open payments, over a
+longer window). The rows page and search with the templates and link to the schedule page;
+recording still goes through the Scheduled income section.
+
 ## Related
 
 - [ADR 014](014-recurring-frequency-forecast.md): recurring frequencies and the forecast

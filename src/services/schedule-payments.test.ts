@@ -356,6 +356,48 @@ describe('scheduled income', () => {
     });
   });
 
+  describe('next holding payments', () => {
+    const next = async () => (await service.listNextHoldingPayments(ws, NOW)).payments;
+    const brief = (rows: Awaited<ReturnType<typeof next>>) =>
+      rows.map((row) => `${row.name}:${row.month}:${row.amount}:${row.frequency}`);
+
+    test('one row per holding: its first open month from this month on', async () => {
+      expect(brief(await next())).toEqual(['Retail Bond:2026-12:500000:monthly']);
+      await linked('2026-12-10');
+      const [row] = await next();
+      expect(row).toMatchObject({ month: '2027-01', estimated_date: '2027-01-10' });
+    });
+
+    test('a payment beyond next month is still the next one', async () => {
+      const yearly = fixture.addAccount({ name: 'Yearly Bond', type: 'bond', balance: '0' });
+      await service.upsert(ws, user, yearly, {
+        ...MONTHLY_BOND,
+        frequency: 'annual',
+        first_payment_date: '2025-06-15',
+        purchase_date: '2025-01-15',
+      });
+      expect(brief(await next())).toEqual([
+        'Retail Bond:2026-12:500000:monthly',
+        'Yearly Bond:2027-06:6000000:annual',
+      ]);
+    });
+
+    test('pays into the stored payout account, else the learned one', async () => {
+      await linked('2026-11-10');
+      expect((await next())[0]!.landing_account).toEqual({ id: bank, name: 'Everyday' });
+      const savings = fixture.addAccount({ name: 'Savings', type: 'bank_account', balance: '0' });
+      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, payout_account_id: savings });
+      expect((await next())[0]!.landing_account).toEqual({ id: savings, name: 'Savings' });
+    });
+
+    test('matured, sold and closed holdings with nothing ahead are left out', async () => {
+      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, maturity_date: '2026-11-10' });
+      expect(await next()).toEqual([]);
+      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, disposed_on: '2026-12-01' });
+      expect(await next()).toEqual([]);
+    });
+  });
+
   describe('recording a payment', () => {
     test('creates one income transaction and one link, and the month reads received', async () => {
       const result = await record('2026-12', '2026-12-10');
