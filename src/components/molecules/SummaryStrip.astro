@@ -28,6 +28,10 @@ export interface Props {
   slim?: boolean;
   /** Show full amounts, allowing long values and multiple currencies to wrap. */
   exactAmounts?: boolean;
+  /** Grid columns of the slim row from md, when the count's default does not suit the page */
+  slimColumns?: string;
+  /** In the slim row, put every figure under its label so tiles match whatever their length */
+  slimStacked?: boolean;
   className?: string;
 }
 
@@ -39,6 +43,8 @@ const {
   dense = false,
   slim = false,
   exactAmounts = false,
+  slimColumns,
+  slimStacked = false,
   className = '',
 } = Astro.props;
 const uid = Math.random().toString(36).slice(2, 8);
@@ -169,7 +175,7 @@ const formatAmounts = (
       class:list={[
         'hidden gap-px overflow-hidden rounded-xl border border-edge bg-edge shadow-sm md:grid',
         exactAmounts ? 'min-h-14' : 'h-14',
-        summaryPhoneColumns(items.length),
+        slimColumns ?? summaryPhoneColumns(items.length),
       ]}
       aria-label={ariaLabel}
     >
@@ -179,8 +185,11 @@ const formatAmounts = (
         return (
           <div
             class:list={[
-              'flex min-w-0 items-center justify-between gap-x-3 bg-surface px-4',
-              exactAmounts && 'flex-wrap py-2',
+              'flex min-w-0 bg-surface px-4',
+              slimStacked
+                ? 'flex-col justify-center gap-0.5 py-2'
+                : 'items-center justify-between gap-x-3',
+              exactAmounts && !slimStacked && 'flex-wrap py-2',
             ]}
             data-summary-item={item.key}
           >
@@ -191,7 +200,11 @@ const formatAmounts = (
             <dd
               class:list={[
                 'text-base font-bold tabular-nums',
-                exactAmounts ? 'ml-auto text-right wrap-anywhere' : 'truncate',
+                slimStacked
+                  ? 'wrap-anywhere'
+                  : exactAmounts
+                    ? 'ml-auto text-right wrap-anywhere'
+                    : 'truncate',
                 tone,
               ]}
               title={full.join(' · ') || undefined}

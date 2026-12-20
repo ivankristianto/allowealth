@@ -206,3 +206,10 @@ export class AnalyticsServiceError extends ServiceError {
     this.name = 'AnalyticsServiceError';
   }
 }
+
+export class ScheduleServiceError extends ServiceError {
+  constructor(code: ServiceErrorCode, message: string, statusCode: number = 400) {
+    super(code, message, statusCode);
+    this.name = 'ScheduleServiceError';
+  }
+}

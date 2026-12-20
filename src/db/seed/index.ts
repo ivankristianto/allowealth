@@ -40,6 +40,10 @@ import {
   accountSnapshots,
   accountSnapshotItems,
   accountCashflows,
+  accountRateSteps,
+  accountScheduleOverrides,
+  accountSchedules,
+  scheduleReceipts,
   sinkingFunds,
   exchangeRates,
   sessions,
@@ -62,6 +66,7 @@ import { seedPasskeys } from './domains/security';
 import { seedCategories, seedAccountCategories } from './domains/categories';
 import { seedBudgets } from './domains/budgets';
 import { seedFireAnalytics } from './domains/fire';
+import { seedSchedules } from './domains/schedule';
 import {
   seedAccounts,
   seedAccountHistory,
@@ -252,6 +257,10 @@ async function clearAllTables() {
     await db.delete(auditLogs);
     await db.delete(passwordResetTokens);
     await db.delete(sessions);
+    await db.delete(scheduleReceipts);
+    await db.delete(accountScheduleOverrides);
+    await db.delete(accountRateSteps);
+    await db.delete(accountSchedules);
     await db.delete(accountCashflows);
     await db.delete(sinkingFunds);
     await db.delete(exchangeRates);
@@ -394,6 +403,7 @@ async function seed() {
     await seedRecurringData(workspaceId, adminUserId, categoryMap, accountMap);
 
     await seedFireAnalytics(workspaceId, adminUserId, categoryMap);
+    await seedSchedules(workspaceId, adminUserId, categoryMap, accountMap);
 
     // Seed account-related data
     await seedAccountHistory(accountMap);

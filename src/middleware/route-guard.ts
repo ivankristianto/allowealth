@@ -22,6 +22,7 @@ const PROTECTED_PREFIXES = [
   '/accounts',
   '/reports',
   '/forecast',
+  '/schedule',
   '/calculators',
   '/settings',
   '/profile',

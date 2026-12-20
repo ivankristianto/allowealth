@@ -37,6 +37,24 @@
   --color-status-ok: #15803d; /* forest-700 */
   --color-status-warning: #b45309; /* amber-700 */
   --color-status-danger: #e11d48; /* rose-600, follows danger */
+
+  /* Category series for grouped data: a marker, a row tint and a group-header tint each.
+     Hues stay clear of the status colours; markers are 3:1 or better on every tint. */
+  --color-series-1: #4081d2; /* blue */
+  --color-series-1-surface: #ebf3ff;
+  --color-series-1-surface-strong: #d7e8ff;
+  --color-series-2: #81854b; /* olive */
+  --color-series-2-surface: #f3f4e5;
+  --color-series-2-surface-strong: #e7e9cc;
+  --color-series-3: #515f6e; /* slate */
+  --color-series-3-surface: #f0f3f5;
+  --color-series-3-surface-strong: #e2e7eb;
+  --color-series-4: #3c012c; /* plum */
+  --color-series-4-surface: #f9eff9;
+  --color-series-4-surface-strong: #f2dff2;
+  --color-series-5: #084741; /* teal */
+  --color-series-5-surface: #e6f7f4;
+  --color-series-5-surface-strong: #ccefe9;
 }
 
 :root {
@@ -125,6 +143,21 @@
   --color-danger: #f87171; /* red-400 */
   --color-on-danger: #111827;
   --color-danger-hover: #ef4444; /* red-500 */
+  --color-series-1: #92c1fd; /* blue */
+  --color-series-1-surface: #1e2b3b;
+  --color-series-1-surface-strong: #263951;
+  --color-series-2: #c5c184; /* olive */
+  --color-series-2-surface: #2b2c17;
+  --color-series-2-surface-strong: #393a1a;
+  --color-series-3: #d6e7f8; /* slate */
+  --color-series-3-surface: #282a2d;
+  --color-series-3-surface-strong: #34383d;
+  --color-series-4: #af6d97; /* plum */
+  --color-series-4-surface: #322532;
+  --color-series-4-surface-strong: #433044;
+  --color-series-5: #6db0a7; /* teal */
+  --color-series-5-surface: #13302c;
+  --color-series-5-surface-strong: #12403b;
 }
 
 .token-badge-padding {

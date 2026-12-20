@@ -1,0 +1,116 @@
+---
+/**
+ * Shared controls of the schedule pages: view tabs, year stepper, owner filter and the
+ * thousands/exact switch. Every control is a link, so the state lives in the URL.
+ */
+import { ChevronLeft, ChevronRight } from '@lucide/astro';
+import { scheduleHref, type ScheduleViewState } from '@/lib/schedule/view';
+
+export interface Props {
+  state: ScheduleViewState;
+  view: 'income' | 'expenses';
+  owners?: Array<{ id: string; name: string }>;
+}
+
+const { state, view, owners = [] } = Astro.props;
+
+// The other tab keeps the year, the owner and the phone's month
+const tabs = [
+  {
+    id: 'income',
+    label: 'Income from assets',
+    href: scheduleHref({ ...state, path: '/schedule' }),
+  },
+  {
+    id: 'expenses',
+    label: 'Estimated expenses',
+    href: scheduleHref({ ...state, path: '/schedule/expenses' }),
+  },
+];
+const ownerOptions = [{ id: null as string | null, name: 'Everyone' }, ...owners];
+const amountOptions = [
+  { exact: true, label: 'Exact' },
+  { exact: false, label: 'Thousands' },
+];
+
+const group = 'flex max-w-full flex-wrap gap-0.5 rounded-xl bg-surface-raised p-1';
+const option = (active: boolean) => [
+  'flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition-colors',
+  active ? 'bg-surface text-primary shadow-sm' : 'text-ink-muted hover:text-ink',
+];
+const stepper =
+  'button button-ghost button-square size-11 rounded-lg text-ink-muted hover:text-ink';
+---
+
+<section
+  class="flex flex-wrap items-center gap-2 rounded-card border border-edge bg-surface p-2 sm:gap-3"
+  aria-label="Schedule view"
+  data-testid="schedule-controls"
+>
+  <nav class={group} aria-label="Schedule">
+    {tabs.map((tab) => (
+      <a
+        href={tab.href}
+        class:list={option(tab.id === view)}
+        aria-current={tab.id === view ? 'page' : undefined}
+        data-testid={`schedule-tab-${tab.id}`}
+      >
+        {tab.label}
+      </a>
+    ))}
+  </nav>
+
+  <div class="flex items-center" role="group" aria-label="Year">
+    <a
+      href={scheduleHref(state, { year: state.year - 1 })}
+      class={stepper}
+      aria-label={`Show ${state.year - 1}`}
+      data-testid="schedule-year-prev"
+    >
+      <ChevronLeft size={20} aria-hidden="true" />
+    </a>
+    <span
+      class="min-w-14 text-center font-mono text-base font-bold tabular-nums text-primary"
+      data-testid="schedule-year"
+    >
+      {state.year}
+    </span>
+    <a
+      href={scheduleHref(state, { year: state.year + 1 })}
+      class={stepper}
+      aria-label={`Show ${state.year + 1}`}
+      data-testid="schedule-year-next"
+    >
+      <ChevronRight size={20} aria-hidden="true" />
+    </a>
+  </div>
+
+  {owners.length > 1 && (
+    <div class={group} role="group" aria-label="Owner">
+      {ownerOptions.map((owner) => (
+        <a
+          href={scheduleHref(state, { owner: owner.id })}
+          class:list={option(state.owner === owner.id)}
+          aria-current={state.owner === owner.id ? 'true' : undefined}
+          data-testid="schedule-owner"
+          data-owner={owner.id ?? 'all'}
+        >
+          {owner.name}
+        </a>
+      ))}
+    </div>
+  )}
+
+  <div class:list={[group, 'hidden lg:ml-auto lg:flex']} role="group" aria-label="Amounts">
+    {amountOptions.map((amount) => (
+      <a
+        href={scheduleHref(state, { exact: amount.exact })}
+        class:list={option(state.exact === amount.exact)}
+        aria-current={state.exact === amount.exact ? 'true' : undefined}
+        data-testid={`schedule-amounts-${amount.exact ? 'exact' : 'thousands'}`}
+      >
+        {amount.label}
+      </a>
+    ))}
+  </div>
+</section>

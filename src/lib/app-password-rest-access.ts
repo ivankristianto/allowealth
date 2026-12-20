@@ -21,11 +21,26 @@ export interface AppPasswordRestRoute {
   path: string;
   methods: readonly AppPasswordRestMethod[];
   permissions: AppPasswordRestPermissionMap;
+  /** Further permissions a method needs because its response carries rows another scope guards. */
+  also?: AppPasswordRestAlsoMap;
 }
 
+export type AppPasswordRestAlsoMap = Readonly<
+  Partial<Record<AppPasswordRestMethod, readonly Permission[]>>
+>;
+
 // Methods come from the permission map, so an allowed method cannot lack a permission.
-function rule(path: string, permissions: AppPasswordRestPermissionMap): AppPasswordRestRoute {
-  return { path, methods: Object.keys(permissions) as AppPasswordRestMethod[], permissions };
+function rule(
+  path: string,
+  permissions: AppPasswordRestPermissionMap,
+  also?: AppPasswordRestAlsoMap
+): AppPasswordRestRoute {
+  return {
+    path,
+    methods: Object.keys(permissions) as AppPasswordRestMethod[],
+    permissions,
+    ...(also && { also }),
+  };
 }
 
 export const APP_PASSWORD_REST_ROUTES: readonly AppPasswordRestRoute[] = [
@@ -95,6 +110,33 @@ export const APP_PASSWORD_REST_ROUTES: readonly AppPasswordRestRoute[] = [
   rule('/api/sinking-funds', { GET: 'funds:read', POST: 'funds:write' }),
   rule('/api/sinking-funds/{id}', { PUT: 'funds:write', DELETE: 'funds:write' }),
   rule('/api/sinking-funds/safe-to-spend', { GET: 'funds:read' }),
+
+  rule('/api/accounts/{id}/schedule', {
+    GET: 'accounts:read',
+    PUT: 'accounts:write',
+    DELETE: 'accounts:write',
+  }),
+  rule('/api/accounts/{id}/schedule/overrides/{month}', {
+    PUT: 'accounts:write',
+    DELETE: 'accounts:write',
+  }),
+  rule('/api/accounts/{id}/schedule/rate-steps', { POST: 'accounts:write' }),
+  rule('/api/accounts/{id}/schedule/rate-steps/{stepId}', { DELETE: 'accounts:write' }),
+  // The year grid names every holding, the expense grid every recurring template
+  rule('/api/schedule', { GET: 'analytics:read' }, { GET: ['accounts:read'] }),
+  rule('/api/schedule/expenses', { GET: 'analytics:read' }, { GET: ['recurring:read'] }),
+  rule('/api/schedule/settings', { GET: 'analytics:read', PUT: 'analytics:write' }),
+  // Receipts are transactions: listing reads them, a link changes how one is counted
+  rule(
+    '/api/schedule/receipts',
+    { GET: 'accounts:read', POST: 'accounts:write' },
+    { GET: ['transactions:read'], POST: ['transactions:update'] }
+  ),
+  rule(
+    '/api/schedule/receipts/{transactionId}',
+    { DELETE: 'accounts:write' },
+    { DELETE: ['transactions:update'] }
+  ),
 ];
 
 export type AppPasswordRestDecision =
@@ -159,6 +201,16 @@ export function requiredPermission(
     : undefined;
 }
 
+/** The further permissions `method` needs on `route`; empty for most routes. */
+export function alsoRequiredPermissions(
+  route: AppPasswordRestRoute,
+  method: string
+): readonly Permission[] {
+  const upperMethod = method.toUpperCase();
+  const effectiveMethod = (upperMethod === 'HEAD' ? 'GET' : upperMethod) as AppPasswordRestMethod;
+  return route.also?.[effectiveMethod] ?? [];
+}
+
 /** The permission a token holding the expanded `permissions` lacks for `required`, or null. */
 export function missingPermission(
   required: AppPasswordRestPermission,
@@ -188,7 +240,10 @@ export function authorizeAppPasswordRequest(
     };
   }
 
-  const missing = missingPermission(required, permissions);
+  const missing =
+    missingPermission(required, permissions) ??
+    alsoRequiredPermissions(route, method).find((extra) => !permissions.includes(extra)) ??
+    null;
   if (missing === null) {
     return { allowed: true };
   }

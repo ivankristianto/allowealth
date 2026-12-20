@@ -40,6 +40,7 @@ import { FireSettingsService } from './fire-settings.service';
 import { SinkingFundService } from './sinking-fund.service';
 import { AccountCashflowService } from './account-cashflow.service';
 import { AnalyticsService } from './analytics.service';
+import { ScheduleService } from './schedule.service';
 
 // Re-export types and utilities
 export * from './transaction.service';
@@ -71,6 +72,7 @@ export * from './fire-settings.service';
 export * from './sinking-fund.service';
 export * from './account-cashflow.service';
 export * from './analytics.service';
+export * from './schedule.service';
 
 // Export singleton instances with real database
 export const categoryService = new CategoryService(db);
@@ -102,3 +104,4 @@ export const fireSettingsService = new FireSettingsService(db);
 export const sinkingFundService = new SinkingFundService(db);
 export const accountCashflowService = new AccountCashflowService(db);
 export const analyticsService = new AnalyticsService(db);
+export const scheduleService = new ScheduleService(db);

@@ -1,0 +1,173 @@
+---
+/**
+ * The schedule fields of one holding: group, principal, rate, frequency and dates.
+ * SchedulePage.client fills it from the row that opened it, or leaves it blank to add one.
+ */
+import { X } from '@lucide/astro';
+import {
+  INSTRUMENT_GROUPS,
+  INSTRUMENT_GROUP_LABELS,
+  SCHEDULE_FREQUENCIES,
+  SCHEDULE_FREQUENCY_LABELS,
+} from '@/lib/constants/schedule';
+
+export interface Props {
+  /** Accounts that have no schedule yet. */
+  accounts: Array<{ id: string; name: string; currency: string }>;
+}
+
+const { accounts } = Astro.props;
+const label = 'mb-1 block text-sm font-semibold text-ink';
+const hint = 'mt-1 text-xs text-ink-muted';
+---
+
+<dialog
+  id="schedule-terms-modal"
+  class="modal max-w-xl rounded-card border border-edge"
+  aria-labelledby="schedule-terms-title"
+  data-backdrop-close
+  data-testid="schedule-terms-modal"
+>
+  <div class="modal-body relative p-5 sm:p-6">
+    <form method="dialog" class="absolute right-3 top-3">
+      <button class="button button-ghost button-square size-11 rounded-lg" aria-label="Close">
+        <X size={20} aria-hidden="true" />
+      </button>
+    </form>
+    <h2 id="schedule-terms-title" class="pr-12 text-lg font-bold text-primary" data-terms-title>
+      Holding schedule
+    </h2>
+    <p class="text-sm text-ink-muted">
+      Payments are computed from these. Received months and hand edits stay as they are.
+    </p>
+
+    <form
+      method="post"
+      class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"
+      data-terms-form
+      novalidate
+    >
+      <div class="sm:col-span-2" data-terms-account-field>
+        <label for="terms-account" class={label}>
+          Account
+        </label>
+        <select id="terms-account" name="account_id" class="select w-full">
+          {accounts.map((account) => (
+            <option value={account.id}>
+              {account.name} ({account.currency})
+            </option>
+          ))}
+        </select>
+        <p class={hint}>One account per holding. Create the account first if it is missing.</p>
+      </div>
+
+      <div>
+        <label for="terms-group" class={label}>
+          Group
+        </label>
+        <select id="terms-group" name="instrument_group" class="select w-full">
+          {INSTRUMENT_GROUPS.map((group) => (
+            <option value={group}>{INSTRUMENT_GROUP_LABELS[group]}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label for="terms-frequency" class={label}>
+          Pays
+        </label>
+        <select id="terms-frequency" name="frequency" class="select w-full">
+          {SCHEDULE_FREQUENCIES.map((frequency) => (
+            <option value={frequency}>{SCHEDULE_FREQUENCY_LABELS[frequency]}</option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label for="terms-principal" class={label}>
+          Principal
+        </label>
+        <input
+          id="terms-principal"
+          name="principal"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          class="input w-full font-mono tabular-nums"
+          required
+        />
+        <p class={hint}>Face value in the account's currency, digits only.</p>
+      </div>
+      <div>
+        <label for="terms-rate" class={label}>
+          Rate, % a year
+        </label>
+        <input
+          id="terms-rate"
+          name="coupon_rate_pct"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          class="input w-full font-mono tabular-nums"
+        />
+        <p class={hint}>As it lands in the bank. Leave empty when typed by hand.</p>
+      </div>
+
+      <div>
+        <label for="terms-purchase" class={label}>
+          Bought on
+        </label>
+        <input id="terms-purchase" name="purchase_date" type="date" class="input w-full" required />
+      </div>
+      <div>
+        <label for="terms-maturity" class={label}>
+          Matures on
+        </label>
+        <input id="terms-maturity" name="maturity_date" type="date" class="input w-full" />
+      </div>
+      <div>
+        <label for="terms-first-payment" class={label}>
+          First payment on
+        </label>
+        <input
+          id="terms-first-payment"
+          name="first_payment_date"
+          type="date"
+          class="input w-full"
+        />
+        <p class={hint}>Sets the day and the cycle.</p>
+      </div>
+      <div>
+        <label for="terms-disposed" class={label}>
+          Sold on
+        </label>
+        <input id="terms-disposed" name="disposed_on" type="date" class="input w-full" />
+        <p class={hint}>Only if sold before maturity.</p>
+      </div>
+      <div class="sm:col-span-2">
+        <label for="terms-price" class={label}>
+          Purchase price
+        </label>
+        <input
+          id="terms-price"
+          name="purchase_price"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          class="input w-full font-mono tabular-nums"
+        />
+        <p class={hint}>Total paid. Stored for later, not used in any figure yet.</p>
+      </div>
+
+      <p class="hidden text-sm text-danger sm:col-span-2" role="alert" data-terms-error></p>
+      <div class="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:justify-end">
+        <button
+          type="submit"
+          class="button button-accent min-h-11 rounded-2xl sm:min-w-40"
+          data-testid="schedule-terms-save"
+        >
+          Save Schedule
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>

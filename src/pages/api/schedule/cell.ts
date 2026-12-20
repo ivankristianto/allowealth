@@ -1,0 +1,54 @@
+import type { APIRoute } from 'astro';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import ScheduleCellEditorPartial from '@/components/partials/ScheduleCellEditorPartial.astro';
+import { getWorkspaceUser, isValidationError, validateQuery } from '@/lib/api-utils';
+import {
+  HTML_RENDER_REQUEST_REQUIRED_MESSAGE,
+  createRenderHelper,
+  isRejectedHtmlRenderRequest,
+} from '@/lib/api/renderResponse';
+import { receiptCandidatesQuerySchema } from '@/lib/contracts/schedule';
+import { logError } from '@/lib/logger';
+import { ServiceError, scheduleService } from '@/services';
+
+/** GET /api/schedule/cell?account_id=&month=&_render=html: the editor for one month of one holding. */
+export const GET: APIRoute = async (context) => {
+  const render = createRenderHelper(context.url, context.request);
+  if (!render.wantsHtml() || isRejectedHtmlRenderRequest(context.url, context.request)) {
+    return render.error(HTML_RENDER_REQUEST_REQUIRED_MESSAGE, 403);
+  }
+
+  try {
+    const auth = getWorkspaceUser(context);
+    const query = validateQuery(context.url, receiptCandidatesQuerySchema);
+    if (isValidationError(query)) return render.error('Invalid account or month', 400);
+    const { account_id: accountId, month } = query.data;
+
+    const year = await scheduleService.getYear(auth.workspaceId, {
+      year: Number(month.slice(0, 4)),
+    });
+    const holding = year.holdings.find((entry) => entry.account_id === accountId);
+    if (!holding) return render.error('This account has no schedule', 404);
+    const closed = year.months.find((entry) => entry.month === month)?.closed ?? false;
+    const unmatched = holding.cells.find((entry) => entry.month === month)?.unmatched_receipts ?? 0;
+    // An open month lists receipts only when a link in it needs attention
+    const candidates =
+      closed || unmatched > 0
+        ? await scheduleService.listReceiptCandidates(auth.workspaceId, accountId, month)
+        : [];
+
+    const container = await AstroContainer.create();
+    return render.html(
+      await container.renderToString(ScheduleCellEditorPartial, {
+        props: { holding, month, closed, candidates, primary: year.currency },
+      })
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Unauthorized') {
+      return render.error('Unauthorized', 401);
+    }
+    if (error instanceof ServiceError) return render.error(error.message, error.statusCode);
+    logError('Failed to render schedule cell', error);
+    return render.error('Failed to load this month', 500);
+  }
+};

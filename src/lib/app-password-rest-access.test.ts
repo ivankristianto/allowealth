@@ -285,6 +285,59 @@ describe('FX, analytics, FIRE and sinking fund routes', () => {
   });
 });
 
+describe('schedule routes need every scope whose rows they return', () => {
+  const CASES = [
+    ['GET', '/api/schedule', ['analytics:read', 'accounts:read']],
+    ['GET', '/api/schedule/expenses', ['analytics:read', 'recurring:read']],
+    ['GET', '/api/schedule/settings', ['analytics:read']],
+    ['PUT', '/api/schedule/settings', ['analytics:write']],
+    ['GET', '/api/schedule/receipts', ['accounts:read', 'transactions:read']],
+    ['POST', '/api/schedule/receipts', ['accounts:write', 'transactions:update']],
+    ['DELETE', '/api/schedule/receipts/tx123', ['accounts:write', 'transactions:update']],
+    ['GET', '/api/accounts/abc123/schedule', ['accounts:read']],
+    ['PUT', '/api/accounts/abc123/schedule', ['accounts:write']],
+    ['DELETE', '/api/accounts/abc123/schedule', ['accounts:write']],
+    ['PUT', '/api/accounts/abc123/schedule/overrides/2027-04', ['accounts:write']],
+    ['DELETE', '/api/accounts/abc123/schedule/overrides/2027-04', ['accounts:write']],
+    ['POST', '/api/accounts/abc123/schedule/rate-steps', ['accounts:write']],
+    ['DELETE', '/api/accounts/abc123/schedule/rate-steps/step1', ['accounts:write']],
+  ] as const;
+
+  for (const [method, path, needed] of CASES) {
+    test(`${method} ${path} opens with ${needed.join(' and ')} and with nothing less`, () => {
+      expect(authorizeAppPasswordRequest(method, path, needed).allowed).toBe(true);
+      for (const withheld of needed) {
+        expect(
+          authorizeAppPasswordRequest(
+            method,
+            path,
+            PERMISSION_IDS.filter((candidate) => candidate !== withheld)
+          )
+        ).toMatchObject({
+          allowed: false,
+          code: 'APP_PASSWORD_PERMISSION_MISSING',
+          details: { permission: withheld },
+        });
+      }
+    });
+  }
+
+  test('a dashboard token with analytics:read alone reads no holding, template or transaction', () => {
+    for (const path of ['/api/schedule', '/api/schedule/expenses', '/api/schedule/receipts']) {
+      expect(authorizeAppPasswordRequest('GET', path, ['analytics:read']).allowed).toBe(false);
+    }
+    expect(authorizeAppPasswordRequest('HEAD', '/api/schedule', ['analytics:read'])).toMatchObject({
+      details: { permission: 'accounts:read' },
+    });
+  });
+
+  test('the month editor partial stays closed to app passwords', () => {
+    expect(authorizeAppPasswordRequest('GET', '/api/schedule/cell', PERMISSION_IDS)).toMatchObject({
+      code: 'APP_PASSWORD_ROUTE_NOT_ALLOWED',
+    });
+  });
+});
+
 describe('allowlist against the routes on disk', () => {
   const fileRoutes = listFileRoutes();
 

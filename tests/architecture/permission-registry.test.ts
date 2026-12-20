@@ -57,6 +57,28 @@ describe('documented app password permissions', () => {
     expect(documented.sort()).toEqual(allowlisted.sort());
   });
 
+  test('x-also-requires on each operation matches the further permissions of the allowlist', () => {
+    const document = bundleOpenApiDocument(read) as {
+      paths: Record<string, Record<string, { 'x-also-requires'?: string[] }>>;
+    };
+    const documented = Object.entries(document.paths).flatMap(([path, item]) =>
+      Object.entries(item).flatMap(([method, operation]) =>
+        (operation['x-also-requires'] ?? []).map(
+          (permission) => `${method.toUpperCase()} ${path} ${permission}`
+        )
+      )
+    );
+    const allowlisted = APP_PASSWORD_REST_ROUTES.flatMap((rule) =>
+      Object.entries(rule.also ?? {}).flatMap(([method, permissions]) =>
+        permissions.map((permission) => `${method} ${rule.path} ${permission}`)
+      )
+    );
+
+    expect(allowlisted.length).toBeGreaterThan(0);
+    expect(allowlisted.every((entry) => isPermission(entry.split(' ')[2]!))).toBe(true);
+    expect(documented.sort()).toEqual(allowlisted.sort());
+  });
+
   test('the REST agent guide lists every permission', () => {
     const guide = read('apps/docs/src/content/docs/reference/ai-agent-rest.md');
     const missing = PERMISSION_IDS.filter((permission) => !guide.includes(`| \`${permission}\``));

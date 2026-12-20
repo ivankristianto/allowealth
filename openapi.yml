@@ -86,6 +86,8 @@ tags:
     description: Settings behind the FIRE summary
   - name: Sinking Funds
     description: Sinking funds and the safe-to-spend figure
+  - name: Schedule
+    description: Income scheduled from holdings and expenses from recurring templates, by calendar year
   - name: Admin
     description: Admin-only endpoints for system monitoring and diagnostics
   - name: Meta
@@ -260,6 +262,24 @@ paths:
     $ref: './openapi/paths/sinking-funds.yml#/paths/~1api~1sinking-funds~1{id}'
   /api/sinking-funds/safe-to-spend:
     $ref: './openapi/paths/sinking-funds.yml#/paths/~1api~1sinking-funds~1safe-to-spend'
+  /api/accounts/{id}/schedule:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule'
+  /api/accounts/{id}/schedule/overrides/{month}:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule~1overrides~1{month}'
+  /api/accounts/{id}/schedule/rate-steps:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule~1rate-steps'
+  /api/accounts/{id}/schedule/rate-steps/{stepId}:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule~1rate-steps~1{stepId}'
+  /api/schedule:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule'
+  /api/schedule/expenses:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1expenses'
+  /api/schedule/settings:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1settings'
+  /api/schedule/receipts:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1receipts'
+  /api/schedule/receipts/{transactionId}:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1receipts~1{transactionId}'
   /api/recurring:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring'
   /api/recurring/{id}:
