@@ -23,6 +23,9 @@ import {
   type ExpenseScheduleResponse,
   type ExpenseScheduleRow,
   type LinkReceiptInput,
+  type NextHoldingPayment,
+  type NextHoldingPaymentsResponse,
+  type ScheduleFrequency,
   type OpenPayment,
   type OpenPaymentsResponse,
   type PaymentFormChoices,
@@ -44,7 +47,13 @@ import {
 } from '@/lib/contracts/schedule';
 
 import { ZERO, moneyString, rateString, roundMoney, toDecimal } from '@/lib/finance/money';
-import { addMonths, isMonthKey, lastDayOfMonth, monthOfDate } from '@/lib/finance/months';
+import {
+  addMonths,
+  isMonthKey,
+  lastDayOfMonth,
+  monthOfDate,
+  monthRange,
+} from '@/lib/finance/months';
 import {
   buildHoldingYear,
   computePayments,
@@ -136,6 +145,19 @@ function totalsRow(months: readonly Decimal[], currency: Currency): ScheduleTota
       currency
     ),
   };
+}
+
+const NEXT_PAYMENT_MAX_MONTHS = 600;
+
+/**
+ * The last month to search for each holding's next payment: the latest month a schedule names,
+ * at least a year out (a coupon with no end date pays within a year), at most 50 years out.
+ */
+function nextPaymentWindowEnd(current: string, lastPayment: string | null): string {
+  const floor = addMonths(current, 12);
+  const cap = addMonths(current, NEXT_PAYMENT_MAX_MONTHS);
+  if (lastPayment === null || lastPayment < floor) return floor;
+  return lastPayment > cap ? cap : lastPayment;
 }
 
 /**
@@ -867,13 +889,60 @@ export class ScheduleService {
     request: { accountId?: string } = {},
     now: Date = new Date()
   ): Promise<OpenPaymentsResponse> {
-    const [recorded, converter, settings] = await Promise.all([
+    const { open } = await this.openPaymentsIn(workspaceId, request.accountId, -1, 1, now);
+    return open;
+  }
+
+  /**
+   * Each holding's first payment from last month on that has no counting receipt, for the
+   * Recurring list. Holdings with nothing ahead (matured, sold, closed) are left out.
+   */
+  async listNextHoldingPayments(
+    workspaceId: string,
+    now: Date = new Date()
+  ): Promise<NextHoldingPaymentsResponse> {
+    const { open, frequencies } = await this.openPaymentsIn(
+      workspaceId,
+      undefined,
+      -1,
+      'last_payment',
+      now
+    );
+    const seen = new Set<string>();
+    const payments = open.payments.flatMap((payment): NextHoldingPayment[] => {
+      if (seen.has(payment.account_id)) return [];
+      seen.add(payment.account_id);
+      return [{ ...payment, frequency: frequencies.get(payment.account_id)! }];
+    });
+    return { currency: open.currency, current_month: open.current_month, payments };
+  }
+
+  /**
+   * Open payments from `fromOffset` months around the current month through `through` months
+   * after it, or through the latest month any schedule can still pay (`last_payment`).
+   */
+  private async openPaymentsIn(
+    workspaceId: string,
+    accountId: string | undefined,
+    fromOffset: number,
+    through: number | 'last_payment',
+    now: Date
+  ): Promise<{ open: OpenPaymentsResponse; frequencies: Map<string, ScheduleFrequency> }> {
+    // The Recurring list wants each holding's first open month alone
+    const firstOnly = through === 'last_payment';
+    const [recorded, converter, settings, lastPayment] = await Promise.all([
       this.recordedMonths(workspaceId, now),
       this.exchangeRates.getConverter(workspaceId),
       this.getSettings(workspaceId),
+      through === 'last_payment' ? this.lastPaymentMonth(workspaceId) : null,
     ]);
     const { current, today } = recorded;
-    const window = [addMonths(current, -1), current, addMonths(current, 1)];
+    const throughMonth =
+      through === 'last_payment'
+        ? nextPaymentWindowEnd(current, lastPayment)
+        : addMonths(current, through);
+    const window = monthRange(addMonths(current, fromOffset), throughMonth);
+    const windowEnd = window[window.length - 1]!;
     const gainIds = settings.capital_gain_category_ids;
     const {
       accounts,
@@ -889,7 +958,7 @@ export class ScheduleService {
     const holding = this.holdingAccounts;
     const counts = this.countsAsReceipt(gainIds);
     const receiptMonth = sql<string>`COALESCE(${scheduleReceipts.due_month}, strftime('%Y-%m', ${transactions.transaction_date}, 'unixepoch'))`;
-    const ofHolding = request.accountId === undefined ? undefined : request.accountId;
+    const ofHolding = accountId;
 
     const [holdingRows, overrides, steps, received, receipts] = await Promise.all([
       this.typedDb
@@ -918,7 +987,7 @@ export class ScheduleService {
           and(
             eq(accountScheduleOverrides.workspace_id, workspaceId),
             gte(accountScheduleOverrides.month, window[0]!),
-            lte(accountScheduleOverrides.month, window[2]!)
+            lte(accountScheduleOverrides.month, windowEnd)
           )
         ),
       this.typedDb
@@ -937,7 +1006,7 @@ export class ScheduleService {
             isNull(transactions.deleted_at),
             sql`${counts} = 1`,
             sql`${receiptMonth} >= ${window[0]!}`,
-            sql`${receiptMonth} <= ${window[2]!}`
+            sql`${receiptMonth} <= ${windowEnd}`
           )
         ),
       // One row per holding: SQLite fills bare columns from the row that holds the MAX
@@ -1053,8 +1122,9 @@ export class ScheduleService {
         terms,
         steps.filter((step) => step.account_id === accountId),
         currency,
-        lastDayOfMonth(window[2]!)
+        lastDayOfMonth(windowEnd)
       );
+      const dueByMonth = Map.groupBy(due, (payment) => monthOfDate(payment.date));
       const last = lastReceipt.get(accountId) ?? null;
       // A closed account is never prefilled, and a closed stored one does not fall back
       const landingId = landingByHolding.get(accountId);
@@ -1073,10 +1143,10 @@ export class ScheduleService {
             ? (converter.rateFor(currency, month)?.rate ?? latestRate)
             : latestRate;
 
-      return window.flatMap((month): OpenPayment[] => {
+      const openIn = (month: string): OpenPayment[] => {
         if (month < firstHeldMonth || (lastHeldMonth !== null && month > lastHeldMonth)) return [];
         if (receivedKeys.has(`${accountId}:${month}`)) return [];
-        const inMonth = due.filter((payment) => monthOfDate(payment.date) === month);
+        const inMonth = dueByMonth.get(month) ?? [];
         const computed =
           inMonth.length === 0
             ? null
@@ -1130,7 +1200,13 @@ export class ScheduleService {
             category: category ? { id: category.id, name: category.name } : null,
           },
         ];
-      });
+      };
+      if (!firstOnly) return window.flatMap(openIn);
+      for (const month of window) {
+        const first = openIn(month);
+        if (first.length > 0) return first;
+      }
+      return [];
     });
     payments.sort(
       (a, b) =>
@@ -1146,7 +1222,7 @@ export class ScheduleService {
       holdingsByLanding.set(landingId, [...(holdingsByLanding.get(landingId) ?? []), row.name]);
     }
 
-    return {
+    const open: OpenPaymentsResponse = {
       currency: converter.primary,
       current_month: current,
       today,
@@ -1167,6 +1243,10 @@ export class ScheduleService {
         ];
       }),
     };
+    const frequencies = new Map(
+      holdingRows.map((row) => [row.schedule.account_id, row.schedule.frequency] as const)
+    );
+    return { open, frequencies };
   }
 
   /**
@@ -1381,6 +1461,33 @@ export class ScheduleService {
   // -------------------------------------------------------------------------
   // The year grid
   // -------------------------------------------------------------------------
+
+  /** The latest month a schedule names: a maturity, a first payment or a hand edit. */
+  private async lastPaymentMonth(workspaceId: string): Promise<string | null> {
+    const { accountSchedules, accountScheduleOverrides, accounts } = this.schema;
+    const [[terms], [edits]] = await Promise.all([
+      this.typedDb
+        .select({
+          latest: sql<
+            string | null
+          >`MAX(MAX(COALESCE(${accountSchedules.maturity_date}, '')), MAX(COALESCE(${accountSchedules.first_payment_date}, '')))`,
+        })
+        .from(accountSchedules)
+        .innerJoin(accounts, eq(accounts.id, accountSchedules.account_id))
+        .where(and(eq(accountSchedules.workspace_id, workspaceId), isNull(accounts.deleted_at))),
+      this.typedDb
+        .select({ latest: sql<string | null>`MAX(${accountScheduleOverrides.month})` })
+        .from(accountScheduleOverrides)
+        .innerJoin(accounts, eq(accounts.id, accountScheduleOverrides.account_id))
+        .where(
+          and(eq(accountScheduleOverrides.workspace_id, workspaceId), isNull(accounts.deleted_at))
+        ),
+    ]);
+    const months = [terms?.latest, edits?.latest]
+      .filter((value): value is string => !!value)
+      .map(monthOfDate);
+    return months.length === 0 ? null : months.sort().at(-1)!;
+  }
 
   private async recordedMonths(
     workspaceId: string,

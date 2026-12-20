@@ -76,6 +76,7 @@ async function renderRecurring({
     using findCategories = spyOn(categoryService, 'findAll');
     using openPayments = spyOn(scheduleService, 'listOpenPayments');
     using paymentChoices = spyOn(scheduleService, 'paymentFormChoices');
+    using nextPayments = spyOn(scheduleService, 'listNextHoldingPayments');
 
     const occurrences = dueDates.map(pendingOccurrence);
     getTimezone.mockResolvedValue(timeZone);
@@ -94,6 +95,7 @@ async function renderRecurring({
       duplicate_templates: [],
     });
     paymentChoices.mockResolvedValue({ account_groups: [], categories: [] });
+    nextPayments.mockResolvedValue({ currency: 'IDR', current_month: '2026-01', payments: [] });
 
     const locals = {
       user: { id: 'user-fixture', workspaceId: WORKSPACE_ID, role: 'member' },

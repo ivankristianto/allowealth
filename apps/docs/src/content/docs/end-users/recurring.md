@@ -56,6 +56,8 @@ If a recurring income in a passive category pays into the same account as a hold
 
 The bottom section lists all your active and paused recurring schedules.
 
+The All and Income tabs also list each holding whose schedule still has a payment ahead, marked **From schedule**, before your recurring templates. The row shows the next payment month and expected date (or last month's payment, marked not received, while it is still open), the amount (for a USD holding, with the rupiah amount for reference), how often it pays, and the account it pays into: the payout account set on the holding, or else the account its last payment landed in. These rows come from the Schedule page, so they cannot be edited, paused or cancelled here. Select one to open its month on the Schedule page, scrolled to that holding. Record the payment in the Scheduled Income section above when the money arrives. A holding that has matured, been sold or closed with nothing left to pay is not listed.
+
 ### Create a New Template
 
 ![Recurring Form](https://images.allowealth.io/recurring-form.png)

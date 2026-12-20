@@ -82,6 +82,8 @@ function initScheduledIncome(signal: AbortSignal): void {
         dialog.close();
         addToast('Payment recorded', 'success');
         await refresh(region);
+        // The Schedules list moves the holding on to its next payment
+        window.dispatchEvent(new CustomEvent('recurring:templates-updated'));
       });
     },
     // Capture: the client router's own document listener submits any form not prevented by then

@@ -404,6 +404,17 @@ export interface DuplicateIncomeTemplate {
   holding_names: string[];
 }
 
+/** A holding's next open payment, for the Recurring list. */
+export interface NextHoldingPayment extends OpenPayment {
+  frequency: ScheduleFrequency;
+}
+
+export interface NextHoldingPaymentsResponse {
+  currency: Currency;
+  current_month: string;
+  payments: NextHoldingPayment[];
+}
+
 export interface OpenPaymentsResponse {
   currency: Currency;
   current_month: string;
