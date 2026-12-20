@@ -147,11 +147,6 @@ function totalsRow(months: readonly Decimal[], currency: Currency): ScheduleTota
   };
 }
 
-/**
- * Investment schedules: coupon terms per holding account, hand edits, rate changes and the
- * links from income transactions to the holding that paid them. Nothing computed is stored;
- * `getYear` runs the schedule math on every read.
- */
 const NEXT_PAYMENT_MAX_MONTHS = 600;
 
 /**
@@ -165,6 +160,11 @@ function nextPaymentWindowEnd(current: string, lastPayment: string | null): stri
   return lastPayment > cap ? cap : lastPayment;
 }
 
+/**
+ * Investment schedules: coupon terms per holding account, hand edits, rate changes and the
+ * links from income transactions to the holding that paid them. Nothing computed is stored;
+ * `getYear` runs the schedule math on every read.
+ */
 export class ScheduleService {
   private meta: WorkspaceMetaService;
   private exchangeRates: ExchangeRateService;
