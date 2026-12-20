@@ -85,9 +85,11 @@ expense or moved to another currency, the link is kept but stops counting, and t
 flagged so the user can fix or remove it.
 
 `account_schedules.payout_account_id` names the account the payments land in: an open asset
-account in the holding's currency, cleared if that account is deleted. The cell dialog lists
+account in the holding's currency. Closing that account keeps it (re-saving the terms still
+works); only a hard delete of the account row clears it. The cell dialog lists
 receipts into it first, then, while it is empty, the accounts counted receipts landed in, then
 any account of the holding's owner; everything else sits behind "Show more" and can still link.
+The form prefills a suggestion from receipt history but stores it only when the person picks it.
 
 ### Currency
 

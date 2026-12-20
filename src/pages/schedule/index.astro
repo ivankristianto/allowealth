@@ -12,6 +12,7 @@ import ScheduleTermsModal from '@/components/organisms/ScheduleTermsModal.astro'
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import { resolveExactAmounts } from '@/lib/schedule/amounts-preference';
+import { groupPayoutAccounts } from '@/lib/schedule/payout-accounts';
 import { selectedMonth, type ScheduleViewState } from '@/lib/schedule/view';
 import { spinnerClass } from '@/lib/ui/spinner';
 import { accountService, scheduleService } from '@/services';
@@ -48,22 +49,7 @@ const scheduled = new Set(scheduledIds);
 const freeAccounts = accounts
   .filter((account) => !scheduled.has(account.id))
   .map((account) => ({ id: account.id, name: account.name, currency: account.currency }));
-// Every open account money can land in, and a closed one a holding still names, so editing keeps it
-const payoutAccounts = accounts
-  .filter((account) => account.account_class !== 'debt')
-  .map((account) => ({ id: account.id, name: account.name, currency: account.currency }));
-for (const holding of data.holdings) {
-  if (
-    holding.payout_account_id &&
-    !payoutAccounts.some((a) => a.id === holding.payout_account_id)
-  ) {
-    payoutAccounts.push({
-      id: holding.payout_account_id,
-      name: `${holding.payout_account_name ?? 'Account'}, closed`,
-      currency: holding.currency,
-    });
-  }
-}
+const payoutGroups = groupPayoutAccounts(accounts, data.holdings, data.owners);
 const nothingToShow =
   data.holdings.length === 0 &&
   data.realized.passive.length === 0 &&
@@ -137,7 +123,7 @@ const ownerName = data.owners.find((entry) => entry.id === owner)?.name;
     </p>
     <div class="flex min-h-0 flex-1 flex-col" data-cell-body></div>
   </dialog>
-  <ScheduleTermsModal accounts={freeAccounts} payoutAccounts={payoutAccounts} />
+  <ScheduleTermsModal accounts={freeAccounts} payoutGroups={payoutGroups} />
 </ProtectedLayout>
 
 <script>

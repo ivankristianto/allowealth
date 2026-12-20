@@ -10,15 +10,16 @@ import {
   SCHEDULE_FREQUENCIES,
   SCHEDULE_FREQUENCY_LABELS,
 } from '@/lib/constants/schedule';
+import type { PayoutGroup } from '@/lib/schedule/payout-accounts';
 
 export interface Props {
   /** Accounts that have no schedule yet. */
   accounts: Array<{ id: string; name: string; currency: string }>;
-  /** Open asset accounts payments can land in, plus any closed one a holding still names. */
-  payoutAccounts: Array<{ id: string; name: string; currency: string }>;
+  /** Accounts payments can land in, grouped; SchedulePage.client adds this holding's own on top. */
+  payoutGroups: PayoutGroup[];
 }
 
-const { accounts, payoutAccounts } = Astro.props;
+const { accounts, payoutGroups } = Astro.props;
 const label = 'mb-1 block text-sm font-semibold text-ink';
 const hint = 'mt-1 text-xs text-ink-muted';
 ---
@@ -75,15 +76,20 @@ const hint = 'mt-1 text-xs text-ink-muted';
           data-testid="schedule-terms-payout"
         >
           <option value="">Not set</option>
-          {payoutAccounts.map((account) => (
-            <option value={account.id} data-currency={account.currency}>
-              {account.name} ({account.currency})
-            </option>
+          <optgroup label="For this holding" hidden data-payout-top></optgroup>
+          {payoutGroups.map((group) => (
+            <optgroup label={group.label}>
+              {group.accounts.map((account) => (
+                <option value={account.id} data-currency={account.currency}>
+                  {account.name} ({account.currency})
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <p id="terms-payout-hint" class={hint}>
           <span data-payout-suggested hidden>
-            Suggested from where its receipts landed.{' '}
+            Suggested from where its receipts landed; saved only once you pick it.{' '}
           </span>
           Receipts into this account are offered first when you link one. Same currency as the
           holding.
