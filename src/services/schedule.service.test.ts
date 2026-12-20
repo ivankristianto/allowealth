@@ -1261,6 +1261,26 @@ describe('ScheduleService', () => {
       ]);
     });
 
+    test('the run marks closed months and reaches into a third year', async () => {
+      template({ name: 'Internet' });
+      const result = await service.getMonthRange(ws, { from: '2026-09', months: 18 }, NOW);
+      expect(result.months[17]).toBe('2028-02');
+      expect(result.closed.slice(0, 5)).toEqual([true, true, true, false, false]);
+      expect(result.expenses.bills[17]).toBe('1000000');
+    });
+
+    test('a currency without a rate is named only for amounts inside the run', async () => {
+      // A foreign passive receipt before the run has no rate; nothing in the run needs one
+      receipt('2026-02-10', '100', bank, 'USD');
+      const before = await service.getMonthRange(ws, { from: '2026-09', months: 15 }, NOW);
+      expect(before.missing_fx).toEqual([]);
+
+      template({ name: 'Cloud', currency: 'USD', amount: '20' });
+      const after = await service.getMonthRange(ws, { from: '2026-09', months: 15 }, NOW);
+      expect(after.missing_fx).toEqual(['USD']);
+      expect(new Set(after.expenses.bills)).toEqual(new Set(['0']));
+    });
+
     test('a workspace without holdings says so', async () => {
       const result = await service.getMonthRange(ws, { from: '2026-12', months: 2 }, NOW);
       expect(result.has_holdings).toBe(false);

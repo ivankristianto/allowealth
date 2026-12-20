@@ -441,12 +441,14 @@ export interface ScheduleMonthRange {
   currency: Currency;
   current_month: string;
   months: string[];
+  /** Per month: closed months show receipts, open ones the schedule (ADR 018). */
+  closed: boolean[];
   income: {
     groups: Array<{ instrument_group: InstrumentGroup; months: string[] }>;
     totals: string[];
   };
   expenses: { bills: string[]; installments: string[] };
-  /** Holdings with a schedule; false means there is no scheduled income to show. */
+  /** Holdings held or paying in the years the run touches; false means no scheduled income. */
   has_holdings: boolean;
   future_fx: ScheduleYearResponse['future_fx'];
   missing_fx: Currency[];

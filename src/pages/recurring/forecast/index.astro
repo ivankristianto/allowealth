@@ -15,9 +15,12 @@ import { getAccountTypeLabel } from '@/lib/types/account';
 import { buildForecastFilters } from '@/lib/utils/recurring-forecast-filters';
 import { parseCoverageView, type CoverageView } from '@/lib/recurring/passive-coverage';
 import { loadPassiveCoverage } from '@/lib/recurring/passive-coverage-server';
+import { createLogger } from '@/lib/logger';
 import { accountService, recurringForecastService, workspaceMetaService } from '@/services';
 import { Wallet } from '@lucide/astro';
 import { switchSmClass } from '@/lib/ui/switch';
+
+const log = createLogger('recurring-forecast-page');
 
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) {
@@ -33,7 +36,11 @@ const [forecast, accounts, currencyConfig, passiveCoverage] = await Promise.all(
   recurringForecastService.getForecast(user.workspaceId, filters, monthCount, perf),
   accountService.findAll(user.workspaceId, undefined, perf),
   workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
-  loadPassiveCoverage(user.workspaceId, coverageView),
+  // The template forecast below still renders when the comparison fails
+  loadPassiveCoverage(user.workspaceId, coverageView).catch((error: unknown) => {
+    log.error('Passive income coverage failed', error);
+    return null;
+  }),
 ]);
 
 const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value || '';
@@ -145,7 +152,13 @@ const typeOptions = [
   <div class="mx-auto max-w-7xl space-y-3 pb-10 sm:px-2 lg:px-6">
     <Breadcrumb items={[{ label: 'Recurring', href: '/recurring' }, { label: 'Forecast' }]} />
 
-    <RecurringPassiveCoverage data={passiveCoverage} viewHrefs={coverageHrefs} />
+    {passiveCoverage ? (
+      <RecurringPassiveCoverage data={passiveCoverage} viewHrefs={coverageHrefs} />
+    ) : (
+      <p class="alert alert-warning" role="status" data-testid="passive-coverage-error">
+        The passive income comparison could not load. The recurring forecast below is unaffected.
+      </p>
+    )}
 
     <section class="rounded-card border border-edge bg-surface p-2 sm:px-3">
       <form

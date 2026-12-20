@@ -5,7 +5,14 @@
 import type Decimal from 'decimal.js';
 import type { Currency } from '@/lib/constants/currency';
 import type { InstrumentGroup, ScheduleMonthRange } from '@/lib/contracts/schedule';
-import { ZERO, moneyString, percentOf, percentString, toDecimal } from '@/lib/finance/money';
+import {
+  FinanceDecimal,
+  ZERO,
+  moneyString,
+  percentOf,
+  percentString,
+  toDecimal,
+} from '@/lib/finance/money';
 import { addMonths } from '@/lib/finance/months';
 
 export type CoverageView = 'all' | 'bills';
@@ -26,6 +33,8 @@ export function coverageRangeStart(currentMonth: string): string {
 export interface CoverageMonth {
   month: string;
   phase: CoveragePhase;
+  /** A closed month: its income is what was received, not the schedule. */
+  received: boolean;
   income: string;
   bills: string;
   installments: string;
@@ -33,7 +42,7 @@ export interface CoverageMonth {
   expenses: string;
   /** Income minus expenses. */
   gap: string;
-  /** Whole percent; null when no expense is due that month. */
+  /** Whole percent, rounded down; null when no expense is due that month. */
   coverage_pct: string | null;
   /** Gap added up from the current month; null in the look back. */
   running: string | null;
@@ -52,7 +61,7 @@ export interface PassiveCoverage {
     installments: string;
     expenses: string;
     gap: string;
-    /** One decimal; null when nothing is due. */
+    /** One decimal, rounded down; null when nothing is due. */
     coverage_pct: string | null;
     /** First month whose income meets a non-zero expense total. */
     first_covered_month: string | null;
@@ -65,9 +74,11 @@ export interface PassiveCoverage {
   missing_fx: Currency[];
 }
 
-function wholePercent(part: Decimal, total: Decimal, decimals: number): string | null {
+/** Rounded down, so a month short by a little never reads as 100%. */
+function percentDown(part: Decimal, total: Decimal, decimals: number): string | null {
   const percent = percentOf(part, total);
-  return percent === null ? null : percentString(percent, decimals);
+  if (percent === null) return null;
+  return percentString(percent.toDecimalPlaces(decimals, FinanceDecimal.ROUND_DOWN), decimals);
 }
 
 export function buildPassiveCoverage(
@@ -107,12 +118,13 @@ export function buildPassiveCoverage(
     return {
       month,
       phase,
+      received: range.closed[index] ?? false,
       income: moneyString(monthIncome, currency),
       bills: moneyString(bills, currency),
       installments: moneyString(installments, currency),
       expenses: moneyString(monthExpenses, currency),
       gap: moneyString(gap, currency),
-      coverage_pct: wholePercent(monthIncome, monthExpenses, 0),
+      coverage_pct: percentDown(monthIncome, monthExpenses, 0),
       running: counted ? moneyString(running, currency) : null,
     };
   });
@@ -141,11 +153,11 @@ export function buildPassiveCoverage(
       installments: moneyString(installmentsTotal, currency),
       expenses: moneyString(expenses, currency),
       gap: moneyString(income.minus(expenses), currency),
-      coverage_pct: wholePercent(income, expenses, 1),
+      coverage_pct: percentDown(income, expenses, 1),
       first_covered_month: firstCovered,
       average_monthly_spending: average,
       spending_coverage_pct:
-        yearOfSpending === null ? null : wholePercent(income, yearOfSpending, 1),
+        yearOfSpending === null ? null : percentDown(income, yearOfSpending, 1),
     },
     has_holdings: range.has_holdings,
     future_fx: range.future_fx,

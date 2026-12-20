@@ -64,9 +64,11 @@ const items: SummaryStripItem[] = [
     label: 'First covered month',
     shortLabel: 'First covered',
     value:
-      summary.first_covered_month === null
-        ? 'None yet'
-        : formatMonthHeader(summary.first_covered_month),
+      summary.first_covered_month !== null
+        ? formatMonthHeader(summary.first_covered_month)
+        : summary.coverage_pct === null
+          ? 'No expenses due'
+          : 'None yet',
   },
 ];
 
@@ -82,11 +84,15 @@ const groups = coverage.groups.map((group) => ({
   row: INSTRUMENT_MARKS[group.instrument_group].row,
 }));
 
-const phaseLabel: Record<CoverageMonth['phase'], string | null> = {
-  look_back: 'Received',
-  current: 'This month',
-  forward: null,
-};
+// A past month shows receipts only once it is closed; before that it shows the schedule
+const phaseLabel = (month: CoverageMonth): string | null =>
+  month.phase === 'look_back'
+    ? month.received
+      ? 'Received'
+      : 'Scheduled'
+    : month.phase === 'current'
+      ? 'This month'
+      : null;
 const muted = (month: CoverageMonth) => (month.phase === 'look_back' ? 'text-ink-muted' : '');
 
 // Chart marks only: amounts stay strings everywhere else
@@ -146,7 +152,7 @@ const nameClass =
 
   {!coverage.has_holdings ? (
     <p class="rounded-lg bg-surface-raised px-3 py-3 text-sm text-ink-muted">
-      No holding has a payment schedule yet. Add one on the{' '}
+      No holding is scheduled to pay in these months. Add or update one on the{' '}
       <a href="/schedule" class="font-semibold text-info underline">
         investment schedule
       </a>{' '}
@@ -166,11 +172,12 @@ const nameClass =
       <p class="text-sm text-ink" data-testid="passive-coverage-spending">
         {summary.spending_coverage_pct !== null && summary.average_monthly_spending !== null ? (
           <>
-            That is <strong>{summary.spending_coverage_pct}%</strong> of average total spending (
-            {money(summary.average_monthly_spending)} a month, {spendingRange.label}).{' '}
+            That is <strong>{summary.spending_coverage_pct}%</strong> of your average monthly burn
+            in the FIRE report ({money(summary.average_monthly_spending)} a month,{' '}
+            {spendingRange.label}).{' '}
           </>
         ) : (
-          <>No average total spending to compare with yet. </>
+          <>No average monthly burn to compare with yet. </>
         )}
         <a href={FIRE_REPORT_PATH} class="font-semibold text-info underline">
           FIRE report
@@ -232,7 +239,7 @@ const nameClass =
             <span class="inline-block size-2.5 rounded-sm bg-series-3" aria-hidden="true" />
             {expenseLabel}
           </span>
-          {lookBackCount > 0 && <span>Shaded: last {lookBackCount} months, as received</span>}
+          {lookBackCount > 0 && <span>Shaded: the last {lookBackCount} months</span>}
         </figcaption>
       </figure>
 
@@ -266,9 +273,9 @@ const nameClass =
                     ]}
                   >
                     {formatMonthHeader(month.month)}
-                    {phaseLabel[month.phase] && (
+                    {phaseLabel(month) && (
                       <span class="block text-xs font-medium text-ink-muted">
-                        {phaseLabel[month.phase]}
+                        {phaseLabel(month)}
                       </span>
                     )}
                   </th>
@@ -384,9 +391,9 @@ const nameClass =
               <div class="flex items-baseline justify-between gap-2">
                 <span class="text-sm font-bold text-ink">
                   {formatMonthHeader(month.month)}
-                  {phaseLabel[month.phase] && (
+                  {phaseLabel(month) && (
                     <span class="ml-1 rounded-full bg-surface-strong px-2 py-0.5 text-xs font-semibold text-ink-muted">
-                      {phaseLabel[month.phase]}
+                      {phaseLabel(month)}
                     </span>
                   )}
                 </span>
@@ -406,7 +413,7 @@ const nameClass =
               </dl>
               <div class="mt-2 h-2 overflow-hidden rounded-sm bg-surface-strong" aria-hidden="true">
                 <div
-                  class:list={['h-full', fill >= 100 ? 'bg-success' : 'bg-warning']}
+                  class:list={['h-full', isNegative(month.gap) ? 'bg-warning' : 'bg-success']}
                   style={`width: ${fill}%`}
                 />
               </div>

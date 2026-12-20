@@ -2073,23 +2073,36 @@ export class ScheduleService {
 
     const bills = months.map(() => ZERO);
     const installments = months.map(() => ZERO);
+    // Only amounts inside the window: a year's own list also names months and income outside it
+    const missingFx = new Set<Currency>();
     months.forEach((month, position) => {
       const { year, index } = at(month);
+      for (const holding of incomeYears[year]!.holdings) {
+        const cell = holding.cells[index];
+        if (cell && cell.amount !== null && cell.converted === null)
+          missingFx.add(holding.currency);
+      }
       for (const row of expenseYears[year]!.rows) {
-        const converted = row.months[index]?.converted;
-        if (row.status === 'paused' || !row.counts_toward_burn || !converted) continue;
+        if (row.status === 'paused' || !row.counts_toward_burn) continue;
+        const cell = row.months[index];
+        if (!cell || cell.amount === null) continue;
+        if (cell.converted === null) {
+          missingFx.add(row.currency);
+          continue;
+        }
         const target = row.kind === 'installment' ? installments : bills;
-        target[position] = target[position]!.plus(toDecimal(converted));
+        target[position] = target[position]!.plus(toDecimal(cell.converted));
       }
     });
 
-    const missingFx = new Set<Currency>(
-      [...incomeYears, ...expenseYears].flatMap((year) => year.missing_fx)
-    );
     return {
       currency: primary,
       current_month: first.current_month,
       months,
+      closed: months.map((month) => {
+        const { year, index } = at(month);
+        return incomeYears[year]!.months[index]?.closed ?? false;
+      }),
       income: {
         groups,
         totals: months.map((month) => {

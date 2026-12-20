@@ -29,6 +29,7 @@ function range(
     currency: 'IDR',
     current_month: '2026-12',
     months: MONTHS,
+    closed: MONTHS.map((month) => month < '2026-12'),
     income: {
       groups: [{ instrument_group: 'government_bond', months: income.map(String) }],
       totals: income.map(String),
@@ -57,7 +58,7 @@ describe('buildPassiveCoverage', () => {
       installments: '5600',
       expenses: '12800',
       gap: '-3500',
-      coverage_pct: '72.7',
+      coverage_pct: '72.6',
       first_covered_month: '2027-03',
       average_monthly_spending: '5000',
       spending_coverage_pct: '15.5',
@@ -101,7 +102,7 @@ describe('buildPassiveCoverage', () => {
       averageMonthlySpending: null,
     });
     expect(coverage.summary.expenses).toBe('7200');
-    expect(coverage.summary.coverage_pct).toBe('129.2');
+    expect(coverage.summary.coverage_pct).toBe('129.1');
     expect(coverage.summary.first_covered_month).toBe('2027-01');
     expect(coverage.months[4]).toMatchObject({
       installments: '2000',
@@ -133,6 +134,41 @@ describe('buildPassiveCoverage', () => {
       averageMonthlySpending: null,
     });
     expect(coverage.groups[0]!.total).toBe('9300');
+  });
+});
+
+describe('rounding and look back', () => {
+  test('a month a little short never reads as 100%', () => {
+    const income = MONTHS.map(() => 996);
+    const coverage = buildPassiveCoverage(
+      range(
+        income,
+        MONTHS.map(() => 1000)
+      ),
+      {
+        view: 'all',
+        averageMonthlySpending: null,
+      }
+    );
+    expect(coverage.months[3]).toMatchObject({ coverage_pct: '99', gap: '-4' });
+    expect(coverage.summary.coverage_pct).toBe('99.6');
+  });
+
+  test('a past month is received only when the schedule has closed it', () => {
+    const open = {
+      ...range(
+        MONTHS.map(() => 1),
+        MONTHS.map(() => 1)
+      ),
+    };
+    open.closed = MONTHS.map((month) => month < '2026-11');
+    const coverage = buildPassiveCoverage(open, { view: 'all', averageMonthlySpending: null });
+    expect(coverage.months.slice(0, 4).map((month) => [month.phase, month.received])).toEqual([
+      ['look_back', true],
+      ['look_back', true],
+      ['look_back', false],
+      ['current', false],
+    ]);
   });
 });
 
