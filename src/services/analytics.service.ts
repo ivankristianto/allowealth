@@ -38,6 +38,7 @@ import {
 import {
   ZERO,
   moneyString,
+  moneyStringsSummingTo,
   percentOf,
   percentString,
   reportedRateString,
@@ -319,6 +320,19 @@ export class AnalyticsService {
       ZERO
     );
 
+    const shownClasses = ASSET_CLASSES.filter((assetClass) => classes.has(assetClass));
+    const classAmounts = moneyStringsSummingTo(
+      shownClasses.map((assetClass) => classTotal(assetClass)),
+      totalAssets,
+      primary
+    );
+    const exposures = [...currencies.entries()].sort(([a], [b]) => a.localeCompare(b));
+    const currencyAmounts = moneyStringsSummingTo(
+      exposures.map(([, totals]) => totals.assets_converted ?? ZERO),
+      totalAssets,
+      primary
+    );
+
     return {
       as_of: today,
       currency: primary,
@@ -330,38 +344,33 @@ export class AnalyticsService {
       net_worth: moneyString(totalAssets.minus(totalDebt), primary),
       liquid_cash: moneyString(classTotal('cash'), primary),
       investable: moneyString(investable, primary),
-      by_asset_class: ASSET_CLASSES.filter((assetClass) => classes.has(assetClass)).map(
-        (assetClass) => {
-          const totals = classes.get(assetClass)!;
-          return {
-            asset_class: assetClass,
-            total: moneyString(totals.total, primary),
-            pct_of_assets: share(totals.total),
-            account_count: totals.account_count,
-            by_currency: [...totals.by_currency.entries()]
-              .sort(([a], [b]) => a.localeCompare(b))
-              .map(([currency, amounts]) => ({
-                currency,
-                amount: storedAmountString(amounts.amount),
-                amount_converted:
-                  amounts.converted === null ? null : moneyString(amounts.converted, primary),
-                account_count: amounts.account_count,
-              })),
-          };
-        }
-      ),
-      by_currency: [...currencies.entries()]
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([currency, totals]) => ({
-          currency,
-          assets: storedAmountString(totals.assets),
-          debt: storedAmountString(totals.debt),
-          assets_converted:
-            totals.assets_converted === null ? null : moneyString(totals.assets_converted, primary),
-          debt_converted:
-            totals.debt_converted === null ? null : moneyString(totals.debt_converted, primary),
-          pct_of_assets: share(totals.assets_converted),
-        })),
+      by_asset_class: shownClasses.map((assetClass, index) => {
+        const totals = classes.get(assetClass)!;
+        return {
+          asset_class: assetClass,
+          total: classAmounts[index]!,
+          pct_of_assets: share(totals.total),
+          account_count: totals.account_count,
+          by_currency: [...totals.by_currency.entries()]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([currency, amounts]) => ({
+              currency,
+              amount: storedAmountString(amounts.amount),
+              amount_converted:
+                amounts.converted === null ? null : moneyString(amounts.converted, primary),
+              account_count: amounts.account_count,
+            })),
+        };
+      }),
+      by_currency: exposures.map(([currency, totals], index) => ({
+        currency,
+        assets: storedAmountString(totals.assets),
+        debt: storedAmountString(totals.debt),
+        assets_converted: totals.assets_converted === null ? null : currencyAmounts[index]!,
+        debt_converted:
+          totals.debt_converted === null ? null : moneyString(totals.debt_converted, primary),
+        pct_of_assets: share(totals.assets_converted),
+      })),
       stale_threshold_days: STALE_ACCOUNT_DAYS,
       stale_accounts: stale.sort((a, b) => b.days_since_update - a.days_since_update),
       account_rows_withheld: false,

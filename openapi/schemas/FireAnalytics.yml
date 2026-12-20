@@ -575,6 +575,7 @@ FireKpis:
       true_monthly_burn,
       annualized_burn,
       annual_surplus,
+      investable_contribution,
       net_worth_spot,
       invested_plus_gold,
       liquid_cash,
@@ -594,6 +595,9 @@ FireKpis:
     annualized_burn:
       $ref: '#/DecimalString'
     annual_surplus:
+      $ref: '#/DecimalString'
+    investable_contribution:
+      description: annual_surplus less a year of forced savings, which land outside the investable portfolio.
       $ref: '#/DecimalString'
     net_worth_spot:
       $ref: '#/DecimalString'

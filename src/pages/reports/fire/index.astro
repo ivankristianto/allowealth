@@ -121,7 +121,7 @@ const fundsHref = settingsSection('sinking-funds').href;
         <div class="grid gap-3 sm:gap-4 lg:grid-cols-2 lg:items-start">
           <div class="min-w-0 space-y-3 sm:space-y-4">
             <FireCategories
-              groups={groupFireCategories(summary.categories, summary.currency)}
+              groups={groupFireCategories(summary)}
               currency={summary.currency}
               categoriesHref="/budget/categories"
             />

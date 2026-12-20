@@ -77,6 +77,28 @@ export function percentOf(part: DecimalInput, total: DecimalInput): Decimal | nu
   return toDecimal(part).dividedBy(denominator).times(100);
 }
 
+/**
+ * Rounds parts so they add up to the rounded total: the largest part takes the rounding
+ * difference. A gap wider than rounding explains is left to show.
+ */
+export function moneyStringsSummingTo(
+  parts: readonly DecimalInput[],
+  total: DecimalInput,
+  currency: Currency
+): string[] {
+  const rounded = parts.map((part) => roundMoney(part, currency));
+  const gap = roundMoney(total, currency).minus(sumDecimals(rounded));
+  const unit = new Decimal(10).pow(-reportingDecimals(currency));
+  if (!gap.isZero() && gap.abs().lte(unit.times(parts.length))) {
+    const largest = rounded.reduce(
+      (best, part, index) => (part.abs().gt(rounded[best]!.abs()) ? index : best),
+      0
+    );
+    rounded[largest] = rounded[largest]!.plus(gap);
+  }
+  return rounded.map((part) => moneyString(part, currency));
+}
+
 export function sumDecimals(values: readonly DecimalInput[]): Decimal {
   return values.reduce<Decimal>((total, value) => total.plus(toDecimal(value)), ZERO);
 }

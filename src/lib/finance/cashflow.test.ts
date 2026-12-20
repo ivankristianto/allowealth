@@ -404,6 +404,7 @@ describe('computeFireKpis', () => {
       true_monthly_burn: '20000000',
       annualized_burn: '240000000',
       annual_surplus: '120000000',
+      investable_contribution: '116000000',
       liquid_runway_months: '20.0',
       emergency_fund_target: '240000000',
       excess_cash_above_ef: '160000000',
@@ -417,6 +418,17 @@ describe('computeFireKpis', () => {
     expect(result.fire_number_primary).toBe('6000000000');
     // 240,000,000 / 3.5%
     expect(result.fire_number_conservative).toBe('6857142857');
+  });
+
+  test('the investable contribution is rounded once, from unrounded figures', () => {
+    // Over 5 months: surplus 42 * 12 / 5 = 100.8, forced savings 1 * 12 / 5 = 2.4, so 98.4.
+    // Starting from the surplus as shown, 101 - 2.4 = 98.6, would give 99
+    const result = kpis({
+      monthCount: 5,
+      totals: { ...totals, income: '42', net_burn: '0', forced_savings: '1' },
+    });
+    expect(result.annual_surplus).toBe('101');
+    expect(result.investable_contribution).toBe('98');
   });
 
   test('excess cash never goes below zero', () => {

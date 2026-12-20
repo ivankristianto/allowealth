@@ -95,6 +95,12 @@ Historical cash flow converts at its own month's rate. Balances convert at the l
   A range with no records has `months_averaged: 0` and a burn of 0 with null runway. The
   response also gives `first_active_month`, and the page prints "Average of 5 months, from
   July 2026" under the burn figure.
+- Parts shown beside a total add up to it. Asset class amounts and converted currency amounts
+  are rounded so they sum to `total_assets` (`moneyStringsSummingTo`: the largest part takes the
+  rounding difference, and a gap wider than rounding is left to show). The report's fixed and
+  flexible subtotals are rounded once from range totals and sum to `true_monthly_burn`.
+- `investable_contribution` is `annual_surplus` less a year of forced savings, rounded once.
+  The simulator adds it to the portfolio each year.
 - `by_currency` on a monthly row holds native totals before conversion. Its `income` leaves out
   pass-through income, as the headline `income` does, so the native rows add up to it.
 

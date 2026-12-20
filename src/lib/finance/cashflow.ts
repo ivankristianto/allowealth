@@ -247,6 +247,7 @@ export function computeFireKpis(input: {
   const monthlyBurn = netBurn.dividedBy(monthCount);
   const annualizedBurn = monthlyBurn.times(12);
   const annualSurplus = income.dividedBy(monthCount).minus(monthlyBurn).times(12);
+  const yearlyForcedSavings = toDecimal(totals.forced_savings).dividedBy(monthCount).times(12);
   const emergencyFundTarget = monthlyBurn.times(settings.emergency_fund_months);
   const excessCash = liquidCash.minus(emergencyFundTarget);
   const passiveCoverage = percentOf(passiveIncome, netBurn);
@@ -258,6 +259,7 @@ export function computeFireKpis(input: {
     true_monthly_burn: moneyString(monthlyBurn, currency),
     annualized_burn: moneyString(annualizedBurn, currency),
     annual_surplus: moneyString(annualSurplus, currency),
+    investable_contribution: moneyString(annualSurplus.minus(yearlyForcedSavings), currency),
     net_worth_spot: moneyString(input.netWorth, currency),
     invested_plus_gold: moneyString(input.investable, currency),
     liquid_cash: moneyString(liquidCash, currency),

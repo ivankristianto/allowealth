@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import type { FireSummaryResponse } from '@/lib/contracts/fire-analytics';
 import {
   averagingNote,
-  investableContribution,
   buildFireKpis,
   buildFireProjection,
   buildFireSimulator,
@@ -42,6 +41,7 @@ function summary(overrides: Partial<FireSummaryResponse> = {}): FireSummaryRespo
       true_monthly_burn: '20000000',
       annualized_burn: '240000000',
       annual_surplus: '115000000',
+      investable_contribution: '115000000',
       net_worth_spot: '1500000000',
       invested_plus_gold: '900000000',
       liquid_cash: '200000000',
@@ -154,19 +154,12 @@ describe('buildFireSimulator', () => {
     });
   });
 
-  it('leaves forced savings out of what the portfolio receives each year', () => {
-    // 6 months with 1,000,000 a month into a pension: 12,000,000 a year never reaches the portfolio
-    const month = (name: string) =>
-      ({ month: name, forced_savings: '1000000' }) as FireSummaryResponse['monthly'][number];
-    const pension = summary({
-      monthly: ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'].map(month),
-    });
+  it('takes the yearly contribution from the service, forced savings already left out', () => {
+    const base = summary();
+    const pension = summary({ kpis: { ...base.kpis, investable_contribution: '103000000' } });
 
-    expect(investableContribution(pension)).toBe('103000000');
-    // Three months of records in the same range: the same 6,000,000 is 24,000,000 a year
-    expect(investableContribution({ ...pension, months_averaged: 3 })).toBe('91000000');
     expect(buildFireSimulator(pension).inputs.annualContribution).toBe('103000000');
-    expect(buildFireSimulator(summary()).inputs.annualContribution).toBe('115000000');
+    expect(buildFireSimulator(base).inputs.annualContribution).toBe('115000000');
 
     const options = buildFireSimulator(pension).options;
     const withPension = buildFireProjection(pension, options).years[1]!;
@@ -311,39 +304,74 @@ describe('groupFireCategories', () => {
   const category = (
     name: string,
     tag: 'fixed' | 'flexible' | 'pass_through' | 'forced_savings',
-    average: string
+    total: string,
+    average = total
   ) => ({
     category_id: name,
     name,
     intent: 'consumption' as const,
     tag,
-    total: average,
+    total,
     monthly_average: average,
     pct_of_gross_expense: '10.00',
   });
+  const grouped = (
+    categories: ReturnType<typeof category>[],
+    monthlyBurn: string,
+    monthsAveraged = 1
+  ) => {
+    const base = summary();
+    return groupFireCategories({
+      categories,
+      currency: 'IDR',
+      months_averaged: monthsAveraged,
+      kpis: { ...base.kpis, true_monthly_burn: monthlyBurn },
+    });
+  };
 
   it('splits fixed from flexible and keeps pass-through outside burn', () => {
-    const groups = groupFireCategories(
+    const groups = grouped(
       [
         category('Rent', 'fixed', '4000000'),
-        category('Groceries', 'flexible', '2000000.40'),
-        category('Dining', 'flexible', '1000000.40'),
+        category('Groceries', 'flexible', '2000000'),
+        category('Dining', 'flexible', '1000000'),
         category('Work travel', 'pass_through', '8000000'),
         category('Pension', 'forced_savings', '500000'),
       ],
-      'IDR'
+      '7000000'
     );
 
     expect(groups.fixed.map((row) => row.name)).toEqual(['Rent']);
     expect(groups.flexible.map((row) => row.name)).toEqual(['Groceries', 'Dining']);
     expect(groups.outsideBurn.map((row) => row.name)).toEqual(['Work travel', 'Pension']);
-    expect(groups.subtotals).toEqual({ fixed: '4000000', flexible: '3000001' });
+    expect(groups.subtotals).toEqual({ fixed: '4000000', flexible: '3000000' });
+  });
+
+  it('rounds a group once, so its total does not drift from the burn figure', () => {
+    // Three categories of 100 over 11 months: each averages 9.09 and shows 9, but the group is 27
+    const flexible = ['A', 'B', 'C'].map((name) => category(name, 'flexible', '100', '9'));
+    expect(grouped(flexible, '27', 11).subtotals).toEqual({ fixed: '0', flexible: '27' });
+  });
+
+  it('makes fixed plus flexible equal the monthly burn exactly', () => {
+    // 4 / 3 and 4 / 3 round to 1 and 1, one short of the burn of 8 / 3 = 2.67 shown as 3
+    const groups = grouped(
+      [category('Rent', 'fixed', '4', '1'), category('Food', 'flexible', '4', '1')],
+      '3',
+      3
+    );
+    expect(groups.subtotals).toEqual({ fixed: '2', flexible: '1' });
+  });
+
+  it('leaves a gap wider than rounding in view', () => {
+    const groups = grouped([category('Rent', 'fixed', '4000000')], '9000000');
+    expect(groups.subtotals).toEqual({ fixed: '4000000', flexible: '0' });
   });
 
   it('scales bars to the largest burn category, and to the largest of all when shown together', () => {
-    const groups = groupFireCategories(
+    const groups = grouped(
       [category('Rent', 'fixed', '4000000'), category('Work travel', 'pass_through', '8000000')],
-      'IDR'
+      '4000000'
     );
 
     expect(groups.fixed[0]).toMatchObject({ share: 100, shareAll: 50 });
@@ -351,7 +379,7 @@ describe('groupFireCategories', () => {
   });
 
   it('handles a range with no spending', () => {
-    expect(groupFireCategories([], 'IDR')).toEqual({
+    expect(grouped([], '0', 0)).toEqual({
       fixed: [],
       flexible: [],
       outsideBurn: [],

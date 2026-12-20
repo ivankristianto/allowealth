@@ -432,6 +432,29 @@ describe('AnalyticsService', () => {
       expect(await classTotal('gold')).toBe('105000000');
     });
 
+    test('class and currency amounts add up to total assets after rounding', async () => {
+      const other = createFinanceFixture('ws-rounding', fixture.memory);
+      await new ExchangeRateService(fixture.memory.db).upsertMany(other.workspaceId, other.userId, [
+        { base_currency: 'USD', quote_currency: 'IDR', month: '2025-06', rate: '16200.4' },
+      ]);
+      other.addAccount({ name: 'Rupiah', type: 'cash', balance: '10' });
+      for (const type of ['cash', 'stock', 'gold'] as const) {
+        other.addAccount({ name: `USD ${type}`, type, balance: '1.00', currency: 'USD' });
+      }
+
+      const breakdown = await service.getNetWorthBreakdown(other.workspaceId, NOW);
+
+      // 10 + 3 * 16,200.4 = 48,611.2. One by one the classes round to 16,210 + 16,200 + 16,200,
+      // one short of the total, so the largest takes it
+      expect(breakdown.total_assets).toBe('48611');
+      expect(breakdown.by_asset_class.map((entry) => entry.total)).toEqual([
+        '16211',
+        '16200',
+        '16200',
+      ]);
+      expect(breakdown.by_currency.map((entry) => entry.assets_converted)).toEqual(['10', '48601']);
+    });
+
     test('matches the committed response schema and stays inside the workspace', async () => {
       const other = createFinanceFixture('ws-other', fixture.memory);
       other.addAccount({ name: 'Other Cash', type: 'cash', balance: '123456789' });

@@ -9,6 +9,7 @@ import {
   reportingDecimals,
   storedAmountString,
   sumDecimals,
+  moneyStringsSummingTo,
   toDecimal,
 } from './money';
 
@@ -99,5 +100,24 @@ describe('reportedRateString', () => {
     expect(reported).toBe('0.0000630909912327');
     expect(toDecimal('1000000').times(reported).toFixed(2)).toBe('63.09');
     expect(reportedRateString(toDecimal(1).dividedBy('2500000'))).toBe('0.0000004');
+  });
+});
+
+describe('moneyStringsSummingTo', () => {
+  test('gives the rounding difference to the largest part', () => {
+    // 0.4 + 0.4 + 10.4 = 11.2: rounded one by one the parts add up to 10, not 11
+    expect(moneyStringsSummingTo(['0.4', '0.4', '10.4'], '11.2', 'IDR')).toEqual(['0', '0', '11']);
+    // 0.5 + 0.5 + 10.5 = 11.5 is 12, where the parts rounded one by one add up to 13
+    expect(moneyStringsSummingTo(['0.5', '0.5', '10.5'], '11.5', 'IDR')).toEqual(['1', '1', '10']);
+  });
+
+  test('keeps cents for USD and leaves parts that already add up', () => {
+    expect(moneyStringsSummingTo(['1.005', '2.005'], '3.01', 'USD')).toEqual(['1.01', '2.00']);
+    expect(moneyStringsSummingTo(['1.25', '2.50'], '3.75', 'USD')).toEqual(['1.25', '2.50']);
+  });
+
+  test('does not hide a gap wider than rounding explains', () => {
+    expect(moneyStringsSummingTo(['10', '20'], '50', 'IDR')).toEqual(['10', '20']);
+    expect(moneyStringsSummingTo([], '0', 'IDR')).toEqual([]);
   });
 });

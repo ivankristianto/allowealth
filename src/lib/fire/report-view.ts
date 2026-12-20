@@ -9,7 +9,7 @@ import type {
   FxRateSource,
 } from '@/lib/contracts/fire-analytics';
 import { REAL_RETURN_RANGE, TARGET_AGE_RANGE } from '@/lib/contracts/fire-analytics';
-import { moneyString, reportingDecimals, sumDecimals, toDecimal } from '@/lib/finance/money';
+import { moneyStringsSummingTo, reportingDecimals, sumDecimals } from '@/lib/finance/money';
 import { formatDate, formatPeriodLabel, shortPeriodLabel } from '@/lib/utils/date';
 import { formatMoneyString, formatPercentString, formatRateString } from './format';
 import {
@@ -183,23 +183,6 @@ function clampNumber(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/**
- * Yearly savings that land in the investable portfolio. The surplus counts forced savings as
- * saved, but they go to accounts (a pension, say) the projected portfolio does not hold.
- */
-export function investableContribution(
-  summary: Pick<FireSummaryResponse, 'kpis' | 'monthly' | 'months_averaged' | 'currency'>
-): string {
-  const forcedSavings = sumDecimals(summary.monthly.map((row) => row.forced_savings));
-  const yearlyForcedSavings = forcedSavings
-    .times(12)
-    .dividedBy(Math.max(summary.months_averaged, 1));
-  return moneyString(
-    toDecimal(summary.kpis.annual_surplus).minus(yearlyForcedSavings),
-    summary.currency
-  );
-}
-
 export function buildFireSimulator(summary: FireSummaryResponse): FireSimulatorModel {
   const { kpis, settings, currency, as_of: asOf } = summary;
   const horizonYears = projectionHorizon(asOf, settings.birth_year);
@@ -238,7 +221,7 @@ export function buildFireSimulator(summary: FireSummaryResponse): FireSimulatorM
       decimals: reportingDecimals(currency),
       startingPortfolio: kpis.invested_plus_gold,
       excessCash: kpis.excess_cash_above_ef,
-      annualContribution: investableContribution(summary),
+      annualContribution: kpis.investable_contribution,
       annualBurn: kpis.annualized_burn,
       primarySwrPct: settings.primary_swr_pct,
       conservativeSwrPct: settings.conservative_swr_pct,
@@ -308,14 +291,14 @@ export interface FireCategoryGroups {
   flexible: FireCategoryRow[];
   /** Pass-through and forced savings: in gross expense, outside net burn. */
   outsideBurn: FireCategoryRow[];
-  /** Monthly averages added up per group. */
+  /** Monthly averages per group. Together they equal the monthly burn. */
   subtotals: { fixed: string; flexible: string };
 }
 
 export function groupFireCategories(
-  categories: readonly FireCategory[],
-  currency: Currency
+  summary: Pick<FireSummaryResponse, 'categories' | 'currency' | 'kpis' | 'months_averaged'>
 ): FireCategoryGroups {
+  const { categories, currency } = summary;
   const inBurn = (category: FireCategory) =>
     category.tag === 'fixed' || category.tag === 'flexible';
   const longest = (rows: readonly FireCategory[]) =>
@@ -332,14 +315,20 @@ export function groupFireCategories(
 
   const fixed = rows.filter((row) => row.tag === 'fixed');
   const flexible = rows.filter((row) => row.tag === 'flexible');
-  const subtotal = (group: readonly FireCategory[]) =>
-    moneyString(sumDecimals(group.map((row) => row.monthly_average)), currency);
+  // Rounded once from range totals: adding up rounded category averages drifts by a few units
+  const average = (group: readonly FireCategory[]) =>
+    sumDecimals(group.map((row) => row.total)).dividedBy(Math.max(summary.months_averaged, 1));
+  const [fixedSubtotal, flexibleSubtotal] = moneyStringsSummingTo(
+    [average(fixed), average(flexible)],
+    summary.kpis.true_monthly_burn,
+    currency
+  );
 
   return {
     fixed,
     flexible,
     outsideBurn: rows.filter((row) => !inBurn(row)),
-    subtotals: { fixed: subtotal(fixed), flexible: subtotal(flexible) },
+    subtotals: { fixed: fixedSubtotal!, flexible: flexibleSubtotal! },
   };
 }
 

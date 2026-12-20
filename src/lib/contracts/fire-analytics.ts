@@ -481,6 +481,8 @@ export const fireKpisSchema = object({
   annualized_burn: decimalStringSchema,
   /** (average monthly income - true_monthly_burn) * 12 */
   annual_surplus: decimalStringSchema,
+  /** annual_surplus less a year of forced savings, which land outside the investable portfolio. */
+  investable_contribution: decimalStringSchema,
   /** Assets minus debt at the latest spot rate. */
   net_worth_spot: decimalStringSchema,
   /** bond + mutual_fund + stock + gold */
