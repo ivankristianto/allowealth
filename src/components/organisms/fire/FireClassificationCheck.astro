@@ -15,13 +15,11 @@ interface Props {
   check: ClassificationCheck;
   currency: Currency;
   figures: { annualizedBurn: string; investedPlusGold: string; fireNumber: string; swrPct: string };
-  /** Stored review keys; the client adds to this list when a row is kept as it is. */
-  reviewed: string[];
   categoriesHref: string;
   accountsHref: string;
 }
 
-const { check, currency, figures, reviewed, categoriesHref, accountsHref } = Astro.props;
+const { check, currency, figures, categoriesHref, accountsHref } = Astro.props;
 const categoryOptions = CATEGORY_INTENT_OPTIONS.map((option) =>
   option.value === 'consumption' ? { ...option, label: `${option.label}, keep as is` } : option
 );
@@ -43,7 +41,6 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
 <details
   class="rounded-card border border-edge bg-surface"
   data-fire-reclass
-  data-reviewed={JSON.stringify(reviewed)}
   data-testid="fire-classification-check"
 >
   <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm sm:px-4">

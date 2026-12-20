@@ -67,4 +67,13 @@ export class FireSettingsService {
     await invalidateTags([CacheTags.workspace(workspaceId)]);
     return next;
   }
+
+  /** Drops a kept classification-check row once it leaves the classification it was kept as. */
+  async forgetClassificationReview(workspaceId: string, key: string): Promise<void> {
+    const { classification_reviewed: reviewed } = await this.get(workspaceId);
+    if (!reviewed.includes(key)) return;
+    await this.update(workspaceId, {
+      classification_reviewed: reviewed.filter((stored) => stored !== key),
+    });
+  }
 }

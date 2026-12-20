@@ -11,7 +11,7 @@ import {
   type FireFigures,
   type PendingReclassification,
 } from '@/lib/fire/reclassification-note';
-import { reloadCurrentPage, sendJson } from '@/lib/fire/settings-request.client';
+import { readJson, reloadCurrentPage, sendJson } from '@/lib/fire/settings-request.client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 
 const PENDING_KEY = 'fire-reclassification';
@@ -43,17 +43,20 @@ function clearError(form: HTMLFormElement, select: HTMLSelectElement): void {
   select.removeAttribute('aria-invalid');
 }
 
-/** The stored review list with this row added; the server rendered the list on the check. */
-function withReview(kind: 'category' | 'account', id: string): string[] {
-  const panel = document.querySelector<HTMLElement>('[data-fire-reclass]');
-  let stored: unknown = [];
-  try {
-    stored = JSON.parse(panel?.dataset.reviewed ?? '[]');
-  } catch {
-    stored = [];
+/** The stored list read just before the write, so a save from another tab or member is kept. */
+async function withReview(kind: 'category' | 'account', id: string): Promise<string[]> {
+  const settings = await readJson<{ classification_reviewed?: string[] }>('/api/settings/fire');
+  const stored = settings.classification_reviewed ?? [];
+  return [...new Set([...stored, classificationReviewKey(kind, id)])];
+}
+
+/** One save at a time: the page reloads after each, and two saves would race for the note. */
+function setSaving(saving: boolean): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    '[data-reclass-form] button[type="submit"]'
+  )) {
+    button.disabled = saving;
   }
-  const list = Array.isArray(stored) ? stored.filter((key) => typeof key === 'string') : [];
-  return [...new Set([...list, classificationReviewKey(kind, id)])];
 }
 
 async function save(form: HTMLFormElement, status: HTMLElement): Promise<void> {
@@ -66,11 +69,12 @@ async function save(form: HTMLFormElement, status: HTMLElement): Promise<void> {
   const isCategory = kind === 'category';
   const keep = select.value === current;
   const choice = select.selectedOptions[0]?.textContent?.trim() ?? select.value;
+  setSaving(true);
   setButtonLoading(button, true);
   try {
     if (keep) {
       await sendJson('/api/settings/fire', 'PUT', {
-        classification_reviewed: withReview(isCategory ? 'category' : 'account', id),
+        classification_reviewed: await withReview(isCategory ? 'category' : 'account', id),
       });
     } else {
       await sendJson(
@@ -80,6 +84,7 @@ async function save(form: HTMLFormElement, status: HTMLElement): Promise<void> {
       );
     }
   } catch (error) {
+    setSaving(false);
     setButtonLoading(button, false);
     showError(form, select, error instanceof Error ? error.message : 'The change was not saved.');
     return;

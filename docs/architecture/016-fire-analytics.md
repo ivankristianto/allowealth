@@ -262,8 +262,12 @@ routes, session checks and CSRF header as the category and account forms. Saving
 one ("keep as is") adds the row to `classification_reviewed` in the FIRE settings through
 `PUT /api/settings/fire`. A review key names the row and the classification kept
 (`category:<id>:consumption`, `account:<id>:other`), and a kept row is not listed while it
-keeps that classification. The list holds at most 500 keys; sending it replaces the stored one,
-and the FIRE plan form never sends it, so a plan save keeps it. Neither route writes
+keeps that classification. `CategoryService.update` and `AccountService.update` drop the key
+when an intent or type moves away from it, whichever page or tool made the change, so a row
+that later returns to it is listed again. The list holds at most 500 keys and sending it
+replaces the stored one, so the check reads it with `GET /api/settings/fire` right before it
+writes, and allows one save at a time. The FIRE plan form never sends it, so a plan save keeps
+it. Neither route writes
 an audit log entry, here or from those forms. After a save the page soft-reloads like the
 settings forms, opens the check again, restores the scroll position and moves focus to the
 nearest row still listed (the saved row usually leaves the list, so the next one, else the one

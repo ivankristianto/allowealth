@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { resetCacheManager } from '@/lib/cache';
+import { AccountService } from './account.service';
+import { CategoryService } from './category.service';
 import { FireSettingsService } from './fire-settings.service';
 import { ServiceError } from './service-errors';
 import { createFinanceFixture, type FinanceFixture } from './test-helpers/finance-fixtures';
@@ -25,6 +27,27 @@ describe('FireSettingsService', () => {
       default_fx_rate: null,
       classification_reviewed: [],
     });
+  });
+
+  test('a reclassified category or account loses its review, and only that one', async () => {
+    const ws = fixture.workspaceId;
+    const travel = fixture.addCategory({ name: 'Travel' });
+    const dining = fixture.addCategory({ name: 'Dining' });
+    const coins = fixture.addAccount({ name: 'Coins', type: 'other', balance: '100' });
+    const keys = [
+      `category:${travel}:consumption`,
+      `category:${dining}:consumption`,
+      `account:${coins}:other`,
+    ];
+    await service.update(ws, { classification_reviewed: keys });
+
+    const categories = new CategoryService(fixture.memory.db);
+    await categories.update(travel, ws, { name: 'Trips' });
+    expect((await service.get(ws)).classification_reviewed).toEqual(keys);
+
+    await categories.update(travel, ws, { intent: 'pass_through' });
+    await new AccountService(fixture.memory.db).update(coins, ws, { type: 'gold' });
+    expect((await service.get(ws)).classification_reviewed).toEqual([keys[1]]);
   });
 
   test('stores classification reviews apart from the plan, so a plan save keeps them', async () => {

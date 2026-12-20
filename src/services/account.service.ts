@@ -11,6 +11,8 @@ import { nanoid } from 'nanoid';
 import { AccountServiceError, ServiceError, ServiceErrorCode } from './service-errors';
 import { safeParse } from 'valibot';
 import { logAuditEvent } from '@/lib/audit-log';
+import { classificationReviewKey } from '@/lib/fire/classification-review-key';
+import { FireSettingsService } from './fire-settings.service';
 import { isValidAmount, positiveAmountMessage } from '@/lib/validation/amount';
 import { createTransactionSchema } from '@/lib/validation/transactions';
 import type { AccountType, Currency } from '@/lib/types/account';
@@ -357,6 +359,13 @@ export class AccountService {
       .where(
         and(eq(this.schema.accounts.id, id), eq(this.schema.accounts.workspace_id, workspaceId))
       );
+
+    if (input.type !== undefined && input.type !== 'other') {
+      await new FireSettingsService(this.db).forgetClassificationReview(
+        workspaceId,
+        classificationReviewKey('account', id)
+      );
+    }
 
     await invalidateTags([CacheTags.workspace(workspaceId)]);
 

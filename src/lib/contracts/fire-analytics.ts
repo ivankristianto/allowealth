@@ -268,8 +268,7 @@ export const FIRE_SETTINGS_DEFAULTS = {
   conservative_swr_pct: '3.5',
   emergency_fund_months: 12,
   default_fx_rate: null,
-  classification_reviewed: [] as string[],
-};
+} as const;
 
 /** Rows of the report's classification check kept as they are (`classificationReviewKey`). */
 export const MAX_CLASSIFICATION_REVIEWS = 500;

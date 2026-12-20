@@ -14,6 +14,8 @@ import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
 import { cacheOrFetch } from '@/lib/cache/cache-or-fetch';
 import { createCrudService } from './base/crud.factory';
+import { FireSettingsService } from './fire-settings.service';
+import { classificationReviewKey } from '@/lib/fire/classification-review-key';
 
 export { type CreateCategoryInput, type UpdateCategoryInput };
 
@@ -171,6 +173,13 @@ export class CategoryService {
           )
         );
     });
+
+    if (validated.intent !== undefined && validated.intent !== 'consumption') {
+      await new FireSettingsService(this.db).forgetClassificationReview(
+        workspaceId,
+        classificationReviewKey('category', id)
+      );
+    }
 
     await invalidateTags([CacheTags.workspace(workspaceId)]);
 
