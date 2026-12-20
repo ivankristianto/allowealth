@@ -137,8 +137,10 @@ payment on Recurring and reads it as received on the schedule.
 Later, Recurring's Schedules list (All and Income tabs) also shows one read-only row per holding
 with a payment ahead: its first open month from last month on, from
 `ScheduleService.listNextHoldingPayments` (the same computation as the open payments, over a
-window that runs to the latest maturity, first payment or hand edit any schedule names). The rows page and search with the templates and link to the schedule page;
-recording still goes through the Scheduled income section.
+window that runs to the latest maturity, first payment or hand edit any schedule names, from one
+to fifty years out, and stops at each holding's first open month). The
+rows page and search with the templates and link to the schedule page; recording still goes
+through the Scheduled income section.
 
 ## Related
 

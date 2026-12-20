@@ -152,6 +152,19 @@ function totalsRow(months: readonly Decimal[], currency: Currency): ScheduleTota
  * links from income transactions to the holding that paid them. Nothing computed is stored;
  * `getYear` runs the schedule math on every read.
  */
+const NEXT_PAYMENT_MAX_MONTHS = 600;
+
+/**
+ * The last month to search for each holding's next payment: the latest month a schedule names,
+ * at least a year out (a coupon with no end date pays within a year), at most 50 years out.
+ */
+function nextPaymentWindowEnd(current: string, lastPayment: string | null): string {
+  const floor = addMonths(current, 12);
+  const cap = addMonths(current, NEXT_PAYMENT_MAX_MONTHS);
+  if (lastPayment === null || lastPayment < floor) return floor;
+  return lastPayment > cap ? cap : lastPayment;
+}
+
 export class ScheduleService {
   private meta: WorkspaceMetaService;
   private exchangeRates: ExchangeRateService;
@@ -915,6 +928,8 @@ export class ScheduleService {
     through: number | 'last_payment',
     now: Date
   ): Promise<{ open: OpenPaymentsResponse; frequencies: Map<string, ScheduleFrequency> }> {
+    // The Recurring list wants each holding's first open month alone
+    const firstOnly = through === 'last_payment';
     const [recorded, converter, settings, lastPayment] = await Promise.all([
       this.recordedMonths(workspaceId, now),
       this.exchangeRates.getConverter(workspaceId),
@@ -922,10 +937,9 @@ export class ScheduleService {
       through === 'last_payment' ? this.lastPaymentMonth(workspaceId) : null,
     ]);
     const { current, today } = recorded;
-    // A coupon without an end date pays within a year of any month
     const throughMonth =
       through === 'last_payment'
-        ? [addMonths(current, 12), lastPayment ?? current].sort().at(-1)!
+        ? nextPaymentWindowEnd(current, lastPayment)
         : addMonths(current, through);
     const window = monthRange(addMonths(current, fromOffset), throughMonth);
     const windowEnd = window[window.length - 1]!;
@@ -1129,7 +1143,7 @@ export class ScheduleService {
             ? (converter.rateFor(currency, month)?.rate ?? latestRate)
             : latestRate;
 
-      return window.flatMap((month): OpenPayment[] => {
+      const openIn = (month: string): OpenPayment[] => {
         if (month < firstHeldMonth || (lastHeldMonth !== null && month > lastHeldMonth)) return [];
         if (receivedKeys.has(`${accountId}:${month}`)) return [];
         const inMonth = dueByMonth.get(month) ?? [];
@@ -1186,7 +1200,13 @@ export class ScheduleService {
             category: category ? { id: category.id, name: category.name } : null,
           },
         ];
-      });
+      };
+      if (!firstOnly) return window.flatMap(openIn);
+      for (const month of window) {
+        const first = openIn(month);
+        if (first.length > 0) return first;
+      }
+      return [];
     });
     payments.sort(
       (a, b) =>
@@ -1444,7 +1464,7 @@ export class ScheduleService {
 
   /** The latest month a schedule names: a maturity, a first payment or a hand edit. */
   private async lastPaymentMonth(workspaceId: string): Promise<string | null> {
-    const { accountSchedules, accountScheduleOverrides } = this.schema;
+    const { accountSchedules, accountScheduleOverrides, accounts } = this.schema;
     const [[terms], [edits]] = await Promise.all([
       this.typedDb
         .select({
@@ -1453,11 +1473,15 @@ export class ScheduleService {
           >`MAX(MAX(COALESCE(${accountSchedules.maturity_date}, '')), MAX(COALESCE(${accountSchedules.first_payment_date}, '')))`,
         })
         .from(accountSchedules)
-        .where(eq(accountSchedules.workspace_id, workspaceId)),
+        .innerJoin(accounts, eq(accounts.id, accountSchedules.account_id))
+        .where(and(eq(accountSchedules.workspace_id, workspaceId), isNull(accounts.deleted_at))),
       this.typedDb
         .select({ latest: sql<string | null>`MAX(${accountScheduleOverrides.month})` })
         .from(accountScheduleOverrides)
-        .where(eq(accountScheduleOverrides.workspace_id, workspaceId)),
+        .innerJoin(accounts, eq(accounts.id, accountScheduleOverrides.account_id))
+        .where(
+          and(eq(accountScheduleOverrides.workspace_id, workspaceId), isNull(accounts.deleted_at))
+        ),
     ]);
     const months = [terms?.latest, edits?.latest]
       .filter((value): value is string => !!value)
