@@ -963,7 +963,11 @@ const realizedSections = [
   {Number(data.summary.before_records) > 0 && (
     <p data-testid="schedule-before-records">
       Months under "Before records" are over and come from before the first recorded transaction.
-      They show what the schedule says and are not counted as still expected.
+      They show what the schedule says,{' '}
+      <span class:list={[figure, 'text-ink']}>
+        {formatExactCurrency(data.summary.before_records, primary)}
+      </span>{' '}
+      in all, and are not counted as still expected.
     </p>
   )}
   {data.future_fx && hasForeignHolding && (

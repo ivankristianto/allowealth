@@ -19,9 +19,9 @@ const GOV_BOND: UpsertScheduleInput = {
   principal: '500000000',
   coupon_rate_pct: '6.6',
   frequency: 'semiannual',
-  first_payment_date: '2025-04-15',
+  first_payment_date: '2025-04-17',
   purchase_date: '2025-01-10',
-  maturity_date: '2030-10-15',
+  maturity_date: '2030-10-17',
 };
 
 describe('ScheduleService', () => {
@@ -85,8 +85,8 @@ describe('ScheduleService', () => {
 
   test('a closed month shows the linked receipt and an unlinked one counts zero', async () => {
     await service.upsert(ws, user, bond, GOV_BOND);
-    const april = receipt('2026-04-15', '16500000');
-    receipt('2026-10-15', '16500000');
+    const april = receipt('2026-04-17', '16500000');
+    receipt('2026-10-17', '16500000');
     await service.linkReceipt(ws, user, { transaction_id: april, account_id: bond });
 
     expect(await cellsOf(2026)).toEqual({
@@ -106,7 +106,7 @@ describe('ScheduleService', () => {
 
   test('linked receipts plus unlinked passive income equals all passive income', async () => {
     await service.upsert(ws, user, bond, GOV_BOND);
-    const april = receipt('2026-04-15', '16500000');
+    const april = receipt('2026-04-17', '16500000');
     receipt('2026-04-20', '250000');
     await service.linkReceipt(ws, user, { transaction_id: april, account_id: bond });
 
@@ -160,7 +160,7 @@ describe('ScheduleService', () => {
   test('a rate step recomputes the payments after it', async () => {
     await service.upsert(ws, user, bond, GOV_BOND);
     // Effective on the April coupon date, so the whole period to October pays 7%
-    await service.addRateStep(ws, bond, { effective_from: '2027-04-15', rate_pct: '7' });
+    await service.addRateStep(ws, bond, { effective_from: '2027-04-17', rate_pct: '7' });
     expect(await cellsOf(2027)).toEqual({
       'Gov Bond A': { '04': 'scheduled:16500000', '10': 'scheduled:17500000' },
     });
@@ -183,9 +183,9 @@ describe('ScheduleService', () => {
       ...GOV_BOND,
       principal: '40000',
       coupon_rate_pct: '4.8',
-      first_payment_date: '2025-01-11',
+      first_payment_date: '2025-01-13',
       purchase_date: '2024-11-01',
-      maturity_date: '2048-01-11',
+      maturity_date: '2048-01-13',
     });
     await new ExchangeRateService(fixture.memory.db).upsertMany(ws, user, [
       { base_currency: 'USD', quote_currency: 'IDR', month: '2026-01', rate: '16250' },
@@ -287,7 +287,7 @@ describe('ScheduleService', () => {
       instrument_group: 'time_deposit',
       principal: '100000000',
       frequency: 'manual',
-      purchase_date: '2026-06-01',
+      purchase_date: '2026-06-02',
     });
     for (const date of ['2026-09-10', '2026-10-10', '2026-11-10']) {
       await service.linkReceipt(ws, user, {
@@ -433,17 +433,17 @@ describe('ScheduleService', () => {
     });
 
     test('refuses another currency, a second link, a deleted transaction and an account with no schedule', async () => {
-      const usd = receipt('2026-04-15', '10', bank, 'USD');
+      const usd = receipt('2026-04-17', '10', bank, 'USD');
       expect(await rejects(usd)).toBe(400);
 
-      const coupon = receipt('2026-04-15', '16500000');
+      const coupon = receipt('2026-04-17', '16500000');
       expect(await rejects(coupon)).toBe('linked');
       expect(await rejects(coupon)).toBe(409);
 
       const deleted = fixture.addTransaction({
         type: 'income',
         amount: '5',
-        date: '2026-04-15',
+        date: '2026-04-17',
         accountId: bank,
         categoryId: interest,
         deleted: true,
@@ -453,9 +453,9 @@ describe('ScheduleService', () => {
     });
 
     test('candidates are free passive receipts of the month and the one after, plus this holding’s own', async () => {
-      const coupon = receipt('2026-04-15', '16500000');
+      const coupon = receipt('2026-04-17', '16500000');
       const late = receipt('2026-05-03', '120000');
-      receipt('2026-06-01', '99');
+      receipt('2026-06-02', '99');
       receipt('2026-04-16', '10', bank, 'USD');
       await service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond });
 
@@ -486,7 +486,7 @@ describe('ScheduleService', () => {
 
     beforeEach(async () => {
       await service.upsert(ws, user, bond, GOV_BOND);
-      coupon = receipt('2026-04-15', '3000000');
+      coupon = receipt('2026-04-17', '3000000');
       await service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond });
     });
 
@@ -559,7 +559,7 @@ describe('ScheduleService', () => {
         purchase_date: '2025-01-10',
       });
       expect((await april()).result.holdings[0]!.payment_day).toEqual({
-        day: 15,
+        day: 17,
         source: 'last_receipt',
       });
       edit({ type: 'expense' });
@@ -739,7 +739,7 @@ describe('ScheduleService', () => {
       })
       .run();
     await service.upsert(ws, user, bond, GOV_BOND);
-    const coupon = receipt('2026-04-15', '16500000');
+    const coupon = receipt('2026-04-17', '16500000');
     fixture.memory.db
       .update(schema.transactions)
       .set({ created_by_user_id: spouse })
@@ -772,7 +772,7 @@ describe('ScheduleService', () => {
 
     test('an own-transactions token cannot link or unlink a transaction it did not create', async () => {
       await service.upsert(ws, user, bond, GOV_BOND);
-      const coupon = receipt('2026-04-15', '16500000');
+      const coupon = receipt('2026-04-17', '16500000');
       const limited = actor({ own_transactions_only: true });
       expect(
         await runWithTokenActor(limited, () =>
@@ -789,7 +789,7 @@ describe('ScheduleService', () => {
 
     test('a category-limited token can link only inside its categories', async () => {
       await service.upsert(ws, user, bond, GOV_BOND);
-      const coupon = receipt('2026-04-15', '16500000');
+      const coupon = receipt('2026-04-17', '16500000');
       expect(
         await runWithTokenActor(actor({ category_ids: ['another-category'] }), () =>
           refused(() => service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond }))
@@ -812,7 +812,7 @@ describe('ScheduleService', () => {
     await service.upsert(ws, user, bond, GOV_BOND);
     await service.setOverride(ws, user, bond, '2027-04', { amount: '1' });
     await service.addRateStep(ws, bond, { effective_from: '2027-01-01', rate_pct: '7' });
-    const coupon = receipt('2026-04-15', '16500000');
+    const coupon = receipt('2026-04-17', '16500000');
     await service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond });
 
     expect(await service.remove(ws, bond)).toBe(true);
@@ -916,6 +916,16 @@ describe('ScheduleService', () => {
         '1000000',
         null,
       ]);
+    });
+
+    test('a template closed by hand, with no end in its terms, has no payment after today', async () => {
+      template({ name: 'Old gym', status: 'completed' });
+      // NOW is 19 December 2026 and the bill is due on the 5th
+      const year2026 = await service.getExpensesYear(ws, { year: 2026 }, NOW);
+      expect(year2026.rows[0]!.months.filter((month) => month.amount !== null)).toHaveLength(12);
+      const year2027 = await service.getExpensesYear(ws, { year: 2027 }, NOW);
+      expect(year2027.rows).toEqual([]);
+      expect(year2027.totals.total).toBe('0');
     });
 
     test('a paused template is listed but left out of the totals', async () => {

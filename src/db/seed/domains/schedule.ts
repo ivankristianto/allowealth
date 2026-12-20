@@ -88,7 +88,7 @@ export async function seedSchedules(
       terms: {
         instrument_group: 'time_deposit',
         principal: '120000000',
-        coupon_rate_pct: '4.5',
+        coupon_rate_pct: '4.4',
         frequency: 'at_maturity',
         purchase_date: day(-2, '03'),
         maturity_date: day(4, '03'),

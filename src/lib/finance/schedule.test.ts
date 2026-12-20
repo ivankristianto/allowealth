@@ -17,9 +17,9 @@ const BOND: ScheduleTerms = {
   principal: '500000000',
   coupon_rate_pct: '6.6',
   frequency: 'semiannual',
-  first_payment_date: '2025-04-15',
+  first_payment_date: '2025-04-17',
   purchase_date: '2025-01-10',
-  maturity_date: '2030-10-15',
+  maturity_date: '2030-10-17',
   disposed_on: null,
 };
 
@@ -56,18 +56,18 @@ describe('computePayments', () => {
   test('a semiannual bond pays principal × rate ÷ 2 on the anchor day', () => {
     const payments = computePayments(BOND, [], 'IDR', '2026-12-31');
     expect(payments.map((payment) => [payment.date, payment.amount.toFixed()])).toEqual([
-      ['2025-04-15', '16500000'],
-      ['2025-10-15', '16500000'],
-      ['2026-04-15', '16500000'],
-      ['2026-10-15', '16500000'],
+      ['2025-04-17', '16500000'],
+      ['2025-10-17', '16500000'],
+      ['2026-04-17', '16500000'],
+      ['2026-10-17', '16500000'],
     ]);
   });
 
   test('keeps only dates after purchase and up to maturity', () => {
-    const terms = { ...BOND, purchase_date: '2025-06-01', maturity_date: '2026-04-15' };
+    const terms = { ...BOND, purchase_date: '2025-06-01', maturity_date: '2026-04-17' };
     expect(computePayments(terms, [], 'IDR', '2027-12-31').map((payment) => payment.date)).toEqual([
-      '2025-10-15',
-      '2026-04-15',
+      '2025-10-17',
+      '2026-04-17',
     ]);
   });
 
@@ -217,13 +217,13 @@ describe('computePayments', () => {
       coupon_rate_pct: '5',
       frequency: 'at_maturity',
       first_payment_date: null,
-      purchase_date: '2026-03-13',
-      maturity_date: '2026-06-13',
+      purchase_date: '2026-03-16',
+      maturity_date: '2026-06-16',
       disposed_on: null,
     };
     // 92 days: 100,000,000 × 5% × 92 ÷ 365 = 1,260,273.97
     expect(computePayments(deposit, [], 'IDR', '2026-12-31')).toEqual([
-      { date: '2026-06-13', amount: toDecimal('1260274'), rate_pct: '5' },
+      { date: '2026-06-16', amount: toDecimal('1260274'), rate_pct: '5' },
     ]);
   });
 
@@ -234,8 +234,8 @@ describe('computePayments', () => {
       coupon_rate_pct: '5',
       frequency: 'at_maturity',
       first_payment_date: '2026-07-02',
-      purchase_date: '2026-03-13',
-      maturity_date: '2026-06-13',
+      purchase_date: '2026-03-16',
+      maturity_date: '2026-06-16',
       disposed_on: null,
     };
     expect(computePayments(deposit, [], 'IDR', '2026-12-31')).toEqual([
@@ -381,7 +381,7 @@ describe('buildHoldingYear', () => {
   });
 
   test('irregular last coupon is an override on the final month', () => {
-    const terms = { ...BOND, maturity_date: '2027-04-15' };
+    const terms = { ...BOND, maturity_date: '2027-04-17' };
     const cells = year({ terms, overrides: new Map([['2027-04', '17100000']]) }, 2027);
     expect(shown(cells)).toEqual({ '04': 'override:17100000' });
     expect(cells[3]).toMatchObject({ matures: true, held: true });
@@ -391,12 +391,12 @@ describe('buildHoldingYear', () => {
   test('a quarterly row with four different amounts is typed, and empty months stay empty', () => {
     const manual: ScheduleTerms = {
       instrument_group: 'corporate_bond',
-      principal: '150000000',
+      principal: '130000000',
       coupon_rate_pct: null,
       frequency: 'manual',
       first_payment_date: null,
-      purchase_date: '2025-03-12',
-      maturity_date: '2035-03-12',
+      purchase_date: '2025-03-14',
+      maturity_date: '2035-03-14',
       disposed_on: null,
     };
     const cells = year(
@@ -424,8 +424,8 @@ describe('buildHoldingYear', () => {
     const terms = {
       ...BOND,
       purchase_date: '2026-12-03',
-      first_payment_date: '2027-05-15',
-      maturity_date: '2030-11-15',
+      first_payment_date: '2027-05-18',
+      maturity_date: '2030-11-18',
     };
     const cells = year({ terms });
     expect(cells.map((cell) => cell.held)).toEqual([...Array(11).fill(false), true]);
@@ -463,9 +463,9 @@ describe('buildHoldingYear', () => {
       ...BOND,
       principal: '40000',
       coupon_rate_pct: '4.8',
-      first_payment_date: '2025-01-11',
+      first_payment_date: '2025-01-13',
       purchase_date: '2024-11-01',
-      maturity_date: '2048-01-11',
+      maturity_date: '2048-01-13',
     };
     const fx = {
       currency: 'USD' as const,
@@ -564,12 +564,12 @@ describe('estimatePaymentDate', () => {
 
 describe('paymentDayBasis', () => {
   test('a repeating holding pays on the day of its first payment date', () => {
-    expect(paymentDayBasis(BOND, '2026-10-03')).toEqual({ day: 15, source: 'terms' });
+    expect(paymentDayBasis(BOND, '2026-10-03')).toEqual({ day: 17, source: 'terms' });
   });
 
   test('a holding paid at maturity uses its payout date, else its maturity date', () => {
     const deposit = { ...BOND, frequency: 'at_maturity' as const, first_payment_date: null };
-    expect(paymentDayBasis(deposit, null)).toEqual({ day: 15, source: 'terms' });
+    expect(paymentDayBasis(deposit, null)).toEqual({ day: 17, source: 'terms' });
     expect(paymentDayBasis({ ...deposit, first_payment_date: '2030-11-02' }, null)?.day).toBe(2);
   });
 

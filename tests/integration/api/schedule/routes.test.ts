@@ -57,9 +57,9 @@ const TERMS = {
   principal: '500000000',
   coupon_rate_pct: '6.6',
   frequency: 'semiannual',
-  first_payment_date: '2025-04-15',
+  first_payment_date: '2025-04-17',
   purchase_date: '2025-01-10',
-  maturity_date: '2030-10-15',
+  maturity_date: '2030-10-17',
 };
 
 interface Holding {
@@ -109,7 +109,7 @@ async function seedHolding(workspace: AnalyticsWorkspace): Promise<Holding> {
     type: 'income',
     amount: '16500000',
     currency: 'IDR',
-    transaction_date: new Date('2024-04-15T00:00:00Z'),
+    transaction_date: new Date('2024-04-17T00:00:00Z'),
   });
   return { bondId, receiptId };
 }
@@ -405,7 +405,7 @@ describe('overrides and rate steps', () => {
     const step = await postRateStep(
       routeContext(other.admin, 'POST', `${schedulePath(homeData.bondId)}/rate-steps`, {
         params: { id: homeData.bondId },
-        body: { effective_from: '2027-01-01', rate_pct: '9' },
+        body: { effective_from: '2027-01-01', rate_pct: '9.3' },
       })
     );
     expect(step.status).toBe(404);
@@ -427,7 +427,7 @@ describe('overrides and rate steps', () => {
     const created = await postRateStep(
       routeContext(home.member, 'POST', `${schedulePath(homeData.bondId)}/rate-steps`, {
         params: { id: homeData.bondId },
-        body: { effective_from: '2027-04-15', rate_pct: '7' },
+        body: { effective_from: '2027-04-17', rate_pct: '7' },
       })
     );
     expect(created.status).toBe(201);
@@ -446,7 +446,7 @@ describe('overrides and rate steps', () => {
   });
 });
 
-const EARLIER_TERMS = { ...TERMS, first_payment_date: '2024-04-15', purchase_date: '2024-01-10' };
+const EARLIER_TERMS = { ...TERMS, first_payment_date: '2024-04-17', purchase_date: '2024-01-10' };
 
 describe('/api/schedule/receipts', () => {
   beforeEach(async () => {
@@ -515,6 +515,51 @@ describe('/api/schedule/receipts', () => {
       )
     );
     expect(bad.status).toBe(400);
+    // A year the pages do not accept is a 400, not a failure deeper down
+    const ancient = await listReceipts(
+      routeContext(
+        home.admin,
+        'GET',
+        `/api/schedule/receipts?account_id=${homeData.bondId}&month=0001-05`
+      )
+    );
+    expect(ancient.status).toBe(400);
+  });
+
+  test('a late payment is linked for the month it was due, and a gain is refused', async () => {
+    const lateId = `${HOME}-late-coupon`;
+    await db.insert(transactions).values({
+      id: lateId,
+      workspace_id: HOME,
+      created_by_user_id: home.admin.id,
+      account_id: home.bankAccountId,
+      category_id: `${HOME}-interest`,
+      type: 'income',
+      amount: '16500000',
+      currency: 'IDR',
+      transaction_date: new Date('2024-05-02T00:00:00Z'),
+    });
+    await put(home.admin, homeData.bondId, EARLIER_TERMS);
+    const linked = await linkReceipt(
+      routeContext(home.member, 'POST', '/api/schedule/receipts', {
+        body: { transaction_id: lateId, account_id: homeData.bondId, month: '2024-04' },
+      })
+    );
+    expect(linked.status).toBe(201);
+    expect(await dataOf(linked)).toMatchObject({ month: '2024-04' });
+    const grid = await year(home.member, '?year=2024');
+    expect(grid.holdings[0]!.cells[3]).toMatchObject({ basis: 'received', amount: '16500000' });
+    expect(grid.holdings[0]!.cells[4]!.amount).toBeNull();
+
+    const settings = await putSettings(
+      routeContext(home.admin, 'PUT', '/api/schedule/settings', {
+        body: { capital_gain_category_ids: [`${HOME}-interest`] },
+      })
+    );
+    expect(settings.status).toBe(200);
+    const refused = await link(home.member, homeData.receiptId, homeData.bondId);
+    expect(refused.status).toBe(400);
+    expect((await errorOf(refused)).message).toContain('capital gain');
   });
 });
 

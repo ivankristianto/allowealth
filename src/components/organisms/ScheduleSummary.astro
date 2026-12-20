@@ -6,7 +6,6 @@
 import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
 import type { SummaryStripItem } from '@/components/molecules/summary-strip';
 import type { ScheduleYearResponse } from '@/lib/contracts/schedule';
-import { formatExactCurrency } from '@/lib/formatting/currency';
 import { longMonth, shortDay } from '@/lib/schedule/view';
 
 export interface Props {
@@ -38,10 +37,8 @@ const items: SummaryStripItem[] = [
     key: 'remaining',
     label: 'Still expected',
     amounts: amount(summary.remaining),
-    hint:
-      Number(summary.before_records) > 0
-        ? `${formatExactCurrency(summary.before_records, currency)} before records`
-        : undefined,
+    // The footnote under the grid gives the amount that fell before the records
+    hint: Number(summary.before_records) > 0 ? 'since the first record' : undefined,
   },
   summary.current_month !== null && currentMonth
     ? {
