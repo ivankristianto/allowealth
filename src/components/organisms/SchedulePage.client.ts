@@ -477,10 +477,13 @@ function scrollToLinkedHolding(page: HTMLElement): void {
   const id = /^#schedule-row-([\w-]+)$/.exec(location.hash)?.[1];
   if (!id) return;
   const row = document.getElementById(`schedule-row-${id}`);
-  const target = row?.checkVisibility()
-    ? row
-    : page.querySelector<HTMLElement>(`[data-schedule-month-holding="${id}"]`);
+  const target =
+    row && row.getClientRects().length > 0
+      ? row
+      : page.querySelector<HTMLElement>(`[data-schedule-month-holding="${id}"]`);
   target?.scrollIntoView({ block: 'start' });
+  // Coming Back to this entry should keep the reader's place, not jump to the holding again
+  history.replaceState(history.state, '', location.pathname + location.search);
 }
 
 function initSchedulePage(signal: AbortSignal): void {

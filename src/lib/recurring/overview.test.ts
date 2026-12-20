@@ -25,7 +25,7 @@ const HOLDINGS = [
   'Eta Bond',
   'Theta Bond',
 ];
-const listNextHoldingPayments = mock(() =>
+const defaultHoldings = () =>
   Promise.resolve({
     currency: 'IDR',
     current_month: '2026-12',
@@ -34,8 +34,8 @@ const listNextHoldingPayments = mock(() =>
       name,
       owner_name: i % 2 === 0 ? 'Member A' : 'Member B',
     })),
-  })
-);
+  });
+const listNextHoldingPayments = mock(defaultHoldings);
 
 mockModuleForFile('@/services', realServices, () => ({
   recurringTemplateService: { findAll, hasTemplates: () => Promise.resolve(true) },
@@ -104,6 +104,28 @@ describe('loadRecurringOverview templates', () => {
     expect(templateIds(expenses)).toEqual(['t10', 't11', 't12', 't13']);
     expect(expenses.templates?.total).toBe(TOTAL);
     expect(listNextHoldingPayments).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page full of holdings still counts the templates, and the next page mixes both', async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      account_id: `m${i}`,
+      name: `Sample Holding ${i}`,
+      owner_name: 'Member A',
+    }));
+    listNextHoldingPayments.mockImplementation(() =>
+      Promise.resolve({ currency: 'IDR', current_month: '2026-12', payments: many })
+    );
+    try {
+      const first = await load('');
+      expect(holdingIds(first)).toHaveLength(10);
+      expect(templateIds(first)).toEqual([]);
+      expect(first.templates?.total).toBe(26);
+      const second = await load('page=2');
+      expect(holdingIds(second)).toEqual(['m10', 'm11']);
+      expect(templateIds(second)).toEqual(['t0', 't1', 't2', 't3', 't4', 't5', 't6', 't7']);
+    } finally {
+      listNextHoldingPayments.mockImplementation(defaultHoldings);
+    }
   });
 
   // ?page=99 from an old URL, or the last template on the last page cancelled
