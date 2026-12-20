@@ -53,11 +53,11 @@ edit to the terms, an override or a rate step has to rewrite pending occurrences
 of the amount can disagree. Needs a migration (template source, holding id, per-occurrence
 amount) and sync code on four write paths.
 
-**B. The recurring screens read the schedule directly (chosen).** A "Scheduled income"
-section in Recurring lists, per holding, open payment months up to the end of next month (the
-same horizon occurrences use) that have no counting receipt yet. Last month stays in the list
-while it is unpaid, because a payment dated the month after still counts for it. Next month is
-shown but cannot be recorded until its money can have arrived. Each row is computed on read
+**B. The recurring screens read the schedule directly (chosen).** Recurring's queue and
+calendar list, per holding, the open payment months of the month being viewed that have no
+counting receipt yet, next to the template occurrences. The current month also carries last
+month while it is unpaid, because a payment dated the month after still counts for it. A later
+month is shown but cannot be recorded until its money can have arrived. Each row is computed on read
 from `ScheduleService`, so overrides, rate steps, maturity and the USD rate are whatever the
 schedule says. Nothing is stored until it is confirmed.
 
@@ -77,8 +77,7 @@ schedule says. Nothing is stored until it is confirmed.
    Balances are computed from transactions on read, so there is no stored balance to update.
 4. Invalidate the workspace cache after the commit.
 
-`GET /api/schedule/payments` returns the open months (`?_render=html` gives the Recurring
-section). App passwords need `accounts:read`, `transactions:read` and `recurring:read` to list,
+`GET /api/schedule/payments` returns the open months from last month to next month as JSON. App passwords need `accounts:read`, `transactions:read` and `recurring:read` to list,
 and `accounts:write`, `accounts:read`, `transactions:read` and `transactions:create` to record.
 
 The form prefills the expected amount, the estimated date, the landing account and the
@@ -104,7 +103,7 @@ month, so both screens record a payment the same way.
   after maturity. A closed holding account shows only its maturity month. A closed landing
   account, stored or learned, is not prefilled; the person picks an open one.
 - **Existing manual templates:** an active income template whose account is a holding's landing
-  account (stored payout account, else learned) and whose category is passive would describe the same money. The section flags it
+  account (stored payout account, else learned) and whose category is passive would describe the same money. The queue flags it
   with an option to end the template (`POST /api/recurring/:id/complete`, status `completed`),
   never deleting it or its confirmed occurrences; only its pending occurrences after today go.
 - **Counted once:** a confirmed payment is one transaction with one receipt link. The schedule
@@ -127,12 +126,36 @@ landing account before the first receipt.
 
 `ScheduleService.listOpenPayments` (computed from `computePayments`, overrides and counting
 receipts in the window), `ScheduleService.recordPayment` and `paymentFormChoices`,
-`RecurringTemplateService.complete`, the routes above with OpenAPI, a Recurring section and
+`RecurringTemplateService.complete`, the routes above with OpenAPI, a Recurring section (since folded into the queue) and
 the same form in the schedule's cell dialog. Unit tests cover overrides, rate steps, USD,
 maturity, disposal, late payments, the single-transaction rollback (a failed transaction, audit
 or link insert leaves no row), two submits racing past the open check, and the double count;
 one e2e flow records a
 payment on Recurring and reads it as received on the schedule.
+
+Later, Recurring's Schedules list (All and Income tabs) also shows one read-only row per holding
+with a payment ahead: its first open month from last month on, from
+`ScheduleService.listNextHoldingPayments` (the same computation as the open payments, over a
+window that runs to the latest maturity, first payment or hand edit any schedule names, from one
+to fifty years out, and stops at each holding's first open month). The rows come before the
+templates, page and search with them, and link to the schedule page.
+
+Later still, the separate Scheduled income section went away and its rows joined the queue and
+calendar. `ScheduleService.listMonthPayments` returns the open payments of the viewed month (the
+same computation, over that month alone, plus last month when the viewed month is the current
+one). Only last month and the current month are recordable, the months `recordPayment` accepts;
+an older unpaid month shows as overdue with a link to the schedule. In the queue a payment sorts
+by its expected date with the occurrences, says it comes from the schedule, counts as overdue,
+due today or scheduled like an occurrence, follows the Income filter, and has Record where an
+occurrence has Confirm. Payments in later months show as upcoming with no Record, and a
+current-month payment whose expected day has passed reads "Not in yet". The calendar puts each
+on its expected day; a payment with no expected day is listed above the grid. Record opens the
+same dialog and posts to `POST /api/schedule/payments`; the page then reloads its regions, and
+the month drops out once its receipt counts. Pending totals add the viewed month's expected
+payments to Income in their own currency, with a hint counting them, because the strip is
+counted from the queue; last month's carried payment stays out of this month's totals. The
+duplicate template warning has its own island region above the Queue and Calendar switch, so it
+shows in both views and stays out of the totals' live region.
 
 ## Related
 

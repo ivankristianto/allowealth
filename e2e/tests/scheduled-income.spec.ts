@@ -85,25 +85,42 @@ function collectErrors(page: Page): string[] {
 }
 
 for (const size of SIZES) {
-  test(`Recurring lists scheduled income at ${size.width}x${size.height} with no console errors`, async ({
+  test(`Recurring's queue lists scheduled income at ${size.width}x${size.height} with no console errors`, async ({
     page,
     holding,
   }, testInfo) => {
     const errors = collectErrors(page);
     await page.setViewportSize({ width: size.width, height: size.height });
-    await page.goto('/recurring');
+    await page.goto('/recurring?view=list');
 
-    const section = page.getByTestId('recurring-scheduled-income');
-    await expect(section).toBeVisible();
-    const rows = section.getByTestId(
-      size.name === 'phone' ? 'scheduled-income-row' : 'scheduled-income-table-row'
-    );
-    await expect(rows.filter({ hasText: holding.name }).first()).toBeVisible();
-    await expect(rows.filter({ hasText: holding.name }).first()).toContainText('Rp600.000');
+    const queue = page.locator('#recurring-list-view');
+    const row = queue
+      .locator('[data-testid="recurring-scheduled-payment"]:visible')
+      .filter({ hasText: holding.name })
+      .first();
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('Rp600.000');
+    await expect(row).toContainText('From the schedule');
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     ).toBeLessThanOrEqual(0);
-    await section.screenshot({ path: testInfo.outputPath(`scheduled-income-${size.name}.png`) });
+    await queue.screenshot({ path: testInfo.outputPath(`scheduled-income-${size.name}.png`) });
+
+    // The Expenses filter hides it like any income occurrence
+    await queue.locator('[data-pending-filter="expense"]').click();
+    await expect(row).toBeHidden();
+    await queue.locator('[data-pending-filter="all"]').click();
+    await expect(row).toBeVisible();
+
+    await page.locator('[data-recurring-view="calendar"]').click();
+    const chip = page
+      .locator(
+        '#recurring-calendar-view [data-testid="recurring-calendar-scheduled-payment"]:visible'
+      )
+      .filter({ hasText: holding.name })
+      .first();
+    await expect(chip).toBeVisible();
+    await expect(chip).toContainText('From the schedule');
 
     // The same form sits in the schedule's month dialog while the month is open
     const month = new Date().toISOString().slice(0, 7);
@@ -130,10 +147,10 @@ test('Recording a scheduled payment on Recurring shows it received on the schedu
   const errors = collectErrors(page);
   const month = new Date().toISOString().slice(0, 7);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/recurring');
+  await page.goto(`/recurring?view=list&month=${month}`);
 
   const row = page
-    .getByTestId('scheduled-income-table-row')
+    .locator('#recurring-list-view [data-testid="recurring-scheduled-payment"]:visible')
     .filter({ hasText: holding.name })
     .and(page.locator(`[data-month="${month}"]`));
   await row.getByRole('button', { name: /^Record / }).click();

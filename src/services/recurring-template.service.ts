@@ -36,6 +36,8 @@ export interface RecurringTemplateFilters {
   search?: string;
   page?: number;
   limit?: number;
+  /** Rows to skip; overrides `page` for lists that show other rows before the templates. */
+  offset?: number;
 }
 
 interface FindAllRecurringTemplatesResult {
@@ -288,7 +290,7 @@ export class RecurringTemplateService {
   ): Promise<FindAllRecurringTemplatesResult> {
     const page = Math.max(1, filters.page ?? 1);
     const limit = Math.min(100, Math.max(1, filters.limit ?? 20));
-    const offset = (page - 1) * limit;
+    const offset = filters.offset !== undefined ? Math.max(0, filters.offset) : (page - 1) * limit;
 
     const normalizedFilters = {
       status: filters.status ?? 'all',
@@ -296,6 +298,7 @@ export class RecurringTemplateService {
       search: filters.search,
       page,
       limit,
+      offset,
     };
 
     const cache = getCacheManager();

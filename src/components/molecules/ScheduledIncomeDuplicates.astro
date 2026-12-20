@@ -1,0 +1,52 @@
+---
+/** Active income templates paying into a holding's landing account: the same money, entered twice. */
+import { TriangleAlert } from '@lucide/astro';
+import type { DuplicateIncomeTemplate } from '@/lib/contracts/schedule';
+
+export interface Props {
+  templates: DuplicateIncomeTemplate[];
+}
+
+const { templates } = Astro.props;
+---
+
+{templates.length > 0 && (
+  <div
+    class="flex items-start gap-2 rounded-xl border border-edge bg-surface-raised px-3 py-2.5 text-sm text-ink"
+    data-testid="scheduled-income-duplicates"
+  >
+    <TriangleAlert size={18} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+    <div class="min-w-0 flex-1">
+      <p>
+        {templates.length === 1
+          ? 'This recurring income pays into an account a holding pays into, so the same money may be entered twice. The schedule already expects it.'
+          : 'These recurring incomes pay into accounts holdings pay into, so the same money may be entered twice. The schedule already expects it.'}
+      </p>
+      <ul class="mt-1 divide-y divide-edge-subtle">
+        {templates.map((template) => (
+          <li
+            class="flex flex-wrap items-center justify-between gap-x-3"
+            data-testid="scheduled-income-duplicate"
+          >
+            <span class="min-w-0 py-1">
+              <strong class="font-semibold">{template.name}</strong>
+              <span class="text-ink-muted">
+                {' '}
+                into {template.account_name}, with {template.holding_names.join(', ')}
+              </span>
+            </span>
+            <button
+              type="button"
+              class="min-h-11 cursor-pointer font-bold underline underline-offset-2"
+              data-complete-template={template.template_id}
+              data-template-name={template.name}
+              aria-label={`Mark ${template.name} completed`}
+            >
+              Mark completed
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+)}

@@ -91,6 +91,32 @@ describe('scheduled income', () => {
       (caught: unknown) => caught
     );
 
+  describe('payments of a viewed month', () => {
+    const inMonth = async (month: string) =>
+      (await service.listMonthPayments(ws, month, NOW)).payments.map(
+        (row) => `${row.month}:${row.state}:${row.recordable}`
+      );
+
+    test('the current month carries last month while it is unpaid', async () => {
+      expect(await inMonth('2026-12')).toEqual(['2026-11:overdue:true', '2026-12:due:true']);
+    });
+
+    test('other months show their own payment, recordable only where recordPayment accepts it', async () => {
+      expect(await inMonth('2026-11')).toEqual(['2026-11:overdue:true']);
+      expect(await inMonth('2026-10')).toEqual(['2026-10:overdue:false']);
+      expect(await inMonth('2027-01')).toEqual(['2027-01:upcoming:false']);
+      expect(await inMonth('2027-03')).toEqual(['2027-03:upcoming:false']);
+    });
+
+    test('a recorded month leaves the queue', async () => {
+      await record('2026-12', '2026-12-10');
+      expect(await inMonth('2026-12')).toEqual(['2026-11:overdue:true']);
+      await record('2026-11', '2026-12-11');
+      expect(await inMonth('2026-12')).toEqual([]);
+      expect(await inMonth('2026-11')).toEqual([]);
+    });
+  });
+
   describe('open payments', () => {
     test('last month while unpaid, this month and next month, from the schedule', async () => {
       const rows = await open();
@@ -353,6 +379,68 @@ describe('scheduled income', () => {
         .all();
       expect(occurrences).toEqual([{ status: 'confirmed' }]);
       expect((await service.listOpenPayments(ws, {}, NOW)).duplicate_templates).toEqual([]);
+    });
+  });
+
+  describe('next holding payments', () => {
+    const next = async () => (await service.listNextHoldingPayments(ws, NOW)).payments;
+    const brief = (rows: Awaited<ReturnType<typeof next>>) =>
+      rows.map((row) => `${row.name}:${row.month}:${row.amount}:${row.frequency}`);
+
+    test('one row per holding: last month while unpaid, else its next open month', async () => {
+      expect(brief(await next())).toEqual(['Retail Bond:2026-11:500000:monthly']);
+      await linked('2026-11-10');
+      expect(brief(await next())).toEqual(['Retail Bond:2026-12:500000:monthly']);
+      await linked('2026-12-10');
+      const [row] = await next();
+      expect(row).toMatchObject({ month: '2027-01', estimated_date: '2027-01-10' });
+    });
+
+    test('a deposit paid only at a maturity years away is listed', async () => {
+      const deposit = fixture.addAccount({ name: 'Long Deposit', type: 'bond', balance: '0' });
+      await service.upsert(ws, user, deposit, {
+        ...MONTHLY_BOND,
+        instrument_group: 'time_deposit',
+        frequency: 'at_maturity',
+        first_payment_date: null,
+        purchase_date: '2026-01-05',
+        maturity_date: '2033-01-05',
+      });
+      const rows = await next();
+      expect(rows.map((row) => [row.name, row.month, row.frequency])).toContainEqual([
+        'Long Deposit',
+        '2033-01',
+        'at_maturity',
+      ]);
+    });
+
+    test('a payment beyond next month is still the next one', async () => {
+      const yearly = fixture.addAccount({ name: 'Yearly Bond', type: 'bond', balance: '0' });
+      await service.upsert(ws, user, yearly, {
+        ...MONTHLY_BOND,
+        frequency: 'annual',
+        first_payment_date: '2025-06-15',
+        purchase_date: '2025-01-15',
+      });
+      expect(brief(await next())).toEqual([
+        'Retail Bond:2026-11:500000:monthly',
+        'Yearly Bond:2027-06:6000000:annual',
+      ]);
+    });
+
+    test('pays into the stored payout account, else the learned one', async () => {
+      await linked('2026-11-10');
+      expect((await next())[0]!.landing_account).toEqual({ id: bank, name: 'Everyday' });
+      const savings = fixture.addAccount({ name: 'Savings', type: 'bank_account', balance: '0' });
+      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, payout_account_id: savings });
+      expect((await next())[0]!.landing_account).toEqual({ id: savings, name: 'Savings' });
+    });
+
+    test('matured, sold and closed holdings with nothing ahead are left out', async () => {
+      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, maturity_date: '2026-10-10' });
+      expect(await next()).toEqual([]);
+      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, disposed_on: '2026-12-01' });
+      expect(await next()).toEqual([]);
     });
   });
 
