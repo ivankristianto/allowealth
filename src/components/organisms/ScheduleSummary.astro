@@ -37,8 +37,6 @@ const items: SummaryStripItem[] = [
     key: 'remaining',
     label: 'Still expected',
     amounts: amount(summary.remaining),
-    // The footnote under the grid gives the amount that fell before the records
-    hint: Number(summary.before_records) > 0 ? 'since the first record' : undefined,
   },
   summary.current_month !== null && currentMonth
     ? {

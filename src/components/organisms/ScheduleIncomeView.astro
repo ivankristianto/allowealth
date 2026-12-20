@@ -385,14 +385,16 @@ const realizedSections = [
                         {holding.name}
                       </p>
                       <ScheduleHoldingFacts holding={holding} primary={primary} year={data.year} />
-                      <button
-                        type="button"
-                        class="button button-outline button-sm mt-4 min-h-11 w-full rounded-lg"
-                        data-schedule-edit
-                        data-schedule-terms={holdingTermsJson(holding)}
-                      >
-                        Edit Schedule
-                      </button>
+                      <div class="sticky -bottom-4 -mx-4 -mb-4 bg-surface px-4 pt-3 pb-4">
+                        <button
+                          type="button"
+                          class="button button-outline button-sm min-h-11 w-full rounded-lg"
+                          data-schedule-edit
+                          data-schedule-terms={holdingTermsJson(holding)}
+                        >
+                          Edit Schedule
+                        </button>
+                      </div>
                     </div>
                   </th>
                   {holding.cells.map((cell: ScheduleCell, index) => {
