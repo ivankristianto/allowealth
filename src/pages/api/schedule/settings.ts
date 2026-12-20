@@ -10,7 +10,7 @@ import {
 import { updateScheduleSettingsSchema } from '@/lib/contracts/schedule';
 import { scheduleService } from '@/services';
 
-/** GET /api/schedule/settings: the assumed future rate and the capital gain categories. */
+/** GET /api/schedule/settings: the capital gain categories. */
 export const GET: APIRoute = async (context) => {
   try {
     const auth = getWorkspaceUser(context);

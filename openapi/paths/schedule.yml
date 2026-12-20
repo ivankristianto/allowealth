@@ -454,7 +454,7 @@ paths:
       tags: [Schedule]
       summary: Get schedule settings
       description: |
-        The assumed future exchange rate and the income categories treated as capital gains.
+        The income categories treated as capital gains.
       x-required-permission: analytics:read
       security:
         - sessionAuth: []
@@ -484,7 +484,7 @@ paths:
       tags: [Schedule]
       summary: Update schedule settings
       description: |
-        Partial update. `projection_fx_rate` is primary-currency units per 1 unit of the secondary currency for months not yet received; null means the latest stored rate.
+        Sets the income categories that hold sale proceeds or gains. They are listed apart from passive income.
 
         A workspace admin or member may call it with a session.
       x-required-permission: analytics:write
@@ -498,9 +498,6 @@ paths:
             schema:
               type: object
               properties:
-                projection_fx_rate:
-                  type: string
-                  nullable: true
                 capital_gain_category_ids:
                   type: array
                   items:

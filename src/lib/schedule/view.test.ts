@@ -5,6 +5,7 @@ import {
   formatDay,
   formatForeignAmount,
   formatGridAmount,
+  formatPlainAmount,
   longMonth,
   ribbonHeights,
   scheduleHref,
@@ -45,8 +46,12 @@ describe('schedule view helpers', () => {
 
   test('links keep the state and drop the month when the year changes', () => {
     expect(scheduleHref(STATE)).toBe('/schedule?year=2026&m=2026-04');
+    expect(scheduleHref({ ...STATE, exact: true })).toBe('/schedule?year=2026&m=2026-04');
     expect(scheduleHref(STATE, { owner: 'u1', exact: true })).toBe(
-      '/schedule?year=2026&owner=u1&exact=1&m=2026-04'
+      '/schedule?year=2026&owner=u1&amounts=exact&m=2026-04'
+    );
+    expect(scheduleHref(STATE, { exact: false })).toBe(
+      '/schedule?year=2026&amounts=thousands&m=2026-04'
     );
     expect(scheduleHref(STATE, { year: 2027 })).toBe('/schedule?year=2027');
     expect(scheduleHref(STATE, { month: '2026-05' })).toBe('/schedule?year=2026&m=2026-05');
@@ -59,10 +64,11 @@ describe('schedule view helpers', () => {
     expect(selectedMonth(null, months, '2027-06')).toBe('2026-01');
   });
 
-  test('grid amounts are thousands by default and exact on request', () => {
+  test('grid amounts are exact digits without a symbol, or thousands on request', () => {
     expect(formatGridAmount('16500000', 'IDR', false)).toBe('16.500');
     expect(formatGridAmount('16500499', 'IDR', false)).toBe('16.500');
-    expect(formatGridAmount('16500000', 'IDR', true)).toBe('Rp16.500.000');
+    expect(formatGridAmount('16500000', 'IDR', true)).toBe('16.500.000');
+    expect(formatPlainAmount('960.5', 'USD')).toBe('960.50');
     expect(formatForeignAmount('687.88', 'USD', false)).toBe('$688');
     expect(formatForeignAmount('687.88', 'USD', true)).toBe('$687.88');
   });

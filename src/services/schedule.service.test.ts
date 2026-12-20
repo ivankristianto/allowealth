@@ -4,6 +4,7 @@ import * as schema from '@/db/schema/sqlite';
 import { resetCacheManager } from '@/lib/cache';
 import type { UpsertScheduleInput } from '@/lib/contracts/schedule';
 import { ExchangeRateService } from './exchange-rate.service';
+import { FireSettingsService } from './fire-settings.service';
 import { ScheduleService } from './schedule.service';
 import { ServiceError } from './service-errors';
 import { createFinanceFixture, type FinanceFixture } from './test-helpers/finance-fixtures';
@@ -162,7 +163,7 @@ describe('ScheduleService', () => {
     });
   });
 
-  test('USD holdings convert received months at the stored rate and open months at the assumed rate', async () => {
+  test('USD holdings convert received months at their own rate and open months at the latest month-end rate', async () => {
     const usdBank = fixture.addAccount({
       name: 'USD savings',
       type: 'bank_account',
@@ -197,22 +198,59 @@ describe('ScheduleService', () => {
       converted: '15600000',
       fx_rate: '16250',
     });
-    expect(year2026.assumed_fx).toEqual({
-      currency: 'USD',
-      rate: '16600',
-      source: 'latest_stored',
-    });
+    const latest = { currency: 'USD', rate: '16600', month: '2026-11', source: 'latest_month_end' };
+    expect(year2026.future_fx).toEqual(latest);
 
-    await service.updateSettings(ws, { projection_fx_rate: '16500' });
     const year2027 = await service.getYear(ws, { year: 2027 }, NOW);
-    expect(year2027.assumed_fx).toEqual({ currency: 'USD', rate: '16500', source: 'setting' });
+    expect(year2027.future_fx).toEqual(latest);
     expect(year2027.holdings[0]!.cells[6]).toMatchObject({
       basis: 'scheduled',
       amount: '960.00',
-      converted: '15840000',
+      converted: '15936000',
     });
-    expect(year2027.totals.total).toBe('31680000');
+    expect(year2027.totals.total).toBe('31872000');
     expect(year2027.holdings[0]!.total).toBe('1920.00');
+  });
+
+  test('with no stored rate, open months use the workspace default rate and say so', async () => {
+    const usdBond = fixture.addAccount({
+      name: 'USD Bond',
+      type: 'bond',
+      balance: '40000',
+      currency: 'USD',
+    });
+    await service.upsert(ws, user, usdBond, { ...GOV_BOND, principal: '40000' });
+    await new FireSettingsService(fixture.memory.db).update(ws, { default_fx_rate: '16000' });
+
+    const result = await service.getYear(ws, { year: 2027 }, NOW);
+    expect(result.future_fx).toEqual({
+      currency: 'USD',
+      rate: '16000',
+      month: null,
+      source: 'workspace_default',
+    });
+    expect(result.holdings[0]!.cells[3]).toMatchObject({
+      amount: '1320.00',
+      converted: '21120000',
+    });
+    expect(result.missing_fx).toEqual([]);
+  });
+
+  test('the summary splits the year into received and still expected', async () => {
+    await service.upsert(ws, user, bond, { ...GOV_BOND, first_payment_date: '2025-06-15' });
+    const june = receipt('2026-06-15', '16400000');
+    await service.linkReceipt(ws, user, { transaction_id: june, account_id: bond });
+
+    const { summary, totals } = await service.getYear(ws, { year: 2026 }, NOW);
+    expect(summary).toEqual({
+      expected: '32900000',
+      received: '16400000',
+      remaining: '16500000',
+      monthly_average: '2741667',
+      current_month: '16500000',
+    });
+    expect(totals.total).toBe(summary.expected);
+    expect((await service.getYear(ws, { year: 2027 }, NOW)).summary.current_month).toBeNull();
   });
 
   test('a USD holding with no rate at all is reported and left out of the totals', async () => {

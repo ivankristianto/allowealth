@@ -30,7 +30,8 @@ const test = base.extend<{ holding: Holding }>({
       headers,
       data: {
         instrument_group: 'government_bond',
-        principal: '500000000',
+        // Ten-digit coupons: the widest figures the grid has to hold on one line
+        principal: '50000000000',
         coupon_rate_pct: '6.6',
         frequency: 'semiannual',
         first_payment_date: `${YEAR}-04-15`,
@@ -97,12 +98,98 @@ for (const size of SIZES) {
   });
 }
 
+for (const size of SIZES) {
+  test(`Exact amounts are the default and fit on one line at ${size.width}x${size.height}`, async ({
+    page,
+    holding,
+  }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto(`/schedule?year=${YEAR}&m=${APRIL}`);
+
+    const summary = page.getByTestId('schedule-summary');
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText(`Expected ${YEAR}`);
+    await expect(summary).toContainText('Still expected');
+
+    if (size.name === 'desktop') {
+      const table = page.locator('[data-schedule-table]');
+      await expect(table).toHaveAttribute('data-amounts', 'exact');
+      const cell = table.locator(
+        `[data-schedule-cell][data-account-id="${holding.id}"][data-month="${APRIL}"]`
+      );
+      await expect(cell).toHaveText('1.650.000.000');
+
+      // The year total stays pinned inside the card while the months scroll under it
+      const scroller = page.locator('[data-schedule-scroll]');
+      const total = page.locator('[data-year-total]');
+      const [frame, pinned] = [await scroller.boundingBox(), await total.boundingBox()];
+      expect(pinned!.x + pinned!.width).toBeLessThanOrEqual(frame!.x + frame!.width + 1);
+      expect(pinned!.y + pinned!.height).toBeLessThanOrEqual(frame!.y + frame!.height + 1);
+    } else {
+      await expect(page.getByTestId('schedule-month-view')).toContainText('Rp1.650.000.000');
+    }
+
+    // One line each, and inside the cell that holds it
+    const broken = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('[data-amount], [data-summary-value]'))
+        .filter((element) => element.offsetParent !== null && element.textContent?.trim())
+        .filter((element) => {
+          const box = element.getBoundingClientRect();
+          const cell = element.closest('td, th, dd, li, div')!.getBoundingClientRect();
+          return (
+            element.getClientRects().length > 1 ||
+            box.left < cell.left - 1 ||
+            box.right > cell.right + 1
+          );
+        })
+        .map((element) => element.textContent?.trim())
+    );
+    expect(broken).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    ).toBeLessThanOrEqual(0);
+  });
+}
+
+test('Thousands is remembered, and a holding shows its terms from the keyboard', async ({
+  page,
+  holding,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/schedule?year=${YEAR}`);
+  const table = page.locator('[data-schedule-table]');
+
+  await page.getByTestId('schedule-amounts-thousands').click();
+  await expect(table).toHaveAttribute('data-amounts', 'thousands');
+  await page.goto(`/schedule?year=${YEAR}`);
+  await expect(table).toHaveAttribute('data-amounts', 'thousands');
+  await page.getByTestId('schedule-amounts-exact').click();
+  await expect(table).toHaveAttribute('data-amounts', 'exact');
+
+  const name = page.locator(`[data-schedule-row="${holding.id}"] [data-holding-facts-open]`);
+  await name.focus();
+  await page.keyboard.press('Enter');
+  const facts = page.locator(`#holding-facts-${holding.id}`);
+  await expect(facts).toBeVisible();
+  await expect(facts).toContainText('Principal');
+  await expect(facts).toContainText('Rp50.000.000.000');
+  await page.keyboard.press('Escape');
+  await expect(facts).toBeHidden();
+
+  const toggle = page.locator('[data-schedule-group-toggle="government_bond"]');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeHidden();
+  await toggle.click();
+  await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeVisible();
+});
+
 test('An override changes the cell and the totals, and reset restores them', async ({
   page,
   holding,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/schedule?year=${YEAR}&exact=1`);
+  await page.goto(`/schedule?year=${YEAR}`);
 
   const cell = page.locator(
     `[data-schedule-cell][data-account-id="${holding.id}"][data-month="${APRIL}"]:visible`
@@ -110,14 +197,14 @@ test('An override changes the cell and the totals, and reset restores them', asy
   const monthTotal = page.locator(`[data-month-total="${APRIL}"]`);
   const yearTotal = page.locator('[data-year-total]');
   await expect(cell).toHaveAttribute('data-basis', 'scheduled');
-  expect(digits(await cell.textContent())).toBe(16500000);
+  expect(digits(await cell.textContent())).toBe(1650000000);
   const monthBefore = digits(await monthTotal.textContent());
   const yearBefore = digits(await yearTotal.textContent());
 
   await cell.click();
   const dialog = page.getByTestId('schedule-cell-modal');
-  await expect(dialog.getByTestId('cell-editor-amount')).toHaveText('Rp16.500.000');
-  await dialog.getByTestId('cell-editor-input').fill('17000000');
+  await expect(dialog.getByTestId('cell-editor-amount')).toHaveText('Rp1.650.000.000');
+  await dialog.getByTestId('cell-editor-input').fill('1700000000');
   await Promise.all([
     page.waitForResponse(
       (response) =>
@@ -128,9 +215,9 @@ test('An override changes the cell and the totals, and reset restores them', asy
   ]);
 
   await expect(cell).toHaveAttribute('data-basis', 'override');
-  await expect.poll(async () => digits(await cell.textContent())).toBe(17000000);
-  expect(digits(await monthTotal.textContent())).toBe(monthBefore + 500000);
-  expect(digits(await yearTotal.textContent())).toBe(yearBefore + 500000);
+  await expect.poll(async () => digits(await cell.textContent())).toBe(1700000000);
+  expect(digits(await monthTotal.textContent())).toBe(monthBefore + 50000000);
+  expect(digits(await yearTotal.textContent())).toBe(yearBefore + 50000000);
 
   await cell.click();
   await Promise.all([

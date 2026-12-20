@@ -175,7 +175,7 @@ const ROUTES: RouteCase[] = [
     handler: putSettings,
     method: 'PUT',
     path: '/api/schedule/settings',
-    body: { projection_fx_rate: '16500' },
+    body: { capital_gain_category_ids: [] },
   },
   {
     name: 'GET /api/schedule/receipts',
@@ -524,21 +524,16 @@ describe('/api/schedule and its settings', () => {
         await getSettings(routeContext(user, 'GET', '/api/schedule/settings'))
       );
 
-    expect((await save(home.member, { projection_fx_rate: '16500' })).status).toBe(200);
-    expect(await read(home.admin)).toEqual({
-      projection_fx_rate: '16500',
-      capital_gain_category_ids: [],
-    });
-    expect((await read(other.admin)).projection_fx_rate).toBeNull();
-
-    expect((await save(home.admin, { projection_fx_rate: '0' })).status).toBe(400);
+    expect(await read(home.admin)).toEqual({ capital_gain_category_ids: [] });
+    expect((await save(home.admin, { capital_gain_category_ids: 'x' })).status).toBe(400);
     expect(
       (await save(home.admin, { capital_gain_category_ids: [`${OTHER}-interest`] })).status
     ).toBe(404);
     expect(
-      (await save(home.admin, { capital_gain_category_ids: [`${HOME}-interest`] })).status
+      (await save(home.member, { capital_gain_category_ids: [`${HOME}-interest`] })).status
     ).toBe(200);
-    expect((await read(home.admin)).projection_fx_rate).toBe('16500');
+    expect(await read(home.admin)).toEqual({ capital_gain_category_ids: [`${HOME}-interest`] });
+    expect(await read(other.admin)).toEqual({ capital_gain_category_ids: [] });
   });
 
   test('the expense schedule answers for the workspace and year', async () => {

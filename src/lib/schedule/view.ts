@@ -2,7 +2,7 @@
  * Display helpers for the schedule pages. Server-rendered components call these with the
  * decimal strings the service returns; `Number()` here is for display only.
  */
-import type { Currency } from '@/lib/constants/currency';
+import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
 import { SCHEDULE_FREQUENCY_LABELS } from '@/lib/constants/schedule';
 import type { ScheduleCell, ScheduleHolding, ScheduleYearResponse } from '@/lib/contracts/schedule';
 import { formatExactCurrency } from '@/lib/formatting/currency';
@@ -50,7 +50,10 @@ export interface ScheduleViewState {
   month: string;
 }
 
-/** A link to the same page with some of the state changed. Defaults are left out of the URL. */
+/**
+ * A link to the same page with some of the state changed. The amount format is only named
+ * when the link changes it: otherwise the remembered choice applies.
+ */
 export function scheduleHref(
   state: ScheduleViewState,
   change: Partial<Omit<ScheduleViewState, 'month'>> & { month?: string | null } = {}
@@ -59,7 +62,7 @@ export function scheduleHref(
   const params = new URLSearchParams();
   params.set('year', String(next.year));
   if (next.owner) params.set('owner', next.owner);
-  if (next.exact) params.set('exact', '1');
+  if (change.exact !== undefined) params.set('amounts', change.exact ? 'exact' : 'thousands');
   // A year change drops the month: the new year picks its own
   if (next.month && change.year === undefined) params.set('m', next.month);
   return `${next.path}?${params.toString()}`;
@@ -80,9 +83,14 @@ export function formatThousands(amount: string): string {
   return THOUSANDS.format(Math.round(Number(amount) / 1000));
 }
 
-/** A grid figure in the primary currency: thousands by default, exact on request. */
+/** An exact amount without its currency symbol, for columns that name the currency once. */
+export function formatPlainAmount(amount: string, currency: Currency): string {
+  return formatExactCurrency(amount, currency).replace(CURRENCY_META[currency].symbol, '');
+}
+
+/** A grid figure in the primary currency: exact digits by default, thousands on request. */
 export function formatGridAmount(amount: string, currency: Currency, exact: boolean): string {
-  return exact ? formatExactCurrency(amount, currency) : formatThousands(amount);
+  return exact ? formatPlainAmount(amount, currency) : formatThousands(amount);
 }
 
 export const CELL_STATE_LABELS: Record<ScheduleCell['basis'], string> = {
@@ -125,7 +133,7 @@ export function termsSummary(holding: ScheduleHolding): string {
   return `${Number(Number(holding.coupon_rate_pct).toFixed(2))}% · ${frequency}`;
 }
 
-/** A foreign-currency figure in the grid: whole units in the compact view, exact otherwise. */
+/** A foreign-currency figure in the grid: exact by default, whole units in the thousands view. */
 export function formatForeignAmount(amount: string, currency: Currency, exact: boolean): string {
   return formatExactCurrency(exact ? amount : String(Math.round(Number(amount))), currency);
 }
@@ -149,4 +157,22 @@ export function ribbonHeights(totals: ScheduleYearResponse['totals']): number[] 
   return values.map((value) =>
     max === 0 || value === 0 ? 0 : Math.max(8, Math.round((value / max) * 100))
   );
+}
+
+/** The holding's terms as JSON for the edit form's trigger (`data-schedule-terms`). */
+export function holdingTermsJson(holding: ScheduleHolding): string {
+  return JSON.stringify({
+    account_id: holding.account_id,
+    name: holding.name,
+    currency: holding.currency,
+    instrument_group: holding.instrument_group,
+    principal: holding.principal,
+    coupon_rate_pct: holding.coupon_rate_pct ?? '',
+    frequency: holding.frequency,
+    first_payment_date: holding.first_payment_date ?? '',
+    purchase_date: holding.purchase_date,
+    maturity_date: holding.maturity_date ?? '',
+    disposed_on: holding.disposed_on ?? '',
+    purchase_price: holding.purchase_price ?? '',
+  });
 }

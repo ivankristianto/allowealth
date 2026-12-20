@@ -235,7 +235,9 @@ function moveInGrid(event: KeyboardEvent, table: HTMLTableElement): void {
   const current = (event.target as HTMLElement).closest<HTMLElement>('[data-schedule-cell]');
   const row = current?.closest('tr');
   if (!current || !row) return;
-  const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>('tr[data-schedule-row]'));
+  const rows = Array.from(
+    table.querySelectorAll<HTMLTableRowElement>('tr[data-schedule-row]:not([hidden])')
+  );
   const cellsOf = (target: HTMLTableRowElement) =>
     Array.from(target.querySelectorAll<HTMLElement>('[data-schedule-cell]'));
   const cells = cellsOf(row);
@@ -261,6 +263,26 @@ function moveInGrid(event: KeyboardEvent, table: HTMLTableElement): void {
   next.focus();
 }
 
+/** Show or hide the holdings of one group; its subtotal row stays. */
+function toggleGroup(button: HTMLElement, table: HTMLTableElement): void {
+  const expanded = button.getAttribute('aria-expanded') !== 'true';
+  button.setAttribute('aria-expanded', String(expanded));
+  button.querySelector('[data-chevron]')?.classList.toggle('-rotate-90', !expanded);
+  table
+    .querySelectorAll<HTMLTableRowElement>(`tr[data-group="${button.dataset.scheduleGroupToggle}"]`)
+    .forEach((row) => (row.hidden = !expanded));
+}
+
+/** Twelve exact months are wider than the card, so start with the current month in view. */
+function scrollToCurrentMonth(scroller: HTMLElement): void {
+  const month = scroller.dataset.scrollTo;
+  const column = month ? scroller.querySelector<HTMLElement>(`[data-month-col="${month}"]`) : null;
+  const total = scroller.querySelector<HTMLElement>('thead tr:last-child th:last-child');
+  if (!column) return;
+  const visibleEnd = scroller.clientWidth - (total?.offsetWidth ?? 0);
+  scroller.scrollLeft = Math.max(column.offsetLeft + column.offsetWidth - visibleEnd, 0);
+}
+
 function initSchedulePage(signal: AbortSignal): void {
   const page = document.querySelector<HTMLElement>('[data-schedule-page]');
   if (!page) return;
@@ -271,6 +293,8 @@ function initSchedulePage(signal: AbortSignal): void {
   const table = page.querySelector<HTMLTableElement>('[data-schedule-table]');
   const firstCell = table?.querySelector<HTMLElement>('[data-schedule-cell]');
   if (firstCell) firstCell.tabIndex = 0;
+  const scroller = page.querySelector<HTMLElement>('[data-schedule-scroll]');
+  if (scroller) scrollToCurrentMonth(scroller);
 
   document.addEventListener(
     'click',
@@ -278,8 +302,14 @@ function initSchedulePage(signal: AbortSignal): void {
       const target = event.target as HTMLElement;
       const cell = target.closest<HTMLElement>('[data-schedule-cell]');
       if (cell && cellDialog) return void openCell(cellDialog, cell);
+      const toggle = target.closest<HTMLElement>('[data-schedule-group-toggle]');
+      if (toggle && table) return toggleGroup(toggle, table);
       const edit = target.closest<HTMLElement>('[data-schedule-edit], [data-schedule-add]');
-      if (edit && termsDialog) return openTerms(termsDialog, edit);
+      if (edit && termsDialog) {
+        edit.closest<HTMLElement>('[popover]')?.hidePopover();
+        edit.closest<HTMLDialogElement>('#schedule-cell-modal')?.close();
+        return openTerms(termsDialog, edit);
+      }
       const reset = target.closest<HTMLElement>('[data-override-reset]');
       if (reset) return void resetOverride(reset);
       const receipt = target.closest<HTMLElement>('[data-receipt-action]');

@@ -1,0 +1,65 @@
+---
+/**
+ * Headline figures of the income schedule, in the Transactions page's summary strip:
+ * expected for the year, received, still expected and the current month.
+ */
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import type { SummaryStripItem } from '@/components/molecules/summary-strip';
+import type { ScheduleYearResponse } from '@/lib/contracts/schedule';
+import { longMonth } from '@/lib/schedule/view';
+
+export interface Props {
+  data: ScheduleYearResponse;
+}
+
+const { data } = Astro.props;
+const { summary, currency } = data;
+const count = data.holdings.length;
+const currentMonth = data.months.find((entry) => entry.month === data.current_month);
+const amount = (value: string) => [{ amount: value, currency }];
+
+const items: SummaryStripItem[] = [
+  {
+    key: 'expected',
+    label: `Expected ${data.year}`,
+    shortLabel: `Expected ${data.year}`,
+    amounts: amount(summary.expected),
+    hint: `${count} ${count === 1 ? 'holding' : 'holdings'}`,
+  },
+  {
+    key: 'received',
+    label: 'Received',
+    amounts: amount(summary.received),
+    tone: 'success',
+    hint: data.missed_count > 0 ? `${data.missed_count} not received` : undefined,
+  },
+  {
+    key: 'remaining',
+    label: 'Still expected',
+    amounts: amount(summary.remaining),
+  },
+  summary.current_month !== null && currentMonth
+    ? {
+        key: 'current-month',
+        label: longMonth(currentMonth.month).split(' ')[0]!,
+        amounts: amount(summary.current_month),
+        hint: currentMonth.closed ? 'received' : 'scheduled',
+      }
+    : {
+        key: 'monthly-average',
+        label: 'Monthly average',
+        shortLabel: 'Per month',
+        amounts: amount(summary.monthly_average),
+      },
+];
+---
+
+<SummaryStrip
+  items={items}
+  ariaLabel={`Income from holdings in ${data.year}`}
+  id="schedule-summary"
+  testId="schedule-summary"
+  slim
+  exactAmounts
+  slimColumns="grid-cols-2 xl:grid-cols-4"
+/>

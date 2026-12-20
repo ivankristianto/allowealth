@@ -21,7 +21,7 @@ import {
   type InferOutput,
 } from 'valibot';
 import type { Currency } from '@/lib/constants/currency';
-import { fxRateSchema, isoDateSchema, monthSchema } from '@/lib/contracts/fire-analytics';
+import { isoDateSchema, monthSchema } from '@/lib/contracts/fire-analytics';
 import { INSTRUMENT_GROUPS, SCHEDULE_FREQUENCIES } from '@/lib/constants/schedule';
 import { nonNegativeAmountSchema, positiveAmountSchema } from '@/lib/validation/amount';
 
@@ -131,20 +131,16 @@ export const receiptCandidatesQuerySchema = object({
 });
 
 export const SCHEDULE_SETTINGS_DEFAULTS = {
-  projection_fx_rate: null,
   capital_gain_category_ids: [],
 } as const;
 
 export const scheduleSettingsSchema = object({
-  /** Primary-currency units per 1 unit of the secondary currency for months not yet received. */
-  projection_fx_rate: nullable(fxRateSchema),
   /** Income categories that hold sale proceeds or gains: shown apart, outside passive coverage. */
   capital_gain_category_ids: pipe(array(string()), maxLength(50)),
 });
 export type ScheduleSettings = InferOutput<typeof scheduleSettingsSchema>;
 
 export const updateScheduleSettingsSchema = object({
-  projection_fx_rate: optional(scheduleSettingsSchema.entries.projection_fx_rate),
   capital_gain_category_ids: optional(scheduleSettingsSchema.entries.capital_gain_category_ids),
 });
 export type UpdateScheduleSettingsInput = InferOutput<typeof updateScheduleSettingsSchema>;
@@ -235,6 +231,16 @@ export interface ScheduleYearResponse {
   owner_totals: Array<ScheduleTotalsRow & { owner_id: string; owner_name: string }>;
   totals: ScheduleTotalsRow;
   missed_count: number;
+  /** Headline figures in the primary currency, scheduled holdings only. */
+  summary: {
+    /** Received plus still expected: the year total of the grid. */
+    expected: string;
+    received: string;
+    remaining: string;
+    monthly_average: string;
+    /** Total of the workspace's current month; null when it is outside this year. */
+    current_month: string | null;
+  };
   realized: {
     /** Passive income not linked to a holding, per category. */
     passive: ScheduleRealizedRow[];
@@ -245,10 +251,13 @@ export interface ScheduleYearResponse {
     /** Linked receipts plus unlinked passive income: equals the FIRE passive income KPI. */
     passive_income_totals: ScheduleTotalsRow;
   };
-  assumed_fx: {
+  /** The rate used for months not received yet: the latest stored month-end rate. */
+  future_fx: {
     currency: Currency;
     rate: string;
-    source: 'setting' | 'latest_stored' | 'default';
+    /** The month the rate was stored for; null when it is the workspace default. */
+    month: string | null;
+    source: 'latest_month_end' | 'workspace_default';
   } | null;
   missing_fx: Currency[];
 }
@@ -292,6 +301,6 @@ export interface ExpenseScheduleResponse {
   totals: ScheduleTotalsRow;
   /** Installments whose last payment falls in this year. */
   ending: Array<{ name: string; end_month: string; monthly_freed: string; annual_freed: string }>;
-  assumed_fx: ScheduleYearResponse['assumed_fx'];
+  future_fx: ScheduleYearResponse['future_fx'];
   missing_fx: Currency[];
 }

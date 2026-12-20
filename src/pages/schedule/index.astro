@@ -7,9 +7,11 @@ import { Plus, X } from '@lucide/astro';
 import EmptyState from '@/components/atoms/EmptyState.astro';
 import ScheduleControls from '@/components/organisms/ScheduleControls.astro';
 import ScheduleIncomeView from '@/components/organisms/ScheduleIncomeView.astro';
+import ScheduleSummary from '@/components/organisms/ScheduleSummary.astro';
 import ScheduleTermsModal from '@/components/organisms/ScheduleTermsModal.astro';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
+import { resolveExactAmounts } from '@/lib/schedule/amounts-preference';
 import { selectedMonth, type ScheduleViewState } from '@/lib/schedule/view';
 import { spinnerClass } from '@/lib/ui/spinner';
 import { accountService, scheduleService } from '@/services';
@@ -32,7 +34,7 @@ const state: ScheduleViewState = {
   path: '/schedule',
   year: data.year,
   owner,
-  exact: query.get('exact') === '1',
+  exact: resolveExactAmounts(query, Astro.cookies),
   month: selectedMonth(
     query.get('m'),
     data.months.map((entry) => entry.month),
@@ -63,7 +65,7 @@ const freeAccounts = accounts
     data-testid="schedule-add"
   >
     <Plus size={18} class="stroke-current" aria-hidden="true" />
-    <span>Add holding</span>
+    <span>Add Holding</span>
   </button>
 
   <div
@@ -78,11 +80,14 @@ const freeAccounts = accounts
         title="No holding has a schedule yet"
         message="Add the principal, rate and dates of a bond or deposit, and its payments appear here month by month."
         iconName="calendar"
-        actionLabel="Add holding"
+        actionLabel="Add Holding"
         actionAttributes={{ 'data-schedule-add': true }}
       />
     ) : (
-      <ScheduleIncomeView data={data} state={state} />
+      <>
+        <ScheduleSummary data={data} />
+        <ScheduleIncomeView data={data} state={state} />
+      </>
     )}
   </div>
 
@@ -93,7 +98,7 @@ const freeAccounts = accounts
     data-backdrop-close
     data-testid="schedule-cell-modal"
   >
-    <div class="modal-body relative max-h-[85vh] overflow-y-auto p-5 sm:p-6">
+    <div class="modal-body relative max-h-[85vh] overflow-y-auto overscroll-contain p-5 sm:p-6">
       <form method="dialog" class="absolute right-3 top-3">
         <button class="button button-ghost button-square size-11 rounded-lg" aria-label="Close">
           <X size={20} aria-hidden="true" />
@@ -106,7 +111,7 @@ const freeAccounts = accounts
         hidden
       >
         <span class={`${spinnerClass('sm')} text-accent`} aria-hidden="true"></span>
-        Loading the month
+        Loading the month…
       </p>
       <div data-cell-body></div>
     </div>

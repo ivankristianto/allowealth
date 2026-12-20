@@ -48,10 +48,12 @@ import { WorkspaceMetaService } from './workspace-meta.service';
 
 type ScheduleRow = typeof import('@/db').accountSchedules.$inferSelect;
 
-interface AssumedFx {
+interface FutureFx {
   currency: Currency;
   rate: Decimal;
-  source: 'setting' | 'latest_stored' | 'default';
+  /** The stored month the rate came from; null for the workspace default. */
+  month: string | null;
+  source: 'latest_month_end' | 'workspace_default';
 }
 
 function toSchedule(row: ScheduleRow): AccountSchedule {
@@ -66,6 +68,16 @@ function toSchedule(row: ScheduleRow): AccountSchedule {
     maturity_date: row.maturity_date,
     disposed_on: row.disposed_on,
     purchase_price: row.purchase_price,
+  };
+}
+
+function serializeFutureFx(future: FutureFx | null): ScheduleYearResponse['future_fx'] {
+  if (!future) return null;
+  return {
+    currency: future.currency,
+    rate: rateString(future.rate),
+    month: future.month,
+    source: future.source,
   };
 }
 
@@ -163,7 +175,7 @@ export class ScheduleService {
   // -------------------------------------------------------------------------
 
   async getSettings(workspaceId: string): Promise<ScheduleSettings> {
-    const defaults: ScheduleSettings = { projection_fx_rate: null, capital_gain_category_ids: [] };
+    const defaults: ScheduleSettings = { capital_gain_category_ids: [] };
     const stored = await this.meta.get(workspaceId, WORKSPACE_META_KEYS.SCHEDULE_SETTINGS);
     if (!stored) return defaults;
     let parsed: unknown;
@@ -597,22 +609,23 @@ export class ScheduleService {
     return { current: monthOfDate(today), first: range?.first ?? null, last: range?.last ?? null };
   }
 
-  private assumedRateFor(
+  /**
+   * The rate for months not received yet: the latest stored month-end rate, else the
+   * workspace default. Null for the primary currency or when neither exists.
+   */
+  private futureRateFor(
     currency: Currency,
     converter: FxConverter,
-    settings: ScheduleSettings,
     currentMonth: string
-  ): AssumedFx | null {
+  ): FutureFx | null {
     if (currency === converter.primary) return null;
-    if (currency === converter.secondary && settings.projection_fx_rate) {
-      return { currency, rate: toDecimal(settings.projection_fx_rate), source: 'setting' };
-    }
     const latest = converter.latestFor(currency, currentMonth) ?? converter.latestFor(currency);
     if (!latest) return null;
     return {
       currency,
       rate: latest.rate,
-      source: latest.source === 'default' ? 'default' : 'latest_stored',
+      month: latest.source_month,
+      source: latest.source === 'default' ? 'workspace_default' : 'latest_month_end',
     };
   }
 
@@ -734,15 +747,12 @@ export class ScheduleService {
 
     const ownerNames = new Map(owners.map((owner) => [owner.id, owner.name]));
     const missingFx = new Set<Currency>();
-    const assumedByCurrency = new Map<Currency, AssumedFx | null>();
-    const assumedFor = (currency: Currency) => {
-      if (!assumedByCurrency.has(currency)) {
-        assumedByCurrency.set(
-          currency,
-          this.assumedRateFor(currency, converter, settings, recorded.current)
-        );
+    const futureByCurrency = new Map<Currency, FutureFx | null>();
+    const futureFor = (currency: Currency) => {
+      if (!futureByCurrency.has(currency)) {
+        futureByCurrency.set(currency, this.futureRateFor(currency, converter, recorded.current));
       }
-      return assumedByCurrency.get(currency) ?? null;
+      return futureByCurrency.get(currency) ?? null;
     };
 
     const householdTotals = emptyTotals();
@@ -750,6 +760,8 @@ export class ScheduleService {
     const groupCounts = new Map<string, number>();
     const ownerTotals = new Map<string, Decimal[]>();
     let missedCount = 0;
+    let receivedTotal = ZERO;
+    let remainingTotal = ZERO;
 
     const holdings: ScheduleHolding[] = holdingRows.flatMap((row): ScheduleHolding[] => {
       const currency = row.currency as Currency;
@@ -772,7 +784,7 @@ export class ScheduleService {
         ),
         isClosed: (month) => isMonthClosed(month, recorded),
         storedRate: (month) => converter.rateFor(currency, month)?.rate ?? null,
-        assumedRate: assumedFor(currency)?.rate ?? null,
+        assumedRate: futureFor(currency)?.rate ?? null,
       });
 
       // A holding shows only in the years it was held or paid something
@@ -800,6 +812,8 @@ export class ScheduleService {
           if (cell.converted === null) {
             missingFx.add(currency);
           } else {
+            if (cell.basis === 'received') receivedTotal = receivedTotal.plus(cell.converted);
+            else remainingTotal = remainingTotal.plus(cell.converted);
             totalConverted = totalConverted.plus(cell.converted);
             group[index] = group[index]!.plus(cell.converted);
             owner[index] = owner[index]!.plus(cell.converted);
@@ -843,7 +857,8 @@ export class ScheduleService {
     );
 
     const realized = this.buildRealized(income, months, converter, settings, missingFx);
-    const secondaryAssumed = converter.secondary ? assumedFor(converter.secondary) : null;
+    const currentIndex = months.indexOf(recorded.current);
+    const secondaryFuture = converter.secondary ? futureFor(converter.secondary) : null;
 
     return {
       year,
@@ -867,14 +882,16 @@ export class ScheduleService {
         })),
       totals: totalsRow(householdTotals, primary),
       missed_count: missedCount,
+      summary: {
+        expected: moneyString(receivedTotal.plus(remainingTotal), primary),
+        received: moneyString(receivedTotal, primary),
+        remaining: moneyString(remainingTotal, primary),
+        monthly_average: moneyString(receivedTotal.plus(remainingTotal).dividedBy(12), primary),
+        current_month:
+          currentIndex < 0 ? null : moneyString(householdTotals[currentIndex]!, primary),
+      },
       realized,
-      assumed_fx: secondaryAssumed
-        ? {
-            currency: secondaryAssumed.currency,
-            rate: rateString(secondaryAssumed.rate),
-            source: secondaryAssumed.source,
-          }
-        : null,
+      future_fx: serializeFutureFx(secondaryFuture),
       missing_fx: [...missingFx].sort(),
     };
   }
@@ -950,10 +967,9 @@ export class ScheduleService {
     request: { year?: number } = {},
     now: Date = new Date()
   ): Promise<ExpenseScheduleResponse> {
-    const [recorded, converter, settings] = await Promise.all([
+    const [recorded, converter] = await Promise.all([
       this.recordedMonths(workspaceId, now),
       this.exchangeRates.getConverter(workspaceId),
-      this.getSettings(workspaceId),
     ]);
     const year = request.year ?? Number(recorded.current.slice(0, 4));
     const months = yearMonths(year);
@@ -986,7 +1002,7 @@ export class ScheduleService {
       const isInstallment = template.is_installment && template.total_occurrences !== null;
       const kind = isInstallment ? 'installment' : 'bill';
       const amount = toDecimal(template.amount);
-      const assumed = this.assumedRateFor(currency, converter, settings, recorded.current);
+      const future = this.futureRateFor(currency, converter, recorded.current);
       const perMonth = months.map(() => ({
         amount: ZERO,
         due: false,
@@ -1038,7 +1054,7 @@ export class ScheduleService {
             ? toDecimal(1)
             : isMonthClosed(month, recorded)
               ? (converter.rateFor(currency, month)?.rate ?? null)
-              : (assumed?.rate ?? null);
+              : (future?.rate ?? null);
         const converted = rate === null ? null : cell.amount.times(rate);
         if (converted === null) {
           missingFx.add(currency);
@@ -1060,7 +1076,7 @@ export class ScheduleService {
       });
 
       groupCounts[kind] += 1;
-      const monthlyRate = currency === primary ? toDecimal(1) : (assumed?.rate ?? null);
+      const monthlyRate = currency === primary ? toDecimal(1) : (future?.rate ?? null);
       const monthlyConverted = monthlyRate === null ? ZERO : amount.times(monthlyRate);
       if (isInstallment && endMonth !== null && months.includes(endMonth)) {
         ending.push({
@@ -1089,8 +1105,8 @@ export class ScheduleService {
       });
     }
 
-    const secondaryAssumed = converter.secondary
-      ? this.assumedRateFor(converter.secondary, converter, settings, recorded.current)
+    const secondaryFuture = converter.secondary
+      ? this.futureRateFor(converter.secondary, converter, recorded.current)
       : null;
     return {
       year,
@@ -1107,13 +1123,7 @@ export class ScheduleService {
         })),
       totals: totalsRow(totals, primary),
       ending,
-      assumed_fx: secondaryAssumed
-        ? {
-            currency: secondaryAssumed.currency,
-            rate: rateString(secondaryAssumed.rate),
-            source: secondaryAssumed.source,
-          }
-        : null,
+      future_fx: serializeFutureFx(secondaryFuture),
       missing_fx: [...missingFx].sort(),
     };
   }

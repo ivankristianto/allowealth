@@ -8,6 +8,7 @@ import ScheduleControls from '@/components/organisms/ScheduleControls.astro';
 import ScheduleExpenseView from '@/components/organisms/ScheduleExpenseView.astro';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
+import { resolveExactAmounts } from '@/lib/schedule/amounts-preference';
 import { selectedMonth, type ScheduleViewState } from '@/lib/schedule/view';
 import { scheduleService } from '@/services';
 
@@ -22,7 +23,7 @@ const state: ScheduleViewState = {
   path: '/schedule/expenses',
   year: data.year,
   owner: null,
-  exact: query.get('exact') === '1',
+  exact: resolveExactAmounts(query, Astro.cookies),
   month: selectedMonth(
     query.get('m'),
     data.months.map((entry) => entry.month),
@@ -34,6 +35,7 @@ const state: ScheduleViewState = {
 <ProtectedLayout title="Schedule" currentPath="/schedule" headerSlotOnMobile={false}>
   <div
     class="mx-auto max-w-7xl space-y-3 pb-10 sm:space-y-4 sm:px-2 lg:px-6"
+    data-schedule-page
     data-testid="schedule-expenses-page"
   >
     <ScheduleControls state={state} view="expenses" />
@@ -50,3 +52,9 @@ const state: ScheduleViewState = {
     )}
   </div>
 </ProtectedLayout>
+
+<script>
+  import { initSchedule } from '@/components/organisms/SchedulePage.client';
+
+  initSchedule();
+</script>

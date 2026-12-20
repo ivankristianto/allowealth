@@ -28,6 +28,8 @@ export interface Props {
   slim?: boolean;
   /** Show full amounts, allowing long values and multiple currencies to wrap. */
   exactAmounts?: boolean;
+  /** Grid columns of the slim row from md, when the count's default does not suit the page */
+  slimColumns?: string;
   className?: string;
 }
 
@@ -39,6 +41,7 @@ const {
   dense = false,
   slim = false,
   exactAmounts = false,
+  slimColumns,
   className = '',
 } = Astro.props;
 const uid = Math.random().toString(36).slice(2, 8);
@@ -169,7 +172,7 @@ const formatAmounts = (
       class:list={[
         'hidden gap-px overflow-hidden rounded-xl border border-edge bg-edge shadow-sm md:grid',
         exactAmounts ? 'min-h-14' : 'h-14',
-        summaryPhoneColumns(items.length),
+        slimColumns ?? summaryPhoneColumns(items.length),
       ]}
       aria-label={ariaLabel}
     >

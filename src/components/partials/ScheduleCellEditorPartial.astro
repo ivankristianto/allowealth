@@ -4,6 +4,7 @@
  * edit over the computed amount). A closed month is a record, so it links receipts instead.
  */
 import { Flag, TriangleAlert } from '@lucide/astro';
+import ScheduleHoldingFacts from '@/components/molecules/ScheduleHoldingFacts.astro';
 import type { Currency } from '@/lib/constants/currency';
 import type { ReceiptCandidate, ScheduleHolding } from '@/lib/contracts/schedule';
 import { formatExactCurrency } from '@/lib/formatting/currency';
@@ -11,6 +12,7 @@ import {
   CELL_STATE_LABELS,
   computedExplanation,
   formatDay,
+  holdingTermsJson,
   longMonth,
   shortMonth,
   termsSummary,
@@ -117,7 +119,7 @@ const figure = 'font-mono tabular-nums';
           class="button button-accent min-h-11 rounded-lg"
           data-testid="cell-editor-save"
         >
-          Save amount
+          Save Amount
         </button>
         {hasOverride && (
           <button
@@ -126,7 +128,7 @@ const figure = 'font-mono tabular-nums';
             data-override-reset
             data-testid="cell-editor-reset"
           >
-            Reset to computed
+            Reset to Computed
           </button>
         )}
       </div>
@@ -187,7 +189,7 @@ const figure = 'font-mono tabular-nums';
 
   <section class="mt-6" aria-label={`${holding.name} by month`}>
     <h3 class="text-sm font-bold text-primary">The year</h3>
-    <ol class="mt-2 grid grid-cols-3 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+    <ol class="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
       {holding.cells.map((entry) => (
         <li
           class:list={[
@@ -208,5 +210,17 @@ const figure = 'font-mono tabular-nums';
         </li>
       ))}
     </ol>
+  </section>
+  <section class="mt-6" aria-label={`Terms of ${holding.name}`}>
+    <h3 class="mb-2 text-sm font-bold text-primary">Terms</h3>
+    <ScheduleHoldingFacts holding={holding} primary={primary} year={Number(month.slice(0, 4))} />
+    <button
+      type="button"
+      class="button button-outline button-sm mt-4 min-h-11 w-full rounded-lg"
+      data-schedule-edit
+      data-schedule-terms={holdingTermsJson(holding)}
+    >
+      Edit Schedule
+    </button>
   </section>
 </div>
