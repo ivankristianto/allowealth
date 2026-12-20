@@ -17,8 +17,8 @@ export const FIGURE_LABELS: Record<keyof FireFigures, string> = {
 export interface PendingReclassification {
   path: string;
   scrollY: number;
-  /** `category:<id>` or `account:<id>`: the row whose control gets focus if it is still listed. */
-  row: string;
+  /** `category:<id>` or `account:<id>` rows in focus order: the first still listed gets focus. */
+  rows: string[];
   /** "School Fees now counts as Fixed obligation." */
   change: string;
   before: FireFigures;
@@ -45,7 +45,8 @@ export function parsePending(raw: string | null): PendingReclassification | null
     const ok =
       typeof value.path === 'string' &&
       typeof value.scrollY === 'number' &&
-      typeof value.row === 'string' &&
+      Array.isArray(value.rows) &&
+      value.rows.every((row) => typeof row === 'string') &&
       typeof value.change === 'string' &&
       !!figures &&
       (Object.keys(FIGURE_LABELS) as Array<keyof FireFigures>).every(

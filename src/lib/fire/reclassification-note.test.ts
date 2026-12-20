@@ -19,9 +19,16 @@ describe('describeReclassification', () => {
 
 describe('parsePending', () => {
   test('reads a stored note and refuses anything malformed', () => {
-    const note = { path: '/reports/fire', scrollY: 40, row: 'account:a', change: 'x', before };
+    const note = {
+      path: '/reports/fire',
+      scrollY: 40,
+      rows: ['account:a', 'category:b'],
+      change: 'x',
+      before,
+    };
     expect(parsePending(JSON.stringify(note))).toEqual(note);
     expect(parsePending('{"path":"/reports/fire"}')).toBeNull();
+    expect(parsePending(JSON.stringify({ ...note, rows: 'account:a' }))).toBeNull();
     expect(parsePending('not json')).toBeNull();
     expect(parsePending(null)).toBeNull();
   });

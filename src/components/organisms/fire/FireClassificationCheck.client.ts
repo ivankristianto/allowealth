@@ -71,12 +71,21 @@ async function save(form: HTMLFormElement, status: HTMLElement): Promise<void> {
   const pending: PendingReclassification = {
     path: currentPath(),
     scrollY: window.scrollY,
-    row: `${kind}:${id}`,
+    rows: focusCandidates(`${kind}:${id}`),
     change: isCategory ? `${name} now counts as ${choice}.` : `${name} is now ${choice}.`,
     before: readFigures(status),
   };
   sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
   await reloadCurrentPage();
+}
+
+/** The saved row, then the rows after it, then those before: a saved row usually leaves the list. */
+function focusCandidates(saved: string): string[] {
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-reclass-row]')].map(
+    (row) => row.dataset.reclassRow ?? ''
+  );
+  const index = rows.indexOf(saved);
+  return index < 0 ? [saved] : [saved, ...rows.slice(index + 1), ...rows.slice(0, index).reverse()];
 }
 
 /** Runs once after the reload that a save started: scroll, focus, then the announcement. */
@@ -85,13 +94,17 @@ function settlePending(status: HTMLElement): void {
   sessionStorage.removeItem(PENDING_KEY);
   if (!pending || pending.path !== currentPath()) return;
 
-  window.scrollTo(0, pending.scrollY);
+  // Open first, so the restored position is measured against the open check
   const panel = document.querySelector<HTMLDetailsElement>('[data-fire-reclass]');
   if (panel) panel.open = true;
-  const row = document.querySelector(`[data-reclass-row="${CSS.escape(pending.row)}"] select`);
-  const target =
-    row instanceof HTMLElement ? row : (panel?.querySelector<HTMLElement>('summary') ?? status);
-  target.focus({ preventScroll: target !== status });
+  window.scrollTo(0, pending.scrollY);
+  const control = pending.rows
+    .map((row) =>
+      document.querySelector<HTMLElement>(`[data-reclass-row="${CSS.escape(row)}"] select`)
+    )
+    .find((element) => element !== null);
+  // focus() scrolls only when the target is out of view
+  (control ?? panel?.querySelector<HTMLElement>('summary') ?? status).focus();
 
   const message = describeReclassification(pending.change, pending.before, readFigures(status));
   window.setTimeout(() => {
@@ -101,7 +114,11 @@ function settlePending(status: HTMLElement): void {
 
 function init(signal: AbortSignal): void {
   const status = document.querySelector<HTMLElement>('[data-fire-reclass-status]');
-  if (!status) return;
+  if (!status) {
+    // The reload after a save failed to load the report; the note must not surface later
+    sessionStorage.removeItem(PENDING_KEY);
+    return;
+  }
   settlePending(status);
 
   // Capture phase: ClientRouter turns a bubbling POST submit into a page navigation

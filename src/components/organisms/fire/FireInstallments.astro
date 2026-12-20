@@ -35,6 +35,7 @@ const groups = [
   },
 ].filter((group) => group.rows.length > 0);
 const money = (amount: string) => formatMoneyString(amount, currency);
+const figureClass = 'font-mono font-semibold tabular-nums whitespace-nowrap';
 const progressText = (rolloff: InstallmentRolloff) =>
   [
     `${rolloff.completed_occurrences} of ${rolloff.total_occurrences} paid`,
@@ -74,22 +75,14 @@ const progressText = (rolloff: InstallmentRolloff) =>
               {group.title}
             </h3>
             <p class="text-sm text-ink-muted" data-fire-installment-total>
-              <span class="font-mono font-semibold tabular-nums whitespace-nowrap">
-                {money(group.monthly)}
-              </span>{' '}
-              a month
-              {group.freed ? (
-                <>
-                  , frees{' '}
-                  <span class="font-mono font-semibold tabular-nums whitespace-nowrap">
-                    {money(group.freed)}
-                  </span>{' '}
-                  a year once all end
-                </>
-              ) : (
-                ', never in burn'
-              )}
-              {group.unconverted > 0 && `. ${group.unconverted} without an exchange rate left out`}
+              {/* One expression, so no source line break renders as a space before a comma */}
+              {[
+                <span class={figureClass}>{money(group.monthly)}</span>,
+                group.freed ? ' a month, frees ' : ' a month, never in burn',
+                group.freed && <span class={figureClass}>{money(group.freed)}</span>,
+                group.freed && ' a year once all end',
+                group.unconverted > 0 && `. ${group.unconverted} without an exchange rate left out`,
+              ]}
             </p>
           </div>
           <ul>

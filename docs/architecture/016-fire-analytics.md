@@ -260,8 +260,9 @@ Each row is a small form: the category's intent, or the account's type (`gold`,
 `PUT /api/categories/:id` with `{ intent }` or `PUT /api/accounts/:id` with `{ type }`, the same
 routes, session checks and CSRF header as the category and account forms. Neither route writes
 an audit log entry, here or from those forms. After a save the page soft-reloads like the
-settings forms, restores the scroll position, opens the check again and moves focus to the
-row's control, or to the check's summary when the row is no longer listed. A polite status
+settings forms, opens the check again, restores the scroll position and moves focus to the
+nearest row still listed (the saved row usually leaves the list, so the next one, else the one
+before), or to the check's summary when none is left. A polite status
 under the headline figures then names the change and gives annualized burn, invested plus gold
 and the primary FIRE number, each with its value before the save when it moved. Both values are
 the server's own formatted figures, so the browser computes nothing.
