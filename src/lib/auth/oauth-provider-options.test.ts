@@ -24,9 +24,11 @@ function createMemoryDb(): Record<string, Record<string, unknown>[]> {
   return Object.fromEntries(MODELS.map((model) => [model, []]));
 }
 
+const BASE_URL = 'http://localhost:4321';
+
 function createTestAuth(options: ProviderOptions) {
   return betterAuth({
-    baseURL: 'http://localhost:4321',
+    baseURL: BASE_URL,
     basePath: '/api/auth',
     secret: 'test-secret-for-oauth-provider-options-0123456789',
     database: memoryAdapter(createMemoryDb()),
@@ -53,7 +55,7 @@ const clientBody = {
 
 describe('OAuth provider client registration', () => {
   it('lets a signed-in user register a client when clientPrivileges is unset', async () => {
-    const { clientPrivileges: _unused, ...unguarded } = getOAuthProviderOptions();
+    const { clientPrivileges: _unused, ...unguarded } = getOAuthProviderOptions(BASE_URL);
     const auth = createTestAuth(unguarded);
     const headers = await signedInHeaders(auth);
 
@@ -63,7 +65,7 @@ describe('OAuth provider client registration', () => {
   });
 
   it('rejects create-client from a normal signed-in session', async () => {
-    const auth = createTestAuth(getOAuthProviderOptions());
+    const auth = createTestAuth(getOAuthProviderOptions(BASE_URL));
     const headers = await signedInHeaders(auth);
 
     await expect(auth.api.createOAuthClient({ headers, body: clientBody })).rejects.toMatchObject({
@@ -72,11 +74,24 @@ describe('OAuth provider client registration', () => {
   });
 
   it('denies every client management action', async () => {
-    const { clientPrivileges } = getOAuthProviderOptions();
+    const { clientPrivileges } = getOAuthProviderOptions(BASE_URL);
     const actions = ['create', 'read', 'update', 'delete', 'list', 'rotate'] as const;
 
     for (const action of actions) {
       expect(await clientPrivileges?.({ headers: new Headers(), action })).toBe(false);
     }
+  });
+});
+
+describe('OAuth provider insecure redirect URIs', () => {
+  const { allowInsecureRedirectUri } = getOAuthProviderOptions(BASE_URL);
+
+  it('allows an http redirect back to this app', () => {
+    expect(allowInsecureRedirectUri?.(new URL('/oauth/display-token', BASE_URL))).toBe(true);
+  });
+
+  it('rejects an http redirect to any other origin', () => {
+    expect(allowInsecureRedirectUri?.(new URL('http://attacker.example/callback'))).toBe(false);
+    expect(allowInsecureRedirectUri?.(new URL('http://localhost:9999/callback'))).toBe(false);
   });
 });
