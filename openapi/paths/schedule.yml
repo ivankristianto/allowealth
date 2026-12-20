@@ -765,7 +765,7 @@ paths:
       tags: [Schedule]
       summary: Record an open holding payment
       description: |
-        Creates the income transaction in the landing account, then links it to the holding for `month` in one database transaction. If the link cannot be written the new transaction is removed again. The month must be open and recordable (see the GET), `date` must fall in `month` or the month after (then the link carries `due_month`) and may not be after today, the landing account must be open and in the holding's currency, and the category must be passive income outside the capital gain categories. 409 when a receipt already counts for the month.
+        Creates the income transaction in the landing account, its audit entry and its link to the holding for `month` in one database transaction: if any of them cannot be written, none is. The month must be open and recordable (see the GET), `date` must fall in `month` or the month after (then the link carries `due_month`) and may not be after today, the landing account must be open, not a debt account, and in the holding's currency, and the category must be passive income outside the capital gain categories. 409 when a receipt already counts for the month.
 
         An app password needs `accounts:read`, `transactions:read` and `transactions:create` as well, and its category limit applies.
       x-required-permission: accounts:write

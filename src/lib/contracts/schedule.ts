@@ -414,9 +414,12 @@ export interface OpenPaymentsResponse {
   duplicate_templates: DuplicateIncomeTemplate[];
 }
 
-/** Choices for the record payment form. */
+/** Choices for the record payment form; accounts grouped like the holding's "Pays into" list. */
 export interface PaymentFormChoices {
-  accounts: Array<{ id: string; name: string; currency: Currency }>;
+  account_groups: Array<{
+    label: string;
+    accounts: Array<{ id: string; name: string; currency: string }>;
+  }>;
   categories: Array<{ id: string; name: string }>;
 }
 

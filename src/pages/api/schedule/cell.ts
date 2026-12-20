@@ -8,6 +8,7 @@ import {
   isRejectedHtmlRenderRequest,
 } from '@/lib/api/renderResponse';
 import { receiptCandidatesQuerySchema } from '@/lib/contracts/schedule';
+import { addMonths } from '@/lib/finance/months';
 import { logError } from '@/lib/logger';
 import { ServiceError, scheduleService } from '@/services';
 
@@ -37,10 +38,13 @@ export const GET: APIRoute = async (context) => {
         ? await scheduleService.listReceiptCandidates(auth.workspaceId, accountId, month)
         : [];
 
-    // A month the schedule still expects can be recorded here, as on Recurring
-    const open = await scheduleService.listOpenPayments(auth.workspaceId, { accountId });
+    // Only last month and this month can be recorded, here as on Recurring
+    const recordable = month === year.current_month || month === addMonths(year.current_month, -1);
+    const open = recordable
+      ? await scheduleService.listOpenPayments(auth.workspaceId, { accountId })
+      : null;
     const payment =
-      open.payments.find((entry) => entry.month === month && entry.recordable) ?? null;
+      open?.payments.find((entry) => entry.month === month && entry.recordable) ?? null;
     const choices = payment ? await scheduleService.paymentFormChoices(auth.workspaceId) : null;
 
     const container = await AstroContainer.create();

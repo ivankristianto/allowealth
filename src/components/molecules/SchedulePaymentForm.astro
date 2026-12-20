@@ -15,9 +15,15 @@ export interface Props {
 
 const { idPrefix, choices, payment, submitLabel = 'Record Payment' } = Astro.props;
 const id = (field: string) => `${idPrefix}-${field}`;
-const accounts = payment
-  ? choices.accounts.filter((account) => account.currency === payment.currency)
-  : choices.accounts;
+// The cell dialog knows the currency; the Recurring dialog hides the others when it opens
+const groups = choices.account_groups
+  .map((group) => ({
+    ...group,
+    accounts: payment
+      ? group.accounts.filter((account) => account.currency === payment.currency)
+      : group.accounts,
+  }))
+  .filter((group) => group.accounts.length > 0);
 const field = 'input w-full h-11 rounded-lg text-sm';
 const label = 'mb-1 block text-sm font-semibold text-ink';
 ---
@@ -73,14 +79,18 @@ const label = 'mb-1 block text-sm font-semibold text-ink';
       data-testid="payment-account"
     >
       <option value="">Choose an account</option>
-      {accounts.map((account) => (
-        <option
-          value={account.id}
-          data-currency={account.currency}
-          selected={payment?.landing_account?.id === account.id}
-        >
-          {account.name}
-        </option>
+      {groups.map((group) => (
+        <optgroup label={group.label}>
+          {group.accounts.map((account) => (
+            <option
+              value={account.id}
+              data-currency={account.currency}
+              selected={payment?.landing_account?.id === account.id}
+            >
+              {account.name}
+            </option>
+          ))}
+        </optgroup>
       ))}
     </select>
   </div>

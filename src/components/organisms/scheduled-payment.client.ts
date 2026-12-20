@@ -59,6 +59,10 @@ export function fillPaymentForm(form: HTMLFormElement, payment: OpenPayment): vo
     option.disabled = other;
     option.hidden = other;
   });
+  // A group with every account in another currency would show an empty heading
+  accounts?.querySelectorAll<HTMLOptGroupElement>('optgroup').forEach((group) => {
+    group.hidden = !group.querySelector('option:not([hidden])');
+  });
   set('landing_account_id', payment.landing_account?.id ?? '');
   set('category_id', payment.category?.id ?? '');
   const currency = form.querySelector('[data-payment-currency]');

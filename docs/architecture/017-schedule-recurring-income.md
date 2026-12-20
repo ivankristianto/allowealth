@@ -66,19 +66,25 @@ schedule says. Nothing is stored until it is confirmed.
 `POST /api/schedule/payments` with holding, month, amount, date, landing account and category:
 
 1. Check that the month is still open and recordable, the date falls in the month or the one
-   after, the landing account is in the holding's currency and the category is passive income
-   that is not a capital gain one.
-2. Create the income transaction in the landing account (`transactionService.create`, async).
-3. In one `runTransaction`, check again that no counting receipt holds (holding, month), then
-   insert the `schedule_receipts` row, with `due_month` set when the date falls in the next month.
-4. If step 3 fails, delete the transaction, as recurring confirm already does.
+   after, the landing account is open, not a debt account and in the holding's currency, and the
+   category is passive income that is not a capital gain one.
+2. `transactionService.prepareCreate` runs every check `create` runs (validation, the token's
+   category limit, the account) and returns the rows to write. Nothing is written yet.
+3. In one `runTransaction`: check again that no counting receipt holds (holding, month), so two
+   submits that both passed step 1 record the month once; insert the transaction and its audit
+   row (`insertPrepared`); insert the `schedule_receipts` row, with `due_month` set when the date
+   falls in the next month. Any failure rolls all of it back, so no compensating delete is needed.
+   Balances are computed from transactions on read, so there is no stored balance to update.
+4. Invalidate the workspace cache after the commit.
 
 `GET /api/schedule/payments` returns the open months (`?_render=html` gives the Recurring
 section). App passwords need `accounts:read`, `transactions:read` and `recurring:read` to list,
 and `accounts:write`, `accounts:read`, `transactions:read` and `transactions:create` to record.
 
 The form prefills the expected amount, the estimated date, the landing account and the
-category of the last counting receipt. The landing account is the stored payout account; only
+category of the last counting receipt. The landing account list leaves out debt accounts and is
+grouped like the holding's "Pays into" list (`groupPayoutAccounts`). The landing account is the
+stored payout account; only
 when that is empty does the form fall back to the account the last counting receipt landed in. A
 closed account is never prefilled, and a closed stored account does not fall back to the learned
 one: the person picks an open account. The same action can sit in the schedule's cell dialog for an open
@@ -89,7 +95,9 @@ month, so both screens record a payment the same way.
 - **Overrides and rate steps:** the expected amount is the override, else the computed amount.
   An override of zero means no payment that month, so no row.
 - **USD holdings:** the row and the transaction are in USD at the schedule's amount. The
-  converted figure at the latest month-end rate is shown for reference only.
+  converted figure is for reference only: last month uses its own stored month-end rate (the
+  usual carry-forward of ADR 016 applies), this month and next month use the latest stored
+  rate.
 - **Maturity:** the last coupon is offered as income. Principal returned is not income; the row
   says it comes back as a transfer, and it is never added to the amount.
 - **Disposed holdings and closed accounts:** no rows once `disposed_on` has passed, and none
@@ -101,7 +109,11 @@ month, so both screens record a payment the same way.
   never deleting it or its confirmed occurrences; only its pending occurrences after today go.
 - **Counted once:** a confirmed payment is one transaction with one receipt link. The schedule
   shows it as received, its "other passive income" rows already exclude linked transactions,
-  and the FIRE report counts passive income from transactions only. The recurring forecast
+  and the FIRE report counts passive income from transactions only. A late payment counts once
+  but not in the same month everywhere: the schedule puts it in the month it was due
+  (`due_month`), while the FIRE report and the monthly summary use the transaction date. A
+  December coupon recorded on 5 January is in December on the schedule and in January in the
+  reports, so across a year end the two yearly totals differ by that payment. The recurring forecast
   reads templates, so a scheduled payment never adds to it twice; if forecasts should include
   scheduled income, they read the same computed rows.
 
@@ -117,7 +129,9 @@ landing account before the first receipt.
 receipts in the window), `ScheduleService.recordPayment` and `paymentFormChoices`,
 `RecurringTemplateService.complete`, the routes above with OpenAPI, a Recurring section and
 the same form in the schedule's cell dialog. Unit tests cover overrides, rate steps, USD,
-maturity, disposal, late payments, the rollback and the double count; one e2e flow records a
+maturity, disposal, late payments, the single-transaction rollback (a failed transaction, audit
+or link insert leaves no row), two submits racing past the open check, and the double count;
+one e2e flow records a
 payment on Recurring and reads it as received on the schedule.
 
 ## Related

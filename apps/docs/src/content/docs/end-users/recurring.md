@@ -48,7 +48,7 @@ When a holding has a schedule (see [Schedule](/end-users/schedule/)), its coupon
 2. Check the amount and the date it arrived, then pick the account it landed in and a passive income category. The holding's **Pays into** account is filled in, or, when none is set, the account its last payment landed in. A closed account is never filled in. The category of its last payment is filled in too.
 3. Select **Record Payment**. The payment is saved as one income transaction, linked to the holding, and the month shows as received on the Schedule page.
 
-Last month's payment stays listed while it has not arrived, because money that arrives a month late still counts for the month it was due. Next month's payments are shown but can be recorded only once they arrive. At maturity only the last coupon is listed; the principal comes back as a transfer, not as income.
+Last month's payment stays listed while it has not arrived, because money that arrives a month late still counts for the month it was due. On the Schedule page it counts in the month it was due; the FIRE report and the monthly summary count it by the date it arrived, so a December coupon that arrives in January sits in December on the schedule and in January in the reports. Next month's payments are shown but can be recorded only once they arrive. At maturity only the last coupon is listed; the principal comes back as a transfer, not as income.
 
 If a recurring income in a passive category pays into the same account as a holding, the section warns that the same money may be entered twice. Select **Mark completed** to end that recurring income. Its past confirmed payments stay.
 

@@ -93,7 +93,7 @@ async function renderRecurring({
       payments: [],
       duplicate_templates: [],
     });
-    paymentChoices.mockResolvedValue({ accounts: [], categories: [] });
+    paymentChoices.mockResolvedValue({ account_groups: [], categories: [] });
 
     const locals = {
       user: { id: 'user-fixture', workspaceId: WORKSPACE_ID, role: 'member' },

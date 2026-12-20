@@ -56,8 +56,8 @@ import {
   type RecordedMonths,
 } from '@/lib/finance/schedule';
 import { calculateDueDate, shouldGenerateOccurrence } from '@/lib/utils/recurring-dates';
+import { groupPayoutAccounts } from '@/lib/schedule/payout-accounts';
 import { assertCategoriesAllowed, assertOwnTransaction } from '@/lib/token-write-limits';
-import { createLogger } from '@/lib/logger';
 import { normalizeAmount } from '@/lib/validation/amount';
 import { sumExactMoneyCents } from './base/money-sql';
 import { parseInput } from './base/parse-input';
@@ -65,8 +65,6 @@ import { ExchangeRateService, type FxConverter } from './exchange-rate.service';
 import { ScheduleServiceError, ServiceErrorCode } from './service-errors';
 import { TransactionService } from './transaction.service';
 import { WorkspaceMetaService } from './workspace-meta.service';
-
-const log = createLogger('schedule');
 
 type ScheduleRow = typeof import('@/db').accountSchedules.$inferSelect;
 
@@ -942,13 +940,13 @@ export class ScheduleService {
             sql`${receiptMonth} <= ${window[2]!}`
           )
         ),
-      // Every counting receipt, newest first: the first per holding prefills the form
+      // One row per holding: SQLite fills bare columns from the row that holds the MAX
       this.typedDb
         .select({
           holding_id: scheduleReceipts.account_id,
           landing_id: transactions.account_id,
           category_id: transactions.category_id,
-          date: sql<string>`strftime('%Y-%m-%d', ${transactions.transaction_date}, 'unixepoch')`,
+          date: sql<string>`strftime('%Y-%m-%d', MAX(${transactions.transaction_date}), 'unixepoch')`,
         })
         .from(scheduleReceipts)
         .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
@@ -957,17 +955,15 @@ export class ScheduleService {
         .where(
           and(
             eq(scheduleReceipts.workspace_id, workspaceId),
+            ofHolding === undefined ? undefined : eq(scheduleReceipts.account_id, ofHolding),
             isNull(transactions.deleted_at),
             sql`${counts} = 1`
           )
         )
-        .orderBy(sql`${transactions.transaction_date} DESC`),
+        .groupBy(scheduleReceipts.account_id),
     ]);
 
-    const lastReceipt = new Map<string, (typeof receipts)[number]>();
-    for (const row of receipts) {
-      if (!lastReceipt.has(row.holding_id)) lastReceipt.set(row.holding_id, row);
-    }
+    const lastReceipt = new Map(receipts.map((row) => [row.holding_id, row]));
     // The stored payout account wins; only without one does the last counted receipt's account
     const landingByHolding = new Map(
       holdingRows.flatMap((row) => {
@@ -1065,10 +1061,17 @@ export class ScheduleService {
       const landing = landingId ? (openLanding.get(landingId) ?? null) : null;
       const category =
         last?.category_id != null ? (passiveCategories.get(last.category_id) ?? null) : null;
-      const rate =
+      const latestRate =
         currency === converter.primary
           ? null
           : (this.futureRateFor(currency, converter, current)?.rate ?? null);
+      // A past month has its own month-end rate once one is stored; later months use the latest
+      const rateFor = (month: string) =>
+        currency === converter.primary
+          ? null
+          : month < current
+            ? (converter.rateFor(currency, month)?.rate ?? latestRate)
+            : latestRate;
 
       return window.flatMap((month): OpenPayment[] => {
         if (month < firstHeldMonth || (lastHeldMonth !== null && month > lastHeldMonth)) return [];
@@ -1117,10 +1120,10 @@ export class ScheduleService {
             matures: maturityMonth === month,
             principal: terms.principal,
             converted:
-              rate === null
+              rateFor(month) === null
                 ? null
                 : moneyString(
-                    roundMoney(expected.times(rate), converter.primary),
+                    roundMoney(expected.times(rateFor(month)!), converter.primary),
                     converter.primary
                   ),
             landing_account: landing ? { id: landing.id, name: landing.name } : null,
@@ -1166,13 +1169,23 @@ export class ScheduleService {
     };
   }
 
-  /** Open accounts and passive income categories (gains left out) for the record payment form. */
+  /**
+   * Open non-debt accounts, grouped as the holding form's "Pays into" list, and passive income
+   * categories without the capital gain ones, for the record payment form.
+   */
   async paymentFormChoices(workspaceId: string): Promise<PaymentFormChoices> {
-    const { accounts, categories } = this.schema;
-    const [settings, accountRows, categoryRows] = await Promise.all([
+    const { accounts, categories, users } = this.schema;
+    const [settings, accountRows, owners, categoryRows] = await Promise.all([
       this.getSettings(workspaceId),
       this.typedDb
-        .select({ id: accounts.id, name: accounts.name, currency: accounts.currency })
+        .select({
+          id: accounts.id,
+          name: accounts.name,
+          currency: accounts.currency,
+          type: accounts.type,
+          account_class: accounts.account_class,
+          created_by_user_id: accounts.created_by_user_id,
+        })
         .from(accounts)
         .where(
           and(
@@ -1180,8 +1193,12 @@ export class ScheduleService {
             isNull(accounts.deleted_at),
             eq(accounts.status, 'active')
           )
-        )
-        .orderBy(asc(accounts.name)),
+        ),
+      this.typedDb
+        .select({ id: users.id, name: users.name })
+        .from(users)
+        .where(and(eq(users.workspace_id, workspaceId), isNull(users.deleted_at)))
+        .orderBy(asc(users.name)),
       this.typedDb
         .select({ id: categories.id, name: categories.name })
         .from(categories)
@@ -1197,14 +1214,14 @@ export class ScheduleService {
     ]);
     const gains = new Set(settings.capital_gain_category_ids);
     return {
-      accounts: accountRows.map((row) => ({ ...row, currency: row.currency as Currency })),
+      account_groups: groupPayoutAccounts(accountRows, [], owners),
       categories: categoryRows.filter((row) => !gains.has(row.id)),
     };
   }
 
   /**
-   * Record an open payment month: the income transaction in the landing account, then its
-   * receipt link. The link is written in one transaction; if it fails the new transaction goes.
+   * Record an open payment month: the income transaction in the landing account, its audit row
+   * and its receipt link, written in one database transaction.
    */
   async recordPayment(
     workspaceId: string,
@@ -1246,7 +1263,7 @@ export class ScheduleService {
     const { accounts, categories, scheduleReceipts, transactions } = this.schema;
     const [[landing], [category], settings] = await Promise.all([
       this.typedDb
-        .select({ currency: accounts.currency })
+        .select({ currency: accounts.currency, account_class: accounts.account_class })
         .from(accounts)
         .where(
           and(
@@ -1263,6 +1280,12 @@ export class ScheduleService {
     ]);
     if (!landing) {
       throw new ScheduleServiceError(ServiceErrorCode.ACCOUNT_NOT_FOUND, 'Account not found', 404);
+    }
+    if (landing.account_class === 'debt') {
+      throw new ScheduleServiceError(
+        ServiceErrorCode.VALIDATION_ERROR,
+        'Payments cannot land in a debt account'
+      );
     }
     if (landing.currency !== holding.currency) {
       throw new ScheduleServiceError(
@@ -1291,8 +1314,8 @@ export class ScheduleService {
       throw new ScheduleServiceError(ServiceErrorCode.VALIDATION_ERROR, LINK_REFUSALS[issue]);
     }
 
-    // create() is async (validation, cache, audit), so it cannot join the synchronous transaction
-    const created = await this.transactions.create({
+    // Every check runs first; the writes below share one database transaction
+    const prepared = await this.transactions.prepareCreate({
       workspace_id: workspaceId,
       created_by_user_id: userId,
       type: 'income',
@@ -1303,56 +1326,48 @@ export class ScheduleService {
       transaction_date: new Date(`${valid.date}T00:00:00.000Z`),
       description: valid.description?.trim() || `${open.name} payment for ${valid.month}`,
     });
-    const transactionId = created!.id;
+    const transactionId = prepared.values.id;
     const dueMonth = arrived === valid.month ? null : valid.month;
     const holdingAlias = this.holdingAccounts;
     const receiptMonth = sql<string>`COALESCE(${scheduleReceipts.due_month}, strftime('%Y-%m', ${transactions.transaction_date}, 'unixepoch'))`;
     const counts = this.countsAsReceipt(settings.capital_gain_category_ids);
 
-    try {
-      runTransaction(this.db, (tx) => {
-        // Another request may have recorded or linked this month since the read above
-        const taken = tx
-          .select({ id: scheduleReceipts.transaction_id })
-          .from(scheduleReceipts)
-          .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
-          .innerJoin(holdingAlias, eq(holdingAlias.id, scheduleReceipts.account_id))
-          .leftJoin(categories, eq(categories.id, transactions.category_id))
-          .where(
-            and(
-              eq(scheduleReceipts.workspace_id, workspaceId),
-              eq(scheduleReceipts.account_id, valid.account_id),
-              isNull(transactions.deleted_at),
-              sql`${counts} = 1`,
-              sql`${receiptMonth} = ${valid.month}`
-            )
+    runTransaction(this.db, (tx) => {
+      // Another request may have recorded or linked this month since the read above
+      const taken = tx
+        .select({ id: scheduleReceipts.transaction_id })
+        .from(scheduleReceipts)
+        .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
+        .innerJoin(holdingAlias, eq(holdingAlias.id, scheduleReceipts.account_id))
+        .leftJoin(categories, eq(categories.id, transactions.category_id))
+        .where(
+          and(
+            eq(scheduleReceipts.workspace_id, workspaceId),
+            eq(scheduleReceipts.account_id, valid.account_id),
+            isNull(transactions.deleted_at),
+            sql`${counts} = 1`,
+            sql`${receiptMonth} = ${valid.month}`
           )
-          .get();
-        if (taken) {
-          throw new ScheduleServiceError(
-            ServiceErrorCode.CONFLICT,
-            'A receipt already counts for this month',
-            409
-          );
-        }
-        tx.insert(scheduleReceipts)
-          .values({
-            transaction_id: transactionId,
-            account_id: valid.account_id,
-            workspace_id: workspaceId,
-            created_by_user_id: userId,
-            due_month: dueMonth,
-          })
-          .run();
-      });
-    } catch (error) {
-      try {
-        await this.transactions.delete(transactionId, workspaceId, userId);
-      } catch (compensationError) {
-        log.warn('failed to remove the transaction of an unrecorded payment:', compensationError);
+        )
+        .get();
+      if (taken) {
+        throw new ScheduleServiceError(
+          ServiceErrorCode.CONFLICT,
+          'A receipt already counts for this month',
+          409
+        );
       }
-      throw error;
-    }
+      this.transactions.insertPrepared(tx, prepared);
+      tx.insert(scheduleReceipts)
+        .values({
+          transaction_id: transactionId,
+          account_id: valid.account_id,
+          workspace_id: workspaceId,
+          created_by_user_id: userId,
+          due_month: dueMonth,
+        })
+        .run();
+    });
 
     await this.touch(workspaceId);
     return {

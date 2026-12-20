@@ -10,6 +10,7 @@ import { ExchangeRateService } from './exchange-rate.service';
 import { RecurringTemplateService } from './recurring-template.service';
 import { ScheduleService } from './schedule.service';
 import { ServiceError, TokenLimitError } from './service-errors';
+import { TransactionService } from './transaction.service';
 import { createFinanceFixture, type FinanceFixture } from './test-helpers/finance-fixtures';
 
 // 19 December 2026, with records from January to November
@@ -137,6 +138,14 @@ describe('scheduled income', () => {
       expect((await open())[0]!.landing_account).toBeNull();
     });
 
+    test('the newest receipt decides when receipts landed in different accounts', async () => {
+      const other = fixture.addAccount({ name: 'Other', type: 'bank_account', balance: '0' });
+      // Linked newest first, so row order cannot be what picks the answer
+      await linked('2026-11-10');
+      await linked('2026-10-10', undefined, other);
+      expect((await open())[0]!.landing_account).toEqual({ id: bank, name: 'Everyday' });
+    });
+
     test('a stored payout account is prefilled before the learned one', async () => {
       const savings = fixture.addAccount({ name: 'Savings', type: 'bank_account', balance: '0' });
       // No receipt yet: the stored account alone decides
@@ -251,6 +260,30 @@ describe('scheduled income', () => {
         amount: '50.00',
         converted: '830000',
       });
+
+      // With December stored too, November keeps its own rate and later months take the latest
+      await new ExchangeRateService(fixture.memory.db).upsertMany(ws, user, [
+        { base_currency: 'USD', quote_currency: 'IDR', month: '2026-12', rate: '17000' },
+      ]);
+      const rows = (await service.listOpenPayments(ws, { accountId: usdBond }, NOW)).payments;
+      expect(rows.map((row) => [row.month, row.converted])).toEqual([
+        ['2026-11', '830000'],
+        ['2026-12', '850000'],
+        ['2027-01', '850000'],
+      ]);
+    });
+
+    test('the landing choices leave out debt accounts and put everyday accounts first', async () => {
+      fixture.addAccount({ name: 'Card', type: 'credit_card', balance: '0' });
+      const fund = fixture.addAccount({ name: 'A Fund', type: 'mutual_fund', balance: '0' });
+      const { account_groups } = await service.paymentFormChoices(ws);
+      expect(
+        account_groups.map((group) => [group.label, group.accounts.map((a) => a.name)])
+      ).toEqual([
+        ['Bank and cash', ['Everyday']],
+        ['Investments and other', ['A Fund', 'Retail Bond']],
+      ]);
+      expect(account_groups.flatMap((group) => group.accounts).map((a) => a.id)).toContain(fund);
     });
 
     test('a passive income template paying into a landing account is flagged', async () => {
@@ -349,7 +382,7 @@ describe('scheduled income', () => {
       expect(year.holdings[0]!.cells[11]!.basis).toBe('scheduled');
     });
 
-    test('refuses next month, a received month, a date outside the window and the wrong category or account', async () => {
+    test('refuses next month, a received month, a date outside the window, a debt account and the wrong category or account', async () => {
       const salary = fixture.addCategory({ name: 'Salary', type: 'income' });
       const usdBank = fixture.addAccount({
         name: 'Dollar savings',
@@ -357,7 +390,9 @@ describe('scheduled income', () => {
         balance: '0',
         currency: 'USD',
       });
+      const card = fixture.addAccount({ name: 'Card', type: 'credit_card', balance: '0' });
       const cases: Array<[() => Promise<unknown>, string]> = [
+        [() => record('2026-12', '2026-12-10', { landing_account_id: card }), 'debt account'],
         [() => record('2027-01', '2026-12-18'), "Next month's payment"],
         [() => record('2026-12', '2026-10-30'), 'dated in the month it pays'],
         [() => record('2026-12', '2026-12-10', { category_id: salary }), 'passive category'],
@@ -378,15 +413,79 @@ describe('scheduled income', () => {
       expect(liveTransactions().filter((row) => row.type === 'income')).toHaveLength(1);
     });
 
-    test('a failed link removes the new transaction again', async () => {
-      fixture.memory.raw.run(
-        `CREATE TRIGGER fail_receipt BEFORE INSERT ON schedule_receipts
-         BEGIN SELECT RAISE(ABORT, 'forced failure'); END;`
-      );
-      const error = await refusal(() => record('2026-12', '2026-12-10'));
-      expect((error as Error).message).toContain('forced failure');
-      expect(liveTransactions().filter((row) => row.type === 'income')).toEqual([]);
-      expect(fixture.memory.db.select().from(schema.scheduleReceipts).all()).toEqual([]);
+    const allTransactions = () =>
+      fixture.memory.db
+        .select({ id: schema.transactions.id })
+        .from(schema.transactions)
+        .where(eq(schema.transactions.type, 'income'))
+        .all();
+    const transactionAudits = () =>
+      fixture.memory.db
+        .select({ entity_id: schema.auditLogs.entity_id })
+        .from(schema.auditLogs)
+        .where(eq(schema.auditLogs.entity_type, 'transaction'))
+        .all();
+
+    test('writes the transaction, its audit row and the link together', async () => {
+      const result = await record('2026-12', '2026-12-10');
+      expect(transactionAudits()).toEqual([{ entity_id: result.transaction_id }]);
+    });
+
+    for (const table of ['schedule_receipts', 'audit_logs', 'transactions']) {
+      test(`a failed insert into ${table} leaves nothing behind`, async () => {
+        fixture.memory.raw.run(
+          `CREATE TRIGGER fail_${table} BEFORE INSERT ON ${table}
+           BEGIN SELECT RAISE(ABORT, 'forced failure'); END;`
+        );
+        const error = await refusal(() => record('2026-12', '2026-12-10'));
+        expect((error as Error).message).toContain('forced failure');
+        // Not even a soft-deleted row: the whole write rolled back
+        expect(allTransactions()).toEqual([]);
+        expect(fixture.memory.db.select().from(schema.scheduleReceipts).all()).toEqual([]);
+        expect(transactionAudits()).toEqual([]);
+      });
+    }
+
+    test('two submits that both pass the open check still record the month once', async () => {
+      // Hold every submit after its checks until both have passed them, then let them write
+      const transactions = new TransactionService(fixture.memory.db);
+      const prepare = transactions.prepareCreate.bind(transactions);
+      let release!: () => void;
+      const bothChecked = new Promise<void>((resolve) => (release = resolve));
+      let arrived = 0;
+      transactions.prepareCreate = async (...args) => {
+        const prepared = await prepare(...args);
+        arrived += 1;
+        if (arrived === 2) release();
+        await bothChecked;
+        return prepared;
+      };
+      const racing = new ScheduleService(fixture.memory.db, transactions);
+      const submit = () =>
+        refusal(() =>
+          racing.recordPayment(
+            ws,
+            user,
+            {
+              account_id: bond,
+              month: '2026-12',
+              amount: '500000',
+              date: '2026-12-10',
+              landing_account_id: bank,
+              category_id: interest,
+            },
+            NOW
+          )
+        );
+
+      const outcomes = await Promise.all([submit(), submit()]);
+      expect(outcomes.filter((outcome) => outcome === null)).toHaveLength(1);
+      expect(outcomes.find((outcome) => outcome !== null)).toMatchObject({
+        statusCode: 409,
+        message: 'A receipt already counts for this month',
+      });
+      expect(allTransactions()).toHaveLength(1);
+      expect(fixture.memory.db.select().from(schema.scheduleReceipts).all()).toHaveLength(1);
     });
 
     test('a category-limited app password cannot record outside its categories', async () => {
