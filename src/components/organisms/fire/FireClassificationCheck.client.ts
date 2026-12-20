@@ -108,6 +108,26 @@ function focusCandidates(saved: string): string[] {
 }
 
 /** Runs once after the reload that a save started: scroll, focus, then the announcement. */
+/** Shows or folds the rows past the first few; the button names what it will do next. */
+function setExpanded(button: HTMLButtonElement, expanded: boolean): void {
+  const list = document.getElementById(button.getAttribute('aria-controls') ?? '');
+  if (!list) return;
+  list.hidden = !expanded;
+  button.setAttribute('aria-expanded', String(expanded));
+  const text = expanded ? button.dataset.hideLabel : button.dataset.showLabel;
+  if (text) button.textContent = text;
+}
+
+/** Unfolds the list holding `element`, so it can take focus. */
+function reveal(element: HTMLElement): void {
+  const list = element.closest<HTMLElement>('ul[hidden]');
+  if (!list?.id) return;
+  const button = document.querySelector<HTMLButtonElement>(
+    `[data-reclass-more][aria-controls="${CSS.escape(list.id)}"]`
+  );
+  if (button) setExpanded(button, true);
+}
+
 function settlePending(status: HTMLElement): void {
   const pending = parsePending(sessionStorage.getItem(PENDING_KEY));
   sessionStorage.removeItem(PENDING_KEY);
@@ -122,6 +142,7 @@ function settlePending(status: HTMLElement): void {
       document.querySelector<HTMLElement>(`[data-reclass-row="${CSS.escape(row)}"] select`)
     )
     .find((element) => element !== null);
+  if (control) reveal(control);
   // focus() scrolls only when the target is out of view
   (control ?? panel?.querySelector<HTMLElement>('summary') ?? status).focus();
 
@@ -141,6 +162,17 @@ function init(signal: AbortSignal): void {
   settlePending(status);
   // Rendered disabled, so a submit before this script binds cannot post the page to itself
   setSaving(false);
+
+  document.addEventListener(
+    'click',
+    (event) => {
+      const button = (event.target as Element | null)?.closest<HTMLButtonElement>(
+        '[data-reclass-more]'
+      );
+      if (button) setExpanded(button, button.getAttribute('aria-expanded') !== 'true');
+    },
+    { signal }
+  );
 
   // Capture phase: ClientRouter turns a bubbling POST submit into a page navigation
   document.addEventListener(

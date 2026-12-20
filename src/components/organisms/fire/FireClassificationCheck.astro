@@ -5,11 +5,14 @@
  */
 import { ListChecks } from '@lucide/astro';
 import type { Currency } from '@/lib/constants/currency';
-import { EXPLICIT_ACCOUNT_TYPES } from '@/lib/constants/account-categories';
 import { HIGH_SHARE_PCT, type ClassificationCheck } from '@/lib/fire/classification-check';
-import { CATEGORY_INTENT_OPTIONS } from '@/lib/fire/category-intent';
-import { formatMoneyString, formatPercentString } from '@/lib/fire/format';
-import { ACCOUNT_TYPE_LABELS } from '@/lib/types/account';
+import {
+  CHECK_ACCOUNT_TYPE_OPTIONS,
+  CHECK_INTENT_OPTIONS,
+  splitCheckRows,
+} from '@/lib/fire/classification-labels';
+import { fitFigureStyle, formatMoneyString, formatPercentString } from '@/lib/fire/format';
+import FireReclassRow from './FireReclassRow.astro';
 
 interface Props {
   check: ClassificationCheck;
@@ -20,23 +23,23 @@ interface Props {
 }
 
 const { check, currency, figures, categoriesHref, accountsHref } = Astro.props;
-const categoryOptions = CATEGORY_INTENT_OPTIONS.map((option) =>
-  option.value === 'consumption' ? { ...option, label: `${option.label}, keep as is` } : option
-);
 const money = (amount: string) => formatMoneyString(amount, currency);
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const parts = [
   check.categories.length > 0 && count(check.categories.length, 'category', 'categories'),
   check.accounts.length > 0 && count(check.accounts.length, 'account', 'accounts'),
 ].filter(Boolean);
-const accountTypeOptions = [
-  { value: 'other', label: 'Other, keep as is' },
-  ...EXPLICIT_ACCOUNT_TYPES.map((value) => ({ value, label: ACCOUNT_TYPE_LABELS[value] })),
-];
-const fieldClass =
-  'select min-h-11 w-full min-w-0 rounded-lg border border-edge bg-surface pl-3 pr-9 text-sm';
+// One size for all three, from the longest, so the figures line up
+const figureStyle = fitFigureStyle(
+  [figures.annualizedBurn, figures.investedPlusGold, figures.fireNumber]
+    .map(money)
+    .reduce((longest, text) => (text.length > longest.length ? text : longest)),
+  0.875
+);
+const categoryRows = splitCheckRows(check.categories);
+const accountRows = splitCheckRows(check.accounts);
 const linkClass = '-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2';
-const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-lg px-4';
+const moreClass = 'min-h-11 text-sm font-semibold underline underline-offset-2';
 ---
 
 <details
@@ -48,26 +51,34 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
     <ListChecks size={18} class="shrink-0 text-ink-muted" aria-hidden="true" />
     <span class="min-w-0 flex-1">
       <span class="font-semibold">Classification check: {parts.join(' and ')} to review.</span>{' '}
-      <span class="text-ink-muted">How each one counts changes burn and the FIRE number.</span>
+      <span class="text-ink-muted max-sm:hidden">
+        How each one counts changes burn and the FIRE number.
+      </span>
     </span>
     <span class="shrink-0 font-semibold underline underline-offset-2">Review</span>
   </summary>
 
-  <div class="border-t border-edge px-3 py-3 text-sm sm:px-4">
-    <dl class="grid gap-x-6 gap-y-1 sm:grid-cols-3" aria-label="Figures a change here moves">
-      <div>
+  <div class="border-t border-edge px-3 py-2.5 text-sm sm:px-4">
+    <dl class="grid grid-cols-3 gap-x-3 sm:gap-x-6" aria-label="Figures a change here moves">
+      <div class="@container min-w-0">
         <dt class="text-xs font-semibold text-ink-muted">Annualized burn</dt>
-        <dd class="font-mono font-semibold tabular-nums">{money(figures.annualizedBurn)}</dd>
+        <dd class="font-mono font-semibold whitespace-nowrap tabular-nums" style={figureStyle}>
+          {money(figures.annualizedBurn)}
+        </dd>
       </div>
-      <div>
+      <div class="@container min-w-0">
         <dt class="text-xs font-semibold text-ink-muted">Invested plus gold</dt>
-        <dd class="font-mono font-semibold tabular-nums">{money(figures.investedPlusGold)}</dd>
+        <dd class="font-mono font-semibold whitespace-nowrap tabular-nums" style={figureStyle}>
+          {money(figures.investedPlusGold)}
+        </dd>
       </div>
-      <div>
+      <div class="@container min-w-0">
         <dt class="text-xs font-semibold text-ink-muted">
           FIRE number at {formatPercentString(figures.swrPct)}
         </dt>
-        <dd class="font-mono font-semibold tabular-nums">{money(figures.fireNumber)}</dd>
+        <dd class="font-mono font-semibold whitespace-nowrap tabular-nums" style={figureStyle}>
+          {money(figures.fireNumber)}
+        </dd>
       </div>
     </dl>
   </div>
@@ -78,28 +89,58 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
         Categories counted as everyday spending
       </h3>
       <p class="px-3 text-sm text-ink-muted sm:px-4">
-        Listed when the name suggests the money is paid back, or the category is {HIGH_SHARE_PCT}%
-        or more of spending in this range. Spending that is paid back or saved does not belong in
-        burn. Save with keep as is when a category is right, and it is not listed again while it
-        stays everyday spending.
+        Listed when the name suggests the money is paid back, or it is {HIGH_SHARE_PCT}% or more of
+        spending. Keep as is when it is right.
       </p>
       <ul class="mt-1">
-        {check.categories.map((row) => (
-          <li
-            class="border-t border-edge px-3 py-3 text-sm sm:px-4"
-            data-reclass-row={`category:${row.id}`}
+        {categoryRows.shown.map((row) => (
+          <FireReclassRow
+            kind="category"
+            id={row.id}
+            name={row.name}
+            current="consumption"
+            label={`How ${row.name} counts`}
+            options={CHECK_INTENT_OPTIONS}
           >
-            <form
-              class="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] md:items-end"
-              method="post"
-              data-reclass-form
-              data-kind="category"
-              data-id={row.id}
-              data-name={row.name}
-              data-current="consumption"
-              novalidate
+            <p class="font-semibold wrap-anywhere">{row.name}</p>
+            <p class="text-ink-muted">
+              {/* One expression, so no source line break renders as a space before a comma */}
+              {[
+                <span class="font-mono tabular-nums">{money(row.monthly_average)}</span>,
+                ' a month',
+                row.pct_of_gross_expense &&
+                  `, ${formatPercentString(row.pct_of_gross_expense)} of spending`,
+                row.reason === 'name' ? '. The name suggests it is paid back.' : '.',
+              ]}
+            </p>
+          </FireReclassRow>
+        ))}
+      </ul>
+      {categoryRows.more.length > 0 && (
+        <>
+          <div class="border-t border-edge px-3 sm:px-4">
+            <button
+              type="button"
+              class={moreClass}
+              aria-expanded="false"
+              aria-controls="fire-reclass-categories-more"
+              data-reclass-more
+              data-show-label={`Show ${categoryRows.more.length} more categories`}
+              data-hide-label="Show fewer categories"
             >
-              <div class="min-w-0">
+              {`Show ${categoryRows.more.length} more categories`}
+            </button>
+          </div>
+          <ul id="fire-reclass-categories-more" hidden>
+            {categoryRows.more.map((row) => (
+              <FireReclassRow
+                kind="category"
+                id={row.id}
+                name={row.name}
+                current="consumption"
+                label={`How ${row.name} counts`}
+                options={CHECK_INTENT_OPTIONS}
+              >
                 <p class="font-semibold wrap-anywhere">{row.name}</p>
                 <p class="text-ink-muted">
                   {/* One expression, so no source line break renders as a space before a comma */}
@@ -111,40 +152,11 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
                     row.reason === 'name' ? '. The name suggests it is paid back.' : '.',
                   ]}
                 </p>
-              </div>
-              <div class="min-w-0">
-                <label
-                  for={`reclass-category-${row.id}`}
-                  class="block text-xs font-semibold text-ink-muted"
-                >
-                  How {row.name} counts
-                </label>
-                <select
-                  id={`reclass-category-${row.id}`}
-                  name="intent"
-                  class={fieldClass}
-                  aria-describedby={`reclass-category-${row.id}-error`}
-                >
-                  {categoryOptions.map((option) => (
-                    <option value={option.value} selected={option.value === 'consumption'}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button type="submit" class={buttonClass} disabled data-reclass-save>
-                Save<span class="sr-only"> {row.name}</span>
-              </button>
-              <p
-                id={`reclass-category-${row.id}-error`}
-                class="text-sm text-danger empty:hidden md:col-span-3"
-                role="alert"
-                data-reclass-error
-              />
-            </form>
-          </li>
-        ))}
-      </ul>
+              </FireReclassRow>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   )}
 
@@ -154,65 +166,63 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
         Accounts filed as Other
       </h3>
       <p class="px-3 text-sm text-ink-muted sm:px-4">
-        Other is left out of invested net worth. Gold counts toward it; insurance cash value and
-        retirement are shown as their own classes. Save with keep as is when an account is right,
-        and it is not listed again while it stays Other.
+        Other is left out of invested net worth; Gold counts toward it. Keep as is when it is right.
       </p>
       <ul class="mt-1">
-        {check.accounts.map((row) => (
-          <li
-            class="border-t border-edge px-3 py-3 text-sm sm:px-4"
-            data-reclass-row={`account:${row.id}`}
+        {accountRows.shown.map((row) => (
+          <FireReclassRow
+            kind="account"
+            id={row.id}
+            name={row.name}
+            current="other"
+            label={`Asset type of ${row.name}`}
+            options={CHECK_ACCOUNT_TYPE_OPTIONS}
           >
-            <form
-              class="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] md:items-end"
-              method="post"
-              data-reclass-form
-              data-kind="account"
-              data-id={row.id}
-              data-name={row.name}
-              data-current="other"
-              novalidate
-            >
-              <div class="min-w-0">
-                <p class="font-semibold wrap-anywhere">{row.name}</p>
-                <p class="font-mono text-ink-muted tabular-nums">
-                  {formatMoneyString(row.balance, row.currency)}
-                </p>
-              </div>
-              <div class="min-w-0">
-                <label
-                  for={`reclass-account-${row.id}`}
-                  class="block text-xs font-semibold text-ink-muted"
-                >
-                  Asset type of {row.name}
-                </label>
-                <select
-                  id={`reclass-account-${row.id}`}
-                  name="type"
-                  class={fieldClass}
-                  aria-describedby={`reclass-account-${row.id}-error`}
-                >
-                  {accountTypeOptions.map((option) => (
-                    <option value={option.value} selected={option.value === 'other'}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button type="submit" class={buttonClass} disabled data-reclass-save>
-                Save<span class="sr-only"> {row.name}</span>
-              </button>
-              <p
-                id={`reclass-account-${row.id}-error`}
-                class="text-sm text-danger empty:hidden md:col-span-3"
-                role="alert"
-                data-reclass-error
-              />
-            </form>
-          </li>
+            <p class="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span class="min-w-0 font-semibold wrap-anywhere">{row.name}</span>
+              <span class="font-mono text-ink-muted tabular-nums">
+                {formatMoneyString(row.balance, row.currency)}
+              </span>
+            </p>
+          </FireReclassRow>
         ))}
       </ul>
+      {accountRows.more.length > 0 && (
+        <>
+          <div class="border-t border-edge px-3 sm:px-4">
+            <button
+              type="button"
+              class={moreClass}
+              aria-expanded="false"
+              aria-controls="fire-reclass-accounts-more"
+              data-reclass-more
+              data-show-label={`Show ${accountRows.more.length} more accounts`}
+              data-hide-label="Show fewer accounts"
+            >
+              {`Show ${accountRows.more.length} more accounts`}
+            </button>
+          </div>
+          <ul id="fire-reclass-accounts-more" hidden>
+            {accountRows.more.map((row) => (
+              <FireReclassRow
+                kind="account"
+                id={row.id}
+                name={row.name}
+                current="other"
+                label={`Asset type of ${row.name}`}
+                options={CHECK_ACCOUNT_TYPE_OPTIONS}
+              >
+                <p class="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span class="min-w-0 font-semibold wrap-anywhere">{row.name}</span>
+                  <span class="font-mono text-ink-muted tabular-nums">
+                    {formatMoneyString(row.balance, row.currency)}
+                  </span>
+                </p>
+              </FireReclassRow>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   )}
 

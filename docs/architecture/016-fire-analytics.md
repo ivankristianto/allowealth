@@ -264,6 +264,11 @@ only when something is listed (`src/lib/fire/classification-check.ts`):
   expense. A deleted category with spend in the range is left out: it cannot be edited;
 - an active account of type `other` whose category takes an explicit type (see Net worth).
 
+A list longer than four rows shows three and a "Show N more" button (`aria-expanded`, with the
+folded rows after it in tab order); a save whose next focus target is folded unfolds it first.
+Each row puts its choice and Save on one line with a screen-reader label, and the choices are
+short enough for that line on a phone (`src/lib/fire/classification-labels.ts`).
+
 Each row is a small form: the category's intent, or the account's type (`gold`,
 `insurance_cash_value`, `retirement`, or `other`). Saving a new classification sends
 `PUT /api/categories/:id` with `{ intent }` or `PUT /api/accounts/:id` with `{ type }`, the same

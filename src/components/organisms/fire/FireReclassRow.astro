@@ -1,0 +1,65 @@
+---
+/**
+ * One classification-check row: name and figure, then the choice and Save on one line. The label
+ * is for screen readers only, since the row's name sits right above the select.
+ */
+interface Props {
+  kind: 'category' | 'account';
+  id: string;
+  name: string;
+  current: string;
+  label: string;
+  options: Array<{ value: string; label: string }>;
+}
+
+const { kind, id, name, current, label, options } = Astro.props;
+const fieldId = `reclass-${kind}-${id}`;
+---
+
+<li class="border-t border-edge px-3 py-2.5 text-sm sm:px-4" data-reclass-row={`${kind}:${id}`}>
+  <form
+    class="grid gap-x-4 gap-y-1.5 md:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] md:items-center"
+    method="post"
+    data-reclass-form
+    data-kind={kind}
+    data-id={id}
+    data-name={name}
+    data-current={current}
+    novalidate
+  >
+    <div class="min-w-0">
+      <slot />
+    </div>
+    <div class="flex min-w-0 items-center gap-2">
+      <label for={fieldId} class="sr-only">
+        {label}
+      </label>
+      <select
+        id={fieldId}
+        name={kind === 'category' ? 'intent' : 'type'}
+        class="select min-h-11 w-full min-w-0 flex-1 rounded-lg border border-edge bg-surface pr-9 pl-3 text-sm"
+        aria-describedby={`${fieldId}-error`}
+      >
+        {options.map((option) => (
+          <option value={option.value} selected={option.value === current}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <button
+        type="submit"
+        class="button button-outline button-sm min-h-11 shrink-0 rounded-lg px-4"
+        disabled
+        data-reclass-save
+      >
+        Save<span class="sr-only"> {name}</span>
+      </button>
+    </div>
+    <p
+      id={`${fieldId}-error`}
+      class="text-sm text-danger empty:hidden md:col-span-2"
+      role="alert"
+      data-reclass-error
+    />
+  </form>
+</li>
