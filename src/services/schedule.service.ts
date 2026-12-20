@@ -143,7 +143,11 @@ export class ScheduleService {
   private async requireAccount(workspaceId: string, accountId: string) {
     const { accounts } = this.schema;
     const [account] = await this.typedDb
-      .select({ id: accounts.id, currency: accounts.currency })
+      .select({
+        id: accounts.id,
+        currency: accounts.currency,
+        owner_id: accounts.created_by_user_id,
+      })
       .from(accounts)
       .where(
         and(
@@ -488,6 +492,7 @@ export class ScheduleService {
   /**
    * Transactions that can pay `month` of a holding: free passive income in its currency dated in
    * that month or the one after (a late payment), plus everything already linked to that month.
+   * Money outside the holding's payout accounts, or another owner's, is flagged `elsewhere`.
    */
   async listReceiptCandidates(
     workspaceId: string,
@@ -506,10 +511,13 @@ export class ScheduleService {
       nextMonth
     );
 
+    const payoutAccounts = await this.payoutAccountIds(workspaceId, accountId);
     const rows = await this.typedDb
       .select({
         id: transactions.id,
         date: sql<string>`strftime('%Y-%m-%d', ${transactions.transaction_date}, 'unixepoch')`,
+        landing_account_id: transactions.account_id,
+        landing_owner_id: accounts.created_by_user_id,
         amount: transactions.amount,
         type: transactions.type,
         currency: transactions.currency,
@@ -549,6 +557,11 @@ export class ScheduleService {
 
     const issueOf = (row: (typeof rows)[number]) =>
       this.receiptIssue(row, account.currency, gainIds);
+    const landsWhereExpected = (row: (typeof rows)[number]) =>
+      row.landing_owner_id === account.owner_id &&
+      (payoutAccounts.size === 0 ||
+        row.landing_account_id === accountId ||
+        payoutAccounts.has(row.landing_account_id));
     const paidFor = (row: (typeof rows)[number]) => row.due_month ?? monthOfDate(row.date);
     const nextMonthPaid = rows.some(
       (row) =>
@@ -576,9 +589,29 @@ export class ScheduleService {
           linked,
           late: monthOfDate(row.date) !== month,
           issue,
+          elsewhere: !landsWhereExpected(row),
         },
       ];
     });
+  }
+
+  /**
+   * Accounts a holding pays into: the holding itself and every account an earlier linked receipt
+   * landed in. A holding with no link yet has no history, so any account of its owner qualifies.
+   */
+  private async payoutAccountIds(workspaceId: string, accountId: string): Promise<Set<string>> {
+    const { transactions, scheduleReceipts } = this.schema;
+    const rows = await this.typedDb
+      .selectDistinct({ id: transactions.account_id })
+      .from(scheduleReceipts)
+      .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
+      .where(
+        and(
+          eq(scheduleReceipts.workspace_id, workspaceId),
+          eq(scheduleReceipts.account_id, accountId)
+        )
+      );
+    return new Set(rows.map((row) => row.id));
   }
 
   /** Whether the schedule itself has a payment in `month`: a hand edit above zero, else a computed one. */

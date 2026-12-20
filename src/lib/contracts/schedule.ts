@@ -298,6 +298,8 @@ export interface ReceiptCandidate {
   late: boolean;
   /** Why a linked transaction no longer counts as a receipt; null when it does. */
   issue: ReceiptIssue | null;
+  /** Landed in another owner's account, or outside the accounts this holding pays into. */
+  elsewhere: boolean;
 }
 
 export type ReceiptIssue = 'not_income' | 'not_passive' | 'capital_gain' | 'currency';

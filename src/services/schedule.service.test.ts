@@ -468,6 +468,54 @@ describe('ScheduleService', () => {
       expect(await service.unlinkReceipt(ws, coupon)).toBe(true);
       expect(await service.unlinkReceipt(ws, coupon)).toBe(false);
     });
+
+    test('money outside the accounts the holding pays into, or another owner’s, waits behind show more', async () => {
+      const spouse = 'ws-finance-spouse';
+      fixture.memory.db
+        .insert(schema.users)
+        .values({
+          id: spouse,
+          workspace_id: ws,
+          name: 'Spouse',
+          role: 'member',
+          email: 'spouse@example.test',
+        })
+        .run();
+      const brokerage = fixture.addAccount({ name: 'Broker', type: 'stock', balance: '0' });
+      const spouseBank = fixture.addAccount({ name: 'Joint', type: 'bank_account', balance: '0' });
+      fixture.memory.db
+        .update(schema.accounts)
+        .set({ created_by_user_id: spouse })
+        .where(eq(schema.accounts.id, spouseBank))
+        .run();
+      const elsewhere = (rows: Array<{ transaction_id: string; elsewhere: boolean }>) =>
+        Object.fromEntries(rows.map((row) => [row.transaction_id, row.elsewhere]));
+
+      // No link yet: any account of the owner is where this holding might pay
+      const coupon = receipt('2026-04-17', '16500000');
+      const dividend = receipt('2026-04-20', '300000', brokerage);
+      const theirs = receipt('2026-04-21', '16500000', spouseBank);
+      expect(elsewhere(await service.listReceiptCandidates(ws, bond, '2026-04'))).toEqual({
+        [coupon]: false,
+        [dividend]: false,
+        [theirs]: true,
+      });
+
+      // After a link, only the account it landed in (and the holding itself) comes first
+      const october = receipt('2026-10-17', '16500000');
+      const octoberDividend = receipt('2026-10-20', '300000', brokerage);
+      const intoBond = receipt('2026-10-22', '5', bond);
+      await service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond });
+      expect(elsewhere(await service.listReceiptCandidates(ws, bond, '2026-10'))).toEqual({
+        [october]: false,
+        [octoberDividend]: true,
+        [intoBond]: false,
+      });
+      // A wider candidate can still be linked
+      await service.linkReceipt(ws, user, { transaction_id: octoberDividend, account_id: bond });
+      const afterLink = await service.listReceiptCandidates(ws, bond, '2026-10');
+      expect(afterLink.find((row) => row.linked)?.transaction_id).toBe(octoberDividend);
+    });
   });
 
   describe('a linked receipt is checked on every read', () => {

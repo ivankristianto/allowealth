@@ -315,7 +315,7 @@ function toggleGroup(button: HTMLElement, table: HTMLTableElement): void {
   ensureTabStop(table);
 }
 
-/** Twelve exact months are wider than the card, so start with the current month in view. */
+/** Twelve exact months can be wider than the card, so start with the current month in view. */
 function scrollToCurrentMonth(scroller: HTMLElement): void {
   const month = scroller.dataset.scrollTo;
   const column = month ? scroller.querySelector<HTMLElement>(`[data-month-col="${month}"]`) : null;
@@ -323,6 +323,24 @@ function scrollToCurrentMonth(scroller: HTMLElement): void {
   if (!column) return;
   const visibleEnd = scroller.clientWidth - (total?.offsetWidth ?? 0);
   scroller.scrollLeft = Math.max(column.offsetLeft + column.offsetWidth - visibleEnd, 0);
+}
+
+/** The pinned header copy cannot scroll by itself: it follows the table, and passes sideways wheels on. */
+function pinHeader(scroller: HTMLElement, signal: AbortSignal): void {
+  const head = scroller.parentElement?.querySelector<HTMLElement>('[data-schedule-head]');
+  if (!head) return;
+  const follow = () => (head.scrollLeft = scroller.scrollLeft);
+  follow();
+  scroller.addEventListener('scroll', follow, { signal, passive: true });
+  head.addEventListener(
+    'wheel',
+    (event) => {
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      scroller.scrollLeft += event.deltaX;
+      event.preventDefault();
+    },
+    { signal }
+  );
 }
 
 function initSchedulePage(signal: AbortSignal): void {
@@ -335,7 +353,10 @@ function initSchedulePage(signal: AbortSignal): void {
   const table = page.querySelector<HTMLTableElement>('[data-schedule-table]');
   if (table) ensureTabStop(table);
   const scroller = page.querySelector<HTMLElement>('[data-schedule-scroll]');
-  if (scroller) scrollToCurrentMonth(scroller);
+  if (scroller) {
+    scrollToCurrentMonth(scroller);
+    pinHeader(scroller, signal);
+  }
 
   document.addEventListener(
     'click',
