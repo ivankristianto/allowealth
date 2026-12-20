@@ -94,4 +94,11 @@ describe('OAuth provider insecure redirect URIs', () => {
     expect(allowInsecureRedirectUri?.(new URL('http://attacker.example/callback'))).toBe(false);
     expect(allowInsecureRedirectUri?.(new URL('http://localhost:9999/callback'))).toBe(false);
   });
+
+  it('rejects an http redirect to the same host when the app is served over https', () => {
+    const { allowInsecureRedirectUri: allowOnHttps } =
+      getOAuthProviderOptions('https://app.example.com');
+
+    expect(allowOnHttps?.(new URL('http://app.example.com/oauth/display-token'))).toBe(false);
+  });
 });
