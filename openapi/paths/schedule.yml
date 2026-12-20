@@ -363,8 +363,13 @@ paths:
       tags: [Schedule]
       summary: Income from scheduled holdings for a calendar year
       description: |
-        Twelve cells per holding with group, owner and household totals in the primary currency. A month that is over and has transactions in it or after it shows linked receipts (zero, flagged `missed`, when something was expected and nothing is linked). Any other month shows the schedule: the hand edit if there is one, else the computed amount. Totals count income only. `realized` lists passive income not linked to a holding and, apart from it, the categories set as capital gains.
+        Twelve cells per holding with group, owner and household totals in the primary currency. A month that is over and lies between the workspace's first and last recorded month shows linked receipts (zero, flagged `missed`, when something was expected and nothing is linked). Any other month shows the schedule: the hand edit if there is one, else the computed amount. A past month from before the first record is marked `before_records`; its schedule counts in `summary.before_records`, not in `summary.remaining`.
+
+        A linked transaction counts as received only while it is income, in a passive category that is not a capital gain category, and in the holding's currency. A link that stopped counting is kept and reported in the cell's `unmatched_receipts`. A late payment counts in the month it was linked for. Totals count income only. `realized` lists passive income not linked to a holding and, apart from it, the categories set as capital gains.
+
+        The response names every holding, so an app password needs `accounts:read` as well.
       x-required-permission: analytics:read
+      x-also-requires: [accounts:read]
       security:
         - sessionAuth: []
         - bearerAuth: []
@@ -413,7 +418,10 @@ paths:
       summary: Recurring bills and installments for a calendar year
       description: |
         Computed from recurring expense templates by date, including templates completed during the year. Installments carry their payment number and the month of the last payment.
+
+        The response names every recurring template, so an app password needs `recurring:read` as well.
       x-required-permission: analytics:read
+      x-also-requires: [recurring:read]
       security:
         - sessionAuth: []
         - bearerAuth: []
@@ -533,8 +541,11 @@ paths:
       tags: [Schedule]
       summary: List transactions that can be linked to a holding
       description: |
-        Passive income transactions in the holding's currency dated in `month` or the month after, that are not linked to another holding.
+        Passive income transactions in the holding's currency dated in `month` or the month after (`late`) that are not linked yet, plus every transaction linked to this holding for `month`. A linked transaction that no longer counts carries an `issue`: `not_income`, `not_passive`, `capital_gain` or `currency`.
+
+        The response lists transactions, so an app password needs `transactions:read` as well.
       x-required-permission: accounts:read
+      x-also-requires: [transactions:read]
       security:
         - sessionAuth: []
         - bearerAuth: []
@@ -552,7 +563,7 @@ paths:
           description: Month as YYYY-MM
           schema:
             type: string
-            pattern: '^\\d{4}-(0[1-9]|1[0-2])$'
+            pattern: '^(19|20|21)\\d{2}-(0[1-9]|1[0-2])$'
       responses:
         '200':
           description: Successful response
@@ -584,10 +595,11 @@ paths:
       tags: [Schedule]
       summary: Link a receipt to a holding
       description: |
-        Marks an income transaction as a payout of the holding. The transaction must be income in a passive category and in the holding's currency. 409 when it is already linked.
+        Marks an income transaction as a payout of the holding. The transaction must be income in a passive category and in the holding's currency. A transaction in a capital gain category is refused with 400: it counts under gains. Pass `month` when the money arrived the month after it was due, so the payment counts in the month it was due. 409 when it is already linked.
 
-        A workspace admin or member may call it with a session.
+        A workspace admin or member may call it with a session. An app password needs `transactions:update` as well, and its category and own-transactions limits apply.
       x-required-permission: accounts:write
+      x-also-requires: [transactions:update]
       security:
         - sessionAuth: []
         - bearerAuth: []
@@ -603,6 +615,10 @@ paths:
                   type: string
                 account_id:
                   type: string
+                month:
+                  type: string
+                  pattern: '^(19|20|21)\\d{2}-(0[1-9]|1[0-2])$'
+                  description: The month the payment was due. The transaction must be dated in it or in the month after. Defaults to the transaction's own month
       responses:
         '201':
           description: Successful response
@@ -642,8 +658,9 @@ paths:
       description: |
         Removes the link. The transaction itself is not changed.
 
-        A workspace admin or member may call it with a session.
+        A workspace admin or member may call it with a session. An app password needs `transactions:update` as well, and its category and own-transactions limits apply.
       x-required-permission: accounts:write
+      x-also-requires: [transactions:update]
       security:
         - sessionAuth: []
         - bearerAuth: []

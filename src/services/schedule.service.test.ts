@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import * as schema from '@/db/schema/sqlite';
 import { resetCacheManager } from '@/lib/cache';
@@ -6,7 +7,8 @@ import type { UpsertScheduleInput } from '@/lib/contracts/schedule';
 import { ExchangeRateService } from './exchange-rate.service';
 import { FireSettingsService } from './fire-settings.service';
 import { ScheduleService } from './schedule.service';
-import { ServiceError } from './service-errors';
+import { runWithTokenActor, type TokenActor } from '@/lib/token-actor';
+import { ServiceError, TokenLimitError } from './service-errors';
 import { createFinanceFixture, type FinanceFixture } from './test-helpers/finance-fixtures';
 
 // December 2026, with transactions recorded from January to November
@@ -157,7 +159,8 @@ describe('ScheduleService', () => {
 
   test('a rate step recomputes the payments after it', async () => {
     await service.upsert(ws, user, bond, GOV_BOND);
-    await service.addRateStep(ws, bond, { effective_from: '2027-10-01', rate_pct: '7' });
+    // Effective on the April coupon date, so the whole period to October pays 7%
+    await service.addRateStep(ws, bond, { effective_from: '2027-04-15', rate_pct: '7' });
     expect(await cellsOf(2027)).toEqual({
       'Gov Bond A': { '04': 'scheduled:16500000', '10': 'scheduled:17500000' },
     });
@@ -322,6 +325,7 @@ describe('ScheduleService', () => {
       expected: '32900000',
       received: '16400000',
       remaining: '16500000',
+      before_records: '0',
       monthly_average: '2741667',
       current_month: '16500000',
       next_payment_date: null,
@@ -464,6 +468,344 @@ describe('ScheduleService', () => {
       expect(await service.unlinkReceipt(ws, coupon)).toBe(true);
       expect(await service.unlinkReceipt(ws, coupon)).toBe(false);
     });
+  });
+
+  describe('a linked receipt is checked on every read', () => {
+    let coupon: string;
+    const edit = (values: Partial<typeof schema.transactions.$inferInsert>) =>
+      fixture.memory.db
+        .update(schema.transactions)
+        .set(values)
+        .where(eq(schema.transactions.id, coupon))
+        .run();
+    const april = async () => {
+      const result = await service.getYear(ws, { year: 2026 }, NOW);
+      return { result, cell: result.holdings[0]!.cells[3]! };
+    };
+    const linkRows = () => fixture.memory.db.select().from(schema.scheduleReceipts).all();
+
+    beforeEach(async () => {
+      await service.upsert(ws, user, bond, GOV_BOND);
+      coupon = receipt('2026-04-15', '3000000');
+      await service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond });
+    });
+
+    test('it counts while it is passive income in the holding currency', async () => {
+      const { result, cell } = await april();
+      expect(cell).toMatchObject({ basis: 'received', amount: '3000000', unmatched_receipts: 0 });
+      expect(result.summary.received).toBe('3000000');
+      expect(result.realized.passive_income_totals.months[3]).toBe('3000000');
+    });
+
+    test('recategorised to salary it stops counting, and the link is kept and flagged', async () => {
+      const salary = fixture.addCategory({ name: 'Salary', type: 'income' });
+      edit({ category_id: salary });
+
+      const { result, cell } = await april();
+      expect(cell).toMatchObject({ basis: 'missed', amount: '0', unmatched_receipts: 1 });
+      expect(result.summary.received).toBe('0');
+      expect(result.totals.months[3]).toBe('0');
+      expect(result.realized.passive_income_totals.months[3]).toBe('0');
+      expect(linkRows()).toHaveLength(1);
+
+      const [listed] = await service.listReceiptCandidates(ws, bond, '2026-04');
+      expect(listed).toMatchObject({ transaction_id: coupon, linked: true, issue: 'not_passive' });
+    });
+
+    test('turned into an expense it stops counting', async () => {
+      edit({ type: 'expense' });
+      const { result, cell } = await april();
+      expect(cell).toMatchObject({ basis: 'missed', unmatched_receipts: 1 });
+      expect(result.summary.received).toBe('0');
+      const [listed] = await service.listReceiptCandidates(ws, bond, '2026-04');
+      expect(listed).toMatchObject({ linked: true, issue: 'not_income' });
+    });
+
+    test('changed to another currency it is not added to the holding at par', async () => {
+      edit({ currency: 'USD', amount: '200' });
+      const { result, cell } = await april();
+      expect(cell).toMatchObject({ basis: 'missed', amount: '0', unmatched_receipts: 1 });
+      expect(result.totals.total).toBe('0');
+      const [listed] = await service.listReceiptCandidates(ws, bond, '2026-04');
+      expect(listed).toMatchObject({ linked: true, issue: 'currency' });
+    });
+
+    test('a holding whose only trace in a year is a broken link still shows, so it can be fixed', async () => {
+      await service.upsert(ws, user, bond, { ...GOV_BOND, purchase_date: '2027-01-10' });
+      edit({ type: 'expense' });
+      const { result } = await april();
+      expect(result.holdings).toHaveLength(1);
+      expect(result.holdings[0]!.cells[3]!.unmatched_receipts).toBe(1);
+    });
+
+    test('when its category becomes a capital gain it counts under gains only, once', async () => {
+      await service.updateSettings(ws, { capital_gain_category_ids: [interest] });
+      const { result, cell } = await april();
+      expect(cell).toMatchObject({ basis: 'missed', unmatched_receipts: 1 });
+      expect(result.summary.received).toBe('0');
+      expect(result.totals.total).toBe('0');
+      expect(result.realized.gains_totals.months[3]).toBe('3000000');
+      expect(result.realized.passive_totals.total).toBe('0');
+      expect(result.realized.passive_income_totals.total).toBe('0');
+      const [listed] = await service.listReceiptCandidates(ws, bond, '2026-04');
+      expect(listed).toMatchObject({ linked: true, issue: 'capital_gain' });
+    });
+
+    test('a broken link does not set the payment day', async () => {
+      await service.upsert(ws, user, bond, {
+        instrument_group: 'corporate_bond',
+        principal: '1000',
+        frequency: 'manual',
+        purchase_date: '2025-01-10',
+      });
+      expect((await april()).result.holdings[0]!.payment_day).toEqual({
+        day: 15,
+        source: 'last_receipt',
+      });
+      edit({ type: 'expense' });
+      expect((await april()).result.holdings[0]!.payment_day).toBeNull();
+    });
+  });
+
+  describe('capital gains stay out of receipts', () => {
+    test('a sale cannot be linked and is not offered, and it counts under gains only', async () => {
+      await service.upsert(ws, user, bond, GOV_BOND);
+      const gains = fixture.addCategory({
+        name: 'Take profit',
+        type: 'income',
+        income_source_type: 'passive',
+      });
+      await service.updateSettings(ws, { capital_gain_category_ids: [gains] });
+      const sale = fixture.addTransaction({
+        type: 'income',
+        amount: '4000000',
+        date: '2026-04-20',
+        accountId: bank,
+        categoryId: gains,
+      });
+
+      expect(await service.listReceiptCandidates(ws, bond, '2026-04')).toEqual([]);
+      const error = await service
+        .linkReceipt(ws, user, { transaction_id: sale, account_id: bond })
+        .then(
+          () => null,
+          (caught: unknown) => caught
+        );
+      expect(error).toBeInstanceOf(ServiceError);
+      expect((error as ServiceError).statusCode).toBe(400);
+      expect((error as ServiceError).message).toContain('capital gain');
+
+      const result = await service.getYear(ws, { year: 2026 }, NOW);
+      expect(result.summary.received).toBe('0');
+      expect(result.realized.gains_totals.total).toBe('4000000');
+      expect(result.realized.passive_income_totals.total).toBe('0');
+    });
+  });
+
+  describe('a payment that arrives late', () => {
+    beforeEach(async () => {
+      await service.upsert(ws, user, bond, GOV_BOND);
+    });
+
+    test('linked from the month it was due, it clears that month and shows when it arrived', async () => {
+      const late = receipt('2026-05-02', '16500000');
+      expect(
+        await service.linkReceipt(ws, user, {
+          transaction_id: late,
+          account_id: bond,
+          month: '2026-04',
+        })
+      ).toEqual({ transaction_id: late, account_id: bond, month: '2026-04' });
+
+      expect(await cellsOf(2026)).toEqual({
+        'Gov Bond A': { '04': 'received:16500000', '10': 'missed:0' },
+      });
+      const result = await service.getYear(ws, { year: 2026 }, NOW);
+      expect(result.missed_count).toBe(1);
+      // What was realised in May stays in May
+      expect(result.realized.passive_income_totals.months[4]).toBe('16500000');
+
+      expect(await service.listReceiptCandidates(ws, bond, '2026-04')).toMatchObject([
+        { transaction_id: late, date: '2026-05-02', linked: true, late: true, issue: null },
+      ]);
+      expect(await service.listReceiptCandidates(ws, bond, '2026-05')).toEqual([]);
+    });
+
+    test('a December payment that lands in January counts in the year it was due', async () => {
+      await service.upsert(ws, user, bond, { ...GOV_BOND, first_payment_date: '2025-06-15' });
+      fixture.addTransaction({ type: 'expense', amount: '1', date: '2025-01-02', accountId: bank });
+      const late = receipt('2026-01-03', '16500000');
+      await service.linkReceipt(ws, user, {
+        transaction_id: late,
+        account_id: bond,
+        month: '2025-12',
+      });
+      expect((await cellsOf(2025))['Gov Bond A']).toMatchObject({ '12': 'received:16500000' });
+      expect((await cellsOf(2026))['Gov Bond A']!['01']).toBeUndefined();
+    });
+
+    test('a transaction dated outside the month and the next cannot be linked to it', async () => {
+      const far = receipt('2026-06-02', '16500000');
+      const error = await service
+        .linkReceipt(ws, user, { transaction_id: far, account_id: bond, month: '2026-04' })
+        .then(
+          () => null,
+          (caught: unknown) => caught
+        );
+      expect((error as ServiceError).statusCode).toBe(400);
+      const early = receipt('2026-03-30', '16500000');
+      await expect(
+        service.linkReceipt(ws, user, { transaction_id: early, account_id: bond, month: '2026-04' })
+      ).rejects.toBeInstanceOf(ServiceError);
+    });
+  });
+
+  test('months from before the first record show the schedule but are not still expected', async () => {
+    const later = createFinanceFixture();
+    const laterService = new ScheduleService(later.memory.db);
+    const cash = later.addAccount({ name: 'Everyday', type: 'bank_account', balance: '1' });
+    const held = later.addAccount({ name: 'Gov Bond A', type: 'bond', balance: '500000000' });
+    // Records start in July
+    later.addTransaction({ type: 'expense', amount: '1', date: '2026-07-03', accountId: cash });
+    later.addTransaction({ type: 'expense', amount: '1', date: '2026-11-28', accountId: cash });
+    await laterService.upsert(later.workspaceId, later.userId, held, {
+      ...GOV_BOND,
+      first_payment_date: '2025-06-15',
+    });
+
+    const result = await laterService.getYear(later.workspaceId, { year: 2026 }, NOW);
+    expect(result.months.map((month) => month.before_records)).toEqual([
+      ...Array(6).fill(true),
+      ...Array(6).fill(false),
+    ]);
+    expect(result.months.map((month) => month.closed)).toEqual([
+      ...Array(6).fill(false),
+      ...Array(5).fill(true),
+      false,
+    ]);
+    // June is shown as scheduled, December is the only payment still awaited
+    expect(result.holdings[0]!.cells[5]).toMatchObject({ basis: 'scheduled', amount: '16500000' });
+    expect(result.summary).toMatchObject({
+      expected: '33000000',
+      received: '0',
+      remaining: '16500000',
+      before_records: '16500000',
+    });
+    expect(result.missed_count).toBe(0);
+  });
+
+  test('other passive income rows add up to their totals after conversion', async () => {
+    const usdBank = fixture.addAccount({
+      name: 'USD savings',
+      type: 'bank_account',
+      balance: '0',
+      currency: 'USD',
+    });
+    const months = ['2026-01', '2026-02', '2026-03'];
+    await new ExchangeRateService(fixture.memory.db).upsertMany(
+      ws,
+      user,
+      months.map((month) => ({
+        base_currency: 'USD',
+        quote_currency: 'IDR',
+        month,
+        rate: '16250.5',
+      }))
+    );
+    // 0.33 × 16250.5 is 5362.665: 5363 a month, 16089 for the three, not 16088
+    for (const month of months) receipt(`${month}-05`, '0.33', usdBank, 'USD');
+
+    const { realized } = await service.getYear(ws, { year: 2026 }, NOW);
+    const sum = (values: string[]) => values.reduce((total, value) => total + Number(value), 0);
+    for (const row of realized.passive) expect(sum(row.months)).toBe(Number(row.total));
+    expect(sum(realized.passive.map((row) => row.total))).toBe(
+      Number(realized.passive_totals.total)
+    );
+    expect(realized.passive[0]).toMatchObject({ name: 'Interest', total: '16089' });
+    expect(realized.passive_totals.total).toBe('16089');
+    expect(realized.passive_income_totals.total).toBe('16089');
+  });
+
+  test('a coupon booked by one member for another member’s bond counts for the bond’s owner', async () => {
+    const spouse = 'ws-finance-spouse';
+    fixture.memory.db
+      .insert(schema.users)
+      .values({
+        id: spouse,
+        workspace_id: ws,
+        name: 'Spouse',
+        role: 'member',
+        email: 'spouse@example.test',
+      })
+      .run();
+    await service.upsert(ws, user, bond, GOV_BOND);
+    const coupon = receipt('2026-04-15', '16500000');
+    fixture.memory.db
+      .update(schema.transactions)
+      .set({ created_by_user_id: spouse })
+      .where(eq(schema.transactions.id, coupon))
+      .run();
+    await service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond });
+
+    const owner = await service.getYear(ws, { year: 2026, ownerId: user }, NOW);
+    expect(owner.totals.months[3]).toBe('16500000');
+    expect(owner.realized.passive_income_totals.months[3]).toBe('16500000');
+    const booker = await service.getYear(ws, { year: 2026, ownerId: spouse }, NOW);
+    expect(booker.holdings).toEqual([]);
+    expect(booker.realized.passive_income_totals.months[3]).toBe('0');
+  });
+
+  describe('app password limits on receipt links', () => {
+    const actor = (limits: TokenActor['limits']): TokenActor => ({
+      kind: 'app_password',
+      tokenId: 'pat_schedule',
+      tokenName: 'Agent',
+      userId: user,
+      workspaceId: ws,
+      limits,
+    });
+    const refused = (run: () => Promise<unknown>) =>
+      run().then(
+        () => null,
+        (caught: unknown) => caught
+      );
+
+    test('an own-transactions token cannot link or unlink a transaction it did not create', async () => {
+      await service.upsert(ws, user, bond, GOV_BOND);
+      const coupon = receipt('2026-04-15', '16500000');
+      const limited = actor({ own_transactions_only: true });
+      expect(
+        await runWithTokenActor(limited, () =>
+          refused(() => service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond }))
+        )
+      ).toBeInstanceOf(TokenLimitError);
+
+      await service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond });
+      expect(
+        await runWithTokenActor(limited, () => refused(() => service.unlinkReceipt(ws, coupon)))
+      ).toBeInstanceOf(TokenLimitError);
+      expect(fixture.memory.db.select().from(schema.scheduleReceipts).all()).toHaveLength(1);
+    });
+
+    test('a category-limited token can link only inside its categories', async () => {
+      await service.upsert(ws, user, bond, GOV_BOND);
+      const coupon = receipt('2026-04-15', '16500000');
+      expect(
+        await runWithTokenActor(actor({ category_ids: ['another-category'] }), () =>
+          refused(() => service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond }))
+        )
+      ).toBeInstanceOf(TokenLimitError);
+      await runWithTokenActor(actor({ category_ids: [interest] }), () =>
+        service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond })
+      );
+      expect(fixture.memory.db.select().from(schema.scheduleReceipts).all()).toHaveLength(1);
+    });
+  });
+
+  test('the accounts with a schedule are listed whatever the year', async () => {
+    expect(await service.scheduledAccountIds(ws)).toEqual([]);
+    await service.upsert(ws, user, bond, GOV_BOND);
+    expect(await service.scheduledAccountIds(ws)).toEqual([bond]);
   });
 
   test('removing a schedule removes its overrides, steps and links but not the transactions', async () => {

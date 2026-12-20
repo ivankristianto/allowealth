@@ -4,6 +4,7 @@ import {
   buildHoldingYear,
   computePayments,
   estimatePaymentDate,
+  isBeforeRecords,
   isMonthClosed,
   paymentDayBasis,
   resolveCell,
@@ -86,29 +87,127 @@ describe('computePayments', () => {
     ]);
   });
 
-  test('a floating-rate step changes the payments dated on or after it', () => {
+  test('a rate step on a coupon date reprices the period that starts there', () => {
     const terms: ScheduleTerms = {
       ...BOND,
       principal: '200000000',
       coupon_rate_pct: '6',
       frequency: 'monthly',
-      first_payment_date: '2026-01-10',
+      first_payment_date: '2026-01-09',
       purchase_date: '2025-12-01',
-      maturity_date: '2026-05-10',
+      maturity_date: '2026-05-09',
     };
     const payments = computePayments(
       terms,
-      [{ effective_from: '2026-03-10', rate_pct: '6.6' }],
+      [{ effective_from: '2026-03-09', rate_pct: '6.6' }],
       'IDR',
       '2026-12-31'
     );
+    // The March coupon accrued from 9 February at 6%; the step starts with the next period
     expect(payments.map((payment) => payment.amount.toFixed())).toEqual([
       '1000000',
       '1000000',
-      '1100000',
+      '1000000',
       '1100000',
       '1100000',
     ]);
+  });
+
+  test('a rate step inside a bond period splits the coupon by days', () => {
+    const terms: ScheduleTerms = {
+      ...BOND,
+      principal: '200000000',
+      coupon_rate_pct: '6',
+      frequency: 'monthly',
+      first_payment_date: '2026-01-09',
+      purchase_date: '2025-12-01',
+      maturity_date: '2026-03-09',
+    };
+    const payments = computePayments(
+      terms,
+      [{ effective_from: '2026-02-23', rate_pct: '6.6' }],
+      'IDR',
+      '2026-12-31'
+    );
+    // 9 Feb to 9 Mar is 28 days: 14 at 6% (500,000) and 14 at 6.6% (550,000)
+    expect(payments.map((payment) => [payment.date, payment.amount.toFixed()])).toEqual([
+      ['2026-01-09', '1000000'],
+      ['2026-02-09', '1000000'],
+      ['2026-03-09', '1050000'],
+    ]);
+    expect(payments[2]!.rate_pct).toBe('6.6');
+  });
+
+  test('a rate step inside a deposit term applies from its own day only', () => {
+    // 73,000,000 at 4% is 8,000 a day; at 8% it is 16,000 a day
+    const deposit: ScheduleTerms = {
+      instrument_group: 'time_deposit',
+      principal: '73000000',
+      coupon_rate_pct: '4',
+      frequency: 'at_maturity',
+      first_payment_date: null,
+      purchase_date: '2026-01-04',
+      maturity_date: '2027-01-04',
+      disposed_on: null,
+    };
+    const payments = computePayments(
+      deposit,
+      [{ effective_from: '2027-01-03', rate_pct: '8' }],
+      'IDR',
+      '2027-12-31'
+    );
+    // 364 days at 8,000 and the last day at 16,000, not a full year at 8%
+    expect(payments.map((payment) => payment.amount.toFixed())).toEqual(['2928000']);
+  });
+
+  test('a bond that matures off its payment cycle pays the last short period at maturity', () => {
+    // 100,000,000 at 7.3% is 1,825,000 a quarter and 20,000 a day
+    const terms: ScheduleTerms = {
+      ...BOND,
+      instrument_group: 'corporate_bond',
+      principal: '100000000',
+      coupon_rate_pct: '7.3',
+      frequency: 'quarterly',
+      first_payment_date: '2026-03-09',
+      purchase_date: '2026-01-05',
+      maturity_date: '2026-09-23',
+    };
+    const pay = (value: ScheduleTerms) =>
+      computePayments(value, [], 'IDR', '2027-12-31').map((payment) => [
+        payment.date,
+        payment.amount.toFixed(),
+      ]);
+    expect(pay(terms)).toEqual([
+      ['2026-03-09', '1825000'],
+      ['2026-06-09', '1825000'],
+      ['2026-09-09', '1825000'],
+      ['2026-09-23', '280000'],
+    ]);
+    // Sold before maturity: the buyer gets the running coupon, so no short period
+    expect(pay({ ...terms, disposed_on: '2026-09-16' })).toHaveLength(3);
+    // On the cycle: nothing extra
+    expect(pay({ ...terms, maturity_date: '2026-09-09' })).toHaveLength(3);
+  });
+
+  test('a monthly deposit that matures after its interest day pays the last days too', () => {
+    // 73,000,000 at 5% is 10,000 a day
+    const deposit: ScheduleTerms = {
+      instrument_group: 'time_deposit',
+      principal: '73000000',
+      coupon_rate_pct: '5',
+      frequency: 'monthly',
+      first_payment_date: '2026-02-14',
+      purchase_date: '2026-01-14',
+      maturity_date: '2026-04-19',
+      disposed_on: null,
+    };
+    const cells = year({ terms: deposit, isClosed: () => false });
+    expect(shown(cells)).toEqual({
+      '02': 'scheduled:310000',
+      '03': 'scheduled:280000',
+      '04': 'scheduled:360000',
+    });
+    expect(cells[3]!.payment_dates).toEqual(['2026-04-14', '2026-04-19']);
   });
 
   test('a deposit paid at maturity accrues actual days over 365', () => {
@@ -478,5 +577,24 @@ describe('paymentDayBasis', () => {
     const manual = { ...BOND, frequency: 'manual' as const, coupon_rate_pct: null };
     expect(paymentDayBasis(manual, '2026-11-27')).toEqual({ day: 27, source: 'last_receipt' });
     expect(paymentDayBasis(manual, null)).toBeNull();
+  });
+});
+
+describe('isBeforeRecords', () => {
+  const recorded = { current: '2026-12', first: '2026-07', last: '2026-11' };
+
+  test('only past months from before the first record', () => {
+    expect(isBeforeRecords('2026-06', recorded)).toBe(true);
+    expect(isBeforeRecords('2025-12', recorded)).toBe(true);
+    expect(isBeforeRecords('2026-07', recorded)).toBe(false);
+    expect(isBeforeRecords('2026-12', recorded)).toBe(false);
+    expect(isMonthClosed('2026-06', recorded)).toBe(false);
+  });
+
+  test('a workspace with no records, or one whose records start in the future, has none', () => {
+    expect(isBeforeRecords('2026-06', { current: '2026-12', first: null, last: null })).toBe(false);
+    expect(
+      isBeforeRecords('2027-01', { current: '2026-12', first: '2027-03', last: '2027-03' })
+    ).toBe(false);
   });
 });

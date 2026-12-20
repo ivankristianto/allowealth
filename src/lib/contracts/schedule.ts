@@ -21,7 +21,7 @@ import {
   type InferOutput,
 } from 'valibot';
 import type { Currency } from '@/lib/constants/currency';
-import { isoDateSchema, monthSchema } from '@/lib/contracts/fire-analytics';
+import { isoDateSchema } from '@/lib/contracts/fire-analytics';
 import { INSTRUMENT_GROUPS, SCHEDULE_FREQUENCIES } from '@/lib/constants/schedule';
 import { nonNegativeAmountSchema, positiveAmountSchema } from '@/lib/validation/amount';
 
@@ -109,9 +109,17 @@ export const createRateStepSchema = object({
 export type CreateRateStepInput = InferOutput<typeof createRateStepSchema>;
 
 /** POST /api/schedule/receipts */
+/** A month in the years the schedule pages accept. */
+export const scheduleMonthSchema = pipe(
+  string(),
+  regex(/^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/, 'Month must be YYYY-MM between 1900 and 2199')
+);
+
 export const linkReceiptSchema = object({
   transaction_id: pipe(string(), regex(/^[A-Za-z0-9_-]{1,64}$/, 'Invalid transaction id')),
   account_id: pipe(string(), regex(/^[A-Za-z0-9_-]{1,64}$/, 'Invalid account id')),
+  /** The month the payment was due, when the money arrived the month after. */
+  month: optional(scheduleMonthSchema),
 });
 export type LinkReceiptInput = InferOutput<typeof linkReceiptSchema>;
 
@@ -127,7 +135,7 @@ export const scheduleYearQuerySchema = object({
 
 export const receiptCandidatesQuerySchema = object({
   account_id: linkReceiptSchema.entries.account_id,
-  month: monthSchema,
+  month: scheduleMonthSchema,
 });
 
 export const SCHEDULE_SETTINGS_DEFAULTS = {
@@ -198,6 +206,8 @@ export interface ScheduleCell {
   /** For a month that shows the schedule: when the payment should land. An estimate. */
   estimated_date: string | null;
   estimated_date_source: 'terms' | 'last_receipt' | null;
+  /** Linked transactions that no longer count: not income, not passive, a gain or another currency. */
+  unmatched_receipts: number;
 }
 
 export interface ScheduleHolding extends AccountSchedule {
@@ -230,7 +240,8 @@ export interface ScheduleYearResponse {
   year: number;
   currency: Currency;
   current_month: string;
-  months: Array<{ month: string; closed: boolean }>;
+  /** `before_records`: a past month from before the workspace's first record. */
+  months: Array<{ month: string; closed: boolean; before_records: boolean }>;
   owner_id: string | null;
   owners: Array<{ id: string; name: string }>;
   holdings: ScheduleHolding[];
@@ -240,10 +251,13 @@ export interface ScheduleYearResponse {
   missed_count: number;
   /** Headline figures in the primary currency, scheduled holdings only. */
   summary: {
-    /** Received plus still expected: the year total of the grid. */
+    /** Received, still expected and before records: the year total of the grid. */
     expected: string;
     received: string;
+    /** Not received yet, from the first recorded month onward. */
     remaining: string;
+    /** The schedule of past months from before the first record: neither received nor awaited. */
+    before_records: string;
     monthly_average: string;
     /** Total of the workspace's current month; null when it is outside this year. */
     current_month: string | null;
@@ -278,9 +292,15 @@ export interface ReceiptCandidate {
   currency: Currency;
   description: string | null;
   landing_account: string;
-  category: string;
+  category: string | null;
   linked: boolean;
+  /** The money arrived in the month after the one it is listed under. */
+  late: boolean;
+  /** Why a linked transaction no longer counts as a receipt; null when it does. */
+  issue: ReceiptIssue | null;
 }
+
+export type ReceiptIssue = 'not_income' | 'not_passive' | 'capital_gain' | 'currency';
 
 export interface ExpenseScheduleRow {
   template_id: string;

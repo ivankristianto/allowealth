@@ -111,6 +111,8 @@ export const scheduleReceipts = sqliteTable(
     created_by_user_id: text('created_by_user_id').references(() => users.id, {
       onDelete: 'set null',
     }),
+    // YYYY-MM the payment was due, when the money arrived in a later month; null means the transaction's own month
+    due_month: text('due_month'),
     created_at: timestamps.created_at,
   },
   (table) => [

@@ -40,6 +40,10 @@ import {
   accountSnapshots,
   accountSnapshotItems,
   accountCashflows,
+  accountRateSteps,
+  accountScheduleOverrides,
+  accountSchedules,
+  scheduleReceipts,
   sinkingFunds,
   exchangeRates,
   sessions,
@@ -253,6 +257,10 @@ async function clearAllTables() {
     await db.delete(auditLogs);
     await db.delete(passwordResetTokens);
     await db.delete(sessions);
+    await db.delete(scheduleReceipts);
+    await db.delete(accountScheduleOverrides);
+    await db.delete(accountRateSteps);
+    await db.delete(accountSchedules);
     await db.delete(accountCashflows);
     await db.delete(sinkingFunds);
     await db.delete(exchangeRates);

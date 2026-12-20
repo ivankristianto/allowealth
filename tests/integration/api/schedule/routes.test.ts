@@ -427,7 +427,7 @@ describe('overrides and rate steps', () => {
     const created = await postRateStep(
       routeContext(home.member, 'POST', `${schedulePath(homeData.bondId)}/rate-steps`, {
         params: { id: homeData.bondId },
-        body: { effective_from: '2027-10-01', rate_pct: '7' },
+        body: { effective_from: '2027-04-15', rate_pct: '7' },
       })
     );
     expect(created.status).toBe(201);

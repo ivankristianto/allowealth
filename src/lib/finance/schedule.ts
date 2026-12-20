@@ -66,11 +66,16 @@ function soldBeforePayout(terms: ScheduleTerms, payoutDate: string): boolean {
   return terms.disposed_on !== null && terms.disposed_on < (terms.maturity_date ?? payoutDate);
 }
 
-/** Payment dates up to `until`, each with the date interest started accruing for it. */
-function paymentPeriods(
-  terms: ScheduleTerms,
-  until: string
-): Array<{ date: string; accrues_from: string; accrues_to: string }> {
+interface PaymentPeriod {
+  date: string;
+  accrues_from: string;
+  accrues_to: string;
+  /** A short last period up to a maturity that is off the payment cycle; always priced by days. */
+  stub?: boolean;
+}
+
+/** Payment dates up to `until`, each with the days interest accrued for it. */
+function paymentPeriods(terms: ScheduleTerms, until: string): PaymentPeriod[] {
   if (terms.frequency === 'manual') return [];
 
   if (terms.frequency === 'at_maturity') {
@@ -87,7 +92,7 @@ function paymentPeriods(
   const lastHeld = lastHeldDate(terms);
   const end = lastHeld !== null && lastHeld < until ? lastHeld : until;
 
-  const periods: Array<{ date: string; accrues_from: string; accrues_to: string }> = [];
+  const periods: PaymentPeriod[] = [];
   let previous = terms.purchase_date;
   for (let index = 0; ; index += 1) {
     const date = shiftDate(terms.first_payment_date, index * periodMonths);
@@ -97,13 +102,41 @@ function paymentPeriods(
       previous = date;
     }
   }
+
+  const maturity = terms.maturity_date;
+  if (maturity !== null && maturity <= until && maturity > previous && lastHeld === maturity) {
+    periods.push({ date: maturity, accrues_from: previous, accrues_to: maturity, stub: true });
+  }
   return periods;
+}
+
+/** The period cut at every rate step inside it: a step applies from its own date. */
+function rateSegments(
+  terms: ScheduleTerms,
+  steps: readonly RateStep[],
+  period: PaymentPeriod
+): Array<{ rate_pct: string; days: number }> {
+  const cuts = steps
+    .map((step) => step.effective_from)
+    .filter((date) => date > period.accrues_from && date < period.accrues_to)
+    .sort();
+  const starts = [period.accrues_from, ...cuts];
+  const segments: Array<{ rate_pct: string; days: number }> = [];
+  for (const [index, start] of starts.entries()) {
+    const ratePct = rateOn(terms, steps, start);
+    if (ratePct === null) return [];
+    segments.push({
+      rate_pct: ratePct,
+      days: daysBetween(start, starts[index + 1] ?? period.accrues_to),
+    });
+  }
+  return segments;
 }
 
 /**
  * Every payment of a holding up to `until` (YYYY-MM-DD), each rounded once.
- * Bonds pay equal periods (principal × rate × months ÷ 12); time deposits and anything paid
- * at maturity accrue by actual days over 365.
+ * Bonds pay equal periods (principal × rate × months ÷ 12); time deposits, anything paid at
+ * maturity and a short last period accrue by actual days over 365. A rate step splits its period by days.
  */
 export function computePayments(
   terms: ScheduleTerms,
@@ -113,16 +146,27 @@ export function computePayments(
 ): ScheduledPayment[] {
   const principal = toDecimal(terms.principal);
   const periodMonths = PERIOD_MONTHS[terms.frequency];
-  const byDays = terms.instrument_group === 'time_deposit' || periodMonths === undefined;
+  const alwaysByDays = terms.instrument_group === 'time_deposit' || periodMonths === undefined;
 
   return paymentPeriods(terms, until).flatMap((period) => {
-    const ratePct = rateOn(terms, steps, period.date);
-    if (ratePct === null) return [];
-    const annual = principal.times(toDecimal(ratePct)).dividedBy(100);
-    const amount = byDays
-      ? annual.times(daysBetween(period.accrues_from, period.accrues_to)).dividedBy(DAYS_PER_YEAR)
-      : annual.times(periodMonths).dividedBy(12);
-    return [{ date: period.date, amount: roundMoney(amount, currency), rate_pct: ratePct }];
+    const segments = rateSegments(terms, steps, period);
+    const totalDays = segments.reduce((sum, segment) => sum + segment.days, 0);
+    if (segments.length === 0 || totalDays <= 0) return [];
+    const byDays = alwaysByDays || period.stub === true;
+    const amount = segments.reduce((sum, segment) => {
+      const annual = principal.times(toDecimal(segment.rate_pct)).dividedBy(100);
+      const share = byDays
+        ? annual.times(segment.days).dividedBy(DAYS_PER_YEAR)
+        : annual.times(periodMonths!).dividedBy(12).times(segment.days).dividedBy(totalDays);
+      return sum.plus(share);
+    }, ZERO);
+    return [
+      {
+        date: period.date,
+        amount: roundMoney(amount, currency),
+        rate_pct: segments[segments.length - 1]!.rate_pct,
+      },
+    ];
   });
 }
 
@@ -173,10 +217,15 @@ export interface RecordedMonths {
   last: string | null;
 }
 
-/** A month is closed once it is over and the workspace has records in it or after it. */
+/** A month is closed once it is over and lies between the workspace's first and last record. */
 export function isMonthClosed(month: string, recorded: RecordedMonths): boolean {
   if (recorded.first === null || recorded.last === null) return false;
   return month < recorded.current && month <= recorded.last && month >= recorded.first;
+}
+
+/** A past month from before the workspace kept records: its schedule is shown, not awaited. */
+export function isBeforeRecords(month: string, recorded: RecordedMonths): boolean {
+  return recorded.first !== null && month < recorded.first && month < recorded.current;
 }
 
 export type CellBasis = 'received' | 'missed' | 'scheduled' | 'override' | 'empty';

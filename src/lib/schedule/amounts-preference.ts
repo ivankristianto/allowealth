@@ -22,6 +22,7 @@ export function resolveExactAmounts(query: URLSearchParams, cookies: AstroCookie
         maxAge: ONE_YEAR_SECONDS,
         sameSite: 'lax',
         httpOnly: true,
+        secure: import.meta.env.PROD,
       });
     }
     return requested === 'exact';
