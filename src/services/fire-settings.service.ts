@@ -142,8 +142,9 @@ export class FireSettingsService {
   }
 
   /**
-   * The keys whose category is still everyday spending or account still Other. Deactivating a
-   * category or closing an account can be undone, so neither drops a review; deleting does.
+   * The keys whose category is still everyday spending or account still Other. A closed account
+   * or a deleted (inactive) category keeps its review, since both can be restored; a deleted
+   * account drops it.
    */
   private async liveReviewKeys(workspaceId: string, keys: string[]): Promise<Set<string>> {
     const ids = (kind: 'category' | 'account') =>
