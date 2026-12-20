@@ -28,6 +28,10 @@ function readFacts(name: string, table: SQLiteTable): TableFacts {
   const config = getTableConfig(table);
   const foreignKeys = config.foreignKeys.flatMap((foreignKey) => {
     const reference = foreignKey.reference();
+    // Diagrams and key columns name one column per foreign key
+    if (reference.columns.length > 1) {
+      throw new Error(`${name} has a composite foreign key; the schema doc cannot draw it yet`);
+    }
     const [column] = reference.columns;
     if (!column) return [];
     return [
@@ -42,10 +46,13 @@ function readFacts(name: string, table: SQLiteTable): TableFacts {
     ...config.indexes.map((index) => ({
       columns: columnNames(index.config.columns),
       unique: Boolean(index.config.unique),
+      // A partial unique index allows repeats outside its WHERE, so it does not make a link 1:1
+      partial: index.config.where !== undefined,
     })),
     ...config.uniqueConstraints.map((constraint) => ({
       columns: columnNames(constraint.columns),
       unique: true,
+      partial: false,
     })),
   ];
   const singleUniqueColumns = new Set(
@@ -53,7 +60,9 @@ function readFacts(name: string, table: SQLiteTable): TableFacts {
   );
   for (const index of indexes) {
     const [only] = index.columns;
-    if (index.unique && index.columns.length === 1 && only) singleUniqueColumns.add(only);
+    if (index.unique && !index.partial && index.columns.length === 1 && only) {
+      singleUniqueColumns.add(only);
+    }
   }
   return {
     name,

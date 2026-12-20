@@ -3,6 +3,9 @@
 How the data model is organised and the rules every table follows. One SQLite schema, defined
 with Drizzle in `src/db/schema/sqlite/`, backs every environment through `bun:sqlite`.
 
+> **Rewritten 2026-12-20.** The earlier hand-kept table and column lists had drifted from the
+> schema and were replaced by the generated reference below. They remain in git history.
+
 This page holds the design. Two generated files hold the facts:
 
 - [database-schema.md](database-schema.md): every table, column, foreign key and index, with a
@@ -20,10 +23,11 @@ foreign key.
 
 1. **Workspace isolation.** A workspace is one household's books. Financial rows carry
    `workspace_id` with `ON DELETE CASCADE`, and every service query filters on it.
-2. **Attribution.** Financial rows record `created_by_user_id`. Tables before migration 0014
-   require it, and so does `sinking_funds`. `exchange_rates`, `account_cashflows` and the four
-   schedule tables allow null with `ON DELETE SET NULL`, so removing a member never blocks a
-   delete. The schema reference lists the rule for each table.
+2. **Attribution.** Most financial rows record `created_by_user_id`. Tables before migration
+   0014 require it, and so does `sinking_funds`. `exchange_rates`, `account_cashflows`,
+   `account_schedules`, `account_schedule_overrides` and `schedule_receipts` allow null with
+   `ON DELETE SET NULL`, so removing a member never blocks a delete. `account_rate_steps` has
+   no attribution column. The schema reference lists the rule for each table.
 3. **Decimal strings.** Money, rates and percentages are text, never floats. Math runs on
    decimal.js in the app or on integer cents in SQL (ADR 016).
 4. **Soft deletes where history matters.** `transactions`, `accounts` and `users` use
@@ -34,8 +38,9 @@ foreign key.
 
 ## Groups
 
-The schema has 44 tables in eight groups. The groups below match `TABLE_GROUPS`, which the
-generator and its test use.
+Every table belongs to one group. The groups below match `TABLE_GROUPS`, which the generator
+uses, and a test fails when this table names a different set of tables than the schema has.
+Counts are in the [schema reference](database-schema.md).
 
 | Group                | Tables                                                                                                                                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -139,6 +144,8 @@ Do not give a seconds column a SQL `.default()`: Drizzle inlines a SQL default i
 ahead of `$defaultFn`. `audit_logs.created_at` is the one millisecond column
 (`mode: 'timestamp_ms'`, SQL default `sqliteTimestampMsNow`).
 
+No column uses `$onUpdate`. A service that changes a row sets `updated_at: new Date()` itself.
+
 Known drift: the first CREATE TABLE migrations gave every seconds column a millisecond SQL
 default, and the DDL still has it. The Drizzle snapshot from migration 0005 on does not, so
 `drizzle-kit generate` stays clean. Only a raw SQL insert that omits the column hits the old
@@ -175,7 +182,8 @@ and balances at the latest rate. ADR 012 covers display; ADR 016 covers the rate
 
 ## Migrations
 
-Migrations live in `drizzle/sqlite/` (0000 to 0016 on main) and run with `bun run db:migrate`.
+Migrations live in `drizzle/sqlite/` and run with `bun run db:migrate`. The history was reset on
+2026-03-10, so `0000` is a single baseline and everything after it is incremental.
 When the database has fewer migrations than `EXPECTED_MIGRATION_COUNT` in
 `src/db/migration-constants.ts`, the migration guard sends a super admin to `/upgrade` and shows
 everyone else a maintenance page. See ADR 007 and the
