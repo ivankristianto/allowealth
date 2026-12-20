@@ -1,27 +1,12 @@
-/** Recurring's scheduled income: record an open holding payment, or end a template that repeats one. */
+/** Recurring's scheduled payments: record one from the queue or calendar, or end a duplicate template. */
 import { csrfFetch } from '@/lib/csrf-client';
 import type { OpenPayment } from '@/lib/contracts/schedule';
-import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
-import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
 import { fillPaymentForm, submitPayment } from './scheduled-payment.client';
 
-async function refresh(region: HTMLElement): Promise<void> {
-  region.setAttribute('aria-busy', 'true');
-  try {
-    replaceWithSanitizedHtml(region, await fetchPartial('/api/schedule/payments'));
-  } catch (error) {
-    addToast(
-      error instanceof PartialRequestError
-        ? error.message
-        : 'Scheduled income could not be reloaded.',
-      'error'
-    );
-  } finally {
-    region.removeAttribute('aria-busy');
-  }
-}
+// RecurringPage reloads the queue, calendar, totals and Schedules list on this event
+const refreshRecurring = () => window.dispatchEvent(new CustomEvent('recurring:templates-updated'));
 
 function openRecord(dialog: HTMLDialogElement, trigger: HTMLElement): void {
   const form = dialog.querySelector<HTMLFormElement>('[data-payment-form]');
@@ -33,7 +18,7 @@ function openRecord(dialog: HTMLDialogElement, trigger: HTMLElement): void {
   form.querySelector<HTMLInputElement>('input[name="amount"]')?.focus();
 }
 
-async function completeTemplate(button: HTMLElement, region: HTMLElement): Promise<void> {
+async function completeTemplate(button: HTMLElement): Promise<void> {
   const id = button.dataset.completeTemplate;
   if (!id || button.getAttribute('aria-disabled') === 'true') return;
   button.setAttribute('aria-disabled', 'true');
@@ -43,24 +28,23 @@ async function completeTemplate(button: HTMLElement, region: HTMLElement): Promi
   button.removeAttribute('aria-disabled');
   if (!response?.ok) return void addToast('The recurring income could not be ended.', 'error');
   addToast(`${button.dataset.templateName ?? 'Recurring income'} marked completed`, 'success');
-  await refresh(region);
-  // The queue and the template list show the new status
-  window.dispatchEvent(new CustomEvent('recurring:templates-updated'));
+  refreshRecurring();
 }
 
-function initScheduledIncome(signal: AbortSignal): void {
-  const region = document.querySelector<HTMLElement>('[data-scheduled-income-region]');
+function initScheduledPayments(signal: AbortSignal): void {
+  const page = document.getElementById('recurring-page');
   const dialog = document.querySelector<HTMLDialogElement>('#scheduled-payment-modal');
-  if (!region || !dialog) return;
+  if (!page || !dialog) return;
 
-  region.addEventListener(
+  // Delegated: the queue and calendar regions are replaced on every reload
+  page.addEventListener(
     'click',
     (event) => {
       const target = event.target as HTMLElement;
       const record = target.closest<HTMLElement>('[data-record-payment]');
       if (record) return openRecord(dialog, record);
       const complete = target.closest<HTMLElement>('[data-complete-template]');
-      if (complete) void completeTemplate(complete, region);
+      if (complete) void completeTemplate(complete);
     },
     { signal }
   );
@@ -77,11 +61,11 @@ function initScheduledIncome(signal: AbortSignal): void {
       const form = event.target as HTMLFormElement;
       if (!form.matches('[data-payment-form]')) return;
       event.preventDefault();
-      void submitPayment(form).then(async (recorded) => {
+      void submitPayment(form).then((recorded) => {
         if (!recorded) return;
         dialog.close();
         addToast('Payment recorded', 'success');
-        await refresh(region);
+        refreshRecurring();
       });
     },
     // Capture: the client router's own document listener submits any form not prevented by then
@@ -89,4 +73,4 @@ function initScheduledIncome(signal: AbortSignal): void {
   );
 }
 
-onPageReady(initScheduledIncome);
+onPageReady(initScheduledPayments);

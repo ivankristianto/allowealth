@@ -4,19 +4,78 @@ import * as realServices from '@/services';
 import { parseRecurringOverviewParams } from './overview-params';
 
 const TOTAL = 14;
-const findAll = mock((_workspaceId: string, filters: { page: number; limit: number }) => {
-  const start = (filters.page - 1) * filters.limit;
+const findAll = mock((_workspaceId: string, filters: { offset: number; limit: number }) => {
+  const start = filters.offset;
   const count = Math.max(0, Math.min(filters.limit, TOTAL - start));
   return Promise.resolve({
     templates: Array.from({ length: count }, (_, i) => ({ id: `t${start + i}` })),
     total: TOTAL,
-    page: filters.page,
+    page: 1,
     limit: filters.limit,
   });
 });
 
+const HOLDINGS = [
+  'Alpha Bond',
+  'Beta Note',
+  'Gamma Deposit',
+  'Delta Bond',
+  'Epsilon Note',
+  'Zeta Bond',
+  'Eta Bond',
+  'Theta Bond',
+];
+const defaultHoldings = () =>
+  Promise.resolve({
+    currency: 'IDR',
+    current_month: '2026-12',
+    payments: HOLDINGS.map((name, i) => ({
+      account_id: `h${i}`,
+      name,
+      owner_name: i % 2 === 0 ? 'Member A' : 'Member B',
+    })),
+  });
+const listNextHoldingPayments = mock(defaultHoldings);
+
+// Last month's unpaid coupon rides along with this month's two payments
+const payment = (account_id: string, month: string, amount: string, state: string) => ({
+  account_id,
+  name: `Holding ${account_id}`,
+  currency: 'IDR',
+  month,
+  state,
+  recordable: true,
+  amount,
+  estimated_date: `${month}-15`,
+});
+const listMonthPayments = mock((_workspaceId: string, month: string) =>
+  Promise.resolve({
+    currency: 'IDR',
+    current_month: '2026-12',
+    today: '2026-12-19',
+    has_holdings: true,
+    payments: [
+      payment('p0', '2026-11', '400000', 'overdue'),
+      payment('p1', month, '500000', 'due'),
+      payment('p2', month, '250000.50', 'due'),
+    ],
+    duplicate_templates: [],
+  })
+);
+const findPending = mock(() =>
+  Promise.resolve({
+    occurrences: [
+      { id: 'o1', templateType: 'income', templateAmount: '1000000', currency: 'IDR' },
+      { id: 'o2', templateType: 'expense', templateAmount: '300000', currency: 'IDR' },
+    ],
+    total: 2,
+  })
+);
+
 mockModuleForFile('@/services', realServices, () => ({
   recurringTemplateService: { findAll, hasTemplates: () => Promise.resolve(true) },
+  recurringOccurrenceService: { findPending, getCalendarData: () => Promise.resolve([]) },
+  scheduleService: { listNextHoldingPayments, listMonthPayments },
 }));
 
 let loadRecurringOverview: typeof import('./overview').loadRecurringOverview;
@@ -33,20 +92,83 @@ describe('loadRecurringOverview templates', () => {
     ({ loadRecurringOverview } = await import('./overview'));
   });
 
-  beforeEach(() => findAll.mockClear());
+  beforeEach(() => {
+    findAll.mockClear();
+    listNextHoldingPayments.mockClear();
+  });
 
-  it('loads the requested page', async () => {
-    const data = await load('page=2');
-    expect(data.templates?.page).toBe(2);
-    expect(data.templates?.templates).toHaveLength(4);
+  const holdingIds = (data: Awaited<ReturnType<typeof load>>) =>
+    data.templates?.holdings.map((holding) => holding.account_id);
+
+  const templateIds = (data: Awaited<ReturnType<typeof load>>) =>
+    data.templates?.templates.map((template) => template.id);
+
+  // 8 holdings and 14 templates, 10 a page: the holdings lead, the templates follow
+  it('puts the holdings first, then fills the page with templates', async () => {
+    const data = await load('');
+    expect(holdingIds(data)).toEqual(['h0', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7']);
+    expect(templateIds(data)).toEqual(['t0', 't1']);
+    expect(data.templates?.total).toBe(22);
+    expect(data.templates?.showOwner).toBe(true);
     expect(findAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('later pages continue the templates where the first page stopped', async () => {
+    const second = await load('page=2');
+    expect(holdingIds(second)).toEqual([]);
+    expect(templateIds(second)).toEqual([
+      't2',
+      't3',
+      't4',
+      't5',
+      't6',
+      't7',
+      't8',
+      't9',
+      't10',
+      't11',
+    ]);
+    expect(templateIds(await load('page=3'))).toEqual(['t12', 't13']);
+  });
+
+  it('search and the Income tab include the holdings; Expenses leaves them out', async () => {
+    const income = await load('type=income&search=bond');
+    expect(holdingIds(income)).toEqual(['h0', 'h3', 'h5', 'h6', 'h7']);
+    expect(templateIds(income)).toEqual(['t0', 't1', 't2', 't3', 't4']);
+    const expenses = await load('type=expense&page=2');
+    expect(holdingIds(expenses)).toEqual([]);
+    expect(templateIds(expenses)).toEqual(['t10', 't11', 't12', 't13']);
+    expect(expenses.templates?.total).toBe(TOTAL);
+    expect(listNextHoldingPayments).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page full of holdings still counts the templates, and the next page mixes both', async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      account_id: `m${i}`,
+      name: `Sample Holding ${i}`,
+      owner_name: 'Member A',
+    }));
+    listNextHoldingPayments.mockImplementation(() =>
+      Promise.resolve({ currency: 'IDR', current_month: '2026-12', payments: many })
+    );
+    try {
+      const first = await load('');
+      expect(holdingIds(first)).toHaveLength(10);
+      expect(templateIds(first)).toEqual([]);
+      expect(first.templates?.total).toBe(26);
+      const second = await load('page=2');
+      expect(holdingIds(second)).toEqual(['m10', 'm11']);
+      expect(templateIds(second)).toEqual(['t0', 't1', 't2', 't3', 't4', 't5', 't6', 't7']);
+    } finally {
+      listNextHoldingPayments.mockImplementation(defaultHoldings);
+    }
   });
 
   // ?page=99 from an old URL, or the last template on the last page cancelled
   it('shows the last page for a page past the end', async () => {
     const data = await load('page=99');
-    expect(data.templates?.page).toBe(2);
-    expect(data.templates?.templates).toHaveLength(4);
+    expect(data.templates?.page).toBe(3);
+    expect(templateIds(data)).toEqual(['t12', 't13']);
     expect(findAll).toHaveBeenCalledTimes(2);
   });
 
@@ -55,5 +177,47 @@ describe('loadRecurringOverview templates', () => {
     expect(data.summary).toBeUndefined();
     expect(data.pending).toBeUndefined();
     expect(data.calendar).toBeUndefined();
+  });
+});
+
+describe('loadRecurringOverview month', () => {
+  beforeAll(async () => {
+    ({ loadRecurringOverview } = await import('./overview'));
+  });
+
+  const loadMonth = (month: string) =>
+    loadRecurringOverview(
+      'ws-1',
+      parseRecurringOverviewParams(new URLSearchParams(`month=${month}`), '2026-12'),
+      ['stats', 'pending', 'calendar']
+    );
+
+  it("puts the viewed month's scheduled payments in the queue, calendar and totals", async () => {
+    const data = await loadMonth('2026-12');
+    expect(listMonthPayments).toHaveBeenLastCalledWith('ws-1', '2026-12');
+    expect(data.pending?.scheduled.payments.map((row) => row.account_id)).toEqual([
+      'p0',
+      'p1',
+      'p2',
+    ]);
+    // Last month's payment is due in November, so it stays out of December's calendar and totals
+    expect(data.calendar?.scheduled.payments.map((row) => row.account_id)).toEqual(['p1', 'p2']);
+    expect(data.summary?.incomeByCurrency).toEqual([{ currency: 'IDR', amount: '1750000.5' }]);
+    expect(data.summary?.scheduledIncomeByCurrency).toEqual([
+      { currency: 'IDR', amount: '750000.5' },
+    ]);
+    expect(data.summary?.netByCurrency).toEqual([
+      { currency: 'IDR', income: '1750000.5', expenses: '300000', net: '1450000.5' },
+    ]);
+    expect(data.summary?.upcomingIncomeCount).toBe(3);
+  });
+
+  it('asks for the month the period navigator moved to', async () => {
+    const data = await loadMonth('2027-01');
+    expect(listMonthPayments).toHaveBeenLastCalledWith('ws-1', '2027-01');
+    expect(data.calendar?.scheduled.payments.map((row) => row.month)).toEqual([
+      '2027-01',
+      '2027-01',
+    ]);
   });
 });

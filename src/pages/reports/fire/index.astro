@@ -6,6 +6,7 @@
 import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 import FireAllocation from '@/components/organisms/fire/FireAllocation.astro';
 import FireCashflow from '@/components/organisms/fire/FireCashflow.astro';
+import FireClassificationCheck from '@/components/organisms/fire/FireClassificationCheck.astro';
 import FireCategories from '@/components/organisms/fire/FireCategories.astro';
 import FireInstallments from '@/components/organisms/fire/FireInstallments.astro';
 import FireKpiStrip from '@/components/organisms/fire/FireKpiStrip.astro';
@@ -15,7 +16,10 @@ import FireSimulator from '@/components/organisms/fire/FireSimulator.astro';
 import FireSinkingFunds from '@/components/organisms/fire/FireSinkingFunds.astro';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
+import type { Currency } from '@/lib/constants/currency';
 import { STALE_ACCOUNT_DAYS } from '@/lib/contracts/fire-analytics';
+import { buildClassificationCheck, hasClassificationWork } from '@/lib/fire/classification-check';
+import { formatMoneyString } from '@/lib/fire/format';
 import { FIRE_REPORT_PATH, fireRangeHref, resolveFireRange } from '@/lib/fire/report-range';
 import {
   buildFireKpis,
@@ -27,7 +31,14 @@ import {
 import { createLogger } from '@/lib/logger';
 import { settingsSection } from '@/lib/settings/sections';
 import { getCurrentMonthISO } from '@/lib/utils/date';
-import { analyticsService, sinkingFundService, workspaceMetaService } from '@/services';
+import {
+  accountCategoryService,
+  accountService,
+  categoryService,
+  analyticsService,
+  sinkingFundService,
+  workspaceMetaService,
+} from '@/services';
 
 const log = createLogger('fire-report');
 
@@ -41,7 +52,7 @@ const currentMonth = getCurrentMonthISO(timeZone);
 const range = resolveFireRange(Astro.url.searchParams, currentMonth);
 
 // One failed section must not blank the others, so each load reports its own error
-const [summary, safeToSpend, netWorth] = await Promise.all([
+const [summary, safeToSpend, netWorth, otherAccounts, activeCategoryIds] = await Promise.all([
   analyticsService
     .getFireSummary(user.workspaceId, { start_date: range.start_date, end_date: range.end_date })
     .catch((error: unknown) => {
@@ -56,7 +67,42 @@ const [summary, safeToSpend, netWorth] = await Promise.all([
     log.error('Net worth breakdown failed', error);
     return null;
   }),
+  Promise.all([
+    accountService.findAll(user.workspaceId, { type: 'other' }),
+    accountCategoryService.findAll(user.workspaceId),
+  ])
+    .then(([accounts, categories]) => {
+      const byId = new Map(categories.map((category) => [category.id, category]));
+      return accounts.map((account) => ({
+        id: account.id,
+        name: account.name,
+        type: account.type,
+        currency: account.currency as Currency,
+        balance: account.balance,
+        category: (account.category_id && byId.get(account.category_id)) || null,
+      }));
+    })
+    .catch((error: unknown) => {
+      log.error('Accounts for the classification check failed', error);
+      return null;
+    }),
+  categoryService
+    .findAll(user.workspaceId, { type: 'expense', is_active: true })
+    .then((categories) => new Set(categories.map((category) => category.id)))
+    .catch((error: unknown) => {
+      log.error('Categories for the classification check failed', error);
+      return null;
+    }),
 ]);
+
+const classification =
+  summary &&
+  buildClassificationCheck(summary.categories, otherAccounts ?? [], {
+    reviewed: new Set(summary.settings.classification_reviewed),
+    // Without the list nothing can be shown as editable, so no category is listed
+    activeCategoryIds: activeCategoryIds ?? new Set(),
+  });
+const figure = (amount: string) => (summary ? formatMoneyString(amount, summary.currency) : '');
 
 const simulator = summary && buildFireSimulator(summary);
 const projection =
@@ -101,7 +147,38 @@ const fundsHref = settingsSection('sinking-funds').href;
           ratesHref={ratesHref}
           rangeRejected={range.rejected}
         />
-        <FireKpiStrip kpis={buildFireKpis(summary)} />
+        {(otherAccounts === null || activeCategoryIds === null) && (
+          <p class="alert alert-warning text-sm" role="status" data-fire-reclass-load-failed>
+            The classification check could not load every category and account, so some may be
+            missing from it. Reload the page to try again.
+          </p>
+        )}
+        {classification && hasClassificationWork(classification) && (
+          <FireClassificationCheck
+            check={classification}
+            currency={summary.currency}
+            figures={{
+              annualizedBurn: summary.kpis.annualized_burn,
+              investedPlusGold: summary.kpis.invested_plus_gold,
+              fireNumber: summary.kpis.fire_number_primary,
+              swrPct: summary.settings.primary_swr_pct,
+            }}
+            categoriesHref="/budget/categories"
+            accountsHref="/accounts"
+          />
+        )}
+        <div>
+          <FireKpiStrip kpis={buildFireKpis(summary)} />
+          <p
+            class="mt-2 text-sm empty:mt-0"
+            role="status"
+            tabindex="-1"
+            data-fire-reclass-status
+            data-annualized-burn={figure(summary.kpis.annualized_burn)}
+            data-invested-plus-gold={figure(summary.kpis.invested_plus_gold)}
+            data-fire-number={figure(summary.kpis.fire_number_primary)}
+          />
+        </div>
         {simulator && (
           <FireSimulator
             model={simulator}
@@ -125,7 +202,11 @@ const fundsHref = settingsSection('sinking-funds').href;
               currency={summary.currency}
               categoriesHref="/budget/categories"
             />
-            <FireInstallments rolloffs={summary.installment_rolloffs} currency={summary.currency} />
+            <FireInstallments
+              rolloffs={summary.installment_rolloffs}
+              totals={summary.installment_totals}
+              currency={summary.currency}
+            />
           </div>
           <div class="min-w-0 space-y-3 sm:space-y-4">
             <FireAllocation allocation={summary.allocation} currency={summary.currency} />
@@ -136,3 +217,7 @@ const fundsHref = settingsSection('sinking-funds').href;
     )}
   </div>
 </ProtectedLayout>
+
+<script>
+  import '@/components/organisms/fire/FireClassificationCheck.client';
+</script>

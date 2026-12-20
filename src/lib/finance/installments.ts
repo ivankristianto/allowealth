@@ -1,6 +1,7 @@
 import type Decimal from 'decimal.js';
 import { calculateDueDate } from '@/lib/utils/recurring-dates';
-import { toDecimal, type DecimalInput } from './money';
+import type { Currency } from '@/lib/constants/currency';
+import { moneyString, sumDecimals, toDecimal, type DecimalInput } from './money';
 
 export interface InstallmentSchedule {
   start_date: string;
@@ -92,4 +93,33 @@ export function monthlyEquivalent(
 /** Burn freed each year once an installment with this monthly cost is paid off. */
 export function freedAnnualBurn(monthlyAmount: DecimalInput): Decimal {
   return toDecimal(monthlyAmount).times(12);
+}
+
+interface RolloffAmounts {
+  counts_toward_burn: boolean;
+  monthly_amount: string | null;
+  freed_annual_burn: string | null;
+}
+
+/** Sums the rounded rows on each side of net burn, so the totals add up to what the list shows. */
+export function installmentTotals(rolloffs: readonly RolloffAmounts[], currency: Currency) {
+  const sum = (rows: RolloffAmounts[], pick: (row: RolloffAmounts) => string | null) =>
+    moneyString(sumDecimals(rows.flatMap((row) => pick(row) ?? [])), currency);
+  const inBurn = rolloffs.filter((rolloff) => rolloff.counts_toward_burn);
+  const outside = rolloffs.filter((rolloff) => !rolloff.counts_toward_burn);
+  const unconverted = (rows: RolloffAmounts[]) =>
+    rows.filter((row) => row.monthly_amount === null).length;
+  return {
+    in_burn: {
+      count: inBurn.length,
+      monthly_amount: sum(inBurn, (row) => row.monthly_amount),
+      freed_annual_burn: sum(inBurn, (row) => row.freed_annual_burn),
+      unconverted: unconverted(inBurn),
+    },
+    outside_burn: {
+      count: outside.length,
+      monthly_amount: sum(outside, (row) => row.monthly_amount),
+      unconverted: unconverted(outside),
+    },
+  };
 }

@@ -1,15 +1,8 @@
 ---
 import RecurringCalendar from '@/components/organisms/RecurringCalendar.astro';
-import type { RecurringCalendarDay } from '@/lib/types/recurring';
+import type { Props as CalendarProps } from '@/components/organisms/RecurringCalendar.astro';
 
-export interface Props {
-  calendarData: RecurringCalendarDay[];
-  year: number;
-  month: number;
-  todayIso: string;
-}
-
-const { calendarData = [], year, month, todayIso } = Astro.props;
+export type Props = CalendarProps;
 ---
 
-<RecurringCalendar calendarData={calendarData} year={year} month={month} todayIso={todayIso} />
+<RecurringCalendar {...Astro.props} />

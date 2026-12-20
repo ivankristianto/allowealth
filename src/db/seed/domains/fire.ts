@@ -50,6 +50,7 @@ export async function seedFireAnalytics(
     birth_year: new Date().getUTCFullYear() - 38,
     target_fire_age: 50,
     default_fx_rate: hasDemoPair ? '16000' : null,
+    classification_reviewed: [],
   };
   await db.insert(workspaceMeta).values({
     id: nanoid(),

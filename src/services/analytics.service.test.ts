@@ -684,6 +684,54 @@ describe('AnalyticsService', () => {
       expect(rolloffs[2]?.counts_toward_burn).toBe(false);
     });
 
+    test('totals installments in net burn apart from those outside it', async () => {
+      const carLoan = fixture.addCategory({ name: 'Car Loan', intent: 'fixed_obligation' });
+      const laptop = fixture.addCategory({ name: 'Work Laptop', intent: 'pass_through' });
+      const pension = fixture.addCategory({ name: 'Pension Plan', intent: 'forced_savings' });
+      addInstallment({ id: 'car', name: 'Car', categoryId: carLoan, amount: '4500000', total: 36 });
+      addInstallment({
+        id: 'phone',
+        name: 'Phone',
+        categoryId: carLoan,
+        amount: '50.25',
+        currency: 'USD',
+        total: 24,
+      });
+      addInstallment({ id: 'sgd', name: 'No Rate', categoryId: carLoan, amount: '9', total: 24 });
+      fixture.memory.db
+        .update(schema.recurringTemplates)
+        .set({ currency: 'SGD' })
+        .where(eq(schema.recurringTemplates.id, 'sgd'))
+        .run();
+      addInstallment({
+        id: 'laptop',
+        name: 'Laptop',
+        categoryId: laptop,
+        amount: '2000000',
+        total: 24,
+      });
+      addInstallment({
+        id: 'plan',
+        name: 'Plan',
+        categoryId: pension,
+        amount: '750000.50',
+        total: 24,
+      });
+
+      const { installment_totals: totals } = await service.getFireSummary(ws, Q1, NOW);
+
+      // 50.25 USD at 16,200 is 814,050; the SGD one has no rate, so it is counted but not summed
+      expect(totals).toEqual({
+        in_burn: {
+          count: 3,
+          monthly_amount: '5314050',
+          freed_annual_burn: '63768600',
+          unconverted: 1,
+        },
+        outside_burn: { count: 2, monthly_amount: '2750001', unconverted: 0 },
+      });
+    });
+
     test('counts an installment down by date when nobody confirmed its occurrences', async () => {
       const carLoan = fixture.addCategory({ name: 'Car Loan', intent: 'fixed_obligation' });
       // Backfilled history: no occurrence was ever confirmed

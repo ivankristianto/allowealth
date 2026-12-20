@@ -1,22 +1,8 @@
 ---
 import RecurringTemplateList from '@/components/organisms/RecurringTemplateList.astro';
-import type { RecurringTemplateOutput } from '@/lib/types/recurring';
+import type { Props as ListProps } from '@/components/organisms/RecurringTemplateList.astro';
 
-export interface Props {
-  templates: RecurringTemplateOutput[];
-  total?: number;
-  page?: number;
-  limit?: number;
-  search?: string;
-}
-
-const { templates = [], total = 0, page = 1, limit = 10, search = '' } = Astro.props;
+export type Props = ListProps;
 ---
 
-<RecurringTemplateList
-  templates={templates}
-  total={total}
-  page={page}
-  limit={limit}
-  search={search}
-/>
+<RecurringTemplateList {...Astro.props} />

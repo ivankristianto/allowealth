@@ -2,12 +2,17 @@
 import EmptyState from '@/components/atoms/EmptyState.astro';
 import Button from '@/components/atoms/Button.astro';
 import RecurringPendingCard from '@/components/molecules/RecurringPendingCard.astro';
+import RecurringScheduledPaymentRow from '@/components/molecules/RecurringScheduledPaymentRow.astro';
+import type { OpenPaymentsResponse } from '@/lib/contracts/schedule';
 import { formatCurrency } from '@/lib/formatting';
+import { buildQueueRows, countQueueTimings } from '@/lib/recurring/queue-rows';
 import { formatRecurringFrequencyLabel } from '@/lib/utils/recurring-frequency';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
 
 export interface Props {
   occurrences: RecurringOccurrenceOutput[];
+  /** Payments holdings' schedules expect in the month, plus last month's unpaid ones. */
+  scheduled: OpenPaymentsResponse;
   hasTemplates?: boolean;
   monthLabel: string;
   todayIso: string;
@@ -16,20 +21,22 @@ export interface Props {
 
 const {
   occurrences = [],
+  scheduled,
   hasTemplates = false,
   monthLabel,
   todayIso,
   typeFilter = 'all',
 } = Astro.props;
 
-const timingCounts = { Overdue: 0, 'Due today': 0, Scheduled: 0 };
-const queueRows = occurrences.map((occurrence) => {
+const rows = buildQueueRows(occurrences, scheduled.payments, todayIso);
+const timingCounts = countQueueTimings(rows);
+const queueRows = rows.map((row) => {
+  const type = row.kind === 'scheduled' ? 'income' : row.occurrence.templateType;
+  const hidden = typeFilter !== 'all' && type !== typeFilter;
+  if (row.kind === 'scheduled') return { ...row, hidden };
+
+  const { occurrence } = row;
   const isExpense = occurrence.templateType === 'expense';
-  const isOverdue = occurrence.status === 'pending' && occurrence.due_date < todayIso;
-  const isDueToday = occurrence.status === 'pending' && occurrence.due_date === todayIso;
-  const timing = isOverdue ? 'Overdue' : isDueToday ? 'Due today' : 'Scheduled';
-  timingCounts[timing] += 1;
-  const timingClass = isOverdue ? 'text-danger' : isDueToday ? 'text-warning' : 'text-ink-muted';
   const dueLabel = new Date(`${occurrence.due_date}T00:00:00`).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -43,18 +50,22 @@ const queueRows = occurrences.map((occurrence) => {
         )} · #${occurrence.occurrence_number}`;
 
   return {
-    occurrence,
-    typeLabel: isExpense ? 'Expense' : 'Income',
-    amountLabel: formatCurrency(occurrence.templateAmount, occurrence.currency, {
-      trimZeroFraction: true,
-    }),
-    amountClass: isExpense ? 'text-danger' : 'text-success',
-    timing,
-    timingClass,
-    canAct: isOverdue || isDueToday,
-    dueLabel,
-    schedule,
-    hidden: typeFilter !== 'all' && occurrence.templateType !== typeFilter,
+    ...row,
+    hidden,
+    card: {
+      occurrence,
+      typeLabel: isExpense ? 'Expense' : 'Income',
+      amountLabel: formatCurrency(occurrence.templateAmount, occurrence.currency, {
+        trimZeroFraction: true,
+      }),
+      amountClass: isExpense ? 'text-danger' : 'text-success',
+      timing: row.timing,
+      timingClass: row.timingClass,
+      canAct: row.canAct,
+      dueLabel,
+      schedule,
+      hidden,
+    },
   };
 });
 
@@ -122,9 +133,19 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
         data-pending-rows
         hidden={!hasMatches}
       >
-        {queueRows.map((row) => (
-          <RecurringPendingCard {...row} />
-        ))}
+        {queueRows.map((row) =>
+          row.kind === 'scheduled' ? (
+            <RecurringScheduledPaymentRow
+              payment={row.payment}
+              primaryCurrency={scheduled.currency}
+              timingLabel={row.timingLabel}
+              timingClass={row.timingClass}
+              hidden={row.hidden}
+            />
+          ) : (
+            <RecurringPendingCard {...row.card} />
+          )
+        )}
       </div>
 
       <div
@@ -150,14 +171,25 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
             </tr>
           </thead>
           <tbody>
-            {queueRows.map((row) => (
-              <RecurringPendingCard {...row} tableRow />
-            ))}
+            {queueRows.map((row) =>
+              row.kind === 'scheduled' ? (
+                <RecurringScheduledPaymentRow
+                  payment={row.payment}
+                  primaryCurrency={scheduled.currency}
+                  timingLabel={row.timingLabel}
+                  timingClass={row.timingClass}
+                  hidden={row.hidden}
+                  tableRow
+                />
+              ) : (
+                <RecurringPendingCard {...row.card} tableRow />
+              )
+            )}
           </tbody>
         </table>
       </div>
     </>
-  ) : hasTemplates ? (
+  ) : hasTemplates || scheduled.has_holdings ? (
     <p class="py-4 text-center text-sm text-ink-muted">
       {`No pending recurring items for ${monthLabel}.`}
     </p>
