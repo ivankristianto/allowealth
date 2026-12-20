@@ -2,7 +2,7 @@
 
 # Database schema reference
 
-44 tables and 81 foreign keys, read from the Drizzle schema. Design notes and conventions live in [004-database-schema.md](004-database-schema.md). The drawn diagrams are in `database-schema.html` in this folder.
+44 tables and 82 foreign keys, read from the Drizzle schema. Design notes and conventions live in [004-database-schema.md](004-database-schema.md). The drawn diagrams are in `database-schema.html` in this folder.
 
 Each diagram shows one group with its key columns and every foreign key it holds. A table from another group appears without columns. Every column is listed in the tables under the diagram.
 
@@ -444,6 +444,7 @@ erDiagram
   accounts ||--o| account_schedules : "account_id"
   workspaces ||--o{ account_schedules : "workspace_id"
   users |o--o{ account_schedules : "created_by_user_id"
+  accounts |o--o{ account_schedules : "payout_account_id"
   workspaces ||--o{ account_schedule_overrides : "workspace_id"
   accounts ||--o{ account_schedule_overrides : "account_id"
   users |o--o{ account_schedule_overrides : "created_by_user_id"
@@ -457,6 +458,7 @@ erDiagram
     text account_id PK, FK
     text workspace_id FK
     text created_by_user_id FK
+    text payout_account_id FK
   }
   account_schedule_overrides {
     text id PK
@@ -493,10 +495,11 @@ erDiagram
 | `maturity_date` | text | yes |  |  |
 | `disposed_on` | text | yes |  |  |
 | `purchase_price` | text | yes |  |  |
+| `payout_account_id` | text | yes |  | FK → `accounts`, set null |
 | `created_at` | timestamp | no | now |  |
 | `updated_at` | timestamp | no | now |  |
 
-2 indexes.
+3 indexes.
 
 ### `account_schedule_overrides`
 
