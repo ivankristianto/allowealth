@@ -28,6 +28,13 @@ export function shortMonth(month: string): string {
   return SHORT_MONTH.format(monthDate(month));
 }
 
+const MONTH_NAME = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' });
+
+/** "April": a month inside a window the reader already knows. */
+export function monthName(month: string): string {
+  return MONTH_NAME.format(monthDate(month));
+}
+
 /** "April 2026" */
 export function longMonth(month: string): string {
   return LONG_MONTH.format(monthDate(month));

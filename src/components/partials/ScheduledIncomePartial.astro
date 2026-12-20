@@ -6,6 +6,7 @@
 import { Flag, TriangleAlert } from '@lucide/astro';
 import type { OpenPayment, OpenPaymentsResponse } from '@/lib/contracts/schedule';
 import { formatExactCurrency } from '@/lib/formatting/currency';
+import { scheduledIncomeCopy } from '@/lib/schedule/open-payments-copy';
 import { longMonth, shortDay, shortMonth } from '@/lib/schedule/view';
 
 export interface Props {
@@ -14,12 +15,12 @@ export interface Props {
 
 const { open } = Astro.props;
 const figure = 'font-mono tabular-nums';
-const nextMonth = open.payments.find((payment) => payment.state === 'upcoming')?.month;
+const copy = scheduledIncomeCopy(open);
 
 const STATE_COUNTS = [
   ['overdue', 'not received'],
   ['due', 'this month'],
-  ['upcoming', 'next month'],
+  ['upcoming', copy.upcomingLabel],
 ] as const;
 const counts = STATE_COUNTS.map(([state, label]) => ({
   state,
@@ -94,10 +95,15 @@ const rows = open.payments.map((payment) => ({
 
   {rows.length === 0 ? (
     <p class="rounded-xl border border-edge bg-surface px-3 py-4 text-center text-sm text-ink-muted">
-      No holding payment is waiting between last month and the end of next month.
+      {copy.empty}
     </p>
   ) : (
     <>
+      {copy.nothingYet && (
+        <p class="text-sm text-ink" data-testid="scheduled-income-nothing-yet">
+          {copy.nothingYet}
+        </p>
+      )}
       <ul
         class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium tabular-nums"
         aria-label="Scheduled income by month"
@@ -218,11 +224,7 @@ const rows = open.payments.map((payment) => ({
           </tbody>
         </table>
       </div>
-      {nextMonth && (
-        <p class="text-xs text-ink-muted">
-          {shortMonth(nextMonth)} payments can be recorded once they arrive.
-        </p>
-      )}
+      {copy.upcomingFooter && <p class="text-xs text-ink-muted">{copy.upcomingFooter}</p>}
     </>
   )}
 </div>
