@@ -152,9 +152,6 @@ function totalsRow(months: readonly Decimal[], currency: Currency): ScheduleTota
  * links from income transactions to the holding that paid them. Nothing computed is stored;
  * `getYear` runs the schedule math on every read.
  */
-// Far enough for a deposit paid at maturity; coupon holdings pay within a year
-const NEXT_PAYMENT_HORIZON_MONTHS = 60;
-
 export class ScheduleService {
   private meta: WorkspaceMetaService;
   private exchangeRates: ExchangeRateService;
@@ -884,7 +881,7 @@ export class ScheduleService {
   }
 
   /**
-   * Each holding's next payment from this month on that has no counting receipt, for the
+   * Each holding's first payment from last month on that has no counting receipt, for the
    * Recurring list. Holdings with nothing ahead (matured, sold, closed) are left out.
    */
   async listNextHoldingPayments(
@@ -894,8 +891,8 @@ export class ScheduleService {
     const { open, frequencies } = await this.openPaymentsIn(
       workspaceId,
       undefined,
-      0,
-      NEXT_PAYMENT_HORIZON_MONTHS,
+      -1,
+      'last_payment',
       now
     );
     const seen = new Set<string>();
@@ -907,21 +904,30 @@ export class ScheduleService {
     return { currency: open.currency, current_month: open.current_month, payments };
   }
 
-  /** Open payments from `fromOffset` to `throughOffset` months around the current month. */
+  /**
+   * Open payments from `fromOffset` months around the current month through `through` months
+   * after it, or through the latest month any schedule can still pay (`last_payment`).
+   */
   private async openPaymentsIn(
     workspaceId: string,
     accountId: string | undefined,
     fromOffset: number,
-    throughOffset: number,
+    through: number | 'last_payment',
     now: Date
   ): Promise<{ open: OpenPaymentsResponse; frequencies: Map<string, ScheduleFrequency> }> {
-    const [recorded, converter, settings] = await Promise.all([
+    const [recorded, converter, settings, lastPayment] = await Promise.all([
       this.recordedMonths(workspaceId, now),
       this.exchangeRates.getConverter(workspaceId),
       this.getSettings(workspaceId),
+      through === 'last_payment' ? this.lastPaymentMonth(workspaceId) : null,
     ]);
     const { current, today } = recorded;
-    const window = monthRange(addMonths(current, fromOffset), addMonths(current, throughOffset));
+    // A coupon without an end date pays within a year of any month
+    const throughMonth =
+      through === 'last_payment'
+        ? [addMonths(current, 12), lastPayment ?? current].sort().at(-1)!
+        : addMonths(current, through);
+    const window = monthRange(addMonths(current, fromOffset), throughMonth);
     const windowEnd = window[window.length - 1]!;
     const gainIds = settings.capital_gain_category_ids;
     const {
@@ -1435,6 +1441,29 @@ export class ScheduleService {
   // -------------------------------------------------------------------------
   // The year grid
   // -------------------------------------------------------------------------
+
+  /** The latest month a schedule names: a maturity, a first payment or a hand edit. */
+  private async lastPaymentMonth(workspaceId: string): Promise<string | null> {
+    const { accountSchedules, accountScheduleOverrides } = this.schema;
+    const [[terms], [edits]] = await Promise.all([
+      this.typedDb
+        .select({
+          latest: sql<
+            string | null
+          >`MAX(MAX(COALESCE(${accountSchedules.maturity_date}, '')), MAX(COALESCE(${accountSchedules.first_payment_date}, '')))`,
+        })
+        .from(accountSchedules)
+        .where(eq(accountSchedules.workspace_id, workspaceId)),
+      this.typedDb
+        .select({ latest: sql<string | null>`MAX(${accountScheduleOverrides.month})` })
+        .from(accountScheduleOverrides)
+        .where(eq(accountScheduleOverrides.workspace_id, workspaceId)),
+    ]);
+    const months = [terms?.latest, edits?.latest]
+      .filter((value): value is string => !!value)
+      .map(monthOfDate);
+    return months.length === 0 ? null : months.sort().at(-1)!;
+  }
 
   private async recordedMonths(
     workspaceId: string,

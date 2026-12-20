@@ -135,9 +135,9 @@ one e2e flow records a
 payment on Recurring and reads it as received on the schedule.
 
 Later, Recurring's Schedules list (All and Income tabs) also shows one read-only row per holding
-with a payment ahead: its next open month from this month on, within five years, from
+with a payment ahead: its first open month from last month on, from
 `ScheduleService.listNextHoldingPayments` (the same computation as the open payments, over a
-longer window). The rows page and search with the templates and link to the schedule page;
+window that runs to the latest maturity, first payment or hand edit any schedule names). The rows page and search with the templates and link to the schedule page;
 recording still goes through the Scheduled income section.
 
 ## Related

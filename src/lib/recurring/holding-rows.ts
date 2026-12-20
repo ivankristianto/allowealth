@@ -15,7 +15,9 @@ export interface HoldingListRow {
   converted: string | null;
   /** Null for a schedule typed by hand: it has no cadence to name. */
   cadence: string | null;
+  /** "Next <month>", or "<month> not received" while last month's payment is still open. */
   next: string;
+  overdue: boolean;
   href: string;
 }
 
@@ -36,7 +38,11 @@ export function holdingListRow(
     amount: formatExactCurrency(payment.amount, payment.currency),
     converted: payment.converted === null ? null : formatExactCurrency(payment.converted, primary),
     cadence: payment.frequency === 'manual' ? null : SCHEDULE_FREQUENCY_LABELS[payment.frequency],
-    next: `Next ${longMonth(payment.month)}${expected}`,
+    next:
+      payment.state === 'overdue'
+        ? `${longMonth(payment.month)} not received`
+        : `Next ${longMonth(payment.month)}${expected}`,
+    overdue: payment.state === 'overdue',
     href: `/schedule?${params.toString()}#schedule-row-${payment.account_id}`,
   };
 }

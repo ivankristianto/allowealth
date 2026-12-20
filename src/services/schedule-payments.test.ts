@@ -361,11 +361,31 @@ describe('scheduled income', () => {
     const brief = (rows: Awaited<ReturnType<typeof next>>) =>
       rows.map((row) => `${row.name}:${row.month}:${row.amount}:${row.frequency}`);
 
-    test('one row per holding: its first open month from this month on', async () => {
+    test('one row per holding: last month while unpaid, else its next open month', async () => {
+      expect(brief(await next())).toEqual(['Retail Bond:2026-11:500000:monthly']);
+      await linked('2026-11-10');
       expect(brief(await next())).toEqual(['Retail Bond:2026-12:500000:monthly']);
       await linked('2026-12-10');
       const [row] = await next();
       expect(row).toMatchObject({ month: '2027-01', estimated_date: '2027-01-10' });
+    });
+
+    test('a deposit paid only at a maturity years away is listed', async () => {
+      const deposit = fixture.addAccount({ name: 'Long Deposit', type: 'bond', balance: '0' });
+      await service.upsert(ws, user, deposit, {
+        ...MONTHLY_BOND,
+        instrument_group: 'time_deposit',
+        frequency: 'at_maturity',
+        first_payment_date: null,
+        purchase_date: '2026-01-05',
+        maturity_date: '2033-01-05',
+      });
+      const rows = await next();
+      expect(rows.map((row) => [row.name, row.month, row.frequency])).toContainEqual([
+        'Long Deposit',
+        '2033-01',
+        'at_maturity',
+      ]);
     });
 
     test('a payment beyond next month is still the next one', async () => {
@@ -377,7 +397,7 @@ describe('scheduled income', () => {
         purchase_date: '2025-01-15',
       });
       expect(brief(await next())).toEqual([
-        'Retail Bond:2026-12:500000:monthly',
+        'Retail Bond:2026-11:500000:monthly',
         'Yearly Bond:2027-06:6000000:annual',
       ]);
     });
@@ -391,7 +411,7 @@ describe('scheduled income', () => {
     });
 
     test('matured, sold and closed holdings with nothing ahead are left out', async () => {
-      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, maturity_date: '2026-11-10' });
+      await service.upsert(ws, user, bond, { ...MONTHLY_BOND, maturity_date: '2026-10-10' });
       expect(await next()).toEqual([]);
       await service.upsert(ws, user, bond, { ...MONTHLY_BOND, disposed_on: '2026-12-01' });
       expect(await next()).toEqual([]);

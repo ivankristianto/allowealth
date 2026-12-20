@@ -49,4 +49,9 @@ describe('holdingListRow', () => {
       next: 'Next January 2027',
     });
   });
+
+  test('last month still open reads as not received', () => {
+    const row = holdingListRow({ ...payment, month: '2026-11', state: 'overdue' }, 'IDR', false);
+    expect(row).toMatchObject({ next: 'November 2026 not received', overdue: true });
+  });
 });
