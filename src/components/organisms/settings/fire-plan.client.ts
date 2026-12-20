@@ -2,7 +2,7 @@
 import { setButtonLoading } from '@/lib/client-utils';
 import type { UpdateFireSettingsInput } from '@/lib/contracts/fire-analytics';
 import { REAL_RETURN_RANGE, TARGET_AGE_RANGE } from '@/lib/fire/plan-limits';
-import { showFieldErrors } from '@/lib/fire/field-errors.client';
+import { clearErrorsWhenFixed, showFieldErrors } from '@/lib/fire/field-errors.client';
 import { validateFirePlan } from '@/lib/fire/form-rules';
 import { SettingsRequestError, sendJson } from '@/lib/fire/settings-request.client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
@@ -35,12 +35,15 @@ function initFirePlanForm(): void {
     targetAge: TARGET_AGE_RANGE,
   };
 
+  const valuesOf = (data: FormData) =>
+    Object.fromEntries([...data].map(([name, value]) => [name, String(value)]));
+  clearErrorsWhenFixed(form, () => validateFirePlan(valuesOf(new FormData(form)), limits));
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     errorBox?.classList.add('hidden');
     const data = new FormData(form);
-    const values = Object.fromEntries([...data].map(([name, value]) => [name, String(value)]));
-    if (showFieldErrors(form, validateFirePlan(values, limits))) return;
+    if (showFieldErrors(form, validateFirePlan(valuesOf(data), limits))) return;
 
     if (saveButton) setButtonLoading(saveButton, true);
     try {

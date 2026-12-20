@@ -7,7 +7,7 @@ import {
 import { setButtonLoading } from '@/lib/client-utils';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import type { ExchangeRateInput } from '@/lib/contracts/fire-analytics';
-import { showFieldErrors } from '@/lib/fire/field-errors.client';
+import { clearErrorsWhenFixed, showFieldErrors } from '@/lib/fire/field-errors.client';
 import { validateFxRate } from '@/lib/fire/form-rules';
 import { formatRateString } from '@/lib/fire/format';
 import { FX_CSV_RATE_PATTERN, parseFxCsv, type FxCsvResult } from '@/lib/fire/fx-csv';
@@ -62,6 +62,11 @@ function initExchangeRates(): void {
       : echoDefault;
   };
   rateInput?.addEventListener('input', updateEcho);
+  if (form && monthInput && rateInput) {
+    clearErrorsWhenFixed(form, () =>
+      validateFxRate({ month: monthInput.value, rate: rateInput.value.trim() })
+    );
+  }
 
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();

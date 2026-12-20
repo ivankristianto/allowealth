@@ -110,6 +110,36 @@ test.describe('FIRE settings', () => {
     expect(errors).toEqual([]);
   });
 
+  test('an error the server ties to a field shows under that field', async ({ page }) => {
+    await page.goto('/settings/fire');
+    const message = 'The cautious rate must not be above the withdrawal rate';
+    // What PUT /api/settings/fire answers when the merged record fails; the form's own rule
+    // would stop this request, so the answer is supplied here.
+    await page.route('**/api/settings/fire', (route) =>
+      route.request().method() === 'PUT'
+        ? route.fulfill({
+            status: 400,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              success: false,
+              error: {
+                message,
+                code: 'VALIDATION_ERROR',
+                details: [{ path: ['conservative_swr_pct'], message, code: 'check' }],
+              },
+            }),
+          })
+        : route.continue()
+    );
+    await page.getByRole('button', { name: 'Save FIRE plan' }).click();
+
+    const cautious = page.getByLabel('Cautious rate');
+    await expect(cautious).toHaveAttribute('aria-invalid', 'true');
+    await expect(cautious).toHaveAccessibleDescription(new RegExp(message));
+    await expect(cautious).toBeFocused();
+    await expect(page.locator('[data-fire-plan-error]')).toBeHidden();
+  });
+
   test('a sinking fund can be added, changed and deleted', async ({ page }) => {
     const errors = watchConsole(page);
     const name = `E2E Roof Repair ${randomUUID().slice(0, 8)}`;
@@ -247,7 +277,13 @@ test.describe('FIRE settings', () => {
     );
     await expect(rate).toBeFocused();
 
+    // The error goes as soon as the value is right, without another Save
+    await rate.fill('16250,5');
+    await expect(rate).toHaveAttribute('aria-invalid', 'true');
     await rate.fill('16250.5');
+    await expect(rate).toHaveAttribute('aria-invalid', 'false');
+    await expect(page.locator('[data-field-error="rate"]')).toBeHidden();
+    await expect(rate).not.toHaveAccessibleDescription(/Use digits/);
     await expect(page.locator('[data-fx-rate-echo]')).toHaveText('1 USD = 16.250,5 IDR');
   });
 });

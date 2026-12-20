@@ -1,6 +1,6 @@
 /**
  * A data table that screen readers always get and sighted users can open: collapsed it is
- * `sr-only`, opened it takes the classes in its scroller's `data-shown-class` and scrolls sideways if it must.
+ * `sr-only`, opened it takes the classes in its scroller's `data-shown-class`.
  */
 import { onPageReady } from '@/lib/page-lifecycle.client';
 
@@ -15,11 +15,20 @@ export function setTableShown(disclosure: HTMLElement, shown: boolean): void {
   table.className = shown ? (scroll.dataset.shownClass ?? '') : 'sr-only';
   panel.classList.toggle('border-t', shown);
   panel.classList.toggle('border-edge', shown);
+  // Collapsed, the box must not scroll: a scrollable box is a keyboard stop, and this one
+  // would be an invisible one of no height.
+  scroll.classList.toggle('overflow-x-auto', shown);
+  scroll.classList.toggle('overflow-hidden', !shown);
   if (shown) {
     scroll.setAttribute('tabindex', '0');
     scroll.setAttribute('role', 'region');
     scroll.setAttribute('aria-label', table.getAttribute('aria-label') ?? 'Table');
+    // The left scroll cue starts after the pinned first column
+    const pinned = table.querySelector<HTMLElement>('thead th');
+    panel.style.setProperty('--scroll-hint-left', `${pinned?.offsetWidth ?? 0}px`);
+    document.dispatchEvent(new CustomEvent('scroll-hints:reinit'));
   } else {
+    scroll.scrollLeft = 0;
     for (const name of ['tabindex', 'role', 'aria-label']) scroll.removeAttribute(name);
   }
 }

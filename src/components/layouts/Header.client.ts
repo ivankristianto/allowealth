@@ -115,4 +115,23 @@ function initHeaderListeners(signal: AbortSignal): void {
   );
 }
 
+/**
+ * Publishes the header's real height as --app-header-measured-h, so an element pinned under
+ * it clears a header that wraps taller (a long title, the App Lock button, larger text).
+ */
+function trackHeaderHeight(signal: AbortSignal): void {
+  const header = document.querySelector<HTMLElement>('[data-app-header]');
+  if (!header) return;
+  const publish = () =>
+    document.documentElement.style.setProperty(
+      '--app-header-measured-h',
+      `${header.offsetHeight}px`
+    );
+  publish();
+  const observer = new ResizeObserver(publish);
+  observer.observe(header);
+  signal.addEventListener('abort', () => observer.disconnect());
+}
+
 onPageReady(initHeaderListeners);
+onPageReady(trackHeaderHeight);

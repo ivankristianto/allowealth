@@ -197,9 +197,9 @@ const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
           </div>
         </div>
 
-        {/* Below lg this sticks under the app header, so the figure stays in view while a control moves */}
+        {/* Below lg this sticks under the app header, at its measured height, so the figure stays in view while a control moves */}
         <div
-          class="sticky top-[calc(var(--app-header-top)+3.5rem+1px)] z-10 order-first -mx-3 border-b border-edge bg-surface px-3 py-2 transition-opacity aria-busy:opacity-60 motion-reduce:transition-none sm:-mx-4 sm:px-4 lg:static lg:order-none lg:col-start-2 lg:row-start-1 lg:mx-0 lg:border-0 lg:p-0"
+          class="sticky top-[calc(var(--app-header-top)+var(--app-header-measured-h))] z-10 order-first -mx-3 border-b border-edge bg-surface px-3 py-2 transition-opacity aria-busy:opacity-60 motion-reduce:transition-none sm:-mx-4 sm:px-4 lg:static lg:order-none lg:col-start-2 lg:row-start-1 lg:mx-0 lg:border-0 lg:p-0"
           aria-busy="false"
           data-sim-result
           data-sim-readout
@@ -294,7 +294,7 @@ const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
         </button>
         <div class="table-scroll-hint" data-table-panel>
           <div
-            class="relative overflow-x-auto"
+            class="relative overflow-hidden"
             data-table-scroll
             data-shown-class="table w-full min-w-max text-xs [&_:where(th,td)]:px-2 [&_:where(th,td)]:py-1.5 sm:[&_:where(th,td)]:px-3"
           >

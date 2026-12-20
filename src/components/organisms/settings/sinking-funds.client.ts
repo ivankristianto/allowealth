@@ -11,7 +11,11 @@ import type {
   SinkingFund,
   UpdateSinkingFundInput,
 } from '@/lib/contracts/fire-analytics';
-import { clearFieldErrors, showFieldErrors } from '@/lib/fire/field-errors.client';
+import {
+  clearErrorsWhenFixed,
+  clearFieldErrors,
+  showFieldErrors,
+} from '@/lib/fire/field-errors.client';
 import { validateSinkingFund } from '@/lib/fire/form-rules';
 import {
   SettingsRequestError,
@@ -133,22 +137,28 @@ function initSinkingFunds(signal: AbortSignal): void {
   });
   form.querySelector('[data-fund-cancel]')?.addEventListener('click', () => modal.close());
 
+  const readFields = (): { id: string; fields: FundFields } => {
+    const data = new FormData(form);
+    const text = (name: string) => String(data.get(name) ?? '').trim();
+    return {
+      id: text('id'),
+      fields: {
+        name: text('name'),
+        target_amount: stripAmountFormatting(text('target_amount'), currency()),
+        monthly_allocation: stripAmountFormatting(text('monthly_allocation'), currency()),
+        currency: currency(),
+        start_month: text('start_month'),
+        linked_category_id: text('linked_category_id') || null,
+        is_active: data.get('is_active') === 'on',
+      },
+    };
+  };
+  clearErrorsWhenFixed(form, () => validateSinkingFund(readFields().fields));
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     showError(null);
-
-    const data = new FormData(form);
-    const text = (name: string) => String(data.get(name) ?? '').trim();
-    const id = text('id');
-    const fields: FundFields = {
-      name: text('name'),
-      target_amount: stripAmountFormatting(text('target_amount'), currency()),
-      monthly_allocation: stripAmountFormatting(text('monthly_allocation'), currency()),
-      currency: currency(),
-      start_month: text('start_month'),
-      linked_category_id: text('linked_category_id') || null,
-      is_active: data.get('is_active') === 'on',
-    };
+    const { id, fields } = readFields();
     if (showFieldErrors(form, validateSinkingFund(fields))) return;
 
     setButtonLoading(saveButton, true);

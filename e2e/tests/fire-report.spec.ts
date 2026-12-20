@@ -67,6 +67,14 @@ async function postJson(request: APIRequestContext, path: string, data: unknown)
   return (await response.json()).data;
 }
 
+async function setEmergencyFundMonths(request: APIRequestContext, months: number) {
+  const response = await request.put(`${E2E_BASE_URL}/api/settings/fire`, {
+    headers: await csrfHeaders(request),
+    data: { emergency_fund_months: months },
+  });
+  if (!response.ok()) throw new Error(`PUT /api/settings/fire failed: ${response.status()}`);
+}
+
 const digits = (text: string) => BigInt(text.replace(/\D/g, '') || '0');
 
 test.describe('FIRE report', () => {
@@ -74,6 +82,7 @@ test.describe('FIRE report', () => {
 
   const installmentName = `E2E Sofa Plan ${randomUUID().slice(0, 8)}`;
   const staleAccountName = `E2E Old Jar ${randomUUID().slice(0, 8)}`;
+  let emergencyFundMonths = 12;
 
   test.beforeAll(async ({ browser }) => {
     const context = await browser.newContext({ storageState: 'e2e/.auth/user.json' });
@@ -111,6 +120,20 @@ test.describe('FIRE report', () => {
       balance: 125_000,
     });
     makeAccountStale(jar.id);
+
+    // A one-month emergency fund leaves cash above it, so "Deploy excess cash" has something
+    // to deploy whatever the seeded burn is. Restored when this group ends.
+    const settings = await request.get(`${E2E_BASE_URL}/api/settings/fire`);
+    emergencyFundMonths = (await settings.json()).data.emergency_fund_months;
+    await setEmergencyFundMonths(request, 1);
+    await context.close();
+  });
+
+  test.afterAll(async ({ browser }) => {
+    const context = await browser.newContext({ storageState: 'e2e/.auth/user.json' });
+    const page = await context.newPage();
+    await page.goto(`${E2E_BASE_URL}/reports`);
+    await setEmergencyFundMonths(context.request, emergencyFundMonths);
     await context.close();
   });
 
@@ -134,6 +157,9 @@ test.describe('FIRE report', () => {
         await expect(report.locator(`[data-kpi="${key}"] [data-kpi-value]`)).not.toBeEmpty();
       }
       await expect(report.getByTestId('fire-sim-portfolio')).toHaveText(/\d/);
+      await expect(report.locator('[data-kpi="monthly-burn"] [data-kpi-note]')).toHaveText(
+        /^Average of \d+ months?(, from [A-Z][a-z]+ \d{4})?$/
+      );
 
       for (const selector of ['[data-sim-chart] canvas', '[data-fire-cashflow-chart] canvas']) {
         const box = await report.locator(selector).boundingBox();
@@ -313,6 +339,26 @@ test.describe('FIRE report', () => {
       await expect(portfolio).toBeInViewport({ ratio: 1 });
     }
 
+    // A header that wraps taller (App Lock, a long title, larger text) must not cover the figure
+    await page.addStyleTag({ content: '[data-app-header] > div { height: 7.5rem !important; }' });
+    await expect.poll(async () => (await header.boundingBox())!.height).toBeGreaterThan(120);
+    for (const control of controls) {
+      await control.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      const [figure, top] = await Promise.all([portfolio.boundingBox(), header.boundingBox()]);
+      expect(figure!.y).toBeGreaterThanOrEqual(top!.y + top!.height);
+      await expect(portfolio).toBeInViewport({ ratio: 1 });
+    }
+    // Back to the normal header: the block follows it up again
+    await page.addStyleTag({ content: '[data-app-header] > div { height: 3.5rem !important; }' });
+    await expect.poll(async () => (await header.boundingBox())!.height).toBeLessThan(60);
+    await controls[4]!.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await expect
+      .poll(async () => {
+        const [figure, top] = await Promise.all([portfolio.boundingBox(), header.boundingBox()]);
+        return figure!.y - (top!.y + top!.height);
+      })
+      .toBeLessThan(40);
+
     // The busy state and a failure show in the same pinned block
     await page.route(/\/api\/reports\/fire\/projection\?/, (route) =>
       route.fulfill({ status: 500, body: 'Synthetic projection failure' })
@@ -382,9 +428,57 @@ test.describe('FIRE report', () => {
         });
         expect((await first.boundingBox())!.x).toBe(before!.x);
         await expect(first).toBeInViewport({ ratio: 1 });
+        // The left cue shows now, and starts where the pinned column ends
+        const cue = panel.locator('.scroll-hint-fade-left');
+        await expect(cue).toHaveCSS('opacity', '1');
+        const [cueBox, pinnedBox] = await Promise.all([cue.boundingBox(), first.boundingBox()]);
+        expect(cueBox!.x).toBeGreaterThanOrEqual(pinnedBox!.x + pinnedBox!.width - 1);
       }
     }
     expect(await horizontalOverflow(page)).toBe(0);
+  });
+
+  test('a collapsed table is not a keyboard stop, and an open one is a named region', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/reports/fire');
+    const focused = () =>
+      page.evaluate(() => {
+        const element = document.activeElement as HTMLElement;
+        const box = element.getBoundingClientRect();
+        return {
+          scroller: element.matches('[data-table-scroll]'),
+          label: element.getAttribute('aria-label') ?? element.innerText.trim().slice(0, 40),
+          height: Math.round(box.height),
+        };
+      });
+
+    for (const name of ['Year-by-year table', 'Monthly table']) {
+      const toggle = page.getByRole('button', { name });
+      for (const scroller of await page.locator('[data-table-scroll]').all()) {
+        // Nothing to scroll and nothing to focus while collapsed
+        expect(await scroller.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+        await expect(scroller).not.toHaveAttribute('tabindex');
+      }
+      await toggle.focus();
+      await page.keyboard.press('Tab');
+      const next = await focused();
+      expect(next.scroller).toBe(false);
+      expect(next.height).toBeGreaterThan(0);
+
+      await toggle.focus();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
+      const region = await focused();
+      expect(region.scroller).toBe(true);
+      expect(region.height).toBeGreaterThan(0);
+      expect(region.label.length).toBeGreaterThan(0);
+
+      await toggle.focus();
+      await page.keyboard.press('Enter');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    }
   });
 
   test('the report is in the primary currency and offers no currency switch', async ({ page }) => {
@@ -568,6 +662,9 @@ test.describe('exchange rates', () => {
         'USD amounts are left out of every total'
       );
       await expect(report.locator('[data-kpi="savings-rate"]')).toContainText('Not available');
+      await expect(report.locator('[data-kpi="monthly-burn"] [data-kpi-note]')).toHaveText(
+        'No records in this range'
+      );
       await expect(report.locator('[data-fire-sim-empty]')).toBeVisible();
       await expect(report.locator('[data-fire-cashflow-empty]')).toBeVisible();
       await expect(report.locator('[data-fire-installments-empty]')).toBeVisible();
