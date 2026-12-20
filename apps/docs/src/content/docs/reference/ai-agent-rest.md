@@ -140,15 +140,18 @@ Limits never narrow reads: the token still sees every account, category, budget,
 | `/api/schedule/settings`                                                                   | GET  | PUT                                   |
 | `/api/schedule/receipts`                                                                   | GET  | POST                                  |
 | `/api/schedule/receipts/{transactionId}`                                                   |      | DELETE                                |
+| `/api/schedule/payments`                                                                   | GET  | POST                                  |
 
 Some routes return rows from more than one area, so they need a second permission as well. The OpenAPI document lists it under `x-also-requires`:
 
-| Route                                                                          | Needs                                                                                               |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `GET /api/schedule`                                                            | `analytics:read` and `accounts:read`                                                                |
-| `GET /api/schedule/expenses`                                                   | `analytics:read` and `recurring:read`                                                               |
-| `GET /api/schedule/receipts`                                                   | `accounts:read` and `transactions:read`                                                             |
-| `POST /api/schedule/receipts`, `DELETE /api/schedule/receipts/{transactionId}` | `accounts:write` and `transactions:update`, within the token's category and own-transactions limits |
+| Route                                                                          | Needs                                                                                                               |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/schedule`                                                            | `analytics:read` and `accounts:read`                                                                                |
+| `GET /api/schedule/expenses`                                                   | `analytics:read` and `recurring:read`                                                                               |
+| `GET /api/schedule/receipts`                                                   | `accounts:read` and `transactions:read`                                                                             |
+| `POST /api/schedule/receipts`, `DELETE /api/schedule/receipts/{transactionId}` | `accounts:write` and `transactions:update`, within the token's category and own-transactions limits                 |
+| `GET /api/schedule/payments`                                                   | `accounts:read`, `transactions:read` and `recurring:read`                                                           |
+| `POST /api/schedule/payments`                                                  | `accounts:write`, `accounts:read`, `transactions:read` and `transactions:create`, within the token's category limit |
 
 The other schedule routes need `accounts:read` or `accounts:write` for a holding's terms, and `analytics:read` or `analytics:write` for the schedule settings.
 

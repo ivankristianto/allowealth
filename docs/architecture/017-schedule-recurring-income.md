@@ -3,12 +3,20 @@
 Status: accepted on 20 December 2026. Decision: option B, the recurring screens read the
 schedule, built in a follow-up to the one-scroll schedule page.
 
+[ADR 018](018-investment-schedule.md) describes the schedule itself: its tables, compute on
+read, the one-value cell and the receipt rules. It leaves open whether and how recurring income
+and the schedule should link. This ADR answers that question and changes none of ADR 018's
+rules: open months come from the same computation, and a recorded payment is an ordinary
+receipt link.
+
 A holding's schedule already knows when a bond or deposit pays and
 how much. The recurring screens already list what is due and turn a confirmation into a
 transaction. This note decides how the two meet without a second source of amounts or a
 double count.
 
 ## How the data links today
+
+Column facts are in [database-schema.md](database-schema.md).
 
 ```
 accounts (the holding) ──1:1── account_schedules        terms: principal, rate, frequency, dates
@@ -85,8 +93,7 @@ month, so both screens record a payment the same way.
 - **Existing manual templates:** an active income template whose account is a holding's landing
   account and whose category is passive would describe the same money. The section flags it
   with an option to end the template (`POST /api/recurring/:id/complete`, status `completed`),
-  never deleting it or its confirmed occurrences; only its pending occurrences after today go. In the local copy of the real data all 19 templates are expenses, so
-  none duplicate a coupon and nothing needs retiring.
+  never deleting it or its confirmed occurrences; only its pending occurrences after today go.
 - **Counted once:** a confirmed payment is one transaction with one receipt link. The schedule
   shows it as received, its "other passive income" rows already exclude linked transactions,
   and the FIRE report counts passive income from transactions only. The recurring forecast
@@ -106,3 +113,9 @@ receipts in the window), `ScheduleService.recordPayment` and `paymentFormChoices
 the same form in the schedule's cell dialog. Unit tests cover overrides, rate steps, USD,
 maturity, disposal, late payments, the rollback and the double count; one e2e flow records a
 payment on Recurring and reads it as received on the schedule.
+
+## Related
+
+- [ADR 014](014-recurring-frequency-forecast.md): recurring frequencies and the forecast
+- [ADR 016](016-fire-analytics.md): FX rates and passive income in the FIRE report
+- [ADR 018](018-investment-schedule.md): the investment schedule

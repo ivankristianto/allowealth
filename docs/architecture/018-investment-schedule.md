@@ -124,9 +124,11 @@ Recurring templates do not fit holdings today:
   transaction that already exists (entered or imported), which the schedule links to;
 - a holding already has an account, and its terms belong next to it.
 
-So recurring income and the schedule are separate today. No column links a schedule or a
-receipt to a recurring template, and a coupon set up as recurring income would show in both
-places. Whether and how to link them is an open question for later work.
+So the schedule does not write recurring templates. No column links a schedule or a receipt to a
+recurring template. [ADR 017](017-schedule-recurring-income.md) links them on read instead: the
+Recurring page lists the schedule's open payment months, recording one creates the transaction
+and its receipt link, and a passive income template that pays into a holding's landing account
+is flagged so it can be marked completed.
 
 ## Pages, routes and scopes
 
@@ -142,18 +144,21 @@ With an app password, a route needs every scope whose rows it returns. The allow
 `src/lib/app-password-rest-access.ts` adds further permissions per method, and the OpenAPI file
 `openapi/paths/schedule.yml` lists them under `x-also-requires`.
 
-| Route                                                                                 | Needs                                      |
-| ------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `GET /api/schedule`                                                                   | `analytics:read` and `accounts:read`       |
-| `GET /api/schedule/expenses`                                                          | `analytics:read` and `recurring:read`      |
-| `GET /api/schedule/settings`, `PUT`                                                   | `analytics:read`, `analytics:write`        |
-| `GET /api/schedule/receipts`                                                          | `accounts:read` and `transactions:read`    |
-| `POST /api/schedule/receipts`, `DELETE /api/schedule/receipts/{transactionId}`        | `accounts:write` and `transactions:update` |
-| `GET /api/accounts/{id}/schedule` (terms, overrides and rate steps)                   | `accounts:read`                            |
-| `PUT`, `DELETE` on it, `/overrides/{month}`, `/rate-steps` and `/rate-steps/{stepId}` | `accounts:write`                           |
+| Route                                                                                 | Needs                                                                            |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /api/schedule`                                                                   | `analytics:read` and `accounts:read`                                             |
+| `GET /api/schedule/expenses`                                                          | `analytics:read` and `recurring:read`                                            |
+| `GET /api/schedule/settings`, `PUT`                                                   | `analytics:read`, `analytics:write`                                              |
+| `GET /api/schedule/receipts`                                                          | `accounts:read` and `transactions:read`                                          |
+| `POST /api/schedule/receipts`, `DELETE /api/schedule/receipts/{transactionId}`        | `accounts:write` and `transactions:update`                                       |
+| `GET /api/accounts/{id}/schedule` (terms, overrides and rate steps)                   | `accounts:read`                                                                  |
+| `PUT`, `DELETE` on it, `/overrides/{month}`, `/rate-steps` and `/rate-steps/{stepId}` | `accounts:write`                                                                 |
+| `GET /api/schedule/payments` (open payment months, ADR 017)                           | `accounts:read`, `transactions:read` and `recurring:read`                        |
+| `POST /api/schedule/payments` (record one)                                            | `accounts:write`, `accounts:read`, `transactions:read` and `transactions:create` |
 
 Receipt writes also obey the token's category and own-transactions limits.
-`/api/schedule/cell` returns the editor's HTML and is session only. There are no MCP tools for the
+`POST /api/schedule/payments` creates the transaction, so the token's category limit applies to
+it too. `/api/schedule/cell` returns the editor's HTML and is session only. There are no MCP tools for the
 schedule yet.
 
 ## Consequences
@@ -172,3 +177,4 @@ schedule yet.
 - [ADR 004](004-database-schema.md): schema design
 - [ADR 014](014-recurring-frequency-forecast.md): recurring frequencies
 - [ADR 016](016-fire-analytics.md): FX rates and passive income
+- [ADR 017](017-schedule-recurring-income.md): scheduled payments on the Recurring page

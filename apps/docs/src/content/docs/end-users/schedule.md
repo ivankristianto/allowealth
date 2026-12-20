@@ -41,6 +41,10 @@ Bonds pay equal amounts each period. Time deposits, payments at maturity and a s
 
 For the current month on, a scheduled payment shows an estimated date, marked `~` in the grid and "est." on a phone. The day comes from the first payment date, or from the last payment you linked.
 
+## Record a payment
+
+When this month's or last month's payment is still expected, open the month and fill in **Record the payment**: the amount, the date it arrived, the account it landed in and a passive income category. It is saved as one income transaction linked to the holding, the same as recording it from the Recurring page.
+
 ## Link a payment
 
 Open a month to see the transactions that can pay it, then link the right one. A transaction can be linked when:
@@ -61,7 +65,7 @@ A holding in your secondary currency is converted for the totals. A received mon
 
 This view reads your recurring expense bills and installments and places each due date in its month. Installments show their number and the month they end. Nothing here is stored separately: edit the bill on the Recurring page and the schedule follows.
 
-Recurring income and holding schedules are separate. A payment you also set up as recurring income appears in both places.
+Holding payments also show on the Recurring page under **Scheduled income**, where you can record one once it arrives. If you set up the same payment as recurring income, the Recurring page flags it so you can mark it completed.
 
 ## Related Features
 

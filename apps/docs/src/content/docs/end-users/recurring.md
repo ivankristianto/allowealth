@@ -40,6 +40,18 @@ When a scheduled transaction does not happen:
 
 **Example:** Skip a gym membership charge for a month you paused service.
 
+## Scheduled Income
+
+When a holding has a schedule (see [Schedule](/end-users/schedule/)), its coupon and interest payments show here from last month to the end of next month, until the money is recorded. The amounts come from the schedule: a hand-edited month or a rate change shows here too.
+
+1. Select **Record** on a payment that has arrived.
+2. Check the amount and the date it arrived, then pick the account it landed in and a passive income category. The account and category of the holding's last payment are filled in for you.
+3. Select **Record Payment**. The payment is saved as one income transaction, linked to the holding, and the month shows as received on the Schedule page.
+
+Last month's payment stays listed while it has not arrived, because money that arrives a month late still counts for the month it was due. Next month's payments are shown but can be recorded only once they arrive. At maturity only the last coupon is listed; the principal comes back as a transfer, not as income.
+
+If a recurring income in a passive category pays into the same account as a holding, the section warns that the same money may be entered twice. Select **Mark completed** to end that recurring income. Its past confirmed payments stay.
+
 ## Recurring Templates
 
 The bottom section lists all your active and paused recurring schedules.
