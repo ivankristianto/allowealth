@@ -2060,9 +2060,16 @@ export class ScheduleService {
       index: Number(month.slice(5)) - 1,
     });
 
-    const groups = INSTRUMENT_GROUPS.filter((group) =>
-      incomeYears.some((year) => year.groups.some((row) => row.instrument_group === group))
-    ).map((group) => ({
+    // A holding counts only if it is held or pays inside the run, not elsewhere in its years
+    const activeGroups = new Set<string>();
+    months.forEach((month) => {
+      const { year, index } = at(month);
+      for (const holding of incomeYears[year]!.holdings) {
+        const cell = holding.cells[index];
+        if (cell && (cell.held || cell.amount !== null)) activeGroups.add(holding.instrument_group);
+      }
+    });
+    const groups = INSTRUMENT_GROUPS.filter((group) => activeGroups.has(group)).map((group) => ({
       instrument_group: group,
       months: months.map((month) => {
         const { year, index } = at(month);
@@ -2114,7 +2121,7 @@ export class ScheduleService {
         bills: bills.map((amount) => moneyString(amount, primary)),
         installments: installments.map((amount) => moneyString(amount, primary)),
       },
-      has_holdings: incomeYears.some((year) => year.holdings.length > 0),
+      has_holdings: activeGroups.size > 0,
       future_fx: first.future_fx,
       missing_fx: [...missingFx].sort(),
     };

@@ -17,7 +17,7 @@ import { parseCoverageView, type CoverageView } from '@/lib/recurring/passive-co
 import { loadPassiveCoverage } from '@/lib/recurring/passive-coverage-server';
 import { createLogger } from '@/lib/logger';
 import { accountService, recurringForecastService, workspaceMetaService } from '@/services';
-import { Wallet } from '@lucide/astro';
+import { TriangleAlert, Wallet } from '@lucide/astro';
 import { switchSmClass } from '@/lib/ui/switch';
 
 const log = createLogger('recurring-forecast-page');
@@ -155,9 +155,12 @@ const typeOptions = [
     {passiveCoverage ? (
       <RecurringPassiveCoverage data={passiveCoverage} viewHrefs={coverageHrefs} />
     ) : (
-      <p class="alert alert-warning" role="status" data-testid="passive-coverage-error">
-        The passive income comparison could not load. The recurring forecast below is unaffected.
-      </p>
+      <div class="alert alert-warning" role="status" data-testid="passive-coverage-error">
+        <TriangleAlert size={20} class="shrink-0" aria-hidden="true" />
+        <span>
+          The passive income comparison could not load. The recurring forecast below is unaffected.
+        </span>
+      </div>
     )}
 
     <section class="rounded-card border border-edge bg-surface p-2 sm:px-3">

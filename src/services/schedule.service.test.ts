@@ -1281,6 +1281,58 @@ describe('ScheduleService', () => {
       expect(new Set(after.expenses.bills)).toEqual(new Set(['0']));
     });
 
+    test('a holding that matured before the run is not shown as a row of zeros', async () => {
+      await service.upsert(ws, user, bond, { ...GOV_BOND, maturity_date: '2026-04-17' });
+      const year = await service.getYear(ws, { year: 2026 }, NOW);
+      expect(year.holdings).toHaveLength(1);
+
+      const result = await service.getMonthRange(ws, { from: '2026-09', months: 15 }, NOW);
+      expect(result.has_holdings).toBe(false);
+      expect(result.income.groups).toEqual([]);
+    });
+
+    test('a template completed by hand counts until today and not after', async () => {
+      template({ name: 'Old gym', status: 'completed' });
+      const result = await service.getMonthRange(ws, { from: '2026-09', months: 6 }, NOW);
+      expect(result.expenses.bills).toEqual(['1000000', '1000000', '1000000', '1000000', '0', '0']);
+    });
+
+    test('USD amounts convert at each side of the year end by the schedule rule', async () => {
+      const usdBond = fixture.addAccount({
+        name: 'USD Bond',
+        type: 'bond',
+        balance: '40000',
+        currency: 'USD',
+      });
+      await service.upsert(ws, user, usdBond, {
+        ...GOV_BOND,
+        principal: '40000',
+        coupon_rate_pct: '4.8',
+        first_payment_date: '2025-01-13',
+        purchase_date: '2024-11-01',
+        maturity_date: '2048-01-13',
+      });
+      await new ExchangeRateService(fixture.memory.db).upsertMany(ws, user, [
+        { base_currency: 'USD', quote_currency: 'IDR', month: '2026-01', rate: '16250' },
+        { base_currency: 'USD', quote_currency: 'IDR', month: '2026-11', rate: '16600' },
+      ]);
+      template({ name: 'Cloud', currency: 'USD', amount: '20' });
+
+      const result = await service.getMonthRange(ws, { from: '2026-09', months: 15 }, NOW);
+      expect(result.missing_fx).toEqual([]);
+      // Closed months use their own stored rate or the closest earlier one; open months the latest
+      expect(result.expenses.bills.slice(0, 5)).toEqual([
+        '325000',
+        '325000',
+        '332000',
+        '332000',
+        '332000',
+      ]);
+      expect(result.income.totals[4]).toBe('15936000');
+      expect(result.income.totals[10]).toBe('15936000');
+      expect(result.future_fx).toMatchObject({ currency: 'USD', rate: '16600', month: '2026-11' });
+    });
+
     test('a workspace without holdings says so', async () => {
       const result = await service.getMonthRange(ws, { from: '2026-12', months: 2 }, NOW);
       expect(result.has_holdings).toBe(false);
