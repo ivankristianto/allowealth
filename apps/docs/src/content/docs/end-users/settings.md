@@ -121,6 +121,26 @@ Pending invitations appear below the member list:
 
 Removed members lose access immediately. Their transactions remain in the workspace.
 
+## FIRE Plan
+
+**Settings → FIRE plan** holds the numbers the FIRE report and simulator use:
+
+- **Birth year** and **Target FIRE age** (45 to 60). Without a birth year the simulator counts years instead of ages.
+- **Real return**, the yearly return after inflation (4 to 8 percent)
+- **Withdrawal rate** and a **Cautious rate** no higher than it. A 4% rate sets a target of 25 times yearly burn.
+- **Emergency fund, months**: months of burn held as cash. Cash above it counts as excess.
+- **Default rate** for your secondary currency, used only when no monthly rate is stored
+
+## Exchange Rates
+
+**Settings → Exchange rates** keeps one rate per month between your primary and secondary currency. It shows the latest rate and the 12-month median. Add or replace a month by hand, or import a CSV file and check each row in the preview before saving. Saving a month that already has a rate replaces it.
+
+Reports convert each month at that month's rate. When a month has none, the closest earlier stored month is used, then the closest later one, then the default rate from the FIRE plan.
+
+## Sinking Funds
+
+**Settings → Sinking funds** sets money aside for costs you can see coming, such as school fees or a yearly insurance premium. Each active fund reserves its monthly amount out of liquid cash, up to its target. Spending in a linked category draws the reserve down. Pause a fund to stop it reserving. The FIRE report shows what is left as Safe-to-Spend.
+
 ## Notifications
 
 Notification settings control when Allowealth sends alerts.

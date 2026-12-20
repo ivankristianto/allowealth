@@ -350,7 +350,7 @@ Aliases provide shorter commands that map to resource operations.
 | `bun run aw db migrate`                        | Apply pending migrations (SQLite)                                   |
 | `bun run aw db generate`                       | Generate migration from schema changes                              |
 | `bun run aw db studio`                         | Open Drizzle Studio                                                 |
-| `bun run aw db docs`                           | Regenerate `docs/architecture/database-schema.html` schema diagrams |
+| `bun run aw db docs`                           | Regenerate `database-schema.html` and `.md` in `docs/architecture/` |
 | `bun run aw db seed --yes`                     | Wipe and seed with demo data (3 months default)                     |
 | `bun run aw db seed --yes --months=6`          | Seed with 6 months of transaction data                              |
 | `bun run aw db seed --yes --transactions=5000` | Add 5,000 extra transactions                                        |

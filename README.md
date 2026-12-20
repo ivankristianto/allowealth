@@ -1,6 +1,39 @@
 # Allowealth
 
-Personal and Family Financial Application
+Personal and family finance app: expenses, budgets, accounts, forecasts and a FIRE plan for one
+household, shared by its members. Astro on Bun, one SQLite database, an MCP server for AI clients.
+
+## Features
+
+| Page                 | What it does                                                                   |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `/dashboard`         | The month at a glance: spending, balances, recent activity                     |
+| `/transactions`      | Record, import and export expenses, income and transfers                       |
+| `/recurring`         | Recurring bills, income and installments; confirm or skip what is due          |
+| `/accounts`          | Accounts and debts, balance history, transfers, month-end snapshots            |
+| `/budget`            | Monthly limits per category                                                    |
+| `/forecast`          | Cash flow and wealth projection                                                |
+| `/schedule`          | Income each bond or deposit should pay this year, next to what it paid         |
+| `/schedule/expenses` | Recurring bills and installments laid out by month for the year                |
+| `/reports`           | Monthly and yearly expense, income and member reports                          |
+| `/reports/fire`      | Savings rate, burn, net worth, runway, FIRE numbers and a projection simulator |
+| `/calculators`       | Compound interest, loan and savings calculators                                |
+| `/settings`          | Workspace, members, FIRE plan, exchange rates, sinking funds, app passwords    |
+
+Every page reads the same services as the REST API (`openapi.yml`), the `aw` CLI and the MCP
+server, so a figure is the same wherever it is read.
+
+## Documentation
+
+- [Docs site source](apps/docs/src/content/docs/): user guides, self-hosting, API and AI agent
+  access
+- [Architecture decisions](docs/architecture/): one ADR per design decision
+- [Database schema](docs/architecture/004-database-schema.md) and its
+  [generated table reference](docs/architecture/database-schema.md)
+- [FIRE analytics](docs/architecture/016-fire-analytics.md) and the
+  [investment schedule](docs/architecture/018-investment-schedule.md)
+- [Commands](COMMANDS.md), [MCP server](apps/mcp/README.md), [OpenAPI layout](openapi/README.md),
+  [design system](DESIGN.md)
 
 ## Quick Start
 
@@ -144,17 +177,20 @@ After seeding, you can log in with:
 
 ### Seeded Data
 
-The seeder creates realistic sample data for testing:
+The seeder creates sample data with invented names and amounts. `bun run db:seed --yes` and
+`bun run db:reset --yes` seed 6 months and add:
 
-- **1 User** with default settings (IDR as primary currency)
-- **15 Categories** (4 income, 11 expense types)
-- **5 Payment Methods** (Cash, BCA Debit/Credit, GoPay, OVO)
-- **360+ Transactions** spanning 90 days with Indonesian spending patterns
-- **6 Assets** (bank accounts, mutual funds, stocks, crypto)
-- **72 Asset History entries** (weekly balance updates)
-- **6 Asset Update Reminders**
-- **3 Asset Snapshots** with items
-- **90 Exchange Rate entries** (IDR/USD for last 90 days)
+- **2 users** in one workspace: an admin (`demo@example.com`) and a member (`member@example.com`)
+- **21 budget categories** (6 income, 15 expense) and monthly budgets
+- **About 340 transactions** over recent months
+- **22 accounts** with balance history, update reminders and month-end snapshots
+- **8 recurring templates**, including installments
+- **12 monthly USD to IDR exchange rates**, 2 sinking funds and a FIRE plan
+- **5 holding schedules** (bonds and time deposits) with a rate change, a hand-edited month and
+  receipt links
+
+`bun run aw db seed --yes` defaults to 3 months, so it adds about 160 transactions. Pass
+`--months=6` to match.
 
 ### Seed Commands
 

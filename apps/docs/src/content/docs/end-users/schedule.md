@@ -1,0 +1,70 @@
+---
+title: Schedule
+description: See what each bond or deposit should pay this year next to what it paid, and your recurring bills laid out by month.
+draft: false
+head: []
+sidebar:
+  label: Schedule
+  order: 10
+audience:
+  - user
+---
+
+Schedule shows a calendar year in two views. **Income from assets** lists what each holding, such as a bond or a time deposit, should pay each month and what it actually paid. **Estimated expenses** lays out your recurring bills and installments by month.
+
+Open it from **Schedule** in the Plan section of the sidebar.
+
+## Add a holding
+
+A holding is an account you already track on the Accounts page. Its schedule adds the payment terms.
+
+1. Select **Add Holding**.
+2. Pick the account, then the group: government bonds, corporate bonds or time deposits.
+3. Enter the principal, the annual rate and how often it pays: every month, every 3 months, every 6 months, once a year, at maturity, or typed by hand.
+4. Add the purchase date, and the first payment date and maturity date if you know them.
+5. Select **Save Schedule**.
+
+Each account has one schedule. Deleting the account removes its schedule from the page.
+
+## How a month is filled
+
+Every cell shows one amount:
+
+- **Received**: income transactions linked to the holding for that month.
+- **Expected, nothing received**: the month is over, a payment was due, and nothing is linked. The cell counts zero.
+- **Edited by hand**: an amount you typed for that month.
+- **Scheduled**: the amount computed from the terms.
+
+A month counts as over once it has passed and falls inside the period you have recorded transactions for. Months before your first recorded transaction show the computed amount under "Before records".
+
+Bonds pay equal amounts each period. Time deposits, payments at maturity and a short last period are worked out by the actual number of days.
+
+For the current month on, a scheduled payment shows an estimated date, marked `~` in the grid and "est." on a phone. The day comes from the first payment date, or from the last payment you linked.
+
+## Link a payment
+
+Open a month to see the transactions that can pay it, then link the right one. A transaction can be linked when:
+
+- it is income in a category set to passive income,
+- it is in the same currency as the holding,
+- it is dated in that month, or in the month after for a late payment.
+
+A transaction pays one holding only. If you later change its category, type or currency so it no longer qualifies, the link stays but stops counting and the month is marked for you to check.
+
+## Totals and currencies
+
+The summary shows **Received**, **Still expected** and the monthly average for the year. Use **Owner** to see one member's holdings, and **Amounts** to switch between exact figures and thousands.
+
+A holding in your secondary currency is converted for the totals. A received month uses that month's exchange rate. Every month not received yet uses the latest stored rate, or your default rate if none is stored. Add rates under **Settings → Exchange rates**.
+
+## Estimated expenses
+
+This view reads your recurring expense bills and installments and places each due date in its month. Installments show their number and the month they end. Nothing here is stored separately: edit the bill on the Recurring page and the schedule follows.
+
+Recurring income and holding schedules are separate. A payment you also set up as recurring income appears in both places.
+
+## Related Features
+
+- **Accounts**: the holdings themselves and their balances
+- **Reports → FIRE**: passive income and how much of your spending it covers
+- **Settings → Exchange rates**: the rates used to convert a second currency
