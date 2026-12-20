@@ -3,7 +3,7 @@ import Label from '@/components/atoms/Label.astro';
 import Button from '@/components/atoms/Button.astro';
 import { BuildingComplex, Info, Save } from '@lucide/astro';
 import { CURRENCY_META, CURRENCY_OPTIONS } from '@/lib/constants/currency';
-import { getTimeZoneOptions } from '@/lib/utils/date';
+import TimezonePicker from '@/components/molecules/TimezonePicker.astro';
 
 export interface Props {
   isAdmin: boolean;
@@ -28,8 +28,6 @@ const weekStartOptions = [
   { value: 'monday', label: 'Monday' },
   { value: 'sunday', label: 'Sunday' },
 ];
-
-const timezoneOptions = getTimeZoneOptions(settings.timezone);
 ---
 
 <form method="post" id="workspace-settings-form" class="space-y-3 sm:space-y-4">
@@ -145,19 +143,14 @@ const timezoneOptions = getTimeZoneOptions(settings.timezone);
 
         <div class="min-w-0">
           <Label htmlFor="workspace-timezone">Timezone</Label>
-          <select
+          <TimezonePicker
             id="workspace-timezone"
             name="timezone"
-            data-saved-timezone={settings.timezone}
-            aria-describedby="workspace-timezone-help"
-            class={fieldClass}
-          >
-            {timezoneOptions.map((zone) => (
-              <option value={zone} selected={settings.timezone === zone}>
-                {zone.replaceAll('_', ' ')}
-              </option>
-            ))}
-          </select>
+            value={settings.timezone}
+            describedBy="workspace-timezone-help"
+            selectClass={fieldClass}
+            selectAttrs={{ 'data-saved-timezone': settings.timezone }}
+          />
         </div>
       </div>
       <p id="workspace-timezone-help" class="text-sm text-ink-muted">

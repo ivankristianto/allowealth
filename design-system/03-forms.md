@@ -54,6 +54,9 @@ Form controls, validation, and submission patterns.
   ))}
 </select>
 
+<!-- Timezone: a native select that becomes a searchable combobox once its script runs -->
+<TimezonePicker id="workspace-timezone" name="timezone" value={settings.timezone} />
+
 <!-- Textarea -->
 <textarea
   id="description"

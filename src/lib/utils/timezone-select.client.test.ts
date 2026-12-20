@@ -29,6 +29,6 @@ describe('selectTimeZoneOption', () => {
     selectTimeZoneOption(select, 'Asia/Kolkata');
 
     expect(select.value).toBe('Asia/Kolkata');
-    expect(select.options[0]?.textContent).toBe('Asia/Kolkata');
+    expect(select.options[0]?.textContent).toBe('Asia/Kolkata (UTC+05:30)');
   });
 });

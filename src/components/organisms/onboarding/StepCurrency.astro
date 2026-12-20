@@ -9,7 +9,7 @@
 import { DEFAULT_WORKSPACE_TIMEZONE } from '@/lib/constants/workspace-meta-keys';
 import { ArrowRight } from '@lucide/astro';
 import { CURRENCY_OPTIONS, CURRENCY_META } from '@/lib/constants/currency';
-import { getTimeZoneOptions } from '@/lib/utils/date';
+import TimezonePicker from '@/components/molecules/TimezonePicker.astro';
 
 export interface Props {
   currentCurrency?: string;
@@ -23,7 +23,6 @@ const {
   currentSecondaryCurrency,
   currentTimezone = DEFAULT_WORKSPACE_TIMEZONE,
 } = Astro.props;
-const timezoneOptions = getTimeZoneOptions(currentTimezone);
 import Button from '@/components/atoms/Button.astro';
 ---
 
@@ -109,19 +108,15 @@ import Button from '@/components/atoms/Button.astro';
       >
         <span class="font-semibold text-ink">Timezone</span>
       </label>
-      <select
+      <TimezonePicker
         id="onboarding-timezone"
         name="timezone"
-        class="select w-full rounded-lg border border-edge"
-        aria-describedby="onboarding-timezone-help"
-        data-onboarding-timezone
-      >
-        {timezoneOptions.map((zone) => (
-          <option value={zone} selected={zone === currentTimezone}>
-            {zone.replaceAll('_', ' ')}
-          </option>
-        ))}
-      </select>
+        value={currentTimezone}
+        describedBy="onboarding-timezone-help"
+        selectClass="select w-full rounded-lg border border-edge"
+        selectAttrs={{ 'data-onboarding-timezone': '' }}
+        inputClass="input min-h-11 w-full rounded-lg border border-edge pr-12"
+      />
       <p id="onboarding-timezone-help" class="text-sm text-ink/60">
         Decides which day counts as today for expenses and bills.{' '}
         <span class="hidden" data-onboarding-timezone-detected>
