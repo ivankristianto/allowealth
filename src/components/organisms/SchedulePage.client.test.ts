@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { payoutToSend } from './SchedulePage.client';
+import { payoutOptionShown, payoutToSend } from './SchedulePage.client';
 
 describe('payoutToSend', () => {
   test('a prefilled suggestion left alone is not sent, so it stays a suggestion', () => {
@@ -16,5 +16,24 @@ describe('payoutToSend', () => {
     expect(payoutToSend('acc-stored', '', false)).toBe('acc-stored');
     expect(payoutToSend('', 'acc-bank', true)).toBeNull();
     expect(payoutToSend('', '', false)).toBeNull();
+  });
+});
+
+describe('payoutOptionShown', () => {
+  const option = (currency: string, closed = false, inTopGroup = false) => ({
+    currency,
+    closed,
+    inTopGroup,
+  });
+
+  test('an open account in the holding currency can be picked, another currency cannot', () => {
+    expect(payoutOptionShown(option('IDR'), 'IDR')).toBe(true);
+    expect(payoutOptionShown(option('USD'), 'IDR')).toBe(false);
+  });
+
+  test("another holding's closed account is hidden; this holding's own shows on top", () => {
+    expect(payoutOptionShown(option('IDR', true), 'IDR')).toBe(false);
+    expect(payoutOptionShown(option('IDR', true, true), 'IDR')).toBe(true);
+    expect(payoutOptionShown(option('USD', true, true), 'IDR')).toBe(false);
   });
 });

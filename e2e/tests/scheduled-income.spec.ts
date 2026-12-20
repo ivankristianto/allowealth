@@ -174,3 +174,40 @@ test('Recording a scheduled payment on Recurring shows it received on the schedu
   const headers = await csrfHeaders(page.request);
   await page.request.delete(`/api/transactions/${data.transaction_id}`, { headers });
 });
+
+test('Recording from the month dialog on a phone marks the month received', async ({
+  page,
+  holding,
+}) => {
+  const errors = collectErrors(page);
+  const month = new Date().toISOString().slice(0, 7);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/schedule?m=${month}`);
+  await page
+    .locator(`[data-schedule-cell][data-account-id="${holding.id}"][data-month="${month}"]:visible`)
+    .click();
+  const record = page.getByTestId('cell-editor-record');
+  await expect(record).toBeVisible();
+  await record.getByTestId('payment-account').selectOption(holding.landingId);
+  await record.getByTestId('payment-category').selectOption(holding.categoryId);
+  const posted = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/schedule/payments') && response.request().method() === 'POST'
+  );
+  await record.getByTestId('payment-submit').click();
+  const response = await posted;
+  expect(response.status()).toBe(201);
+  const { data } = (await response.json()) as { data: { transaction_id: string } };
+
+  await expect(page.locator('#schedule-cell-modal')).toBeHidden();
+  const year = await page.request.get(`/api/schedule?year=${month.slice(0, 4)}`);
+  const schedule = ((await year.json()) as { data: ScheduleYearResponse }).data;
+  const cell = schedule.holdings
+    .find((entry) => entry.account_id === holding.id)!
+    .cells.find((entry) => entry.month === month)!;
+  expect(cell).toMatchObject({ basis: 'received', amount: '600000' });
+  expect(errors).toEqual([]);
+
+  const headers = await csrfHeaders(page.request);
+  await page.request.delete(`/api/transactions/${data.transaction_id}`, { headers });
+});

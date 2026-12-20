@@ -9,6 +9,8 @@ export interface PayoutOption {
 export interface PayoutGroup {
   label: string;
   accounts: PayoutOption[];
+  /** Closed accounts some holding still names; the form shows only the edited holding's own. */
+  closed?: boolean;
 }
 
 interface AccountRow {
@@ -79,6 +81,7 @@ export function groupPayoutAccounts(
       });
     }
   }
-  if (closed.size > 0) groups.push({ label: 'Closed', accounts: [...closed.values()] });
+  if (closed.size > 0)
+    groups.push({ label: 'Closed', accounts: [...closed.values()], closed: true });
   return groups.filter((group) => group.accounts.length > 0);
 }

@@ -267,14 +267,38 @@ export function payoutToSend(
   return value === '' ? null : value;
 }
 
-/** Payments land in the holding's currency, so only those accounts can be picked. */
+/**
+ * Whether a "Pays into" option can be picked: same currency as the holding, and a closed account
+ * only as this holding's own stored one, which sits in the group on top. The server refuses any
+ * other closed account.
+ */
+export function payoutOptionShown(
+  option: { currency: string; closed: boolean; inTopGroup: boolean },
+  holdingCurrency: string
+): boolean {
+  if (option.currency !== '' && option.currency !== holdingCurrency) return false;
+  return !option.closed || option.inTopGroup;
+}
+
+/** Hides the accounts that cannot be picked, and any group left with none. */
 function limitPayoutAccounts(form: HTMLFormElement, currency: string): void {
   const payout = form.elements.namedItem('payout_account_id');
+  const top = form.querySelector<HTMLOptGroupElement>('[data-payout-top]');
   if (!(payout instanceof HTMLSelectElement)) return;
   for (const option of Array.from(payout.options)) {
-    const other = Boolean(option.dataset.currency) && option.dataset.currency !== currency;
-    option.disabled = other;
-    option.hidden = other;
+    const shown = payoutOptionShown(
+      {
+        currency: option.dataset.currency ?? '',
+        closed: 'payoutClosed' in option.dataset,
+        inTopGroup: option.parentElement === top,
+      },
+      currency
+    );
+    option.disabled = !shown;
+    option.hidden = !shown;
+  }
+  for (const group of Array.from(payout.querySelectorAll<HTMLOptGroupElement>('optgroup'))) {
+    if (group !== top) group.hidden = !group.querySelector('option:not([hidden])');
   }
   if (payout.selectedOptions[0]?.disabled) payout.value = '';
 }
