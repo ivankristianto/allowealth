@@ -10,6 +10,7 @@ import {
   categoryService,
   recurringOccurrenceService,
   recurringTemplateService,
+  scheduleService,
   workspaceMetaService,
 } from '@/services';
 import { createMockRecurringOccurrence } from '@/services/test-helpers/mocks';
@@ -73,6 +74,8 @@ async function renderRecurring({
     using findTemplates = spyOn(recurringTemplateService, 'findAll');
     using findAccounts = spyOn(accountService, 'findAll');
     using findCategories = spyOn(categoryService, 'findAll');
+    using openPayments = spyOn(scheduleService, 'listOpenPayments');
+    using paymentChoices = spyOn(scheduleService, 'paymentFormChoices');
 
     const occurrences = dueDates.map(pendingOccurrence);
     getTimezone.mockResolvedValue(timeZone);
@@ -82,6 +85,15 @@ async function renderRecurring({
     findTemplates.mockResolvedValue({ templates: [], total: 0, page: 1, limit: 10 });
     findAccounts.mockResolvedValue([]);
     findCategories.mockResolvedValue([]);
+    openPayments.mockResolvedValue({
+      currency: 'USD',
+      current_month: instant.slice(0, 7),
+      today: instant.slice(0, 10),
+      has_holdings: false,
+      payments: [],
+      duplicate_templates: [],
+    });
+    paymentChoices.mockResolvedValue({ account_groups: [], categories: [] });
 
     const locals = {
       user: { id: 'user-fixture', workspaceId: WORKSPACE_ID, role: 'member' },

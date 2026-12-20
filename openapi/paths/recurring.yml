@@ -462,6 +462,41 @@ paths:
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
 
+  /api/recurring/{id}/complete:
+    post:
+      tags: [Recurring]
+      summary: Mark a recurring template completed
+      description: Ends an active or paused template whose money another source now covers, such as a holding's schedule. Confirmed occurrences stay; pending occurrences after today are removed. 409 when the template is already completed or cancelled.
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      responses:
+        '200':
+          description: Template completed
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../schemas/ApiErrorResponse.yml#/ApiResponse'
+                  - type: object
+                    required: [success, data]
+                    properties:
+                      data:
+                        $ref: '../schemas/RecurringTemplate.yml#/RecurringTemplate'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: The template is not active or paused
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
   /api/recurring/occurrences:
     get:
       tags: [Recurring]

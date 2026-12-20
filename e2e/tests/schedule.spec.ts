@@ -950,3 +950,72 @@ test('The phone shows an estimated date only for a payment still to come', async
   await page.goto(`/schedule?year=${YEAR}&m=${ahead}`);
   await expect(cell(ahead).locator('[data-estimated-date]')).toContainText('est. 28 Mar');
 });
+
+test('Pays into shows a closed account only for the holding that still names it', async ({
+  page,
+  holding,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/schedule');
+  const headers = await csrfHeaders(page.request);
+  const tag = generateTestId();
+  const own = await createAccountViaAPI(page.request, {
+    name: `Own payout ${tag}`,
+    type: 'bank_account',
+    balance: 0,
+  });
+  const others = await createAccountViaAPI(page.request, {
+    name: `Other payout ${tag}`,
+    type: 'bank_account',
+    balance: 0,
+  });
+  const second = await createAccountViaAPI(page.request, {
+    name: `Second bond ${tag}`,
+    type: 'bond',
+    balance: 0,
+  });
+  const terms = {
+    instrument_group: 'government_bond',
+    principal: '50000000',
+    coupon_rate_pct: '6',
+    frequency: 'semiannual',
+    first_payment_date: `${YEAR}-04-15`,
+    purchase_date: `${YEAR - 1}-11-10`,
+    maturity_date: `${YEAR + 4}-10-15`,
+  };
+  try {
+    for (const [holdingId, payoutId] of [
+      [holding.id, own.id],
+      [second.id, others.id],
+    ]) {
+      const saved = await page.request.put(`/api/accounts/${holdingId}/schedule`, {
+        headers,
+        data: { ...terms, payout_account_id: payoutId },
+      });
+      expect(saved.ok(), await saved.text()).toBe(true);
+    }
+    for (const id of [own.id, others.id]) {
+      const closed = await page.request.post(`/api/accounts/${id}/close`, { headers });
+      expect(closed.ok(), await closed.text()).toBe(true);
+    }
+
+    await page.goto(`/schedule?year=${YEAR}`);
+    await page.locator(`[data-schedule-row="${holding.id}"] [data-holding-facts-open]`).click();
+    await page.locator(`#holding-facts-${holding.id} [data-schedule-edit]`).click();
+    const select = page.getByTestId('schedule-terms-payout');
+    await expect(select).toHaveValue(own.id);
+    const shown = await select.evaluate((element: HTMLSelectElement) =>
+      Array.from(element.options)
+        .filter((option) => !option.hidden && option.value !== '')
+        .map((option) => option.value)
+    );
+    expect(shown.filter((id) => id === own.id)).toHaveLength(1);
+    expect(shown).not.toContain(others.id);
+    await expect(select.locator('optgroup[label="Closed"]')).toHaveJSProperty('hidden', true);
+  } finally {
+    await page.request.delete(`/api/accounts/${second.id}/schedule`, { headers });
+    for (const id of [second.id, own.id, others.id]) {
+      await page.request.delete(`/api/accounts/${id}`, { headers });
+    }
+  }
+});

@@ -80,7 +80,11 @@ const hint = 'mt-1 text-xs text-ink-muted';
           {payoutGroups.map((group) => (
             <optgroup label={group.label}>
               {group.accounts.map((account) => (
-                <option value={account.id} data-currency={account.currency}>
+                <option
+                  value={account.id}
+                  data-currency={account.currency}
+                  data-payout-closed={group.closed ? '' : undefined}
+                >
                   {account.name} ({account.currency})
                 </option>
               ))}

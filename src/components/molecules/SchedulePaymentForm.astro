@@ -1,0 +1,130 @@
+---
+/**
+ * Records an open payment month as income in the landing account and links it to the holding.
+ * Filled on the server in the cell dialog; the Recurring dialog fills it from the chosen row.
+ */
+import type { OpenPayment, PaymentFormChoices } from '@/lib/contracts/schedule';
+
+export interface Props {
+  idPrefix: string;
+  choices: PaymentFormChoices;
+  /** The month to record; null when a script fills the form from a row. */
+  payment: OpenPayment | null;
+  submitLabel?: string;
+}
+
+const { idPrefix, choices, payment, submitLabel = 'Record Payment' } = Astro.props;
+const id = (field: string) => `${idPrefix}-${field}`;
+// The cell dialog knows the currency; the Recurring dialog hides the others when it opens
+const groups = choices.account_groups
+  .map((group) => ({
+    ...group,
+    accounts: payment
+      ? group.accounts.filter((account) => account.currency === payment.currency)
+      : group.accounts,
+  }))
+  .filter((group) => group.accounts.length > 0);
+const field = 'input w-full h-11 rounded-lg text-sm';
+const label = 'mb-1 block text-sm font-semibold text-ink';
+---
+
+<form method="post" class="space-y-3" data-payment-form novalidate>
+  <input type="hidden" name="account_id" value={payment?.account_id ?? ''} />
+  <input type="hidden" name="month" value={payment?.month ?? ''} />
+  <input type="hidden" name="currency" value={payment?.currency ?? ''} />
+  <div class="grid gap-3 sm:grid-cols-2">
+    <div>
+      <label for={id('amount')} class={label}>
+        Amount{' '}
+        <span class="font-normal text-ink-muted" data-payment-currency>
+          {payment ? `(${payment.currency})` : ''}
+        </span>
+      </label>
+      <input
+        id={id('amount')}
+        name="amount"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        class:list={[field, 'font-mono tabular-nums']}
+        value={payment?.amount ?? ''}
+        required
+        data-testid="payment-amount"
+      />
+    </div>
+    <div>
+      <label for={id('date')} class={label}>
+        Date received
+      </label>
+      <input
+        id={id('date')}
+        name="date"
+        type="date"
+        class={field}
+        value={payment?.default_date ?? ''}
+        required
+        data-testid="payment-date"
+      />
+    </div>
+  </div>
+  <div>
+    <label for={id('account')} class={label}>
+      Landed in
+    </label>
+    <select
+      id={id('account')}
+      name="landing_account_id"
+      class:list={['select', field]}
+      required
+      data-testid="payment-account"
+    >
+      <option value="">Choose an account</option>
+      {groups.map((group) => (
+        <optgroup label={group.label}>
+          {group.accounts.map((account) => (
+            <option
+              value={account.id}
+              data-currency={account.currency}
+              selected={payment?.landing_account?.id === account.id}
+            >
+              {account.name}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  </div>
+  <div>
+    <label for={id('category')} class={label}>
+      Category
+    </label>
+    <select
+      id={id('category')}
+      name="category_id"
+      class:list={['select', field]}
+      required
+      aria-describedby={id('category-hint')}
+      data-testid="payment-category"
+    >
+      <option value="">Choose a passive income category</option>
+      {choices.categories.map((category) => (
+        <option value={category.id} selected={payment?.category?.id === category.id}>
+          {category.name}
+        </option>
+      ))}
+    </select>
+    <p id={id('category-hint')} class="mt-1 text-xs text-ink-muted">
+      Saved as one income transaction, linked to this holding. It counts once.
+    </p>
+  </div>
+  <p class="hidden text-sm text-danger" role="alert" data-payment-error></p>
+  <slot name="actions">
+    <button
+      type="submit"
+      class="button button-accent min-h-11 rounded-lg"
+      data-testid="payment-submit"
+    >
+      {submitLabel}
+    </button>
+  </slot>
+</form>

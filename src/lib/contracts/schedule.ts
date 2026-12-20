@@ -125,6 +125,25 @@ export const linkReceiptSchema = object({
 });
 export type LinkReceiptInput = InferOutput<typeof linkReceiptSchema>;
 
+const idSchema = (label: string) =>
+  pipe(string(), regex(/^[A-Za-z0-9_-]{1,64}$/, `Invalid ${label} id`));
+
+/** POST /api/schedule/payments: record an open payment month as an income transaction. */
+export const recordPaymentSchema = object({
+  account_id: idSchema('holding'),
+  month: scheduleMonthSchema,
+  amount: positiveAmountSchema('Amount'),
+  date: isoDateSchema,
+  landing_account_id: idSchema('account'),
+  category_id: idSchema('category'),
+  description: optional(pipe(string(), maxLength(500, 'Description is too long'))),
+});
+export type RecordPaymentInput = InferOutput<typeof recordPaymentSchema>;
+
+export const openPaymentsQuerySchema = object({
+  account_id: optional(idSchema('holding')),
+});
+
 const yearSchema = pipe(
   string(),
   regex(/^(19|20|21)\d{2}$/, 'Year must be four digits between 1900 and 2199')
@@ -341,4 +360,73 @@ export interface ExpenseScheduleResponse {
   ending: Array<{ name: string; end_month: string; monthly_freed: string; annual_freed: string }>;
   future_fx: ScheduleYearResponse['future_fx'];
   missing_fx: Currency[];
+}
+
+/** Where `month` stands: past and unpaid, this month, or next month (shown, not recordable yet). */
+export type OpenPaymentState = 'overdue' | 'due' | 'upcoming';
+
+/** One payment month of a holding with no counting receipt, computed from the schedule on read. */
+export interface OpenPayment {
+  account_id: string;
+  name: string;
+  owner_name: string;
+  instrument_group: InstrumentGroup;
+  currency: Currency;
+  month: string;
+  state: OpenPaymentState;
+  /** False for next month: the money cannot have arrived yet. */
+  recordable: boolean;
+  /** The override if there is one, else the computed amount. Never includes principal. */
+  amount: string;
+  source: 'computed' | 'override';
+  estimated_date: string | null;
+  estimated_date_source: 'terms' | 'last_receipt' | null;
+  /** Prefill for the payment date: the estimate, held between the month's start and today. */
+  default_date: string;
+  /** The holding matures this month: principal comes back as a transfer, not income. */
+  matures: boolean;
+  principal: string;
+  /** `amount` in the primary currency at the latest month-end rate, for reference only. */
+  converted: string | null;
+  /** The stored payout account, else where the last counting receipt landed; null when closed. */
+  landing_account: { id: string; name: string } | null;
+  /** Category of the last counting receipt, when it is still a passive income category. */
+  category: { id: string; name: string } | null;
+}
+
+/** An active passive income template paying into a holding's landing account: likely the same money. */
+export interface DuplicateIncomeTemplate {
+  template_id: string;
+  name: string;
+  amount: string;
+  currency: Currency;
+  account_name: string;
+  holding_names: string[];
+}
+
+export interface OpenPaymentsResponse {
+  currency: Currency;
+  current_month: string;
+  today: string;
+  /** Whether any holding has a schedule; Recurring leaves the section out when none does. */
+  has_holdings: boolean;
+  payments: OpenPayment[];
+  duplicate_templates: DuplicateIncomeTemplate[];
+}
+
+/** Choices for the record payment form; accounts grouped like the holding's "Pays into" list. */
+export interface PaymentFormChoices {
+  account_groups: Array<{
+    label: string;
+    accounts: Array<{ id: string; name: string; currency: string }>;
+  }>;
+  categories: Array<{ id: string; name: string }>;
+}
+
+export interface RecordedPayment {
+  transaction_id: string;
+  account_id: string;
+  month: string;
+  /** Set when the money arrived the month after the one it pays. */
+  due_month: string | null;
 }

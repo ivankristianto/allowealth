@@ -47,6 +47,7 @@ export type AuditAction =
   | 'recurring_template.pause'
   | 'recurring_template.resume'
   | 'recurring_template.cancel'
+  | 'recurring_template.complete'
   | 'recurring_template.delete'
   | 'recurring_occurrence.confirm'
   | 'recurring_occurrence.skip'

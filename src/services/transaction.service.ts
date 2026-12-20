@@ -1,4 +1,4 @@
-import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
+import { type DbTransaction, type IDatabase, getActiveSchema, runTransaction } from '@/db';
 import { decimalAdd } from '@/lib/utils/decimal';
 import { createLogger } from '@/lib/logger';
 import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
@@ -120,6 +120,18 @@ function limitedCategory(row: { type: string; category_id?: string | null }): st
   return row.type === 'transfer' ? null : (row.category_id ?? null);
 }
 
+/** A checked transaction and its audit row, ready for `insertPrepared`. */
+export interface PreparedTransaction {
+  values: ActiveSchema['transactions']['$inferInsert'] & {
+    id: string;
+    workspace_id: string;
+    created_by_user_id: string;
+  };
+  audit: ActiveSchema['auditLogs']['$inferInsert'];
+}
+
+type ActiveSchema = ReturnType<typeof getActiveSchema>;
+
 export class TransactionService {
   /** Maximum IDs allowed per bulk operation */
   private static readonly BULK_OPERATION_LIMIT = 100;
@@ -177,6 +189,60 @@ export class TransactionService {
    * Create a new transaction
    */
   async create(input: CreateTransactionInput, options: { skipDateValidation?: boolean } = {}) {
+    const { values, auditValue } = await this.validateCreate(input, options);
+
+    await this.db.insert(this.schema.transactions).values(values).returning();
+
+    // Log audit event for transaction creation (fire-and-forget)
+    void logAuditEvent({
+      workspaceId: values.workspace_id,
+      userId: values.created_by_user_id,
+      action: 'create',
+      entityType: 'transaction',
+      entityId: values.id,
+      newValue: auditValue,
+    });
+
+    await this.invalidateWorkspaceCaches(values.workspace_id);
+
+    return this.findById(values.id, values.workspace_id);
+  }
+
+  /**
+   * Runs every check of `create` and returns the rows to write, so a caller can insert them in
+   * its own `runTransaction` with `insertPrepared`. It does not invalidate caches.
+   */
+  async prepareCreate(
+    input: CreateTransactionInput,
+    options: { skipDateValidation?: boolean } = {}
+  ): Promise<PreparedTransaction> {
+    const { values, auditValue } = await this.validateCreate(input, options);
+    return {
+      values,
+      audit: {
+        id: nanoid(),
+        workspace_id: values.workspace_id,
+        user_id: values.created_by_user_id,
+        action: 'create',
+        entity_type: 'transaction',
+        ...auditActorFields(),
+        entity_id: values.id,
+        old_value: null,
+        new_value: JSON.stringify(auditValue),
+      },
+    };
+  }
+
+  /** Writes a prepared transaction and its audit row inside the caller's database transaction. */
+  insertPrepared(tx: DbTransaction, prepared: PreparedTransaction): void {
+    tx.insert(this.schema.transactions).values(prepared.values).run();
+    tx.insert(this.schema.auditLogs).values(prepared.audit).run();
+  }
+
+  private async validateCreate(
+    input: CreateTransactionInput,
+    options: { skipDateValidation?: boolean }
+  ) {
     // Validate input using the transaction schema
     const createSchema = options.skipDateValidation
       ? createTransactionSchemaNoFutureDate
@@ -273,50 +339,33 @@ export class TransactionService {
       }
     }
 
-    const id = nanoid();
-
-    await this.db
-      .insert(this.schema.transactions)
-      .values({
-        id,
-        workspace_id: validated.workspace_id,
-        created_by_user_id: validated.created_by_user_id,
-        type: validated.type,
-        amount: validated.amount,
-        currency: validated.currency,
-        category_id: validated.category_id || null,
-        account_id: validated.account_id,
-        to_account_id: validated.to_account_id || null,
-        transaction_date: validated.transaction_date,
-        description: validated.description,
-        created_by_token_id: creatingAppPasswordId(),
-        created_at: new Date(),
-        updated_at: new Date(),
-      })
-      .returning();
-
-    // Log audit event for transaction creation (fire-and-forget)
-    void logAuditEvent({
-      workspaceId: validated.workspace_id,
-      userId: validated.created_by_user_id,
-      action: 'create',
-      entityType: 'transaction',
-      entityId: id,
-      newValue: {
-        type: validated.type,
-        amount: validated.amount,
-        currency: validated.currency,
-        category_id: validated.category_id || null,
-        account_id: validated.account_id,
-        to_account_id: validated.to_account_id || null,
-        description: validated.description || null,
-        transaction_date: validated.transaction_date.toISOString(),
-      },
-    });
-
-    await this.invalidateWorkspaceCaches(validated.workspace_id);
-
-    return this.findById(id, validated.workspace_id);
+    const values = {
+      id: nanoid(),
+      workspace_id: validated.workspace_id,
+      created_by_user_id: validated.created_by_user_id,
+      type: validated.type,
+      amount: validated.amount,
+      currency: validated.currency,
+      category_id: validated.category_id || null,
+      account_id: validated.account_id,
+      to_account_id: validated.to_account_id || null,
+      transaction_date: validated.transaction_date,
+      description: validated.description,
+      created_by_token_id: creatingAppPasswordId(),
+      created_at: new Date(),
+      updated_at: new Date(),
+    } satisfies typeof this.schema.transactions.$inferInsert;
+    const auditValue = {
+      type: validated.type,
+      amount: validated.amount,
+      currency: validated.currency,
+      category_id: validated.category_id || null,
+      account_id: validated.account_id,
+      to_account_id: validated.to_account_id || null,
+      description: validated.description || null,
+      transaction_date: validated.transaction_date.toISOString(),
+    };
+    return { values, auditValue };
   }
 
   /**

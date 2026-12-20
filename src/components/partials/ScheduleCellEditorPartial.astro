@@ -6,9 +6,16 @@
 import { ChevronRight, Flag, TriangleAlert } from '@lucide/astro';
 import ScheduleHoldingFacts from '@/components/molecules/ScheduleHoldingFacts.astro';
 import ScheduleReceiptRow from '@/components/molecules/ScheduleReceiptRow.astro';
+import SchedulePaymentForm from '@/components/molecules/SchedulePaymentForm.astro';
 import type { Currency } from '@/lib/constants/currency';
-import type { ReceiptCandidate, ScheduleHolding } from '@/lib/contracts/schedule';
+import type {
+  OpenPayment,
+  PaymentFormChoices,
+  ReceiptCandidate,
+  ScheduleHolding,
+} from '@/lib/contracts/schedule';
 import { formatExactCurrency } from '@/lib/formatting/currency';
+import { addMonths } from '@/lib/finance/months';
 import {
   CELL_STATE_LABELS,
   computedExplanation,
@@ -26,9 +33,12 @@ export interface Props {
   closed: boolean;
   candidates: ReceiptCandidate[];
   primary: Currency;
+  /** Set when the schedule still expects this month and the money can have arrived. */
+  payment?: OpenPayment | null;
+  choices?: PaymentFormChoices | null;
 }
 
-const { holding, month, closed, candidates, primary } = Astro.props;
+const { holding, month, closed, candidates, primary, payment = null, choices = null } = Astro.props;
 const cell = holding.cells.find((entry) => entry.month === month)!;
 const money = (amount: string) => formatExactCurrency(amount, holding.currency);
 const explanation = computedExplanation(holding, cell);
@@ -118,6 +128,24 @@ const showConverted = cell.converted !== null && holding.currency !== primary;
         Computed {cell.computed && <span class={figure}>{money(cell.computed)}</span>}:{' '}
         {explanation}.
       </p>
+    )}
+
+    {payment && choices && (
+      <section
+        class="mt-5 rounded-xl border border-edge p-3 sm:p-4"
+        aria-labelledby="schedule-record-title"
+        data-testid="cell-editor-record"
+      >
+        <h3 id="schedule-record-title" class="text-sm font-bold text-primary">
+          Record the payment
+        </h3>
+        <p class="mt-0.5 mb-3 text-xs text-ink-muted">
+          {payment.state === 'overdue'
+            ? `Not received yet. A payment dated in ${shortMonth(addMonths(month, 1))} still counts for ${shortMonth(month)}.`
+            : 'Once the money has arrived, record it here. The month then shows as received.'}
+        </p>
+        <SchedulePaymentForm idPrefix="schedule-record" choices={choices} payment={payment} />
+      </section>
     )}
 
     {!closed && (

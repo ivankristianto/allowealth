@@ -280,6 +280,8 @@ paths:
     $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1receipts'
   /api/schedule/receipts/{transactionId}:
     $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1receipts~1{transactionId}'
+  /api/schedule/payments:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1payments'
   /api/recurring:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring'
   /api/recurring/{id}:
@@ -290,6 +292,8 @@ paths:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1{id}~1resume'
   /api/recurring/{id}/cancel:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1{id}~1cancel'
+  /api/recurring/{id}/complete:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1{id}~1complete'
   /api/recurring/occurrences:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1occurrences'
   /api/recurring/occurrences/{id}/confirm:

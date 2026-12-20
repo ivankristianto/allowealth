@@ -1,0 +1,228 @@
+---
+/**
+ * Scheduled income on Recurring: each holding's payment months up to the end of next month with
+ * no counting receipt, read from the schedule. Recording one goes through /api/schedule/payments.
+ */
+import { Flag, TriangleAlert } from '@lucide/astro';
+import type { OpenPayment, OpenPaymentsResponse } from '@/lib/contracts/schedule';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import { longMonth, shortDay, shortMonth } from '@/lib/schedule/view';
+
+export interface Props {
+  open: OpenPaymentsResponse;
+}
+
+const { open } = Astro.props;
+const figure = 'font-mono tabular-nums';
+const nextMonth = open.payments.find((payment) => payment.state === 'upcoming')?.month;
+
+const STATE_COUNTS = [
+  ['overdue', 'not received'],
+  ['due', 'this month'],
+  ['upcoming', 'next month'],
+] as const;
+const counts = STATE_COUNTS.map(([state, label]) => ({
+  state,
+  label,
+  count: open.payments.filter((payment) => payment.state === state).length,
+}));
+
+function timing(payment: OpenPayment): { text: string; tone: string } {
+  if (payment.state === 'overdue') {
+    return { text: `${shortMonth(payment.month)} not received`, tone: 'text-warning' };
+  }
+  const expected = payment.estimated_date ? `Expected ${shortDay(payment.estimated_date)}` : null;
+  if (payment.state === 'due') {
+    return { text: expected ?? 'Expected this month', tone: 'text-ink-muted' };
+  }
+  return { text: expected ?? 'Next month', tone: 'text-ink-muted' };
+}
+
+const rows = open.payments.map((payment) => ({
+  payment,
+  timing: timing(payment),
+  amount: formatExactCurrency(payment.amount, payment.currency),
+  converted:
+    payment.converted === null ? null : formatExactCurrency(payment.converted, open.currency),
+  details: `${payment.owner_name} · ${longMonth(payment.month)}${payment.source === 'override' ? ' · edited amount' : ''}`,
+  json: JSON.stringify(payment),
+  title: `${payment.name}, ${longMonth(payment.month)}`,
+}));
+---
+
+<div class="space-y-2" data-testid="scheduled-income">
+  {open.duplicate_templates.length > 0 && (
+    <div
+      class="flex items-start gap-2 rounded-xl border border-edge bg-surface-raised px-3 py-2.5 text-sm text-ink"
+      data-testid="scheduled-income-duplicates"
+    >
+      <TriangleAlert size={18} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+      <div class="min-w-0 flex-1">
+        <p>
+          {open.duplicate_templates.length === 1
+            ? 'This recurring income pays into an account a holding pays into, so the same money may be entered twice. The schedule already expects it.'
+            : 'These recurring incomes pay into accounts holdings pay into, so the same money may be entered twice. The schedule already expects it.'}
+        </p>
+        <ul class="mt-1 divide-y divide-edge-subtle">
+          {open.duplicate_templates.map((template) => (
+            <li
+              class="flex flex-wrap items-center justify-between gap-x-3"
+              data-testid="scheduled-income-duplicate"
+            >
+              <span class="min-w-0 py-1">
+                <strong class="font-semibold">{template.name}</strong>
+                <span class="text-ink-muted">
+                  {' '}
+                  into {template.account_name}, with {template.holding_names.join(', ')}
+                </span>
+              </span>
+              <button
+                type="button"
+                class="min-h-11 cursor-pointer font-bold underline underline-offset-2"
+                data-complete-template={template.template_id}
+                data-template-name={template.name}
+                aria-label={`Mark ${template.name} completed`}
+              >
+                Mark completed
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )}
+
+  {rows.length === 0 ? (
+    <p class="rounded-xl border border-edge bg-surface px-3 py-4 text-center text-sm text-ink-muted">
+      No holding payment is waiting between last month and the end of next month.
+    </p>
+  ) : (
+    <>
+      <ul
+        class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium tabular-nums"
+        aria-label="Scheduled income by month"
+      >
+        {counts.map(({ state, label, count }) => (
+          <li
+            class:list={[
+              'whitespace-nowrap',
+              count > 0 && state === 'overdue' ? 'font-semibold text-warning' : 'text-ink-muted',
+            ]}
+          >
+            {count} {label}
+          </li>
+        ))}
+      </ul>
+
+      <div class="divide-y divide-edge overflow-hidden rounded-xl border border-edge bg-surface md:hidden">
+        {rows.map((row) => (
+          <article
+            class="px-3 py-2.5"
+            data-testid="scheduled-income-row"
+            data-month={row.payment.month}
+          >
+            <div class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 text-sm">
+              <h3 class="font-semibold wrap-anywhere text-ink">{row.payment.name}</h3>
+              <p class:list={['text-right font-semibold whitespace-nowrap text-success', figure]}>
+                {row.amount}
+              </p>
+              <p class="text-xs wrap-anywhere text-ink-muted">{row.details}</p>
+              {row.converted && (
+                <p class:list={['text-right text-xs whitespace-nowrap text-ink-muted', figure]}>
+                  {row.converted}
+                </p>
+              )}
+              <p class:list={['col-span-2 mt-1 text-xs font-semibold', row.timing.tone]}>
+                {row.timing.text}
+              </p>
+              {row.payment.matures && (
+                <p class="col-span-2 mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
+                  <Flag size={14} class="shrink-0" aria-hidden="true" />
+                  Matures. The principal returns as a transfer, not as income.
+                </p>
+              )}
+            </div>
+            {row.payment.recordable && (
+              <button
+                type="button"
+                class="button button-primary button-sm mt-1.5 min-h-11 rounded-lg"
+                data-record-payment={row.json}
+                data-payment-title={row.title}
+                aria-label={`Record ${row.payment.name} payment for ${longMonth(row.payment.month)}`}
+              >
+                Record
+              </button>
+            )}
+          </article>
+        ))}
+      </div>
+
+      <div class="hidden rounded-xl border border-edge bg-surface md:block">
+        <table class="table table-striped table-sm">
+          <caption class="sr-only">
+            Holding payments the schedule expects, with dates, amounts and actions
+          </caption>
+          <thead>
+            <tr class="text-xs text-ink-muted">
+              <th scope="col">Holding</th>
+              <th scope="col">Date</th>
+              <th scope="col" class="text-right">
+                Amount
+              </th>
+              <th scope="col" class="w-1">
+                <span class="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr data-testid="scheduled-income-table-row" data-month={row.payment.month}>
+                <td class="wrap-anywhere">
+                  <p class="font-semibold text-ink">{row.payment.name}</p>
+                  <p class="text-xs text-ink-muted">{row.details}</p>
+                  {row.payment.matures && (
+                    <p class="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">
+                      <Flag size={14} class="shrink-0" aria-hidden="true" />
+                      Matures. The principal returns as a transfer, not as income.
+                    </p>
+                  )}
+                </td>
+                <td class="whitespace-nowrap">
+                  <p class:list={['text-xs font-semibold', row.timing.tone]}>{row.timing.text}</p>
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <p class:list={['font-semibold text-success', figure]}>{row.amount}</p>
+                  {row.converted && (
+                    <p class:list={['text-xs text-ink-muted', figure]}>{row.converted}</p>
+                  )}
+                </td>
+                <td>
+                  {row.payment.recordable ? (
+                    <button
+                      type="button"
+                      class="button button-primary button-sm min-h-11 rounded-lg"
+                      data-record-payment={row.json}
+                      data-payment-title={row.title}
+                      aria-label={`Record ${row.payment.name} payment for ${longMonth(row.payment.month)}`}
+                    >
+                      Record
+                    </button>
+                  ) : (
+                    <span class="text-xs whitespace-nowrap text-ink-muted">
+                      From {shortMonth(row.payment.month)}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {nextMonth && (
+        <p class="text-xs text-ink-muted">
+          {shortMonth(nextMonth)} payments can be recorded once they arrive.
+        </p>
+      )}
+    </>
+  )}
+</div>

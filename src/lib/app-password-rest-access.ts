@@ -132,6 +132,16 @@ export const APP_PASSWORD_REST_ROUTES: readonly AppPasswordRestRoute[] = [
     { GET: 'accounts:read', POST: 'accounts:write' },
     { GET: ['transactions:read'], POST: ['transactions:update'] }
   ),
+  // Open months name holdings, read their receipts and flag income templates; recording one
+  // creates the transaction and its link
+  rule(
+    '/api/schedule/payments',
+    { GET: 'accounts:read', POST: 'accounts:write' },
+    {
+      GET: ['transactions:read', 'recurring:read'],
+      POST: ['accounts:read', 'transactions:read', 'transactions:create'],
+    }
+  ),
   rule(
     '/api/schedule/receipts/{transactionId}',
     { DELETE: 'accounts:write' },
