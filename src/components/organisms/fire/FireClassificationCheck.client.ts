@@ -4,6 +4,7 @@
  * After the reload it says which headline figures moved and puts focus back where it was.
  */
 import { setButtonLoading } from '@/lib/client-utils';
+import { classificationReviewKey } from '@/lib/fire/classification-review-key';
 import {
   describeReclassification,
   parsePending,
@@ -42,37 +43,58 @@ function clearError(form: HTMLFormElement, select: HTMLSelectElement): void {
   select.removeAttribute('aria-invalid');
 }
 
+/** The stored review list with this row added; the server rendered the list on the check. */
+function withReview(kind: 'category' | 'account', id: string): string[] {
+  const panel = document.querySelector<HTMLElement>('[data-fire-reclass]');
+  let stored: unknown = [];
+  try {
+    stored = JSON.parse(panel?.dataset.reviewed ?? '[]');
+  } catch {
+    stored = [];
+  }
+  const list = Array.isArray(stored) ? stored.filter((key) => typeof key === 'string') : [];
+  return [...new Set([...list, classificationReviewKey(kind, id)])];
+}
+
 async function save(form: HTMLFormElement, status: HTMLElement): Promise<void> {
   const select = form.querySelector('select');
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
   const { kind, id, name = '', current } = form.dataset;
   if (!select || !id || button?.disabled) return;
   clearError(form, select);
-  if (select.value === current) {
-    showError(form, select, 'Pick a different choice to save a change.');
-    return;
-  }
 
-  const choice = select.selectedOptions[0]?.textContent?.trim() ?? select.value;
   const isCategory = kind === 'category';
+  const keep = select.value === current;
+  const choice = select.selectedOptions[0]?.textContent?.trim() ?? select.value;
   setButtonLoading(button, true);
   try {
-    await sendJson(
-      isCategory ? `/api/categories/${id}` : `/api/accounts/${id}`,
-      'PUT',
-      isCategory ? { intent: select.value } : { type: select.value }
-    );
+    if (keep) {
+      await sendJson('/api/settings/fire', 'PUT', {
+        classification_reviewed: withReview(isCategory ? 'category' : 'account', id),
+      });
+    } else {
+      await sendJson(
+        isCategory ? `/api/categories/${id}` : `/api/accounts/${id}`,
+        'PUT',
+        isCategory ? { intent: select.value } : { type: select.value }
+      );
+    }
   } catch (error) {
     setButtonLoading(button, false);
     showError(form, select, error instanceof Error ? error.message : 'The change was not saved.');
     return;
   }
 
+  const kept = isCategory ? 'everyday spending' : 'Other';
   const pending: PendingReclassification = {
     path: currentPath(),
     scrollY: window.scrollY,
     rows: focusCandidates(`${kind}:${id}`),
-    change: isCategory ? `${name} now counts as ${choice}.` : `${name} is now ${choice}.`,
+    change: keep
+      ? `${name} kept as ${kept} and no longer listed.`
+      : isCategory
+        ? `${name} now counts as ${choice}.`
+        : `${name} is now ${choice}.`,
     before: readFigures(status),
   };
   sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));

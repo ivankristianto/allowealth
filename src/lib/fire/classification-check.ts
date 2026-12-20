@@ -10,6 +10,7 @@ import {
   type AccountCategoryTypeSource,
 } from '@/lib/constants/account-categories';
 import { toDecimal } from '@/lib/finance/money';
+import { classificationReviewKey } from './classification-review-key';
 
 /** Name words that usually mean someone pays the money back or it is passed on. */
 export const REIMBURSABLE_NAME =
@@ -58,16 +59,20 @@ function reviewReason(category: FireCategory): CategoryReviewReason | null {
 
 /**
  * Categories keep the summary's order (largest first). Accounts are those of type `other`
- * whose category takes an explicit type, so every listed one can be saved.
+ * whose category takes an explicit type, so every listed one can be saved. A row in `reviewed`
+ * (see `classificationReviewKey`) was kept as it is and is left out.
  */
 export function buildClassificationCheck(
   categories: readonly FireCategory[],
-  accounts: readonly OtherAccountSource[]
+  accounts: readonly OtherAccountSource[],
+  reviewed: ReadonlySet<string> = new Set()
 ): ClassificationCheck {
   return {
     categories: categories.flatMap((category) => {
       const reason = reviewReason(category);
-      return reason && category.category_id
+      return reason &&
+        category.category_id &&
+        !reviewed.has(classificationReviewKey('category', category.category_id))
         ? [
             {
               id: category.category_id,
@@ -83,6 +88,7 @@ export function buildClassificationCheck(
       .filter(
         (account) =>
           account.type === 'other' &&
+          !reviewed.has(classificationReviewKey('account', account.id)) &&
           (account.category === null || categoryAcceptsExplicitType(account.category))
       )
       .map(({ id, name, currency, balance }) => ({ id, name, currency, balance })),

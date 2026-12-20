@@ -256,9 +256,14 @@ only when something is listed (`src/lib/fire/classification-check.ts`):
 - an active account of type `other` whose category takes an explicit type (see Net worth).
 
 Each row is a small form: the category's intent, or the account's type (`gold`,
-`insurance_cash_value`, `retirement`, or left as `other`). Saving sends
+`insurance_cash_value`, `retirement`, or `other`). Saving a new classification sends
 `PUT /api/categories/:id` with `{ intent }` or `PUT /api/accounts/:id` with `{ type }`, the same
-routes, session checks and CSRF header as the category and account forms. Neither route writes
+routes, session checks and CSRF header as the category and account forms. Saving the current
+one ("keep as is") adds the row to `classification_reviewed` in the FIRE settings through
+`PUT /api/settings/fire`. A review key names the row and the classification kept
+(`category:<id>:consumption`, `account:<id>:other`), and a kept row is not listed while it
+keeps that classification. The list holds at most 500 keys; sending it replaces the stored one,
+and the FIRE plan form never sends it, so a plan save keeps it. Neither route writes
 an audit log entry, here or from those forms. After a save the page soft-reloads like the
 settings forms, opens the check again, restores the scroll position and moves focus to the
 nearest row still listed (the saved row usually leaves the list, so the next one, else the one

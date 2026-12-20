@@ -45,6 +45,28 @@ describe('buildClassificationCheck', () => {
     expect(hasClassificationWork(check)).toBe(false);
   });
 
+  test('leaves out rows kept as they are while they keep that classification', () => {
+    const base = { currency: 'IDR' as const, balance: '1000000' };
+    const check = buildClassificationCheck(
+      [
+        category({ name: 'Groceries', pct_of_gross_expense: '30.00' }),
+        category({ name: 'School Fees', pct_of_gross_expense: '25.00' }),
+      ],
+      [
+        { ...base, id: 'car', name: 'Car', type: 'other', category: customAsset },
+        { ...base, id: 'coins', name: 'Coins', type: 'other', category: customAsset },
+      ],
+      new Set([
+        'category:groceries:consumption',
+        'account:car:other',
+        'category:school-fees:fixed_obligation',
+      ])
+    );
+
+    expect(check.categories.map((row) => row.name)).toEqual(['School Fees']);
+    expect(check.accounts.map((row) => row.id)).toEqual(['coins']);
+  });
+
   test('lists other accounts only where an explicit type can be saved', () => {
     const base = { currency: 'IDR' as const, balance: '1000000' };
     const check = buildClassificationCheck(

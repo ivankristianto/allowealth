@@ -212,6 +212,7 @@ FireSettings:
       conservative_swr_pct,
       emergency_fund_months,
       default_fx_rate,
+      classification_reviewed,
     ]
   properties:
     birth_year:
@@ -247,6 +248,20 @@ FireSettings:
       oneOf:
         - $ref: '#/DefaultFxRate'
         - type: 'null'
+    classification_reviewed:
+      $ref: '#/ClassificationReviewed'
+
+ClassificationReviewed:
+  type: array
+  maxItems: 500
+  description: >-
+    Rows of the FIRE report's classification check kept as they are. A category kept as everyday
+    spending is `category:<id>:consumption`, an account kept as Other is `account:<id>:other`.
+    A kept row is not listed again while it keeps that classification. Sending the field replaces
+    the stored list.
+  items:
+    type: string
+    pattern: '^(category:[\w-]{1,64}:consumption|account:[\w-]{1,64}:other)$'
 
 UpdateFireSettingsRequest:
   type: object
@@ -277,6 +292,8 @@ UpdateFireSettingsRequest:
       oneOf:
         - $ref: '#/DefaultFxRate'
         - type: 'null'
+    classification_reviewed:
+      $ref: '#/ClassificationReviewed'
 
 FireSettingsResponse:
   allOf:

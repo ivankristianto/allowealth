@@ -23,7 +23,17 @@ describe('FireSettingsService', () => {
       conservative_swr_pct: '3.5',
       emergency_fund_months: 12,
       default_fx_rate: null,
+      classification_reviewed: [],
     });
+  });
+
+  test('stores classification reviews apart from the plan, so a plan save keeps them', async () => {
+    const reviewed = ['category:cat_1:consumption', 'account:acc-2:other'];
+    await service.update(fixture.workspaceId, { classification_reviewed: reviewed });
+    const updated = await service.update(fixture.workspaceId, { birth_year: 1990 });
+
+    expect(updated.classification_reviewed).toEqual(reviewed);
+    expect((await service.get(fixture.workspaceId)).classification_reviewed).toEqual(reviewed);
   });
 
   test('a partial update keeps every other field', async () => {
@@ -52,6 +62,13 @@ describe('FireSettingsService', () => {
     ['a negative emergency fund', { emergency_fund_months: -1 }],
     ['a fractional target age', { target_fire_age: 48.5 }],
     ['a zero default rate', { default_fx_rate: '0' }],
+    [
+      'a review kept for a classification the check never lists',
+      {
+        classification_reviewed: ['category:cat_1:pass_through'],
+      },
+    ],
+    ['a review key that is not a row', { classification_reviewed: ['note: groceries are fine'] }],
   ];
   for (const [label, patch] of rejected) {
     test(`rejects ${label} and keeps what was stored`, async () => {

@@ -26,6 +26,7 @@ function summary(overrides: Partial<FireSummaryResponse> = {}): FireSummaryRespo
       conservative_swr_pct: '3.5',
       emergency_fund_months: 6,
       default_fx_rate: null,
+      classification_reviewed: [],
     },
     fx_rates: [
       {

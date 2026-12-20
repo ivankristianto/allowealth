@@ -15,6 +15,10 @@ import { WorkspaceMetaService } from './workspace-meta.service';
 
 const log = createLogger('fire-settings');
 
+function defaults(): FireSettings {
+  return { ...FIRE_SETTINGS_DEFAULTS, classification_reviewed: [] };
+}
+
 /**
  * Workspace FIRE preferences: one validated JSON value in `workspace_meta` (`fire_settings`),
  * a small record that is only ever read whole.
@@ -29,23 +33,23 @@ export class FireSettingsService {
   /** Stored settings with defaults for anything unset. */
   async get(workspaceId: string): Promise<FireSettings> {
     const stored = await this.meta.get(workspaceId, WORKSPACE_META_KEYS.FIRE_SETTINGS);
-    if (!stored) return { ...FIRE_SETTINGS_DEFAULTS };
+    if (!stored) return defaults();
 
     let parsed: unknown;
     try {
       parsed = JSON.parse(stored);
     } catch {
       log.warn('stored FIRE settings are not JSON, using defaults', { workspaceId });
-      return { ...FIRE_SETTINGS_DEFAULTS };
+      return defaults();
     }
 
     const result = safeParse(fireSettingsSchema, {
-      ...FIRE_SETTINGS_DEFAULTS,
+      ...defaults(),
       ...(parsed as object),
     });
     if (!result.success) {
       log.warn('stored FIRE settings failed validation, using defaults', { workspaceId });
-      return { ...FIRE_SETTINGS_DEFAULTS };
+      return defaults();
     }
     return result.output;
   }

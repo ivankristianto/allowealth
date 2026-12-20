@@ -268,7 +268,23 @@ export const FIRE_SETTINGS_DEFAULTS = {
   conservative_swr_pct: '3.5',
   emergency_fund_months: 12,
   default_fx_rate: null,
-} as const;
+  classification_reviewed: [] as string[],
+};
+
+/** Rows of the report's classification check kept as they are (`classificationReviewKey`). */
+export const MAX_CLASSIFICATION_REVIEWS = 500;
+const classificationReviewedSchema = pipe(
+  array(
+    pipe(
+      string(),
+      regex(
+        /^(category:[\w-]{1,64}:consumption|account:[\w-]{1,64}:other)$/,
+        'A review names a category kept as everyday spending or an account kept as Other'
+      )
+    )
+  ),
+  maxLength(MAX_CLASSIFICATION_REVIEWS, `At most ${MAX_CLASSIFICATION_REVIEWS} reviews are kept`)
+);
 
 const fireSettingsFields = object({
   birth_year: nullable(
@@ -293,6 +309,8 @@ const fireSettingsFields = object({
   emergency_fund_months: pipe(number(), integer(), minValue(0), maxValue(120)),
   /** Primary-currency units per 1 unit of the secondary currency, used when no rate is stored. */
   default_fx_rate: nullable(defaultFxRateSchema),
+  // Records saved before this field existed have none
+  classification_reviewed: optional(classificationReviewedSchema, () => []),
 });
 
 /** A cautious rate asks for a bigger portfolio, so it cannot be above the withdrawal rate. */
@@ -317,6 +335,7 @@ export const updateFireSettingsSchema = object({
   conservative_swr_pct: optional(fireSettingsFields.entries.conservative_swr_pct),
   emergency_fund_months: optional(fireSettingsFields.entries.emergency_fund_months),
   default_fx_rate: optional(fireSettingsFields.entries.default_fx_rate),
+  classification_reviewed: optional(classificationReviewedSchema),
 });
 export type UpdateFireSettingsInput = InferOutput<typeof updateFireSettingsSchema>;
 

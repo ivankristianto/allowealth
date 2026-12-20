@@ -87,7 +87,13 @@ const [summary, safeToSpend, netWorth, otherAccounts] = await Promise.all([
     }),
 ]);
 
-const classification = summary && buildClassificationCheck(summary.categories, otherAccounts);
+const classification =
+  summary &&
+  buildClassificationCheck(
+    summary.categories,
+    otherAccounts,
+    new Set(summary.settings.classification_reviewed)
+  );
 const figure = (amount: string) => (summary ? formatMoneyString(amount, summary.currency) : '');
 
 const simulator = summary && buildFireSimulator(summary);
@@ -143,6 +149,7 @@ const fundsHref = settingsSection('sinking-funds').href;
               fireNumber: summary.kpis.fire_number_primary,
               swrPct: summary.settings.primary_swr_pct,
             }}
+            reviewed={summary.settings.classification_reviewed}
             categoriesHref="/budget/categories"
             accountsHref="/accounts"
           />

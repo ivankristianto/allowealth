@@ -15,11 +15,16 @@ interface Props {
   check: ClassificationCheck;
   currency: Currency;
   figures: { annualizedBurn: string; investedPlusGold: string; fireNumber: string; swrPct: string };
+  /** Stored review keys; the client adds to this list when a row is kept as it is. */
+  reviewed: string[];
   categoriesHref: string;
   accountsHref: string;
 }
 
-const { check, currency, figures, categoriesHref, accountsHref } = Astro.props;
+const { check, currency, figures, reviewed, categoriesHref, accountsHref } = Astro.props;
+const categoryOptions = CATEGORY_INTENT_OPTIONS.map((option) =>
+  option.value === 'consumption' ? { ...option, label: `${option.label}, keep as is` } : option
+);
 const money = (amount: string) => formatMoneyString(amount, currency);
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const parts = [
@@ -27,7 +32,7 @@ const parts = [
   check.accounts.length > 0 && count(check.accounts.length, 'account', 'accounts'),
 ].filter(Boolean);
 const accountTypeOptions = [
-  { value: 'other', label: 'Other, leave as is' },
+  { value: 'other', label: 'Other, keep as is' },
   ...EXPLICIT_ACCOUNT_TYPES.map((value) => ({ value, label: ACCOUNT_TYPE_LABELS[value] })),
 ];
 const fieldClass =
@@ -38,6 +43,7 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
 <details
   class="rounded-card border border-edge bg-surface"
   data-fire-reclass
+  data-reviewed={JSON.stringify(reviewed)}
   data-testid="fire-classification-check"
 >
   <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm sm:px-4">
@@ -75,7 +81,9 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
       </h3>
       <p class="px-3 text-sm text-ink-muted sm:px-4">
         Listed when the name suggests the money is paid back, or the category is 20% or more of
-        spending in this range. Spending that is paid back or saved does not belong in burn.
+        spending in this range. Spending that is paid back or saved does not belong in burn. Save
+        with keep as is when a category is right, and it is not listed again while it stays everyday
+        spending.
       </p>
       <ul class="mt-1">
         {check.categories.map((row) => (
@@ -115,7 +123,7 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
                   class={fieldClass}
                   aria-describedby={`reclass-category-${row.id}-error`}
                 >
-                  {CATEGORY_INTENT_OPTIONS.map((option) => (
+                  {categoryOptions.map((option) => (
                     <option value={option.value} selected={option.value === 'consumption'}>
                       {option.label}
                     </option>
@@ -145,7 +153,8 @@ const buttonClass = 'button button-outline button-sm min-h-11 shrink-0 rounded-l
       </h3>
       <p class="px-3 text-sm text-ink-muted sm:px-4">
         Other is left out of invested net worth. Gold counts toward it; insurance cash value and
-        retirement are shown as their own classes.
+        retirement are shown as their own classes. Save with keep as is when an account is right,
+        and it is not listed again while it stays Other.
       </p>
       <ul class="mt-1">
         {check.accounts.map((row) => (
