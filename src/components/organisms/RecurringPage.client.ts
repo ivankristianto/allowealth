@@ -46,18 +46,18 @@ let state: RecurringOverviewParams = parseRecurringOverviewParams(
   getWorkspaceMonth()
 );
 
-type RegionName = 'stats' | 'pending' | 'calendar' | 'templates';
+type RegionName = 'stats' | 'duplicates' | 'pending' | 'calendar' | 'templates';
 type OverviewPartial = 'all' | 'month' | 'templates';
 
 const PARTIAL_REGIONS: Record<OverviewPartial, RegionName[]> = {
-  all: ['stats', 'pending', 'calendar', 'templates'],
-  month: ['stats', 'pending', 'calendar'],
+  all: ['stats', 'duplicates', 'pending', 'calendar', 'templates'],
+  month: ['stats', 'duplicates', 'pending', 'calendar'],
   templates: ['templates'],
 };
 
 const islands = createIslandGroup<RegionName>({
   endpoint: '/api/recurring/overview',
-  regions: { stats: {}, pending: {}, calendar: {}, templates: {} },
+  regions: { stats: {}, duplicates: {}, pending: {}, calendar: {}, templates: {} },
   currency: () => pageCurrency,
 });
 

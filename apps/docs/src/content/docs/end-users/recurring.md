@@ -42,21 +42,21 @@ When a scheduled transaction does not happen:
 
 ## Scheduled Income
 
-When a holding has a schedule (see [Schedule](/end-users/schedule/)), its coupon and interest payments show here from last month to the end of next month, until the money is recorded. The amounts come from the schedule: a hand-edited month or a rate change shows here too.
+When a holding has a schedule (see [Schedule](/end-users/schedule/)), its coupon and interest payments for the month you are viewing appear in the queue next to your recurring items, marked **From the schedule**, until the money is recorded. The amounts come from the schedule: a hand-edited month or a rate change shows here too. The calendar shows each payment on its expected date; one with no expected date is listed above the calendar. The queue's counts and the **Income** filter include these payments, and the pending totals add the month's expected payments to Income, with a note counting them.
 
 1. Select **Record** on a payment that has arrived.
 2. Check the amount and the date it arrived, then pick the account it landed in and a passive income category. The holding's **Pays into** account is filled in, or, when none is set, the account its last payment landed in. A closed account is never filled in. The category of its last payment is filled in too.
-3. Select **Record Payment**. The payment is saved as one income transaction, linked to the holding, and the month shows as received on the Schedule page.
+3. Select **Record Payment**. The payment is saved as one income transaction, linked to the holding, the row leaves the queue, and the month shows as received on the Schedule page.
 
-Last month's payment stays listed while it has not arrived, because money that arrives a month late still counts for the month it was due. On the Schedule page it counts in the month it was due; the FIRE report and the monthly summary count it by the date it arrived, so a December coupon that arrives in January sits in December on the schedule and in January in the reports. Next month's payments are shown but can be recorded only once they arrive. At maturity only the last coupon is listed; the principal comes back as a transfer, not as income.
+Last month's payment stays in this month's queue as overdue while it has not arrived, because money that arrives a month late still counts for the month it was due. It is not added to this month's totals. On the Schedule page it counts in the month it was due; the FIRE report and the monthly summary count it by the date it arrived, so a December coupon that arrives in January sits in December on the schedule and in January in the reports. A payment in a month before last that never arrived shows as overdue in its own month, with a link to the Schedule page instead of **Record**. Payments in later months show as upcoming and can be recorded only once their month starts. At maturity only the last coupon is listed; the principal comes back as a transfer, not as income.
 
-If a recurring income in a passive category pays into the same account as a holding, the section warns that the same money may be entered twice. Select **Mark completed** to end that recurring income. Its past confirmed payments stay.
+If a recurring income in a passive category pays into the same account as a holding, a warning under the pending totals says the same money may be entered twice. Select **Mark completed** to end that recurring income. Its past confirmed payments stay.
 
 ## Recurring Templates
 
 The bottom section lists all your active and paused recurring schedules.
 
-The All and Income tabs also list each holding whose schedule still has a payment ahead, marked **From schedule**, before your recurring templates. The row shows the next payment month and expected date (or last month's payment, marked not received, while it is still open), the amount (for a USD holding, with the rupiah amount for reference), how often it pays, and the account it pays into: the payout account set on the holding, or else the account its last payment landed in. These rows come from the Schedule page, so they cannot be edited, paused or cancelled here. Select one to open its month on the Schedule page, scrolled to that holding. Record the payment in the Scheduled Income section above when the money arrives. A holding that has matured, been sold or closed with nothing left to pay is not listed.
+The All and Income tabs also list each holding whose schedule still has a payment ahead, marked **From schedule**, before your recurring templates. The row shows the next payment month and expected date (or last month's payment, marked not received, while it is still open), the amount (for a USD holding, with the rupiah amount for reference), how often it pays, and the account it pays into: the payout account set on the holding, or else the account its last payment landed in. These rows come from the Schedule page, so they cannot be edited, paused or cancelled here. Select one to open its month on the Schedule page, scrolled to that holding. Record the payment from the queue above when the money arrives. A holding that has matured, been sold or closed with nothing left to pay is not listed.
 
 ### Create a New Template
 

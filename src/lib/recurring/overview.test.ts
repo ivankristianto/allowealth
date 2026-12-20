@@ -37,9 +37,45 @@ const defaultHoldings = () =>
   });
 const listNextHoldingPayments = mock(defaultHoldings);
 
+// Last month's unpaid coupon rides along with this month's two payments
+const payment = (account_id: string, month: string, amount: string, state: string) => ({
+  account_id,
+  name: `Holding ${account_id}`,
+  currency: 'IDR',
+  month,
+  state,
+  recordable: true,
+  amount,
+  estimated_date: `${month}-15`,
+});
+const listMonthPayments = mock((_workspaceId: string, month: string) =>
+  Promise.resolve({
+    currency: 'IDR',
+    current_month: '2026-12',
+    today: '2026-12-19',
+    has_holdings: true,
+    payments: [
+      payment('p0', '2026-11', '400000', 'overdue'),
+      payment('p1', month, '500000', 'due'),
+      payment('p2', month, '250000.50', 'due'),
+    ],
+    duplicate_templates: [],
+  })
+);
+const findPending = mock(() =>
+  Promise.resolve({
+    occurrences: [
+      { id: 'o1', templateType: 'income', templateAmount: '1000000', currency: 'IDR' },
+      { id: 'o2', templateType: 'expense', templateAmount: '300000', currency: 'IDR' },
+    ],
+    total: 2,
+  })
+);
+
 mockModuleForFile('@/services', realServices, () => ({
   recurringTemplateService: { findAll, hasTemplates: () => Promise.resolve(true) },
-  scheduleService: { listNextHoldingPayments },
+  recurringOccurrenceService: { findPending, getCalendarData: () => Promise.resolve([]) },
+  scheduleService: { listNextHoldingPayments, listMonthPayments },
 }));
 
 let loadRecurringOverview: typeof import('./overview').loadRecurringOverview;
@@ -141,5 +177,47 @@ describe('loadRecurringOverview templates', () => {
     expect(data.summary).toBeUndefined();
     expect(data.pending).toBeUndefined();
     expect(data.calendar).toBeUndefined();
+  });
+});
+
+describe('loadRecurringOverview month', () => {
+  beforeAll(async () => {
+    ({ loadRecurringOverview } = await import('./overview'));
+  });
+
+  const loadMonth = (month: string) =>
+    loadRecurringOverview(
+      'ws-1',
+      parseRecurringOverviewParams(new URLSearchParams(`month=${month}`), '2026-12'),
+      ['stats', 'pending', 'calendar']
+    );
+
+  it("puts the viewed month's scheduled payments in the queue, calendar and totals", async () => {
+    const data = await loadMonth('2026-12');
+    expect(listMonthPayments).toHaveBeenLastCalledWith('ws-1', '2026-12');
+    expect(data.pending?.scheduled.payments.map((row) => row.account_id)).toEqual([
+      'p0',
+      'p1',
+      'p2',
+    ]);
+    // Last month's payment is due in November, so it stays out of December's calendar and totals
+    expect(data.calendar?.scheduled.payments.map((row) => row.account_id)).toEqual(['p1', 'p2']);
+    expect(data.summary?.incomeByCurrency).toEqual([{ currency: 'IDR', amount: '1750000.5' }]);
+    expect(data.summary?.scheduledIncomeByCurrency).toEqual([
+      { currency: 'IDR', amount: '750000.5' },
+    ]);
+    expect(data.summary?.netByCurrency).toEqual([
+      { currency: 'IDR', income: '1750000.5', expenses: '300000', net: '1450000.5' },
+    ]);
+    expect(data.summary?.upcomingIncomeCount).toBe(3);
+  });
+
+  it('asks for the month the period navigator moved to', async () => {
+    const data = await loadMonth('2027-01');
+    expect(listMonthPayments).toHaveBeenLastCalledWith('ws-1', '2027-01');
+    expect(data.calendar?.scheduled.payments.map((row) => row.month)).toEqual([
+      '2027-01',
+      '2027-01',
+    ]);
   });
 });

@@ -10,8 +10,8 @@ import RecurringTemplateForm from '@/components/organisms/RecurringTemplateForm.
 import RecurringConfirmModal from '@/components/organisms/RecurringConfirmModal.astro';
 import RecurringSkipModal from '@/components/organisms/RecurringSkipModal.astro';
 import ScheduledPaymentModal from '@/components/organisms/ScheduledPaymentModal.astro';
-import ScheduledIncomePartial from '@/components/partials/ScheduledIncomePartial.astro';
 import RecurringStatsPartial from '@/components/partials/RecurringStatsPartial.astro';
+import ScheduledIncomeDuplicates from '@/components/molecules/ScheduledIncomeDuplicates.astro';
 import RecurringTemplateFilterBar from '@/components/molecules/RecurringTemplateFilterBar.astro';
 import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import Button from '@/components/atoms/Button.astro';
@@ -107,7 +107,7 @@ function parseRecurringTemplatePrefill(inputUrl: URL): RecurringTemplatePrefill 
 
 const perf = Astro.locals.perf;
 
-const [overview, categories, accounts, scheduledIncome, paymentChoices] = await Promise.all([
+const [overview, categories, accounts, paymentChoices] = await Promise.all([
   loadRecurringOverview(
     user.workspaceId,
     overviewParams,
@@ -116,7 +116,6 @@ const [overview, categories, accounts, scheduledIncome, paymentChoices] = await 
   ),
   categoryService.findAll(user.workspaceId, { is_active: true }, perf),
   accountService.findAll(user.workspaceId, undefined, perf),
-  scheduleService.listOpenPayments(user.workspaceId),
   scheduleService.paymentFormChoices(user.workspaceId),
 ]);
 const { summary, pending, calendar, templates } = overview as Required<typeof overview>;
@@ -155,6 +154,10 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
         <RecurringStatsPartial summary={summary} monthLabel={selectedMonthLabel} />
       </IslandRegion>
     </div>
+    {/* Outside the live region: a reload would read the whole warning aloud */}
+    <IslandRegion name="duplicates" id="recurring-duplicates-container" class="empty:hidden">
+      <ScheduledIncomeDuplicates templates={overview.duplicates ?? []} />
+    </IslandRegion>
 
     <section aria-label="Recurring occurrences" class="space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -209,6 +212,7 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
         <IslandRegion name="pending" id="recurring-pending-list-container" class="inert:opacity-50">
           <RecurringPendingList
             occurrences={pending.occurrences}
+            scheduled={pending.scheduled}
             hasTemplates={pending.hasTemplates}
             monthLabel={selectedMonthLabel}
             todayIso={todayIso}
@@ -226,7 +230,8 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
       >
         <IslandRegion name="calendar" id="recurring-calendar-container" class="inert:opacity-50">
           <RecurringCalendar
-            calendarData={calendar}
+            calendarData={calendar.days}
+            scheduledPayments={calendar.scheduled.payments}
             year={year}
             month={month}
             todayIso={todayIso}
@@ -234,30 +239,6 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
         </IslandRegion>
       </div>
     </section>
-
-    {scheduledIncome.has_holdings && (
-      <section
-        id="recurring-scheduled-income"
-        aria-labelledby="recurring-scheduled-income-title"
-        class="space-y-2 border-t border-edge pt-3"
-        data-testid="recurring-scheduled-income"
-      >
-        <div class="flex flex-wrap items-center justify-between gap-x-3">
-          <h2 id="recurring-scheduled-income-title" class="text-base font-semibold text-ink">
-            Scheduled income
-          </h2>
-          <Button variant="ghost" size="sm" href="/schedule" className={viewButtonClass}>
-            Open schedule
-          </Button>
-        </div>
-        <p class="text-sm text-ink-muted">
-          Coupons and interest your holdings' schedules expect, through the end of next month.
-        </p>
-        <div data-scheduled-income-region aria-live="polite">
-          <ScheduledIncomePartial open={scheduledIncome} />
-        </div>
-      </section>
-    )}
 
     <section
       id="recurring-schedules"
@@ -301,7 +282,7 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
     defaultCurrency={currencies[0] ?? DEFAULT_CURRENCY}
   />
   <RecurringSkipModal />
-  {scheduledIncome.has_holdings && <ScheduledPaymentModal choices={paymentChoices} />}
+  {pending.scheduled.has_holdings && <ScheduledPaymentModal choices={paymentChoices} />}
 
   <ConfirmationModal
     id="recurring-cancel-modal"

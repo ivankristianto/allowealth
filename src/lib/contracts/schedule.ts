@@ -419,7 +419,7 @@ export interface OpenPaymentsResponse {
   currency: Currency;
   current_month: string;
   today: string;
-  /** Whether any holding has a schedule; Recurring leaves the section out when none does. */
+  /** Whether any holding has a schedule; Recurring adds the record dialog only when one does. */
   has_holdings: boolean;
   payments: OpenPayment[];
   duplicate_templates: DuplicateIncomeTemplate[];

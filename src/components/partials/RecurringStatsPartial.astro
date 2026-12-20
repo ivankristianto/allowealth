@@ -10,23 +10,28 @@ export interface Props {
 
 const { summary, monthLabel } = Astro.props;
 
-const isNetNegative = summary.netByCurrency.some((entry) => Number.parseFloat(entry.net) < 0);
+const isNetNegative = summary.netByCurrency.some((entry) => entry.net.startsWith('-'));
 
 const items: SummaryStripItem[] = [
   {
     key: 'income',
     label: 'Income',
     amounts: summary.incomeByCurrency.map((entry) => ({
-      amount: Number(entry.amount),
+      amount: entry.amount,
       currency: entry.currency,
     })),
     tone: 'success',
+    // A short count: the strip puts the hint beside the label, and the queue lists each payment
+    hint:
+      summary.scheduledIncomeCount > 0
+        ? `incl. ${summary.scheduledIncomeCount} scheduled`
+        : undefined,
   },
   {
     key: 'expense',
     label: 'Expenses',
     amounts: summary.expenseByCurrency.map((entry) => ({
-      amount: Number(entry.amount),
+      amount: entry.amount,
       currency: entry.currency,
     })),
     tone: 'danger',
@@ -35,7 +40,7 @@ const items: SummaryStripItem[] = [
     key: 'net',
     label: 'Net',
     amounts: summary.netByCurrency.map((entry) => ({
-      amount: Number(entry.net),
+      amount: entry.net,
       currency: entry.currency,
     })),
     tone: isNetNegative ? 'danger' : 'success',

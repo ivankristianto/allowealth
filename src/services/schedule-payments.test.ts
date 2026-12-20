@@ -91,6 +91,32 @@ describe('scheduled income', () => {
       (caught: unknown) => caught
     );
 
+  describe('payments of a viewed month', () => {
+    const inMonth = async (month: string) =>
+      (await service.listMonthPayments(ws, month, NOW)).payments.map(
+        (row) => `${row.month}:${row.state}:${row.recordable}`
+      );
+
+    test('the current month carries last month while it is unpaid', async () => {
+      expect(await inMonth('2026-12')).toEqual(['2026-11:overdue:true', '2026-12:due:true']);
+    });
+
+    test('other months show their own payment, recordable only where recordPayment accepts it', async () => {
+      expect(await inMonth('2026-11')).toEqual(['2026-11:overdue:true']);
+      expect(await inMonth('2026-10')).toEqual(['2026-10:overdue:false']);
+      expect(await inMonth('2027-01')).toEqual(['2027-01:upcoming:false']);
+      expect(await inMonth('2027-03')).toEqual(['2027-03:upcoming:false']);
+    });
+
+    test('a recorded month leaves the queue', async () => {
+      await record('2026-12', '2026-12-10');
+      expect(await inMonth('2026-12')).toEqual(['2026-11:overdue:true']);
+      await record('2026-11', '2026-12-11');
+      expect(await inMonth('2026-12')).toEqual([]);
+      expect(await inMonth('2026-11')).toEqual([]);
+    });
+  });
+
   describe('open payments', () => {
     test('last month while unpaid, this month and next month, from the schedule', async () => {
       const rows = await open();

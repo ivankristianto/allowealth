@@ -889,8 +889,38 @@ export class ScheduleService {
     request: { accountId?: string } = {},
     now: Date = new Date()
   ): Promise<OpenPaymentsResponse> {
-    const { open } = await this.openPaymentsIn(workspaceId, request.accountId, -1, 1, now);
+    const { open } = await this.openPaymentsIn(
+      workspaceId,
+      request.accountId,
+      (current) => [addMonths(current, -1), addMonths(current, 1)],
+      now
+    );
     return open;
+  }
+
+  /**
+   * Open payments in `month`, for Recurring's queue and calendar. The current month also carries
+   * last month's unpaid ones, the oldest a receipt can still be recorded for. Only those two
+   * months are recordable, as in `recordPayment`.
+   */
+  async listMonthPayments(
+    workspaceId: string,
+    month: string,
+    now: Date = new Date()
+  ): Promise<OpenPaymentsResponse> {
+    const { open } = await this.openPaymentsIn(
+      workspaceId,
+      undefined,
+      (current) => [month === current ? addMonths(current, -1) : month, month],
+      now
+    );
+    const oldestRecordable = addMonths(open.current_month, -1);
+    return {
+      ...open,
+      payments: open.payments.map((payment) =>
+        payment.month < oldestRecordable ? { ...payment, recordable: false } : payment
+      ),
+    };
   }
 
   /**
@@ -904,8 +934,7 @@ export class ScheduleService {
     const { open, frequencies } = await this.openPaymentsIn(
       workspaceId,
       undefined,
-      -1,
-      'last_payment',
+      'next_payment',
       now
     );
     const seen = new Set<string>();
@@ -918,30 +947,28 @@ export class ScheduleService {
   }
 
   /**
-   * Open payments from `fromOffset` months around the current month through `through` months
-   * after it, or through the latest month any schedule can still pay (`last_payment`).
+   * Open payments in the months `range` picks from the current month, or from last month through
+   * the latest month any schedule can still pay, first open month per holding (`next_payment`).
    */
   private async openPaymentsIn(
     workspaceId: string,
     accountId: string | undefined,
-    fromOffset: number,
-    through: number | 'last_payment',
+    range: ((current: string) => [from: string, through: string]) | 'next_payment',
     now: Date
   ): Promise<{ open: OpenPaymentsResponse; frequencies: Map<string, ScheduleFrequency> }> {
     // The Recurring list wants each holding's first open month alone
-    const firstOnly = through === 'last_payment';
+    const firstOnly = range === 'next_payment';
     const [recorded, converter, settings, lastPayment] = await Promise.all([
       this.recordedMonths(workspaceId, now),
       this.exchangeRates.getConverter(workspaceId),
       this.getSettings(workspaceId),
-      through === 'last_payment' ? this.lastPaymentMonth(workspaceId) : null,
+      firstOnly ? this.lastPaymentMonth(workspaceId) : null,
     ]);
     const { current, today } = recorded;
-    const throughMonth =
-      through === 'last_payment'
-        ? nextPaymentWindowEnd(current, lastPayment)
-        : addMonths(current, through);
-    const window = monthRange(addMonths(current, fromOffset), throughMonth);
+    const [fromMonth, throughMonth] = firstOnly
+      ? [addMonths(current, -1), nextPaymentWindowEnd(current, lastPayment)]
+      : range(current);
+    const window = monthRange(fromMonth, throughMonth);
     const windowEnd = window[window.length - 1]!;
     const gainIds = settings.capital_gain_category_ids;
     const {
