@@ -25,10 +25,12 @@ describe('parsePending', () => {
       rows: ['account:a', 'category:b'],
       change: 'x',
       before,
+      expanded: ['fire-reclass-account-more'],
     };
     expect(parsePending(JSON.stringify(note))).toEqual(note);
     expect(parsePending('{"path":"/reports/fire"}')).toBeNull();
     expect(parsePending(JSON.stringify({ ...note, rows: 'account:a' }))).toBeNull();
+    expect(parsePending(JSON.stringify({ ...note, expanded: [1] }))).toBeNull();
     expect(parsePending('not json')).toBeNull();
     expect(parsePending(null)).toBeNull();
   });

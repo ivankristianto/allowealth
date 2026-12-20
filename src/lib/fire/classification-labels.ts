@@ -8,7 +8,7 @@ import { CATEGORY_INTENTS, type CategoryIntent } from '@/lib/enums';
 const INTENT_LABELS: Record<CategoryIntent, string> = {
   consumption: 'Everyday spending, keep as is',
   fixed_obligation: 'Fixed obligation',
-  pass_through: 'Pass-through, paid back',
+  pass_through: 'Paid back or passed on',
   forced_savings: 'Forced savings',
 };
 
@@ -31,11 +31,19 @@ export const CHECK_ACCOUNT_TYPE_OPTIONS = (
 /** Longest label that fits the select at 390px with the Save button beside it. */
 export const MAX_CHECK_LABEL_LENGTH = 30;
 
-/** Rows shown before "Show all"; a list one longer than this is shown whole. */
+/** Rows shown before "Show N more"; a list one longer than this is shown whole. */
 export const VISIBLE_CHECK_ROWS = 3;
 
 export function splitCheckRows<T>(rows: readonly T[]): { shown: T[]; more: T[] } {
   return rows.length > VISIBLE_CHECK_ROWS + 1
     ? { shown: rows.slice(0, VISIBLE_CHECK_ROWS), more: rows.slice(VISIBLE_CHECK_ROWS) }
     : { shown: [...rows], more: [] };
+}
+
+/** What a row shows beside its name; a note puts the figure on its own line with the note. */
+export interface CheckRowView {
+  id: string;
+  name: string;
+  figure: string;
+  note: string | null;
 }

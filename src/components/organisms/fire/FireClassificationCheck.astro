@@ -6,13 +6,9 @@
 import { ListChecks } from '@lucide/astro';
 import type { Currency } from '@/lib/constants/currency';
 import { HIGH_SHARE_PCT, type ClassificationCheck } from '@/lib/fire/classification-check';
-import {
-  CHECK_ACCOUNT_TYPE_OPTIONS,
-  CHECK_INTENT_OPTIONS,
-  splitCheckRows,
-} from '@/lib/fire/classification-labels';
+import { CHECK_ACCOUNT_TYPE_OPTIONS, CHECK_INTENT_OPTIONS } from '@/lib/fire/classification-labels';
 import { fitFigureStyle, formatMoneyString, formatPercentString } from '@/lib/fire/format';
-import FireReclassRow from './FireReclassRow.astro';
+import FireReclassList from './FireReclassList.astro';
 
 interface Props {
   check: ClassificationCheck;
@@ -36,10 +32,25 @@ const figureStyle = fitFigureStyle(
     .reduce((longest, text) => (text.length > longest.length ? text : longest)),
   0.875
 );
-const categoryRows = splitCheckRows(check.categories);
-const accountRows = splitCheckRows(check.accounts);
+const categoryViews = check.categories.map((row) => ({
+  id: row.id,
+  name: row.name,
+  figure: money(row.monthly_average),
+  note: [
+    ' a month',
+    row.pct_of_gross_expense && `, ${formatPercentString(row.pct_of_gross_expense)} of spending`,
+    row.reason === 'name' ? '. The name suggests it is paid back.' : '.',
+  ]
+    .filter(Boolean)
+    .join(''),
+}));
+const accountViews = check.accounts.map((row) => ({
+  id: row.id,
+  name: row.name,
+  figure: formatMoneyString(row.balance, row.currency),
+  note: null,
+}));
 const linkClass = '-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2';
-const moreClass = 'min-h-11 text-sm font-semibold underline underline-offset-2';
 ---
 
 <details
@@ -92,71 +103,14 @@ const moreClass = 'min-h-11 text-sm font-semibold underline underline-offset-2';
         Listed when the name suggests the money is paid back, or it is {HIGH_SHARE_PCT}% or more of
         spending. Keep as is when it is right.
       </p>
-      <ul class="mt-1">
-        {categoryRows.shown.map((row) => (
-          <FireReclassRow
-            kind="category"
-            id={row.id}
-            name={row.name}
-            current="consumption"
-            label={`How ${row.name} counts`}
-            options={CHECK_INTENT_OPTIONS}
-          >
-            <p class="font-semibold wrap-anywhere">{row.name}</p>
-            <p class="text-ink-muted">
-              {/* One expression, so no source line break renders as a space before a comma */}
-              {[
-                <span class="font-mono tabular-nums">{money(row.monthly_average)}</span>,
-                ' a month',
-                row.pct_of_gross_expense &&
-                  `, ${formatPercentString(row.pct_of_gross_expense)} of spending`,
-                row.reason === 'name' ? '. The name suggests it is paid back.' : '.',
-              ]}
-            </p>
-          </FireReclassRow>
-        ))}
-      </ul>
-      {categoryRows.more.length > 0 && (
-        <>
-          <div class="border-t border-edge px-3 sm:px-4">
-            <button
-              type="button"
-              class={moreClass}
-              aria-expanded="false"
-              aria-controls="fire-reclass-categories-more"
-              data-reclass-more
-              data-show-label={`Show ${categoryRows.more.length} more categories`}
-              data-hide-label="Show fewer categories"
-            >
-              {`Show ${categoryRows.more.length} more categories`}
-            </button>
-          </div>
-          <ul id="fire-reclass-categories-more" hidden>
-            {categoryRows.more.map((row) => (
-              <FireReclassRow
-                kind="category"
-                id={row.id}
-                name={row.name}
-                current="consumption"
-                label={`How ${row.name} counts`}
-                options={CHECK_INTENT_OPTIONS}
-              >
-                <p class="font-semibold wrap-anywhere">{row.name}</p>
-                <p class="text-ink-muted">
-                  {/* One expression, so no source line break renders as a space before a comma */}
-                  {[
-                    <span class="font-mono tabular-nums">{money(row.monthly_average)}</span>,
-                    ' a month',
-                    row.pct_of_gross_expense &&
-                      `, ${formatPercentString(row.pct_of_gross_expense)} of spending`,
-                    row.reason === 'name' ? '. The name suggests it is paid back.' : '.',
-                  ]}
-                </p>
-              </FireReclassRow>
-            ))}
-          </ul>
-        </>
-      )}
+      <FireReclassList
+        kind="category"
+        noun="categories"
+        rows={categoryViews}
+        current="consumption"
+        label={(name: string) => `How ${name} counts`}
+        options={CHECK_INTENT_OPTIONS}
+      />
     </section>
   )}
 
@@ -168,61 +122,14 @@ const moreClass = 'min-h-11 text-sm font-semibold underline underline-offset-2';
       <p class="px-3 text-sm text-ink-muted sm:px-4">
         Other is left out of invested net worth; Gold counts toward it. Keep as is when it is right.
       </p>
-      <ul class="mt-1">
-        {accountRows.shown.map((row) => (
-          <FireReclassRow
-            kind="account"
-            id={row.id}
-            name={row.name}
-            current="other"
-            label={`Asset type of ${row.name}`}
-            options={CHECK_ACCOUNT_TYPE_OPTIONS}
-          >
-            <p class="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span class="min-w-0 font-semibold wrap-anywhere">{row.name}</span>
-              <span class="font-mono text-ink-muted tabular-nums">
-                {formatMoneyString(row.balance, row.currency)}
-              </span>
-            </p>
-          </FireReclassRow>
-        ))}
-      </ul>
-      {accountRows.more.length > 0 && (
-        <>
-          <div class="border-t border-edge px-3 sm:px-4">
-            <button
-              type="button"
-              class={moreClass}
-              aria-expanded="false"
-              aria-controls="fire-reclass-accounts-more"
-              data-reclass-more
-              data-show-label={`Show ${accountRows.more.length} more accounts`}
-              data-hide-label="Show fewer accounts"
-            >
-              {`Show ${accountRows.more.length} more accounts`}
-            </button>
-          </div>
-          <ul id="fire-reclass-accounts-more" hidden>
-            {accountRows.more.map((row) => (
-              <FireReclassRow
-                kind="account"
-                id={row.id}
-                name={row.name}
-                current="other"
-                label={`Asset type of ${row.name}`}
-                options={CHECK_ACCOUNT_TYPE_OPTIONS}
-              >
-                <p class="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span class="min-w-0 font-semibold wrap-anywhere">{row.name}</span>
-                  <span class="font-mono text-ink-muted tabular-nums">
-                    {formatMoneyString(row.balance, row.currency)}
-                  </span>
-                </p>
-              </FireReclassRow>
-            ))}
-          </ul>
-        </>
-      )}
+      <FireReclassList
+        kind="account"
+        noun="accounts"
+        rows={accountViews}
+        current="other"
+        label={(name: string) => `Asset type of ${name}`}
+        options={CHECK_ACCOUNT_TYPE_OPTIONS}
+      />
     </section>
   )}
 

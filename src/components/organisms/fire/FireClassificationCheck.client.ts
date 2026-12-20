@@ -87,6 +87,9 @@ async function save(form: HTMLFormElement, status: HTMLElement): Promise<void> {
     path: currentPath(),
     scrollY: window.scrollY,
     rows: focusCandidates(`${kind}:${id}`),
+    expanded: [...document.querySelectorAll<HTMLButtonElement>('[data-reclass-more]')]
+      .filter((button) => button.getAttribute('aria-expanded') === 'true')
+      .map((button) => button.getAttribute('aria-controls') ?? ''),
     change: keep
       ? `${name} kept as ${kept} and no longer listed.`
       : isCategory
@@ -107,7 +110,6 @@ function focusCandidates(saved: string): string[] {
   );
 }
 
-/** Runs once after the reload that a save started: scroll, focus, then the announcement. */
 /** Shows or folds the rows past the first few; the button names what it will do next. */
 function setExpanded(button: HTMLButtonElement, expanded: boolean): void {
   const list = document.getElementById(button.getAttribute('aria-controls') ?? '');
@@ -128,6 +130,7 @@ function reveal(element: HTMLElement): void {
   if (button) setExpanded(button, true);
 }
 
+/** Runs once after the reload that a save started: scroll, focus, then the announcement. */
 function settlePending(status: HTMLElement): void {
   const pending = parsePending(sessionStorage.getItem(PENDING_KEY));
   sessionStorage.removeItem(PENDING_KEY);
@@ -136,6 +139,12 @@ function settlePending(status: HTMLElement): void {
   // Open first, so the restored position is measured against the open check
   const panel = document.querySelector<HTMLDetailsElement>('[data-fire-reclass]');
   if (panel) panel.open = true;
+  for (const id of pending.expanded) {
+    const button = document.querySelector<HTMLButtonElement>(
+      `[data-reclass-more][aria-controls="${CSS.escape(id)}"]`
+    );
+    if (button) setExpanded(button, true);
+  }
   window.scrollTo(0, pending.scrollY);
   const control = pending.rows
     .map((row) =>

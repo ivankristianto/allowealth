@@ -1,18 +1,20 @@
 ---
 /**
- * One classification-check row: name and figure, then the choice and Save on one line. The label
- * is for screen readers only, since the row's name sits right above the select.
+ * One classification-check row: name and figure (with the note under them when there is one),
+ * then the choice and Save on one line. The label is for screen readers; the name sits above.
  */
+import type { CheckRowView } from '@/lib/fire/classification-labels';
+
 interface Props {
   kind: 'category' | 'account';
-  id: string;
-  name: string;
+  row: CheckRowView;
   current: string;
   label: string;
-  options: Array<{ value: string; label: string }>;
+  options: ReadonlyArray<{ value: string; label: string }>;
 }
 
-const { kind, id, name, current, label, options } = Astro.props;
+const { kind, row, current, label, options } = Astro.props;
+const { id, name } = row;
 const fieldId = `reclass-${kind}-${id}`;
 ---
 
@@ -28,7 +30,20 @@ const fieldId = `reclass-${kind}-${id}`;
     novalidate
   >
     <div class="min-w-0">
-      <slot />
+      {row.note === null ? (
+        <p class="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span class="min-w-0 font-semibold wrap-anywhere">{name}</span>
+          <span class="font-mono text-ink-muted tabular-nums">{row.figure}</span>
+        </p>
+      ) : (
+        <>
+          <p class="font-semibold wrap-anywhere">{name}</p>
+          <p class="text-ink-muted">
+            {/* One expression, so no source line break renders as a space before the note */}
+            {[<span class="font-mono tabular-nums">{row.figure}</span>, row.note]}
+          </p>
+        </>
+      )}
     </div>
     <div class="flex min-w-0 items-center gap-2">
       <label for={fieldId} class="sr-only">

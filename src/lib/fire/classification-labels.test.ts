@@ -26,6 +26,7 @@ describe('splitCheckRows', () => {
     const rows = Array.from({ length: 11 }, (_, index) => index);
     expect(splitCheckRows(rows)).toEqual({ shown: [0, 1, 2], more: rows.slice(3) });
     expect(splitCheckRows([0, 1, 2, 3])).toEqual({ shown: [0, 1, 2, 3], more: [] });
+    expect(splitCheckRows([0, 1, 2, 3, 4])).toEqual({ shown: [0, 1, 2], more: [3, 4] });
     expect(splitCheckRows([])).toEqual({ shown: [], more: [] });
   });
 });

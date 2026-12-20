@@ -22,6 +22,8 @@ export interface PendingReclassification {
   /** "School Fees now counts as Fixed obligation." */
   change: string;
   before: FireFigures;
+  /** Ids of folded lists the user had unfolded, so the reload shows them the same way. */
+  expanded: string[];
 }
 
 export function describeReclassification(
@@ -48,6 +50,8 @@ export function parsePending(raw: string | null): PendingReclassification | null
       Array.isArray(value.rows) &&
       value.rows.every((row) => typeof row === 'string') &&
       typeof value.change === 'string' &&
+      Array.isArray(value.expanded) &&
+      value.expanded.every((id) => typeof id === 'string') &&
       !!figures &&
       (Object.keys(FIGURE_LABELS) as Array<keyof FireFigures>).every(
         (key) => typeof figures[key] === 'string'
