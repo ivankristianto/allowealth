@@ -294,6 +294,12 @@ describe('schedule routes need every scope whose rows they return', () => {
     ['GET', '/api/schedule/receipts', ['accounts:read', 'transactions:read']],
     ['POST', '/api/schedule/receipts', ['accounts:write', 'transactions:update']],
     ['DELETE', '/api/schedule/receipts/tx123', ['accounts:write', 'transactions:update']],
+    ['GET', '/api/schedule/payments', ['accounts:read', 'transactions:read', 'recurring:read']],
+    [
+      'POST',
+      '/api/schedule/payments',
+      ['accounts:write', 'accounts:read', 'transactions:read', 'transactions:create'],
+    ],
     ['GET', '/api/accounts/abc123/schedule', ['accounts:read']],
     ['PUT', '/api/accounts/abc123/schedule', ['accounts:write']],
     ['DELETE', '/api/accounts/abc123/schedule', ['accounts:write']],
@@ -329,6 +335,25 @@ describe('schedule routes need every scope whose rows they return', () => {
     expect(authorizeAppPasswordRequest('HEAD', '/api/schedule', ['analytics:read'])).toMatchObject({
       details: { permission: 'accounts:read' },
     });
+  });
+
+  test('recording a payment needs the transaction scopes, not the schedule scope alone', () => {
+    expect(
+      authorizeAppPasswordRequest('POST', '/api/schedule/payments', ['accounts:write'])
+    ).toMatchObject({ allowed: false, code: 'APP_PASSWORD_PERMISSION_MISSING' });
+    expect(
+      authorizeAppPasswordRequest('POST', '/api/schedule/payments', [
+        'transactions:create',
+        'transactions:read',
+        'accounts:read',
+      ])
+    ).toMatchObject({ allowed: false, details: { permission: 'accounts:write' } });
+  });
+
+  test('ending a recurring template stays closed to app passwords, like pause and cancel', () => {
+    expect(
+      authorizeAppPasswordRequest('POST', '/api/recurring/tpl123/complete', PERMISSION_IDS)
+    ).toMatchObject({ code: 'APP_PASSWORD_ROUTE_NOT_ALLOWED' });
   });
 
   test('the month editor partial stays closed to app passwords', () => {

@@ -46,6 +46,7 @@ const ACTION_LABELS: Record<string, string> = {
   'recurring_template.pause': 'Recurring Transaction Paused',
   'recurring_template.resume': 'Recurring Transaction Resumed',
   'recurring_template.cancel': 'Recurring Transaction Canceled',
+  'recurring_template.complete': 'Recurring Transaction Completed',
   'recurring_template.delete': 'Recurring Transaction Deleted',
   'recurring_occurrence.confirm': 'Recurring Occurrence Confirmed',
   'recurring_occurrence.skip': 'Recurring Occurrence Skipped',
@@ -108,6 +109,7 @@ const SELF_DESCRIBING_ACTIONS = new Set([
   'recurring_template.pause',
   'recurring_template.resume',
   'recurring_template.cancel',
+  'recurring_template.complete',
   'recurring_template.delete',
   'recurring_occurrence.confirm',
   'recurring_occurrence.skip',
@@ -136,6 +138,7 @@ const ACTION_TONES: Record<string, SecurityEventTone> = {
   'recurring_template.update': 'info',
   'recurring_template.pause': 'info',
   'recurring_template.resume': 'info',
+  'recurring_template.complete': 'info',
   'recurring_occurrence.skip': 'info',
   theme_change: 'info',
 

@@ -37,10 +37,16 @@ export const GET: APIRoute = async (context) => {
         ? await scheduleService.listReceiptCandidates(auth.workspaceId, accountId, month)
         : [];
 
+    // A month the schedule still expects can be recorded here, as on Recurring
+    const open = await scheduleService.listOpenPayments(auth.workspaceId, { accountId });
+    const payment =
+      open.payments.find((entry) => entry.month === month && entry.recordable) ?? null;
+    const choices = payment ? await scheduleService.paymentFormChoices(auth.workspaceId) : null;
+
     const container = await AstroContainer.create();
     return render.html(
       await container.renderToString(ScheduleCellEditorPartial, {
-        props: { holding, month, closed, candidates, primary: year.currency },
+        props: { holding, month, closed, candidates, primary: year.currency, payment, choices },
       })
     );
   } catch (error) {

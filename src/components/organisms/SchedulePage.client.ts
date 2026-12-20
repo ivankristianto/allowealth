@@ -438,6 +438,13 @@ function followGrid(scroller: HTMLElement, signal: AbortSignal): void {
   follow();
 }
 
+async function recordFromCell(form: HTMLFormElement): Promise<void> {
+  const { submitPayment } = await import('./scheduled-payment.client');
+  if (!(await submitPayment(form))) return;
+  addToast('Payment recorded', 'success');
+  await reload();
+}
+
 function initSchedulePage(signal: AbortSignal): void {
   const page = document.querySelector<HTMLElement>('[data-schedule-page]');
   if (!page) return;
@@ -481,6 +488,9 @@ function initSchedulePage(signal: AbortSignal): void {
       if (form.matches('[data-override-form]')) {
         event.preventDefault();
         void whileSaving(form, () => saveOverride(form));
+      } else if (form.matches('[data-payment-form]')) {
+        event.preventDefault();
+        void recordFromCell(form);
       } else if (form.matches('[data-terms-form]')) {
         event.preventDefault();
         void whileSaving(form, () => saveTerms(form));

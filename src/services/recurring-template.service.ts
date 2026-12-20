@@ -760,6 +760,75 @@ export class RecurringTemplateService {
     return result;
   }
 
+  /**
+   * End a template that another source now covers, such as a holding's schedule. Status becomes
+   * `completed`; confirmed occurrences stay, pending ones after today go.
+   */
+  async complete(
+    id: string,
+    workspaceId: string,
+    performedByUserId?: string
+  ): Promise<RecurringTemplateOutput> {
+    const template = await this.findById(id, workspaceId);
+    if (!template) {
+      throw new RecurringServiceError(
+        ServiceErrorCode.RECURRING_TEMPLATE_NOT_FOUND,
+        'Recurring template not found',
+        404
+      );
+    }
+    if (template.status !== 'active' && template.status !== 'paused') {
+      throw new RecurringServiceError(
+        ServiceErrorCode.CONFLICT,
+        'Only active or paused templates can be marked completed',
+        409
+      );
+    }
+
+    const today = await this.workspaceMetaService.getWorkspaceToday(workspaceId);
+    runTransaction(this.db, (tx) => {
+      tx.update(this.schema.recurringTemplates)
+        .set({ status: 'completed', updated_at: new Date() })
+        .where(
+          and(
+            eq(this.schema.recurringTemplates.id, id),
+            eq(this.schema.recurringTemplates.workspace_id, workspaceId)
+          )
+        )
+        .run();
+      tx.delete(this.schema.recurringOccurrences)
+        .where(
+          and(
+            eq(this.schema.recurringOccurrences.template_id, id),
+            eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
+            eq(this.schema.recurringOccurrences.status, 'pending'),
+            gt(this.schema.recurringOccurrences.due_date, today)
+          )
+        )
+        .run();
+    });
+
+    void logAuditEvent({
+      workspaceId,
+      userId: performedByUserId ?? template.created_by_user_id,
+      action: 'recurring_template.complete',
+      entityType: 'recurring_template',
+      entityId: id,
+    });
+
+    await this.invalidateWorkspaceCache(workspaceId);
+
+    const result = await this.findById(id, workspaceId);
+    if (!result) {
+      throw new RecurringServiceError(
+        ServiceErrorCode.RECURRING_TEMPLATE_NOT_FOUND,
+        'Recurring template not found',
+        404
+      );
+    }
+    return result;
+  }
+
   async delete(
     id: string,
     workspaceId: string,

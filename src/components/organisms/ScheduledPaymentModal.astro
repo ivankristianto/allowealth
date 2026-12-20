@@ -1,0 +1,30 @@
+---
+/** The record payment dialog of Recurring's scheduled income; a row's Record button fills it. */
+import Modal from '@/components/molecules/Modal.astro';
+import SchedulePaymentForm from '@/components/molecules/SchedulePaymentForm.astro';
+import type { PaymentFormChoices } from '@/lib/contracts/schedule';
+
+export interface Props {
+  choices: PaymentFormChoices;
+}
+
+const { choices } = Astro.props;
+---
+
+<Modal id="scheduled-payment-modal" title="Record payment" size="sm" backdropClose={true}>
+  <p class="mb-3 text-sm text-ink-muted" data-payment-subtitle></p>
+  <SchedulePaymentForm idPrefix="scheduled-payment" choices={choices} payment={null}>
+    <div class="flex flex-wrap justify-end gap-2 pt-1" slot="actions">
+      <button type="button" class="button button-ghost min-h-11 rounded-lg" data-payment-cancel>
+        Cancel
+      </button>
+      <button
+        type="submit"
+        class="button button-accent min-h-11 rounded-lg"
+        data-testid="payment-submit"
+      >
+        Record Payment
+      </button>
+    </div>
+  </SchedulePaymentForm>
+</Modal>
