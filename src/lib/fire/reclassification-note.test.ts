@@ -31,6 +31,8 @@ describe('parsePending', () => {
     expect(parsePending('{"path":"/reports/fire"}')).toBeNull();
     expect(parsePending(JSON.stringify({ ...note, rows: 'account:a' }))).toBeNull();
     expect(parsePending(JSON.stringify({ ...note, expanded: [1] }))).toBeNull();
+    const { expanded: _unused, ...older } = note;
+    expect(parsePending(JSON.stringify(older))).toEqual({ ...older, expanded: [] });
     expect(parsePending('not json')).toBeNull();
     expect(parsePending(null)).toBeNull();
   });

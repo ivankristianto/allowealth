@@ -50,13 +50,14 @@ export function parsePending(raw: string | null): PendingReclassification | null
       Array.isArray(value.rows) &&
       value.rows.every((row) => typeof row === 'string') &&
       typeof value.change === 'string' &&
-      Array.isArray(value.expanded) &&
-      value.expanded.every((id) => typeof id === 'string') &&
+      (value.expanded === undefined ||
+        (Array.isArray(value.expanded) && value.expanded.every((id) => typeof id === 'string'))) &&
       !!figures &&
       (Object.keys(FIGURE_LABELS) as Array<keyof FireFigures>).every(
         (key) => typeof figures[key] === 'string'
       );
-    return ok ? (value as PendingReclassification) : null;
+    // A note saved before `expanded` existed still settles, with every list folded
+    return ok ? ({ ...value, expanded: value.expanded ?? [] } as PendingReclassification) : null;
   } catch {
     return null;
   }
