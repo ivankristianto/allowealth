@@ -6,11 +6,12 @@ import * as schema from '@/db/schema/sqlite';
 import * as userMfa from '@/db/schema/sqlite/user-mfa';
 import * as userMfaBackupCodes from '@/db/schema/sqlite/user-mfa-backup-codes';
 import { financialCoreFigure, identityFigure, moneyLanesFigure } from './figures';
+import { DEFAULT_SCHEMA_MARKDOWN_PATH, renderSchemaMarkdown } from './markdown';
 import { collectTables, countIndexes, findGroupingProblems, renderReference } from './reference';
 
 export const DEFAULT_SCHEMA_DOC_PATH = 'docs/architecture/database-schema.html';
 
-export function generateSchemaDoc(generatedAt: Date = new Date()): string {
+function collectGroupedTables() {
   const tables = collectTables([schema, userMfa, userMfaBackupCodes]);
   const problems = findGroupingProblems(tables.keys());
   if (problems.ungrouped.length || problems.unknown.length || problems.duplicated.length) {
@@ -20,12 +21,23 @@ export function generateSchemaDoc(generatedAt: Date = new Date()): string {
         `duplicated=[${problems.duplicated.join(', ')}]`
     );
   }
+  return tables;
+}
 
+/** The Markdown reference has no date, so a test can compare it byte for byte with the committed file. */
+export function generateSchemaMarkdown(): string {
+  return renderSchemaMarkdown(collectGroupedTables());
+}
+
+export function generateSchemaDoc(generatedAt: Date = new Date()): string {
+  const tables = collectGroupedTables();
   const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8');
   const generatedLabel = generatedAt.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    // The test rebuilds the page from its printed date, so the label cannot depend on the machine's zone
+    timeZone: 'UTC',
   });
   return template
     .replace('{{FIG_FINANCIAL_CORE}}', financialCoreFigure())
@@ -37,12 +49,16 @@ export function generateSchemaDoc(generatedAt: Date = new Date()): string {
     .replace('{{GENERATED_AT}}', generatedLabel);
 }
 
-export function runSchemaDocCommand(args: { out?: string }): void {
-  const outputPath = resolve(args.out ?? DEFAULT_SCHEMA_DOC_PATH);
-  const html = generateSchemaDoc();
+function writeOutput(path: string, content: string): void {
+  const outputPath = resolve(path);
   mkdirSync(dirname(outputPath), { recursive: true });
-  writeFileSync(outputPath, html);
+  writeFileSync(outputPath, content);
   console.log(
-    `✅ Wrote ${relative(process.cwd(), outputPath)} (${Math.round(html.length / 1024)} KB)`
+    `✅ Wrote ${relative(process.cwd(), outputPath)} (${Math.round(content.length / 1024)} KB)`
   );
+}
+
+export function runSchemaDocCommand(args: { out?: string; markdownOut?: string }): void {
+  writeOutput(args.out ?? DEFAULT_SCHEMA_DOC_PATH, generateSchemaDoc());
+  writeOutput(args.markdownOut ?? DEFAULT_SCHEMA_MARKDOWN_PATH, generateSchemaMarkdown());
 }

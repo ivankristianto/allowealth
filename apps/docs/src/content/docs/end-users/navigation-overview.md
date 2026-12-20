@@ -42,15 +42,21 @@ Manage your financial accounts grouped by type: liquid (cash and checking), non-
 
 ### Reports
 
-Analyze financial patterns with monthly and yearly views. View income versus expenses, category breakdowns, and member spending summaries.
+Analyze financial patterns with monthly and yearly views. View income versus expenses, category breakdowns, and member spending summaries. The FIRE report shows your savings rate, burn, net worth, runway and how far you are from financial independence.
 
-**Best for:** Monthly reviews, trend analysis, spending investigations
+**Best for:** Monthly reviews, trend analysis, spending investigations, FIRE planning
 
 ### Forecast
 
 Project future wealth based on current savings rates and return assumptions. Visualize how today's decisions affect tomorrow's outcomes.
 
 **Best for:** Long-term planning, retirement preparation, goal setting
+
+### Schedule
+
+See what each bond or time deposit should pay this year next to what it paid, and your recurring bills and installments laid out by month. See [Schedule](/end-users/schedule/).
+
+**Best for:** Tracking coupon and interest payments, spotting a missed payment, seeing the year's bills ahead
 
 ### Calculators
 
@@ -66,7 +72,7 @@ Manage repeating transactions like subscriptions, rent, and salary. View pending
 
 ### Settings
 
-Configure workspace preferences, invite team members, and manage notification settings. Access data maintenance tools.
+Configure workspace preferences, invite members, set your FIRE plan, keep monthly exchange rates and sinking funds, and manage app access for AI tools.
 
 **Best for:** Workspace setup, member management, preference changes
 

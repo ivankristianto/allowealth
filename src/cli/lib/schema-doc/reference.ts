@@ -154,7 +154,7 @@ export function describeColumnType(column: SQLiteColumn): string {
   }
 }
 
-function describeDefault(column: SQLiteColumn): string {
+export function describeDefault(column: SQLiteColumn): string {
   if (!column.hasDefault) return '';
   if (column.columnType === 'SQLiteTimestamp' && column.defaultFn) return 'now';
   if (column.default === undefined) return '';

@@ -59,32 +59,32 @@ Every route and method below needs one permission, named `resource:action`. `HEA
 
 **Custom** tokens hold exactly the permissions you pick and nothing added later:
 
-| Permission               | Allows                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------ |
-| `transactions:read`      | List and view transactions and their edit history                                                |
-| `transactions:create`    | Record new expenses and income                                                                   |
-| `transactions:update`    | Change existing transactions                                                                     |
-| `transactions:delete`    | Delete transactions (including bulk delete)                                                      |
-| `transactions:attribute` | Opt-in: record new transactions as another member of the same workspace (workspace admin only)   |
-| `budgets:read`           | View budgets, budget history and category spending trends                                        |
-| `budgets:write`          | Opt-in: create and delete monthly budgets                                                        |
-| `recurring:read`         | View recurring bills, upcoming occurrences, calendar and stats                                   |
-| `recurring:write`        | Create and edit recurring bills                                                                  |
-| `recurring:confirm`      | Confirm a due occurrence, which records its transaction                                          |
-| `accounts:read`          | View accounts, balances, balance history and account totals                                      |
-| `accounts:write`         | Opt-in: create and edit accounts, record balance snapshots and transfer account ownership        |
-| `categories:read`        | View budget categories and account categories                                                    |
-| `categories:write`       | Opt-in: create, rename and delete budget categories and create account categories                |
-| `settings:read`          | View workspace settings such as currency and time zone                                           |
-| `members:read`           | Opt-in: view workspace members, their roles and email addresses                                  |
-| `forecast:read`          | View the cash flow forecast                                                                      |
-| `reports:read`           | View expense, income, member and category reports                                                |
-| `analytics:read`         | View the monthly summary, net worth breakdown, investment performance, FIRE summary and settings |
-| `analytics:write`        | Opt-in: change the FIRE settings                                                                 |
-| `fx:read`                | View stored monthly exchange rates, the latest rate and the 12-month median                      |
-| `fx:write`               | Opt-in: add, replace and delete monthly exchange rates                                           |
-| `funds:read`             | View sinking funds and the safe-to-spend figure                                                  |
-| `funds:write`            | Opt-in: create, edit and delete sinking funds                                                    |
+| Permission               | Allows                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `transactions:read`      | List and view transactions and their edit history                                                                                          |
+| `transactions:create`    | Record new expenses and income                                                                                                             |
+| `transactions:update`    | Change existing transactions                                                                                                               |
+| `transactions:delete`    | Delete transactions (including bulk delete)                                                                                                |
+| `transactions:attribute` | Opt-in: record new transactions as another member of the same workspace (workspace admin only)                                             |
+| `budgets:read`           | View budgets, budget history and category spending trends                                                                                  |
+| `budgets:write`          | Opt-in: create and delete monthly budgets                                                                                                  |
+| `recurring:read`         | View recurring bills, upcoming occurrences, calendar and stats                                                                             |
+| `recurring:write`        | Create and edit recurring bills                                                                                                            |
+| `recurring:confirm`      | Confirm a due occurrence, which records its transaction                                                                                    |
+| `accounts:read`          | View accounts, balances, balance history and account totals                                                                                |
+| `accounts:write`         | Opt-in: create and edit accounts, record balance snapshots, transfer account ownership, and edit holding schedules and receipt links       |
+| `categories:read`        | View budget categories and account categories                                                                                              |
+| `categories:write`       | Opt-in: create, rename and delete budget categories and create account categories                                                          |
+| `settings:read`          | View workspace settings such as currency and time zone                                                                                     |
+| `members:read`           | Opt-in: view workspace members, their roles and email addresses                                                                            |
+| `forecast:read`          | View the cash flow forecast                                                                                                                |
+| `reports:read`           | View expense, income, member and category reports                                                                                          |
+| `analytics:read`         | View the monthly summary, net worth breakdown, investment performance, FIRE summary and settings, and the schedule year views and settings |
+| `analytics:write`        | Opt-in: change the FIRE settings and the schedule settings                                                                                 |
+| `fx:read`                | View stored monthly exchange rates, the latest rate and the 12-month median                                                                |
+| `fx:write`               | Opt-in: add, replace and delete monthly exchange rates                                                                                     |
+| `funds:read`             | View sinking funds and the safe-to-spend figure                                                                                            |
+| `funds:write`            | Opt-in: create, edit and delete sinking funds                                                                                              |
 
 The app password API reports each token's `permissions` as stored and a `preset` of `read`, `read-write` or `custom`. A custom list is still `custom` when it happens to name every permission, because it will not pick up new ones. When creating or editing a token through `POST /api/user/app-passwords` or `PATCH /api/user/app-passwords/{id}`, send either `scope` (a preset) or `permissions` (a non-empty list from the table, no wildcards), never both. Those routes need a browser session; an app password cannot manage app passwords.
 
@@ -132,6 +132,25 @@ Limits never narrow reads: the token still sees every account, category, budget,
 | `/api/sinking-funds/safe-to-spend`                                                         | GET  |                                       |
 | `/api/accounts/{id}/cashflows`                                                             | GET  | POST                                  |
 | `/api/accounts/{id}/cashflows/{cashflowId}`                                                |      | DELETE                                |
+| `/api/accounts/{id}/schedule`                                                              | GET  | PUT, DELETE                           |
+| `/api/accounts/{id}/schedule/overrides/{month}`                                            |      | PUT, DELETE                           |
+| `/api/accounts/{id}/schedule/rate-steps`                                                   |      | POST                                  |
+| `/api/accounts/{id}/schedule/rate-steps/{stepId}`                                          |      | DELETE                                |
+| `/api/schedule`, `/api/schedule/expenses`                                                  | GET  |                                       |
+| `/api/schedule/settings`                                                                   | GET  | PUT                                   |
+| `/api/schedule/receipts`                                                                   | GET  | POST                                  |
+| `/api/schedule/receipts/{transactionId}`                                                   |      | DELETE                                |
+
+Some routes return rows from more than one area, so they need a second permission as well. The OpenAPI document lists it under `x-also-requires`:
+
+| Route                                                                          | Needs                                                                                               |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `GET /api/schedule`                                                            | `analytics:read` and `accounts:read`                                                                |
+| `GET /api/schedule/expenses`                                                   | `analytics:read` and `recurring:read`                                                               |
+| `GET /api/schedule/receipts`                                                   | `accounts:read` and `transactions:read`                                                             |
+| `POST /api/schedule/receipts`, `DELETE /api/schedule/receipts/{transactionId}` | `accounts:write` and `transactions:update`, within the token's category and own-transactions limits |
+
+The other schedule routes need `accounts:read` or `accounts:write` for a holding's terms, and `analytics:read` or `analytics:write` for the schedule settings.
 
 Never reachable with an app password: sign-in and other `/api/auth/*` routes, `/api/admin/*`, `/api/user/*` (including app passwords themselves), `/api/security/*`, installer and onboarding routes, workspace members and invitations, bulk and import routes, and changes to workspace settings. `/api/mcp` keeps its own handler, described in [API Overview](/reference/api-overview/).
 
