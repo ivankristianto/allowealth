@@ -12,6 +12,7 @@ import type { ExpenseScheduleResponse, ExpenseScheduleRow } from '@/lib/contract
 import { formatExactCurrency } from '@/lib/formatting/currency';
 import {
   formatGridAmount,
+  NAME_COLUMN_CLASSES,
   gridWidths,
   longMonth,
   ribbonHeights,
@@ -122,7 +123,10 @@ const summaryItems: SummaryStripItem[] = [
   data-testid="schedule-expense-grid"
 >
   <div
-    class="max-h-[78dvh] scroll-pt-20 scroll-pr-32 scroll-pb-12 scroll-pl-48 overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+    class:list={[
+      NAME_COLUMN_CLASSES[state.exact ? 'exact' : 'thousands'],
+      'max-h-[78dvh] scroll-pt-20 scroll-pr-32 scroll-pb-12 scroll-pl-(--name-col) overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+    ]}
     tabindex="0"
     role="region"
     aria-label={`Planned expenses by month in ${data.year}, scrolls sideways`}
@@ -132,15 +136,15 @@ const summaryItems: SummaryStripItem[] = [
     }
   >
     <table
-      class:list={['w-full table-fixed border-separate border-spacing-0 text-sm']}
-      style={`min-width: ${widths.tableMinRem.toFixed(2)}rem`}
+      class="w-full min-w-[calc(var(--name-col)+var(--months-width)+var(--year-width))] table-fixed border-separate border-spacing-0 text-sm"
+      style={`--months-width: ${widths.monthsRem.toFixed(3)}rem; --year-width: ${widths.yearRem.toFixed(3)}rem`}
     >
       <colgroup>
-        <col class={state.exact ? 'w-46 @[96rem]:w-64' : 'w-52 @5xl:w-72 @7xl:w-80'} />
+        <col class="w-(--name-col)" />
         {months.map(() => (
           <col />
         ))}
-        <col style={`width: ${widths.yearRem.toFixed(2)}rem`} />
+        <col class="w-(--year-width)" />
       </colgroup>
       <caption class="sr-only">
         Recurring bills and installments in{data.year}, by month.{' '}
@@ -218,9 +222,21 @@ const summaryItems: SummaryStripItem[] = [
             <tr>
               <th
                 scope="row"
-                class:list={[nameCol, rowCell, group.tint.row, 'py-2 text-left font-normal']}
+                class:list={[
+                  nameCol,
+                  rowCell,
+                  // A paused template is not in the totals, so its row carries no category tint
+                  row.status === 'paused' ? 'bg-surface' : group.tint.row,
+                  'py-2 text-left font-normal',
+                ]}
+                data-status={row.status}
               >
-                <span class="line-clamp-2 text-sm font-semibold wrap-anywhere text-ink">
+                <span
+                  class:list={[
+                    'line-clamp-2 text-sm font-semibold wrap-anywhere',
+                    row.status === 'paused' ? 'text-ink-muted' : 'text-ink',
+                  ]}
+                >
                   {row.name}
                 </span>
                 <span class="block truncate text-xs text-ink-muted">
@@ -235,7 +251,10 @@ const summaryItems: SummaryStripItem[] = [
                     cellPad,
                     gridFigure,
                     // A month with nothing due stays plain, so the gap shows
-                    entry.amount !== null ? group.tint.row : 'bg-surface',
+                    entry.amount !== null && row.status !== 'paused'
+                      ? group.tint.row
+                      : 'bg-surface',
+                    row.status === 'paused' && 'text-ink-muted',
                   ]}
                 >
                   {entry.amount !== null && (
@@ -261,7 +280,7 @@ const summaryItems: SummaryStripItem[] = [
                 class:list={[
                   totalCol,
                   rowCell,
-                  group.tint.row,
+                  row.status === 'paused' ? 'bg-surface text-ink-muted' : group.tint.row,
                   'text-right whitespace-nowrap',
                   gridFigure,
                 ]}
@@ -366,7 +385,7 @@ const summaryItems: SummaryStripItem[] = [
     ) : (
       <span class="size-11" />
     )}
-    <div class="min-w-0 text-center" aria-live="polite">
+    <div class="min-w-0 text-center">
       <h2 class="text-lg font-bold text-primary" data-testid="schedule-month-heading">
         {longMonth(month.month)}
       </h2>
@@ -395,7 +414,7 @@ const summaryItems: SummaryStripItem[] = [
       <section aria-label={group.label}>
         <h3
           class:list={[
-            'sticky top-0 z-10 flex items-baseline justify-between gap-3 border-b border-edge px-4 py-2 text-sm font-bold text-primary',
+            'flex items-baseline justify-between gap-3 border-b border-edge px-4 py-2 text-sm font-bold text-primary',
             group.tint.header,
           ]}
         >
@@ -413,7 +432,10 @@ const summaryItems: SummaryStripItem[] = [
               const entry = row.months[monthIndex]!;
               return (
                 <li
-                  class:list={['flex items-start justify-between gap-3 px-4 py-3', group.tint.row]}
+                  class:list={[
+                    'flex items-start justify-between gap-3 px-4 py-3',
+                    row.status === 'paused' ? 'text-ink-muted' : group.tint.row,
+                  ]}
                 >
                   <span class="min-w-0">
                     <span class="block truncate text-sm font-semibold text-ink">{row.name}</span>

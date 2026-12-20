@@ -331,7 +331,7 @@ Rules for the series:
 
 - Always pair a series colour with a shape or a label. By simulation the five markers stay apart under normal, protan, deutan and tritan vision (smallest OKLab distance 0.110 in light, 0.088 in dark). The row tints share one lightness and one low chroma, so red-green colour blindness leaves them a single blue-to-yellow axis with room for about three steps: blue, grey and olive. Put those on categories that sit next to each other (0.020 or more between blue and olive in every vision). Slate, plum and teal tints fall close together there (0.001 to 0.010), so use them on rows that carry their own label.
 - All five row tints keep the same strength: OKLCH lightness 0.96 and chroma 0.02 in light, 0.285 and 0.035 in dark; slate is the grey of the set. A new series changes hue only.
-- Body text on a row tint is `ink` or `ink-muted` (6.8 / 5.5 or better); `warning` text stays at 4.5 or better in light mode.
+- Body text on a row tint is `ink` or `ink-muted` (6.8 / 5.5 or better). `warning` on a row tint is 4.48 to 4.54 in light mode, under the 4.5 that text needs, so use it there for icons only (3:1) and set the figure beside it in `ink`. Hover a tinted cell with a ring, not a fill, so its text keeps these ratios.
 - A tint marks rows that belong to a category. Leave a cell on plain `surface` when it means "nothing here", for example a month a holding was not held.
 - `src/lib/schedule/category-marks.ts` owns the mapping from category to series and shape.
 

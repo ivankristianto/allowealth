@@ -30,9 +30,12 @@ export const GET: APIRoute = async (context) => {
     const holding = year.holdings.find((entry) => entry.account_id === accountId);
     if (!holding) return render.error('This account has no schedule', 404);
     const closed = year.months.find((entry) => entry.month === month)?.closed ?? false;
-    const candidates = closed
-      ? await scheduleService.listReceiptCandidates(auth.workspaceId, accountId, month)
-      : [];
+    const unmatched = holding.cells.find((entry) => entry.month === month)?.unmatched_receipts ?? 0;
+    // An open month lists receipts only when a link in it needs attention
+    const candidates =
+      closed || unmatched > 0
+        ? await scheduleService.listReceiptCandidates(auth.workspaceId, accountId, month)
+        : [];
 
     const container = await AstroContainer.create();
     return render.html(

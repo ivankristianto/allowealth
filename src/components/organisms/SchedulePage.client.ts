@@ -2,6 +2,7 @@
  * Schedule page: the cell dialog, the holding form and arrow-key movement in the grid.
  * Every write reloads the page from the server, so no figure is computed in the browser.
  */
+import { setButtonLoading } from '@/lib/client-utils';
 import { csrfFetch } from '@/lib/csrf-client';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
@@ -101,6 +102,18 @@ function editorOf(element: Element): HTMLElement | null {
   return element.closest<HTMLElement>('[data-schedule-editor]');
 }
 
+/** Runs one save with the form's submit button busy, so a second press cannot send it twice. */
+async function whileSaving(form: HTMLFormElement, save: () => Promise<void>): Promise<void> {
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (button?.disabled) return;
+  setButtonLoading(button, true);
+  try {
+    await save();
+  } finally {
+    setButtonLoading(button, false);
+  }
+}
+
 async function saveOverride(form: HTMLFormElement): Promise<void> {
   const editor = editorOf(form);
   const input = form.querySelector<HTMLInputElement>('input[name="amount"]');
@@ -147,7 +160,11 @@ async function changeReceipt(button: HTMLElement): Promise<void> {
     ? await send(
         '/api/schedule/receipts',
         'POST',
-        { transaction_id: transactionId, account_id: editor.dataset.accountId },
+        {
+          transaction_id: transactionId,
+          account_id: editor.dataset.accountId,
+          month: editor.dataset.month,
+        },
         'The receipt could not be linked.'
       )
     : await send(
@@ -263,6 +280,14 @@ function moveInGrid(event: KeyboardEvent, table: HTMLTableElement): void {
   next.focus();
 }
 
+/** The grid keeps exactly one tab stop, and it must sit on a cell of a row that is showing. */
+function ensureTabStop(table: HTMLTableElement): void {
+  const cells = Array.from(table.querySelectorAll<HTMLElement>('[data-schedule-cell]'));
+  const showing = (cell: HTMLElement) => !cell.closest('tr')?.hidden;
+  const stop = cells.find((cell) => cell.tabIndex === 0 && showing(cell)) ?? cells.find(showing);
+  for (const cell of cells) cell.tabIndex = cell === stop ? 0 : -1;
+}
+
 /** Show or hide the holdings of one group; its subtotal row stays. */
 function toggleGroup(button: HTMLElement, table: HTMLTableElement): void {
   const expanded = button.getAttribute('aria-expanded') !== 'true';
@@ -271,6 +296,7 @@ function toggleGroup(button: HTMLElement, table: HTMLTableElement): void {
   table
     .querySelectorAll<HTMLTableRowElement>(`tr[data-group="${button.dataset.scheduleGroupToggle}"]`)
     .forEach((row) => (row.hidden = !expanded));
+  ensureTabStop(table);
 }
 
 /** Twelve exact months are wider than the card, so start with the current month in view. */
@@ -291,8 +317,7 @@ function initSchedulePage(signal: AbortSignal): void {
   const cellDialog = document.querySelector<HTMLDialogElement>('#schedule-cell-modal');
   const termsDialog = document.querySelector<HTMLDialogElement>('#schedule-terms-modal');
   const table = page.querySelector<HTMLTableElement>('[data-schedule-table]');
-  const firstCell = table?.querySelector<HTMLElement>('[data-schedule-cell]');
-  if (firstCell) firstCell.tabIndex = 0;
+  if (table) ensureTabStop(table);
   const scroller = page.querySelector<HTMLElement>('[data-schedule-scroll]');
   if (scroller) scrollToCurrentMonth(scroller);
 
@@ -323,13 +348,14 @@ function initSchedulePage(signal: AbortSignal): void {
       const form = event.target as HTMLFormElement;
       if (form.matches('[data-override-form]')) {
         event.preventDefault();
-        void saveOverride(form);
+        void whileSaving(form, () => saveOverride(form));
       } else if (form.matches('[data-terms-form]')) {
         event.preventDefault();
-        void saveTerms(form);
+        void whileSaving(form, () => saveTerms(form));
       }
     },
-    { signal }
+    // Capture: the client router's own document listener submits any form not prevented by then
+    { signal, capture: true }
   );
   table?.addEventListener('keydown', (event) => moveInGrid(event, table), { signal });
 }

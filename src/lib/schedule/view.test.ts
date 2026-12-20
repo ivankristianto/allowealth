@@ -7,6 +7,8 @@ import {
   formatGridAmount,
   formatPlainAmount,
   gridWidths,
+  monthPhase,
+  unmatchedLabel,
   longMonth,
   ribbonHeights,
   scheduleHref,
@@ -38,6 +40,7 @@ const cell = (patch: Partial<ScheduleCell>): ScheduleCell => ({
   payment_dates: [],
   estimated_date: null,
   estimated_date_source: null,
+  unmatched_receipts: 0,
   ...patch,
 });
 
@@ -102,13 +105,36 @@ describe('schedule view helpers', () => {
     expect(ribbonHeights({ months, total: '0' }).slice(0, 4)).toEqual([100, 8, 0, 50]);
   });
 
-  test('grid widths follow the longest figure, with a floor for ordinary amounts', () => {
+  test('grid widths follow the longest figure, padding included, with a floor for ordinary amounts', () => {
     const usual = gridWidths(['3.275.000'], ['24.816.550'], true);
     const long = gridWidths(['1.480.326.000'], ['3.205.117.460'], true);
-    expect(usual.tableMinRem).toBeCloseTo(11.5 + 12 * (10 * 0.4875 + 0.75) + 11 * 0.4875 + 1.5);
-    expect(long.tableMinRem).toBeGreaterThan(usual.tableMinRem + 12 * 3 * 0.5);
+    // Ten characters, 1rem of cell padding and a pixel of border per month
+    expect(usual.monthsRem).toBeCloseTo(12 * (10 * 0.4875 + 1 + 0.0625));
+    expect(usual.yearRem).toBeCloseTo(11 * 0.4875 + 1.5 + 0.0625);
+    expect(long.monthsRem).toBeCloseTo(12 * (13 * 0.4875 + 1 + 0.0625));
     expect(long.yearRem).toBeGreaterThan(usual.yearRem);
-    // Six-digit thousands must still fit the 926px card of a 1280px window
-    expect(gridWidths(['24.731'], ['148.602'], false).tableMinRem * 16).toBeLessThan(926);
+    // Six-digit thousands beside the 11.5rem name column must fit the 926px card of a 1280px window
+    const thousands = gridWidths(['24.731'], ['148.602'], false);
+    expect((11.5 + thousands.monthsRem + thousands.yearRem) * 16).toBeLessThan(926);
+    // An 11-digit total in thousands needs its own width whatever the name column is
+    expect(gridWidths(['24.816.550.300'], ['24.816.550.300'], false).monthsRem).toBeCloseTo(
+      12 * (14 * 0.4875 + 0.5 + 0.0625)
+    );
+  });
+
+  test('a cell with a link that no longer counts says so', () => {
+    expect(unmatchedLabel(0)).toBe('');
+    expect(
+      cellLabel(HOLDING, cell({ basis: 'missed', amount: '0', unmatched_receipts: 1 }))
+    ).toContain('1 linked transaction no longer counts');
+    expect(cellLabel(HOLDING, cell({ unmatched_receipts: 2 }))).toContain(
+      '2 linked transactions no longer count'
+    );
+  });
+
+  test('a month is a record, a past month before the records, or still open', () => {
+    expect(monthPhase({ closed: true, before_records: false })).toBe('received');
+    expect(monthPhase({ closed: false, before_records: true })).toBe('before_records');
+    expect(monthPhase({ closed: false })).toBe('scheduled');
   });
 });

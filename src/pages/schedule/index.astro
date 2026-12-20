@@ -25,9 +25,10 @@ const year = /^(19|20|21)\d{2}$/.test(yearParam) ? Number(yearParam) : undefined
 const ownerParam = query.get('owner');
 const ownerId = ownerParam && /^[A-Za-z0-9_-]{1,64}$/.test(ownerParam) ? ownerParam : undefined;
 
-const [data, accounts] = await Promise.all([
+const [data, accounts, scheduledIds] = await Promise.all([
   scheduleService.getYear(user.workspaceId, { year, ownerId }),
   accountService.findAll(user.workspaceId, undefined, Astro.locals.perf),
+  scheduleService.scheduledAccountIds(user.workspaceId),
 ]);
 const owner = data.owners.some((entry) => entry.id === ownerId) ? ownerId! : null;
 const state: ScheduleViewState = {
@@ -42,18 +43,16 @@ const state: ScheduleViewState = {
   ),
 };
 
-const scheduled = new Set(data.holdings.map((holding) => holding.account_id));
-// The owner filter hides holdings, so ask for every schedule before offering an account
-const allScheduled = owner
-  ? new Set(
-      (await scheduleService.getYear(user.workspaceId, { year: data.year })).holdings.map(
-        (holding) => holding.account_id
-      )
-    )
-  : scheduled;
+// Every schedule counts here, whatever the year or the owner filter shows
+const scheduled = new Set(scheduledIds);
 const freeAccounts = accounts
-  .filter((account) => !allScheduled.has(account.id))
+  .filter((account) => !scheduled.has(account.id))
   .map((account) => ({ id: account.id, name: account.name, currency: account.currency }));
+const nothingToShow =
+  data.holdings.length === 0 &&
+  data.realized.passive.length === 0 &&
+  data.realized.gains.length === 0;
+const ownerName = data.owners.find((entry) => entry.id === owner)?.name;
 ---
 
 <ProtectedLayout title="Schedule" currentPath="/schedule" headerSlotOnMobile={false}>
@@ -71,7 +70,7 @@ const freeAccounts = accounts
   <div class="w-full space-y-3 pb-10 sm:space-y-4" data-schedule-page data-testid="schedule-page">
     <ScheduleControls state={state} view="income" owners={data.owners} />
 
-    {data.holdings.length === 0 ? (
+    {scheduled.size === 0 ? (
       <EmptyState
         title="No holding has a schedule yet"
         message="Add the principal, rate and dates of a bond or deposit, and its payments appear here month by month."
@@ -79,6 +78,18 @@ const freeAccounts = accounts
         actionLabel="Add Holding"
         actionAttributes={{ 'data-schedule-add': true }}
       />
+    ) : nothingToShow ? (
+      <div data-testid="schedule-empty-year">
+        <EmptyState
+          title={`Nothing scheduled in ${data.year}`}
+          message={
+            ownerName
+              ? `${ownerName} held no scheduled holding in ${data.year}. Pick another year or owner above.`
+              : `No holding was held or paid anything in ${data.year}. Pick another year above.`
+          }
+          iconName="calendar"
+        />
+      </div>
     ) : (
       <>
         <ScheduleSummary data={data} />
@@ -90,7 +101,7 @@ const freeAccounts = accounts
   <dialog
     id="schedule-cell-modal"
     class="modal modal-sheet border border-edge lg:m-auto lg:max-w-lg lg:rounded-xl lg:pb-0"
-    aria-labelledby="schedule-cell-title"
+    aria-label="One month of a holding"
     data-backdrop-close
     data-testid="schedule-cell-modal"
   >
@@ -101,7 +112,7 @@ const freeAccounts = accounts
         </button>
       </form>
       <p
-        class="flex items-center gap-2 py-6 text-sm text-ink-muted"
+        class="flex min-h-96 items-start gap-2 py-6 text-sm text-ink-muted"
         role="status"
         data-cell-loading
         hidden

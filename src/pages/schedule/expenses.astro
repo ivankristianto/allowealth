@@ -18,11 +18,14 @@ if (!hasWorkspace(user)) return Astro.redirect('/login');
 const query = Astro.url.searchParams;
 const yearParam = query.get('year') ?? '';
 const year = /^(19|20|21)\d{2}$/.test(yearParam) ? Number(yearParam) : undefined;
+// Expenses belong to the household; the owner is only carried back to the income tab
+const ownerParam = query.get('owner');
+const owner = ownerParam && /^[A-Za-z0-9_-]{1,64}$/.test(ownerParam) ? ownerParam : null;
 const data = await scheduleService.getExpensesYear(user.workspaceId, { year });
 const state: ScheduleViewState = {
   path: '/schedule/expenses',
   year: data.year,
-  owner: null,
+  owner,
   exact: resolveExactAmounts(query, Astro.cookies),
   month: selectedMonth(
     query.get('m'),

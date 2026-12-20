@@ -14,10 +14,18 @@ export interface Props {
 
 const { state, view, owners = [] } = Astro.props;
 
-const yearQuery = `?year=${state.year}`;
+// The other tab keeps the year, the owner and the phone's month
 const tabs = [
-  { id: 'income', label: 'Income from assets', href: `/schedule${yearQuery}` },
-  { id: 'expenses', label: 'Estimated expenses', href: `/schedule/expenses${yearQuery}` },
+  {
+    id: 'income',
+    label: 'Income from assets',
+    href: scheduleHref({ ...state, path: '/schedule' }),
+  },
+  {
+    id: 'expenses',
+    label: 'Estimated expenses',
+    href: scheduleHref({ ...state, path: '/schedule/expenses' }),
+  },
 ];
 const ownerOptions = [{ id: null as string | null, name: 'Everyone' }, ...owners];
 const amountOptions = [
@@ -63,7 +71,6 @@ const stepper =
     </a>
     <span
       class="min-w-14 text-center font-mono text-base font-bold tabular-nums text-primary"
-      aria-live="polite"
       data-testid="schedule-year"
     >
       {state.year}

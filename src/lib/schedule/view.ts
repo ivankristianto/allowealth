@@ -123,14 +123,24 @@ export const CELL_STATE_LABELS: Record<ScheduleCell['basis'], string> = {
   empty: 'no payment',
 };
 
+/** "1 linked transaction no longer counts", or an empty string when every link counts. */
+export function unmatchedLabel(count: number): string {
+  if (count === 0) return '';
+  return count === 1
+    ? '1 linked transaction no longer counts'
+    : `${count} linked transactions no longer count`;
+}
+
 /** The full sentence a screen reader hears for one cell. */
 export function cellLabel(
   holding: Pick<ScheduleHolding, 'name' | 'owner_name' | 'currency'>,
   cell: ScheduleCell
 ): string {
   const where = `${holding.name}, ${holding.owner_name}, ${longMonth(cell.month)}`;
-  if (!cell.held && cell.amount === null) return `${where}: not held`;
-  const flags = cell.matures ? ', matures this month' : '';
+  const unmatched =
+    cell.unmatched_receipts > 0 ? `, ${unmatchedLabel(cell.unmatched_receipts)}` : '';
+  if (!cell.held && cell.amount === null) return `${where}: not held${unmatched}`;
+  const flags = `${cell.matures ? ', matures this month' : ''}${unmatched}`;
   if (cell.amount === null) return `${where}: no payment${flags}`;
   if (cell.basis === 'missed') {
     const expected = cell.expected ? formatExactCurrency(cell.expected, holding.currency) : '';
@@ -139,6 +149,25 @@ export function cellLabel(
   const estimate = cell.estimated_date ? `, estimated ${formatDay(cell.estimated_date)}` : '';
   return `${where}: ${formatExactCurrency(cell.amount, holding.currency)} ${CELL_STATE_LABELS[cell.basis]}${estimate}${flags}`;
 }
+
+/** What a month of the year is: a record, a past month from before the records, or still open. */
+export function monthPhase(month: {
+  closed: boolean;
+  before_records?: boolean;
+}): 'received' | 'before_records' | 'scheduled' {
+  if (month.closed) return 'received';
+  return month.before_records ? 'before_records' : 'scheduled';
+}
+
+export const MONTH_PHASE_LABELS = {
+  received: { full: 'Received', short: 'Rec.', words: 'received' },
+  before_records: {
+    full: 'Before records',
+    short: 'Before',
+    words: 'scheduled, before records began',
+  },
+  scheduled: { full: 'Scheduled', short: 'Sched.', words: 'scheduled' },
+} as const;
 
 const SHORT_FREQUENCY: Record<ScheduleHolding['frequency'], string> = {
   monthly: 'monthly',
@@ -202,20 +231,30 @@ export function holdingTermsJson(holding: ScheduleHolding): string {
 
 // Digit advance of the mono faces (0.6em) at the grid's 13px figure size, in rem
 const FIGURE_CHAR_REM = 0.8125 * 0.6;
+// One pixel for the band border some month columns carry
+const BORDER_REM = 0.0625;
+
+/** Width of the grid's name column, in rem, by container width: the classes below set the same. */
+export const NAME_COLUMN_CLASSES = {
+  exact: '[--name-col:11.5rem] @[96rem]:[--name-col:16rem]',
+  thousands: '[--name-col:11.5rem] @5xl:[--name-col:18rem] @7xl:[--name-col:20rem]',
+} as const;
 
 /**
- * Widths that keep the longest figure on one line in a fixed-layout grid: the table's
- * minimum width and the year column's width, in rem. A wider card spreads the months.
+ * Widths that keep the longest figure on one line in a fixed-layout grid, in rem: the twelve
+ * month columns together and the year column. The table adds its name column as rendered.
  */
 export function gridWidths(
   monthFigures: readonly string[],
   yearFigures: readonly string[],
   exact: boolean
-): { tableMinRem: number; yearRem: number } {
+): { monthsRem: number; yearRem: number } {
   const longest = (figures: readonly string[], floor: number) =>
     Math.max(floor, ...figures.map((figure) => figure.length));
-  const monthRem = longest(monthFigures, exact ? 10 : 6) * FIGURE_CHAR_REM + (exact ? 0.75 : 0.4);
-  const yearRem = longest(yearFigures, exact ? 11 : 7) * FIGURE_CHAR_REM + (exact ? 1.5 : 1);
-  const nameRem = exact ? 11.5 : 13;
-  return { tableMinRem: nameRem + 12 * monthRem + yearRem, yearRem };
+  // Month cells pad 0.5rem a side in exact and 0.25rem in thousands; the year column 0.75 and 0.5
+  const monthRem =
+    longest(monthFigures, exact ? 10 : 6) * FIGURE_CHAR_REM + (exact ? 1 : 0.5) + BORDER_REM;
+  const yearRem =
+    longest(yearFigures, exact ? 11 : 7) * FIGURE_CHAR_REM + (exact ? 1.5 : 1) + BORDER_REM;
+  return { monthsRem: 12 * monthRem, yearRem };
 }

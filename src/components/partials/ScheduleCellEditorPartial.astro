@@ -6,7 +6,7 @@
 import { Flag, TriangleAlert } from '@lucide/astro';
 import ScheduleHoldingFacts from '@/components/molecules/ScheduleHoldingFacts.astro';
 import type { Currency } from '@/lib/constants/currency';
-import type { ReceiptCandidate, ScheduleHolding } from '@/lib/contracts/schedule';
+import type { ReceiptCandidate, ReceiptIssue, ScheduleHolding } from '@/lib/contracts/schedule';
 import { formatExactCurrency } from '@/lib/formatting/currency';
 import {
   CELL_STATE_LABELS,
@@ -33,7 +33,16 @@ const money = (amount: string) => formatExactCurrency(amount, holding.currency);
 const explanation = computedExplanation(holding, cell);
 const hasOverride = cell.override !== null;
 const linked = candidates.filter((candidate) => candidate.linked);
-const free = candidates.filter((candidate) => !candidate.linked);
+// An open month has nothing to link yet: it only lists a link that needs attention
+const free = closed ? candidates.filter((candidate) => !candidate.linked) : [];
+const listed = [...linked, ...free];
+const ISSUE_LABELS: Record<ReceiptIssue, string> = {
+  not_income: 'Not counted: the transaction is no longer income.',
+  not_passive: 'Not counted: its category is no longer passive income.',
+  capital_gain:
+    'Not counted here: its category is a capital gain, so it shows under sales and gains.',
+  currency: `Not counted: the transaction is no longer in ${holding.currency}.`,
+};
 const figure = 'font-mono tabular-nums';
 ---
 
@@ -43,7 +52,7 @@ const figure = 'font-mono tabular-nums';
   data-month={month}
   data-currency={holding.currency}
 >
-  <h2 id="schedule-cell-title" class="pr-12 text-lg font-bold text-primary">
+  <h2 class="pr-12 text-lg font-bold text-primary" data-testid="cell-editor-title">
     {holding.name}
   </h2>
   <p class="text-sm text-ink-muted">
@@ -110,7 +119,7 @@ const figure = 'font-mono tabular-nums';
           autocomplete="off"
           class:list={['input w-full', figure]}
           value={cell.override ?? ''}
-          placeholder={cell.computed ?? '0'}
+          placeholder={`e.g. ${cell.computed ?? '16500000'}`}
           aria-describedby="schedule-override-hint"
           data-testid="cell-editor-input"
         />
@@ -118,7 +127,12 @@ const figure = 'font-mono tabular-nums';
           Digits only, for example 16500000. A linked receipt replaces this once it arrives.
         </p>
       </div>
-      <p class="hidden text-sm text-danger" role="alert" data-override-error></p>
+      <p
+        class="hidden text-sm text-danger"
+        role="alert"
+        data-override-error
+        data-testid="cell-editor-error"
+      ></p>
       <div class="flex flex-wrap gap-2">
         <button
           type="submit"
@@ -141,19 +155,19 @@ const figure = 'font-mono tabular-nums';
     </form>
   )}
 
-  {closed && (
-    <section class="mt-5" aria-label="Receipts">
+  {(closed || linked.length > 0) && (
+    <section class="mt-5" aria-label="Receipts" data-testid="cell-editor-receipts">
       {cell.basis === 'missed' && (
         <p class="mb-3 flex items-start gap-2 rounded-xl border border-edge bg-surface-raised px-3 py-2.5 text-sm text-ink">
           <TriangleAlert size={18} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
           <span>
-            This month is over and no receipt is linked, so it counts as zero. Link the transaction
-            below if the money arrived.
+            This month is over and no receipt counts for it, so it counts as zero. Link the
+            transaction below if the money arrived, also when it arrived the month after.
           </span>
         </p>
       )}
       <h3 class="text-sm font-bold text-primary">Receipts</h3>
-      {linked.length === 0 && free.length === 0 && (
+      {listed.length === 0 && (
         <p class="mt-1 text-sm text-ink-muted">
           No passive income in {holding.currency} was recorded in {shortMonth(month)} or the month
           after.{' '}
@@ -162,18 +176,33 @@ const figure = 'font-mono tabular-nums';
           </a>
         </p>
       )}
-      {candidates.length > 0 && (
+      {listed.length > 0 && (
         <ul class="mt-2 divide-y divide-edge-subtle rounded-xl border border-edge">
-          {[...linked, ...free].map((candidate) => (
-            <li class="flex items-center justify-between gap-3 px-3 py-2">
+          {listed.map((candidate) => (
+            <li
+              class="flex items-center justify-between gap-3 px-3 py-2"
+              data-receipt={candidate.transaction_id}
+              data-receipt-issue={candidate.issue ?? undefined}
+            >
               <span class="min-w-0 text-sm">
                 <span class:list={['block font-semibold text-ink', figure]}>
                   {formatExactCurrency(candidate.amount, candidate.currency)}
                 </span>
                 <span class="block truncate text-xs text-ink-muted">
+                  {candidate.late ? 'Arrived ' : ''}
                   {formatDay(candidate.date)} · {candidate.landing_account}
                   {candidate.description && ` · ${candidate.description}`}
                 </span>
+                {candidate.issue && (
+                  <span class="mt-0.5 flex items-start gap-1 text-xs text-ink" data-receipt-warning>
+                    <TriangleAlert
+                      size={13}
+                      class="mt-0.5 shrink-0 text-warning"
+                      aria-hidden="true"
+                    />
+                    <span>{ISSUE_LABELS[candidate.issue]} Fix the transaction, or unlink it.</span>
+                  </span>
+                )}
               </span>
               <button
                 type="button"
@@ -208,7 +237,10 @@ const figure = 'font-mono tabular-nums';
             {entry.amount === null ? (
               entry.held && <span class="inline-block size-1 rounded-full bg-ink/25 align-middle" />
             ) : entry.basis === 'missed' ? (
-              <span class="text-warning">0</span>
+              <span class="inline-flex items-center gap-1">
+                <TriangleAlert size={12} class="text-warning" aria-hidden="true" />0
+                <span class="sr-only"> expected, nothing received</span>
+              </span>
             ) : (
               money(entry.amount)
             )}

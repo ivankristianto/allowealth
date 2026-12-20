@@ -180,7 +180,7 @@ test('A payment scheduled this month shows its estimated date at every size', as
     for (const amounts of ['exact', 'thousands']) {
       await page.goto(`/schedule?amounts=${amounts}`);
       const date = page.locator(`${cell}:visible [data-estimated-date]`);
-      await expect(date).toHaveText(`28 ${monthName}`);
+      await expect(date).toHaveText(`~28 ${monthName}`);
       await expect(page.locator(`${cell}:visible`)).toHaveAccessibleName(/estimated 28 /);
       const row = await page.locator(`[data-schedule-row="${holding.id}"]`).boundingBox();
       expect(row!.height).toBeLessThanOrEqual(48);
@@ -414,4 +414,332 @@ test('The year and owner controls change what the grid shows', async ({ page, ho
   await page.locator('[data-testid="schedule-owner"][data-owner="all"]').click();
   await expect(page).not.toHaveURL(/owner=/);
   await expect(row).toBeVisible();
+});
+
+test('An invalid amount keeps the month dialog open with the error and what was typed', async ({
+  page,
+  holding,
+}) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/schedule?year=${YEAR}`);
+  const posts: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/schedule') {
+      posts.push(request.url());
+    }
+  });
+
+  await page
+    .locator(`[data-schedule-cell][data-account-id="${holding.id}"][data-month="${APRIL}"]:visible`)
+    .click();
+  const dialog = page.getByTestId('schedule-cell-modal');
+  const input = dialog.getByTestId('cell-editor-input');
+  const error = dialog.getByTestId('cell-editor-error');
+
+  // Rejected in the browser: nothing typed
+  await dialog.getByTestId('cell-editor-save').click();
+  await expect(error).toHaveText('Type an amount, or reset to computed.');
+  await expect(dialog).toBeVisible();
+
+  // Rejected by the server
+  await input.fill('abc');
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().includes(`/schedule/overrides/${APRIL}`) && response.status() === 400
+    ),
+    dialog.getByTestId('cell-editor-save').click(),
+  ]);
+  await expect(error).toBeVisible();
+  await expect(error).not.toHaveText('');
+  await expect(dialog).toBeVisible();
+  await expect(input).toHaveValue('abc');
+  await expect(dialog.getByTestId('cell-editor-save')).toBeEnabled();
+  // The client router must not have submitted the form as a page navigation
+  expect(posts).toEqual([]);
+  // The only console line allowed is the browser's own note about the 400
+  expect(errors.filter((line) => !line.includes('400'))).toEqual([]);
+});
+
+test('A rejected holding form stays open with its message and the typed terms', async ({
+  page,
+  holding,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/schedule?year=${YEAR}`);
+  const posts: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/schedule') {
+      posts.push(request.url());
+    }
+  });
+  const modal = page.locator('#schedule-terms-modal');
+  const error = modal.locator('[data-terms-error]');
+
+  // A new holding with no account chosen
+  await page.getByTestId('schedule-add').click();
+  await expect(modal).toBeVisible();
+  await modal.locator('[name="principal"]').fill('123456789');
+  await modal.locator('button[type="submit"]').click();
+  await expect(error).toBeVisible();
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('[name="principal"]')).toHaveValue('123456789');
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+
+  // An existing holding the server rejects: a repeating payment with no first payment date
+  await page.locator(`[data-schedule-row="${holding.id}"] [data-holding-facts-open]`).click();
+  await page.locator(`#holding-facts-${holding.id} [data-schedule-edit]`).click();
+  await expect(modal).toBeVisible();
+  await modal.locator('[name="principal"]').fill('987654321');
+  await modal.locator('[name="first_payment_date"]').fill('');
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().includes(`/api/accounts/${holding.id}/schedule`) && response.status() === 400
+    ),
+    modal.locator('button[type="submit"]').click(),
+  ]);
+  await expect(error).toBeVisible();
+  await expect(error).not.toHaveText('');
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('[name="principal"]')).toHaveValue('987654321');
+  expect(posts).toEqual([]);
+});
+
+test('Collapsing a group never strands the grid tab stop', async ({ page, holding }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/schedule?year=${YEAR}`);
+  await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeVisible();
+
+  const stops = () =>
+    page.evaluate(() => {
+      const cells = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-schedule-table] [data-schedule-cell]')
+      );
+      const showing = cells.filter((cell) => !cell.closest('tr')!.hidden);
+      return {
+        showing: showing.length,
+        stops: cells.filter((cell) => cell.tabIndex === 0).length,
+        showingStops: showing.filter((cell) => cell.tabIndex === 0).length,
+      };
+    });
+  expect(await stops()).toMatchObject({ stops: 1, showingStops: 1 });
+
+  // Collapse every group that holds the tab stop in turn; a showing cell must take it over
+  const toggles = page.locator('[data-schedule-group-toggle]');
+  const count = await toggles.count();
+  for (let index = 0; index < count - 1; index += 1) {
+    await toggles.nth(index).click();
+    const state = await stops();
+    expect(state.showing).toBeGreaterThan(0);
+    expect(state).toMatchObject({ stops: 1, showingStops: 1 });
+  }
+  // The stop is reachable with the keyboard and opens a month
+  await page.locator('[data-schedule-table] [data-schedule-cell][tabindex="0"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('schedule-cell-modal')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  for (let index = 0; index < count; index += 1) {
+    if ((await toggles.nth(index).getAttribute('aria-expanded')) === 'false') {
+      await toggles.nth(index).click();
+    }
+  }
+  expect(await stops()).toMatchObject({ stops: 1, showingStops: 1 });
+  await expect(toggles.first()).toHaveAttribute('aria-controls', /schedule-row-/);
+});
+
+test('Twelve-digit figures stay inside their cells in both formats at every desktop width', async ({
+  page,
+  holding,
+}) => {
+  // 5 trillion at 6.6% pays 165,000,000,000 every half year: twelve digits exact, eleven in thousands
+  const saved = await page.request.put(`/api/accounts/${holding.id}/schedule`, {
+    headers: await csrfHeaders(page.request),
+    data: {
+      instrument_group: 'government_bond',
+      principal: '5000000000000',
+      coupon_rate_pct: '6.6',
+      frequency: 'semiannual',
+      first_payment_date: `${YEAR}-04-15`,
+      purchase_date: `${YEAR - 1}-11-10`,
+      maturity_date: `${YEAR + 4}-10-15`,
+    },
+  });
+  expect(saved.ok()).toBe(true);
+
+  for (const width of [1280, 1440, 1680, 1920]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const amounts of ['thousands', 'exact']) {
+      await page.goto(`/schedule?year=${YEAR}&amounts=${amounts}`);
+      await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeVisible();
+      const outside = await page.evaluate(() => {
+        const table = document.querySelector<HTMLElement>('[data-schedule-table]')!;
+        const texts = Array.from(table.querySelectorAll<HTMLElement>('td')).flatMap((cell) => {
+          const box = cell.getBoundingClientRect();
+          return Array.from(cell.querySelectorAll<HTMLElement>('[data-amount]')).flatMap(
+            (amount) => {
+              // Measure the text itself, not its element box
+              const range = document.createRange();
+              range.selectNodeContents(amount);
+              const text = range.getBoundingClientRect();
+              const over = Math.max(box.left - text.left, text.right - box.right);
+              return text.width > 0 && over > 0.5
+                ? [`${amount.textContent?.trim()} by ${over.toFixed(1)}px`]
+                : [];
+            }
+          );
+        });
+        return [...new Set(texts)];
+      });
+      expect(outside, `${amounts} at ${width}`).toEqual([]);
+    }
+  }
+});
+
+test('The name column, the header and the household row stay pinned while the grid scrolls', async ({
+  page,
+  holding,
+}) => {
+  // A short window, so the grid scrolls both ways inside its card
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await page.goto(`/schedule?year=${YEAR}&amounts=exact`);
+  await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeVisible();
+
+  const measure = () =>
+    page.evaluate((id) => {
+      const scroller = document.querySelector<HTMLElement>('[data-schedule-scroll]')!;
+      const frame = scroller.getBoundingClientRect();
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const name = box(`[data-schedule-row="${id}"] th`);
+      const header = box('[data-schedule-table] thead tr:last-child th:nth-child(2)');
+      const band = box('[data-schedule-table] thead tr:first-child th');
+      const total = box('[data-testid="schedule-total-row"] td');
+      return {
+        canScroll: [
+          scroller.scrollWidth - scroller.clientWidth,
+          scroller.scrollHeight - scroller.clientHeight,
+        ],
+        nameLeft: name.left - frame.left,
+        bandTop: band.top - frame.top,
+        headerTop: header.top - frame.top,
+        totalBottom: frame.top + scroller.clientHeight - total.bottom,
+      };
+    }, holding.id);
+
+  const before = await measure();
+  expect(before.canScroll[0]).toBeGreaterThan(100);
+  expect(before.canScroll[1]).toBeGreaterThan(40);
+  // The household row sits at the foot of the card before any scrolling
+  expect(Math.abs(before.totalBottom)).toBeLessThanOrEqual(1);
+
+  await page.locator('[data-schedule-scroll]').evaluate((scroller) => {
+    scroller.scrollLeft = 160;
+    scroller.scrollTop = 40;
+  });
+  const after = await measure();
+  expect(Math.abs(after.nameLeft)).toBeLessThanOrEqual(1);
+  expect(Math.abs(after.bandTop)).toBeLessThanOrEqual(1);
+  expect(Math.abs(after.headerTop - before.headerTop)).toBeLessThanOrEqual(1);
+  expect(Math.abs(after.totalBottom)).toBeLessThanOrEqual(1);
+});
+
+test('A month the holding was not held is plain and marked, apart from a held month', async ({
+  page,
+  holding,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Bought in November of last year: January to October were not held
+  await page.goto(`/schedule?year=${YEAR - 1}&amounts=thousands`);
+  const row = page.locator(`[data-schedule-row="${holding.id}"]`);
+  await expect(row).toBeVisible();
+
+  const cells = await row.evaluate((element) => {
+    const surface = getComputedStyle(
+      document.querySelector('[data-testid="schedule-grid"]')!
+    ).backgroundColor;
+    return Array.from(element.querySelectorAll('td'))
+      .slice(0, 12)
+      .map((cell) => ({
+        plain: getComputedStyle(cell).backgroundColor === surface,
+        marked: cell.querySelector('[data-not-held]') !== null,
+        text: cell.textContent?.trim() ?? '',
+      }));
+  });
+  const notHeld = cells.slice(0, 10);
+  const held = cells.slice(10);
+  expect(notHeld.every((cell) => cell.plain && cell.marked && cell.text.includes('Not held'))).toBe(
+    true
+  );
+  expect(held.every((cell) => !cell.plain && !cell.marked)).toBe(true);
+});
+
+test('An empty month prints a zero on the phone ribbon and in the household row', async ({
+  page,
+  holding,
+}) => {
+  // Three years on the seeded holdings have matured, so most months of the year pay nothing
+  const year = YEAR + 3;
+  const response = await page.request.get(`/api/schedule?year=${year}`);
+  const { data } = (await response.json()) as { data: ScheduleYearResponse };
+  expect(data.holdings.some((entry) => entry.account_id === holding.id)).toBe(true);
+  const empty = data.totals.months.map((amount) => Number(amount) === 0);
+  expect(empty.filter(Boolean).length).toBeGreaterThan(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/schedule?year=${year}`);
+  const ribbon = page.getByTestId('schedule-ribbon-month');
+  await expect(ribbon).toHaveCount(12);
+  for (const [index, isEmpty] of empty.entries()) {
+    const zero = ribbon.nth(index).locator('[data-empty-month]');
+    if (isEmpty) {
+      await expect(zero).toBeVisible();
+      await expect(zero).toHaveText('0');
+    } else {
+      await expect(zero).toHaveCount(0);
+    }
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/schedule?year=${year}&amounts=thousands`);
+  for (const [index, isEmpty] of empty.entries()) {
+    if (!isEmpty) continue;
+    const cell = page.locator(`[data-month-total="${year}-${String(index + 1).padStart(2, '0')}"]`);
+    await expect(cell.locator('[data-amount]')).toBeVisible();
+    await expect(cell.locator('[data-amount]')).toHaveText('0');
+  }
+});
+
+test('Nothing on the phone month view reaches past the screen edge', async ({ page, holding }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/schedule?year=${YEAR}&m=${APRIL}`);
+  const view = page.getByTestId('schedule-month-view');
+  await expect(view).toContainText(holding.name);
+
+  // scrollWidth of the page does not grow when an ancestor clips, so measure every box
+  const overflow = await view.evaluate((element) => {
+    const width = document.documentElement.clientWidth;
+    return [element, ...Array.from(element.querySelectorAll<HTMLElement>('*'))]
+      .filter((node) => node.getClientRects().length > 0 && !node.closest('.sr-only'))
+      .map((node) => ({ tag: node.tagName, box: node.getBoundingClientRect() }))
+      .filter(({ box }) => box.right > width + 1 || box.left < -1)
+      .map(({ tag, box }) => `${tag} ${Math.round(box.left)}..${Math.round(box.right)}`)
+      .slice(0, 5);
+  });
+  expect(overflow).toEqual([]);
+});
+
+test('A year with no holding says so and keeps the year switcher', async ({ page, holding }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // Long before anything was bought, in a workspace that does have schedules
+  await page.goto('/schedule?year=2015');
+  await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toHaveCount(0);
+  const empty = page.getByTestId('schedule-empty-year');
+  await expect(empty).toContainText('Nothing scheduled in 2015');
+  await expect(empty).not.toContainText('No holding has a schedule yet');
+  await expect(page.getByTestId('schedule-year')).toHaveText('2015');
+  await page.getByTestId('schedule-year-next').click();
+  await expect(page.getByTestId('schedule-year')).toHaveText('2016');
 });
