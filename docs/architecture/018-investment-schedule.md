@@ -22,6 +22,7 @@ before. Its terms live in a side table keyed by the account id:
 ```mermaid
 erDiagram
   accounts ||--o| account_schedules : "account_id"
+  accounts |o--o{ account_schedules : "payout_account_id"
   accounts ||--o{ account_schedule_overrides : "account_id"
   accounts ||--o{ account_rate_steps : "account_id"
   accounts ||--o{ schedule_receipts : "account_id"
@@ -82,6 +83,13 @@ late one stores `due_month` and counts in the month it was due.
 The same test runs again on every read. If a transaction is later recategorised, turned into an
 expense or moved to another currency, the link is kept but stops counting, and the cell is
 flagged so the user can fix or remove it.
+
+`account_schedules.payout_account_id` names the account the payments land in: an open asset
+account in the holding's currency. Closing that account keeps it (re-saving the terms still
+works); only a hard delete of the account row clears it. The cell dialog lists
+receipts into it first, then, while it is empty, the accounts counted receipts landed in, then
+any account of the holding's owner; everything else sits behind "Show more" and can still link.
+The form prefills a suggestion from receipt history but stores it only when the person picks it.
 
 ### Currency
 

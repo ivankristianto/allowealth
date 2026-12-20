@@ -87,6 +87,11 @@ paths:
                 purchase_price:
                   type: string
                   nullable: true
+                payout_account_id:
+                  type: string
+                  nullable: true
+                  description: |
+                    The account the payments land in: an open asset account of the workspace in the holding's currency. A closed account is accepted only when it is already the stored one. Left out keeps the stored account; null clears it. Receipts into it are offered first when linking.
       responses:
         '200':
           description: Successful response

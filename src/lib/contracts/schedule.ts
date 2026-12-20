@@ -46,6 +46,8 @@ const scheduleTermsFields = {
   maturity_date: nullish(isoDateSchema),
   disposed_on: nullish(isoDateSchema),
   purchase_price: nullish(positiveAmountSchema('Purchase price')),
+  // Left out keeps the stored account; null clears it
+  payout_account_id: nullish(pipe(string(), regex(/^[A-Za-z0-9_-]{1,64}$/, 'Invalid account id'))),
 };
 
 type TermsInput = InferOutput<ReturnType<typeof object<typeof scheduleTermsFields>>>;
@@ -168,6 +170,8 @@ export interface AccountSchedule {
   maturity_date: string | null;
   disposed_on: string | null;
   purchase_price: string | null;
+  /** The account the payments land in, when set. */
+  payout_account_id: string | null;
 }
 
 export interface ScheduleOverride {
@@ -220,6 +224,9 @@ export interface ScheduleHolding extends AccountSchedule {
   payment_day: { day: number; source: 'terms' | 'last_receipt' } | null;
   /** Date of the latest linked receipt, when there is one. */
   last_receipt_date: string | null;
+  payout_account_name: string | null;
+  /** The one account its counted receipts landed in, offered when no payout account is set. */
+  payout_suggestion: { id: string; name: string } | null;
   cells: ScheduleCell[];
   /** Year total in the account's currency and in the primary currency. */
   total: string;
@@ -298,6 +305,8 @@ export interface ReceiptCandidate {
   late: boolean;
   /** Why a linked transaction no longer counts as a receipt; null when it does. */
   issue: ReceiptIssue | null;
+  /** Landed outside the accounts this holding pays into; before its first link, outside its owner's. */
+  elsewhere: boolean;
 }
 
 export type ReceiptIssue = 'not_income' | 'not_passive' | 'capital_gain' | 'currency';

@@ -12,6 +12,7 @@ import ScheduleTermsModal from '@/components/organisms/ScheduleTermsModal.astro'
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import { resolveExactAmounts } from '@/lib/schedule/amounts-preference';
+import { groupPayoutAccounts } from '@/lib/schedule/payout-accounts';
 import { selectedMonth, type ScheduleViewState } from '@/lib/schedule/view';
 import { spinnerClass } from '@/lib/ui/spinner';
 import { accountService, scheduleService } from '@/services';
@@ -48,6 +49,7 @@ const scheduled = new Set(scheduledIds);
 const freeAccounts = accounts
   .filter((account) => !scheduled.has(account.id))
   .map((account) => ({ id: account.id, name: account.name, currency: account.currency }));
+const payoutGroups = groupPayoutAccounts(accounts, data.holdings, data.owners);
 const nothingToShow =
   data.holdings.length === 0 &&
   data.realized.passive.length === 0 &&
@@ -100,30 +102,28 @@ const ownerName = data.owners.find((entry) => entry.id === owner)?.name;
 
   <dialog
     id="schedule-cell-modal"
-    class="modal modal-sheet border border-edge lg:m-auto lg:max-w-lg lg:rounded-xl lg:pb-0"
+    class="modal modal-sheet flex-col overflow-hidden border border-edge open:flex lg:m-auto lg:max-w-lg lg:rounded-xl lg:pb-0"
     aria-label="One month of a holding"
     data-backdrop-close
     data-testid="schedule-cell-modal"
   >
-    <div class="modal-body relative max-h-[85vh] overflow-y-auto overscroll-contain p-5 sm:p-6">
-      <form method="dialog" class="absolute right-3 top-3">
-        <button class="button button-ghost button-square size-11 rounded-lg" aria-label="Close">
-          <X size={20} aria-hidden="true" />
-        </button>
-      </form>
-      <p
-        class="flex min-h-96 items-start gap-2 py-6 text-sm text-ink-muted"
-        role="status"
-        data-cell-loading
-        hidden
-      >
-        <span class={`${spinnerClass('sm')} text-accent`} aria-hidden="true"></span>
-        Loading the month…
-      </p>
-      <div data-cell-body></div>
-    </div>
+    <form method="dialog" class="absolute top-3 right-3 z-10">
+      <button class="button button-ghost button-square size-11 rounded-lg" aria-label="Close">
+        <X size={20} aria-hidden="true" />
+      </button>
+    </form>
+    <p
+      class="flex min-h-96 items-start gap-2 p-5 text-sm text-ink-muted sm:p-6"
+      role="status"
+      data-cell-loading
+      hidden
+    >
+      <span class={`${spinnerClass('sm')} text-accent`} aria-hidden="true"></span>
+      Loading the month…
+    </p>
+    <div class="flex min-h-0 flex-1 flex-col" data-cell-body></div>
   </dialog>
-  <ScheduleTermsModal accounts={freeAccounts} />
+  <ScheduleTermsModal accounts={freeAccounts} payoutGroups={payoutGroups} />
 </ProtectedLayout>
 
 <script>

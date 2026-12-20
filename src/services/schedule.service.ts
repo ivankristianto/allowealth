@@ -79,7 +79,18 @@ function toSchedule(row: ScheduleRow): AccountSchedule {
     maturity_date: row.maturity_date,
     disposed_on: row.disposed_on,
     purchase_price: row.purchase_price,
+    payout_account_id: row.payout_account_id,
   };
+}
+
+/** The one account a holding's counted receipts landed in, when there is exactly one. */
+function payoutSuggestion(
+  landed: Set<string> | undefined,
+  names: Map<string, string>
+): ScheduleHolding['payout_suggestion'] {
+  if (landed?.size !== 1) return null;
+  const [id] = landed;
+  return { id: id!, name: names.get(id!) ?? id! };
 }
 
 function serializeFutureFx(future: FutureFx | null): ScheduleYearResponse['future_fx'] {
@@ -143,7 +154,11 @@ export class ScheduleService {
   private async requireAccount(workspaceId: string, accountId: string) {
     const { accounts } = this.schema;
     const [account] = await this.typedDb
-      .select({ id: accounts.id, currency: accounts.currency })
+      .select({
+        id: accounts.id,
+        currency: accounts.currency,
+        owner_id: accounts.created_by_user_id,
+      })
       .from(accounts)
       .where(
         and(
@@ -301,7 +316,15 @@ export class ScheduleService {
     input: UpsertScheduleInput
   ): Promise<AccountSchedule> {
     const valid = parseInput(upsertScheduleSchema, input);
-    await this.requireAccount(workspaceId, accountId);
+    const account = await this.requireAccount(workspaceId, accountId);
+    if (valid.payout_account_id) {
+      await this.checkPayoutAccount(
+        workspaceId,
+        accountId,
+        account.currency,
+        valid.payout_account_id
+      );
+    }
 
     const terms = {
       instrument_group: valid.instrument_group,
@@ -313,6 +336,9 @@ export class ScheduleService {
       maturity_date: valid.maturity_date ?? null,
       disposed_on: valid.disposed_on ?? null,
       purchase_price: valid.purchase_price ? normalizeAmount(valid.purchase_price) : null,
+      ...(valid.payout_account_id === undefined
+        ? {}
+        : { payout_account_id: valid.payout_account_id }),
     };
     const { accountSchedules } = this.schema;
     const [row] = await this.typedDb
@@ -330,6 +356,45 @@ export class ScheduleService {
       .returning();
     await this.touch(workspaceId);
     return toSchedule(row!);
+  }
+
+  /**
+   * A payout account is an open asset account of the workspace in the holding's currency. One
+   * already stored stays acceptable after it closes, so the other terms can still be edited.
+   */
+  private async checkPayoutAccount(
+    workspaceId: string,
+    holdingId: string,
+    currency: string,
+    payoutId: string
+  ): Promise<void> {
+    const { accounts } = this.schema;
+    const [payout] = await this.typedDb
+      .select({
+        currency: accounts.currency,
+        account_class: accounts.account_class,
+        status: accounts.status,
+      })
+      .from(accounts)
+      .where(
+        and(
+          eq(accounts.id, payoutId),
+          eq(accounts.workspace_id, workspaceId),
+          isNull(accounts.deleted_at)
+        )
+      );
+    const refuse = (message: string) => {
+      throw new ScheduleServiceError(ServiceErrorCode.VALIDATION_ERROR, message, 400);
+    };
+    if (!payout) return refuse('The payout account was not found');
+    if (payout.account_class === 'debt') return refuse('Payments cannot land in a debt account');
+    if (payout.currency !== currency) {
+      return refuse(`The payout account must be in ${currency}, like the holding`);
+    }
+    if (payout.status === 'closed') {
+      const stored = await this.findSchedule(workspaceId, holdingId);
+      if (stored?.payout_account_id !== payoutId) refuse('The payout account is closed');
+    }
   }
 
   /** Remove a schedule with its hand edits, rate changes and receipt links. */
@@ -488,6 +553,8 @@ export class ScheduleService {
   /**
    * Transactions that can pay `month` of a holding: free passive income in its currency dated in
    * that month or the one after (a late payment), plus everything already linked to that month.
+   * Money outside the accounts the holding pays into (stored, else learned from links, else any
+   * account of its owner) is flagged `elsewhere`.
    */
   async listReceiptCandidates(
     workspaceId: string,
@@ -506,10 +573,17 @@ export class ScheduleService {
       nextMonth
     );
 
+    // The stored payout account wins; else where earlier receipts landed
+    const payoutAccounts = schedule.payout_account_id
+      ? new Set([schedule.payout_account_id])
+      : ((await this.learnedPayoutAccounts(workspaceId, gainIds, accountId)).get(accountId) ??
+        new Set<string>());
     const rows = await this.typedDb
       .select({
         id: transactions.id,
         date: sql<string>`strftime('%Y-%m-%d', ${transactions.transaction_date}, 'unixepoch')`,
+        landing_account_id: transactions.account_id,
+        landing_owner_id: accounts.created_by_user_id,
         amount: transactions.amount,
         type: transactions.type,
         currency: transactions.currency,
@@ -549,6 +623,13 @@ export class ScheduleService {
 
     const issueOf = (row: (typeof rows)[number]) =>
       this.receiptIssue(row, account.currency, gainIds);
+    // Payout accounts count whoever owns them (a coupon into a partner's account is common);
+    // the owner check is only the guess when neither a stored nor a learned account exists
+    const landsWhereExpected = (row: (typeof rows)[number]) =>
+      row.landing_account_id === accountId ||
+      (payoutAccounts.size === 0
+        ? row.landing_owner_id === account.owner_id
+        : payoutAccounts.has(row.landing_account_id));
     const paidFor = (row: (typeof rows)[number]) => row.due_month ?? monthOfDate(row.date);
     const nextMonthPaid = rows.some(
       (row) =>
@@ -576,9 +657,44 @@ export class ScheduleService {
           linked,
           late: monthOfDate(row.date) !== month,
           issue,
+          elsewhere: !landsWhereExpected(row),
         },
       ];
     });
+  }
+
+  /**
+   * Accounts each holding's counted receipts landed in, by holding. A link that no longer counts
+   * (recategorised, another currency) teaches nothing.
+   */
+  private async learnedPayoutAccounts(
+    workspaceId: string,
+    gainCategoryIds: readonly string[],
+    accountId?: string
+  ): Promise<Map<string, Set<string>>> {
+    const { transactions, categories, scheduleReceipts } = this.schema;
+    const holding = this.holdingAccounts;
+    const rows = await this.typedDb
+      .selectDistinct({ holding: scheduleReceipts.account_id, landing: transactions.account_id })
+      .from(scheduleReceipts)
+      .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
+      .innerJoin(holding, eq(holding.id, scheduleReceipts.account_id))
+      .leftJoin(categories, eq(categories.id, transactions.category_id))
+      .where(
+        and(
+          eq(scheduleReceipts.workspace_id, workspaceId),
+          accountId === undefined ? undefined : eq(scheduleReceipts.account_id, accountId),
+          isNull(transactions.deleted_at),
+          sql`${this.countsAsReceipt(gainCategoryIds)} = 1`
+        )
+      );
+    const byHolding = new Map<string, Set<string>>();
+    for (const row of rows) {
+      const set = byHolding.get(row.holding) ?? new Set<string>();
+      set.add(row.landing);
+      byHolding.set(row.holding, set);
+    }
+    return byHolding;
   }
 
   /** Whether the schedule itself has a payment in `month`: a hand edit above zero, else a computed one. */
@@ -852,7 +968,7 @@ export class ScheduleService {
 
     // A late payment counts in the month it was due
     const receiptMonth = sql<string>`COALESCE(${scheduleReceipts.due_month}, strftime('%Y-%m', ${transactions.transaction_date}, 'unixepoch'))`;
-    const [owners, holdingRows, overrides, steps, receipts, income, lastReceipts] =
+    const [owners, holdingRows, overrides, steps, receipts, income, lastReceipts, learned, names] =
       await Promise.all([
         this.typedDb
           .select({ id: users.id, name: users.name })
@@ -932,7 +1048,13 @@ export class ScheduleService {
             )
           )
           .groupBy(scheduleReceipts.account_id),
+        this.learnedPayoutAccounts(workspaceId, gainIds),
+        this.typedDb
+          .select({ id: accounts.id, name: accounts.name })
+          .from(accounts)
+          .where(eq(accounts.workspace_id, workspaceId)),
       ]);
+    const accountNames = new Map(names.map((row) => [row.id, row.name]));
     const lastReceiptByAccount = new Map(lastReceipts.map((row) => [row.account_id, row.date]));
     let nextPaymentDate: string | null = null;
 
@@ -1068,6 +1190,10 @@ export class ScheduleService {
           owner_name: ownerNames.get(row.owner_id) ?? 'Former member',
           payment_day: paymentDayBasis(row.schedule, lastReceiptDate),
           last_receipt_date: lastReceiptDate,
+          payout_account_name: row.schedule.payout_account_id
+            ? (accountNames.get(row.schedule.payout_account_id) ?? null)
+            : null,
+          payout_suggestion: payoutSuggestion(learned.get(row.schedule.account_id), accountNames),
           cells: serialized,
           total: moneyString(total, currency),
           total_converted: moneyString(totalConverted, primary),

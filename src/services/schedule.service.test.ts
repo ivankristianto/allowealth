@@ -468,6 +468,179 @@ describe('ScheduleService', () => {
       expect(await service.unlinkReceipt(ws, coupon)).toBe(true);
       expect(await service.unlinkReceipt(ws, coupon)).toBe(false);
     });
+
+    test('money outside the accounts the holding pays into, or another owner’s, waits behind show more', async () => {
+      const spouse = 'ws-finance-spouse';
+      fixture.memory.db
+        .insert(schema.users)
+        .values({
+          id: spouse,
+          workspace_id: ws,
+          name: 'Spouse',
+          role: 'member',
+          email: 'spouse@example.test',
+        })
+        .run();
+      const brokerage = fixture.addAccount({ name: 'Broker', type: 'stock', balance: '0' });
+      const spouseBank = fixture.addAccount({ name: 'Joint', type: 'bank_account', balance: '0' });
+      fixture.memory.db
+        .update(schema.accounts)
+        .set({ created_by_user_id: spouse })
+        .where(eq(schema.accounts.id, spouseBank))
+        .run();
+      const elsewhere = (rows: Array<{ transaction_id: string; elsewhere: boolean }>) =>
+        Object.fromEntries(rows.map((row) => [row.transaction_id, row.elsewhere]));
+
+      // No link yet: any account of the owner is where this holding might pay
+      const coupon = receipt('2026-04-17', '16500000');
+      const dividend = receipt('2026-04-20', '300000', brokerage);
+      const theirs = receipt('2026-04-21', '16500000', spouseBank);
+      expect(elsewhere(await service.listReceiptCandidates(ws, bond, '2026-04'))).toEqual({
+        [coupon]: false,
+        [dividend]: false,
+        [theirs]: true,
+      });
+
+      // After a link, only the account it landed in (and the holding itself) comes first
+      const october = receipt('2026-10-17', '16500000');
+      const octoberDividend = receipt('2026-10-20', '300000', brokerage);
+      const intoBond = receipt('2026-10-22', '5', bond);
+      await service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond });
+      expect(elsewhere(await service.listReceiptCandidates(ws, bond, '2026-10'))).toEqual({
+        [october]: false,
+        [octoberDividend]: true,
+        [intoBond]: false,
+      });
+      // A wider candidate can still be linked
+      await service.linkReceipt(ws, user, { transaction_id: octoberDividend, account_id: bond });
+      const afterLink = await service.listReceiptCandidates(ws, bond, '2026-10');
+      expect(afterLink.find((row) => row.linked)?.transaction_id).toBe(octoberDividend);
+    });
+
+    test('a holding that pays into another owner’s account offers that account first after one link', async () => {
+      const spouse = 'ws-finance-spouse';
+      fixture.memory.db
+        .insert(schema.users)
+        .values({
+          id: spouse,
+          workspace_id: ws,
+          name: 'Spouse',
+          role: 'member',
+          email: 's@example.test',
+        })
+        .run();
+      const joint = fixture.addAccount({ name: 'Joint', type: 'bank_account', balance: '0' });
+      fixture.memory.db
+        .update(schema.accounts)
+        .set({ created_by_user_id: spouse })
+        .where(eq(schema.accounts.id, joint))
+        .run();
+
+      const april = receipt('2026-04-17', '16500000', joint);
+      expect((await service.listReceiptCandidates(ws, bond, '2026-04'))[0]?.elsewhere).toBe(true);
+      await service.linkReceipt(ws, user, { transaction_id: april, account_id: bond });
+
+      const october = receipt('2026-10-17', '16500000', joint);
+      const ownBank = receipt('2026-10-20', '250000');
+      const listed = await service.listReceiptCandidates(ws, bond, '2026-10');
+      expect(Object.fromEntries(listed.map((row) => [row.transaction_id, row.elsewhere]))).toEqual({
+        [october]: false,
+        [ownBank]: true,
+      });
+    });
+
+    test('a stored payout account comes first, ahead of what earlier links taught', async () => {
+      const savings = fixture.addAccount({ name: 'Savings', type: 'bank_account', balance: '0' });
+      const april = receipt('2026-04-17', '16500000');
+      await service.linkReceipt(ws, user, { transaction_id: april, account_id: bond });
+      await service.upsert(ws, user, bond, { ...GOV_BOND, payout_account_id: savings });
+
+      const intoSavings = receipt('2026-10-17', '16500000', savings);
+      const intoBank = receipt('2026-10-18', '250000');
+      const listed = await service.listReceiptCandidates(ws, bond, '2026-10');
+      expect(Object.fromEntries(listed.map((row) => [row.transaction_id, row.elsewhere]))).toEqual({
+        [intoSavings]: false,
+        [intoBank]: true,
+      });
+    });
+
+    test('the payout account is kept when left out, cleared by null, and shown with a suggestion', async () => {
+      const april = receipt('2026-04-17', '16500000');
+      await service.linkReceipt(ws, user, { transaction_id: april, account_id: bond });
+      const holdingOf = async () =>
+        (await service.getYear(ws, { year: 2026 }, NOW)).holdings.find(
+          (h) => h.account_id === bond
+        )!;
+      expect(await holdingOf()).toMatchObject({
+        payout_account_id: null,
+        payout_account_name: null,
+        payout_suggestion: { id: bank, name: 'Everyday' },
+      });
+
+      await service.upsert(ws, user, bond, { ...GOV_BOND, payout_account_id: bank });
+      await service.upsert(ws, user, bond, GOV_BOND);
+      expect(await holdingOf()).toMatchObject({
+        payout_account_id: bank,
+        payout_account_name: 'Everyday',
+      });
+      await service.upsert(ws, user, bond, { ...GOV_BOND, payout_account_id: null });
+      expect((await holdingOf()).payout_account_id).toBeNull();
+    });
+
+    test('a payout account must be an open asset account in the holding currency', async () => {
+      const usd = fixture.addAccount({
+        name: 'USD',
+        type: 'bank_account',
+        balance: '0',
+        currency: 'USD',
+      });
+      const card = fixture.addAccount({ name: 'Card', type: 'credit_card', balance: '0' });
+      const closed = fixture.addAccount({
+        name: 'Old',
+        type: 'bank_account',
+        balance: '0',
+        status: 'closed',
+      });
+      const status = async (payout: string) => {
+        try {
+          await service.upsert(ws, user, bond, { ...GOV_BOND, payout_account_id: payout });
+          return 'saved';
+        } catch (error) {
+          return error instanceof ServiceError ? error.statusCode : error;
+        }
+      };
+      expect(await status(usd)).toBe(400);
+      expect(await status(card)).toBe(400);
+      expect(await status(closed)).toBe(400);
+      expect(await status('no-such-account')).toBe(400);
+      expect(await status(bank)).toBe('saved');
+      // Once stored, closing that account does not block editing the other terms
+      fixture.memory.db
+        .update(schema.accounts)
+        .set({ status: 'closed' })
+        .where(eq(schema.accounts.id, bank))
+        .run();
+      expect(await status(bank)).toBe('saved');
+    });
+
+    test('a link that no longer counts does not widen the first list', async () => {
+      const brokerage = fixture.addAccount({ name: 'Broker', type: 'stock', balance: '0' });
+      const salary = fixture.addCategory({ name: 'Salary', type: 'income' });
+      const coupon = receipt('2026-04-17', '16500000');
+      const mistake = receipt('2026-05-20', '300000', brokerage);
+      await service.linkReceipt(ws, user, { transaction_id: coupon, account_id: bond });
+      await service.linkReceipt(ws, user, { transaction_id: mistake, account_id: bond });
+      // The mistaken receipt is recategorised, so its link now carries an issue
+      fixture.memory.db
+        .update(schema.transactions)
+        .set({ category_id: salary })
+        .where(eq(schema.transactions.id, mistake))
+        .run();
+
+      const dividend = receipt('2026-10-20', '300000', brokerage);
+      const listed = await service.listReceiptCandidates(ws, bond, '2026-10');
+      expect(listed.find((row) => row.transaction_id === dividend)?.elsewhere).toBe(true);
+    });
   });
 
   describe('a linked receipt is checked on every read', () => {

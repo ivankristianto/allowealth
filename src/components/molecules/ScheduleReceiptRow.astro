@@ -1,0 +1,60 @@
+---
+/** One transaction in the cell dialog's receipts, with its Link or Unlink button. */
+import { TriangleAlert } from '@lucide/astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { ReceiptCandidate, ReceiptIssue } from '@/lib/contracts/schedule';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import { formatDay } from '@/lib/schedule/view';
+
+export interface Props {
+  candidate: ReceiptCandidate;
+  /** The holding's currency, named when a link stopped counting for a currency change. */
+  currency: Currency;
+}
+
+const { candidate, currency } = Astro.props;
+// Every button reads "Link" or "Unlink"; the amount and date tell a screen reader which one
+const factsId = `receipt-${candidate.transaction_id}-facts`;
+const ISSUE_LABELS: Record<ReceiptIssue, string> = {
+  not_income: 'Not counted: the transaction is no longer income.',
+  not_passive: 'Not counted: its category is no longer passive income.',
+  capital_gain:
+    'Not counted here: its category is a capital gain, so it shows under sales and gains.',
+  currency: `Not counted: the transaction is no longer in ${currency}.`,
+};
+---
+
+<li
+  class="flex items-center justify-between gap-3 px-3 py-2"
+  data-receipt={candidate.transaction_id}
+  data-receipt-issue={candidate.issue ?? undefined}
+>
+  <span class="min-w-0 text-sm" id={factsId}>
+    <span class="block font-mono font-semibold text-ink tabular-nums">
+      {formatExactCurrency(candidate.amount, candidate.currency)}
+    </span>
+    <span class="block truncate text-xs text-ink-muted">
+      {candidate.late ? 'Arrived ' : ''}
+      {formatDay(candidate.date)} · {candidate.landing_account}
+      {candidate.description && ` · ${candidate.description}`}
+    </span>
+    {candidate.issue && (
+      <span class="mt-0.5 flex items-start gap-1 text-xs text-ink" data-receipt-warning>
+        <TriangleAlert size={13} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+        <span>{ISSUE_LABELS[candidate.issue]} Fix the transaction, or unlink it.</span>
+      </span>
+    )}
+  </span>
+  <button
+    type="button"
+    class:list={[
+      'button button-sm min-h-11 shrink-0 rounded-lg',
+      candidate.linked ? 'button-outline' : 'button-accent',
+    ]}
+    aria-describedby={factsId}
+    data-receipt-action={candidate.linked ? 'unlink' : 'link'}
+    data-transaction-id={candidate.transaction_id}
+  >
+    {candidate.linked ? 'Unlink' : 'Link'}
+  </button>
+</li>

@@ -20,6 +20,7 @@ const TERM_FIELDS = [
   'first_payment_date',
   'disposed_on',
   'purchase_price',
+  'payout_account_id',
 ] as const;
 
 interface ApiError {
@@ -203,6 +204,7 @@ function openTerms(dialog: HTMLDialogElement, trigger: HTMLElement): void {
   form.dataset.currency = terms?.currency ?? '';
   accountField.hidden = terms !== null;
   title.textContent = terms ? `Schedule of ${terms.name}` : 'Add a holding schedule';
+  showHoldingPayouts(form, [terms?.payout_account_id ?? '', terms?.payout_suggestion ?? '']);
   if (terms) {
     for (const field of TERM_FIELDS) {
       const control = form.elements.namedItem(field);
@@ -211,9 +213,70 @@ function openTerms(dialog: HTMLDialogElement, trigger: HTMLElement): void {
       }
     }
   }
+  const accountSelect = form.elements.namedItem('account_id');
+  const currencyOf = () =>
+    terms?.currency ??
+    (accountSelect instanceof HTMLSelectElement
+      ? (accountSelect.selectedOptions[0]?.textContent?.match(/\((\w{3})\)\s*$/)?.[1] ?? '')
+      : '');
+  limitPayoutAccounts(form, currencyOf());
+  if (!terms && accountSelect instanceof HTMLSelectElement) {
+    accountSelect.onchange = () => limitPayoutAccounts(form, currencyOf());
+  }
+  const payout = form.elements.namedItem('payout_account_id');
+  const suggested = form.querySelector<HTMLElement>('[data-payout-suggested]');
+  const suggestion = terms?.payout_suggestion ?? '';
+  const prefill = payout instanceof HTMLSelectElement && payout.value === '' && suggestion !== '';
+  if (prefill) payout.value = suggestion;
+  const prefilled = prefill && payout.value === suggestion;
+  if (suggested) suggested.hidden = !prefilled;
+  if (payout instanceof HTMLSelectElement) {
+    payout.dataset.suggested = prefilled ? suggestion : '';
+    delete payout.dataset.chosen;
+  }
   dialog.querySelector('[data-terms-error]')?.classList.add('hidden');
   trigger.focus();
   dialog.showModal();
+}
+
+/** Copies this holding's stored and suggested accounts into the group at the top of the list. */
+function showHoldingPayouts(form: HTMLFormElement, ids: string[]): void {
+  const payout = form.elements.namedItem('payout_account_id');
+  const top = form.querySelector<HTMLOptGroupElement>('[data-payout-top]');
+  if (!(payout instanceof HTMLSelectElement) || !top) return;
+  top.replaceChildren();
+  for (const id of new Set(ids.filter(Boolean))) {
+    const source = Array.from(payout.options).find(
+      (option) => option.value === id && option.parentElement !== top
+    );
+    if (source) top.append(source.cloneNode(true));
+  }
+  top.hidden = top.children.length === 0;
+}
+
+/**
+ * What the form sends for the payout account. A suggestion the person left untouched stays a
+ * suggestion: it is left out, so nothing new is stored. An empty choice clears it.
+ */
+export function payoutToSend(
+  value: string,
+  suggested: string,
+  chosen: boolean
+): string | null | undefined {
+  if (!chosen && suggested !== '' && value === suggested) return undefined;
+  return value === '' ? null : value;
+}
+
+/** Payments land in the holding's currency, so only those accounts can be picked. */
+function limitPayoutAccounts(form: HTMLFormElement, currency: string): void {
+  const payout = form.elements.namedItem('payout_account_id');
+  if (!(payout instanceof HTMLSelectElement)) return;
+  for (const option of Array.from(payout.options)) {
+    const other = Boolean(option.dataset.currency) && option.dataset.currency !== currency;
+    option.disabled = other;
+    option.hidden = other;
+  }
+  if (payout.selectedOptions[0]?.disabled) payout.value = '';
 }
 
 async function saveTerms(form: HTMLFormElement): Promise<void> {
@@ -236,6 +299,8 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
       ? (accountSelect.selectedOptions[0]?.textContent?.match(/\((\w{3})\)\s*$/)?.[1] ?? 'IDR')
       : 'IDR');
   const text = (name: string) => String(data.get(name) ?? '').trim();
+  const payoutField = form.elements.namedItem('payout_account_id');
+  const payoutSelect = payoutField instanceof HTMLSelectElement ? payoutField : null;
   const optional = (name: string) => text(name) || null;
   const amount = (name: string) => plainAmount(text(name), currency) || null;
 
@@ -252,6 +317,13 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
       first_payment_date: optional('first_payment_date'),
       disposed_on: optional('disposed_on'),
       purchase_price: amount('purchase_price'),
+      payout_account_id: payoutSelect
+        ? payoutToSend(
+            payoutSelect.value,
+            payoutSelect.dataset.suggested ?? '',
+            'chosen' in payoutSelect.dataset
+          )
+        : undefined,
     },
     'The schedule could not be saved.'
   );
@@ -315,7 +387,7 @@ function toggleGroup(button: HTMLElement, table: HTMLTableElement): void {
   ensureTabStop(table);
 }
 
-/** Twelve exact months are wider than the card, so start with the current month in view. */
+/** Twelve exact months can be wider than the card, so start with the current month in view. */
 function scrollToCurrentMonth(scroller: HTMLElement): void {
   const month = scroller.dataset.scrollTo;
   const column = month ? scroller.querySelector<HTMLElement>(`[data-month-col="${month}"]`) : null;
@@ -323,6 +395,47 @@ function scrollToCurrentMonth(scroller: HTMLElement): void {
   if (!column) return;
   const visibleEnd = scroller.clientWidth - (total?.offsetWidth ?? 0);
   scroller.scrollLeft = Math.max(column.offsetLeft + column.offsetWidth - visibleEnd, 0);
+}
+
+/**
+ * The pinned header copy and the rail at the foot of the window follow the grid sideways. The
+ * rail shows only while the months overflow, and moving it moves the grid.
+ */
+function followGrid(scroller: HTMLElement, signal: AbortSignal): void {
+  const scope = scroller.parentElement;
+  const head = scope?.querySelector<HTMLElement>('[data-schedule-head]');
+  const rail = scope?.querySelector<HTMLElement>('[data-schedule-rail]');
+  const follow = () => {
+    if (head) head.scrollLeft = scroller.scrollLeft;
+    if (rail) rail.scrollLeft = scroller.scrollLeft;
+  };
+  scroller.addEventListener('scroll', follow, { signal, passive: true });
+  rail?.addEventListener('scroll', () => (scroller.scrollLeft = rail.scrollLeft), {
+    signal,
+    passive: true,
+  });
+  head?.addEventListener(
+    'wheel',
+    (event) => {
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      scroller.scrollLeft += event.deltaX;
+      event.preventDefault();
+    },
+    { signal }
+  );
+  if (rail) {
+    const fit = () => {
+      const overflows = scroller.scrollWidth > scroller.clientWidth + 1;
+      rail.hidden = !overflows;
+      scroller.toggleAttribute('data-rail', overflows);
+      follow();
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(scroller);
+    signal.addEventListener('abort', () => observer.disconnect());
+    fit();
+  }
+  follow();
 }
 
 function initSchedulePage(signal: AbortSignal): void {
@@ -335,7 +448,10 @@ function initSchedulePage(signal: AbortSignal): void {
   const table = page.querySelector<HTMLTableElement>('[data-schedule-table]');
   if (table) ensureTabStop(table);
   const scroller = page.querySelector<HTMLElement>('[data-schedule-scroll]');
-  if (scroller) scrollToCurrentMonth(scroller);
+  if (scroller) {
+    scrollToCurrentMonth(scroller);
+    followGrid(scroller, signal);
+  }
 
   document.addEventListener(
     'click',
@@ -374,6 +490,16 @@ function initSchedulePage(signal: AbortSignal): void {
     { signal, capture: true }
   );
   table?.addEventListener('keydown', (event) => moveInGrid(event, table), { signal });
+  // Picking the prefilled suggestion again fires no change event, so opening the list counts too
+  const markChosen = (event: Event) => {
+    const field = event.target;
+    if (!(field instanceof HTMLSelectElement) || field.name !== 'payout_account_id') return;
+    if (event instanceof KeyboardEvent && ['Tab', 'Shift', 'Escape'].includes(event.key)) return;
+    field.dataset.chosen = '';
+  };
+  for (const type of ['change', 'pointerdown', 'keydown']) {
+    document.addEventListener(type, markChosen, { signal });
+  }
   // Toggle events do not bubble. A terms panel taller than its cap says that it scrolls.
   document.addEventListener(
     'toggle',

@@ -4,6 +4,7 @@
  * the grid turns into one month at a time with a ribbon of the year above it.
  */
 import { ChevronDown, ChevronLeft, ChevronRight, Flag, Info, TriangleAlert } from '@lucide/astro';
+import ScheduleGridHead from '@/components/molecules/ScheduleGridHead.astro';
 import ScheduleHoldingFacts from '@/components/molecules/ScheduleHoldingFacts.astro';
 import type { Currency } from '@/lib/constants/currency';
 import {
@@ -21,6 +22,9 @@ import type {
 import { formatExactCurrency } from '@/lib/formatting/currency';
 import {
   CELL_STATE_LABELS,
+  GRID_HEAD_CLASSES,
+  GRID_RAIL_CLASSES,
+  GRID_SCROLL_CLASSES,
   MONTH_PHASE_LABELS,
   NAME_COLUMN_CLASSES,
   cellLabel,
@@ -82,7 +86,6 @@ const groups = data.groups.map((group) => ({
 
 // Exact figures keep fixed columns and scroll. Thousands uses a fixed table layout whose
 // <col> widths are set below, so the twelve months share whatever width the card has.
-const monthCol = '';
 const nameCol = 'sticky left-0 z-10 border-r border-edge px-3';
 const totalCol = `sticky right-0 z-10 border-l border-edge ${state.exact ? 'px-3' : 'px-2'}`;
 const cellPad = state.exact ? 'px-2' : 'px-1';
@@ -99,11 +102,20 @@ const widths = gridWidths(
 // Only the current month names its date: every other month would double the row height
 const dueDate = (cell: ScheduleCell) =>
   cell.month === data.current_month && cell.estimated_date ? shortDay(cell.estimated_date) : null;
-const headCell = 'sticky border-b border-edge bg-surface';
 const rowCell = 'border-b border-edge';
 const groupCell = 'border-b border-edge pt-2';
-// The household total stays at the foot of the scroll area while holdings scroll under it
-const totalCell = 'sticky bottom-0 border-t border-edge bg-surface-raised';
+const totalCell = 'border-t border-edge bg-surface-raised';
+const tableClasses =
+  'w-full min-w-[calc(var(--name-col)+var(--months-width)+var(--year-width))] table-fixed border-separate border-spacing-0 text-sm';
+const tableStyle = `--months-width: ${widths.monthsRem.toFixed(3)}rem; --year-width: ${widths.yearRem.toFixed(3)}rem`;
+const headProps = {
+  months,
+  currentMonth: data.current_month,
+  year: data.year,
+  nameLabel: 'Holding',
+  exact: state.exact,
+  bands,
+};
 const figure = 'font-mono tabular-nums';
 const gridFigure = 'font-mono text-xs tabular-nums';
 
@@ -152,25 +164,45 @@ const realizedSections = [
 ].filter((section) => section.rows.length > 0);
 ---
 
-{/* Desktop: the year as a table that scrolls inside its card, with the names, the header and the year total pinned */}
+{/* Desktop: the year as a table. The page scrolls it; a copy of the header stays pinned under the app header, and the twelve months scroll sideways only when they do not fit */}
 <div
-  class="@container hidden overflow-hidden rounded-card border border-edge bg-surface lg:block"
+  class="@container hidden overflow-clip rounded-card border border-edge bg-surface lg:block"
   data-testid="schedule-grid"
 >
-  <div class:list={[NAME_COLUMN_CLASSES[state.exact ? 'exact' : 'thousands']]} data-name-col-scope>
+  <div
+    class:list={['grid', NAME_COLUMN_CLASSES[state.exact ? 'exact' : 'thousands']]}
+    data-name-col-scope
+  >
     <div
-      class="max-h-[78dvh] scroll-pt-20 scroll-pr-32 scroll-pb-12 scroll-pl-(--name-col) overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+      class:list={[GRID_HEAD_CLASSES]}
+      aria-hidden="true"
+      data-schedule-head
+      data-testid="schedule-grid-head"
+    >
+      <table class={tableClasses} style={tableStyle}>
+        <colgroup>
+          <col class="w-(--name-col)" />
+          {months.map(() => (
+            <col />
+          ))}
+          <col class="w-(--year-width)" />
+        </colgroup>
+        <ScheduleGridHead {...headProps} />
+      </table>
+    </div>
+    <div
+      class:list={[GRID_SCROLL_CLASSES]}
       tabindex="0"
       role="region"
-      aria-label={`Income by month in ${data.year}, scrolls sideways`}
+      aria-label={`Income by month in ${data.year}`}
       data-schedule-scroll
       data-scroll-to={
         months.some((entry) => entry.month === data.current_month) ? data.current_month : undefined
       }
     >
       <table
-        class="w-full min-w-[calc(var(--name-col)+var(--months-width)+var(--year-width))] table-fixed border-separate border-spacing-0 text-sm"
-        style={`--months-width: ${widths.monthsRem.toFixed(3)}rem; --year-width: ${widths.yearRem.toFixed(3)}rem`}
+        class={tableClasses}
+        style={tableStyle}
         data-schedule-table
         data-amounts={state.exact ? 'exact' : 'thousands'}
       >
@@ -185,81 +217,7 @@ const realizedSections = [
           {`Income from scheduled holdings in ${data.year}, by month.`}{' '}
           {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'}
         </caption>
-        <thead>
-          <tr class="text-xs text-ink-muted">
-            <td class:list={[nameCol, headCell, 'top-0 z-30 h-8 border-b-0']}></td>
-            {
-              bands.reduce<{ cells: unknown[]; index: number }>(
-                (acc, band) => {
-                  acc.cells.push(
-                    <th
-                      scope="colgroup"
-                      colspan={band.span}
-                      class:list={[
-                        headCell,
-                        'top-0 z-20 h-8 max-w-0 overflow-visible border-b-0 text-left font-semibold whitespace-nowrap',
-                        cellPad,
-                        edge(acc.index),
-                      ]}
-                    >
-                      {/* One 52px month cannot hold the whole word */}
-                      {!state.exact && band.span === 1 ? (
-                        <abbr title={MONTH_PHASE_LABELS[band.phase].full} class="no-underline">
-                          {MONTH_PHASE_LABELS[band.phase].short}
-                        </abbr>
-                      ) : (
-                        // Sticks beside the name column while its band scrolls under it
-                        <span class="sticky left-[calc(var(--name-col)+0.5rem)]" data-band-label>
-                          {MONTH_PHASE_LABELS[band.phase].full}
-                        </span>
-                      )}
-                    </th>
-                  );
-                  acc.index += band.span;
-                  return acc;
-                },
-                { cells: [], index: 0 }
-              ).cells
-            }
-            <td class:list={[totalCol, headCell, 'top-0 z-30 h-8 border-b-0']}></td>
-          </tr>
-          <tr class="text-xs text-ink-muted">
-            <th
-              scope="col"
-              class:list={[nameCol, headCell, 'top-8 z-30 h-9 text-left font-semibold']}
-            >
-              Holding
-            </th>
-            {months.map((entry, index) => (
-              <th
-                scope="col"
-                class:list={[
-                  monthCol,
-                  headCell,
-                  'top-8 z-20 h-9 px-2 text-right font-semibold',
-                  edge(index),
-                ]}
-                aria-current={entry.month === data.current_month ? 'date' : undefined}
-                data-month-col={entry.month}
-              >
-                <span
-                  class:list={[
-                    entry.month === data.current_month &&
-                      '-mr-1.5 rounded bg-surface-strong px-1.5 py-0.5 text-ink',
-                  ]}
-                >
-                  {shortMonth(entry.month)}
-                </span>
-              </th>
-            ))}
-            <th
-              scope="col"
-              class:list={[totalCol, headCell, 'top-8 z-30 h-9 text-right font-semibold']}
-            >
-              {data.year}
-            </th>
-          </tr>
-        </thead>
+        <ScheduleGridHead {...headProps} />
 
         {groups.map((group) => (
           <tbody data-testid={`schedule-group-${group.instrument_group}`}>
@@ -660,6 +618,19 @@ const realizedSections = [
           </tbody>
         ))}
       </table>
+    </div>
+    <div
+      class:list={[GRID_RAIL_CLASSES]}
+      tabindex="-1"
+      aria-hidden="true"
+      hidden
+      data-schedule-rail
+      data-testid="schedule-grid-rail"
+    >
+      <div
+        class="h-px w-[calc(var(--name-col)+var(--months-width)+var(--year-width))]"
+        style={tableStyle}
+      ></div>
     </div>
 
     <div class="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-edge px-4 py-2.5 text-xs text-ink-muted">

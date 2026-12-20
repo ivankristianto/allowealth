@@ -35,6 +35,13 @@ const facts: Array<[string, string]> = [
         }. An estimate.`
       : 'Not known: no payment date in the terms and no receipt yet',
   ],
+  [
+    'Pays into',
+    holding.payout_account_name ??
+      (holding.payout_suggestion
+        ? `Not set (receipts so far: ${holding.payout_suggestion.name})`
+        : 'Not set'),
+  ],
   ['Bought', formatDay(holding.purchase_date)],
   ...(holding.first_payment_date
     ? [['First payment', formatDay(holding.first_payment_date)] as [string, string]]

@@ -1,0 +1,2 @@
+ALTER TABLE `account_schedules` ADD `payout_account_id` text REFERENCES accounts(id) ON DELETE SET NULL;--> statement-breakpoint
+CREATE INDEX `account_schedules_payout_account_id_idx` ON `account_schedules` (`payout_account_id`);

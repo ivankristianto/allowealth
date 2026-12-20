@@ -607,51 +607,162 @@ test('Twelve-digit figures stay inside their cells in both formats at every desk
   }
 });
 
-test('The name column, the header and the household row stay pinned while the grid scrolls', async ({
+/** Elements on the page that scroll vertically by themselves, apart from the page scroller. */
+function innerVerticalScrollers(page: Page, scope: string): Promise<string[]> {
+  return page.evaluate((selector) => {
+    const root = document.querySelector(selector);
+    if (!root) return ['missing scope'];
+    return [root, ...root.querySelectorAll('*')]
+      .filter((element) => {
+        const { overflowY } = getComputedStyle(element);
+        return /auto|scroll/.test(overflowY) && element.scrollHeight > element.clientHeight + 1;
+      })
+      .map((element) => element.getAttribute('data-testid') ?? element.tagName.toLowerCase());
+  }, scope);
+}
+
+test('With a full year of holdings the page is the only vertical scroll, the names and header stay pinned, and a sideways control stays in view', async ({
   page,
   holding,
 }) => {
-  // A short window, so the grid scrolls both ways inside its card
-  await page.setViewportSize({ width: 1280, height: 520 });
-  await page.goto(`/schedule?year=${YEAR}&amounts=exact`);
-  await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeVisible();
+  test.setTimeout(90_000);
+  const headers = await csrfHeaders(page.request);
+  // A real household holds about two dozen scheduled holdings
+  const extra: string[] = [];
+  for (let index = 0; index < 24; index += 1) {
+    const { id } = await createAccountViaAPI(page.request, {
+      name: `Schedule ladder ${index} ${generateTestId()}`,
+      type: 'bond',
+      balance: 100000000,
+    });
+    extra.push(id);
+    const saved = await page.request.put(`/api/accounts/${id}/schedule`, {
+      headers,
+      data: {
+        instrument_group: index % 2 ? 'corporate_bond' : 'government_bond',
+        principal: '100000000',
+        coupon_rate_pct: '6.25',
+        frequency: 'quarterly',
+        first_payment_date: `${YEAR}-0${(index % 3) + 1}-10`,
+        purchase_date: `${YEAR - 1}-06-01`,
+        maturity_date: `${YEAR + 3}-06-10`,
+      },
+    });
+    expect(saved.ok()).toBe(true);
+  }
 
-  const measure = () =>
-    page.evaluate((id) => {
-      const scroller = document.querySelector<HTMLElement>('[data-schedule-scroll]')!;
-      const frame = scroller.getBoundingClientRect();
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/schedule?year=${YEAR}&amounts=exact`);
+    await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeVisible();
+
+    expect(await innerVerticalScrollers(page, '#main-content')).toEqual([]);
+    // From lg the app's content column is the page scroller
+    const pageScroll = page.locator('[data-scroll-container]');
+    expect(
+      await pageScroll.evaluate((element) => element.scrollHeight - element.clientHeight)
+    ).toBeGreaterThan(400);
+
+    await pageScroll.evaluate((element) => (element.scrollTop = 500));
+    await page.locator('[data-schedule-scroll]').evaluate((element) => (element.scrollLeft = 160));
+    // The header copy follows on the scroll event, a frame later
+    await expect
+      .poll(() => page.locator('[data-schedule-head]').evaluate((element) => element.scrollLeft))
+      .toBe(160);
+    const pinned = await page.evaluate((id) => {
       const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-      const name = box(`[data-schedule-row="${id}"] th`);
-      const header = box('[data-schedule-table] thead tr:last-child th:nth-child(2)');
-      const band = box('[data-schedule-table] thead tr:first-child th');
-      const total = box('[data-testid="schedule-total-row"] td');
+      const head = document.querySelector<HTMLElement>('[data-schedule-head]')!;
+      const scroller = document.querySelector<HTMLElement>('[data-schedule-scroll]')!;
+      const headMonth = head.querySelector('[data-month-col]')!.getBoundingClientRect();
+      const tableMonth = scroller.querySelector('[data-month-col]')!.getBoundingClientRect();
       return {
-        canScroll: [
-          scroller.scrollWidth - scroller.clientWidth,
-          scroller.scrollHeight - scroller.clientHeight,
-        ],
-        nameLeft: name.left - frame.left,
-        bandTop: band.top - frame.top,
-        headerTop: header.top - frame.top,
-        totalBottom: frame.top + scroller.clientHeight - total.bottom,
+        headTop: box('[data-schedule-head]').top - box('[data-app-header]').bottom,
+        nameLeft:
+          box(`[data-schedule-row="${id}"] th`).left - scroller.getBoundingClientRect().left,
+        columnShift: headMonth.left - tableMonth.left,
       };
     }, holding.id);
+    expect(Math.abs(pinned.headTop)).toBeLessThanOrEqual(1);
+    expect(Math.abs(pinned.nameLeft)).toBeLessThanOrEqual(1);
+    expect(Math.abs(pinned.columnShift)).toBeLessThanOrEqual(1);
 
-  const before = await measure();
-  expect(before.canScroll[0]).toBeGreaterThan(100);
-  expect(before.canScroll[1]).toBeGreaterThan(40);
-  // The household row sits at the foot of the card before any scrolling
-  expect(Math.abs(before.totalBottom)).toBeLessThanOrEqual(1);
+    // A mouse without a trackpad: the sideways control is in view at the top of a long grid
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/schedule?year=${YEAR}&amounts=exact`);
+    const rail = page.getByTestId('schedule-grid-rail');
+    await expect(rail).toBeVisible();
+    const placement = await page.evaluate(() => ({
+      railBottom: document.querySelector('[data-schedule-rail]')!.getBoundingClientRect().bottom,
+      gridBottom: document.querySelector('[data-schedule-scroll]')!.getBoundingClientRect().bottom,
+      viewport: window.innerHeight,
+    }));
+    expect(placement.gridBottom).toBeGreaterThan(placement.viewport);
+    expect(Math.abs(placement.railBottom - placement.viewport)).toBeLessThanOrEqual(1);
+    await rail.evaluate((element) => (element.scrollLeft = 0));
+    await rail.evaluate((element) => (element.scrollLeft = 200));
+    await expect
+      .poll(() => page.locator('[data-schedule-scroll]').evaluate((element) => element.scrollLeft))
+      .toBe(200);
+    await expect
+      .poll(() => page.locator('[data-schedule-head]').evaluate((element) => element.scrollLeft))
+      .toBe(200);
 
-  await page.locator('[data-schedule-scroll]').evaluate((scroller) => {
-    scroller.scrollLeft = 160;
-    scroller.scrollTop = 40;
-  });
-  const after = await measure();
-  expect(Math.abs(after.nameLeft)).toBeLessThanOrEqual(1);
-  expect(Math.abs(after.bandTop)).toBeLessThanOrEqual(1);
-  expect(Math.abs(after.headerTop - before.headerTop)).toBeLessThanOrEqual(1);
-  expect(Math.abs(after.totalBottom)).toBeLessThanOrEqual(1);
+    // The control shows exactly while the months overflow, and the grid fits at some width
+    const fits: boolean[] = [];
+    for (const width of [1440, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/schedule?year=${YEAR}&amounts=thousands`);
+      await expect(page.locator('[data-schedule-row]').first()).toBeVisible();
+      const overflow = await page
+        .locator('[data-schedule-scroll]')
+        .evaluate((element) => element.scrollWidth - element.clientWidth);
+      fits.push(overflow <= 1);
+      await expect(rail).toBeVisible({ visible: overflow > 1 });
+    }
+    expect(fits).toContain(true);
+
+    await page.goto(`/schedule/expenses?year=${YEAR}&amounts=exact`);
+    expect(await innerVerticalScrollers(page, '#main-content')).toEqual([]);
+  } finally {
+    for (const id of extra) {
+      await page.request.delete(`/api/accounts/${id}/schedule`, { headers });
+      await page.request.post(`/api/accounts/${id}/balance`, { headers, data: { balance: '0' } });
+      await page.request.delete(`/api/accounts/${id}`, { headers });
+    }
+  }
+});
+
+test('The month dialog scrolls in one place, keeps its close button and returns focus to the cell', async ({
+  page,
+  holding,
+}) => {
+  for (const size of [
+    { width: 1280, height: 600 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto(`/schedule?year=${YEAR}&m=${APRIL}`);
+    const cell = page.locator(
+      `[data-schedule-cell][data-account-id="${holding.id}"][data-month="${APRIL}"]:visible`
+    );
+    await cell.click();
+    const dialog = page.getByTestId('schedule-cell-modal');
+    await expect(dialog.getByTestId('cell-editor-title')).toBeVisible();
+
+    // One scroller, and it is the body under the dialog header
+    expect(await innerVerticalScrollers(page, '#schedule-cell-modal')).toEqual([
+      'cell-editor-scroll',
+    ]);
+    const body = dialog.getByTestId('cell-editor-scroll');
+    await body.evaluate((element) => (element.scrollTop = element.scrollHeight));
+    const close = dialog.getByRole('button', { name: 'Close' });
+    await expect(close).toBeInViewport();
+    await expect(dialog.getByTestId('cell-editor-save')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(cell).toBeFocused();
+  }
 });
 
 test('A month the holding was not held is plain and marked, apart from a held month', async ({
