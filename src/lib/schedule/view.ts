@@ -245,9 +245,11 @@ export const GRID_HEAD_CLASSES =
 // scroll-mt-12 adds to the page's 7rem scroll padding, so a focused cell clears both pinned headers
 export const GRID_SCROLL_CLASSES =
   'isolate col-start-1 row-start-1 overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-pr-32 scroll-pl-(--name-col) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent data-[rail]:[scrollbar-width:none] [&_[data-schedule-cell]]:scroll-mt-12';
-// A mouse without a trackpad needs a scrollbar in view, not at the foot of a page-long table
+// A mouse without a trackpad needs a scrollbar in view, not at the foot of a page-long table.
+// scrollbar-color auto lets the drawn ::-webkit-scrollbar style apply, so overlay settings never
+// hide it; the thumb colour is important because the global scrollbar rules are unlayered
 export const GRID_RAIL_CLASSES =
-  'sticky bottom-0 isolate z-20 col-start-1 min-h-3 overflow-x-auto overflow-y-hidden overscroll-x-contain border-t border-edge bg-surface-raised';
+  'sticky bottom-0 isolate z-20 col-start-1 min-h-3 overflow-x-auto overflow-y-hidden overscroll-x-contain border-t border-edge bg-surface-raised [scrollbar-color:auto] [&::-webkit-scrollbar-thumb]:bg-ink-muted! hover:[&::-webkit-scrollbar-thumb]:bg-ink!';
 
 /** Width of the grid's name column, in rem, by container width: the classes below set the same. */
 export const NAME_COLUMN_CLASSES = {

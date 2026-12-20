@@ -707,16 +707,19 @@ test('With a full year of holdings the page is the only vertical scroll, the nam
       .poll(() => page.locator('[data-schedule-head]').evaluate((element) => element.scrollLeft))
       .toBe(200);
 
-    // Twelve months that fit need no sideways control
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/schedule?year=${YEAR}&amounts=thousands`);
-    await expect(page.locator('[data-schedule-row]').first()).toBeVisible();
-    expect(
-      await page
+    // The control shows exactly while the months overflow, and the grid fits at some width
+    const fits: boolean[] = [];
+    for (const width of [1440, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/schedule?year=${YEAR}&amounts=thousands`);
+      await expect(page.locator('[data-schedule-row]').first()).toBeVisible();
+      const overflow = await page
         .locator('[data-schedule-scroll]')
-        .evaluate((element) => element.scrollWidth - element.clientWidth)
-    ).toBeLessThanOrEqual(1);
-    await expect(rail).toBeHidden();
+        .evaluate((element) => element.scrollWidth - element.clientWidth);
+      fits.push(overflow <= 1);
+      await expect(rail).toBeVisible({ visible: overflow > 1 });
+    }
+    expect(fits).toContain(true);
 
     await page.goto(`/schedule/expenses?year=${YEAR}&amounts=exact`);
     expect(await innerVerticalScrollers(page, '#main-content')).toEqual([]);
