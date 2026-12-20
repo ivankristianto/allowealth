@@ -59,13 +59,13 @@ function installmentLine(row: ExpenseScheduleRow, atIndex?: number): string | nu
   return at ? `${at} of ${row.installment.total} · ${end}` : end;
 }
 
-const monthCol = state.exact ? 'w-23 min-w-23' : 'w-13 min-w-13';
-const nameCol = 'sticky left-0 z-10 w-46 min-w-46 max-w-46 border-r border-edge px-3';
-const totalCol = `sticky right-0 z-10 border-l border-edge ${state.exact ? 'min-w-28 px-3' : 'min-w-20 px-2'}`;
+const monthCol = state.exact ? 'w-23 min-w-23' : '';
+const nameCol = `sticky left-0 z-10 border-r border-edge px-3 ${state.exact ? 'w-46 max-w-46 min-w-46' : ''}`;
+const totalCol = `sticky right-0 z-10 border-l border-edge ${state.exact ? 'min-w-28 px-3' : 'px-2'}`;
 const cellPad = state.exact ? 'px-2' : 'px-1';
 const headCell = 'sticky top-0 border-b border-edge bg-surface';
 const rowCell = 'border-b border-edge';
-const groupCell = 'border-b border-edge pt-3';
+const groupCell = 'border-b border-edge pt-2';
 const totalCell = 'sticky bottom-0 border-t border-edge bg-surface-raised';
 const figure = 'font-mono tabular-nums';
 const gridFigure = 'font-mono text-xs tabular-nums';
@@ -104,11 +104,12 @@ const summaryItems: SummaryStripItem[] = [
   testId="schedule-expense-summary"
   slim
   exactAmounts
-  slimColumns={summaryItems.length === 4 ? 'grid-cols-2 xl:grid-cols-4' : undefined}
+  slimColumns={summaryItems.length === 4 ? 'grid-cols-4' : undefined}
+  slimStacked
 />
 
 <div
-  class="hidden overflow-hidden rounded-card border border-edge bg-surface lg:block"
+  class="@container hidden overflow-hidden rounded-card border border-edge bg-surface lg:block"
   data-testid="schedule-expense-grid"
 >
   <div
@@ -121,7 +122,21 @@ const summaryItems: SummaryStripItem[] = [
       months.some((entry) => entry.month === data.current_month) ? data.current_month : undefined
     }
   >
-    <table class="w-full border-separate border-spacing-0 text-sm">
+    <table
+      class:list={[
+        'w-full border-separate border-spacing-0 text-sm',
+        !state.exact && 'table-fixed',
+      ]}
+    >
+      {!state.exact && (
+        <colgroup>
+          <col class="w-52 @5xl:w-64" />
+          {months.map(() => (
+            <col />
+          ))}
+          <col class="w-22 @5xl:w-26" />
+        </colgroup>
+      )}
       <caption class="sr-only">
         Recurring bills and installments in{data.year}, by month.{' '}
         {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'}
@@ -218,8 +233,8 @@ const summaryItems: SummaryStripItem[] = [
                       {entry.is_last && (
                         <>
                           <Flag
-                            size={12}
-                            class="absolute top-1 left-1 text-ink-muted"
+                            size={11}
+                            class="absolute top-0.5 left-0.5 text-ink-muted"
                             aria-hidden="true"
                           />
                           <span class="sr-only">Last payment:</span>

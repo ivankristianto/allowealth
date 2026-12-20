@@ -59,13 +59,15 @@ const groups = data.groups.map((group) => ({
   holdings: data.holdings.filter((holding) => holding.instrument_group === group.instrument_group),
 }));
 
-const monthCol = state.exact ? 'w-23 min-w-23' : 'w-13 min-w-13';
-const nameCol = 'sticky left-0 z-10 w-46 min-w-46 max-w-46 border-r border-edge px-3';
-const totalCol = `sticky right-0 z-10 border-l border-edge ${state.exact ? 'min-w-28 px-3' : 'min-w-20 px-2'}`;
+// Exact figures keep fixed columns and scroll. Thousands uses a fixed table layout whose
+// <col> widths are set below, so the twelve months share whatever width the card has.
+const monthCol = state.exact ? 'w-23 min-w-23' : '';
+const nameCol = `sticky left-0 z-10 border-r border-edge px-3 ${state.exact ? 'w-46 max-w-46 min-w-46' : ''}`;
+const totalCol = `sticky right-0 z-10 border-l border-edge ${state.exact ? 'min-w-28 px-3' : 'px-2'}`;
 const cellPad = state.exact ? 'px-2' : 'px-1';
 const headCell = 'sticky border-b border-edge bg-surface';
 const rowCell = 'border-b border-edge';
-const groupCell = 'border-b border-edge pt-3';
+const groupCell = 'border-b border-edge pt-2';
 // The household total stays at the foot of the scroll area while holdings scroll under it
 const totalCell = 'sticky bottom-0 border-t border-edge bg-surface-raised';
 const figure = 'font-mono tabular-nums';
@@ -115,7 +117,7 @@ const realizedSections = [
 
 {/* Desktop: the year as a table that scrolls inside its card, with the names, the header and the year total pinned */}
 <div
-  class="hidden overflow-hidden rounded-card border border-edge bg-surface lg:block"
+  class="@container hidden overflow-hidden rounded-card border border-edge bg-surface lg:block"
   data-testid="schedule-grid"
 >
   <div
@@ -129,10 +131,22 @@ const realizedSections = [
     }
   >
     <table
-      class="w-full border-separate border-spacing-0 text-sm"
+      class:list={[
+        'w-full border-separate border-spacing-0 text-sm',
+        !state.exact && 'table-fixed',
+      ]}
       data-schedule-table
       data-amounts={state.exact ? 'exact' : 'thousands'}
     >
+      {!state.exact && (
+        <colgroup>
+          <col class="w-52 @5xl:w-64" />
+          {months.map(() => (
+            <col />
+          ))}
+          <col class="w-22 @5xl:w-26" />
+        </colgroup>
+      )}
       <caption class="sr-only">
         Income from scheduled holdings in{data.year}, by month.{' '}
         {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'}
@@ -218,7 +232,7 @@ const realizedSections = [
             <th scope="rowgroup" class:list={[nameCol, groupCell, 'bg-surface text-left']}>
               <button
                 type="button"
-                class="-ml-1 flex min-h-11 w-full items-center gap-1.5 rounded text-left text-sm font-bold text-primary hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                class="-ml-1 flex min-h-9 w-full items-center gap-1.5 rounded text-left text-sm font-bold text-primary hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
                 aria-expanded="true"
                 data-schedule-group-toggle={group.instrument_group}
               >
@@ -261,28 +275,24 @@ const realizedSections = [
             const factsId = `holding-facts-${holding.account_id}`;
             return (
               <tr data-schedule-row={holding.account_id} data-group={group.instrument_group}>
-                <th scope="row" class:list={[nameCol, rowCell, 'bg-surface py-1 font-normal']}>
+                <th scope="row" class:list={[nameCol, rowCell, 'bg-surface py-0 font-normal']}>
                   <button
                     type="button"
-                    class="group/name flex min-h-11 w-full items-center gap-2 rounded text-left focus-visible:outline-2 focus-visible:outline-accent"
+                    class="group/name flex min-h-9 w-full items-center gap-2 rounded text-left focus-visible:outline-2 focus-visible:outline-accent"
                     popovertarget={factsId}
                     aria-haspopup="dialog"
                     aria-label={`${holding.name}, ${holding.owner_name}: show terms`}
                     data-holding-facts-open
                   >
-                    <span class="min-w-0 flex-1">
-                      <span
-                        class="line-clamp-2 text-sm font-semibold wrap-anywhere text-ink group-hover/name:text-accent"
-                        translate="no"
-                      >
-                        {holding.name}
-                      </span>
-                      {showOwner && (
-                        <span class="block truncate text-xs text-ink-muted">
-                          {holding.owner_name}
-                        </span>
-                      )}
+                    <span
+                      class="line-clamp-2 min-w-0 flex-1 text-sm leading-tight font-semibold wrap-anywhere text-ink group-hover/name:text-accent"
+                      translate="no"
+                    >
+                      {holding.name}
                     </span>
+                    {showOwner && (
+                      <span class="shrink-0 text-xs text-ink-muted">{holding.owner_name}</span>
+                    )}
                     <Info
                       size={14}
                       class="shrink-0 text-ink-muted group-hover/name:text-accent"
@@ -328,7 +338,7 @@ const realizedSections = [
                           type="button"
                           tabindex="-1"
                           class:list={[
-                            'flex min-h-11 w-full flex-col items-end justify-center py-1.5 whitespace-nowrap hover:bg-surface-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+                            'flex min-h-9 w-full flex-col items-end justify-center py-1 leading-tight whitespace-nowrap hover:bg-surface-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
                             cellPad,
                             gridFigure,
                           ]}
@@ -347,8 +357,8 @@ const realizedSections = [
                           )}
                           {cell.matures && (
                             <Flag
-                              size={12}
-                              class="absolute top-1 left-1 text-ink-muted"
+                              size={11}
+                              class="absolute top-0.5 left-0.5 text-ink-muted"
                               aria-hidden="true"
                             />
                           )}
@@ -408,7 +418,7 @@ const realizedSections = [
               class:list={[
                 nameCol,
                 row.strong ? totalCell : [rowCell, 'bg-surface'],
-                'h-11 text-left text-sm',
+                'h-9 text-left text-sm',
                 row.strong ? 'z-20 font-bold text-primary' : 'font-semibold text-ink',
               ]}
             >
@@ -471,7 +481,7 @@ const realizedSections = [
                 class:list={[
                   nameCol,
                   rowCell,
-                  'h-11 bg-surface text-left text-sm font-medium text-ink',
+                  'h-9 bg-surface text-left text-sm font-medium text-ink',
                 ]}
               >
                 {row.name}

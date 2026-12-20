@@ -151,6 +151,39 @@ for (const size of SIZES) {
   });
 }
 
+test('In thousands the twelve months share the width, with no blank band before the total', async ({
+  page,
+  holding,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/schedule?year=${YEAR}&amounts=thousands`);
+  await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeVisible();
+
+  const layout = await page.evaluate(() => {
+    const scroller = document.querySelector<HTMLElement>('[data-schedule-scroll]')!;
+    const header = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-schedule-table] thead tr:last-child th')
+    ).map((cell) => cell.getBoundingClientRect());
+    const months = header.slice(1, 13);
+    const rows = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-schedule-table] tr[data-schedule-row]')
+    ).map((row) => row.getBoundingClientRect().height);
+    return {
+      monthWidths: months.map((month) => Math.round(month.width)),
+      gapBeforeTotal: header[13]!.left - months[11]!.right,
+      sidewaysScroll: scroller.scrollWidth - scroller.clientWidth,
+      tallestRow: Math.max(...rows),
+    };
+  });
+  await page.goto(`/schedule?year=${YEAR}&amounts=exact`);
+
+  const narrowest = Math.min(...layout.monthWidths);
+  expect(layout.gapBeforeTotal).toBeLessThanOrEqual(narrowest);
+  expect(Math.max(...layout.monthWidths) - narrowest).toBeLessThanOrEqual(1);
+  expect(layout.sidewaysScroll).toBeLessThanOrEqual(0);
+  expect(layout.tallestRow).toBeLessThanOrEqual(48);
+});
+
 test('Thousands is remembered, and a holding shows its terms from the keyboard', async ({
   page,
   holding,
