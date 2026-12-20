@@ -20,6 +20,7 @@ const TERM_FIELDS = [
   'first_payment_date',
   'disposed_on',
   'purchase_price',
+  'payout_account_id',
 ] as const;
 
 interface ApiError {
@@ -211,9 +212,37 @@ function openTerms(dialog: HTMLDialogElement, trigger: HTMLElement): void {
       }
     }
   }
+  const accountSelect = form.elements.namedItem('account_id');
+  const currencyOf = () =>
+    terms?.currency ??
+    (accountSelect instanceof HTMLSelectElement
+      ? (accountSelect.selectedOptions[0]?.textContent?.match(/\((\w{3})\)\s*$/)?.[1] ?? '')
+      : '');
+  limitPayoutAccounts(form, currencyOf());
+  if (!terms && accountSelect instanceof HTMLSelectElement) {
+    accountSelect.onchange = () => limitPayoutAccounts(form, currencyOf());
+  }
+  const payout = form.elements.namedItem('payout_account_id');
+  const suggested = form.querySelector<HTMLElement>('[data-payout-suggested]');
+  const suggestion = terms?.payout_suggestion ?? '';
+  const prefill = payout instanceof HTMLSelectElement && payout.value === '' && suggestion !== '';
+  if (prefill) payout.value = suggestion;
+  if (suggested) suggested.hidden = !(prefill && payout.value === suggestion);
   dialog.querySelector('[data-terms-error]')?.classList.add('hidden');
   trigger.focus();
   dialog.showModal();
+}
+
+/** Payments land in the holding's currency, so only those accounts can be picked. */
+function limitPayoutAccounts(form: HTMLFormElement, currency: string): void {
+  const payout = form.elements.namedItem('payout_account_id');
+  if (!(payout instanceof HTMLSelectElement)) return;
+  for (const option of Array.from(payout.options)) {
+    const other = Boolean(option.dataset.currency) && option.dataset.currency !== currency;
+    option.disabled = other;
+    option.hidden = other;
+  }
+  if (payout.selectedOptions[0]?.disabled) payout.value = '';
 }
 
 async function saveTerms(form: HTMLFormElement): Promise<void> {
@@ -252,6 +281,7 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
       first_payment_date: optional('first_payment_date'),
       disposed_on: optional('disposed_on'),
       purchase_price: amount('purchase_price'),
+      payout_account_id: optional('payout_account_id'),
     },
     'The schedule could not be saved.'
   );
@@ -325,14 +355,24 @@ function scrollToCurrentMonth(scroller: HTMLElement): void {
   scroller.scrollLeft = Math.max(column.offsetLeft + column.offsetWidth - visibleEnd, 0);
 }
 
-/** The pinned header copy cannot scroll by itself: it follows the table, and passes sideways wheels on. */
-function pinHeader(scroller: HTMLElement, signal: AbortSignal): void {
-  const head = scroller.parentElement?.querySelector<HTMLElement>('[data-schedule-head]');
-  if (!head) return;
-  const follow = () => (head.scrollLeft = scroller.scrollLeft);
-  follow();
+/**
+ * The pinned header copy and the rail at the foot of the window follow the grid sideways. The
+ * rail shows only while the months overflow, and moving it moves the grid.
+ */
+function followGrid(scroller: HTMLElement, signal: AbortSignal): void {
+  const scope = scroller.parentElement;
+  const head = scope?.querySelector<HTMLElement>('[data-schedule-head]');
+  const rail = scope?.querySelector<HTMLElement>('[data-schedule-rail]');
+  const follow = () => {
+    if (head) head.scrollLeft = scroller.scrollLeft;
+    if (rail) rail.scrollLeft = scroller.scrollLeft;
+  };
   scroller.addEventListener('scroll', follow, { signal, passive: true });
-  head.addEventListener(
+  rail?.addEventListener('scroll', () => (scroller.scrollLeft = rail.scrollLeft), {
+    signal,
+    passive: true,
+  });
+  head?.addEventListener(
     'wheel',
     (event) => {
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
@@ -341,6 +381,19 @@ function pinHeader(scroller: HTMLElement, signal: AbortSignal): void {
     },
     { signal }
   );
+  if (rail) {
+    const fit = () => {
+      const overflows = scroller.scrollWidth > scroller.clientWidth + 1;
+      rail.hidden = !overflows;
+      scroller.toggleAttribute('data-rail', overflows);
+      follow();
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(scroller);
+    signal.addEventListener('abort', () => observer.disconnect());
+    fit();
+  }
+  follow();
 }
 
 function initSchedulePage(signal: AbortSignal): void {
@@ -355,7 +408,7 @@ function initSchedulePage(signal: AbortSignal): void {
   const scroller = page.querySelector<HTMLElement>('[data-schedule-scroll]');
   if (scroller) {
     scrollToCurrentMonth(scroller);
-    pinHeader(scroller, signal);
+    followGrid(scroller, signal);
   }
 
   document.addEventListener(

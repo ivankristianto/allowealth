@@ -1,6 +1,6 @@
 ---
 /**
- * The schedule fields of one holding: group, principal, rate, frequency and dates.
+ * The schedule fields of one holding: group, principal, rate, frequency, dates and where it pays.
  * SchedulePage.client fills it from the row that opened it, or leaves it blank to add one.
  */
 import { X } from '@lucide/astro';
@@ -14,9 +14,11 @@ import {
 export interface Props {
   /** Accounts that have no schedule yet. */
   accounts: Array<{ id: string; name: string; currency: string }>;
+  /** Open asset accounts payments can land in, plus any closed one a holding still names. */
+  payoutAccounts: Array<{ id: string; name: string; currency: string }>;
 }
 
-const { accounts } = Astro.props;
+const { accounts, payoutAccounts } = Astro.props;
 const label = 'mb-1 block text-sm font-semibold text-ink';
 const hint = 'mt-1 text-xs text-ink-muted';
 ---
@@ -59,6 +61,33 @@ const hint = 'mt-1 text-xs text-ink-muted';
           ))}
         </select>
         <p class={hint}>One account per holding. Create the account first if it is missing.</p>
+      </div>
+
+      <div class="sm:col-span-2">
+        <label for="terms-payout" class={label}>
+          Pays into
+        </label>
+        <select
+          id="terms-payout"
+          name="payout_account_id"
+          class="select w-full"
+          aria-describedby="terms-payout-hint"
+          data-testid="schedule-terms-payout"
+        >
+          <option value="">Not set</option>
+          {payoutAccounts.map((account) => (
+            <option value={account.id} data-currency={account.currency}>
+              {account.name} ({account.currency})
+            </option>
+          ))}
+        </select>
+        <p id="terms-payout-hint" class={hint}>
+          <span data-payout-suggested hidden>
+            Suggested from where its receipts landed.{' '}
+          </span>
+          Receipts into this account are offered first when you link one. Same currency as the
+          holding.
+        </p>
       </div>
 
       <div>

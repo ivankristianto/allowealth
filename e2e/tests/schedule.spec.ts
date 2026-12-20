@@ -621,7 +621,7 @@ function innerVerticalScrollers(page: Page, scope: string): Promise<string[]> {
   }, scope);
 }
 
-test('With a full year of holdings the page is the only vertical scroll, and the names and header stay pinned', async ({
+test('With a full year of holdings the page is the only vertical scroll, the names and header stay pinned, and a sideways control stays in view', async ({
   page,
   holding,
 }) => {
@@ -685,6 +685,38 @@ test('With a full year of holdings the page is the only vertical scroll, and the
     expect(Math.abs(pinned.headTop)).toBeLessThanOrEqual(1);
     expect(Math.abs(pinned.nameLeft)).toBeLessThanOrEqual(1);
     expect(Math.abs(pinned.columnShift)).toBeLessThanOrEqual(1);
+
+    // A mouse without a trackpad: the sideways control is in view at the top of a long grid
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/schedule?year=${YEAR}&amounts=exact`);
+    const rail = page.getByTestId('schedule-grid-rail');
+    await expect(rail).toBeVisible();
+    const placement = await page.evaluate(() => ({
+      railBottom: document.querySelector('[data-schedule-rail]')!.getBoundingClientRect().bottom,
+      gridBottom: document.querySelector('[data-schedule-scroll]')!.getBoundingClientRect().bottom,
+      viewport: window.innerHeight,
+    }));
+    expect(placement.gridBottom).toBeGreaterThan(placement.viewport);
+    expect(Math.abs(placement.railBottom - placement.viewport)).toBeLessThanOrEqual(1);
+    await rail.evaluate((element) => (element.scrollLeft = 0));
+    await rail.evaluate((element) => (element.scrollLeft = 200));
+    await expect
+      .poll(() => page.locator('[data-schedule-scroll]').evaluate((element) => element.scrollLeft))
+      .toBe(200);
+    await expect
+      .poll(() => page.locator('[data-schedule-head]').evaluate((element) => element.scrollLeft))
+      .toBe(200);
+
+    // Twelve months that fit need no sideways control
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/schedule?year=${YEAR}&amounts=thousands`);
+    await expect(page.locator('[data-schedule-row]').first()).toBeVisible();
+    expect(
+      await page
+        .locator('[data-schedule-scroll]')
+        .evaluate((element) => element.scrollWidth - element.clientWidth)
+    ).toBeLessThanOrEqual(1);
+    await expect(rail).toBeHidden();
 
     await page.goto(`/schedule/expenses?year=${YEAR}&amounts=exact`);
     expect(await innerVerticalScrollers(page, '#main-content')).toEqual([]);

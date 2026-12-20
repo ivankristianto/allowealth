@@ -207,7 +207,11 @@ const showConverted = cell.converted !== null && holding.currency !== primary;
                 class="shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
                 aria-hidden="true"
               />
-              {wider.length === 1 ? 'Show 1 more' : `Show ${wider.length} more`} from other accounts
+              <span class="group-open:hidden">
+                {wider.length === 1 ? 'Show 1 more' : `Show ${wider.length} more`} from other
+                accounts
+              </span>
+              <span class="hidden group-open:inline">Show fewer</span>
             </summary>
             <p class="mb-2 text-xs text-ink-muted">
               Passive income in {holding.currency} that arrived in another account, or another

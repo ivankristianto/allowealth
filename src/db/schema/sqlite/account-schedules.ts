@@ -39,10 +39,15 @@ export const accountSchedules = sqliteTable(
     maturity_date: text('maturity_date'),
     disposed_on: text('disposed_on'),
     purchase_price: text('purchase_price'), // Total paid
+    // Where the payments land; null until set. Deleting that account clears it, not the schedule
+    payout_account_id: text('payout_account_id').references(() => accounts.id, {
+      onDelete: 'set null',
+    }),
     ...timestamps,
   },
   (table) => [
     index('account_schedules_workspace_id_idx').on(table.workspace_id),
+    index('account_schedules_payout_account_id_idx').on(table.payout_account_id),
     index('account_schedules_created_by_user_id_idx').on(table.created_by_user_id),
   ]
 );

@@ -226,6 +226,8 @@ export function holdingTermsJson(holding: ScheduleHolding): string {
     maturity_date: holding.maturity_date ?? '',
     disposed_on: holding.disposed_on ?? '',
     purchase_price: holding.purchase_price ?? '',
+    payout_account_id: holding.payout_account_id ?? '',
+    payout_suggestion: holding.payout_suggestion?.id ?? '',
   });
 }
 
@@ -234,17 +236,20 @@ const FIGURE_CHAR_REM = 0.8125 * 0.6;
 // One pixel for the band border some month columns carry
 const BORDER_REM = 0.0625;
 
-/** Width of the grid's name column, in rem, by container width: the classes below set the same. */
 /**
  * The grid's two layers share one cell: the pinned header copy over the table's own header.
  * Only the table scrolls, and only sideways, so the page stays the one vertical scroll.
  */
 export const GRID_HEAD_CLASSES =
   'sticky top-[calc(var(--app-header-top)+var(--app-header-measured-h))] isolate z-20 col-start-1 row-start-1 self-start overflow-hidden';
-// Room for the app header and the pinned grid header when a focused cell scrolls into view
+// scroll-mt-12 adds to the page's 7rem scroll padding, so a focused cell clears both pinned headers
 export const GRID_SCROLL_CLASSES =
-  'isolate col-start-1 row-start-1 overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-pr-32 scroll-pl-(--name-col) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&_[data-schedule-cell]]:scroll-mt-12';
+  'isolate col-start-1 row-start-1 overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-pr-32 scroll-pl-(--name-col) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent data-[rail]:[scrollbar-width:none] [&_[data-schedule-cell]]:scroll-mt-12';
+// A mouse without a trackpad needs a scrollbar in view, not at the foot of a page-long table
+export const GRID_RAIL_CLASSES =
+  'sticky bottom-0 isolate z-20 col-start-1 min-h-3 overflow-x-auto overflow-y-hidden overscroll-x-contain border-t border-edge bg-surface-raised';
 
+/** Width of the grid's name column, in rem, by container width: the classes below set the same. */
 export const NAME_COLUMN_CLASSES = {
   exact: '[--name-col:11.5rem] @[96rem]:[--name-col:16rem]',
   thousands: '[--name-col:11.5rem] @5xl:[--name-col:18rem] @7xl:[--name-col:20rem]',

@@ -120,6 +120,13 @@
       "when": 1797745779111,
       "tag": "0016_schedule_receipt_due_month",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797764092054,
+      "tag": "0017_schedule_payout_account",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,7 @@ import { formatExactCurrency } from '@/lib/formatting/currency';
 import {
   formatGridAmount,
   GRID_HEAD_CLASSES,
+  GRID_RAIL_CLASSES,
   GRID_SCROLL_CLASSES,
   NAME_COLUMN_CLASSES,
   gridWidths,
@@ -330,6 +331,19 @@ const summaryItems: SummaryStripItem[] = [
           </tr>
         </tbody>
       </table>
+    </div>
+    <div
+      class:list={[GRID_RAIL_CLASSES]}
+      tabindex="-1"
+      aria-hidden="true"
+      hidden
+      data-schedule-rail
+      data-testid="schedule-grid-rail"
+    >
+      <div
+        class="h-px w-[calc(var(--name-col)+var(--months-width)+var(--year-width))]"
+        style={tableStyle}
+      ></div>
     </div>
   </div>
   <div class="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-edge px-4 py-2.5 text-xs text-ink-muted">

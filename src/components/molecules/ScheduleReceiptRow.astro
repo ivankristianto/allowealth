@@ -13,6 +13,8 @@ export interface Props {
 }
 
 const { candidate, currency } = Astro.props;
+// Every button reads "Link" or "Unlink"; the amount and date tell a screen reader which one
+const factsId = `receipt-${candidate.transaction_id}-facts`;
 const ISSUE_LABELS: Record<ReceiptIssue, string> = {
   not_income: 'Not counted: the transaction is no longer income.',
   not_passive: 'Not counted: its category is no longer passive income.',
@@ -27,7 +29,7 @@ const ISSUE_LABELS: Record<ReceiptIssue, string> = {
   data-receipt={candidate.transaction_id}
   data-receipt-issue={candidate.issue ?? undefined}
 >
-  <span class="min-w-0 text-sm">
+  <span class="min-w-0 text-sm" id={factsId}>
     <span class="block font-mono font-semibold text-ink tabular-nums">
       {formatExactCurrency(candidate.amount, candidate.currency)}
     </span>
@@ -49,6 +51,7 @@ const ISSUE_LABELS: Record<ReceiptIssue, string> = {
       'button button-sm min-h-11 shrink-0 rounded-lg',
       candidate.linked ? 'button-outline' : 'button-accent',
     ]}
+    aria-describedby={factsId}
     data-receipt-action={candidate.linked ? 'unlink' : 'link'}
     data-transaction-id={candidate.transaction_id}
   >
