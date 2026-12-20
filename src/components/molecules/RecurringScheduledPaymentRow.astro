@@ -44,7 +44,7 @@ const scheduleParams = new URLSearchParams({ year: payment.month.slice(0, 4), m:
 const scheduleHref = `/schedule?${scheduleParams.toString()}#schedule-row-${payment.account_id}`;
 const title = `${payment.name}, ${longMonth(payment.month)}`;
 const recordLabel = `Record ${payment.name} payment for ${longMonth(payment.month)}`;
-const scheduleLabel = `Open ${payment.name}, ${longMonth(payment.month)}, on the schedule`;
+const scheduleLabel = `Open schedule for ${payment.name}, ${longMonth(payment.month)}`;
 const scheduleLinkClass =
   'link inline-flex min-h-11 items-center text-xs font-semibold whitespace-nowrap underline underline-offset-2';
 // Upcoming months open on the 1st; a month before last can only be settled on the schedule

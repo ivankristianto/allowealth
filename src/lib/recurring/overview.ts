@@ -31,7 +31,7 @@ export const RECURRING_OVERVIEW_PARTIALS: Record<string, RecurringOverviewPart[]
 
 export interface RecurringOverviewData {
   summary?: RecurringMonthlySummary;
-  /** Income templates that repeat a holding's payments; shown with the totals, above both views. */
+  /** Income templates that repeat a holding's payments; loaded with the totals, shown above both views. */
   duplicates?: DuplicateIncomeTemplate[];
   pending?: {
     occurrences: RecurringOccurrenceOutput[];

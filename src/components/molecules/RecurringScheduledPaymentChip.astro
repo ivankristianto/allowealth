@@ -7,14 +7,22 @@ import { longMonth } from '@/lib/schedule/view';
 
 export interface Props {
   payment: OpenPayment;
+  /** Workspace today (YYYY-MM-DD), so a passed expected day reads as the queue does. */
+  todayIso: string;
   /** The desktop grid's small chip; the phone list gets the roomier one. */
   compact?: boolean;
 }
 
-const { payment, compact = false } = Astro.props;
+const { payment, todayIso, compact = false } = Astro.props;
 const overdue = payment.state === 'overdue';
 const amount = formatExactCurrency(payment.amount, payment.currency);
-const status = overdue ? 'Not received' : payment.state === 'upcoming' ? 'Upcoming' : 'Expected';
+const status = overdue
+  ? 'Not received'
+  : payment.state === 'upcoming'
+    ? 'Upcoming'
+    : payment.estimated_date !== null && payment.estimated_date < todayIso
+      ? 'Not in yet'
+      : 'Expected';
 const iconSize = compact ? 11 : 14;
 ---
 

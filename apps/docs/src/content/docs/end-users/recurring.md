@@ -42,7 +42,7 @@ When a scheduled transaction does not happen:
 
 ## Scheduled Income
 
-When a holding has a schedule (see [Schedule](/end-users/schedule/)), its coupon and interest payments for the month you are viewing appear in the queue next to your recurring items, marked **From the schedule**, until the money is recorded. The amounts come from the schedule: a hand-edited month or a rate change shows here too. The calendar shows each payment on its expected date; one with no expected date is listed above the calendar. The queue's counts and the **Income** filter include these payments, and the pending totals add the month's expected payments to Income, with a note counting them (on a phone, the info button shows the amounts).
+When a holding has a schedule (see [Schedule](/end-users/schedule/)), its coupon and interest payments for the month you are viewing appear in the queue next to your recurring items, marked **From the schedule**, until the money is recorded. The amounts come from the schedule: a hand-edited month or a rate change shows here too. The calendar shows each payment on its expected date; one with no expected date is listed above the calendar. The queue's counts and the **Income** filter include these payments, and the pending totals add the month's expected payments to Income, with a note counting them.
 
 1. Select **Record** on a payment that has arrived.
 2. Check the amount and the date it arrived, then pick the account it landed in and a passive income category. The holding's **Pays into** account is filled in, or, when none is set, the account its last payment landed in. A closed account is never filled in. The category of its last payment is filled in too.

@@ -11,7 +11,7 @@ describe('recurring island regions', () => {
   const page = read('src/pages/recurring/index.astro');
   const client = read('src/components/organisms/RecurringPage.client.ts');
   const route = read('src/pages/api/recurring/overview.ts');
-  const regions = ['calendar', 'pending', 'stats', 'templates'];
+  const regions = ['calendar', 'duplicates', 'pending', 'stats', 'templates'];
 
   it('paints every region on the page and reloads them from the overview route', () => {
     expect(regionNames(page)).toEqual(regions);
@@ -21,6 +21,14 @@ describe('recurring island regions', () => {
       expect(route).toContain(`html.${name} = `);
     }
     expect(route).toContain('renderPartials(html)');
+  });
+
+  // The live region reads its whole content on every reload; the warning would repeat each time
+  it('keeps the duplicate template warning outside the totals live region', () => {
+    const live = page.slice(page.indexOf('aria-live="polite"'));
+    const liveEnd = live.indexOf('</div>');
+    expect(live.slice(0, liveEnd)).toContain('name="stats"');
+    expect(live.slice(0, liveEnd)).not.toContain('name="duplicates"');
   });
 
   it('loads the first paint and the reload through one loader', () => {

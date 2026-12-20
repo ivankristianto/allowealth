@@ -15,6 +15,7 @@ import {
   parseRecurringOverviewParams,
 } from '@/lib/recurring/overview-params';
 import RecurringStatsPartial from '@/components/partials/RecurringStatsPartial.astro';
+import ScheduledIncomeDuplicates from '@/components/molecules/ScheduledIncomeDuplicates.astro';
 import RecurringPendingListPartial from '@/components/partials/RecurringPendingListPartial.astro';
 import RecurringCalendarPartial from '@/components/partials/RecurringCalendarPartial.astro';
 import RecurringTemplateListPartial from '@/components/partials/RecurringTemplateListPartial.astro';
@@ -24,7 +25,7 @@ import RecurringTemplateListPartial from '@/components/partials/RecurringTemplat
  * The /recurring page's regions in one response, for its island group. Browser-only: there is
  * no JSON form, since /api/recurring, /occurrences, /calendar and /stats already serve the data.
  * Query: view, month (YYYY-MM), type, search, page, pending, as on the page's URL, and
- * _partial: all (default) | month (stats, pending, calendar) | templates.
+ * _partial: all (default) | month (stats, duplicates, pending, calendar) | templates.
  */
 export const GET: APIRoute = async (context) => {
   const { url } = context;
@@ -56,7 +57,11 @@ export const GET: APIRoute = async (context) => {
     const html: Record<string, string> = {};
     if (data.summary) {
       html.stats = await container.renderToString(RecurringStatsPartial, {
-        props: { summary: data.summary, monthLabel, duplicates: data.duplicates },
+        props: { summary: data.summary, monthLabel },
+      });
+      // Always sent with the totals, so the island group finds the region even when it is empty
+      html.duplicates = await container.renderToString(ScheduledIncomeDuplicates, {
+        props: { templates: data.duplicates ?? [] },
       });
     }
     if (data.pending) {

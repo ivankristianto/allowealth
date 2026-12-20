@@ -109,7 +109,7 @@ import Button from '@/components/atoms/Button.astro';
       </h3>
       <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {undatedPayments.map((payment) => (
-          <RecurringScheduledPaymentChip payment={payment} />
+          <RecurringScheduledPaymentChip payment={payment} todayIso={todayIso} />
         ))}
       </div>
     </section>
@@ -161,7 +161,13 @@ import Button from '@/components/atoms/Button.astro';
                 <div class="space-y-1">
                   {entries.map((entry) => {
                     if (entry.kind === 'scheduled') {
-                      return <RecurringScheduledPaymentChip payment={entry.payment} compact />;
+                      return (
+                        <RecurringScheduledPaymentChip
+                          payment={entry.payment}
+                          todayIso={todayIso}
+                          compact
+                        />
+                      );
                     }
                     const { occurrence } = entry;
                     const icon = statusIcon(occurrence.status, occurrence.due_date);
@@ -266,7 +272,9 @@ import Button from '@/components/atoms/Button.astro';
               <div class="space-y-2">
                 {day.entries.map((entry) => {
                   if (entry.kind === 'scheduled') {
-                    return <RecurringScheduledPaymentChip payment={entry.payment} />;
+                    return (
+                      <RecurringScheduledPaymentChip payment={entry.payment} todayIso={todayIso} />
+                    );
                   }
                   const { occurrence } = entry;
                   const icon = statusIcon(occurrence.status, occurrence.due_date);

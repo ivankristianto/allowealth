@@ -11,6 +11,7 @@ import RecurringConfirmModal from '@/components/organisms/RecurringConfirmModal.
 import RecurringSkipModal from '@/components/organisms/RecurringSkipModal.astro';
 import ScheduledPaymentModal from '@/components/organisms/ScheduledPaymentModal.astro';
 import RecurringStatsPartial from '@/components/partials/RecurringStatsPartial.astro';
+import ScheduledIncomeDuplicates from '@/components/molecules/ScheduledIncomeDuplicates.astro';
 import RecurringTemplateFilterBar from '@/components/molecules/RecurringTemplateFilterBar.astro';
 import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import Button from '@/components/atoms/Button.astro';
@@ -150,13 +151,13 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
   >
     <div aria-live="polite" aria-atomic="true">
       <IslandRegion name="stats" id="recurring-stats-container" class="inert:opacity-50">
-        <RecurringStatsPartial
-          summary={summary}
-          monthLabel={selectedMonthLabel}
-          duplicates={overview.duplicates}
-        />
+        <RecurringStatsPartial summary={summary} monthLabel={selectedMonthLabel} />
       </IslandRegion>
     </div>
+    {/* Outside the live region: a reload would read the whole warning aloud */}
+    <IslandRegion name="duplicates" id="recurring-duplicates-container" class="empty:hidden">
+      <ScheduledIncomeDuplicates templates={overview.duplicates ?? []} />
+    </IslandRegion>
 
     <section aria-label="Recurring occurrences" class="space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">

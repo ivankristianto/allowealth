@@ -147,13 +147,15 @@ one). Only last month and the current month are recordable, the months `recordPa
 an older unpaid month shows as overdue with a link to the schedule. In the queue a payment sorts
 by its expected date with the occurrences, says it comes from the schedule, counts as overdue,
 due today or scheduled like an occurrence, follows the Income filter, and has Record where an
-occurrence has Confirm. Payments in later months show as upcoming with no Record, and a current-month payment whose expected day has passed reads "Not in yet". The calendar puts
-each on its expected day; a payment with no expected day is listed above the grid. Record opens
-the same dialog and posts to `POST /api/schedule/payments`; the page then reloads its regions,
-and the month drops out once its receipt counts. Pending totals add the viewed month's expected
-payments to Income in their own currency, with a hint naming that part, because the strip is
+occurrence has Confirm. Payments in later months show as upcoming with no Record, and a
+current-month payment whose expected day has passed reads "Not in yet". The calendar puts each
+on its expected day; a payment with no expected day is listed above the grid. Record opens the
+same dialog and posts to `POST /api/schedule/payments`; the page then reloads its regions, and
+the month drops out once its receipt counts. Pending totals add the viewed month's expected
+payments to Income in their own currency, with a hint counting them, because the strip is
 counted from the queue; last month's carried payment stays out of this month's totals. The
-duplicate template warning sits above the Queue and Calendar switch, so it shows in both views.
+duplicate template warning has its own island region above the Queue and Calendar switch, so it
+shows in both views and stays out of the totals' live region.
 
 ## Related
 
