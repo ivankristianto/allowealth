@@ -36,6 +36,7 @@ import {
   type ReceiptIssue,
   type ScheduleCell,
   type ScheduleHolding,
+  type ScheduleMonthRange,
   type ScheduleOverride,
   type ScheduleRealizedRow,
   type ScheduleSettings,
@@ -45,6 +46,7 @@ import {
   type UpdateScheduleSettingsInput,
   type UpsertScheduleInput,
 } from '@/lib/contracts/schedule';
+import { countsTowardBurn } from '@/lib/fire/category-intent';
 
 import { ZERO, moneyString, rateString, roundMoney, toDecimal } from '@/lib/finance/money';
 import {
@@ -2004,12 +2006,13 @@ export class ScheduleService {
     const months = yearMonths(year);
     const primary = converter.primary;
     const windowEnd = lastDayOfMonth(months[11]!);
-    const { recurringTemplates } = this.schema;
+    const { recurringTemplates, categories } = this.schema;
 
     // Completed templates stay in: a loan paid off in March still cost money in January
     const templates = await this.typedDb
-      .select()
+      .select({ template: recurringTemplates, intent: categories.intent })
       .from(recurringTemplates)
+      .leftJoin(categories, eq(categories.id, recurringTemplates.category_id))
       .where(
         and(
           eq(recurringTemplates.workspace_id, workspaceId),
@@ -2026,7 +2029,7 @@ export class ScheduleService {
     const ending: ExpenseScheduleResponse['ending'] = [];
     const rows: ExpenseScheduleRow[] = [];
 
-    for (const template of templates) {
+    for (const { template, intent } of templates) {
       const currency = template.currency as Currency;
       const isInstallment = template.is_installment && template.total_occurrences !== null;
       const kind = isInstallment ? 'installment' : 'bill';
@@ -2123,6 +2126,7 @@ export class ScheduleService {
         kind,
         currency,
         status: template.status,
+        counts_toward_burn: countsTowardBurn(intent),
         months: serialized,
         total_converted: moneyString(totalConverted, primary),
         installment:
@@ -2155,6 +2159,99 @@ export class ScheduleService {
       totals: totalsRow(totals, primary),
       ending,
       future_fx: serializeFutureFx(secondaryFuture),
+      missing_fx: [...missingFx].sort(),
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Any run of months
+  // -------------------------------------------------------------------------
+
+  /**
+   * Scheduled income and counted recurring expenses per month from `from`, across year ends.
+   * Each year comes from `getYear` and `getExpensesYear`, so cells keep their one-value rule.
+   */
+  async getMonthRange(
+    workspaceId: string,
+    request: { from: string; months: number },
+    now: Date = new Date()
+  ): Promise<ScheduleMonthRange> {
+    const months = monthRange(request.from, addMonths(request.from, request.months - 1));
+    const years = [...new Set(months.map((month) => Number(month.slice(0, 4))))];
+    const [incomeYears, expenseYears] = await Promise.all([
+      Promise.all(years.map((year) => this.getYear(workspaceId, { year }, now))),
+      Promise.all(years.map((year) => this.getExpensesYear(workspaceId, { year }, now))),
+    ]);
+    const first = incomeYears[0]!;
+    const primary = first.currency;
+    const at = (month: string) => ({
+      year: years.indexOf(Number(month.slice(0, 4))),
+      index: Number(month.slice(5)) - 1,
+    });
+
+    // A holding counts only if it is held or pays inside the run, not elsewhere in its years
+    const activeGroups = new Set<string>();
+    months.forEach((month) => {
+      const { year, index } = at(month);
+      for (const holding of incomeYears[year]!.holdings) {
+        const cell = holding.cells[index];
+        if (cell && (cell.held || cell.amount !== null)) activeGroups.add(holding.instrument_group);
+      }
+    });
+    const groups = INSTRUMENT_GROUPS.filter((group) => activeGroups.has(group)).map((group) => ({
+      instrument_group: group,
+      months: months.map((month) => {
+        const { year, index } = at(month);
+        const row = incomeYears[year]!.groups.find((entry) => entry.instrument_group === group);
+        return row?.months[index] ?? '0';
+      }),
+    }));
+
+    const bills = months.map(() => ZERO);
+    const installments = months.map(() => ZERO);
+    // Only amounts inside the window: a year's own list also names months and income outside it
+    const missingFx = new Set<Currency>();
+    months.forEach((month, position) => {
+      const { year, index } = at(month);
+      for (const holding of incomeYears[year]!.holdings) {
+        const cell = holding.cells[index];
+        if (cell && cell.amount !== null && cell.converted === null)
+          missingFx.add(holding.currency);
+      }
+      for (const row of expenseYears[year]!.rows) {
+        if (row.status === 'paused' || !row.counts_toward_burn) continue;
+        const cell = row.months[index];
+        if (!cell || cell.amount === null) continue;
+        if (cell.converted === null) {
+          missingFx.add(row.currency);
+          continue;
+        }
+        const target = row.kind === 'installment' ? installments : bills;
+        target[position] = target[position]!.plus(toDecimal(cell.converted));
+      }
+    });
+
+    return {
+      currency: primary,
+      current_month: first.current_month,
+      months,
+      closed: months.map((month) => {
+        const { year, index } = at(month);
+        return incomeYears[year]!.months[index]?.closed ?? false;
+      }),
+      income: {
+        groups,
+        totals: months.map((month) => {
+          const { year, index } = at(month);
+          return incomeYears[year]!.totals.months[index] ?? '0';
+        }),
+      },
+      expenses: {
+        bills: bills.map((amount) => moneyString(amount, primary)),
+        installments: installments.map((amount) => moneyString(amount, primary)),
+      },
+      has_holdings: activeGroups.size > 0,
+      future_fx: first.future_fx,
       missing_fx: [...missingFx].sort(),
     };
   }

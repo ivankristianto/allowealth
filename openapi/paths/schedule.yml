@@ -422,7 +422,7 @@ paths:
       tags: [Schedule]
       summary: Recurring bills and installments for a calendar year
       description: |
-        Computed from recurring expense templates by date, including templates completed during the year. Installments carry their payment number and the month of the last payment.
+        Computed from recurring expense templates by date, including templates completed during the year. Installments carry their payment number and the month of the last payment. Each row's `counts_toward_burn` is false when its category is pass-through or forced savings, the same rule the FIRE report uses for burn.
 
         The response names every recurring template, so an app password needs `recurring:read` as well.
       x-required-permission: analytics:read

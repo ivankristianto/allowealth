@@ -132,10 +132,11 @@ is flagged so it can be marked completed.
 
 ## Pages, routes and scopes
 
-| Page                 | Shows                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------ |
-| `/schedule`          | Income per holding: a 12-month grid from the `lg` width, a month at a time on phones |
-| `/schedule/expenses` | Recurring bills and installments for the year                                        |
+| Page                  | Shows                                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------- |
+| `/schedule`           | Income per holding: a 12-month grid from the `lg` width, a month at a time on phones           |
+| `/schedule/expenses`  | Recurring bills and installments for the year                                                  |
+| `/recurring/forecast` | Reads both through `getMonthRange` to compare passive income with recurring expenses (ADR 014) |
 
 Year, owner and amount format are in the URL or a cookie, so the page is server-rendered.
 Category rows use the `series-1` to `series-5` colour tokens described in `DESIGN.md`.

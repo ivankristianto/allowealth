@@ -22,6 +22,7 @@ import {
   type StaleAccount,
 } from '@/lib/contracts/fire-analytics';
 import type { CategoryIntent } from '@/lib/enums';
+import { countsTowardBurn } from '@/lib/fire/category-intent';
 import { buildFireProjection } from '@/lib/fire/report-view';
 import { assetClassOf } from '@/lib/finance/asset-class';
 import {
@@ -457,8 +458,7 @@ export class AnalyticsService {
         ...progress,
         monthly_amount: monthly === null ? null : moneyString(monthly, primary),
         freed_annual_burn: monthly === null ? null : moneyString(freedAnnualBurn(monthly), primary),
-        counts_toward_burn:
-          template.intent !== 'pass_through' && template.intent !== 'forced_savings',
+        counts_toward_burn: countsTowardBurn(template.intent),
       });
     }
 

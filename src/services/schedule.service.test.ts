@@ -1192,4 +1192,151 @@ describe('ScheduleService', () => {
       ).toEqual(['2027-02', '2027-05', '2027-08', '2027-11']);
     });
   });
+
+  describe('a run of months across a year end', () => {
+    const template = (
+      values: Partial<typeof schema.recurringTemplates.$inferInsert>,
+      intent: 'consumption' | 'pass_through' = 'consumption'
+    ) => {
+      const category = fixture.addCategory({ name: `Cat ${nanoid(4)}`, intent });
+      fixture.memory.db
+        .insert(schema.recurringTemplates)
+        .values({
+          id: nanoid(),
+          workspace_id: ws,
+          created_by_user_id: user,
+          name: 'Bill',
+          type: 'expense',
+          amount: '1000000',
+          currency: 'IDR',
+          category_id: category,
+          account_id: bank,
+          day_of_month: 5,
+          start_date: '2025-01-05',
+          ...values,
+        })
+        .run();
+    };
+
+    test('income and counted expenses line up month by month from both years', async () => {
+      await service.upsert(ws, user, bond, GOV_BOND);
+      const october = receipt('2026-10-17', '16500000');
+      await service.linkReceipt(ws, user, { transaction_id: october, account_id: bond });
+      template({ name: 'Internet' });
+      template({ name: 'Paid back by work', amount: '700000' }, 'pass_through');
+      template({ name: 'Gym', status: 'paused' });
+      template({
+        name: 'Car loan',
+        amount: '4000000',
+        is_installment: true,
+        total_occurrences: 48,
+        starting_occurrence_number: 40,
+        start_date: '2026-12-05',
+      });
+
+      const result = await service.getMonthRange(ws, { from: '2026-09', months: 15 }, NOW);
+
+      expect(result.months[0]).toBe('2026-09');
+      expect(result.months[14]).toBe('2027-11');
+      expect(result.current_month).toBe('2026-12');
+      expect(result.has_holdings).toBe(true);
+      const paid = (values: string[]) => result.months.filter((_, index) => values[index] !== '0');
+      expect(paid(result.income.totals)).toEqual(['2026-10', '2027-04', '2027-10']);
+      expect(result.income.totals[1]).toBe('16500000');
+      expect(result.income.groups.map((group) => group.instrument_group)).toEqual([
+        'government_bond',
+      ]);
+      expect(new Set(result.expenses.bills)).toEqual(new Set(['1000000']));
+      expect(paid(result.expenses.installments)).toEqual(result.months.slice(3, 12));
+      expect(result.expenses.installments[3]).toBe('4000000');
+    });
+
+    test('a pass-through template is marked as not counting toward burn', async () => {
+      template({ name: 'Paid back by work' }, 'pass_through');
+      template({ name: 'Internet' });
+      const year = await service.getExpensesYear(ws, { year: 2027 }, NOW);
+      expect(year.rows.map((row) => [row.name, row.counts_toward_burn])).toEqual([
+        ['Internet', true],
+        ['Paid back by work', false],
+      ]);
+    });
+
+    test('the run marks closed months and reaches into a third year', async () => {
+      template({ name: 'Internet' });
+      const result = await service.getMonthRange(ws, { from: '2026-09', months: 18 }, NOW);
+      expect(result.months[17]).toBe('2028-02');
+      expect(result.closed.slice(0, 5)).toEqual([true, true, true, false, false]);
+      expect(result.expenses.bills[17]).toBe('1000000');
+    });
+
+    test('a currency without a rate is named only for amounts inside the run', async () => {
+      // A foreign passive receipt before the run has no rate; nothing in the run needs one
+      receipt('2026-02-10', '100', bank, 'USD');
+      const before = await service.getMonthRange(ws, { from: '2026-09', months: 15 }, NOW);
+      expect(before.missing_fx).toEqual([]);
+
+      template({ name: 'Cloud', currency: 'USD', amount: '20' });
+      const after = await service.getMonthRange(ws, { from: '2026-09', months: 15 }, NOW);
+      expect(after.missing_fx).toEqual(['USD']);
+      expect(new Set(after.expenses.bills)).toEqual(new Set(['0']));
+    });
+
+    test('a holding that matured before the run is not shown as a row of zeros', async () => {
+      await service.upsert(ws, user, bond, { ...GOV_BOND, maturity_date: '2026-04-17' });
+      const year = await service.getYear(ws, { year: 2026 }, NOW);
+      expect(year.holdings).toHaveLength(1);
+
+      const result = await service.getMonthRange(ws, { from: '2026-09', months: 15 }, NOW);
+      expect(result.has_holdings).toBe(false);
+      expect(result.income.groups).toEqual([]);
+    });
+
+    test('a template completed by hand counts until today and not after', async () => {
+      template({ name: 'Old gym', status: 'completed' });
+      const result = await service.getMonthRange(ws, { from: '2026-09', months: 6 }, NOW);
+      expect(result.expenses.bills).toEqual(['1000000', '1000000', '1000000', '1000000', '0', '0']);
+    });
+
+    test('USD amounts convert at each side of the year end by the schedule rule', async () => {
+      const usdBond = fixture.addAccount({
+        name: 'USD Bond',
+        type: 'bond',
+        balance: '40000',
+        currency: 'USD',
+      });
+      await service.upsert(ws, user, usdBond, {
+        ...GOV_BOND,
+        principal: '40000',
+        coupon_rate_pct: '4.8',
+        first_payment_date: '2025-01-13',
+        purchase_date: '2024-11-01',
+        maturity_date: '2048-01-13',
+      });
+      await new ExchangeRateService(fixture.memory.db).upsertMany(ws, user, [
+        { base_currency: 'USD', quote_currency: 'IDR', month: '2026-01', rate: '16250' },
+        { base_currency: 'USD', quote_currency: 'IDR', month: '2026-11', rate: '16600' },
+      ]);
+      template({ name: 'Cloud', currency: 'USD', amount: '20' });
+
+      const result = await service.getMonthRange(ws, { from: '2026-09', months: 15 }, NOW);
+      expect(result.missing_fx).toEqual([]);
+      // Closed months use their own stored rate or the closest earlier one; open months the latest
+      expect(result.expenses.bills.slice(0, 5)).toEqual([
+        '325000',
+        '325000',
+        '332000',
+        '332000',
+        '332000',
+      ]);
+      expect(result.income.totals[4]).toBe('15936000');
+      expect(result.income.totals[10]).toBe('15936000');
+      expect(result.future_fx).toMatchObject({ currency: 'USD', rate: '16600', month: '2026-11' });
+    });
+
+    test('a workspace without holdings says so', async () => {
+      const result = await service.getMonthRange(ws, { from: '2026-12', months: 2 }, NOW);
+      expect(result.has_holdings).toBe(false);
+      expect(result.income.totals).toEqual(['0', '0']);
+    });
+  });
 });

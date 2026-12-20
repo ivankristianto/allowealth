@@ -112,9 +112,10 @@ month, so both screens record a payment the same way.
   but not in the same month everywhere: the schedule puts it in the month it was due
   (`due_month`), while the FIRE report and the monthly summary use the transaction date. A
   December coupon recorded on 5 January is in December on the schedule and in January in the
-  reports, so across a year end the two yearly totals differ by that payment. The recurring forecast
-  reads templates, so a scheduled payment never adds to it twice; if forecasts should include
-  scheduled income, they read the same computed rows.
+  reports, so across a year end the two yearly totals differ by that payment. The recurring forecast's
+  template rows read templates only; its passive income coverage reads the schedule's computed
+  cells through `getMonthRange` and counts no income template, so a scheduled payment never adds
+  to it twice.
 
 ## Migration
 
