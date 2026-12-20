@@ -38,7 +38,7 @@ function createTestAuth(store: MemoryDb) {
     secret: 'test-secret-for-oauth-consent-scopes-0123456789',
     database: memoryAdapter(store),
     emailAndPassword: { enabled: true },
-    plugins: [oauthProvider(getOAuthProviderOptions())],
+    plugins: [oauthProvider(getOAuthProviderOptions(BASE_URL))],
   });
 }
 

@@ -9,16 +9,16 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.6",
-    "@lucide/astro": "^1.84.0",
+    "@astrojs/sitemap": "^3.7.8",
+    "@lucide/astro": "^1.94.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "7.4.4",
     "tailwindcss": "^4.3.5",
-    "wrangler": "^4.169.1"
+    "wrangler": "^4.176.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/ts-plugin": "^1.11.0",
+    "@astrojs/ts-plugin": "^1.11.1",
     "@tailwindcss/typography": "^0.5.20",
     "typescript": "^6.0.3"
   }
