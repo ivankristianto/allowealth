@@ -92,7 +92,7 @@ describe('FireSettingsService', () => {
       expect(updated.classification_reviewed).toEqual([]);
     });
 
-    test('a keep drops reviews whose rows were deleted, not those only closed', async () => {
+    test('a keep prunes deleted accounts but keeps closed accounts and deleted categories', async () => {
       const box = fixture.addAccount({ name: 'Box', type: 'other', balance: '100' });
       await keep(`account:${coins}:other`);
       await keep(`account:${box}:other`);

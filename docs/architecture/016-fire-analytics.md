@@ -274,9 +274,10 @@ review key names the row and the classification kept (`category:<id>:consumption
 
 - The service adds the key only after checking the row still holds that classification, and
   answers 409 when it does not, so a stale tab cannot store a review for a state nobody saw.
-- The same write prunes keys whose rows were deleted or reclassified (a deactivated category or
-  closed account keeps its key: both can be undone). The list is capped at 60:
-  the whole record shares one 4096-byte workspace_meta value.
+- The same write prunes keys of deleted accounts and of rows whose classification changed. A
+  deleted (inactive) category or a closed account keeps its key, since both can be restored, and
+  that key still counts toward the cap of 60: the whole record shares one 4096-byte
+  workspace_meta value.
 - `CategoryService.update` and `AccountService.update` drop the key when an intent or type
   moves away from it, whatever made the change, so a row that later returns is listed again.
   A failed drop is logged and leaves the saved change in place.

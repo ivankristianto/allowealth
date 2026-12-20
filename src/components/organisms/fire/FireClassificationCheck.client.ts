@@ -46,9 +46,7 @@ function clearError(form: HTMLFormElement, select: HTMLSelectElement): void {
 
 /** One save at a time: the page reloads after each, and two saves would race for the note. */
 function setSaving(saving: boolean): void {
-  for (const button of document.querySelectorAll<HTMLButtonElement>(
-    '[data-reclass-form] button[type="submit"]'
-  )) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-reclass-save]')) {
     button.disabled = saving;
   }
 }
