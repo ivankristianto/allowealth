@@ -4,7 +4,7 @@ import { createLogger } from '@/lib/logger';
 import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
 
 const log = createLogger('transaction');
-import { eq, and, gte, lte, desc, asc, sql, like, inArray, isNull } from 'drizzle-orm';
+import { eq, and, or, gte, lte, desc, asc, sql, like, inArray, isNull } from 'drizzle-orm';
 import { moneyCents, sumMoney } from './base/money-sql';
 import { nanoid } from 'nanoid';
 import { parse } from 'valibot';
@@ -19,7 +19,6 @@ import {
 } from '@/lib/validation/transactions';
 import { TransactionServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
-import { getCurrentDateISO } from '@/lib/utils/date';
 import { getCacheManager, CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { auditActorFields } from '@/lib/token-actor';
@@ -92,6 +91,8 @@ export interface TransactionFilters {
   category_ids?: string[]; // Multiple category filter
   account_id?: string;
   account_ids?: string[]; // Multiple account filter
+  /** One account's ledger: rows it pays from or, for transfers, receives into */
+  ledger_account_id?: string;
   created_by_user_id?: string;
   currency?: Currency;
   start_date?: Date;
@@ -154,13 +155,12 @@ export class TransactionService {
     this.workspaceMetaService = new WorkspaceMetaService(db);
   }
 
-  private async getWorkspaceToday(workspaceId: string): Promise<string> {
-    return getCurrentDateISO(await this.workspaceMetaService.getTimezone(workspaceId));
-  }
-
   /** Transaction dates are stored as UTC midnight of the calendar day the user picked. */
   private async assertNotAfterWorkspaceToday(workspaceId: string, date: Date): Promise<void> {
-    if (date.toISOString().slice(0, 10) > (await this.getWorkspaceToday(workspaceId))) {
+    if (
+      date.toISOString().slice(0, 10) >
+      (await this.workspaceMetaService.getWorkspaceToday(workspaceId))
+    ) {
       throw new TransactionServiceError(
         ServiceErrorCode.VALIDATION_ERROR,
         'Transaction date cannot be in the future',
@@ -186,7 +186,9 @@ export class TransactionService {
       ...input,
       transaction_date:
         input.transaction_date ??
-        new Date(`${await this.getWorkspaceToday(input.workspace_id)}T00:00:00.000Z`),
+        new Date(
+          `${await this.workspaceMetaService.getWorkspaceToday(input.workspace_id)}T00:00:00.000Z`
+        ),
     });
     if (!options.skipDateValidation) {
       await this.assertNotAfterWorkspaceToday(validated.workspace_id, validated.transaction_date);
@@ -413,6 +415,15 @@ export class TransactionService {
       conditions.push(inArray(this.schema.transactions.account_id, filters.account_ids));
     }
 
+    if (filters.ledger_account_id) {
+      conditions.push(
+        or(
+          eq(this.schema.transactions.account_id, filters.ledger_account_id),
+          eq(this.schema.transactions.to_account_id, filters.ledger_account_id)
+        )!
+      );
+    }
+
     if (filters.created_by_user_id) {
       conditions.push(eq(this.schema.transactions.created_by_user_id, filters.created_by_user_id));
     }
@@ -541,6 +552,97 @@ export class TransactionService {
         .select({
           date: tx.transaction_date,
           total: sumMoney(sql`ABS(${moneyCents(tx.amount)})`),
+          count: sql<number>`count(*)`,
+        })
+        .from(tx)
+        .where(and(...conditions))
+        .groupBy(tx.transaction_date)
+    );
+
+    return (rows as Array<{ date: Date; total: string; count: number }>).map((row) => ({
+      date: row.date,
+      total: Number(row.total),
+      count: Number(row.count),
+    }));
+  }
+
+  /**
+   * Each account's net movement from `startDate` up to its own cutoff, from its own side:
+   * income and transfers in count up, the rest down. Only accounts with a transaction between
+   * `startDate` and `periodEnd` get an entry; the rest have nothing to check against.
+   */
+  async getAccountNetFlows(
+    workspaceId: string,
+    untilByAccount: Map<string, Date>,
+    startDate: Date,
+    periodEnd: Date,
+    perf?: PerfCollector
+  ): Promise<Map<string, number>> {
+    const accountIds = [...untilByAccount.keys()];
+    if (accountIds.length === 0) return new Map();
+    const tx = this.schema.transactions;
+    const inPeriod = [
+      eq(tx.workspace_id, workspaceId),
+      sql`${tx.deleted_at} IS NULL`,
+      gte(tx.transaction_date, startDate),
+      lte(tx.transaction_date, periodEnd),
+    ];
+    const cents = sql`ABS(${moneyCents(tx.amount)})`;
+    // Per day, so each account can stop at its own cutoff
+    const [paid, received] = await trackQuery('TransactionService.getAccountNetFlows', perf, () =>
+      Promise.all([
+        (this.db as any)
+          .select({
+            accountId: tx.account_id,
+            date: tx.transaction_date,
+            net: sumMoney(sql`CASE WHEN ${tx.type} = 'income' THEN ${cents} ELSE -${cents} END`),
+          })
+          .from(tx)
+          .where(and(...inPeriod, inArray(tx.account_id, accountIds)))
+          .groupBy(tx.account_id, tx.transaction_date),
+        (this.db as any)
+          .select({ accountId: tx.to_account_id, date: tx.transaction_date, net: sumMoney(cents) })
+          .from(tx)
+          .where(
+            and(
+              ...inPeriod,
+              eq(tx.type, 'transfer'),
+              inArray(tx.to_account_id, accountIds),
+              sql`${tx.to_account_id} != ${tx.account_id}`
+            )
+          )
+          .groupBy(tx.to_account_id, tx.transaction_date),
+      ])
+    );
+    const totals = new Map<string, number>();
+    for (const row of [...paid, ...received] as Array<{
+      accountId: string;
+      date: Date;
+      net: string;
+    }>) {
+      const until = untilByAccount.get(row.accountId);
+      if (!until) continue;
+      const counted = new Date(row.date) <= until ? Math.round(Number(row.net) * 100) : 0;
+      totals.set(row.accountId, (totals.get(row.accountId) ?? 0) + counted);
+    }
+    return new Map([...totals].map(([id, total]) => [id, total / 100]));
+  }
+
+  /** Signed net per day for one account's ledger: money in is positive, money out negative. */
+  async getLedgerDailyTotals(
+    filters: Omit<TransactionFilters, 'limit' | 'offset'> & { ledger_account_id: string },
+    perf?: PerfCollector
+  ): Promise<Array<{ date: Date; total: number; count: number }>> {
+    const conditions = this.buildFilterConditions(filters);
+    const tx = this.schema.transactions;
+    const cents = sql`ABS(${moneyCents(tx.amount)})`;
+    // A transfer to itself counts as money out, as the row shows it
+    const isInflow = sql`(${tx.type} = 'income' OR (${tx.type} = 'transfer' AND ${tx.to_account_id} = ${filters.ledger_account_id} AND ${tx.account_id} != ${filters.ledger_account_id}))`;
+    const rows = await trackQuery('TransactionService.getLedgerDailyTotals', perf, () =>
+      (this.db as any)
+        .select({
+          date: tx.transaction_date,
+          total: sumMoney(sql`CASE WHEN ${isInflow} THEN ${cents} ELSE -${cents} END`),
           count: sql<number>`count(*)`,
         })
         .from(tx)
@@ -1350,7 +1452,7 @@ export class TransactionService {
 
     // --- Phase 1: Validate all rows (no DB writes) ---
     const now = new Date();
-    const todayIso = await this.getWorkspaceToday(workspaceId);
+    const todayIso = await this.workspaceMetaService.getWorkspaceToday(workspaceId);
     const validRows: TransactionInsertRow[] = [];
 
     for (let i = 0; i < rows.length; i++) {

@@ -1,0 +1,18 @@
+---
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<div class="table-scroll-hint">
+  <div
+    class="overflow-x-auto focus-visible:outline-offset-[-2px]"
+    tabindex="0"
+    role="region"
+    aria-label={label}
+  >
+    <slot />
+  </div>
+</div>

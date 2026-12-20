@@ -7,6 +7,7 @@ import type { Currency } from '@/lib/constants/currency';
 import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
 import type { AmountFormatterHandle } from '@/lib/formatting/amount-input';
 import { addDaysISO } from '@/lib/utils/date';
+import { renderTransactionDate } from '@/lib/ui/transaction-date.client';
 import { getWorkspaceToday } from '@/lib/utils/workspace-time.client';
 
 function initTransactionEntryForms() {
@@ -104,34 +105,14 @@ function initForm(form: HTMLFormElement) {
   // === Date quick-pick handlers ===
   const datePickBtns = form.querySelectorAll<HTMLElement>('[data-date-pick]');
   const dateCustomInput = form.querySelector('[data-date-custom]') as HTMLInputElement | null;
-  const dateLabel = form.querySelector('[data-date-label]') as HTMLElement | null;
+  const dateError = form.querySelector<HTMLElement>('[data-date-error]');
+  const dateErrorMessage = dateError?.querySelector('[data-date-error-message]');
   const hiddenDateInput = form.querySelector(
     'input[name="transaction_date"]'
   ) as HTMLInputElement | null;
 
-  function formatDateLabel(dateStr: string): string {
-    const d = new Date(dateStr + 'T00:00:00');
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-  }
-
-  function setDateValue(dateStr: string, activePick: string) {
-    if (hiddenDateInput) hiddenDateInput.value = dateStr;
-    if (dateCustomInput) dateCustomInput.value = dateStr;
-
-    // Update the label to show the selected custom date
-    if (dateLabel) {
-      dateLabel.textContent = activePick === 'custom' ? formatDateLabel(dateStr) : 'Other';
-    }
-
-    datePickBtns.forEach((btn) => {
-      const pick = btn.dataset.datePick || '';
-      const isActive = pick === activePick;
-      btn.classList.toggle('button-accent', isActive);
-      btn.classList.toggle('text-on-accent', isActive);
-      btn.classList.toggle('button-ghost', !isActive);
-      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-    });
-
+  function setDateValue(dateStr: string) {
+    renderTransactionDate(form, dateStr, todayStr, yesterdayStr);
     validateField('transaction_date', dateStr);
   }
 
@@ -140,30 +121,28 @@ function initForm(form: HTMLFormElement) {
       const pick = btn.dataset.datePick || '';
       if (pick === 'today') {
         e.preventDefault();
-        setDateValue(todayStr, 'today');
+        setDateValue(todayStr);
       } else if (pick === 'yesterday') {
         e.preventDefault();
-        setDateValue(yesterdayStr, 'yesterday');
+        setDateValue(yesterdayStr);
       } else if (pick === 'custom' && dateCustomInput) {
-        e.preventDefault();
         try {
           dateCustomInput.showPicker();
+          e.preventDefault();
         } catch {
           dateCustomInput.focus();
-          dateCustomInput.click();
         }
       }
     });
   });
 
   if (dateCustomInput) {
+    dateCustomInput.addEventListener('input', () => {
+      renderTransactionDate(form, dateCustomInput.value, todayStr, yesterdayStr);
+      updateSubmitButton();
+    });
     dateCustomInput.addEventListener('change', () => {
-      const val = dateCustomInput.value;
-      if (val) {
-        const activePick =
-          val === todayStr ? 'today' : val === yesterdayStr ? 'yesterday' : 'custom';
-        setDateValue(val, activePick);
-      }
+      setDateValue(dateCustomInput.value);
     });
   }
 
@@ -248,27 +227,29 @@ function initForm(form: HTMLFormElement) {
   let isResetting = false;
 
   function updateFieldErrorUI(fieldName: string, errorMessage: string | null) {
-    // For chip-based fields, look for the field container differently
-    let fieldContainer: Element | null = null;
-
-    if (fieldName === 'category_id') {
-      fieldContainer =
-        form.querySelector('[data-category-chips]')?.closest('[data-form-field]') || null;
-    } else {
-      const field = form.querySelector(`[name="${fieldName}"]`) as HTMLElement | null;
-      if (!field) return;
-      fieldContainer = field.closest('[data-form-field]');
-    }
-
+    const field =
+      fieldName === 'transaction_date'
+        ? dateCustomInput
+        : form.querySelector<HTMLElement>(`[name="${fieldName}"]`);
+    const fieldContainer = (
+      fieldName === 'category_id' ? form.querySelector('[data-category-chips]') : field
+    )?.closest('[data-form-field]');
     if (!fieldContainer) return;
-
-    const existingError = fieldContainer.querySelector('.field-error');
-    if (existingError) existingError.remove();
 
     const errorDivId = `${formId}-${fieldName}-error`;
 
+    if (fieldName === 'transaction_date' && dateCustomInput && dateError && dateErrorMessage) {
+      dateCustomInput.setAttribute('aria-invalid', String(!!errorMessage));
+      if (errorMessage) dateCustomInput.setAttribute('aria-describedby', errorDivId);
+      else dateCustomInput.removeAttribute('aria-describedby');
+      dateError.hidden = !errorMessage;
+      dateErrorMessage.textContent = errorMessage ?? '';
+      return;
+    }
+
+    fieldContainer.querySelector('.field-error')?.remove();
+
     if (errorMessage) {
-      const field = form.querySelector(`[name="${fieldName}"]`) as HTMLElement | null;
       if (field) {
         field.classList.add('input-invalid', 'border-danger');
         field.setAttribute('aria-invalid', 'true');
@@ -282,7 +263,6 @@ function initForm(form: HTMLFormElement) {
       errorDiv.setAttribute('role', 'alert');
       fieldContainer.appendChild(errorDiv);
     } else {
-      const field = form.querySelector(`[name="${fieldName}"]`) as HTMLElement | null;
       if (field) {
         field.classList.remove('input-invalid', 'border-danger');
         field.setAttribute('aria-invalid', 'false');
@@ -499,14 +479,6 @@ function initForm(form: HTMLFormElement) {
           const prevCategory = categorySelect?.value || '';
           const prevCurrency = currencyInput?.value || DEFAULT_CURRENCY;
 
-          // Determine which date pick was active
-          let prevDatePick = 'today';
-          datePickBtns.forEach((btn) => {
-            if (btn.getAttribute('aria-pressed') === 'true') {
-              prevDatePick = btn.dataset.datePick || 'today';
-            }
-          });
-
           // Suppress validation during programmatic reset to prevent
           // input event listeners from showing errors on empty fields
           isResetting = true;
@@ -518,9 +490,7 @@ function initForm(form: HTMLFormElement) {
           if (amountInput) amountInput.value = '';
 
           // Restore preserved values
-          if (hiddenDateInput) hiddenDateInput.value = prevDate;
-          if (dateCustomInput) dateCustomInput.value = prevDate;
-          setDateValue(prevDate, prevDatePick);
+          setDateValue(prevDate);
 
           const accountSel = form.querySelector('select[name="account_id"]') as HTMLSelectElement;
           if (accountSel && prevAccount) accountSel.value = prevAccount;
@@ -582,6 +552,7 @@ function initForm(form: HTMLFormElement) {
     });
     clearFieldErrors();
     syncCurrencyFromSelectedAccount();
+    updateFieldErrorUI('transaction_date', null);
     updateSubmitButton();
   });
 

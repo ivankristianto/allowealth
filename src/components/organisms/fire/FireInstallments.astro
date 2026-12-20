@@ -1,0 +1,95 @@
+---
+/** Active installments, soonest end first, with the cash each frees once it is paid off. */
+import FirePanel from './FirePanel.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { InstallmentRolloff } from '@/lib/contracts/fire-analytics';
+import { formatMoneyString } from '@/lib/fire/format';
+import { dayLabel } from '@/lib/fire/report-view';
+
+interface Props {
+  rolloffs: InstallmentRolloff[];
+  currency: Currency;
+}
+
+const { rolloffs, currency } = Astro.props;
+const money = (amount: string) => formatMoneyString(amount, currency);
+const progressText = (rolloff: InstallmentRolloff) =>
+  [
+    `${rolloff.completed_occurrences} of ${rolloff.total_occurrences} paid`,
+    ...(rolloff.skipped_occurrences > 0 ? [`${rolloff.skipped_occurrences} skipped`] : []),
+    `${rolloff.remaining_occurrences} to go`,
+  ].join(', ');
+---
+
+<FirePanel id="fire-installments" title="Installment roll-off" testId="fire-installments">
+  <Fragment slot="aside">
+    {rolloffs.length === 0 ? 'None active' : `${rolloffs.length} active`}
+  </Fragment>
+
+  {rolloffs.length === 0 ? (
+    <p
+      class="border-t border-edge px-3 py-4 text-sm text-ink-muted sm:px-4"
+      data-fire-installments-empty
+    >
+      No installments are running. A recurring bill set up as an installment shows here with its end
+      date and the cash it frees.{' '}
+      <a
+        href="/recurring"
+        class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+      >
+        Recurring
+      </a>
+    </p>
+  ) : (
+    <ul>
+      {rolloffs.map((rolloff) => {
+        const paid = (rolloff.completed_occurrences / rolloff.total_occurrences) * 100;
+        return (
+          <li
+            class="border-t border-edge px-3 py-3 sm:px-4"
+            data-fire-installment={rolloff.template_id}
+          >
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="min-w-0 text-sm font-semibold wrap-break-word">{rolloff.name}</span>
+              <span class="shrink-0 font-mono text-sm tabular-nums whitespace-nowrap">
+                {rolloff.monthly_amount ? `${money(rolloff.monthly_amount)} a month` : 'No rate'}
+              </span>
+            </div>
+            <p class="text-sm text-ink-muted">
+              {`Ends ${dayLabel(rolloff.end_date)} · ${progressText(rolloff)}`}
+            </p>
+            <div
+              class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-raised"
+              role="progressbar"
+              aria-label={`${rolloff.name} payments made`}
+              aria-valuemin="0"
+              aria-valuemax={rolloff.total_occurrences}
+              aria-valuenow={rolloff.completed_occurrences}
+            >
+              <div class="h-full rounded-full bg-ink-muted" style={`width: ${paid.toFixed(1)}%`} />
+            </div>
+            <p class="mt-2 text-sm">
+              {!rolloff.counts_toward_burn ? (
+                <span class="text-ink-muted">
+                  Outside net burn ({rolloff.category_name}), so finishing it frees nothing.
+                </span>
+              ) : rolloff.freed_annual_burn ? (
+                <>
+                  Frees{' '}
+                  <span class="font-mono font-semibold tabular-nums whitespace-nowrap">
+                    {money(rolloff.freed_annual_burn)}
+                  </span>{' '}
+                  a year once it ends
+                </>
+              ) : (
+                <span class="text-ink-muted">
+                  No {rolloff.currency} exchange rate, so the freed cash cannot be converted.
+                </span>
+              )}
+            </p>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+</FirePanel>

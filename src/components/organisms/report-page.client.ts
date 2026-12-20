@@ -4,7 +4,9 @@
  */
 
 import { announceToScreenReader, renderReportRegion } from './ReportsRenderer.client';
-import { initPeriodNavigator } from '@/components/molecules/PeriodNavigator.client';
+import { setActiveCurrencyCookie } from '@/components/atoms/CurrencySwitcher.client';
+import { confirmReportSelector } from '@/lib/reporting/report-selector.client';
+import { formatPeriodLabel } from '@/lib/utils/date';
 import {
   createIslandGroup,
   type IslandGroup,
@@ -14,6 +16,7 @@ import { buildReportUrl } from '@/lib/reporting/report-state';
 import { addToast } from '@/lib/stores/toastStore';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { onPageHistoryPop } from '@/lib/ui/overlay-history.client';
 
 export type ReportRange = 'monthly' | 'yearly';
 
@@ -31,11 +34,13 @@ export interface ReportRenderMessages {
 
 export interface ReportPageController<Name extends string = string> {
   readonly state: ReportState;
+  remember(): void;
   /** Fetches one `_partial` into the given regions */
   refresh(
     partial: string,
     regions: Name[],
-    messages: { announce: string; loadError: string }
+    messages: { announce: string; loadError: string },
+    query?: Record<string, string>
   ): Promise<void>;
 }
 
@@ -45,241 +50,316 @@ export interface ReportPageConfig<Name extends string> {
   /** Keyed by partial name; each matches an `<IslandRegion name>` on the page */
   regions: Record<Name, IslandRegionConfig>;
   messages: ReportRenderMessages;
-  /** Adds page-specific query params, such as income history paging */
-  extendParams?: (params: URLSearchParams) => void;
-  /** Runs whenever range or period changes, and on init */
-  onStateReset?: () => void;
   /** Document-level click handlers, attached once per page visit */
   clickHandlers?: Array<(event: MouseEvent, controller: ReportPageController<Name>) => void>;
 }
 
-function getDefaultPeriod(range: ReportRange): string {
-  const month = getWorkspaceMonth();
-  return range === 'monthly' ? month : month.slice(0, 4);
-}
-
 export function resolvePeriodLabel(range: ReportRange, period: string): string {
-  if (range === 'yearly') return period;
-  const [year, month] = period.split('-').map(Number);
-  if (!year || !month || month < 1 || month > 12) return period;
-  return new Date(year, month - 1, 1).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
+  return range === 'yearly' ? period : formatPeriodLabel(period);
 }
 
-/** Converts the period to the new range: '2024-02' -> '2024', or '2024' -> '2024-<current month>' */
 export function convertPeriodForRange(range: ReportRange, period: string): string {
-  if (range === 'yearly') return period.split('-')[0];
-  return `${period}-${getWorkspaceMonth().slice(5, 7)}`;
+  return range === 'yearly' ? period.split('-')[0] : `${period}-${getWorkspaceMonth().slice(5, 7)}`;
 }
 
-function getActiveCurrencyFromCookie(): Currency | null {
-  const match = document.cookie.match(/(?:^|;\s*)activeCurrency=([^;]*)/);
-  const value = match?.[1];
-  return value && isValidCurrency(value) ? value : null;
-}
-
-function readStateFromUrl(): Partial<ReportState> {
-  const url = new URL(window.location.href);
-  const range = url.searchParams.get('range');
-  const period = url.searchParams.get('period');
-  const state: Partial<ReportState> = {};
-  if (range === 'monthly' || range === 'yearly') state.range = range;
-  if (period) state.period = period;
-  return state;
-}
+type ReportSnapshot = { state: ReportState; regions: Record<string, string> };
 
 export function createReportPage<Name extends string>(
   config: ReportPageConfig<Name>
 ): ReportPageController<Name> {
   const state: ReportState = {
     range: 'monthly',
-    period: getDefaultPeriod('monthly'),
+    period: getWorkspaceMonth(),
     currency: 'IDR',
   };
-  const contentRegions = Object.keys(config.regions) as Name[];
-  let islands: IslandGroup<Name | 'selector'> | null = null;
-  let listenersAttached = false;
-  // The selector lists monthly or yearly periods, so a range change re-renders it before the data
-  let selectorStale = false;
+  const names = Object.keys(config.regions) as Name[];
+  const snapshots = new Map<number, ReportSnapshot>();
+  const lastPeriod: Partial<Record<ReportRange, string>> = {};
+  let scope = '';
+  let historySequence = 0;
+  let activeHistoryEntry = 0;
+  let root: HTMLElement | null = null;
+  let islands: IslandGroup<Name> | null = null;
+  let pending: ReportState | null = null;
+  let failed: ReportState | null = null;
+  let requestCurrency: Currency = state.currency;
+  let stopHistoryListener: (() => void) | undefined;
 
-  function buildParams(): URLSearchParams {
-    const params = new URLSearchParams();
-    params.set('range', state.range);
-    params.set('period', state.period);
-    config.extendParams?.(params);
+  function makeParams(selection: ReportState): URLSearchParams {
+    const params = new URLSearchParams({ range: selection.range, period: selection.period });
+    if (root?.dataset.currentUserId) params.set('user_id', root.dataset.currentUserId);
     return params;
+  }
+
+  function currentUrl(selection: ReportState): URL {
+    const url = new URL(window.location.href);
+    url.searchParams.set('range', selection.range);
+    url.searchParams.set('period', selection.period);
+    url.searchParams.set('currency', selection.currency);
+    return url;
+  }
+
+  function remember(): void {
+    const key = window.history.state?.reportEntry;
+    if (typeof key !== 'number') return;
+    snapshots.delete(key);
+    snapshots.set(key, {
+      state: { ...state },
+      regions: Object.fromEntries(
+        names.map((name) => [name, islands?.region(name)?.innerHTML ?? ''])
+      ),
+    });
+    if (snapshots.size > 16) {
+      const oldest = snapshots.keys().next().value;
+      if (oldest !== undefined) snapshots.delete(oldest);
+    }
+  }
+
+  function setError(message?: string): void {
+    const error = root?.querySelector<HTMLElement>('[data-report-update-error]');
+    if (!error) return;
+    error.hidden = !message;
+    const text = error.querySelector('[data-report-error-message]');
+    if (text) text.textContent = message ?? '';
+  }
+
+  function commitSelection(selection: ReportState): void {
+    Object.assign(state, selection);
+    lastPeriod[state.range] = state.period;
+    confirmReportSelector(state);
+    if (root) {
+      root.dataset.currentCurrency = state.currency;
+      root.dataset.currentPeriod = state.period;
+      root.dataset.currentRange = state.range;
+    }
+    const subtitle = document.querySelector('[data-header-subtitle]');
+    if (subtitle) subtitle.textContent = resolvePeriodLabel(state.range, state.period);
+    root?.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Breadcrumb"] a').forEach((link) => {
+      const url = new URL(link.href);
+      if (['/reports', '/reports/expenses', '/reports/members'].includes(url.pathname)) {
+        link.href = buildReportUrl(url.pathname, state);
+      }
+    });
+    for (const button of document.querySelectorAll<HTMLElement>(
+      '[data-report-currency] [role="radio"]'
+    )) {
+      const active = button.dataset.currencyValue === state.currency;
+      button.setAttribute('aria-checked', String(active));
+      for (const name of ['bg-accent', 'text-on-accent', 'shadow-sm']) {
+        button.classList.toggle(name, active);
+      }
+      button.tabIndex = active ? 0 : -1;
+      button.classList.toggle('text-ink', !active);
+    }
   }
 
   async function refresh(
     partial: string,
     regions: Name[],
-    messages: { announce: string; loadError: string }
+    messages: { announce: string; loadError: string },
+    query?: Record<string, string>
   ): Promise<void> {
-    if (!islands) return;
+    if (!islands || pending) return;
     try {
-      const result = await islands.refresh(buildParams(), { regions, partial });
-      if (result.status === 'rendered') announceToScreenReader(messages.announce);
-    } catch (error) {
-      console.error('Error fetching report data:', error);
+      requestCurrency = state.currency;
+      const params = makeParams(state);
+      for (const [key, value] of Object.entries(query ?? {})) params.set(key, value);
+      const result = await islands.refresh(params, { regions, partial });
+      if (result.status === 'rendered') {
+        remember();
+        announceToScreenReader(messages.announce);
+      }
+    } catch {
       addToast(messages.loadError, 'error');
     }
   }
 
-  /** Resolves false when a newer reload took the selector over. */
-  async function refreshSelector(group: IslandGroup<Name | 'selector'>): Promise<boolean> {
-    try {
-      const result = await group.refresh(buildParams(), {
-        regions: ['selector'],
-        partial: 'selector',
-      });
-      if (result.status === 'superseded') return false;
-      selectorStale = false;
-      // Once for both copies of the header slot: wire their navigators and the ReportSelector script
-      requestAnimationFrame(() => {
-        if (document.querySelector('[data-island-region="selector"] [data-period-navigator]')) {
-          initPeriodNavigator();
-        }
-        document.dispatchEvent(new CustomEvent('astro:page-load'));
-      });
-    } catch (error) {
-      // The data still loads with the old selector, as before the island group
-      console.error('Error fetching selector:', error);
-    }
-    return true;
-  }
-
-  async function reload(): Promise<void> {
+  async function request(selection: ReportState): Promise<void> {
     const group = islands;
     if (!group) return;
-    if (selectorStale && !(await refreshSelector(group))) return;
-    const rangeLabel = state.range === 'monthly' ? 'Monthly' : 'Yearly';
-    await refresh('all', contentRegions, {
-      announce: `${rangeLabel} ${config.messages.updated}`,
-      loadError: config.messages.loadError,
-    });
+    failed = null;
+    setError();
+    if (
+      selection.range === state.range &&
+      selection.period === state.period &&
+      selection.currency === state.currency
+    ) {
+      pending = null;
+      group.abort();
+      return;
+    }
+    pending = selection;
+    requestCurrency = selection.currency;
+    try {
+      const result = await group.refresh(makeParams(selection));
+      if (result.status !== 'rendered' || pending !== selection) return;
+      const currencyChanged = state.currency !== selection.currency;
+      pending = null;
+      commitSelection(selection);
+      if (currencyChanged) setActiveCurrencyCookie(state.currency);
+      activeHistoryEntry = ++historySequence;
+      window.history.pushState(
+        { ...window.history.state, reportScope: scope, reportEntry: activeHistoryEntry },
+        '',
+        currentUrl(state)
+      );
+      root?.querySelectorAll('[data-report-unavailable]').forEach((element) => element.remove());
+      remember();
+      announceToScreenReader(
+        `${resolvePeriodLabel(state.range, state.period)}, ${state.currency}: ${config.messages.updated}`
+      );
+    } catch {
+      if (pending !== selection) return;
+      pending = null;
+      failed = selection;
+      setError(
+        `${config.messages.loadError} Still showing ${resolvePeriodLabel(state.range, state.period)} in ${state.currency}.`
+      );
+    }
   }
 
-  function syncUrlAndSubtitle(): void {
-    window.history.replaceState(
-      {},
-      '',
-      buildReportUrl(window.location.pathname, { range: state.range, period: state.period })
-    );
-    const subtitle = document.querySelector('[data-header-subtitle]');
-    if (subtitle) subtitle.textContent = resolvePeriodLabel(state.range, state.period);
-  }
-
-  const controller: ReportPageController<Name> = { state, refresh };
+  const controller: ReportPageController<Name> = { state, remember, refresh };
 
   function handleRangeChange(event: Event): void {
-    state.range = (event as CustomEvent<{ range: ReportRange }>).detail.range;
-    state.period = convertPeriodForRange(state.range, state.period);
-    selectorStale = true;
-    config.onStateReset?.();
-    syncUrlAndSubtitle();
-    void reload();
+    const range = (event as CustomEvent<{ range: ReportRange }>).detail.range;
+    if (range !== 'monthly' && range !== 'yearly') return;
+    const selector = document.querySelector<HTMLElement>('[data-report-selector]');
+    const list: { key: string }[] = JSON.parse(
+      (range === 'yearly' ? selector?.dataset.yearlyPeriods : selector?.dataset.monthlyPeriods) ??
+        '[]'
+    );
+    const preferred = lastPeriod[range] ?? convertPeriodForRange(range, state.period);
+    const period =
+      list.length > 0 && !list.some(({ key }) => key === preferred) ? list[0].key : preferred;
+    void request({ ...state, range, period });
   }
 
   function handlePeriodChange(event: Event): void {
-    state.period = (event as CustomEvent<{ period: string }>).detail.period;
-    config.onStateReset?.();
-    syncUrlAndSubtitle();
-    void reload();
+    const period = (event as CustomEvent<{ period: string }>).detail.period;
+    void request({ ...state, period });
   }
 
-  const clickHandlers = (config.clickHandlers ?? []).map(
-    (handler) => (event: MouseEvent) => handler(event, controller)
-  );
+  function handleCurrencyChange(event: Event): void {
+    const { currency } = (event as CustomEvent<{ currency: string }>).detail;
+    if (!isValidCurrency(currency)) return;
+    event.preventDefault();
+    void request({ ...state, currency });
+  }
 
-  function attachListeners(): void {
-    window.addEventListener('reportRangeChange', handleRangeChange);
-    window.addEventListener('reportPeriodChange', handlePeriodChange);
-    clickHandlers.forEach((handler) => document.addEventListener('click', handler));
-    listenersAttached = true;
+  function handlePopState(event: PopStateEvent, closeOverlay?: () => void): void {
+    if (event.state?.reportScope !== scope || !islands) return;
+    event.stopImmediatePropagation();
+    if (event.state.reportEntry === activeHistoryEntry) return;
+    closeOverlay?.();
+    const snapshot = snapshots.get(event.state.reportEntry);
+    if (!snapshot) {
+      window.location.reload();
+      return;
+    }
+    islands.abort();
+    activeHistoryEntry = event.state.reportEntry;
+    const currencyChanged = state.currency !== snapshot.state.currency;
+    pending = null;
+    failed = null;
+    setError();
+    for (const name of names) {
+      const region = islands.region(name);
+      if (region)
+        (config.regions[name].render ?? renderReportRegion)(region, snapshot.regions[name]);
+    }
+    commitSelection(snapshot.state);
+    if (currencyChanged) setActiveCurrencyCookie(state.currency);
+    announceToScreenReader(
+      `${resolvePeriodLabel(state.range, state.period)}, ${state.currency}: ${config.messages.updated}`
+    );
+  }
+
+  function handleClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (target.closest('[data-report-retry]') && failed) {
+      const selection = failed;
+      const triggers = document.querySelectorAll<HTMLElement>(
+        '[data-period-range]:not([hidden]) [data-period-trigger]'
+      );
+      Array.from(triggers)
+        .find((button) => button.getClientRects().length > 0)
+        ?.focus();
+      void request(selection);
+      return;
+    }
+    for (const handler of config.clickHandlers ?? []) handler(event, controller);
   }
 
   function detach(): void {
     window.removeEventListener('reportRangeChange', handleRangeChange);
     window.removeEventListener('reportPeriodChange', handlePeriodChange);
-    clickHandlers.forEach((handler) => document.removeEventListener('click', handler));
-    listenersAttached = false;
+    window.removeEventListener('currency:request', handleCurrencyChange);
+    stopHistoryListener?.();
+    stopHistoryListener = undefined;
+    document.removeEventListener('click', handleClick);
     islands?.abort();
     islands = null;
-    selectorStale = false;
+    root = null;
+    pending = null;
+    failed = null;
+    snapshots.clear();
+    delete lastPeriod.monthly;
+    delete lastPeriod.yearly;
   }
 
   function init(): void {
-    const root = document.querySelector<HTMLElement>(config.selector);
-    if (!root) return;
-
-    const urlState = readStateFromUrl();
-
-    if (urlState.range) {
-      state.range = urlState.range;
-    } else {
-      document.querySelectorAll('[data-range]').forEach((btn) => {
-        if (btn.getAttribute('aria-pressed') === 'true') {
-          state.range = btn.getAttribute('data-range') as ReportRange;
-        }
-      });
-    }
-
-    if (urlState.period) {
-      state.period = urlState.period;
-    } else {
-      const periodInput = document.querySelector<HTMLInputElement>('[data-period-input]');
-      if (periodInput?.value) state.period = periodInput.value;
-    }
-
-    const cookieCurrency = getActiveCurrencyFromCookie();
-    if (cookieCurrency) {
-      state.currency = cookieCurrency;
-    } else {
-      const containerCurrency = document
-        .querySelector('[data-current-currency]')
-        ?.getAttribute('data-current-currency');
-      if (containerCurrency && isValidCurrency(containerCurrency)) {
-        state.currency = containerCurrency;
-      }
-    }
-
-    // The selector's synthetic astro:page-load runs init again; keep the group and its requests
-    islands ??= createIslandGroup<Name | 'selector'>({
+    const element = document.querySelector<HTMLElement>(config.selector);
+    if (!element || element === root) return;
+    root = element;
+    const url = new URL(window.location.href);
+    const range = root.dataset.currentRange ?? url.searchParams.get('range');
+    const period =
+      root.dataset.currentPeriod ?? url.searchParams.get('period') ?? getWorkspaceMonth();
+    const currency = root.dataset.currentCurrency;
+    scope = Math.random().toString(36).slice(2);
+    islands = createIslandGroup<Name>({
       endpoint: root.dataset.apiEndpoint || config.endpoint,
-      regions: { ...config.regions, selector: { busy: false, render: renderReportRegion } },
-      currency: () => state.currency,
+      regions: config.regions,
+      currency: () => requestCurrency,
+      requireAll: true,
+      root,
     });
-
-    config.onStateReset?.();
-    const subtitle = document.querySelector('[data-header-subtitle]');
-    if (subtitle) subtitle.textContent = resolvePeriodLabel(state.range, state.period);
-
-    if (!listenersAttached) attachListeners();
+    commitSelection({
+      range: range === 'yearly' ? 'yearly' : 'monthly',
+      period,
+      currency: currency && isValidCurrency(currency) ? currency : 'IDR',
+    });
+    activeHistoryEntry = ++historySequence;
+    window.history.replaceState(
+      { ...window.history.state, reportScope: scope, reportEntry: activeHistoryEntry },
+      '',
+      currentUrl(state)
+    );
+    remember();
+    window.addEventListener('reportRangeChange', handleRangeChange);
+    window.addEventListener('reportPeriodChange', handlePeriodChange);
+    window.addEventListener('currency:request', handleCurrencyChange);
+    stopHistoryListener = onPageHistoryPop(handlePopState);
+    document.addEventListener('click', handleClick);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
   document.addEventListener('astro:page-load', init);
   document.addEventListener('astro:before-swap', detach);
-
   return controller;
 }
 
 /** Opens the category drill-down modal for `[data-view-details]` buttons in injected partials. */
 export function openCategoryDrillDown(event: MouseEvent, controller: ReportPageController): void {
-  const btn = (event.target as HTMLElement).closest('[data-view-details]');
+  const btn = (event.target as HTMLElement).closest<HTMLElement>('[data-view-details]');
   if (!btn) return;
 
   const categoryId = btn.getAttribute('data-category-id');
   const categoryName = btn.getAttribute('data-category-name');
   if (!categoryId || !categoryName) return;
 
-  const budgetLimit = btn.getAttribute('data-budget-limit');
+  const budgetLimit = btn.dataset.budgetLimit || null;
   document.dispatchEvent(
     new CustomEvent('open-category-drilldown', {
       detail: {
@@ -287,8 +367,11 @@ export function openCategoryDrillDown(event: MouseEvent, controller: ReportPageC
         categoryName,
         categoryIcon: btn.getAttribute('data-category-icon'),
         categoryColor: btn.getAttribute('data-category-color'),
-        spent: parseFloat(btn.getAttribute('data-spent') || '0'),
-        budgetLimit: budgetLimit ? parseFloat(budgetLimit) : null,
+        spent: btn.dataset.spent ?? '0',
+        budgetLimit,
+        userId:
+          btn.closest<HTMLElement>('[data-current-user-id]')?.dataset.currentUserId || undefined,
+        categoryType: btn.getAttribute('data-category-type') ?? undefined,
         period: controller.state.period,
         currency: controller.state.currency,
       },

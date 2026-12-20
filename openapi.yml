@@ -80,6 +80,14 @@ tags:
     description: Financial intelligence reports (monthly and yearly aggregations)
   - name: Recurring
     description: Recurring template and occurrence management
+  - name: Exchange Rates
+    description: Monthly exchange rates used to convert between workspace currencies
+  - name: FIRE
+    description: Settings behind the FIRE summary
+  - name: Sinking Funds
+    description: Sinking funds and the safe-to-spend figure
+  - name: Schedule
+    description: Income scheduled from holdings and expenses from recurring templates, by calendar year
   - name: Admin
     description: Admin-only endpoints for system monitoring and diagnostics
   - name: Meta
@@ -98,12 +106,18 @@ paths:
     $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1sign-out'
   /api/auth/two-factor/enable:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1enable'
+  /api/app-lock:
+    $ref: './openapi/paths/app-lock.yml#/paths/~1api~1app-lock'
   /api/auth/two-factor/verify-totp:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1verify-totp'
   /api/auth/two-factor/verify-backup-code:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1verify-backup-code'
   /api/auth/two-factor/disable:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1disable'
+  /api/auth/two-factor/start-replacement:
+    $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1start-replacement'
+  /api/auth/two-factor/finish-replacement:
+    $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1finish-replacement'
   /api/auth/two-factor/generate-backup-codes:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1generate-backup-codes'
   /api/auth/request-password-reset:
@@ -123,6 +137,8 @@ paths:
     $ref: './openapi/paths/user.yml#/paths/~1api~1user~1sessions'
   /api/user/password:
     $ref: './openapi/paths/user.yml#/paths/~1api~1user~1password'
+  /api/security/audit-logs:
+    $ref: './openapi/paths/security.yml#/paths/~1api~1security~1audit-logs'
   # Workspace endpoints
   /api/workspace/settings:
     $ref: './openapi/paths/workspace.yml#/paths/~1api~1workspace~1settings'
@@ -134,6 +150,11 @@ paths:
     $ref: './openapi/paths/workspace.yml#/paths/~1api~1workspace~1invitations'
   /api/workspace/invitations/{invitationId}:
     $ref: './openapi/paths/workspace.yml#/paths/~1api~1workspace~1invitations~1{invitationId}'
+
+  /api/onboarding/budgets:
+    $ref: './openapi/paths/onboarding.yml#/paths/~1api~1onboarding~1budgets'
+  /api/onboarding/skip-first-expense:
+    $ref: './openapi/paths/onboarding.yml#/paths/~1api~1onboarding~1skip-first-expense'
 
   /api/transactions:
     $ref: './openapi/paths/transactions.yml#/paths/~1api~1transactions'
@@ -176,6 +197,10 @@ paths:
     $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1transfer-owner'
   /api/accounts/transfer:
     $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1transfer'
+  /api/accounts/{id}/cashflows:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1cashflows'
+  /api/accounts/{id}/cashflows/{cashflowId}:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1cashflows~1{cashflowId}'
   # Budget CRUD endpoints (new)
   /api/budgets:
     $ref: './openapi/paths/budgets.yml#/paths/~1api~1budgets'
@@ -215,6 +240,46 @@ paths:
     $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1members'
   /api/reports/category-drilldown:
     $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1category-drilldown'
+  /api/reports/fire:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1fire'
+  /api/reports/fire/projection:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1fire~1projection'
+  /api/reports/monthly-summary:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1monthly-summary'
+  /api/reports/net-worth-breakdown:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1net-worth-breakdown'
+  /api/reports/investment-performance:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1investment-performance'
+  /api/settings/fire:
+    $ref: './openapi/paths/settings.yml#/paths/~1api~1settings~1fire'
+  /api/exchange-rates:
+    $ref: './openapi/paths/exchange-rates.yml#/paths/~1api~1exchange-rates'
+  /api/exchange-rates/{id}:
+    $ref: './openapi/paths/exchange-rates.yml#/paths/~1api~1exchange-rates~1{id}'
+  /api/sinking-funds:
+    $ref: './openapi/paths/sinking-funds.yml#/paths/~1api~1sinking-funds'
+  /api/sinking-funds/{id}:
+    $ref: './openapi/paths/sinking-funds.yml#/paths/~1api~1sinking-funds~1{id}'
+  /api/sinking-funds/safe-to-spend:
+    $ref: './openapi/paths/sinking-funds.yml#/paths/~1api~1sinking-funds~1safe-to-spend'
+  /api/accounts/{id}/schedule:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule'
+  /api/accounts/{id}/schedule/overrides/{month}:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule~1overrides~1{month}'
+  /api/accounts/{id}/schedule/rate-steps:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule~1rate-steps'
+  /api/accounts/{id}/schedule/rate-steps/{stepId}:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule~1rate-steps~1{stepId}'
+  /api/schedule:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule'
+  /api/schedule/expenses:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1expenses'
+  /api/schedule/settings:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1settings'
+  /api/schedule/receipts:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1receipts'
+  /api/schedule/receipts/{transactionId}:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1receipts~1{transactionId}'
   /api/recurring:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring'
   /api/recurring/{id}:

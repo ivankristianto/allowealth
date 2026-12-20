@@ -1,0 +1,21 @@
+---
+/** The monthly reconciliation dialog's content, refreshed with the month. */
+
+import AccountReconciliationCard from '../organisms/AccountReconciliationCard.astro';
+import type { ReconciliationCurrencyRow } from '@/lib/types/account';
+
+export interface Props {
+  reconciliation: ReconciliationCurrencyRow[];
+  periodLabel: string;
+  periodStart: Date;
+  periodEnd: Date;
+}
+
+const props = Astro.props;
+---
+
+{props.reconciliation.length > 0 ? (
+  <AccountReconciliationCard {...props} />
+) : (
+  <p class="py-6 pr-10 text-sm text-ink-muted">Nothing moved in {props.periodLabel}.</p>
+)}

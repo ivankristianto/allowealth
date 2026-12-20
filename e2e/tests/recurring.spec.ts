@@ -18,6 +18,32 @@ test.describe('Recurring transactions', () => {
     await expect(page.locator('#recurring-template-drawer.drawer-open')).toBeVisible();
 
     const form = page.locator('#recurring-template-form');
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = 'dark';
+    });
+    const selectedType = form.locator('label:has(input[name="type"]:checked)');
+    const surfaceStrong = await form.evaluate((element) =>
+      getComputedStyle(element).getPropertyValue('--color-surface-strong').trim()
+    );
+    const selectedBackground = await form.evaluate((element, color) => {
+      const sample = document.createElement('span');
+      sample.style.backgroundColor = color;
+      element.append(sample);
+      const background = getComputedStyle(sample).backgroundColor;
+      sample.remove();
+      return background;
+    }, surfaceStrong);
+    const expense = form.getByRole('radio', { name: 'Expense' });
+    const income = form.getByRole('radio', { name: 'Income' });
+    await expect(expense).toBeChecked();
+    await expect(selectedType).toHaveCSS('background-color', selectedBackground);
+    await expense.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(income).toBeChecked();
+    await expect(selectedType).toHaveCSS('background-color', selectedBackground);
+    await page.keyboard.press('ArrowLeft');
+    await expect(expense).toBeChecked();
+
     await form.locator('input[name="name"]').fill(templateName);
     await form.locator('input[name="amount"]').fill('123456');
     await form.locator('select[name="category_id"]').selectOption({ label: categoryName });
@@ -30,6 +56,13 @@ test.describe('Recurring transactions', () => {
     await expect(page.locator('[data-testid="recurring-template-list"]')).toContainText(
       templateName
     );
+
+    await page.getByRole('button', { name: `Actions for ${templateName}` }).click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Edit Recurring' })).toBeVisible();
+    await expect(expense).toBeChecked();
+    await expect(selectedType).toHaveCSS('background-color', selectedBackground);
+    await page.keyboard.press('Escape');
 
     const pendingCard = page
       .locator('[data-testid="recurring-pending-card"]:visible')

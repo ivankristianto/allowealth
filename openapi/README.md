@@ -19,10 +19,20 @@ openapi/
 │   ├── budget.yml                   # Budget overview and alerts endpoints
 │   ├── budgets.yml                  # Budget CRUD endpoints
 │   ├── forecast.yml                 # Forecast endpoints
+│   ├── recurring.yml                # Recurring templates, occurrences, calendar and stats
+│   ├── schedule.yml                 # Investment schedule, receipt links and the expenses year view
 │   ├── calculators.yml              # Calculator endpoints (JSON or rendered HTML partial)
 │   ├── reports.yml                  # Reports endpoints
+│   ├── exchange-rates.yml           # Monthly exchange rate endpoints
+│   ├── sinking-funds.yml            # Sinking funds and safe-to-spend
+│   ├── settings.yml                 # FIRE settings
 │   ├── mcp.yml                      # MCP JSON-RPC endpoint (OAuth tokens and app passwords)
 │   ├── meta.yml                     # GET /api/openapi.json and GET /api/app-password/self
+│   ├── mfa.yml                      # Two-factor setup and verification
+│   ├── security.yml                 # Security page endpoints (audit log download)
+│   ├── app-lock.yml                 # App lock state for the current browser profile
+│   ├── onboarding.yml               # Onboarding steps
+│   ├── admin.yml                    # Super admin overview endpoints
 │   └── admin-diagnostics.yml        # Admin diagnostics endpoint
 ├── schemas/                         # Reusable data model definitions
 │   ├── ApiErrorResponse.yml         # Base API response schema
@@ -92,6 +102,9 @@ openapi/
 │   ├── CategoryDrilldownData.yml    # Category drilldown data
 │   ├── CategoryDrilldownTransaction.yml # Transaction row in a category drilldown
 │   ├── ForecastTimelinePoint.yml    # One point of the wealth forecast timeline
+│   │
+│   │ # Exchange rates, analytics and FIRE
+│   ├── FireAnalytics.yml            # Exchange rates, monthly summary, net worth, FIRE, sinking funds, cashflows
 │   │
 │   │ # Recurring schemas
 │   ├── ConfirmOccurrenceResponse.yml # Confirm result (raw transaction row)

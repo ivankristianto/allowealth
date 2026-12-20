@@ -1,0 +1,249 @@
+---
+/** Sinking funds: the list, and one dialog that adds a fund or changes one. */
+import { Pencil, Plus, Trash } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+import FieldError from '@/components/atoms/FieldError.astro';
+import Label from '@/components/atoms/Label.astro';
+import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
+import Modal from '@/components/molecules/Modal.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { SinkingFund } from '@/lib/contracts/fire-analytics';
+import { formatMoneyString, formatPercentString } from '@/lib/fire/format';
+import { monthLabel } from '@/lib/fire/report-view';
+import { switchSmClass } from '@/lib/ui/switch';
+
+interface Props {
+  funds: SinkingFund[];
+  currencies: Currency[];
+  categories: Array<{ id: string; name: string }>;
+  currentMonth: string;
+}
+
+const { funds, currencies, categories, currentMonth } = Astro.props;
+const categoryName = new Map(categories.map((category) => [category.id, category.name]));
+const cardClass = 'card rounded-card border border-edge bg-surface shadow-sm';
+const fieldClass =
+  'input min-h-11 w-full rounded-lg border border-edge bg-surface px-4 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+const selectClass =
+  'select min-h-11 w-full rounded-lg border border-edge bg-surface pl-4 pr-10 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
+---
+
+<div class="space-y-3 sm:space-y-4" data-sinking-funds data-current-month={currentMonth}>
+  <section class={cardClass} aria-labelledby="sinking-funds-title">
+    <div class="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
+      <div class="min-w-0">
+        <h2 id="sinking-funds-title" class="text-base font-semibold text-primary">
+          Funds
+        </h2>
+        <p class="text-sm text-ink-muted">
+          Each active fund reserves its monthly amount out of liquid cash, up to its target.
+          Spending in a linked category draws the reserve down.
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="accent"
+        className="min-h-11 gap-2 rounded-lg sm:rounded-xl"
+        data-fund-add
+      >
+        <Plus size={18} class="stroke-current" aria-hidden="true" />
+        Add fund
+      </Button>
+    </div>
+
+    {funds.length === 0 ? (
+      <p class="border-t border-edge px-3 py-4 text-sm text-ink-muted sm:px-4" data-funds-empty>
+        No sinking funds yet. Add one for a cost you can see coming, such as school fees, a holiday
+        or a yearly insurance premium.
+      </p>
+    ) : (
+      <ul class="divide-y divide-edge border-t border-edge" data-funds-list>
+        {funds.map((fund) => {
+          const money = (amount: string) => formatMoneyString(amount, fund.currency);
+          const linked = fund.linked_category_id && categoryName.get(fund.linked_category_id);
+          return (
+            <li class="flex items-start gap-2 py-2 pr-1 pl-3 sm:pl-4" data-fund-row={fund.id}>
+              <div class="min-w-0 flex-1 py-1">
+                <p class="flex flex-wrap items-center gap-x-2 font-semibold">
+                  <span class="min-w-0 wrap-anywhere">{fund.name}</span>
+                  {!fund.is_active && (
+                    <span class="badge badge-outline text-ink-muted">Paused</span>
+                  )}
+                </p>
+                <p class="font-mono text-sm tabular-nums">
+                  {money(fund.reserved_amount)}
+                  <span class="text-ink-muted"> of {money(fund.target_amount)}</span>
+                  {fund.pct_funded && (
+                    <span class="font-sans text-ink-muted">
+                      {' '}
+                      · {formatPercentString(fund.pct_funded, 0)} funded
+                    </span>
+                  )}
+                </p>
+                <p class="text-sm text-ink-muted">
+                  {money(fund.monthly_allocation)} a month since {monthLabel(fund.start_month)}
+                  {linked && ` · draws on ${linked}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                class={iconButtonClass}
+                aria-label={`Edit ${fund.name}`}
+                data-fund-edit
+                data-fund={JSON.stringify(fund)}
+              >
+                <Pencil size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                class={iconButtonClass}
+                aria-label={`Delete ${fund.name}`}
+                data-fund-delete
+                data-id={fund.id}
+                data-name={fund.name}
+              >
+                <Trash size={18} aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </section>
+</div>
+
+<Modal id="sinking-fund-modal" title="Add fund" size="md">
+  <form method="post" class="space-y-4" data-fund-form novalidate>
+    <input type="hidden" name="id" />
+    <div>
+      <Label htmlFor="fund-name">Name</Label>
+      <input
+        id="fund-name"
+        aria-describedby="fund-name-error"
+        name="name"
+        type="text"
+        required
+        maxlength="100"
+        placeholder="School fees"
+        class={fieldClass}
+      />
+      <FieldError fieldId="fund-name" name="name" />
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="min-w-0">
+        <Label htmlFor="fund-target">Target amount</Label>
+        <input
+          id="fund-target"
+          aria-describedby="fund-target-error"
+          name="target_amount"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          required
+          class:list={[fieldClass, 'font-mono tabular-nums']}
+          data-fund-amount
+        />
+        <FieldError fieldId="fund-target" name="target_amount" />
+      </div>
+      <div class="min-w-0">
+        <Label htmlFor="fund-monthly">Set aside each month</Label>
+        <input
+          id="fund-monthly"
+          aria-describedby="fund-monthly-error"
+          name="monthly_allocation"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          required
+          class:list={[fieldClass, 'font-mono tabular-nums']}
+          data-fund-amount
+        />
+        <FieldError fieldId="fund-monthly" name="monthly_allocation" />
+      </div>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="min-w-0">
+        <Label htmlFor="fund-currency">Currency</Label>
+        <select
+          id="fund-currency"
+          name="currency"
+          class={selectClass}
+          aria-describedby="fund-currency-hint"
+        >
+          {currencies.map((currency) => (
+            <option value={currency}>{currency}</option>
+          ))}
+        </select>
+        <p
+          id="fund-currency-hint"
+          class="mt-1 hidden text-sm text-ink-muted"
+          data-fund-currency-hint
+        >
+          A fund keeps the currency it was created in.
+        </p>
+      </div>
+      <div class="min-w-0">
+        <Label htmlFor="fund-start">First month</Label>
+        <input
+          id="fund-start"
+          aria-describedby="fund-start-error"
+          name="start_month"
+          type="month"
+          required
+          pattern="\d{4}-(0[1-9]|1[0-2])"
+          placeholder="YYYY-MM"
+          class={fieldClass}
+        />
+        <FieldError fieldId="fund-start" name="start_month" />
+      </div>
+    </div>
+    <div>
+      <Label htmlFor="fund-category">Linked category</Label>
+      <select
+        id="fund-category"
+        name="linked_category_id"
+        class={selectClass}
+        aria-describedby="fund-category-hint"
+      >
+        <option value="">None</option>
+        {categories.map((category) => (
+          <option value={category.id}>{category.name}</option>
+        ))}
+      </select>
+      <p id="fund-category-hint" class="mt-1 text-sm text-ink-muted">
+        Optional. Spending in this category is paid out of the fund.
+      </p>
+    </div>
+    <label class="hidden min-h-11 items-center justify-between gap-3" data-fund-active-row>
+      <span class="text-sm font-semibold">Active</span>
+      <input type="checkbox" role="switch" name="is_active" class={switchSmClass} checked />
+    </label>
+
+    <p class="alert alert-danger hidden text-sm" role="alert" data-fund-error></p>
+
+    <div class="modal-footer">
+      <Button type="button" variant="ghost" className="min-h-11 rounded-2xl" data-fund-cancel>
+        Cancel
+      </Button>
+      <Button type="submit" variant="accent" className="min-h-11 rounded-2xl" data-fund-save>
+        Save fund
+      </Button>
+    </div>
+  </form>
+</Modal>
+
+<div data-fund-delete-modal data-id="sinking-fund-delete-modal">
+  <ConfirmationModal
+    id="sinking-fund-delete-modal"
+    title="Delete this fund?"
+    description="Its reserved cash goes back to safe to spend. Transactions are not touched."
+    confirmLabel="Delete fund"
+    confirmLoadingLabel="Deleting..."
+    confirmTestId="fund-delete-confirm"
+  />
+</div>
+
+<script>
+  import './sinking-funds.client';
+</script>

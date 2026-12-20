@@ -12,6 +12,7 @@ export interface FetchPartialOptions {
   /** Sent as a JSON body. */
   json?: unknown;
   signal?: AbortSignal;
+  redirect?: RequestRedirect;
 }
 
 export class PartialRequestError extends Error {
@@ -62,6 +63,7 @@ export async function fetchPartial(
     credentials: 'include',
     body: options.json === undefined ? undefined : JSON.stringify(options.json),
     signal: options.signal,
+    redirect: options.redirect,
   });
   const body = await response.text();
   if (!response.ok) {

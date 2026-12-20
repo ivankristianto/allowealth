@@ -20,6 +20,7 @@ const ISLAND_HOSTS: Record<string, string> = {
   'src/pages/api/recurring/overview.ts': 'src/pages/recurring/index.astro',
   'src/pages/api/account-categories/index.ts': 'src/pages/accounts/categories/index.astro',
   'src/pages/api/forecast/index.ts': 'src/pages/forecast/index.astro',
+  'src/pages/api/accounts/index.ts': 'src/pages/accounts/index.astro',
 };
 
 // The tsconfig path aliases that can point at a component

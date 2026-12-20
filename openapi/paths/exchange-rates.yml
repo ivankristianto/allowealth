@@ -1,0 +1,122 @@
+# Exchange rate endpoint paths
+paths:
+  /api/exchange-rates:
+    get:
+      tags: [Exchange Rates]
+      summary: List monthly exchange rates
+      description: |
+        Stored rates of the workspace, newest month first, plus the latest rate and the
+        12-month median for each currency pair that has rates after filtering. A rate is quote
+        units per 1 base unit: USD to IDR at 16250 means 1 USD is 16250 IDR. Rates are decimal
+        strings with up to 6 decimal places.
+      x-required-permission: fx:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: base_currency
+          in: query
+          description: Only rates with this base currency.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/Currency'
+        - name: quote_currency
+          in: query
+          description: Only rates with this quote currency.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/Currency'
+        - name: start_month
+          in: query
+          description: First month to include.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/Month'
+        - name: end_month
+          in: query
+          description: Last month to include. Must not be before `start_month`.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/Month'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/ExchangeRatesListResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    post:
+      tags: [Exchange Rates]
+      summary: Insert or replace monthly exchange rates
+      description: |
+        Upserts 1 to 240 rates by currency pair and month, so the same request imports a
+        history and corrects a single month. All entries are written, or none. Sending the same
+        body twice leaves the stored rows unchanged. The same pair and month twice in one
+        request is a 400.
+
+        A workspace admin or member may call it with a session. An app password needs the opt-in permission named below.
+      x-required-permission: fx:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/FireAnalytics.yml#/UpsertExchangeRatesRequest'
+      responses:
+        '200':
+          description: The saved rates, in request order
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/UpsertExchangeRatesResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/exchange-rates/{id}:
+    delete:
+      tags: [Exchange Rates]
+      summary: Delete one stored exchange rate
+      description: |
+        Removes one rate of the workspace. A rate of another workspace returns 404.
+
+        A workspace admin or member may call it with a session. An app password needs the opt-in permission named below.
+      x-required-permission: fx:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      responses:
+        '200':
+          description: The rate was deleted
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/DeletedIdResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

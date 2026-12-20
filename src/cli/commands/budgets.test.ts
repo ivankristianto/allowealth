@@ -3,7 +3,6 @@ import { runCreate, runDelete, runGet, runList, runUpdate, type BudgetsDeps } fr
 
 function createDeps(
   spies: {
-    resolveTarget?: (args: Record<string, unknown>) => Promise<unknown>;
     createBudget?: (input: unknown) => Promise<unknown>;
     getBudgetById?: (id: string, workspaceId: string) => Promise<unknown>;
     findAllBudgets?: (
@@ -19,7 +18,6 @@ function createDeps(
   } = {}
 ): BudgetsDeps {
   return {
-    resolveTarget: spies.resolveTarget ?? (async () => undefined),
     createService: async () => ({
       createBudget: spies.createBudget ?? (async () => ({ id: 'bud-created' })),
       getBudgetById: spies.getBudgetById ?? (async () => ({ id: 'bud-1' })),
@@ -36,34 +34,6 @@ function createDeps(
 }
 
 describe('budgets command mapping', () => {
-  it('calls resolveTarget in every run path', async () => {
-    const resolveCalls: string[] = [];
-    const deps = createDeps({
-      resolveTarget: async () => {
-        resolveCalls.push('called');
-      },
-    });
-
-    await runCreate(
-      {
-        'workspace-id': 'ws-1',
-        'user-id': 'user-1',
-        'category-id': 'cat-1',
-        month: 1,
-        year: 2025,
-        'budget-amount': '100',
-        currency: 'USD',
-      },
-      deps
-    );
-    await runGet({ id: 'bud-1', 'workspace-id': 'ws-1' }, deps);
-    await runList({ 'workspace-id': 'ws-1', month: 1, year: 2025 }, deps);
-    await runUpdate({ id: 'bud-1', 'workspace-id': 'ws-1', notes: 'x' }, deps);
-    await runDelete({ id: 'bud-1', 'workspace-id': 'ws-1', yes: true }, deps);
-
-    expect(resolveCalls).toHaveLength(5);
-  });
-
   it('maps create args to BudgetService.createBudget payload', async () => {
     let payload: unknown;
     const deps = createDeps({

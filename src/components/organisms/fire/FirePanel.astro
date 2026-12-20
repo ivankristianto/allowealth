@@ -1,0 +1,29 @@
+---
+/** One bordered section of the FIRE report: a heading, an optional aside, then the content. */
+interface Props {
+  id: string;
+  title: string;
+  testId?: string;
+  class?: string;
+}
+
+const { id, title, testId, class: className } = Astro.props;
+---
+
+<section
+  class:list={['min-w-0 rounded-card border border-edge bg-surface', className]}
+  aria-labelledby={`${id}-title`}
+  data-testid={testId}
+>
+  <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-3 py-3 sm:px-4">
+    <h2 id={`${id}-title`} class="text-lg font-bold">
+      {title}
+    </h2>
+    {Astro.slots.has('aside') && (
+      <p class="text-sm text-ink-muted">
+        <slot name="aside" />
+      </p>
+    )}
+  </div>
+  <slot />
+</section>

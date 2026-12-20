@@ -101,6 +101,40 @@ export const PERMISSIONS = [
     label: 'Read reports',
     description: 'View expense, income, member and category reports.',
   },
+  {
+    id: 'analytics:read',
+    label: 'Read analytics',
+    description:
+      'View the monthly summary, net worth breakdown, investment performance, FIRE summary and FIRE settings. Rows that name an account also need Read accounts.',
+  },
+  {
+    id: 'analytics:write',
+    label: 'Manage FIRE settings',
+    description: 'Change the FIRE settings the analytics are computed with.',
+    optIn: true,
+  },
+  {
+    id: 'fx:read',
+    label: 'Read exchange rates',
+    description: 'View stored monthly exchange rates, the latest rate and the 12-month median.',
+  },
+  {
+    id: 'fx:write',
+    label: 'Manage exchange rates',
+    description: 'Add, replace and delete monthly exchange rates.',
+    optIn: true,
+  },
+  {
+    id: 'funds:read',
+    label: 'Read sinking funds',
+    description: 'View sinking funds and the safe-to-spend figure.',
+  },
+  {
+    id: 'funds:write',
+    label: 'Manage sinking funds',
+    description: 'Create, edit and delete sinking funds.',
+    optIn: true,
+  },
 ] as const satisfies readonly {
   id: `${string}:${string}`;
   label: string;

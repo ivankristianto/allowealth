@@ -1,3 +1,4 @@
+import { getReportPeriods } from '@/lib/reporting/report-view';
 import { afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { reportService, workspaceMetaService, workspaceService } from '@/services';
 
@@ -35,7 +36,9 @@ const mockIncomeReport = {
     growthVsPreviousPeriod: '15.5',
     previousPeriodLabel: 'Jan 2026',
   },
-  sourceMix: [{ name: 'Salary', value: '10000000' }],
+  sourceMix: [
+    { id: 'testSalaryCategory123', name: 'Salary', value: '10000000', sourceType: 'active' },
+  ],
   sourceGroupTrend: [{ name: 'Jan', active: '10000000', passive: '2500000', other: '500000' }],
   members: [{ userId: 'user-1', userName: 'Test', totalIncome: '13000000', transactionCount: 5 }],
   history: {
@@ -100,7 +103,7 @@ describe('/api/reports/income contract', () => {
 
     const response = await GET(
       createApiContext(
-        'http://localhost/api/reports/income?range=monthly&period=2026-02&_render=html&_partial=all'
+        `http://localhost/api/reports/income?range=monthly&period=${getReportPeriods('UTC').monthlyPeriods[0].key}&_render=html&_partial=all`
       )
     );
     expect(response.status).toBe(200);

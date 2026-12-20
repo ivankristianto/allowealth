@@ -17,6 +17,7 @@ import GoogleButton from '../components/atoms/GoogleButton.astro';
 import { BuildingComplex, Eye, EyeOff, TriangleAlert, CircleCheck } from '@lucide/astro';
 import { workspaceInvitationService, workspaceService } from '@/services';
 import Turnstile from '../components/atoms/Turnstile.astro';
+import { getMfaGeneration, MFA_SIGNUP_MESSAGE } from '@/lib/auth/mfa-policy';
 import { getSignupMode } from '@/lib/auth/signup-mode';
 import { getGoogleAuthErrorMessage } from '@/services/auth.service';
 import { spinnerClass } from '@/lib/ui/spinner';
@@ -27,6 +28,7 @@ const url = new URL(Astro.request.url);
 const token = url.searchParams.get('token');
 const error = url.searchParams.get('error');
 const signupMode = getSignupMode();
+const registrationPaused = Boolean(getMfaGeneration());
 const isPublicSignupEnabled = signupMode === 'public';
 
 // Error messages mapping
@@ -87,7 +89,7 @@ function getInvitationErrorCode(error: unknown): InvitationErrorCode | undefined
 }
 
 // Validate invitation token if present
-if (token) {
+if (token && !registrationPaused) {
   try {
     const invitationData = await workspaceInvitationService.validateAndGet(token);
     const workspace = await workspaceService.findById(invitationData.workspace_id);
@@ -128,15 +130,25 @@ const invitationErrorMessage =
   invitationError || 'Unable to validate invitation. Please try again.';
 ---
 
-<AuthLayout title={isInvitationSignup ? 'allowealth - Join Workspace' : 'allowealth - Sign Up'}>
-  {showInvitationRequired ? (
-    <div class="card bg-surface shadow-2xl border border-edge">
-      <div class="card-section p-8">
+<AuthLayout title={isInvitationSignup ? 'Join Workspace' : 'Sign Up'}>
+  {registrationPaused ? (
+    <div class="card bg-surface border border-edge">
+      <div class="card-section space-y-4 p-4 sm:p-6">
+        <h1 class="text-xl font-semibold">Registration paused</h1>
+        <p>{MFA_SIGNUP_MESSAGE}</p>
+        <a class="link link-primary" href="/login">
+          Sign in
+        </a>
+      </div>
+    </div>
+  ) : showInvitationRequired ? (
+    <div class="card bg-surface border border-edge">
+      <div class="card-section p-4 sm:p-6">
         <div class="flex flex-col items-center gap-4 text-center">
           <div class="w-16 h-16 rounded-full bg-warning/10 flex items-center justify-center">
             <TriangleAlert size={32} class="text-warning stroke-current" aria-hidden="true" />
           </div>
-          <h2 class="text-2xl font-bold">Invitation Required</h2>
+          <h1 class="text-xl font-semibold">Invitation Required</h1>
           <p class="text-ink/70">
             Signup is currently invite-only. Ask your workspace admin for an invitation link.
           </p>
@@ -150,13 +162,13 @@ const invitationErrorMessage =
     </div>
   ) : hasInvitationError ? (
     // Show error state for invalid/expired invitation
-    <div class="card bg-surface shadow-2xl border border-edge">
-      <div class="card-section p-8">
+    <div class="card bg-surface border border-edge">
+      <div class="card-section p-4 sm:p-6">
         <div class="flex flex-col items-center gap-4 text-center">
           <div class="w-16 h-16 rounded-full bg-danger/10 flex items-center justify-center">
             <TriangleAlert size={32} class="text-danger stroke-current" aria-hidden="true" />
           </div>
-          <h2 class="text-2xl font-bold text-danger">Invalid Invitation</h2>
+          <h1 class="text-xl font-semibold text-danger">Invalid Invitation</h1>
           <p class="text-ink/70">{invitationErrorMessage}</p>
           <div class="flex gap-4 mt-4">
             <a href="/login" class="button button-ghost rounded-2xl" data-astro-reload>
@@ -167,16 +179,16 @@ const invitationErrorMessage =
       </div>
     </div>
   ) : (
-    <div class="card bg-surface shadow-2xl border border-edge">
-      <div class="card-section p-8">
+    <div class="card bg-surface border border-edge">
+      <div class="card-section p-4 sm:p-6">
         {/* Invitation banner */}
         {isInvitationSignup && invitation && (
           <div class="bg-accent/10 border border-accent/20 rounded-2xl p-4 mb-6">
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
               <div class="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center">
                 <BuildingComplex size={20} class="text-accent stroke-current" aria-hidden="true" />
               </div>
-              <div class="flex-1">
+              <div class="min-w-0 flex-1 wrap-anywhere">
                 <p class="text-sm text-ink/70">You've been invited to join</p>
                 <p class="font-bold text-ink">{invitation.workspaceName}</p>
               </div>
@@ -185,23 +197,21 @@ const invitationErrorMessage =
           </div>
         )}
 
-        <h2 class="text-2xl font-bold mb-6 text-center">
+        <h1 class="text-xl font-semibold mb-6 text-center">
           {isInvitationSignup ? 'Complete Your Account' : 'Create Account'}
-        </h2>
+        </h1>
 
         {!isInvitationSignup && (
           <>
             <GoogleButton action="Sign up" />
-            <div class={`${divider} gap-4 text-ink/40 text-xs uppercase tracking-widest my-2`}>
-              or
-            </div>
+            <div class={`${divider} gap-4 text-ink-muted text-xs my-2`}>or</div>
           </>
         )}
 
         <form
           method="post"
           id="signup-form"
-          class="space-y-5"
+          class="space-y-4"
           data-signup-form
           data-invitation-token={token || ''}
           novalidate
@@ -225,7 +235,7 @@ const invitationErrorMessage =
               name="name"
               placeholder="Enter your full name"
               required
-              className="rounded-full py-4 px-6 h-14 text-base font-bold border border-edge"
+              className="rounded-lg min-h-11 px-3 text-base border border-edge"
             />
           </div>
 
@@ -234,13 +244,13 @@ const invitationErrorMessage =
               Email Address
             </Label>
             {isInvitationSignup && invitation ? (
-              <div class="flex items-center gap-3 h-14 py-4 px-6 bg-surface-raised rounded-full border border-edge">
+              <div class="flex min-h-11 min-w-0 items-center gap-3 rounded-lg border border-edge bg-surface-raised px-3 py-2">
                 <CircleCheck
                   size={20}
                   class="stroke-current text-accent shrink-0"
                   aria-hidden="true"
                 />
-                <span class="text-base font-bold">{invitation.email}</span>
+                <span class="min-w-0 wrap-anywhere text-sm font-medium">{invitation.email}</span>
                 <input type="hidden" name="email" value={invitation.email} />
               </div>
             ) : (
@@ -250,7 +260,7 @@ const invitationErrorMessage =
                 name="email"
                 placeholder="your.email@example.com"
                 required
-                className="rounded-full py-4 px-6 h-14 text-base font-bold border border-edge"
+                className="rounded-lg min-h-11 px-3 text-base border border-edge"
               />
             )}
           </div>
@@ -263,7 +273,7 @@ const invitationErrorMessage =
             required={true}
             showStrength={true}
             showRequirements={true}
-            inputClassName="rounded-full py-4 pl-6 h-14 text-base font-bold border border-edge"
+            inputClassName="rounded-lg min-h-11 pl-3 text-base border border-edge"
           />
 
           <div>
@@ -277,7 +287,7 @@ const invitationErrorMessage =
                 name="confirm-password"
                 placeholder="Re-enter your password"
                 required
-                className="rounded-full py-4 pl-6 h-14 text-base font-bold border border-edge pr-12"
+                className="rounded-lg min-h-11 pl-3 text-base border border-edge pr-12"
               />
               <Button
                 type="button"
@@ -303,7 +313,7 @@ const invitationErrorMessage =
                 id="workspace-name"
                 name="workspaceName"
                 placeholder="My Family Finances"
-                className="rounded-full py-4 px-6 h-14 text-base font-bold border border-edge"
+                className="rounded-lg min-h-11 px-3 text-base border border-edge"
               />
               <p class="text-xs text-ink/50 mt-2 ml-4">
                 Leave blank to use your name as workspace name.
@@ -315,12 +325,7 @@ const invitationErrorMessage =
           <Turnstile />
 
           <div class="pt-2">
-            <Button
-              type="submit"
-              variant="accent"
-              className="w-full h-14 rounded-full"
-              data-submit-button
-            >
+            <Button type="submit" variant="accent" className="w-full min-h-11" data-submit-button>
               <span data-button-text>
                 {isInvitationSignup ? 'Join Workspace' : 'Create Account'}
               </span>
@@ -331,7 +336,7 @@ const invitationErrorMessage =
           </div>
 
           <div class="text-center text-sm pt-4 border-t border-edge">
-            <span class="text-ink/60">Already have an account?</span>{' '}
+            <span class="text-ink-muted">Already have an account?</span>{' '}
             <a href="/login" class="link link-primary font-semibold ml-1" data-astro-reload>
               Sign in
             </a>

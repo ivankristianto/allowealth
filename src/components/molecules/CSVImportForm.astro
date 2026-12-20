@@ -80,35 +80,33 @@ const { action } = Astro.props;
   </div>
 </div>
 
-<div class="csv-import-container space-y-6">
+<div class="csv-import-container min-w-0 space-y-3">
   <!-- Step 1: File Upload Section -->
   <div id="step-upload" class="space-y-4">
     <div>
-      <Label
-        required
-        htmlFor="csv-file-input"
-        id="file-label"
-        helpText="Select a CSV file to preview"
-      >
+      <Label required htmlFor="csv-file-input" id="file-label">
         Upload CSV File
       </Label>
       <div
         id="csv-drop-zone"
-        class="border-2 border-dashed border-edge rounded-2xl p-8 text-center hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent transition-colors cursor-pointer"
-        tabindex="0"
-        role="button"
-        aria-label="Upload CSV file. Drop a file or press Enter to browse"
-        aria-describedby="file-error"
+        class="cursor-pointer rounded-xl border border-dashed border-ink-muted p-3 sm:p-4 text-center transition-colors hover:border-accent"
       >
-        <Upload size={32} class="stroke-ink/40 mx-auto mb-3" aria-hidden="true" />
-        <p class="text-ink/70 font-medium">
-          Drop CSV file here or <span class="text-accent underline">browse</span>
-        </p>
-        <p class="text-xs text-ink/40 mt-2">
+        <button
+          type="button"
+          class="min-h-11 w-full cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
+          aria-describedby="csv-columns-hint file-error"
+          data-csv-step-focus
+        >
+          <Upload size={20} class="text-ink-muted mx-auto mb-1" aria-hidden="true" />
+          <span class="block text-ink font-medium">
+            Drop CSV file here or <span class="text-accent underline">browse</span>
+          </span>
+        </button>
+        <p id="csv-columns-hint" class="mt-1 wrap-anywhere text-xs text-ink-muted">
           Expected columns: date, type, amount, currency, category, account, description
         </p>
-        <input id="csv-file-input" name="csv_file" type="file" accept=".csv" class="hidden" />
       </div>
+      <input id="csv-file-input" name="csv_file" type="file" accept=".csv" class="hidden" />
       <!-- Error message container -->
       <div id="file-error" class="text-danger text-sm mt-2 hidden" role="alert"></div>
     </div>
@@ -128,21 +126,28 @@ const { action } = Astro.props;
     <div id="file-info" class="alert alert-success" role="alert" aria-live="polite">
       <Check size={16} class="shrink-0" aria-hidden="true" />
       <div>
-        <h3 class="font-bold">File Parsed Successfully</h3>
+        <h2 class="font-bold">File Parsed Successfully</h2>
         <p id="file-info-text" class="text-sm"></p>
       </div>
     </div>
 
     <!-- Preview Table -->
     <div class="space-y-2">
-      <h3 class="font-semibold text-base">Preview (First 10 rows)</h3>
-      <div class="overflow-x-auto border rounded-lg">
+      <h2 class="font-semibold text-base" tabindex="-1" data-csv-step-focus>
+        Preview (First 10 rows)
+      </h2>
+      <div
+        class="overflow-x-auto rounded-xl border border-edge"
+        tabindex="0"
+        role="region"
+        aria-label="Scrollable CSV preview"
+      >
         <table class="table table-sm table-striped" aria-label="CSV preview table">
           <caption class="hidden">First 10 rows of CSV data</caption>
           <thead>
             <tr id="preview-header"></tr>
           </thead>
-          <tbody id="preview-body"></tbody>
+          <tbody id="preview-body" data-testid="preview-body"></tbody>
         </table>
       </div>
       <p id="row-count" class="text-sm text-ink/60" aria-live="polite"></p>
@@ -150,7 +155,7 @@ const { action } = Astro.props;
 
     <!-- Basic Validation Summary -->
     <div id="validation-section" class="space-y-3">
-      <h3 class="font-semibold text-base">File Structure Check</h3>
+      <h2 class="font-semibold text-base">File Structure Check</h2>
       <div
         id="validation-results"
         role="region"
@@ -161,7 +166,7 @@ const { action } = Astro.props;
     </div>
 
     <!-- Actions -->
-    <div class="card-footer justify-end gap-2 pt-4 border-t border-edge">
+    <div class="card-footer justify-start gap-2 pt-3 sm:justify-end border-t border-edge">
       <Button
         id="reset-button"
         type="button"
@@ -174,6 +179,7 @@ const { action } = Astro.props;
       </Button>
       <Button
         id="proceed-to-mapping-button"
+        data-testid="proceed-to-mapping-button"
         type="button"
         variant="primary"
         aria-label="Proceed to column mapping"
@@ -189,7 +195,9 @@ const { action } = Astro.props;
     <div class="alert alert-info">
       <Info size={16} class="shrink-0" aria-hidden="true" />
       <div>
-        <h3 class="font-bold">Step 2: Map CSV Columns to Fields</h3>
+        <h2 class="font-bold" tabindex="-1" data-csv-step-focus>
+          Map CSV columns
+        </h2>
         <p class="text-sm">
           Select which CSV column corresponds to each required field. We've suggested mappings based
           on your column names.
@@ -200,7 +208,12 @@ const { action } = Astro.props;
     <!-- CSV Preview Reference -->
     <div class="space-y-2">
       <h3 class="font-semibold text-base">Your CSV Columns</h3>
-      <div class="overflow-x-auto border rounded-lg">
+      <div
+        class="overflow-x-auto rounded-xl border border-edge"
+        tabindex="0"
+        role="region"
+        aria-label="Scrollable CSV column reference"
+      >
         <table class="table table-sm table-striped" aria-label="CSV column reference">
           <caption class="hidden">CSV column names from first row</caption>
           <thead>
@@ -224,7 +237,7 @@ const { action } = Astro.props;
     </div>
 
     <!-- Mapping Actions -->
-    <div class="card-footer justify-end gap-2 pt-4 border-t border-edge">
+    <div class="card-footer justify-start gap-2 pt-3 sm:justify-end border-t border-edge">
       <Button
         id="back-to-preview-button"
         type="button"
@@ -246,6 +259,7 @@ const { action } = Astro.props;
       </Button>
       <Button
         id="confirm-import-button"
+        data-testid="confirm-import-button"
         type="button"
         variant="primary"
         aria-label="Confirm mapping and start import"
@@ -264,7 +278,9 @@ const { action } = Astro.props;
     <div class="alert alert-info" role="status" aria-live="polite">
       <span class={`${spinnerClass('md')} text-primary`}></span>
       <div>
-        <h3 class="font-bold">Importing Transactions...</h3>
+        <h2 class="font-bold" tabindex="-1" data-csv-step-focus>
+          Importing Transactions...
+        </h2>
         <p class="text-sm">Please wait while we process your CSV file.</p>
       </div>
     </div>
@@ -278,7 +294,9 @@ const { action } = Astro.props;
     <!-- Detailed Results -->
     <div class="card bg-surface shadow border border-edge">
       <div class="card-section">
-        <h3 class="card-heading text-lg">Import Details</h3>
+        <h2 class="card-heading text-lg" tabindex="-1" data-csv-step-focus>
+          Import details
+        </h2>
 
         <!-- Stats Grid -->
         <div
@@ -289,6 +307,7 @@ const { action } = Astro.props;
             <div class="col-start-1 whitespace-nowrap text-xs text-ink/60">Imported</div>
             <div
               id="stat-imported"
+              data-testid="stat-imported"
               class="col-start-1 whitespace-nowrap text-[2rem] font-extrabold text-success"
             >
               0

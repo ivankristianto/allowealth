@@ -16,10 +16,10 @@ import {
   successResponse,
   errorResponse,
   validateBody,
-  getAuthenticatedUser,
+  getWorkspaceUser,
   isValidationError,
 } from '@/lib/api-utils';
-import { logError } from '@/lib/utils';
+import { logError } from '@/lib/logger';
 import { AVAILABLE_CURRENCIES } from '@/lib/constants/currency';
 import { isValidAmount, nonNegativeAmountSchema } from '@/lib/validation/amount';
 
@@ -37,7 +37,7 @@ const batchBudgetSchema = object({
 
 export const POST: APIRoute = async (context) => {
   try {
-    const auth = getAuthenticatedUser(context);
+    const auth = getWorkspaceUser(context);
     const validation = await validateBody(context.request, batchBudgetSchema);
 
     if (isValidationError(validation)) {
@@ -45,10 +45,6 @@ export const POST: APIRoute = async (context) => {
     }
 
     const { budgets, month, year } = validation.data;
-
-    if (!auth.workspaceId) {
-      return errorResponse('Workspace context required', 403);
-    }
 
     let created = 0;
     let updated = 0;
@@ -104,7 +100,7 @@ export const POST: APIRoute = async (context) => {
     if (error instanceof BudgetServiceError) {
       return errorResponse(error.message, error.statusCode, error.code);
     }
-    logError('Error creating onboarding budgets', error);
-    return errorResponse('Failed to create budgets', 500);
+    const errorId = logError('Error creating onboarding budgets', error);
+    return errorResponse('Failed to create budgets', 500, 'INTERNAL_ERROR', { errorId });
   }
 };

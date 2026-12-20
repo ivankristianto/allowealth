@@ -94,9 +94,9 @@ const sortedHistory = [...history].sort((a, b) => {
         return (
           <div class="group hover:bg-surface-raised/30 transition-colors" data-history-row>
             {/* Mobile View - Card Layout */}
-            <div class="@3xl:hidden p-6 space-y-4">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
+            <div class="@3xl:hidden px-3 py-2.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <div class="flex items-center gap-2">
                   <span class="text-base font-bold">{monthData.month_name}</span>
                   <span class="text-xs font-medium text-ink/40">{monthData.year}</span>
                   {isCurrentMonth && (
@@ -120,31 +120,23 @@ const sortedHistory = [...history].sort((a, b) => {
 
               {monthHasData ? (
                 <>
-                  <div class="grid grid-cols-2 gap-4 text-sm">
+                  <div class="grid grid-cols-2 gap-2 text-sm tabular-nums wrap-anywhere">
                     <div>
-                      <div class="text-xs font-bold text-ink/40 uppercase tracking-widest mb-1">
-                        Budget
-                      </div>
+                      <div class="text-xs font-medium text-ink-muted">Budget</div>
                       <div class="font-bold">{formatCurrency(budgetAmount, currency)}</div>
                     </div>
                     <div>
-                      <div class="text-xs font-bold text-ink/40 uppercase tracking-widest mb-1">
-                        Spent
-                      </div>
+                      <div class="text-xs font-medium text-ink-muted">Spent</div>
                       <div class="font-bold">{formatCurrency(spentAmount, currency)}</div>
                     </div>
                     <div>
-                      <div class="text-xs font-bold text-ink/40 uppercase tracking-widest mb-1">
-                        Balance
-                      </div>
+                      <div class="text-xs font-medium text-ink-muted">Balance</div>
                       <div class={`font-bold ${balance >= 0 ? 'text-success' : 'text-danger'}`}>
                         {formatCurrency(balance, currency)}
                       </div>
                     </div>
                     <div>
-                      <div class="text-xs font-bold text-ink/40 uppercase tracking-widest mb-1">
-                        Change
-                      </div>
+                      <div class="text-xs font-medium text-ink-muted">Change</div>
                       <div class={changeIndicator.class}>{changeIndicator.value}</div>
                     </div>
                   </div>
@@ -161,7 +153,7 @@ const sortedHistory = [...history].sort((a, b) => {
 
                   {/* Alerts summary */}
                   {(monthData.categories_exceeded > 0 || monthData.categories_warning > 0) && (
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2">
                       {monthData.categories_exceeded > 0 && (
                         <span class="text-xs font-bold text-danger uppercase tracking-wide">
                           {monthData.categories_exceeded} exceeded
@@ -184,7 +176,7 @@ const sortedHistory = [...history].sort((a, b) => {
               {/* View button for mobile */}
               <a
                 href={budgetUrl}
-                class="button button-outline button-accent button-sm w-full gap-2 rounded-lg"
+                class="button button-outline button-accent button-sm min-h-11 w-full gap-2 rounded-lg"
                 aria-label={`View budget details for ${monthData.month_name} ${monthData.year}`}
               >
                 <Eye size={16} class="stroke-current" aria-hidden="true" />
@@ -194,8 +186,8 @@ const sortedHistory = [...history].sort((a, b) => {
 
             {/* Desktop View - Table Row */}
             <div class="hidden @3xl:grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_0.8fr_0.6fr] items-center">
-              <div class="px-4 @4xl:px-8 py-5 @4xl:py-6">
-                <div class="flex items-center gap-2 @4xl:gap-3">
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5">
+                <div class="flex items-center gap-2 @4xl:gap-2">
                   <span class="text-sm @4xl:text-base font-bold">{monthData.month_name}</span>
                   <span class="text-xs font-medium text-ink/40">{monthData.year}</span>
                   {isCurrentMonth && (
@@ -206,7 +198,7 @@ const sortedHistory = [...history].sort((a, b) => {
                 </div>
               </div>
 
-              <div class="px-4 @4xl:px-8 py-5 @4xl:py-6 text-right">
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-right">
                 {monthHasData ? (
                   <span class="text-sm font-bold">{formatCurrency(budgetAmount, currency)}</span>
                 ) : (
@@ -214,7 +206,7 @@ const sortedHistory = [...history].sort((a, b) => {
                 )}
               </div>
 
-              <div class="px-4 @4xl:px-8 py-5 @4xl:py-6 text-right">
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-right">
                 {monthHasData ? (
                   <span class="text-sm font-bold">{formatCurrency(spentAmount, currency)}</span>
                 ) : (
@@ -222,7 +214,7 @@ const sortedHistory = [...history].sort((a, b) => {
                 )}
               </div>
 
-              <div class="px-4 @4xl:px-8 py-5 @4xl:py-6 text-right">
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-right">
                 {monthHasData ? (
                   <span
                     class={`text-sm font-bold ${balance >= 0 ? 'text-success' : 'text-danger'}`}
@@ -234,7 +226,7 @@ const sortedHistory = [...history].sort((a, b) => {
                 )}
               </div>
 
-              <div class="px-4 @4xl:px-8 py-5 @4xl:py-6 text-center">
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-center">
                 {monthHasData ? (
                   <div class="inline-flex flex-col items-center">
                     <Badge
@@ -264,7 +256,7 @@ const sortedHistory = [...history].sort((a, b) => {
                 )}
               </div>
 
-              <div class="px-4 @4xl:px-8 py-5 @4xl:py-6 text-right">
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-right">
                 {monthHasData ? (
                   <span class={`text-sm ${changeIndicator.class}`}>{changeIndicator.value}</span>
                 ) : (
@@ -272,10 +264,10 @@ const sortedHistory = [...history].sort((a, b) => {
                 )}
               </div>
 
-              <div class="px-4 @4xl:px-8 py-5 @4xl:py-6 text-center">
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-center">
                 <a
                   href={budgetUrl}
-                  class="button button-ghost button-sm button-square hover:bg-surface-raised rounded-xl"
+                  class="button button-ghost button-sm button-square min-h-11 min-w-11 hover:bg-surface-raised rounded-xl"
                   aria-label={`View budget details for ${monthData.month_name} ${monthData.year}`}
                   title="View budget details"
                 >

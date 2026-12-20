@@ -4,7 +4,6 @@
  * This is the single source of truth for icons that can be used for categories.
  * These icons are supported in:
  * - CategoryIcon component (renders any Lucide icon)
- * - BudgetCard component (iconMap for budget display)
  * - CategoryModal component (icon picker dropdown)
  *
  * Icon names are in kebab-case (lowercase with dashes) as stored in the database.
@@ -110,21 +109,6 @@ export function normalizeCategoryIconName(iconName: string): string {
 export function resolveCategoryIcon(stored: string | null | undefined): CategoryIconKey {
   const key = stored ? normalizeCategoryIconName(stored) : '';
   return isCategoryIconKey(key) ? key : DEFAULT_CATEGORY_ICON;
-}
-
-/**
- * Get icon options filtered by category type
- */
-export function getIconOptionsForType(type: 'expense' | 'income'): CategoryIconOption[] {
-  // Include type-specific icons plus general icons
-  return SUPPORTED_CATEGORY_ICONS.filter((icon) => icon.group === type || icon.group === 'general');
-}
-
-/**
- * Get all icon options (for when type is not known)
- */
-export function getAllIconOptions(): readonly CategoryIconOption[] {
-  return SUPPORTED_CATEGORY_ICONS;
 }
 
 /**

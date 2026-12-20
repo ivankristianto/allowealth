@@ -1,0 +1,22 @@
+---
+import { Lock } from '@lucide/astro';
+
+interface Props {
+  floating?: boolean;
+}
+
+const { floating = false } = Astro.props;
+---
+
+<button
+  type="button"
+  class:list={[
+    'button button-ghost button-square size-11 min-h-11 rounded-xl focus-visible:outline-2',
+    floating &&
+      'fixed z-30 end-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] border-edge bg-surface',
+  ]}
+  aria-label="Lock now"
+  data-app-lock-now
+>
+  <Lock size={20} aria-hidden="true" />
+</button>

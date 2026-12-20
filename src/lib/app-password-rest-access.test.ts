@@ -34,7 +34,7 @@ function listFileRoutes(): FileRoute[] {
       .replace(/\.ts$/, '')
       .replace(/(^|\/)index$/, '')}`.replace(/\/$/, '');
     routes.push({
-      template: routePath.replace(/\[\.\.\.[^\]]+\]/g, '{rest}').replace(/\[[^\]]+\]/g, '{id}'),
+      template: routePath.replace(/\[\.\.\.[^\]]+\]/g, '{rest}').replace(/\[([^\]]+)\]/g, '{$1}'),
       concretePath: routePath
         .replace(/\[\.\.\.[^\]]+\]/g, 'sign-in/email')
         .replace(/\[[^\]]+\]/g, 'abc123XYZ_-'),
@@ -211,6 +211,130 @@ describe('authorizeAppPasswordRequest', () => {
     expect(authorizeAppPasswordRequest('GET', '/api/transactions/', READ_PERMISSIONS).allowed).toBe(
       true
     );
+  });
+});
+
+describe('FX, analytics, FIRE and sinking fund routes', () => {
+  const READS = [
+    ['/api/exchange-rates', 'fx:read'],
+    ['/api/reports/fire', 'analytics:read'],
+    ['/api/reports/fire/projection', 'analytics:read'],
+    ['/api/reports/monthly-summary', 'analytics:read'],
+    ['/api/reports/net-worth-breakdown', 'analytics:read'],
+    ['/api/reports/investment-performance', 'analytics:read'],
+    ['/api/settings/fire', 'analytics:read'],
+    ['/api/sinking-funds', 'funds:read'],
+    ['/api/sinking-funds/safe-to-spend', 'funds:read'],
+    ['/api/accounts/abc123/cashflows', 'accounts:read'],
+  ] as const;
+  const WRITES = [
+    ['POST', '/api/exchange-rates', 'fx:write'],
+    ['DELETE', '/api/exchange-rates/abc123', 'fx:write'],
+    ['PUT', '/api/settings/fire', 'analytics:write'],
+    ['POST', '/api/sinking-funds', 'funds:write'],
+    ['PUT', '/api/sinking-funds/abc123', 'funds:write'],
+    ['DELETE', '/api/sinking-funds/abc123', 'funds:write'],
+    ['POST', '/api/accounts/abc123/cashflows', 'accounts:write'],
+    ['DELETE', '/api/accounts/abc123/cashflows/def456', 'accounts:write'],
+  ] as const;
+
+  for (const [path, permission] of READS) {
+    test(`GET ${path} needs ${permission}, which the read preset holds`, () => {
+      expect(authorizeAppPasswordRequest('GET', path, READ_PERMISSIONS).allowed).toBe(true);
+      expect(authorizeAppPasswordRequest('GET', path, [permission]).allowed).toBe(true);
+      expect(
+        authorizeAppPasswordRequest(
+          'GET',
+          path,
+          PERMISSION_IDS.filter((candidate) => candidate !== permission)
+        )
+      ).toMatchObject({ code: 'APP_PASSWORD_PERMISSION_MISSING', details: { permission } });
+    });
+  }
+
+  for (const [method, path, permission] of WRITES) {
+    test(`${method} ${path} is closed to both presets and opens only with ${permission}`, () => {
+      for (const preset of [READ_PERMISSIONS, ALL_PERMISSIONS]) {
+        expect(authorizeAppPasswordRequest(method, path, preset)).toMatchObject({
+          allowed: false,
+          code: 'APP_PASSWORD_PERMISSION_MISSING',
+          details: { permission },
+        });
+      }
+      expect(authorizeAppPasswordRequest(method, path, [permission]).allowed).toBe(true);
+    });
+  }
+
+  test('the fund {id} rule does not open safe-to-spend, and methods without a rule stay closed', () => {
+    for (const [method, path] of [
+      ['PUT', '/api/sinking-funds/safe-to-spend'],
+      ['DELETE', '/api/sinking-funds/safe-to-spend'],
+      ['PUT', '/api/exchange-rates/abc123'],
+      ['POST', '/api/reports/fire'],
+      ['POST', '/api/reports/fire/projection'],
+      ['DELETE', '/api/settings/fire'],
+      ['PUT', '/api/accounts/abc123/cashflows/def456'],
+      ['DELETE', '/api/accounts/abc123/cashflows'],
+      ['DELETE', '/api/accounts/abc123/cashflows/a.b'],
+    ] as const) {
+      expect(authorizeAppPasswordRequest(method, path, PERMISSION_IDS)).toMatchObject({
+        allowed: false,
+        code: 'APP_PASSWORD_ROUTE_NOT_ALLOWED',
+      });
+    }
+  });
+});
+
+describe('schedule routes need every scope whose rows they return', () => {
+  const CASES = [
+    ['GET', '/api/schedule', ['analytics:read', 'accounts:read']],
+    ['GET', '/api/schedule/expenses', ['analytics:read', 'recurring:read']],
+    ['GET', '/api/schedule/settings', ['analytics:read']],
+    ['PUT', '/api/schedule/settings', ['analytics:write']],
+    ['GET', '/api/schedule/receipts', ['accounts:read', 'transactions:read']],
+    ['POST', '/api/schedule/receipts', ['accounts:write', 'transactions:update']],
+    ['DELETE', '/api/schedule/receipts/tx123', ['accounts:write', 'transactions:update']],
+    ['GET', '/api/accounts/abc123/schedule', ['accounts:read']],
+    ['PUT', '/api/accounts/abc123/schedule', ['accounts:write']],
+    ['DELETE', '/api/accounts/abc123/schedule', ['accounts:write']],
+    ['PUT', '/api/accounts/abc123/schedule/overrides/2027-04', ['accounts:write']],
+    ['DELETE', '/api/accounts/abc123/schedule/overrides/2027-04', ['accounts:write']],
+    ['POST', '/api/accounts/abc123/schedule/rate-steps', ['accounts:write']],
+    ['DELETE', '/api/accounts/abc123/schedule/rate-steps/step1', ['accounts:write']],
+  ] as const;
+
+  for (const [method, path, needed] of CASES) {
+    test(`${method} ${path} opens with ${needed.join(' and ')} and with nothing less`, () => {
+      expect(authorizeAppPasswordRequest(method, path, needed).allowed).toBe(true);
+      for (const withheld of needed) {
+        expect(
+          authorizeAppPasswordRequest(
+            method,
+            path,
+            PERMISSION_IDS.filter((candidate) => candidate !== withheld)
+          )
+        ).toMatchObject({
+          allowed: false,
+          code: 'APP_PASSWORD_PERMISSION_MISSING',
+          details: { permission: withheld },
+        });
+      }
+    });
+  }
+
+  test('a dashboard token with analytics:read alone reads no holding, template or transaction', () => {
+    for (const path of ['/api/schedule', '/api/schedule/expenses', '/api/schedule/receipts']) {
+      expect(authorizeAppPasswordRequest('GET', path, ['analytics:read']).allowed).toBe(false);
+    }
+    expect(authorizeAppPasswordRequest('HEAD', '/api/schedule', ['analytics:read'])).toMatchObject({
+      details: { permission: 'accounts:read' },
+    });
+  });
+
+  test('the month editor partial stays closed to app passwords', () => {
+    expect(authorizeAppPasswordRequest('GET', '/api/schedule/cell', PERMISSION_IDS)).toMatchObject({
+      code: 'APP_PASSWORD_ROUTE_NOT_ALLOWED',
+    });
   });
 });
 

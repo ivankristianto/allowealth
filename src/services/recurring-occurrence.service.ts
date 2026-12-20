@@ -16,7 +16,11 @@ import type {
   RecurringTemplate,
 } from '@/lib/types/recurring';
 import { confirmOccurrenceSchema, skipOccurrenceSchema } from '@/lib/validation/recurring';
-import { getCurrentDateISO, secondsUntilEndOfWorkspaceDay } from '@/lib/utils/date';
+import {
+  getISODateParts,
+  getCurrentDateISO,
+  secondsUntilEndOfWorkspaceDay,
+} from '@/lib/utils/date';
 import { generateInstallmentDescription } from '@/lib/utils/recurring-dates';
 import { RecurringTemplateService } from './recurring-template.service';
 import { RecurringServiceError, ServiceErrorCode } from './service-errors';
@@ -42,7 +46,7 @@ function toIsoDate(date: Date): string {
 
 /** `todayIso` is the workspace's today; its month is the fallback when `monthKey` is missing. */
 function parseMonthRange(todayIso: string, monthKey?: string): { start: string; end: string } {
-  const [fallbackYear, fallbackMonth] = todayIso.split('-').map(Number);
+  const { year: fallbackYear, month: fallbackMonth } = getISODateParts(todayIso);
 
   const [yearRaw, monthRaw] = (monthKey || todayIso.slice(0, 7)).split('-').map(Number);
 
@@ -85,10 +89,6 @@ export class RecurringOccurrenceService {
     return { timeZone, todayIso: getCurrentDateISO(timeZone) };
   }
 
-  private async getWorkspaceToday(workspaceId: string): Promise<string> {
-    return (await this.getWorkspaceDay(workspaceId)).todayIso;
-  }
-
   /**
    * Generates pending occurrences up to the end of next month, once per workspace day.
    * Skipped for token-authenticated requests so read routes stay read-only.
@@ -110,7 +110,7 @@ export class RecurringOccurrenceService {
   }
 
   private async ensureOccurrenceIsDue(workspaceId: string, dueDate: string): Promise<void> {
-    const todayIso = await this.getWorkspaceToday(workspaceId);
+    const todayIso = await this.workspaceMetaService.getWorkspaceToday(workspaceId);
     if (dueDate > todayIso) {
       throw new RecurringServiceError(
         ServiceErrorCode.OCCURRENCE_NOT_DUE,

@@ -1,47 +1,39 @@
 ---
-/**
- * This month's recurring income, expenses and net as one SummaryStrip, per currency.
- */
-
 import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
 import type { SummaryStripItem } from '@/components/molecules/summary-strip';
 import type { RecurringMonthlySummary } from '@/lib/utils/recurring-summary';
 
 export interface Props {
   summary: RecurringMonthlySummary;
+  monthLabel: string;
 }
 
-const { summary } = Astro.props;
+const { summary, monthLabel } = Astro.props;
 
 const isNetNegative = summary.netByCurrency.some((entry) => Number.parseFloat(entry.net) < 0);
 
 const items: SummaryStripItem[] = [
   {
     key: 'income',
-    label: 'Upcoming Income',
-    shortLabel: 'Income',
+    label: 'Income',
     amounts: summary.incomeByCurrency.map((entry) => ({
       amount: Number(entry.amount),
       currency: entry.currency,
     })),
     tone: 'success',
-    hint: `${summary.upcomingIncomeCount} expected`,
   },
   {
     key: 'expense',
-    label: 'Upcoming Expenses',
-    shortLabel: 'Expenses',
+    label: 'Expenses',
     amounts: summary.expenseByCurrency.map((entry) => ({
       amount: Number(entry.amount),
       currency: entry.currency,
     })),
     tone: 'danger',
-    hint: `${summary.upcomingExpenseCount} due`,
   },
   {
     key: 'net',
-    label: 'Net Cashflow',
-    shortLabel: 'Net',
+    label: 'Net',
     amounts: summary.netByCurrency.map((entry) => ({
       amount: Number(entry.net),
       currency: entry.currency,
@@ -51,4 +43,11 @@ const items: SummaryStripItem[] = [
 ];
 ---
 
-<SummaryStrip items={items} ariaLabel="Recurring monthly summary" testId="recurring-summary" />
+<h2 class="mb-1.5 text-xs font-semibold text-ink-muted">Pending totals · {monthLabel}</h2>
+<SummaryStrip
+  items={items}
+  ariaLabel={`Pending recurring totals for ${monthLabel}`}
+  testId="recurring-summary"
+  slim
+  exactAmounts
+/>

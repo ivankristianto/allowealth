@@ -1,0 +1,699 @@
+# Investment schedule endpoint paths
+paths:
+  /api/accounts/{id}/schedule:
+    get:
+      tags: [Accounts]
+      summary: Get an account's investment schedule
+      description: |
+        The coupon terms of the holding with its hand-edited months and rate changes. `schedule` is null when the account has none. An account of another workspace returns 404.
+      x-required-permission: accounts:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    put:
+      tags: [Accounts]
+      summary: Create or replace an account's investment schedule
+      description: |
+        Principal, rate, frequency and dates of one holding. Payments are computed from these on every read and never stored. Hand-edited months and receipt links are kept. A rate is required unless `frequency` is `manual`; a repeating frequency needs `first_payment_date`.
+
+        A workspace admin or member may call it with a session.
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instrument_group, principal, frequency, purchase_date]
+              properties:
+                instrument_group:
+                  type: string
+                  enum: [government_bond, corporate_bond, time_deposit]
+                principal:
+                  type: string
+                  description: Face value in the account's currency, as a decimal string
+                coupon_rate_pct:
+                  type: string
+                  nullable: true
+                  description: Annual percent as paid into the bank
+                frequency:
+                  type: string
+                  enum: [monthly, quarterly, semiannual, annual, at_maturity, manual]
+                first_payment_date:
+                  type: string
+                  format: date
+                  nullable: true
+                purchase_date:
+                  type: string
+                  format: date
+                maturity_date:
+                  type: string
+                  format: date
+                  nullable: true
+                disposed_on:
+                  type: string
+                  format: date
+                  nullable: true
+                purchase_price:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    delete:
+      tags: [Accounts]
+      summary: Delete an account's investment schedule
+      description: |
+        Removes the schedule with its hand edits, rate changes and receipt links. The account and its transactions stay.
+
+        A workspace admin or member may call it with a session.
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/schedule/overrides/{month}:
+    put:
+      tags: [Accounts]
+      summary: Hand-edit one month of a schedule
+      description: |
+        Sets the amount the schedule shows for that month, in the account's currency. It replaces the computed amount while the month is open; once a receipt is linked the receipt is shown.
+
+        A workspace admin or member may call it with a session.
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+        - name: month
+          in: path
+          required: true
+          description: Month as YYYY-MM
+          schema:
+            type: string
+            pattern: '^\\d{4}-(0[1-9]|1[0-2])$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount:
+                  type: string
+                  description: Zero or more, as a decimal string
+                note:
+                  type: string
+                  nullable: true
+                  maxLength: 200
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    delete:
+      tags: [Accounts]
+      summary: Remove a hand edit
+      description: |
+        The month goes back to its computed amount. 404 when the month has no hand edit.
+
+        A workspace admin or member may call it with a session.
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+        - name: month
+          in: path
+          required: true
+          description: Month as YYYY-MM
+          schema:
+            type: string
+            pattern: '^\\d{4}-(0[1-9]|1[0-2])$'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/schedule/rate-steps:
+    post:
+      tags: [Accounts]
+      summary: Add a rate change
+      description: |
+        A rate that applies to payments dated on or after `effective_from`, for floating-rate holdings. Sending the same date again replaces the rate.
+
+        A workspace admin or member may call it with a session.
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [effective_from, rate_pct]
+              properties:
+                effective_from:
+                  type: string
+                  format: date
+                rate_pct:
+                  type: string
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/schedule/rate-steps/{stepId}:
+    delete:
+      tags: [Accounts]
+      summary: Delete a rate change
+      description: |
+        The step must belong to the account in the path, otherwise 404.
+
+        A workspace admin or member may call it with a session.
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+        - name: stepId
+          in: path
+          required: true
+          description: Rate step ID
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]+$'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/schedule:
+    get:
+      tags: [Schedule]
+      summary: Income from scheduled holdings for a calendar year
+      description: |
+        Twelve cells per holding with group, owner and household totals in the primary currency. A month that is over and lies between the workspace's first and last recorded month shows linked receipts (zero, flagged `missed`, when something was expected and nothing is linked). Any other month shows the schedule: the hand edit if there is one, else the computed amount. A past month from before the first record is marked `before_records`; its schedule counts in `summary.before_records`, not in `summary.remaining`.
+
+        A linked transaction counts as received only while it is income, in a passive category that is not a capital gain category, and in the holding's currency. A link that stopped counting is kept and reported in the cell's `unmatched_receipts`. A late payment counts in the month it was linked for. Totals count income only. `realized` lists passive income not linked to a holding and, apart from it, the categories set as capital gains.
+
+        The response names every holding, so an app password needs `accounts:read` as well.
+      x-required-permission: analytics:read
+      x-also-requires: [accounts:read]
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: year
+          in: query
+          required: false
+          description: Calendar year. Defaults to the workspace's current year
+          schema:
+            type: string
+            pattern: '^(19|20|21)\\d{2}$'
+        - name: owner
+          in: query
+          required: false
+          description: Only holdings owned by this member
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]+$'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/schedule/expenses:
+    get:
+      tags: [Schedule]
+      summary: Recurring bills and installments for a calendar year
+      description: |
+        Computed from recurring expense templates by date, including templates completed during the year. Installments carry their payment number and the month of the last payment.
+
+        The response names every recurring template, so an app password needs `recurring:read` as well.
+      x-required-permission: analytics:read
+      x-also-requires: [recurring:read]
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: year
+          in: query
+          required: false
+          description: Calendar year. Defaults to the workspace's current year
+          schema:
+            type: string
+            pattern: '^(19|20|21)\\d{2}$'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/schedule/settings:
+    get:
+      tags: [Schedule]
+      summary: Get schedule settings
+      description: |
+        The income categories treated as capital gains.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    put:
+      tags: [Schedule]
+      summary: Update schedule settings
+      description: |
+        Sets the income categories that hold sale proceeds or gains. They are listed apart from passive income.
+
+        A workspace admin or member may call it with a session.
+      x-required-permission: analytics:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                capital_gain_category_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/schedule/receipts:
+    get:
+      tags: [Schedule]
+      summary: List transactions that can be linked to a holding
+      description: |
+        Passive income transactions in the holding's currency dated in `month` or the month after (`late`) that are not linked yet, plus every transaction linked to this holding for `month`. A linked transaction that no longer counts carries an `issue`: `not_income`, `not_passive`, `capital_gain` or `currency`.
+
+        The response lists transactions, so an app password needs `transactions:read` as well.
+      x-required-permission: accounts:read
+      x-also-requires: [transactions:read]
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: account_id
+          in: query
+          required: true
+          description: Holding account ID
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]+$'
+        - name: month
+          in: query
+          required: true
+          description: Month as YYYY-MM
+          schema:
+            type: string
+            pattern: '^(19|20|21)\\d{2}-(0[1-9]|1[0-2])$'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    post:
+      tags: [Schedule]
+      summary: Link a receipt to a holding
+      description: |
+        Marks an income transaction as a payout of the holding. The transaction must be income in a passive category and in the holding's currency. A transaction in a capital gain category is refused with 400: it counts under gains. Pass `month` when the money arrived the month after it was due, so the payment counts in the month it was due. 409 when it is already linked.
+
+        A workspace admin or member may call it with a session. An app password needs `transactions:update` as well, and its category and own-transactions limits apply.
+      x-required-permission: accounts:write
+      x-also-requires: [transactions:update]
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [transaction_id, account_id]
+              properties:
+                transaction_id:
+                  type: string
+                account_id:
+                  type: string
+                month:
+                  type: string
+                  pattern: '^(19|20|21)\\d{2}-(0[1-9]|1[0-2])$'
+                  description: The month the payment was due. The transaction must be dated in it or in the month after. Defaults to the transaction's own month
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: The transaction is already linked to a holding
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/schedule/receipts/{transactionId}:
+    delete:
+      tags: [Schedule]
+      summary: Unlink a receipt
+      description: |
+        Removes the link. The transaction itself is not changed.
+
+        A workspace admin or member may call it with a session. An app password needs `transactions:update` as well, and its category and own-transactions limits apply.
+      x-required-permission: accounts:write
+      x-also-requires: [transactions:update]
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          description: Transaction ID
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]+$'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

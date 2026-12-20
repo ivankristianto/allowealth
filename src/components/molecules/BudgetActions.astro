@@ -1,205 +1,20 @@
 ---
-/**
- * BudgetActions Component
- *
- * Action buttons row for the Budget page.
- * Below lg: New Budget, Categories, Copy Budget; Import, Export and Initialize All sit in
- * BudgetPageActions in the header. From lg the More toggle reveals them here.
- * Uses ActionBar for consistent layout.
- *
- * Note: History is in BudgetHeaderControls (header slot).
- *
- * @param {boolean} showAiRebalancer - Feature flag input (currently ignored; AI is disabled)
- * @param {number} uninitializedCount - Number of categories without budgets
- * @param {boolean} showCopyAction - Whether copy action should be rendered
- * @param {boolean} disableCopyAction - Whether copy action is disabled
- * @param {string} copyActionTooltip - Disabled state tooltip text for copy action
- * @param {string} className - Additional CSS classes
- */
-
-import { Plus, Tags, Download, Upload } from '@lucide/astro';
-import Button from '@/components/atoms/Button.astro';
-import ActionBar from './ActionBar.astro';
-import BudgetCopyActionButton from './BudgetCopyActionButton.astro';
-import IslandRegion from '@/components/atoms/IslandRegion.astro';
-import ActionExpandable from './ActionExpandable.astro';
-import { accentGhostBtn, ghostBtn } from '@/lib/ui/action-button-classes';
-import {
-  BUDGET_ACTIONS_DESKTOP_CARD_CLASS,
-  BUDGET_ACTIONS_MOBILE_SCROLL_CLASS,
-} from './budget-actions.config';
-
-export interface Props {
-  showAiRebalancer?: boolean;
-  uninitializedCount?: number;
-  showCopyAction?: boolean;
-  disableCopyAction?: boolean;
-  copyActionTooltip?: string;
-  className?: string;
-}
-
-const {
-  showAiRebalancer: _showAiRebalancer = true,
-  uninitializedCount = 0,
-  showCopyAction = false,
-  disableCopyAction = false,
-  copyActionTooltip = '',
-  className = '',
-} = Astro.props;
-
-const actionGhostClassName = ghostBtn
-  .split(' ')
-  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
-  .concat('border-0')
-  .join(' ');
-
-const actionAccentGhostClassName = accentGhostBtn
-  .split(' ')
-  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
-  .concat('border-0')
-  .join(' ');
+import { Plus } from '@lucide/astro';
+import { accentGhostBtn } from '@/lib/ui/action-button-classes';
 ---
 
-<ActionBar
-  className={[BUDGET_ACTIONS_MOBILE_SCROLL_CLASS, BUDGET_ACTIONS_DESKTOP_CARD_CLASS, className]
-    .filter(Boolean)
-    .join(' ')}
-  ariaLabel="Budget actions"
-  edgeBleed
+<button
+  type="button"
+  class={`${accentGhostBtn} shrink-0 bg-surface !px-2`}
+  id="set-new-budget-btn"
+  data-testid="set-new-budget-btn"
+  data-target-modal="set-new-budget-modal"
+  aria-label="Set new budget"
 >
-  {/* Secondary Actions - Categories, Copy, and Expandable (Import/Export/Initialize) */}
-  <div slot="secondary-visible" class="flex items-center gap-1 md:gap-2">
-    <ActionExpandable inMenuBelowLg>
-      {/* Always visible: Categories */}
-      <div slot="always-visible" class="flex items-center gap-1 md:gap-2">
-        {/* Categories */}
-        <div class="inline-block" data-tip="Manage categories" data-tip-side="bottom">
-          <a href="/budget/categories" class={ghostBtn} aria-label="Categories">
-            <Tags size={16} class="stroke-current md:hidden" aria-hidden="true" />
-            <Tags size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-            <span class="text-xs md:text-sm">Categories</span>
-          </a>
-        </div>
-
-        {/* The budget island reloads this region, so a reload and the first paint share one button */}
-        <IslandRegion name="copy-action" class="contents">
-          <BudgetCopyActionButton
-            showCopyAction={showCopyAction}
-            disableCopyAction={disableCopyAction}
-            copyActionTooltip={copyActionTooltip}
-          />
-        </IslandRegion>
-      </div>
-
-      {/* Expandable: Import, Export, Initialize All */}
-      <div slot="expandable" class="flex items-center gap-1 md:gap-2">
-        {/* Import */}
-        <div class="inline-block" data-tip="Import budgets from CSV" data-tip-side="bottom">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={actionGhostClassName}
-            aria-label="Import budgets from CSV"
-            data-budget-import-btn
-            data-testid="budget-import-btn"
-          >
-            <Upload size={16} class="stroke-current md:hidden" aria-hidden="true" />
-            <Upload size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-            <span>Import</span>
-          </Button>
-        </div>
-
-        {/* Export */}
-        <div class="inline-block" data-tip="Export budgets to CSV" data-tip-side="bottom">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={actionGhostClassName}
-            aria-label="Export budgets to CSV"
-            data-budget-export-btn
-            data-testid="budget-export-btn"
-          >
-            <Download size={16} class="stroke-current md:hidden" aria-hidden="true" />
-            <Download size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-            <span>Export</span>
-          </Button>
-        </div>
-
-        {/* Initialize All */}
-        {uninitializedCount > 0 && (
-          <div
-            class="inline-block"
-            data-tip="Initialize all categories with default budgets"
-            data-tip-side="bottom"
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={actionGhostClassName}
-              data-action-id="initialize-budgets"
-              data-testid="initialize-budgets-btn"
-              aria-label="Initialize all budgets"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="stroke-current md:hidden"
-                aria-hidden="true"
-              >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="stroke-current hidden md:block"
-                aria-hidden="true"
-              >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              <span class="text-xs md:text-sm">Initialize All</span>
-            </Button>
-          </div>
-        )}
-      </div>
-    </ActionExpandable>
-  </div>
-
-  {/* Primary Action - New Budget */}
-  <div slot="primary" class="inline-block" data-tip="Set new budget" data-tip-side="bottom">
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      className={actionAccentGhostClassName}
-      id="set-new-budget-btn"
-      data-testid="set-new-budget-btn"
-      data-target-modal="set-new-budget-modal"
-      aria-label="Set new budget"
-    >
-      <Plus size={16} class="stroke-current md:hidden" aria-hidden="true" />
-      <Plus size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-      <span class="hidden sm:inline">New Budget</span>
-      <span class="sm:hidden">New</span>
-    </Button>
-  </div>
-</ActionBar>
+  <Plus size={16} class="hidden sm:block" aria-hidden="true" />
+  <span class="hidden sm:inline">New Budget</span>
+  <span class="sm:hidden">New</span>
+</button>
 
 <script>
   const handlerMap = new WeakMap<HTMLElement, (e: Event) => void>();
@@ -234,7 +49,10 @@ const actionAccentGhostClassName = accentGhostBtn
         e.preventDefault();
         e.stopPropagation();
         const modal = document.getElementById(modalId) as HTMLDialogElement;
-        if (modal) modal.showModal();
+        if (modal) {
+          btn.closest<HTMLElement>('[popover]')?.hidePopover();
+          modal.showModal();
+        }
       };
 
       handlerMap.set(btn, handler);

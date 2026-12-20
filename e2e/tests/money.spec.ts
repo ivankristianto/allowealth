@@ -73,7 +73,20 @@ test.describe('Money flows', () => {
     const reportsBefore = await reportsPage.getTotalExpenses();
 
     await addTransactionPage.gotoAddTransaction('expense');
-    await addTransactionPage.fillAndSubmit({
+    const form = page.getByTestId('transaction-form').filter({ visible: true });
+    const date = form.getByTestId('transaction-date-input');
+    const custom = form.getByTestId('transaction-date-custom');
+    await expect(date).toHaveAccessibleName('Date Other');
+    await form.getByRole('button', { name: 'Yesterday', exact: true }).focus();
+    await page.keyboard.press('Tab');
+    await expect(date).toBeFocused();
+    await expect(date).toHaveCSS('opacity', '1');
+    await expect(custom).toHaveCSS('outline-style', 'solid');
+    await date.fill('2025-01-01');
+    await expect(date).toHaveAccessibleName('Date 01 Jan');
+    await expect(custom).not.toHaveAttribute('aria-pressed');
+
+    await addTransactionPage.fillForm({
       type: 'expense',
       amount,
       categoryName: expenseCategory.name,
@@ -81,6 +94,19 @@ test.describe('Money flows', () => {
       description: title,
       date: today(),
     });
+    await date.focus();
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Tab');
+    await expect(date).toHaveValue('');
+    await expect(date).toHaveAttribute('aria-invalid', 'true');
+    await expect(date).toHaveAccessibleDescription('Date is required');
+    await expect(form.getByTestId('transaction-date-error')).toBeVisible();
+    await expect(form.getByTestId('transaction-date-error')).toHaveText('Date is required');
+    await expect(form.getByTestId('transaction-submit-btn')).toBeDisabled();
+    await form.getByRole('button', { name: 'Today', exact: true }).press('Enter');
+    await expect(date).not.toHaveAccessibleDescription('Date is required');
+    await expect(form.getByTestId('transaction-submit-btn')).toBeEnabled();
+    await addTransactionPage.submit();
 
     await page.goto(`/transactions?type=expense&search=${encodeURIComponent(title)}`);
     await expect(transactionCard(page, title)).toBeVisible();
@@ -110,6 +136,7 @@ test.describe('Money flows', () => {
 
     const form = page.locator('#transaction-drawer [data-testid="transaction-form"]:visible');
     await expect(form).toBeVisible();
+    await expect(form.getByTestId('transaction-date-custom')).not.toHaveAttribute('aria-pressed');
     await form.locator('[data-testid="transaction-description-input"]').fill(editedTitle);
     await form
       .locator('[data-testid="transaction-amount-input"]')
@@ -231,7 +258,7 @@ test.describe('Money flows', () => {
     const budgetAmount = TEST_AMOUNTS.BUDGET_MEDIUM;
     const spent = TEST_AMOUNTS.MEDIUM_EXPENSE;
 
-    // The budget page only renders a card for a category that already has a budget.
+    // The ledger shows categories with an allocation.
     await setBudgetViaAPI(request, category.id, TEST_AMOUNTS.BUDGET_SMALL);
 
     await budgetPage.gotoBudget();
@@ -248,10 +275,7 @@ test.describe('Money flows', () => {
 
     await budgetPage.gotoBudget();
     await budgetPage.expectCategorySpent(category.id, spent);
-    await budgetPage.expectCategoryPercentage(
-      category.id,
-      Math.round((spent / budgetAmount) * 100)
-    );
+    await budgetPage.expectCategoryPercentage(category.id, 16.67);
     await budgetPage.expectBudgetSet(category.id, budgetAmount);
   });
 });

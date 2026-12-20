@@ -1,3 +1,4 @@
+import { getReportPeriods } from '@/lib/reporting/report-view';
 import { afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { reportService, accountService, workspaceMetaService, workspaceService } from '@/services';
 
@@ -87,7 +88,7 @@ describe('/api/reports overview contract', () => {
 
     const response = await GET(
       createApiContext(
-        'http://localhost/api/reports?range=monthly&period=2026-02&_render=html&_partial=all'
+        `http://localhost/api/reports?range=monthly&period=${getReportPeriods('UTC').monthlyPeriods[0].key}&_render=html&_partial=all`
       )
     );
 

@@ -59,13 +59,24 @@ describe('GET /api/forecast?_render=html', () => {
     const { status, props } = await renderedProps();
 
     expect(status).toBe(200);
-    expect(Object.keys(props).sort()).toEqual(['gains', 'ledger', 'summary', 'trajectory']);
+    expect(Object.keys(props).sort()).toEqual([
+      'assumptions',
+      'gains',
+      'ledger',
+      'summary',
+      'trajectory',
+    ]);
     expect(accountService.findAllWithHistoryForForecast).toHaveBeenCalledWith('ws-1', 'USD');
-    for (const region of Object.values(props) as Array<Record<string, unknown>>) {
+    for (const name of ['gains', 'ledger', 'summary', 'trajectory']) {
+      const region = props[name];
       expect(region.currency).toBe('USD');
       expect(region.forecast).toEqual(props.trajectory.forecast);
     }
-    expect(props.trajectory.forecast.assumptions).toEqual({ monthlyTopup: 0, annualRate: 7 });
+    expect(props.assumptions).toEqual({
+      currency: 'USD',
+      assumptions: props.trajectory.forecast.assumptions,
+    });
+    expect(props.assumptions.assumptions).toEqual({ monthlyTopup: 0, annualRate: 7 });
   });
 
   it('passes a generic error, not the cause, when the forecast fails', async () => {

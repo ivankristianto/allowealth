@@ -25,7 +25,6 @@ import {
   setConfirmLoading,
   showConfirmError,
 } from '@/components/molecules/ConfirmationModal.client';
-import { invalidateAllCache } from '@/lib/stores/transactionsDataStore';
 
 type BulkActionType = 'update_category' | 'update_account' | 'delete';
 
@@ -351,7 +350,6 @@ async function executeBulkAction(payload: BulkActionRequest): Promise<void> {
     if (payload.action === 'delete' && result.updated > 0) setSelectMode(false);
     clearSelection();
     syncCheckboxUI();
-    invalidateAllCache();
 
     if (onBulkActionComplete) {
       await onBulkActionComplete();

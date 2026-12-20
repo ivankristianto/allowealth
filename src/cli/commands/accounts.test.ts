@@ -11,7 +11,6 @@ import {
 
 function createDeps(
   spies: {
-    resolveTarget?: (args: Record<string, unknown>) => Promise<unknown>;
     create?: (input: unknown) => Promise<unknown>;
     findById?: (id: string, workspaceId: string) => Promise<unknown>;
     findAll?: (workspaceId: string, filters?: AccountListFilters) => Promise<unknown>;
@@ -22,7 +21,6 @@ function createDeps(
   } = {}
 ): AccountsDeps {
   return {
-    resolveTarget: spies.resolveTarget ?? (async () => undefined),
     createService: async () => ({
       create: spies.create ?? (async () => ({ id: 'acc-created' })),
       findById: spies.findById ?? (async () => ({ id: 'acc-1' })),
@@ -39,33 +37,6 @@ function createDeps(
 }
 
 describe('accounts command mapping', () => {
-  it('calls resolveTarget in every run path', async () => {
-    const resolveCalls: string[] = [];
-    const deps = createDeps({
-      resolveTarget: async () => {
-        resolveCalls.push('called');
-      },
-    });
-
-    await runCreate(
-      {
-        'workspace-id': 'ws-1',
-        'user-id': 'user-1',
-        name: 'Cash',
-        type: 'cash',
-        balance: '1',
-        currency: 'USD',
-      },
-      deps
-    );
-    await runGet({ id: 'acc-1', 'workspace-id': 'ws-1' }, deps);
-    await runList({ 'workspace-id': 'ws-1' }, deps);
-    await runUpdate({ id: 'acc-1', 'workspace-id': 'ws-1', name: 'Updated' }, deps);
-    await runDelete({ id: 'acc-1', 'workspace-id': 'ws-1', 'user-id': 'user-1', yes: true }, deps);
-
-    expect(resolveCalls).toHaveLength(5);
-  });
-
   it('maps create args to AccountService.create payload', async () => {
     let payload: unknown;
     const deps = createDeps({

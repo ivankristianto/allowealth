@@ -23,14 +23,11 @@ Component patterns for atoms, molecules, and organisms.
 | Input          | `src/components/atoms/Input.astro`          | Text input                  |
 | Label          | `src/components/atoms/Label.astro`          | Form label                  |
 | PasswordField  | `src/components/atoms/PasswordField.astro`  | Password input with toggle  |
-| Percentage     | `src/components/atoms/Percentage.astro`     | Percentage display          |
 | ProgressBar    | `src/components/atoms/ProgressBar.astro`    | Progress bar display        |
 | Skeleton       | `src/components/atoms/Skeleton.astro`       | Loading placeholder         |
-| Spinner        | `src/components/atoms/Spinner.astro`        | Loading spinner             |
 | StatCard       | `src/components/atoms/StatCard.astro`       | Metric card                 |
 | StatLabel      | `src/components/atoms/StatLabel.astro`      | Uppercase stat labels       |
 | TabToggle      | `src/components/atoms/TabToggle.astro`      | Tab toggle                  |
-| ThemeToggle    | `src/components/atoms/ThemeToggle.astro`    | Theme switcher              |
 
 ### Molecules
 
@@ -38,7 +35,8 @@ Component patterns for atoms, molecules, and organisms.
 | ----------------------------- | --------------------------------------------------------------- | ------------------------ |
 | AllocationBar                 | `src/components/molecules/AllocationBar.astro`                  | Allocation bar chart     |
 | AccountForm                   | `src/components/molecules/AccountForm.astro`                    | Account form fields      |
-| AccountItemRow                | `src/components/molecules/AccountItemRow.astro`                 | Account row display      |
+| AccountRow                    | `src/components/molecules/AccountRow.astro`                     | Account row, every width |
+| AccountPageActions            | `src/components/molecules/AccountPageActions.astro`             | Accounts header menu     |
 | AccountPageHeader             | `src/components/molecules/AccountPageHeader.astro`              | Account page header      |
 | BudgetActions                 | `src/components/molecules/BudgetActions.astro`                  | Budget action buttons    |
 | CalculatorResultCard          | `src/components/molecules/CalculatorResultCard.astro`           | Calculator result card   |
@@ -75,12 +73,10 @@ Component patterns for atoms, molecules, and organisms.
 
 | Component                   | Path                                                         | Purpose                   |
 | --------------------------- | ------------------------------------------------------------ | ------------------------- |
-| AccountActions              | `src/components/organisms/AccountActions.astro`              | Account page actions      |
 | AccountCategoryDeleteDialog | `src/components/organisms/AccountCategoryDeleteDialog.astro` | Delete dialog             |
 | AccountCategoryModal        | `src/components/organisms/AccountCategoryModal.astro`        | Account category modal    |
 | AccountDeleteConfirmModal   | `src/components/organisms/AccountDeleteConfirmModal.astro`   | Account delete modal      |
 | AccountFormModal            | `src/components/organisms/AccountFormModal.astro`            | Account form modal        |
-| AccountGroupCard            | `src/components/organisms/AccountGroupCard.astro`            | Account group card        |
 | AccountHistoryModal         | `src/components/organisms/AccountHistoryModal.astro`         | Account history modal     |
 | AccountPortfolioSummary     | `src/components/organisms/AccountPortfolioSummary.astro`     | Portfolio summary         |
 | AccountUpdateValueModal     | `src/components/organisms/AccountUpdateValueModal.astro`     | Update value modal        |
@@ -107,7 +103,7 @@ Component patterns for atoms, molecules, and organisms.
 | TransactionFiltersBar       | `src/components/organisms/TransactionFiltersBar.astro`       | Filters bar               |
 | TransactionDrawer           | `src/components/organisms/TransactionDrawer.astro`           | Transaction drawer        |
 | TransactionSummaryCards     | `src/components/organisms/TransactionSummaryCards.astro`     | Transaction summary cards |
-| WealthTrajectory            | `src/components/organisms/WealthTrajectory.astro`            | Wealth trajectory chart   |
+| ForecastComparison          | `src/components/organisms/ForecastComparison.astro`          | Forecast chart by mode    |
 
 ## Structure Template
 

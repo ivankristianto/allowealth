@@ -4,9 +4,8 @@
 
 export interface RuntimeInfo {
   environment: 'development' | 'production' | 'test';
-  runtime: 'bun' | 'node';
-  nodeVersion?: string;
-  bunVersion?: string;
+  runtime: 'bun';
+  bunVersion: string;
 }
 
 export interface DatabaseInfo {

@@ -47,21 +47,6 @@ export function getEnv(key: string): string | undefined {
 }
 
 /**
- * Get a required environment variable
- *
- * @param key - The environment variable name
- * @throws Error if the variable is not set
- * @returns The value
- */
-export function requireEnv(key: string): string {
-  const value = getEnv(key);
-  if (!value) {
-    throw new Error(`Required environment variable ${key} is not set`);
-  }
-  return value;
-}
-
-/**
  * Set environment variable overrides for testing
  *
  * @param overrides - Key-value pairs to override, or null to clear

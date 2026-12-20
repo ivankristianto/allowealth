@@ -22,6 +22,7 @@ export interface IslandGroupConfig<Name extends string> {
   /** Sent as `currency` on every request, so no page can forget it. */
   currency: () => Currency;
   root?: ParentNode;
+  requireAll?: boolean;
 }
 
 export interface RefreshOptions<Name extends string> {
@@ -138,6 +139,16 @@ export function createIslandGroup<Name extends string>(
 
       const current = owned();
       if (current.length === 0) return { status: 'superseded' };
+      if (
+        config.requireAll &&
+        (current.length !== names.length || current.some((name) => !(name in partials)))
+      ) {
+        if (current.length !== names.length) {
+          current.forEach((name) => setBusy(name, false));
+          return { status: 'superseded' };
+        }
+        throw new Error('The response did not contain all requested regions.');
+      }
       current.forEach((name) => {
         const html = partials[name];
         if (html === undefined) return;

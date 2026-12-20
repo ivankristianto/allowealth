@@ -3,18 +3,15 @@
  * The group owns the loading state (inert + aria-busy); regions dim through `inert:opacity-50`.
  */
 
-import { animate } from 'motion/mini';
+import { fadeUpdatedRegion } from '@/lib/animations/fade-updated-region.client';
 import { dispatchReinitEvent } from '@/lib/utils/dom';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
-
-type AnimateOptions = Parameters<typeof animate>[2];
 
 /** Swaps the region's contents and fades them in. */
 export function renderReportRegion(region: HTMLElement, html: string): void {
   replaceWithSanitizedHtml(region, html);
-  void animate(region, { opacity: [0, 1] }, { duration: 0.3, easing: 'ease-in' } as AnimateOptions)
-    // An inline opacity left behind would beat inert:opacity-50 on the next reload
-    .finished.then(() => region.style.removeProperty('opacity'));
+  fadeUpdatedRegion(region, 0.16);
+  dispatchReinitEvent('scroll-hints:reinit');
 }
 
 /** BudgetSummary re-reads its Budget Allocations panel after the swap. */

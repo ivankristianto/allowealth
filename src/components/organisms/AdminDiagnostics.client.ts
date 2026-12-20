@@ -1,20 +1,9 @@
-/**
- * Admin Diagnostics Page Client Script
- *
- * Handles refresh button functionality for the diagnostics page.
- * Shows loading state, fetches updated data, and displays toast notifications on error.
- */
-
+import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
 import { spinnerClass } from '@/lib/ui/spinner';
 
-let controller: AbortController | null = null;
-
-export async function refreshDiagnostics() {
-  const refreshButton = document.getElementById('refresh-diagnostics') as HTMLButtonElement | null;
-  if (!refreshButton) return;
-
-  // Disable button and show loading state
+async function refreshDiagnostics(refreshButton: HTMLButtonElement, signal: AbortSignal) {
+  const hadFocus = document.activeElement === refreshButton;
   refreshButton.disabled = true;
   const originalText = refreshButton.innerHTML;
   refreshButton.innerHTML = `
@@ -25,6 +14,7 @@ export async function refreshDiagnostics() {
   try {
     const response = await fetch('/api/admin/diagnostics', {
       method: 'GET',
+      signal,
       headers: {
         'Content-Type': 'application/json',
       },
@@ -35,28 +25,27 @@ export async function refreshDiagnostics() {
     }
 
     // On success, reload the page to show updated data
-    window.location.reload();
+    if (refreshButton.isConnected) window.location.reload();
   } catch (err) {
     // On error, show toast notification
     const errorMessage = err instanceof Error ? err.message : 'Failed to refresh diagnostics';
+    if (signal.aborted || !refreshButton.isConnected) return;
     addToast(errorMessage, 'error');
 
     // Restore button state
     refreshButton.disabled = false;
     refreshButton.innerHTML = originalText;
+    if (hadFocus && document.activeElement === document.body) {
+      refreshButton.focus({ preventScroll: true });
+    }
   }
 }
 
-function initDiagnosticsPage(): void {
-  controller?.abort();
-  controller = new AbortController();
-  const { signal } = controller;
-
-  const refreshButton = document.getElementById('refresh-diagnostics');
-  if (refreshButton) {
-    refreshButton.addEventListener('click', refreshDiagnostics, { signal });
-  }
-}
-
-initDiagnosticsPage();
-document.addEventListener('astro:page-load', initDiagnosticsPage);
+onPageReady((signal) => {
+  const refreshButton = document.querySelector<HTMLButtonElement>('#refresh-diagnostics');
+  if (!refreshButton) return;
+  refreshButton.addEventListener('click', () => refreshDiagnostics(refreshButton, signal), {
+    signal,
+  });
+  refreshButton.disabled = false;
+});

@@ -1,4 +1,15 @@
-import { Database, House, Plug, RotateCcwClock, Shield, User, Users } from '@lucide/astro';
+import {
+  ArrowLeftRight,
+  Database,
+  Flame,
+  House,
+  PiggyBank,
+  Plug,
+  RotateCcwClock,
+  Shield,
+  User,
+  Users,
+} from '@lucide/astro';
 
 /** One icon per settings section, shared by the index and the sidebar. */
 export const SETTINGS_SECTION_ICONS = {
@@ -8,6 +19,9 @@ export const SETTINGS_SECTION_ICONS = {
   activity: RotateCcwClock,
   workspace: House,
   members: Users,
+  fire: Flame,
+  'exchange-rates': ArrowLeftRight,
+  'sinking-funds': PiggyBank,
   data: Database,
 } as const;
 

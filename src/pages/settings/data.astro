@@ -25,17 +25,20 @@ const links = [
 ---
 
 <SettingsSectionPage sectionId="data">
-  <section class="card border border-edge bg-surface" aria-labelledby="settings-data-transfer">
-    <div class="card-section p-5 sm:p-6">
-      <h2 id="settings-data-transfer" class="text-lg font-bold text-primary">
+  <section
+    class="card rounded-card border border-edge bg-surface shadow-sm"
+    aria-labelledby="settings-data-transfer"
+  >
+    <div class="card-section gap-1 p-3 sm:p-4">
+      <h2 id="settings-data-transfer" class="text-base font-semibold text-primary">
         Import and export
       </h2>
-      <ul class="mt-4 divide-y divide-edge rounded-xl border border-edge">
+      <ul class="divide-y divide-edge">
         {links.map((link) => (
           <li>
             <a
               href={link.href}
-              class="flex min-h-15 items-center gap-3 px-4 py-3 hover:bg-surface-raised active:bg-surface-strong"
+              class="flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 hover:bg-surface-raised active:bg-surface-strong"
             >
               <link.icon size={20} class="shrink-0 text-ink-muted" aria-hidden="true" />
               <span class="min-w-0 flex-1">

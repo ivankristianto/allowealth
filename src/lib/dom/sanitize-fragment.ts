@@ -43,9 +43,3 @@ export function sanitizeHtmlFragment(html: string): DocumentFragment {
 export function replaceWithSanitizedHtml(target: ParentNode, html: string): void {
   target.replaceChildren(sanitizeHtmlFragment(html));
 }
-
-export function createSanitizedHtmlContainer(html: string): HTMLDivElement {
-  const container = document.createElement('div');
-  replaceWithSanitizedHtml(container, html);
-  return container;
-}

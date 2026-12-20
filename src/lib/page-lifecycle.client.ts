@@ -14,7 +14,10 @@
  * Each run receives a fresh AbortSignal (the previous one is aborted); pass it
  * to listeners registered on `document`/`window` so they don't stack up.
  */
-export function onPageReady(setup: (signal: AbortSignal) => void): void {
+export function onPageReady(
+  setup: (signal: AbortSignal) => void,
+  { afterSwap = false } = {}
+): void {
   let controller: AbortController | null = null;
   let initializedBody: HTMLElement | null = null;
 
@@ -31,5 +34,7 @@ export function onPageReady(setup: (signal: AbortSignal) => void): void {
   } else {
     run();
   }
+  if (afterSwap) document.addEventListener('astro:after-swap', run);
   document.addEventListener('astro:page-load', run);
+  document.addEventListener('app-lock:shield', () => controller?.abort());
 }

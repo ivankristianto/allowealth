@@ -1,0 +1,32 @@
+---
+import { colors } from '@/lib/tokens';
+
+const iphoneLaunchSizes = [
+  [375, 667, 2],
+  [375, 812, 3],
+  [390, 844, 3],
+  [393, 852, 3],
+  [402, 874, 3],
+  [414, 896, 2],
+  [414, 896, 3],
+  [420, 912, 3],
+  [428, 926, 3],
+  [430, 932, 3],
+  [440, 956, 3],
+];
+const startupImages = iphoneLaunchSizes.flatMap(([width, height, scale]) => {
+  const device = `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${scale})`;
+  return [
+    { size: `${width * scale}x${height * scale}`, media: `${device} and (orientation: portrait)` },
+    { size: `${height * scale}x${width * scale}`, media: `${device} and (orientation: landscape)` },
+  ];
+});
+---
+
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="anonymous" />
+<meta name="theme-color" content={colors.accent} />
+<meta name="apple-mobile-web-app-title" content="Allowealth" />
+<link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" sizes="180x180" />
+{startupImages.map(({ size, media }) => (
+  <link rel="apple-touch-startup-image" href={`/pwa/launch-${size}.png`} media={media} />
+))}

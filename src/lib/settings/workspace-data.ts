@@ -1,5 +1,9 @@
 /** Server loaders for the workspace and members settings sections. */
 
+import {
+  DEFAULT_WORKSPACE_SETTINGS,
+  type WorkspaceSettings,
+} from '@/lib/constants/workspace-meta-keys';
 import { workspaceService, workspaceMetaService, workspaceInvitationService } from '@/services';
 import { logError } from '@/lib/utils';
 
@@ -24,25 +28,21 @@ export interface WorkspaceSettingsData {
   id: string;
   name: string;
   createdAt: string;
-  settings: {
-    currency: string;
-    secondaryCurrency: string;
-    weekStart: string;
-    timezone: string;
-  };
+  settings: Pick<WorkspaceSettings, 'currency' | 'secondaryCurrency' | 'weekStart' | 'timezone'>;
 }
 
 const toIso = (value: Date | string): string =>
   value instanceof Date ? value.toISOString() : String(value);
 
 export async function loadWorkspaceSettings(
-  workspaceId: string
+  workspaceId: string,
+  { includeCurrencyLock = true } = {}
 ): Promise<{ workspace: WorkspaceSettingsData; canChangeCurrency: boolean }> {
   let workspace: WorkspaceSettingsData = {
     id: '',
     name: 'My Workspace',
     createdAt: new Date().toISOString(),
-    settings: { currency: 'IDR', secondaryCurrency: '', weekStart: 'monday', timezone: 'UTC' },
+    settings: { ...DEFAULT_WORKSPACE_SETTINGS },
   };
   let canChangeCurrency = true;
 
@@ -61,7 +61,9 @@ export async function loadWorkspaceSettings(
           timezone: settings.timezone,
         },
       };
-      canChangeCurrency = await workspaceMetaService.canChangeCurrencySettings(workspaceId);
+      if (includeCurrencyLock) {
+        canChangeCurrency = await workspaceMetaService.canChangeCurrencySettings(workspaceId);
+      }
     }
   } catch (error) {
     logError('Failed to fetch workspace settings', error);

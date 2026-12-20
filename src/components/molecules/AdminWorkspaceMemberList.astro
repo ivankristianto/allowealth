@@ -6,6 +6,7 @@
  * Uses the Card atom component for design system consistency.
  */
 import Card from '@/components/atoms/Card.astro';
+import AdminLedger from '@/components/organisms/AdminLedger.astro';
 import { User, Crown } from '@lucide/astro';
 
 interface Member {
@@ -24,52 +25,77 @@ const { members } = Astro.props;
 ---
 
 <section aria-label="Workspace members">
-  <Card padding="md">
+  <Card rounded="card" padding="sm">
     <div class="flex items-center justify-between gap-3 mb-4">
-      <h3 class="text-lg font-bold">Members</h3>
+      <h2 class="text-base font-semibold">Members</h2>
       <span class="badge badge-outline">{members.length}</span>
     </div>
     {members.length === 0 ? (
-      <p class="text-ink/60 py-2">No members in this workspace.</p>
+      <p class="text-ink-muted py-2">No members in this workspace.</p>
     ) : (
-      <div class="overflow-x-auto rounded-2xl border border-edge/80 bg-surface">
-        <table class="table table-sm">
-          <thead class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink/70">
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Joined</th>
+      <AdminLedger label="Workspace members">
+        <thead
+          role="rowgroup"
+          class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink-muted"
+        >
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              Name
+            </th>
+            <th scope="col" role="columnheader">
+              Email
+            </th>
+            <th scope="col" role="columnheader">
+              Role
+            </th>
+            <th scope="col" role="columnheader">
+              Joined
+            </th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {members.map((member) => (
+            <tr role="row" class="border-b border-edge-subtle/80 last:border-b-0">
+              <td role="cell" class="font-semibold text-ink">
+                <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+                  Name
+                </span>
+                {member.name}
+              </td>
+              <td role="cell" class="text-ink-muted">
+                <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+                  Email
+                </span>
+                {member.email}
+              </td>
+              <td role="cell">
+                <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+                  Role
+                </span>
+                {member.role === 'super_admin' ? (
+                  <span class="badge badge-danger badge-sm gap-1">
+                    <Crown size={12} aria-hidden="true" /> Super Admin
+                  </span>
+                ) : member.role === 'admin' ? (
+                  <span class="badge badge-accent badge-sm gap-1">
+                    <Crown size={12} aria-hidden="true" /> Admin
+                  </span>
+                ) : (
+                  <span class="badge badge-ghost badge-sm gap-1">
+                    <User size={12} aria-hidden="true" /> Member
+                  </span>
+                )}
+              </td>
+              <td role="cell" class="text-ink-muted text-sm">
+                <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+                  Joined
+                </span>
+                {new Date(member.createdAt).toLocaleDateString()}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {members.map((member) => (
-              <tr class="border-b border-edge-subtle/80 last:border-b-0">
-                <td class="font-semibold text-ink">{member.name}</td>
-                <td class="text-ink/70">{member.email}</td>
-                <td>
-                  {member.role === 'super_admin' ? (
-                    <span class="badge badge-danger badge-sm gap-1">
-                      <Crown size={12} aria-hidden="true" /> Super Admin
-                    </span>
-                  ) : member.role === 'admin' ? (
-                    <span class="badge badge-accent badge-sm gap-1">
-                      <Crown size={12} aria-hidden="true" /> Admin
-                    </span>
-                  ) : (
-                    <span class="badge badge-ghost badge-sm gap-1">
-                      <User size={12} aria-hidden="true" /> Member
-                    </span>
-                  )}
-                </td>
-                <td class="text-ink/70 text-sm">
-                  {new Date(member.createdAt).toLocaleDateString()}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </AdminLedger>
     )}
   </Card>
 </section>

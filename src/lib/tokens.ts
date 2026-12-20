@@ -233,20 +233,10 @@ export const tokenClasses = {
   badgePadding: 'token-badge-padding',
   textXs: 'token-text-xs',
   textSm: 'token-text-sm',
-  textBase: 'token-text-base',
   marginTopLg: 'token-mt-6',
-  cardPaddingLg: 'token-card-padding-lg',
-  paddingMd: 'token-padding-md',
   paddingSm: 'token-padding-sm',
-  gapLg: 'token-gap-lg',
-  gapMd: 'token-gap-md',
-  stackSm: 'token-stack-sm',
-  inputSurfaceBase: 'token-input-surface-base',
   inputSurfaceDefault: 'token-input-surface-default',
   inputFocusAccent: 'token-input-focus-accent',
-  inputHeightXl: 'token-input-height-xl',
-  inputPaddingXl: 'token-input-padding-xl',
-  inputPaddingSearchCompact: 'token-input-padding-search-compact',
   inputPaddingSearchDefault: 'token-input-padding-search-default',
   placeholderMuted: 'token-placeholder-muted',
 } as const;
@@ -338,19 +328,6 @@ export function getStatusBadgeClasses(status: BudgetStatusClassName): string {
 
   // No fallback needed - TypeScript enforces valid status values at compile time
   return `${baseClasses} ${statusClasses[status]}`;
-}
-
-/**
- * Get account update priority
- * Returns: 'high' (>30 days), 'medium' (>14 days), 'low' (>7 days), 'none' (<=7 days)
- */
-export function getAccountUpdatePriority(
-  daysSinceUpdate: number
-): 'high' | 'medium' | 'low' | 'none' {
-  if (daysSinceUpdate > 30) return 'high';
-  if (daysSinceUpdate > 14) return 'medium';
-  if (daysSinceUpdate > 7) return 'low';
-  return 'none';
 }
 
 /**

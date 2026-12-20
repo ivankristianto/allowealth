@@ -1,0 +1,151 @@
+---
+import type { Currency } from '@/lib/constants/currency';
+import type { BudgetSummary } from '@/services/budget.service';
+import {
+  formatBudgetMoney,
+  formatBudgetPercent,
+  getBudgetBalance,
+  getBudgetUsage,
+} from '@/lib/budget/ledger';
+
+interface Props {
+  budget: BudgetSummary;
+  currency: Currency;
+}
+
+const { budget, currency } = Astro.props;
+const spent = formatBudgetMoney(budget.total_spent, currency);
+const allocated = formatBudgetMoney(budget.total_budget, currency);
+const usage = getBudgetUsage(budget.total_budget, budget.total_spent);
+const balance = getBudgetBalance(budget.total_budget, budget.total_spent);
+const balanceLabel = balance.overspent ? 'Overspent' : 'Remaining';
+const balanceAmount = formatBudgetMoney(balance.amount, currency);
+---
+
+<section
+  aria-label="Monthly spending in budgeted categories"
+  data-budget-month-summary
+  data-long={Math.max(allocated.length, spent.length, balanceAmount.length) > 15 ? '' : undefined}
+  class="budget-month-summary grid items-start gap-x-2 gap-y-1 rounded-xl border border-edge bg-surface px-2.5 py-2 sm:px-3.5"
+>
+  <dl class="budget-month-spent min-w-0">
+    <dt class="text-xs font-semibold text-ink-muted">Budgeted spend</dt>
+    <dd
+      class="text-sm font-bold font-mono tabular-nums [overflow-wrap:anywhere]"
+      data-budget-total-spent
+    >
+      {spent}
+    </dd>
+    <dd
+      class="text-xs text-ink-muted font-mono tabular-nums [overflow-wrap:anywhere]"
+      data-budget-total-allocated
+    >
+      of {allocated}
+    </dd>
+  </dl>
+  <dl class="budget-month-usage min-w-0">
+    <dt class="max-sm:sr-only text-xs font-semibold text-ink-muted">Used</dt>
+    <dd
+      class="text-xs whitespace-nowrap font-bold font-mono tabular-nums sm:text-sm"
+      id="budget-month-usage"
+    >
+      {usage === null ? 'No allocation' : formatBudgetPercent(usage)}
+      {usage !== null && <span class="font-medium text-ink-muted sm:hidden"> used</span>}
+    </dd>
+  </dl>
+  <dl class="budget-month-balance min-w-0">
+    <dt class="text-xs font-semibold text-ink-muted">{balanceLabel}</dt>
+    <dd
+      class:list={[
+        'text-sm font-bold font-mono tabular-nums [overflow-wrap:anywhere]',
+        balance.overspent ? 'text-danger' : 'text-success',
+      ]}
+      data-budget-total-balance
+    >
+      {balanceAmount}
+    </dd>
+  </dl>
+  {usage !== null && (
+    <progress
+      class:list={[
+        'budget-month-progress h-2 w-full self-center overflow-hidden rounded-full bg-surface-strong',
+        { 'is-overspent': balance.overspent },
+      ]}
+      aria-label="Spending against monthly allocation"
+      aria-describedby="budget-month-usage"
+      value={Math.max(0, Math.min(100, usage))}
+      max="100"
+    />
+  )}
+</section>
+
+<style>
+  .budget-month-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .budget-month-progress {
+    grid-column: 1 / -1;
+    appearance: none;
+    border: 0;
+    color: var(--color-accent);
+  }
+  .budget-month-progress.is-overspent {
+    color: var(--color-danger);
+  }
+  .budget-month-progress::-webkit-progress-bar {
+    background: transparent;
+  }
+  .budget-month-progress::-webkit-progress-value {
+    background: currentcolor;
+  }
+  .budget-month-progress::-moz-progress-bar {
+    background: currentcolor;
+  }
+
+  @media (width < 40rem) {
+    .budget-month-summary {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .budget-month-spent {
+      grid-row: 1;
+      grid-column: 1 / 3;
+    }
+    .budget-month-balance {
+      grid-row: 1;
+      grid-column: 3 / -1;
+      text-align: right;
+    }
+    .budget-month-usage {
+      grid-row: 2;
+      grid-column: 4;
+      justify-self: end;
+    }
+    .budget-month-progress {
+      grid-row: 2;
+      grid-column: 1 / 4;
+      inline-size: calc(100% - 2rem);
+    }
+    .budget-month-summary:not(:has(progress)) .budget-month-usage {
+      grid-column: 1 / -1;
+    }
+    .budget-month-summary[data-long] :is(.budget-month-spent, .budget-month-balance) {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 0.5rem;
+      text-align: right;
+    }
+    .budget-month-summary[data-long] .budget-month-spent dd:last-child {
+      grid-column: 2;
+    }
+    .budget-month-summary[data-long] :is(.budget-month-spent, .budget-month-balance) dt {
+      text-align: left;
+    }
+    .budget-month-summary[data-long] .budget-month-balance {
+      grid-row: 2;
+    }
+    .budget-month-summary[data-long] :is(.budget-month-usage, .budget-month-progress) {
+      grid-row: 3;
+    }
+  }
+</style>

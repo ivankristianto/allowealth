@@ -11,17 +11,29 @@
  */
 
 import CategoryIntelligenceTable from '@/components/organisms/CategoryIntelligenceTable.astro';
+import type { Currency } from '@/lib/constants/currency';
 import type { CategoryIntelligence } from '@/components/organisms/CategoryIntelligenceTable.astro';
 
 export interface Props {
   categories: CategoryIntelligence[];
   subtitle?: string;
   range?: 'monthly' | 'yearly';
+  currency?: Currency;
 }
 
-const { categories, subtitle = 'SORTED BY AMOUNT SPENT', range = 'monthly' } = Astro.props;
+const {
+  categories,
+  subtitle = 'Sorted by amount spent',
+  range = 'monthly',
+  currency,
+} = Astro.props;
 ---
 
 <div data-category-table>
-  <CategoryIntelligenceTable categories={categories} subtitle={subtitle} range={range} />
+  <CategoryIntelligenceTable
+    categories={categories}
+    subtitle={subtitle}
+    range={range}
+    currency={currency}
+  />
 </div>

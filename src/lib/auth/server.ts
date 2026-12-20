@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import type { BetterAuthOptions } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { captcha, twoFactor } from 'better-auth/plugins';
@@ -16,6 +17,13 @@ import { beforeAuthUserCreate, bootstrapAuthUser } from '@/services/auth.service
 import { securityActivityService } from '@/services/security-activity.service';
 import { getAuthBaseURL, getDevelopmentBaseURL } from './base-url';
 import { getOAuthProviderOptions } from './oauth-provider-options';
+import {
+  createMfaPolicy,
+  getMfaGeneration,
+  MFA_SIGNUP_MESSAGE,
+  MFA_SIGNUP_PAUSED,
+  mfaCookiePrefix,
+} from './mfa-policy';
 import { hashPassword, verifyPassword } from './password';
 import { createAuthRequestGuard, type AuthAccountState } from './request-guard';
 import { createAuthSecondaryStorage } from './secondary-storage';
@@ -28,12 +36,11 @@ import {
 } from './two-factor-sign-in';
 
 export const AUTH_PATH_PREFIX = '/api/auth';
-const AUTH_SESSION_COOKIE_BASE = 'allowealth.session_token';
 
 export function getSessionCookieName(): string {
   const baseURL = getAuthBaseURL();
   const useSecureCookies = baseURL.startsWith('https://');
-  return useSecureCookies ? `__Secure-${AUTH_SESSION_COOKIE_BASE}` : AUTH_SESSION_COOKIE_BASE;
+  return `${useSecureCookies ? '__Secure-' : ''}${mfaCookiePrefix()}.session_token`;
 }
 
 const logger = createLogger('better-auth');
@@ -109,6 +116,11 @@ async function loadAccountState(userId: string): Promise<AuthAccountState | null
 
 function createAuthInstance() {
   const protectionsEnabled = authProtectionsEnabled();
+  const generation = getMfaGeneration();
+  const twoFactorPlugin = challengeTwoFactorOnEverySignIn(twoFactor());
+  const mfaPolicy = generation
+    ? createMfaPolicy(generation, twoFactorPlugin.endpoints.verifyTOTP)
+    : undefined;
 
   const secret = getEnv('BETTER_AUTH_SECRET');
   if (!secret) {
@@ -143,8 +155,9 @@ function createAuthInstance() {
     | ReturnType<typeof refuseTrustedDevices>
     | ReturnType<typeof twoFactorCallbackRedirect>
     | ReturnType<typeof logCompletedSignIn>
+    | ReturnType<typeof createMfaPolicy>['plugin']
   > = [
-    challengeTwoFactorOnEverySignIn(twoFactor()),
+    twoFactorPlugin,
     refuseTrustedDevices(),
     twoFactorCallbackRedirect(),
     logCompletedSignIn((userId) => securityActivityService.logEvent({ type: 'login', userId })),
@@ -156,6 +169,7 @@ function createAuthInstance() {
     }),
     oauthProvider(getOAuthProviderOptions()),
   ];
+  if (mfaPolicy) authPlugins.unshift(mfaPolicy.plugin);
   if (turnstileSiteKey && turnstileSecretKey) {
     authPlugins.unshift(
       captcha({
@@ -184,6 +198,12 @@ function createAuthInstance() {
       user: {
         create: {
           before: async (user, context) => {
+            if (mfaPolicy) {
+              throw new APIError('FORBIDDEN', {
+                code: MFA_SIGNUP_PAUSED,
+                message: MFA_SIGNUP_MESSAGE,
+              });
+            }
             await beforeAuthUserCreate(user, context);
           },
           after: async (user, context) => {
@@ -192,6 +212,7 @@ function createAuthInstance() {
         },
       },
       session: {
+        ...(mfaPolicy ? { create: { before: mfaPolicy.beforeSessionCreate } } : {}),
         delete: {
           after: async (session, context) => {
             if (context?.path === '/sign-out') {
@@ -246,7 +267,7 @@ function createAuthInstance() {
       before: createAuthRequestGuard({ isDemoMode, loadAccountState }),
     },
     advanced: {
-      cookiePrefix: 'allowealth',
+      cookiePrefix: mfaCookiePrefix(generation),
       // Only the server-set header: any client-sendable header would let an
       // attacker choose a fresh rate-limit bucket per request.
       ipAddress: {

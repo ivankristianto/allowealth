@@ -3,7 +3,6 @@ import { existsSync } from 'node:fs';
 import {
   SETTINGS_SECTIONS,
   groupsFor,
-  isSettingsSectionPath,
   isSuperAdminSettingsPath,
   legacyProfileTarget,
   legacySecurityAnchorTarget,
@@ -27,20 +26,18 @@ describe('settings sections', () => {
       'apps',
       'activity',
     ]);
-    expect(sectionsInGroup('workspace').map((s) => s.id)).toEqual(['workspace', 'members', 'data']);
+    expect(sectionsInGroup('workspace').map((s) => s.id)).toEqual([
+      'workspace',
+      'members',
+      'fire',
+      'exchange-rates',
+      'sinking-funds',
+      'data',
+    ]);
   });
 
   it('throws on an unknown section id', () => {
     expect(() => settingsSection('billing')).toThrow();
-  });
-
-  it('treats section pages, not the index, as settings mode', () => {
-    expect(isSettingsSectionPath('/settings')).toBe(false);
-    expect(isSettingsSectionPath('/settings/')).toBe(false);
-    expect(isSettingsSectionPath('/settings/security')).toBe(true);
-    expect(isSettingsSectionPath('/settings/security/')).toBe(true);
-    expect(isSettingsSectionPath('/settings/securityx')).toBe(false);
-    expect(isSettingsSectionPath('/dashboard')).toBe(false);
   });
 });
 

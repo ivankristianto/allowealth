@@ -5,6 +5,16 @@
 
 import type { TransitionBeforePreparationEvent } from 'astro:transitions/client';
 
+type PageHistoryHandler = (event: PopStateEvent, closeOverlay?: () => void) => void;
+const pageHistoryHandlers = new Set<PageHistoryHandler>();
+
+/** Lets a page restore its own history after overlays and before Astro's router. */
+export function onPageHistoryPop(handler: PageHistoryHandler): () => void {
+  initOverlayHistory();
+  pageHistoryHandlers.add(handler);
+  return () => pageHistoryHandlers.delete(handler);
+}
+
 const ENTRY_KEY = 'overlayEntry';
 
 interface Overlay {
@@ -75,8 +85,9 @@ function onPopState(event: PopStateEvent): void {
   const wasOnEntry = state.onOverlayEntry;
   state.onOverlayEntry = arrivedOnEntry;
   if (hostWindow().location.href !== state.pageHref || (!wasOnEntry && !arrivedOnEntry)) {
-    // The page swap takes the overlay with it
+    const closeOverlay = wasOnEntry ? state.openOverlay?.close : undefined;
     if (wasOnEntry) state.openOverlay = null;
+    for (const handler of pageHistoryHandlers) handler(event, closeOverlay);
     return;
   }
   // Astro and the page would treat this step as a navigation and re-render
@@ -86,9 +97,9 @@ function onPopState(event: PopStateEvent): void {
     state.openOverlay = null;
     closing?.close();
   } else {
-    // Forward onto an entry whose overlay is gone
     void popEntry();
   }
+  for (const handler of pageHistoryHandlers) handler(event);
 }
 
 /** A link followed with an overlay open: step off its entry first, so the next page replaces it. */
@@ -123,13 +134,14 @@ function onPageLoad(): void {
 export function initOverlayHistory(): void {
   if (state.boundWindow === window) return;
   state.boundWindow = window;
+  pageHistoryHandlers.clear();
   state.openOverlay = null;
   state.selfPops.length = 0;
   cancelRelease();
   onPageLoad();
   // Window listeners fire in the order they were added, and stopImmediatePropagation only hides
   // the step from those added later: BaseLayout binds this before ClientRouter loads its router
-  window.addEventListener('popstate', onPopState);
+  window.addEventListener('popstate', onPopState, true);
   document.addEventListener('astro:before-preparation', onBeforePreparation);
   document.addEventListener('astro:page-load', onPageLoad);
 }

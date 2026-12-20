@@ -12,40 +12,26 @@ export interface CategoryNavItem {
   categoryName: string;
   categoryIcon: string;
   categoryColor: string;
-  spent: number;
-  budgetLimit: number | null;
+  spent: string;
+  budgetLimit: string | null;
   period: string;
 }
 
-/**
- * Get ordered list of categories from current card grid DOM
- *
- * Reads from visible cards in their current sort order.
- * Used by CategoryDrillDownModal for prev/next navigation.
- *
- * Returns empty array when not on the budget page (no card grid present).
- */
+/** Read the filtered table order for previous and next category details. */
 export function getOrderedCategories(): CategoryNavItem[] {
-  // Scope to card grid only to avoid duplicates from table view
-  const cardGrid = document.querySelector('[role="list"][aria-label="Budget categories"]');
-  if (!cardGrid) return [];
-
-  const cards = cardGrid.querySelectorAll<HTMLElement>('[data-view-details]');
+  const buttons = document.querySelectorAll<HTMLElement>(
+    ':is([data-budget-table-row], [data-report-category-row]):not([hidden]) [data-view-details]'
+  );
   const items: CategoryNavItem[] = [];
 
-  cards.forEach((btn) => {
-    const listItem = btn.closest('[role="listitem"]');
-    // Skip hidden (filtered out) cards
-    if (listItem && (listItem as HTMLElement).style.display === 'none') return;
-
-    const rawLimit = btn.getAttribute('data-budget-limit');
+  buttons.forEach((btn) => {
     items.push({
       categoryId: btn.getAttribute('data-category-id') || '',
       categoryName: btn.getAttribute('data-category-name') || '',
       categoryIcon: btn.getAttribute('data-category-icon') || 'tag',
       categoryColor: btn.getAttribute('data-category-color') || '',
-      spent: parseFloat(btn.getAttribute('data-spent') || '0'),
-      budgetLimit: rawLimit !== null && rawLimit !== '' ? parseFloat(rawLimit) : null,
+      spent: btn.dataset.spent || '0',
+      budgetLimit: btn.dataset.budgetLimit || null,
       period: btn.getAttribute('data-period') || '',
     });
   });

@@ -30,6 +30,9 @@
  * @param subtitle - Optional page subtitle displayed below title in header
  */
 
+import { logError } from '@/lib/utils';
+import type { WorkspaceSettingsData } from '@/lib/settings/workspace-data';
+import { DEFAULT_WORKSPACE_TIMEZONE } from '@/lib/constants/workspace-meta-keys';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import MainLayout from './MainLayout.astro';
 import TransactionDrawer from '@/components/organisms/TransactionDrawer.astro';
@@ -51,9 +54,8 @@ interface LayoutData {
   accounts: Array<{ id: string; name: string; type: string; account_class: string }>;
   userSettings: UserSettings;
   categoryUsageCounts: Array<{ category_id: string; count: number }>;
-  workspaceCurrencies: { primary: Currency; secondary: Currency | null };
-  workspaceName: string;
-  workspaceTimezone: string;
+  workspaceCurrencies?: { primary: Currency; secondary: Currency | null };
+  workspaceName?: string;
 }
 
 interface Props {
@@ -63,6 +65,7 @@ interface Props {
   userName?: string;
   currentDate?: Date;
   headerSlotOnMobile?: boolean;
+  workspaceSettings?: WorkspaceSettingsData;
   /** Below lg, a back link before the title (settings sections point at the settings index). */
   backHref?: string;
 }
@@ -75,6 +78,7 @@ const {
   currentDate,
   headerSlotOnMobile,
   backHref,
+  workspaceSettings,
 } = Astro.props;
 
 // routeGuard sends signed-out users and super admins elsewhere before this layout renders.
@@ -98,7 +102,16 @@ let workspaceCurrencies: { primary: Currency; secondary: Currency | null } = {
   secondary: null,
 };
 let workspaceName = '';
-let workspaceTimezone = 'UTC';
+const supplied = workspaceSettings?.id === user.workspaceId ? workspaceSettings : undefined;
+const suppliedCurrencies = supplied
+  ? { primary: supplied.settings.currency, secondary: supplied.settings.secondaryCurrency || null }
+  : undefined;
+const timezone =
+  supplied?.settings.timezone ??
+  workspaceMetaService.getTimezone(user.workspaceId).catch((error) => {
+    logError('Error loading workspace timezone', error);
+    return DEFAULT_WORKSPACE_TIMEZONE;
+  });
 
 // Try to get from cache first (fail-silent: cache errors should never break the page)
 let cached: LayoutData | null = null;
@@ -119,31 +132,28 @@ if (cached) {
   accounts = cached.accounts;
   userSettings = cached.userSettings;
   categoryUsageCounts = cached.categoryUsageCounts;
-  workspaceCurrencies = cached.workspaceCurrencies ?? workspaceCurrencies;
-  workspaceName = cached.workspaceName ?? workspaceName;
-  // Entries cached before the timezone setting existed lack the field
-  workspaceTimezone = cached.workspaceTimezone ?? workspaceTimezone;
+  workspaceCurrencies = suppliedCurrencies ?? cached.workspaceCurrencies ?? workspaceCurrencies;
+  workspaceName = supplied?.name ?? cached.workspaceName ?? workspaceName;
 } else {
+  workspaceCurrencies = suppliedCurrencies ?? workspaceCurrencies;
+  workspaceName = supplied?.name ?? workspaceName;
+}
+
+if (!cached || (!supplied && (!cached.workspaceCurrencies || cached.workspaceName === undefined))) {
   try {
-    [
-      categories,
-      accounts,
-      userSettings,
-      categoryUsageCounts,
-      workspaceCurrencies,
-      workspaceName,
-      workspaceTimezone,
-    ] = await Promise.all([
-      categoryService.findAll(user.workspaceId, { is_active: true }),
-      accountService.findAll(user.workspaceId),
-      userMetaService.getUserSettings(user.id),
-      transactionService.getCategoryUsageCounts(user.workspaceId, user.id),
-      workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
-      workspaceService.findById(user.workspaceId).then((workspace) => workspace?.name ?? ''),
-      workspaceMetaService.getTimezone(user.workspaceId),
-    ]);
-    // Cache the results (5 minutes TTL — reduces cache miss frequency)
+    [categories, accounts, userSettings, categoryUsageCounts, workspaceCurrencies, workspaceName] =
+      await Promise.all([
+        categoryService.findAll(user.workspaceId, { is_active: true }),
+        accountService.findAll(user.workspaceId),
+        userMetaService.getUserSettings(user.id),
+        transactionService.getCategoryUsageCounts(user.workspaceId, user.id),
+        suppliedCurrencies ?? workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
+        supplied?.name ??
+          workspaceService.findById(user.workspaceId).then((workspace) => workspace?.name ?? ''),
+      ]);
+    // A partial cache hit can be filled only with fresh data.
     try {
+      // Supplied settings may predate a cache invalidation that ran during this request.
       if (cache && cacheKey) {
         await cache.set<LayoutData>(
           cacheKey,
@@ -152,9 +162,7 @@ if (cached) {
             accounts,
             userSettings,
             categoryUsageCounts,
-            workspaceCurrencies,
-            workspaceName,
-            workspaceTimezone,
+            ...(!supplied && { workspaceCurrencies, workspaceName }),
           },
           {
             ttl: 300,
@@ -171,6 +179,8 @@ if (cached) {
     // Non-critical: drawer won't have options but pages still work
   }
 }
+
+const workspaceTimezone = await timezone;
 
 // Make userSettings available to child pages via Astro.locals (frozen to prevent mutation)
 Astro.locals.userSettings = Object.freeze({ ...userSettings });

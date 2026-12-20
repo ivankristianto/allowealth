@@ -24,6 +24,9 @@ export const accounts = sqliteTable(
         'bond',
         'crypto',
         'stock',
+        'gold',
+        'insurance_cash_value',
+        'retirement',
         'other',
         // Liability types (balance = what you OWE)
         'credit_card',

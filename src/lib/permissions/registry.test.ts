@@ -25,9 +25,12 @@ describe('permission registry', () => {
     const resources = new Set(PERMISSION_IDS.map((id) => id.split(':')[0]));
     expect([...resources].sort()).toEqual([
       'accounts',
+      'analytics',
       'budgets',
       'categories',
       'forecast',
+      'funds',
+      'fx',
       'members',
       'recurring',
       'reports',

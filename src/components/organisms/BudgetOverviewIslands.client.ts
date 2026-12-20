@@ -1,4 +1,4 @@
-/** The /budget island group: summary, copy action, card and table views, and advice. */
+/** The /budget island group: summary, allocation mix, copy action, table, and advice. */
 
 import type { Currency } from '@/lib/constants/currency';
 import { createIslandGroup } from '@/lib/islands/island-group.client';
@@ -6,7 +6,6 @@ import {
   announceToScreenReader,
   reinitializeEventHandlers,
   renderBudgetAdvice,
-  renderBudgetCards,
   renderBudgetSummary,
   updateCategoryBudgetMeta,
 } from './BudgetRenderer.client';
@@ -24,7 +23,7 @@ export function createBudgetOverviewIslands(period: () => BudgetPeriod | null) {
       summary: { render: renderBudgetSummary },
       // A button in the toolbar; dimming it would leave a hole in the bar
       'copy-action': { busy: false },
-      cards: { render: renderBudgetCards },
+      allocation: {},
       table: {},
       advice: { render: renderBudgetAdvice },
     },

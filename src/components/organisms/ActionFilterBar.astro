@@ -48,14 +48,20 @@ import Button from '@/components/atoms/Button.astro';
 const menuUid = Math.random().toString(36).slice(2, 7);
 ---
 
-<div class:list={['flex flex-col sm:flex-row gap-3 w-full', className]}>
+<div class:list={['flex flex-wrap gap-2 sm:flex-nowrap sm:gap-3 w-full', className]}>
+  {/* Below lg the month moves here from the app header, like the Transactions filter bar */}
+  {Astro.slots.has('period') && (
+    <div class="min-w-0 flex-1 sm:flex-none lg:hidden">
+      <slot name="period" />
+    </div>
+  )}
   <div>
     <Button
       type="button"
       variant="ghost"
       popovertarget={`owner-filter-menu-${menuUid}`}
       className="min-w-40 h-auto justify-between rounded-xl bg-surface px-4 py-3 text-sm font-semibold shadow-sm hover:border-ink/30 hover:bg-surface"
-      aria-label="Filter by account owner"
+      aria-label={`${currentOwnerName}, filter by account owner`}
       aria-haspopup="menu"
     >
       <span class="flex items-center gap-2">
@@ -76,6 +82,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       <li role="none">
         <a
           role="menuitem"
+          data-owner-filter-link
           aria-current={!userId ? 'page' : undefined}
           href={buildFilterUrl({ user_id: '' })}
           class:list={['rounded-lg', !userId && 'active']}
@@ -87,6 +94,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
         <li role="none">
           <a
             role="menuitem"
+            data-owner-filter-link
             aria-current={isPersonalView ? 'page' : undefined}
             href={buildFilterUrl({ user_id: currentUserId })}
             class:list={['rounded-lg', isPersonalView && 'active']}
@@ -101,6 +109,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           <li role="none">
             <a
               role="menuitem"
+              data-owner-filter-link
               aria-current={userId === member.id ? 'page' : undefined}
               href={buildFilterUrl({ user_id: member.id })}
               class:list={['rounded-lg', userId === member.id && 'active']}
@@ -112,10 +121,10 @@ const menuUid = Math.random().toString(36).slice(2, 7);
     </ul>
   </div>
 
-  <div class="relative flex-1">
+  <div class="relative basis-full sm:basis-auto sm:flex-1">
     <Search
       size={18}
-      class="absolute left-3 top-1/2 -translate-y-1/2 stroke-current text-ink/40 pointer-events-none"
+      class="absolute left-3 top-1/2 z-10 -translate-y-1/2 stroke-current text-ink/40 pointer-events-none"
       aria-hidden="true"
     />
     <input

@@ -5,15 +5,29 @@ import {
   renderReportRegion,
   renderReportSummary,
 } from './ReportsRenderer.client';
-import { createReportPage, openCategoryDrillDown } from './report-page.client';
-import { navigate } from 'astro:transitions/client';
+import {
+  createReportPage,
+  openCategoryDrillDown,
+  type ReportPageController,
+} from './report-page.client';
+import { openMemberReport } from '@/lib/reporting/member-links.client';
 
-/** Member spending rows carry data-href; links and buttons inside a row keep their own click. */
-function handleRowClick(event: MouseEvent): void {
-  const target = event.target as HTMLElement;
-  if (target.closest('a, button')) return;
-  const href = target.closest<HTMLElement>('tr[data-href]')?.dataset.href;
-  if (href) navigate(href);
+function filterOverBudget(event: MouseEvent, controller: ReportPageController): void {
+  const toggle = (event.target as HTMLElement).closest('[data-overbudget-filter-toggle]');
+  const report = toggle?.closest('[data-report-page="expenses"]');
+  if (!toggle || !report) return;
+
+  const enabled = toggle.getAttribute('aria-pressed') !== 'true';
+  toggle.setAttribute('aria-pressed', String(enabled));
+  const rows = report.querySelectorAll<HTMLElement>('[data-over-budget]');
+  let visibleCount = 0;
+  for (const row of rows) {
+    row.hidden = enabled && row.dataset.overBudget !== 'true';
+    if (!row.hidden) visibleCount++;
+  }
+  const empty = report.querySelector<HTMLElement>('[data-over-budget-empty]');
+  if (empty) empty.hidden = !enabled || visibleCount > 0;
+  controller.remember();
 }
 
 createReportPage({
@@ -29,5 +43,5 @@ createReportPage({
     updated: 'report data updated',
     loadError: 'Failed to load report data. Please try again.',
   },
-  clickHandlers: [openCategoryDrillDown, handleRowClick],
+  clickHandlers: [openCategoryDrillDown, openMemberReport, filterOverBudget],
 });

@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime } from 'bun:test';
 import { Window } from 'happy-dom';
 
 import { SwipeGesture } from './swipe';
 
 describe('SwipeGesture', () => {
+  const startTime = 1_700_000_000_000;
   let element: HTMLElement;
   let target: HTMLElement;
   let onThreshold: ReturnType<typeof mock>;
@@ -17,6 +18,7 @@ describe('SwipeGesture', () => {
   type MockFn = ReturnType<typeof mock> & { mock: { calls: unknown[][] } };
 
   beforeEach(() => {
+    setSystemTime(new Date(startTime));
     originalWindow = globalThis.window;
     originalDocument = globalThis.document;
     originalTouchEvent = globalThis.TouchEvent;
@@ -41,6 +43,7 @@ describe('SwipeGesture', () => {
   });
 
   afterEach(() => {
+    setSystemTime();
     document.body.innerHTML = '';
     (globalThis as Record<string, unknown>).window = originalWindow;
     (globalThis as Record<string, unknown>).document = originalDocument;
@@ -366,86 +369,48 @@ describe('SwipeGesture', () => {
   });
 
   describe('velocity threshold', () => {
-    it('does not call onThreshold when velocity is guarded to zero on near-zero elapsed time', () => {
-      const gesture = new SwipeGesture({
-        direction: 'down',
-        element,
-        target,
-        distanceThreshold: 0.25, // 200px on 800px target
-        velocityThreshold: 0.4,
-        onThreshold,
-        onMove,
-        onCancel,
+    const cases = [
+      { elapsedMs: 0, distance: 50, thresholdCalls: 0, cancelCalls: 1 },
+      { elapsedMs: 5, distance: 100, thresholdCalls: 0, cancelCalls: 1 },
+      { elapsedMs: 50, distance: 50, thresholdCalls: 1, cancelCalls: 0 },
+      { elapsedMs: 200, distance: 50, thresholdCalls: 0, cancelCalls: 1 },
+    ];
+
+    for (const { elapsedMs, distance, thresholdCalls, cancelCalls } of cases) {
+      it(`dispatches ${thresholdCalls} threshold and ${cancelCalls} cancel callbacks after ${elapsedMs} ms`, () => {
+        const gesture = new SwipeGesture({
+          direction: 'down',
+          element,
+          target,
+          distanceThreshold: 0.25,
+          velocityThreshold: 0.4,
+          onThreshold,
+          onMove,
+          onCancel,
+        });
+
+        const start = new Touch({ identifier: 0, target: element, clientX: 100, clientY: 100 });
+        const end = new Touch({
+          identifier: 0,
+          target: element,
+          clientX: 100,
+          clientY: start.clientY + distance,
+        });
+
+        try {
+          element.dispatchEvent(new TouchEvent('touchstart', { touches: [start] }));
+          element.dispatchEvent(new TouchEvent('touchmove', { touches: [end] }));
+          setSystemTime(new Date(startTime + elapsedMs));
+          element.dispatchEvent(new TouchEvent('touchend', { changedTouches: [end] }));
+
+          expect(onMove).toHaveBeenCalledTimes(1);
+          expect(onThreshold).toHaveBeenCalledTimes(thresholdCalls);
+          expect(onCancel).toHaveBeenCalledTimes(cancelCalls);
+        } finally {
+          gesture.destroy();
+        }
       });
-
-      // We can't easily control Date.now() in bun:test, so this test verifies
-      // the velocity path exists. The E2E tests cover real timing.
-      // A delta of 100px with near-zero elapsed time → Infinity velocity → should trigger.
-      element.dispatchEvent(
-        new TouchEvent('touchstart', {
-          touches: [new Touch({ identifier: 0, target: element, clientX: 100, clientY: 100 })],
-        })
-      );
-      element.dispatchEvent(
-        new TouchEvent('touchmove', {
-          touches: [new Touch({ identifier: 0, target: element, clientX: 100, clientY: 200 })],
-        })
-      );
-      element.dispatchEvent(
-        new TouchEvent('touchend', {
-          changedTouches: [
-            new Touch({ identifier: 0, target: element, clientX: 100, clientY: 200 }),
-          ],
-        })
-      );
-
-      // With near-zero elapsed time, velocity is guarded (set to 0, not Infinity)
-      // Distance (100px) < threshold (200px), so this should snap back
-      // The zero-elapsed guard means velocity = 0, not Infinity
-      expect(onThreshold).not.toHaveBeenCalled();
-      expect(onCancel).toHaveBeenCalledTimes(1);
-      gesture.destroy();
-    });
-  });
-
-  describe('zero elapsed time guard', () => {
-    it('does not produce Infinity velocity', () => {
-      const gesture = new SwipeGesture({
-        direction: 'down',
-        element,
-        target,
-        distanceThreshold: 0.25,
-        velocityThreshold: 0.4,
-        onThreshold,
-        onMove,
-        onCancel,
-      });
-
-      // Dispatch all events synchronously (zero elapsed time)
-      element.dispatchEvent(
-        new TouchEvent('touchstart', {
-          touches: [new Touch({ identifier: 0, target: element, clientX: 100, clientY: 100 })],
-        })
-      );
-      element.dispatchEvent(
-        new TouchEvent('touchmove', {
-          touches: [new Touch({ identifier: 0, target: element, clientX: 100, clientY: 150 })],
-        })
-      );
-      element.dispatchEvent(
-        new TouchEvent('touchend', {
-          changedTouches: [
-            new Touch({ identifier: 0, target: element, clientX: 100, clientY: 150 }),
-          ],
-        })
-      );
-
-      // 50px < 200px threshold, and velocity should be 0 (not Infinity)
-      // So this should snap back, not dismiss
-      expect(onThreshold).not.toHaveBeenCalled();
-      expect(onCancel).toHaveBeenCalledTimes(1);
-      gesture.destroy();
-    });
+    }
   });
 
   describe('ignoreFrom', () => {

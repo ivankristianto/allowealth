@@ -19,7 +19,7 @@ Use this page to orient quickly inside the codebase.
 - `src/services/`: framework-agnostic business logic
 - `src/pages/api/`: HTTP API endpoints
 - `src/cli/`: `aw` command definitions
-- `src/db/`: schema, migration, connection, seed scripts
+- `src/db/`: schema, [SQLite migrations](/developers/database-migrations/), connection, seed scripts
 - `apps/docs/`: Starlight user/developer docs site
 - `docs/architecture/`: ADRs and deeper architecture decisions
 

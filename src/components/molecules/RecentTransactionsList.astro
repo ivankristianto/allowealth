@@ -40,11 +40,18 @@ const displayTransactions = transactions.slice(0, maxTransactions);
 const dateGroups = groupTransactionsByDate(displayTransactions, todayIso);
 ---
 
-<div class={className} data-recent-transactions-list data-testid="recent-transactions">
+<section
+  class={className}
+  aria-labelledby="recent-transactions-title"
+  data-recent-transactions-list
+  data-testid="recent-transactions"
+>
   <Card rounded="card-lg" padding="sm" className="!p-0 shadow-sm">
     {/* Header inside card */}
     <div class="flex items-center justify-between px-4 pt-5 pb-3">
-      <h2 class="text-lg font-bold tracking-tight leading-none">Recent Transactions</h2>
+      <h2 id="recent-transactions-title" class="text-lg font-bold tracking-tight leading-none">
+        Recent Transactions
+      </h2>
       {!loading && transactions.length > 0 && (
         <a
           href={viewAllUrl}
@@ -80,9 +87,7 @@ const dateGroups = groupTransactionsByDate(displayTransactions, todayIso);
       />
     ) : (
       // Transactions list grouped by date
-      <div role="list" aria-label="Recent transactions">
-        <TransactionDateGroups groups={dateGroups} showActions={false} todayIso={todayIso} />
-      </div>
+      <TransactionDateGroups groups={dateGroups} showActions={false} todayIso={todayIso} listRows />
     )}
   </Card>
-</div>
+</section>

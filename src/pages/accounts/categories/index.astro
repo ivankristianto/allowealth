@@ -38,7 +38,7 @@ const actionAccentGhostClassName = accentGhostBtn
   currentPath={currentPath}
   subtitle="Manage your account and liability categories"
 >
-  <div class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8">
+  <div class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-3 pb-10">
     <!-- Page Intro -->
     <div>
       <div>
@@ -49,7 +49,7 @@ const actionAccentGhostClassName = accentGhostBtn
       </div>
     </div>
 
-    <ActionBar ariaLabel="Account category actions" edgeBleed>
+    <ActionBar edgeBleed={false} ariaLabel="Account category actions">
       <a href="/accounts" class={ghostBtn} aria-label="Back to accounts">
         <ArrowLeft size={16} class="stroke-current md:hidden" aria-hidden="true" />
         <ArrowLeft size={18} class="stroke-current hidden md:block" aria-hidden="true" />
@@ -72,7 +72,7 @@ const actionAccentGhostClassName = accentGhostBtn
     </ActionBar>
 
     <!-- Filters -->
-    <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <TabToggle
         activeTab={typeFilter}
         option1Value="account"
@@ -87,7 +87,10 @@ const actionAccentGhostClassName = accentGhostBtn
         <label class="sr-only" for="account-category-search">
           Search categories
         </label>
-        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden="true">
+        <span
+          class="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-ink-muted"
+          aria-hidden="true"
+        >
           <Search size={20} />
         </span>
         <input
@@ -96,7 +99,7 @@ const actionAccentGhostClassName = accentGhostBtn
           name="search"
           placeholder="Search categories..."
           value={searchQuery}
-          class="w-full pl-12 pr-6 py-3.5 bg-surface border border-edge focus:border-primary focus:ring-0 rounded-2xl text-base font-medium text-ink shadow-sm"
+          class="input min-h-11 w-full rounded-xl pl-12 pr-3 text-base"
           data-testid="account-category-search-input"
         />
         <input type="hidden" name="type" value={typeFilter} />

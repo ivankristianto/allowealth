@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { isWorkspaceAdmin } from '@/lib/auth/workspace-user';
 import {
   check,
   isoTimestamp,
@@ -23,11 +24,28 @@ import {
 import { logError } from '@/lib/utils';
 import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import {
+  ACCOUNT_TYPE_CATEGORY_MISMATCH,
+  ACCOUNT_TYPE_CATEGORY_MISMATCH_MESSAGE,
   DEFAULT_CATEGORY_NAME_BY_TYPE,
-  DEFAULT_TYPE_BY_CATEGORY_NAME,
+  resolveAccountTypeForCategory,
 } from '@/lib/constants/account-categories';
 import { getCacheManager, CacheTags } from '@/lib/cache';
 import { AVAILABLE_CURRENCIES, isValidCurrency } from '@/lib/constants/currency';
+import {
+  HTML_RENDER_REQUEST_REQUIRED_MESSAGE,
+  createRenderHelper,
+  isRejectedHtmlRenderRequest,
+} from '@/lib/api/renderResponse';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { renderPartials } from '@/lib/islands/partials';
+import { loadAccountsView } from '@/services/accounts-view.service';
+import type { PerfCollector } from '@/lib/perf';
+import AccountNoticePartial from '@/components/partials/AccountNoticePartial.astro';
+import AccountSummaryPartial from '@/components/partials/AccountSummaryPartial.astro';
+import AccountChecksPartial from '@/components/partials/AccountChecksPartial.astro';
+import AccountListPartial from '@/components/partials/AccountListPartial.astro';
+import AccountReconciliationPartial from '@/components/partials/AccountReconciliationPartial.astro';
+import AccountPageActions from '@/components/molecules/AccountPageActions.astro';
 
 // Valid account types derived from the canonical source of truth
 const VALID_ACCOUNT_TYPES = Object.keys(ACCOUNT_TYPE_LABELS) as [AccountType, ...AccountType[]];
@@ -49,6 +67,74 @@ const createAccountSchema = pipe(
   )
 );
 
+/** The accounts page's regions for the month and owner in the query, as the page renders them. */
+async function renderAccountsPartials(
+  url: URL,
+  auth: { workspaceId: string; userId: string },
+  perf?: PerfCollector
+): Promise<string> {
+  // The island group sends its own `currency`; the page's currency filter travels as `account_currency`
+  const query = new URLSearchParams(url.searchParams);
+  query.delete('currency');
+  const accountCurrency = url.searchParams.get('account_currency');
+  if (accountCurrency) query.set('currency', accountCurrency);
+
+  const view = await loadAccountsView({
+    workspaceId: auth.workspaceId,
+    userId: auth.userId,
+    query,
+    perf,
+  });
+  const container = await AstroContainer.create();
+  const [notice, summary, checks, list, reconciliation, actions] = await Promise.all([
+    container.renderToString(AccountNoticePartial, {
+      props: {
+        isCurrentMonth: view.isCurrentMonth,
+        periodLabel: view.periodLabel,
+        currentMonthHref: view.currentMonthHref,
+        isPersonalView: view.isPersonalView,
+        allAccountsHref: view.allAccountsHref,
+      },
+    }),
+    container.renderToString(AccountSummaryPartial, {
+      props: {
+        accountTotals: view.accountTotalsByCurrency,
+        debtTotals: view.debtTotalsByCurrency,
+      },
+    }),
+    container.renderToString(AccountChecksPartial, { props: { checks: view.checks } }),
+    container.renderToString(AccountListPartial, {
+      props: {
+        groups: view.sortedGroups,
+        currencies: view.currencies,
+        ownerNames: view.ownerNames,
+        todayIso: view.todayIso,
+        readOnly: !view.isCurrentMonth,
+        hasActiveFilters: view.hasActiveFilters,
+        allAccountsHref: view.allAccountsHref,
+        defaultCategoryId: view.defaultCategoryId,
+        checks: view.checks,
+      },
+    }),
+    container.renderToString(AccountReconciliationPartial, {
+      props: {
+        reconciliation: view.reconciliation,
+        periodLabel: view.periodLabel,
+        periodStart: view.periodStart,
+        periodEnd: view.periodEnd,
+      },
+    }),
+    container.renderToString(AccountPageActions, {
+      props: {
+        defaultCategoryId: view.defaultCategoryId,
+        closedCount: view.closedCount,
+        readOnly: !view.isCurrentMonth,
+      },
+    }),
+  ]);
+  return renderPartials({ notice, summary, checks, list, reconciliation, actions });
+}
+
 /**
  * GET /api/accounts
  * List all accounts for the user
@@ -58,6 +144,20 @@ export const GET: APIRoute = async (context) => {
     const auth = getWorkspaceUser(context);
     const perf = context.locals.perf;
     const { url } = context;
+
+    // The accounts page's island group: same query as the page, partials back
+    const render = createRenderHelper(url, context.request);
+    if (isRejectedHtmlRenderRequest(url, context.request)) {
+      return render.error(HTML_RENDER_REQUEST_REQUIRED_MESSAGE, 403);
+    }
+    if (render.wantsHtml()) {
+      // The page regions carry transaction totals and member names, beyond `accounts:read`;
+      // they are for the signed-in page, never for an app password
+      if (context.locals.appPassword) {
+        return render.error('HTML partials need a browser session', 403);
+      }
+      return render.html(await renderAccountsPartials(url, auth, perf));
+    }
 
     const type = url.searchParams.get('type');
     const categoryId = url.searchParams.get('categoryId');
@@ -75,7 +175,7 @@ export const GET: APIRoute = async (context) => {
       filters.currency = currency;
     }
     if (owner) {
-      if (owner !== auth.userId && auth.role !== 'admin') {
+      if (owner !== auth.userId && !isWorkspaceAdmin(auth)) {
         return errorResponse(
           'Only admins can filter accounts by another owner',
           403,
@@ -122,12 +222,16 @@ export const POST: APIRoute = async (context) => {
       if (!category) {
         return errorResponse('Category not found', 404);
       }
+      const type = resolveAccountTypeForCategory(category, validation.data.type);
+      if (!type) {
+        return errorResponse(
+          ACCOUNT_TYPE_CATEGORY_MISMATCH_MESSAGE,
+          400,
+          ACCOUNT_TYPE_CATEGORY_MISMATCH
+        );
+      }
       resolvedCategoryId = category.id;
-      // Custom categories always map to 'other' type since they don't have legacy type mappings.
-      // System categories use their defined legacy type from DEFAULT_ACCOUNT_CATEGORIES.
-      resolvedType = category.is_system
-        ? DEFAULT_TYPE_BY_CATEGORY_NAME.get(category.name) || 'other'
-        : 'other';
+      resolvedType = type;
     } else if (validation.data.type) {
       const categoryName = DEFAULT_CATEGORY_NAME_BY_TYPE.get(validation.data.type);
       if (categoryName) {

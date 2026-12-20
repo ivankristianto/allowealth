@@ -13,11 +13,16 @@
 
 import TransactionCard from './TransactionCard.astro';
 import type { DailyTotal, DateGroup } from '@/lib/utils/transaction-grouping';
-import { formatRowAmount, longestRowAmountChars } from '@/lib/utils/transaction-row';
+import {
+  formatNetAmount,
+  formatRowAmount,
+  longestRowAmountChars,
+} from '@/lib/utils/transaction-row';
 import type { Currency } from '@/lib/constants/currency';
 
 export interface Props {
   groups: DateGroup[];
+  listRows?: boolean;
   showActions?: boolean;
   showBulkSelection?: boolean;
   showCount?: boolean;
@@ -36,10 +41,13 @@ export interface Props {
   showAccount?: boolean;
   /** Off in a one-category list, where every row would repeat the same category */
   showCategory?: boolean;
+  /** One account's ledger: rows read from its side and day totals are signed nets */
+  ledgerAccountId?: string;
 }
 
 const {
   groups,
+  listRows = false,
   showActions = false,
   showBulkSelection = false,
   showCount = true,
@@ -52,8 +60,10 @@ const {
   afterSummary = false,
   showAccount = true,
   showCategory = true,
+  ledgerAccountId,
 } = Astro.props;
 
+const Rows = listRows ? 'ol' : 'div';
 const isCompact = variant === 'compact';
 const roundTop = inCard && !afterSummary;
 // One amount width for the whole list, so its columns line up and the hover overlay clears every amount
@@ -121,7 +131,7 @@ const amountCharsStyle = `--amount-chars: ${longestRowAmountChars(groups.flatMap
                 <span class:list={['font-bold text-ink tracking-wide', 'text-xs']}>
                   {group.relativeLabel}
                 </span>
-                <span class:list={['text-ink/50 font-medium', 'text-xs']}>{group.fullDate}</span>
+                <span class:list={['text-ink-muted font-medium', 'text-xs']}>{group.fullDate}</span>
               </>
             ) : (
               <span class:list={['font-bold text-ink tracking-wide', 'text-xs']}>
@@ -138,13 +148,17 @@ const amountCharsStyle = `--amount-chars: ${longestRowAmountChars(groups.flatMap
                 total{' '}
               </span>
               <span class="font-medium tabular-nums text-ink-muted">
-                {formatRowAmount(dailyTotals[group.dateKey].total, currency, type === 'income')}
+                {ledgerAccountId
+                  ? formatNetAmount(dailyTotals[group.dateKey].total, currency)
+                  : formatRowAmount(dailyTotals[group.dateKey].total, currency, type === 'income')}
               </span>
             </span>
           ) : (
             showCount &&
             group.transactions.length > 0 && (
-              <span class:list={['shrink-0 whitespace-nowrap font-medium text-ink/40', 'text-xs']}>
+              <span
+                class:list={['shrink-0 whitespace-nowrap font-medium text-ink-muted', 'text-xs']}
+              >
                 {group.transactions.length}{' '}
                 {group.transactions.length === 1 ? 'transaction' : 'transactions'}
               </span>
@@ -152,18 +166,26 @@ const amountCharsStyle = `--amount-chars: ${longestRowAmountChars(groups.flatMap
           )}
         </div>
         {/* Transaction cards */}
-        <div class="divide-y divide-edge-subtle">
-          {group.transactions.map((transaction) => (
-            <TransactionCard
-              transaction={transaction}
-              showActions={showActions}
-              showBulkSelection={showBulkSelection}
-              todayIso={todayIso}
-              showAccount={showAccount}
-              showCategory={showCategory}
-            />
-          ))}
-        </div>
+        <Rows
+          class="divide-y divide-edge-subtle"
+          role={listRows ? 'list' : undefined}
+          aria-label={listRows ? group.label : undefined}
+        >
+          {group.transactions.map((transaction) => {
+            const card = (
+              <TransactionCard
+                transaction={transaction}
+                showActions={showActions}
+                showBulkSelection={showBulkSelection}
+                todayIso={todayIso}
+                showAccount={showAccount}
+                showCategory={showCategory}
+                ledgerAccountId={ledgerAccountId}
+              />
+            );
+            return listRows ? <li>{card}</li> : card;
+          })}
+        </Rows>
       </div>
     ))}
   </>

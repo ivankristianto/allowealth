@@ -26,10 +26,16 @@ function getAuthorizeUrl(clientId: string): string {
 }
 ---
 
-<div class="card bg-surface shadow-sm border border-edge-subtle" data-connected-apps-card>
-  <div class="card-section gap-4">
+<section
+  class="card rounded-card border border-edge bg-surface shadow-sm"
+  aria-labelledby="connected-apps-heading"
+  data-connected-apps-card
+>
+  <div class="card-section gap-3 p-3 sm:p-4">
     <div>
-      <h2 class="card-heading text-base">Connected Apps</h2>
+      <h2 id="connected-apps-heading" class="text-base font-semibold text-primary">
+        Connected apps
+      </h2>
       <p class="text-sm text-ink-muted">
         AI assistants authorized through OAuth to access your financial data. Signing out of
         Allowealth disconnects them. App passwords below are separate and stay active until you
@@ -42,15 +48,15 @@ function getAuthorizeUrl(clientId: string): string {
     </div>
 
     {apps.length === 0 ? (
-      <div class="text-sm text-ink-muted py-4 text-center">
+      <div class="text-sm text-ink-muted">
         No apps connected yet. Pick an assistant below to connect one.
       </div>
     ) : (
       <ul class="divide-y divide-edge-subtle">
         {apps.map((app) => (
-          <li class="flex items-center justify-between py-3 gap-4">
-            <div class="min-w-0">
-              <p class="font-medium text-sm truncate">{app.clientName}</p>
+          <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+            <div class="min-w-0 flex-1 basis-36 wrap-anywhere">
+              <p class="font-medium text-sm">{app.clientName}</p>
               <ul
                 class="my-1 flex flex-wrap gap-1"
                 aria-label={`Permissions of ${app.clientName}`}
@@ -59,7 +65,10 @@ function getAuthorizeUrl(clientId: string): string {
                 {(app.permissionLabels.length > 0 ? app.permissionLabels : ['No permissions']).map(
                   (label) => (
                     <li
-                      class:list={['badge badge-sm badge-ghost h-auto', tokenClasses.badgePadding]}
+                      class:list={[
+                        'badge badge-sm badge-ghost h-auto max-w-full wrap-anywhere',
+                        tokenClasses.badgePadding,
+                      ]}
                     >
                       {label}
                     </li>
@@ -71,12 +80,12 @@ function getAuthorizeUrl(clientId: string): string {
                 {app.accessTokenExpiresAt.toLocaleDateString()}
               </p>
             </div>
-            <div class="flex shrink-0 items-center gap-1">
+            <div class="flex min-w-0 flex-wrap items-center gap-1">
               <Button
                 href={tokenActivityHref(app.tokenId)}
                 variant="ghost"
                 size="sm"
-                className="max-lg:min-h-11"
+                className="min-h-11 rounded-xl"
                 aria-label={`Activity of ${app.clientName}`}
               >
                 Activity
@@ -87,7 +96,7 @@ function getAuthorizeUrl(clientId: string): string {
                   type="submit"
                   variant="ghost"
                   size="sm"
-                  className="max-lg:min-h-11 text-danger shrink-0"
+                  className="min-h-11 rounded-xl text-danger shrink-0"
                   data-revoke-token-button
                 >
                   Revoke
@@ -100,14 +109,14 @@ function getAuthorizeUrl(clientId: string): string {
     )}
 
     <div class="pt-2 border-t border-edge-subtle">
-      <p class="text-xs text-ink-muted mb-3">Connect an AI assistant:</p>
+      <p class="text-xs text-ink-muted mb-3">Connect an AI assistant</p>
       <div class="flex flex-wrap gap-2">
         {MCP_OAUTH_CLIENTS.map((client) => (
           <Button
             href={getAuthorizeUrl(client.clientId)}
             variant="outline"
             size="sm"
-            className="max-lg:min-h-11"
+            className="min-h-11 rounded-xl"
             data-mcp-connect-link
             data-client-id={client.clientId}
           >
@@ -117,7 +126,7 @@ function getAuthorizeUrl(clientId: string): string {
       </div>
     </div>
   </div>
-</div>
+</section>
 
 <script>
   import { addToast } from '@/lib/stores/toastStore';

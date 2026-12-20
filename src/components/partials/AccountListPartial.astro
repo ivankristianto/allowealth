@@ -1,0 +1,147 @@
+---
+/**
+ * The accounts list: one header per account class, then its rows. The page wraps it in a card;
+ * on phones the card is full bleed so the headers can stick under the app header.
+ */
+
+import AccountRow from '../molecules/AccountRow.astro';
+import EmptyState from '../atoms/EmptyState.astro';
+import { describeCheck, type AccountCheck } from '@/lib/accounts/account-checks';
+import { buildAccountRow, formatAccountBalance } from '@/lib/utils/account-row';
+import { calculateGroupTotalsByCurrency } from '@/lib/utils/account';
+import type { AccountClass, AccountOutput } from '@/lib/types/account';
+import type { Currency } from '@/lib/constants/currency';
+
+export interface AccountGroup {
+  groupKey: AccountClass;
+  label: string;
+  accounts: AccountOutput[];
+}
+
+export interface Props {
+  groups: AccountGroup[];
+  /** Workspace currencies, primary first; group totals follow this order */
+  currencies: Currency[];
+  ownerNames: Record<string, string>;
+  /** Today (YYYY-MM-DD) in the workspace zone */
+  todayIso: string;
+  readOnly?: boolean;
+  /** For the empty state: filters on point to "View all", none to adding a first account */
+  hasActiveFilters?: boolean;
+  allAccountsHref?: string;
+  defaultCategoryId?: string;
+  /** This month's "Needs a look" checks; each row's panel repeats its own */
+  checks?: AccountCheck[];
+}
+
+const {
+  groups,
+  currencies,
+  ownerNames,
+  todayIso,
+  readOnly = false,
+  hasActiveFilters = false,
+  allAccountsHref = '/accounts',
+  defaultCategoryId = '',
+  checks = [],
+} = Astro.props;
+const checkByAccount = new Map(checks.map((check) => [check.accountId, describeCheck(check)]));
+
+const rendered = groups.map((group) => ({
+  ...group,
+  isDebt: group.groupKey === 'debt',
+  totals: calculateGroupTotalsByCurrency(group.accounts, currencies).filter(
+    (total) => total.amount !== 0
+  ),
+  rows: group.accounts.map((account) => ({
+    account,
+    row: buildAccountRow(
+      account,
+      account.created_by_user_id ? ownerNames[account.created_by_user_id] : undefined,
+      todayIso
+    ),
+  })),
+}));
+// One balance width for the whole list, so the columns line up and the hover overlay clears it
+const amountChars = Math.max(
+  0,
+  ...rendered.flatMap((group) => group.rows.map(({ row }) => row.balanceLabel.length))
+);
+---
+
+{rendered.length === 0 && (
+  <div class="px-4 py-12 text-center" data-island-empty data-testid="accounts-empty">
+    <EmptyState
+      title={hasActiveFilters ? 'No accounts match these filters' : 'No accounts yet'}
+      message={
+        hasActiveFilters
+          ? 'Try another owner, or clear the filters to see every account.'
+          : 'Add your first account to start tracking what you have and what you owe.'
+      }
+      variant="centered"
+      className="py-0"
+    />
+    {hasActiveFilters ? (
+      <a href={allAccountsHref} class="button button-outline mt-6 gap-2 rounded-xl">
+        View all accounts
+      </a>
+    ) : (
+      !readOnly && (
+        <button
+          type="button"
+          class="button button-accent mt-6 gap-2 rounded-xl"
+          data-add-account-btn
+          data-default-category-id={defaultCategoryId}
+        >
+          Add your first account
+        </button>
+      )
+    )}
+  </div>
+)}
+<div style={`--amount-chars: ${amountChars}`} data-account-list>
+  {rendered.map((group, index) => (
+    <section
+      aria-labelledby={`account-group-${group.groupKey}`}
+      data-account-group={group.groupKey}
+    >
+      <div
+        class:list={[
+          'flex min-h-8 items-center justify-between gap-3 border-b border-edge-subtle bg-surface-raised px-4 py-1.5',
+          index === 0 ? 'rounded-t-[var(--radius-card)] max-sm:rounded-none' : 'border-t',
+          'max-sm:sticky max-sm:top-14 max-sm:z-20',
+        ]}
+        data-group-header={group.groupKey}
+      >
+        <h2 id={`account-group-${group.groupKey}`} class="flex items-baseline gap-1.5 text-xs">
+          <span class="font-bold tracking-wide text-ink">{group.label}</span>
+          <span class="font-medium text-ink-muted">
+            {group.rows.length}
+            <span class="sr-only">{group.rows.length === 1 ? ' account' : ' accounts'}</span>
+          </span>
+        </h2>
+        <span class="flex shrink-0 flex-wrap justify-end gap-x-3 text-xs font-medium tabular-nums text-ink-muted">
+          {group.totals.map((total) => (
+            <span>
+              <span class="sr-only">total </span>
+              {formatAccountBalance(total.amount, total.currency, group.isDebt)}
+            </span>
+          ))}
+        </span>
+      </div>
+      <div class="divide-y divide-edge-subtle">
+        {group.rows.map(({ account, row }) => (
+          <AccountRow
+            row={row}
+            type={account.type}
+            categoryId={account.category_id}
+            categoryName={account.category_name}
+            ownerUserId={account.created_by_user_id}
+            readOnly={readOnly}
+            check={checkByAccount.get(account.id) ?? null}
+          />
+        ))}
+      </div>
+    </section>
+  ))}
+</div>

@@ -249,11 +249,7 @@ See `docs/architecture/007-database-migrations.md` for full migration workflow.
 
 The `aw` CLI provides a unified interface for admin and operational commands.
 
-### Target Values
-
-| Target   | Database               | Env loading | Auth / config |
-| -------- | ---------------------- | ----------- | ------------- |
-| `sqlite` | Local SQLite (default) | None        | N/A           |
+The CLI uses SQLite. Existing scripts can still pass `--target sqlite` or `-t sqlite` as a no-op.
 
 ### Quick Reference
 
@@ -265,7 +261,6 @@ The `aw` CLI provides a unified interface for admin and operational commands.
 
 ### Global CLI Options
 
-- `--target`, `-t`: Select backend target (`sqlite` is the only value).
 - `--json`: Return machine-readable JSON output instead of formatted text.
 - `--yes`, `-y`: Skip confirmation prompts for destructive CRUD and alias operations (`delete`, `rm`).
   - Some destructive commands use command-specific confirmations instead. Example: `workspace delete --force`.
@@ -355,7 +350,7 @@ Aliases provide shorter commands that map to resource operations.
 | `bun run aw db migrate`                        | Apply pending migrations (SQLite)                                   |
 | `bun run aw db generate`                       | Generate migration from schema changes                              |
 | `bun run aw db studio`                         | Open Drizzle Studio                                                 |
-| `bun run aw db docs`                           | Regenerate `docs/architecture/database-schema.html` schema diagrams |
+| `bun run aw db docs`                           | Regenerate `database-schema.html` and `.md` in `docs/architecture/` |
 | `bun run aw db seed --yes`                     | Wipe and seed with demo data (3 months default)                     |
 | `bun run aw db seed --yes --months=6`          | Seed with 6 months of transaction data                              |
 | `bun run aw db seed --yes --transactions=5000` | Add 5,000 extra transactions                                        |
@@ -399,22 +394,18 @@ After running, use `aw db migrate` to recreate the schema from the first migrati
 # SQLite backup into backups/ (gitignored)
 bun run aw db backup
 
-# Validate the latest backup without restoring
+# Preview the latest backup without restoring
 bun run aw db restore --dry-run
 
 # Restore SQLite from file (stop the app server first)
 bun run aw db restore --file backups/sqlite-2026-03-04T16-30-00.db --yes --force
 ```
 
-- **Backup** reads the `DATABASE_URL` database and writes it with `VACUUM INTO`, so writes still in the WAL are included. The file is created with mode `0600`.
-- **Restore** checks the backup with `PRAGMA integrity_check` and builds a temp file next to the target. A `.sql` dump is loaded into a fresh database, never into the populated one. It then deletes the target's stale `-wal` and `-shm` and renames the temp file into place.
+- **Backup** reads the `DATABASE_URL` database and writes it with `VACUUM INTO`, so writes still in the WAL are included. The default file is `backups/sqlite-<timestamp>.db`, created with mode `0600`.
+- **Selection** uses the newest `sqlite-*` backup in the selected source directory. SQLite database files need a `.db`, `.sqlite`, or `.sqlite3` suffix and a SQLite header. Other files qualify as SQL dumps if there is a dump statement in the first 4 KiB. SQLite sidecars are skipped. Pass `--file` for names without the `sqlite-` prefix, SQL dumps with long preambles, or `pre-restore-*.db` backups.
+- **Restore** builds a temporary database next to the target and verifies it with `PRAGMA integrity_check`. SQL dumps load into that temporary database. Restore then deletes the target's stale `-wal` and `-shm` and renames the temporary file into place.
+- **Dry run** shows the selected file and format. During restore, candidates must contain at least one table and a SQL dump must close its transaction before the target can be replaced.
 - **Flags:** restore uses the wipe guard. `--yes` confirms. `--force` is needed when the target holds real users, which is the usual case. Unless `--no-backup` is given, it first writes a `pre-restore-*.db` backup.
-
-**Backup format by target:**
-
-| Target   | Default Format | Valid Formats |
-| -------- | -------------- | ------------- |
-| `sqlite` | `.db`          | `.db`, `.sql` |
 
 #### Audit Log Pruning
 
@@ -587,3 +578,9 @@ PARITY_LABEL=branch bun run parity          # Results in test-results/parity/bra
 ```bash
 bun run release
 ```
+
+Use `bun run aw verify-release-image --phase preflight < evidence.json` to verify
+a prebuilt image and its pull-only settings before rollout. The other phases
+are `postflight`, `rollback-preflight`, and `rollback-postflight`. See the
+[Deployment Guide](apps/docs/src/content/docs/admins/deployment-guide.md) for
+the evidence fields and when to collect them.

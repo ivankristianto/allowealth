@@ -1,0 +1,18 @@
+---
+/** An account's details as a bottom sheet below lg. One per page, outside the list's island. */
+import AccountRowDetails from './AccountRowDetails.astro';
+import { ACCOUNT_SHEET_ID } from './AccountRowPanel.client';
+---
+
+<dialog
+  id={ACCOUNT_SHEET_ID}
+  class="modal modal-sheet"
+  aria-labelledby={`${ACCOUNT_SHEET_ID}-title`}
+  data-backdrop-close
+  data-account-sheet
+  data-account-details
+>
+  <div class="modal-body flex flex-col gap-3 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+    <AccountRowDetails idPrefix={ACCOUNT_SHEET_ID} closeWith="dialog" />
+  </div>
+</dialog>

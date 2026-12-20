@@ -85,6 +85,58 @@ describe('ReportService on a real database', () => {
     }
   });
 
+  test('keeps cents in the selected and trailing cash flow totals and preview categories', async () => {
+    const previous = new Date(date.getFullYear(), date.getMonth() - 1, 15);
+    for (const [id, transactionDate] of [
+      ['exact-current', date],
+      ['exact-previous', previous],
+    ] as const) {
+      seedTransaction(memory.raw, id, {
+        amount: '999999999999999.99',
+        accountId: 'acc',
+        date: transactionDate,
+        categoryId: 'food',
+        type: 'expense',
+        currency: 'IDR',
+      });
+    }
+
+    const report = await service.getOverviewReport(
+      FIXTURE_WORKSPACE,
+      period,
+      'monthly',
+      'IDR',
+      undefined,
+      true
+    );
+    expect(report.trendData.at(-2)?.expenses).toBe('999999999999999.99');
+    expect(report.trendData.at(-1)?.expenses).toBe('1000000002499999.99');
+    expect(report.totalExpenses).toBe('1000000002499999.99');
+    expect(report.expensePreview.topCategories[0]?.value).toBe('1000000002499999.99');
+  });
+
+  test('scopes category drill-down rows and count to the selected report member', async () => {
+    seedTransaction(memory.raw, 'other-expense', {
+      amount: '1200',
+      accountId: 'acc',
+      date,
+      categoryId: 'food',
+      type: 'expense',
+      currency: 'IDR',
+    });
+    const report = await service.getCategoryTransactions(
+      FIXTURE_WORKSPACE,
+      'food',
+      period,
+      'monthly',
+      'IDR',
+      { userId: OTHER_USER }
+    );
+    expect(report.totalCount).toBe(1);
+    expect(report.transactions.map(({ id }) => id)).toEqual(['exp']);
+    expect(report.total).toBe('2500000');
+  });
+
   describe('getYearlyReport', () => {
     test('returns the year totals and a 12-month trend', async () => {
       const report = await service.getYearlyReport(FIXTURE_WORKSPACE, year, 'IDR');

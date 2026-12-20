@@ -11,8 +11,9 @@ import {
   decimalCompare,
   decimalSum,
   decimalIsZero,
+  decimalPercentage,
 } from '@/lib/utils/decimal';
-import { MONTH_NAMES, getDatePartsInTimeZone } from '@/lib/utils/date';
+import { MONTH_NAMES } from '@/lib/utils/date';
 import {
   createBudgetSchema,
   updateBudgetSchema,
@@ -143,9 +144,7 @@ export class BudgetService {
 
   /** Current year and month (1-12) in the workspace's timezone */
   async getWorkspaceMonth(workspaceId: string): Promise<{ year: number; month: number }> {
-    const { year, month } = getDatePartsInTimeZone(
-      await this.workspaceMetaService.getTimezone(workspaceId)
-    );
+    const { year, month } = await this.workspaceMetaService.getWorkspaceDateParts(workspaceId);
     return { year, month };
   }
 
@@ -288,11 +287,7 @@ export class BudgetService {
     spentByCategory: Map<string, string>,
     recurringByCategory: Map<string, string[]>
   ): BudgetSummary {
-    // Calculate total budget for percentage calculation
-    const totalBudgetAmount = expenseBudgets.reduce(
-      (sum, b) => sum + parseFloat(b.budget_amount || '0'),
-      0
-    );
+    const totalBudget = decimalSum(expenseBudgets.map((budget) => budget.budget_amount));
 
     // Build category overviews from budgets
     const categoryOverviews: BudgetOverview[] = expenseBudgets.map((budget) => {
@@ -305,14 +300,14 @@ export class BudgetService {
         ? parseFloat(decimalDivide(decimalMultiply(spentAmount, 100), budgetAmount))
         : 0;
 
-      // Calculate percentage dynamically from budget amount
-      // percentage = (budget_amount / total_budget_amount) * 100
-      const budgetAmountNum = parseFloat(budgetAmount || '0');
-      const calculatedPercentage =
-        totalBudgetAmount > 0 ? (budgetAmountNum / totalBudgetAmount) * 100 : 0;
-
+      const calculatedPercentage = decimalPercentage(budgetAmount, totalBudget);
       const budgetStatus = calculateBudgetStatus(budgetAmount, spentAmount);
-      const status = budgetStatus === 'healthy' ? 'ok' : budgetStatus;
+      const status =
+        decimalCompare(balance, '0') < 0
+          ? 'exceeded'
+          : budgetStatus === 'healthy'
+            ? 'ok'
+            : budgetStatus;
 
       return {
         budget_id: budget.id,
@@ -321,7 +316,7 @@ export class BudgetService {
         category_type: (budget.category?.type ?? 'expense') as 'expense' | 'income',
         category_icon: budget.category?.icon ?? 'CircleDollarSign',
         category_color: toHexColor(budget.category?.color, '#6b7280'),
-        percentage: calculatedPercentage.toFixed(2),
+        percentage: calculatedPercentage,
         budget_amount: budgetAmount,
         spent_amount: spentAmount,
         recurringTotal,
@@ -333,10 +328,8 @@ export class BudgetService {
     });
 
     // Calculate totals using decimal arithmetic
-    const budgetAmounts = categoryOverviews.map((cat) => cat.budget_amount);
     const spentAmounts = categoryOverviews.map((cat) => cat.spent_amount);
 
-    const totalBudget = decimalSum(budgetAmounts);
     const totalSpent = decimalSum(spentAmounts);
     const totalBalance = decimalSubtract(totalBudget, totalSpent);
 

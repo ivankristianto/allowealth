@@ -6,11 +6,14 @@
  * Similar pattern to CategoryTablePartial for expenses.
  */
 
+import ReportTableScroll from '@/components/molecules/ReportTableScroll.astro';
 import { formatCurrency } from '@/lib/formatting';
 import type { Currency } from '@/lib/constants/currency';
-import { Tag } from '@lucide/astro';
+import { Eye, Tag } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
 
 export interface IncomeCategory {
+  id?: string;
   name: string;
   value: string;
   sourceType: string;
@@ -22,7 +25,7 @@ export interface Props {
   subtitle?: string;
 }
 
-const { categories, currency, subtitle = 'SORTED BY AMOUNT' } = Astro.props;
+const { categories, currency, subtitle = 'Sorted by amount' } = Astro.props;
 
 const sourceTypeBadge = (type: string) => {
   const base =
@@ -40,44 +43,59 @@ const sourceTypeBadge = (type: string) => {
 };
 ---
 
-<div
-  data-source-table
-  class="bg-surface rounded-2xl md:rounded-3xl border border-edge shadow-sm overflow-hidden"
->
-  <div class="px-5 md:px-6 pt-5 md:pt-6 pb-3">
-    <h2 class="text-lg font-bold">Income Sources</h2>
-    <p class="text-xs font-bold uppercase text-ink/40 tracking-widest mt-1">{subtitle}</p>
+<div data-source-table class="bg-surface rounded-card border border-edge shadow-sm overflow-hidden">
+  <div class="px-3 py-3 sm:px-4">
+    <h2 class="text-sm font-semibold text-ink">Income sources</h2>
+    <p class="text-xs text-ink-muted mt-1">{subtitle}</p>
   </div>
 
-  <div class="overflow-x-auto">
-    <table class="table">
+  <ReportTableScroll label="Income sources">
+    <table class="table table-sm tabular-nums [&_td]:px-2 [&_th]:px-2 sm:[&_td]:px-4 sm:[&_th]:px-4">
       <thead>
         <tr>
-          <th>Category</th>
+          <th class="min-w-28">Category</th>
           <th class="text-right">Amount</th>
-          <th class="text-right">Source Type</th>
+          <th class="text-right">Source type</th>
         </tr>
       </thead>
       <tbody>
         {categories.length === 0 ? (
           <tr>
-            <td colspan="3" class="text-center py-12 text-ink/50">
+            <td colspan="3" class="text-center py-5! text-ink-muted">
               <div class="flex flex-col items-center gap-2">
-                <div class="w-12 h-12 rounded-full bg-surface-raised flex items-center justify-center">
-                  <Tag class="w-6 h-6 opacity-40" />
+                <div class="size-8 rounded-full bg-surface-raised flex items-center justify-center">
+                  <Tag class="size-4" />
                 </div>
                 <p class="font-medium">No income sources found</p>
-                <p class="text-sm">Try selecting a different period</p>
+                <p class="text-sm">Try another period.</p>
               </div>
             </td>
           </tr>
         ) : (
           categories.map((cat) => (
-            <tr class="hover:bg-surface-raised/50 transition-colors">
+            <tr class="hover:bg-surface-raised/50 transition-colors" data-report-category-row>
               <td>
-                <span class="font-semibold">{cat.name}</span>
+                {cat.id ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-auto min-h-11 justify-start gap-2 rounded-lg border-0 px-0 py-1 text-left whitespace-normal wrap-break-word font-semibold text-ink"
+                    data-view-details
+                    data-category-id={cat.id}
+                    data-category-name={cat.name}
+                    data-category-type="income"
+                    data-spent={cat.value}
+                    aria-label={`View income details for ${cat.name}`}
+                  >
+                    <span>{cat.name}</span>
+                    <Eye size={14} class="shrink-0 text-ink-muted" aria-hidden="true" />
+                  </Button>
+                ) : (
+                  <span class="font-semibold">{cat.name}</span>
+                )}
               </td>
-              <td class="text-right font-medium text-success">
+              <td class="text-right whitespace-nowrap font-medium text-success">
                 {formatCurrency(cat.value, currency)}
               </td>
               <td class="text-right">
@@ -88,5 +106,5 @@ const sourceTypeBadge = (type: string) => {
         )}
       </tbody>
     </table>
-  </div>
+  </ReportTableScroll>
 </div>

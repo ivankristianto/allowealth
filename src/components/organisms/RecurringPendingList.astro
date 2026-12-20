@@ -1,7 +1,7 @@
 ---
 import EmptyState from '@/components/atoms/EmptyState.astro';
+import Button from '@/components/atoms/Button.astro';
 import RecurringPendingCard from '@/components/molecules/RecurringPendingCard.astro';
-import { CircleAlert, CircleCheckBig, CircleMinus } from '@lucide/astro';
 import { formatCurrency } from '@/lib/formatting';
 import { formatRecurringFrequencyLabel } from '@/lib/utils/recurring-frequency';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
@@ -10,9 +10,7 @@ export interface Props {
   occurrences: RecurringOccurrenceOutput[];
   hasTemplates?: boolean;
   monthLabel: string;
-  /** Today (YYYY-MM-DD) in the workspace zone; decides overdue and actionable rows */
   todayIso: string;
-  /** Queue filter from the page URL; rows of the other type render hidden */
   typeFilter?: 'all' | 'income' | 'expense';
 }
 
@@ -24,234 +22,147 @@ const {
   typeFilter = 'all',
 } = Astro.props;
 
-const isFilteredOut = (type: string | undefined) => typeFilter !== 'all' && type !== typeFilter;
-const filterButtonClass = (type: 'income' | 'expense', tone: string) =>
-  [
-    'min-h-11 rounded-lg sm:rounded-xl',
-    tone,
-    typeFilter === type ? 'button-active' : 'button-outline',
-  ].join(' ');
-
-const incomeCount = occurrences.filter((occurrence) => occurrence.templateType === 'income').length;
-const expenseCount = occurrences.filter(
-  (occurrence) => occurrence.templateType === 'expense'
-).length;
-
-function formatDueDateLabel(isoDate: string): string {
-  return new Date(`${isoDate}T00:00:00`).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
+const timingCounts = { Overdue: 0, 'Due today': 0, Scheduled: 0 };
 const queueRows = occurrences.map((occurrence) => {
   const isExpense = occurrence.templateType === 'expense';
   const isOverdue = occurrence.status === 'pending' && occurrence.due_date < todayIso;
-  const canAct = occurrence.status === 'pending' && occurrence.due_date <= todayIso;
-  const dueLabel = formatDueDateLabel(occurrence.due_date);
-  const installmentLabel =
+  const isDueToday = occurrence.status === 'pending' && occurrence.due_date === todayIso;
+  const timing = isOverdue ? 'Overdue' : isDueToday ? 'Due today' : 'Scheduled';
+  timingCounts[timing] += 1;
+  const timingClass = isOverdue ? 'text-danger' : isDueToday ? 'text-warning' : 'text-ink-muted';
+  const dueLabel = new Date(`${occurrence.due_date}T00:00:00`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+  const schedule =
     occurrence.isInstallment && occurrence.totalOccurrences
-      ? `${String(occurrence.occurrence_number).padStart(2, '0')}/${String(occurrence.totalOccurrences).padStart(2, '0')}`
-      : null;
-  const cadenceLabel = formatRecurringFrequencyLabel(
-    occurrence.templateFrequency || 'monthly',
-    occurrence.templateIntervalCount || 1
-  );
+      ? `Installment ${occurrence.occurrence_number}/${occurrence.totalOccurrences}`
+      : `${formatRecurringFrequencyLabel(
+          occurrence.templateFrequency || 'monthly',
+          occurrence.templateIntervalCount || 1
+        )} · #${occurrence.occurrence_number}`;
 
   return {
     occurrence,
-    isExpense,
-    isOverdue,
-    canAct,
+    typeLabel: isExpense ? 'Expense' : 'Income',
+    amountLabel: formatCurrency(occurrence.templateAmount, occurrence.currency, {
+      trimZeroFraction: true,
+    }),
+    amountClass: isExpense ? 'text-danger' : 'text-success',
+    timing,
+    timingClass,
+    canAct: isOverdue || isDueToday,
     dueLabel,
-    cadenceLabel,
-    installmentLabel,
-    payload: JSON.stringify(occurrence),
+    schedule,
+    hidden: typeFilter !== 'all' && occurrence.templateType !== typeFilter,
   };
 });
-import Button from '@/components/atoms/Button.astro';
+
+const hasMatches = queueRows.some((row) => !row.hidden);
+const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as const;
 ---
 
-<section class="space-y-3" data-testid="recurring-pending-section">
-  <div class="flex flex-wrap items-center gap-2">
-    <h3 class="text-xs font-bold uppercase tracking-widest text-ink-muted">Upcoming Queue</h3>
-    <Button
-      type="button"
-      variant="success"
-      size="sm"
-      className={filterButtonClass('income', 'border-success/40 text-success')}
-      data-pending-filter="income"
-      aria-pressed={typeFilter === 'income' ? 'true' : 'false'}
-    >
-      Income {incomeCount}
-    </Button>
-    <Button
-      type="button"
-      variant="danger"
-      size="sm"
-      className={filterButtonClass('expense', 'border-danger/40 text-danger')}
-      data-pending-filter="expense"
-      aria-pressed={typeFilter === 'expense' ? 'true' : 'false'}
-    >
-      Expenses {expenseCount}
-    </Button>
-  </div>
-
+<section
+  class="space-y-2"
+  aria-label={`Pending items in ${monthLabel}`}
+  data-testid="recurring-pending-section"
+>
   {queueRows.length > 0 ? (
     <>
-      <div class="space-y-2.5 md:hidden">
-        {occurrences.map((occurrence) => (
-          <RecurringPendingCard
-            occurrence={occurrence}
-            todayIso={todayIso}
-            hidden={isFilteredOut(occurrence.templateType)}
-          />
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <ul
+          class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium tabular-nums"
+          aria-label="Pending items by due date"
+        >
+          {Object.entries(timingCounts).map(([label, count]) => (
+            <li
+              class:list={[
+                'whitespace-nowrap',
+                count > 0 && label === 'Overdue'
+                  ? 'font-semibold text-danger'
+                  : count > 0 && label === 'Due today'
+                    ? 'font-semibold text-warning'
+                    : 'text-ink-muted',
+              ]}
+            >
+              {count} {label.toLowerCase()}
+            </li>
+          ))}
+        </ul>
+        <div
+          class="inline-flex flex-wrap items-center gap-1"
+          role="group"
+          aria-label="Filter queue by type"
+        >
+          {Object.entries(typeOptions).map(([type, label]) => (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className={`min-h-11 rounded-lg ${typeFilter === type ? 'button-active' : ''}`}
+              data-pending-filter={type}
+              aria-pressed={typeFilter === type}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      <p
+        class="py-4 text-center text-sm text-ink-muted"
+        data-pending-filter-empty
+        hidden={hasMatches}
+      >
+        No pending items for this filter.
+      </p>
+
+      <div
+        class="divide-y divide-edge overflow-hidden rounded-xl border border-edge bg-surface md:hidden"
+        data-pending-rows
+        hidden={!hasMatches}
+      >
+        {queueRows.map((row) => (
+          <RecurringPendingCard {...row} />
         ))}
       </div>
 
       <div
-        class="hidden max-h-96 overflow-x-auto overflow-y-auto rounded-2xl border border-edge bg-surface shadow-sm md:block"
+        class="hidden rounded-xl border border-edge bg-surface md:block"
         id="recurring-pending-queue"
+        data-pending-rows
+        hidden={!hasMatches}
       >
-        <table class="table table-striped table-md">
+        <table class="table table-striped table-sm">
           <caption class="sr-only">
-            Upcoming recurring transaction queue with type, due date, amount, and available actions.
+            Pending recurring items with dates, amounts and available actions
           </caption>
           <thead>
-            <tr>
-              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
-                Type
-              </th>
-              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
-                Transaction
-              </th>
-              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
-                Due
-              </th>
-              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
+            <tr class="text-xs text-ink-muted">
+              <th scope="col">Transaction</th>
+              <th scope="col">Date</th>
+              <th scope="col" class="text-right">
                 Amount
               </th>
-              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
-                Details
-              </th>
-              <th scope="col" class="text-xs font-bold uppercase tracking-wider text-ink/70">
+              <th scope="col" class="w-1">
                 Actions
               </th>
             </tr>
           </thead>
           <tbody>
-            {queueRows.map((row) => {
-              const {
-                occurrence,
-                isExpense,
-                isOverdue,
-                canAct,
-                dueLabel,
-                cadenceLabel,
-                installmentLabel,
-              } = row;
-
-              return (
-                <tr
-                  data-testid="recurring-pending-card"
-                  data-occurrence-id={occurrence.id}
-                  data-occurrence-type={occurrence.templateType}
-                  hidden={isFilteredOut(occurrence.templateType)}
-                  aria-hidden={isFilteredOut(occurrence.templateType) ? 'true' : 'false'}
-                >
-                  <td>
-                    <span
-                      class:list={[
-                        'badge badge-sm font-bold',
-                        isExpense ? 'badge-danger' : 'badge-success',
-                      ]}
-                    >
-                      {isExpense ? 'Expense' : 'Income'}
-                    </span>
-                  </td>
-                  <td>
-                    <div class="space-y-1">
-                      <p class="font-semibold text-ink">{occurrence.templateName}</p>
-                      <p class="text-xs text-ink/70">
-                        {occurrence.category.name} · {occurrence.account.name}
-                      </p>
-                    </div>
-                  </td>
-                  <td>
-                    <div class="space-y-1">
-                      <p class="text-sm font-semibold">{dueLabel}</p>
-                      <p
-                        class:list={[
-                          'text-xs font-semibold',
-                          isOverdue ? 'text-danger' : canAct ? 'text-warning' : 'text-ink/70',
-                        ]}
-                      >
-                        {isOverdue ? 'Overdue' : canAct ? 'Ready to process' : 'Scheduled'}
-                      </p>
-                    </div>
-                  </td>
-                  <td>
-                    <p
-                      class:list={['text-sm font-bold', isExpense ? 'text-danger' : 'text-success']}
-                    >
-                      {formatCurrency(occurrence.templateAmount, occurrence.currency)}
-                    </p>
-                  </td>
-                  <td>
-                    <div class="space-y-1 text-xs text-ink/70">
-                      <p>Occurrence #{occurrence.occurrence_number}</p>
-                      <p>{installmentLabel ? `Installment ${installmentLabel}` : cadenceLabel}</p>
-                    </div>
-                  </td>
-                  <td>
-                    {canAct ? (
-                      <div class="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          className="h-11 min-h-11 rounded-lg sm:rounded-xl"
-                          data-open-confirm-modal
-                          data-occurrence={row.payload}
-                          aria-label={`Confirm ${occurrence.templateName}`}
-                        >
-                          <CircleCheckBig size={14} aria-hidden="true" />
-                          Confirm
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="warning"
-                          size="sm"
-                          className="button-outline h-11 min-h-11 rounded-lg sm:rounded-xl"
-                          data-open-skip-modal
-                          data-occurrence={row.payload}
-                          aria-label={`Skip ${occurrence.templateName}`}
-                        >
-                          <CircleMinus size={14} aria-hidden="true" />
-                          Skip
-                        </Button>
-                      </div>
-                    ) : (
-                      <div class="inline-flex items-center gap-1.5 text-xs text-ink/70">
-                        <CircleAlert size={14} aria-hidden="true" />
-                        {isExpense ? 'Due' : 'Expected'} {dueLabel}
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+            {queueRows.map((row) => (
+              <RecurringPendingCard {...row} tableRow />
+            ))}
           </tbody>
         </table>
       </div>
     </>
   ) : hasTemplates ? (
-    <p class="py-4 text-center text-sm text-ink/70">
+    <p class="py-4 text-center text-sm text-ink-muted">
       {`No pending recurring items for ${monthLabel}.`}
     </p>
   ) : (
-    <div class="rounded-2xl border border-edge bg-surface shadow-sm">
+    <div class="rounded-xl border border-edge bg-surface">
       <EmptyState
         title="No recurring transactions yet"
         message="Create recurring income or expenses to start your action queue."

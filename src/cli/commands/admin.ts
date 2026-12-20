@@ -1,7 +1,7 @@
 /* eslint-disable no-console -- CLI output is intentional */
 import { defineCommand } from 'citty';
+import { legacyTargetArgs } from '../lib/common-args';
 import { exec } from '../lib/exec';
-import { targetArg } from '../lib/target';
 
 export default defineCommand({
   meta: { name: 'admin', description: 'Admin and security commands' },
@@ -9,7 +9,7 @@ export default defineCommand({
     'create-super-admin': defineCommand({
       meta: { name: 'create-super-admin', description: 'Promote a user to super admin' },
       args: {
-        target: targetArg,
+        ...legacyTargetArgs,
         email: {
           type: 'string',
           alias: 'e',
@@ -18,9 +18,6 @@ export default defineCommand({
         },
       },
       async run({ args }) {
-        const { resolveTarget } = await import('../lib/target');
-        await resolveTarget(args);
-
         const { db, users } = await import('@/db');
         const { eq, and, isNull } = await import('drizzle-orm');
 

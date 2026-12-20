@@ -164,6 +164,7 @@ Every colour is a token with a light and a dark value; the token table in sectio
 - **Warning** (`warning`: `#b45309` / `#fbbf24`): Budget caution (80–99% spent).
 - **Danger** (`danger`: `#e11d48` / `#f87171`): Over budget (≥100%), destructive actions, invalid fields.
 - **Info** (`info`: `#0369a1` / `#38bdf8`): Neutral information, USD currency. Kept visually distinct from Forest Signal.
+- **Category series** (`series-1` to `series-5`: blue, olive, slate, plum, teal): markers and faint row tints that tell groups of data apart on the schedule pages. They carry no status meaning and always come with a shape or a label. Section 7 lists the values.
 - **Currency:** IDR renders in emerald (`#047857`), USD in sky (`#0369a1`), so currency is legible at a glance without reading the symbol.
 
 ### Named Rules
@@ -302,7 +303,37 @@ Contrast is WCAG 2.1 against the background named in the last column.
 | `info`                                          | `#0369a1` | `#38bdf8` | Neutral notices, USD amounts                          | 5.9 / 8.3 on `surface`                                          |
 | `on-success` `on-warning` `on-danger` `on-info` | `#ffffff` | `#111827` | Text on the matching fill                             | same ratios as the row above                                    |
 
-`accent-hover`, `danger-hover` and `danger-light` are the only hover and tint companions; other states mix the base colour (`hover:bg-accent/90`, `bg-danger/10`). Currency and budget-status colours (`currency-idr`, `currency-usd`, `status-ok`, `status-warning`, `status-danger`) back the `.currency-*` and `.status-*` helpers.
+`accent-hover`, `danger-hover` and `danger-light` are the only hover and tint companions; other states mix the base colour (`hover:bg-accent/90`, `bg-danger/10`). The `status-ok`, `status-warning` and `status-danger` colours back the `.status-*` helpers.
+
+### Category series
+
+Five colours for telling groups of data apart at a glance, first used by the schedule pages. Each has a marker colour, a row tint and a stronger group-header tint. They are not status colours: none is the warning amber, the danger rose, the success emerald or Forest Signal.
+
+| Token                     | Light     | Dark      | Use it for                               | Contrast (light / dark)                                                            |
+| ------------------------- | --------- | --------- | ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| `series-1` (blue)         | `#4081d2` | `#92c1fd` | Marker: Government bonds; installments   | 4.0 / 9.5 on `surface`, 3.6 / 7.7 on its row tint, 3.2 / 6.3 on its header tint    |
+| `series-1-surface`        | `#ebf3ff` | `#1e2b3b` | Row tint of that category                | `ink` 15.9 or better / 9.5 or better                                               |
+| `series-1-surface-strong` | `#d7e8ff` | `#263951` | Group header tint                        | `ink` 14.1 or better / 7.8 or better                                               |
+| `series-2` (olive)        | `#81854b` | `#c5c184` | Marker: Corporate bonds; recurring bills | 3.9 / 9.6 on `surface`, 3.5 / 7.7 on its row tint, 3.1 / 6.3 on its header tint    |
+| `series-2-surface`        | `#f3f4e5` | `#2b2c17` | Row tint of that category                | `ink` 15.9 or better / 9.5 or better                                               |
+| `series-2-surface-strong` | `#e7e9cc` | `#393a1a` | Group header tint                        | `ink` 14.1 or better / 7.8 or better                                               |
+| `series-3` (slate)        | `#515f6e` | `#d6e7f8` | Marker: Time deposits                    | 6.5 / 14.1 on `surface`, 5.9 / 11.4 on its row tint, 5.3 / 9.4 on its header tint  |
+| `series-3-surface`        | `#f0f3f5` | `#282a2d` | Row tint of that category                | `ink` 15.9 or better / 9.5 or better                                               |
+| `series-3-surface-strong` | `#e2e7eb` | `#34383d` | Group header tint                        | `ink` 14.1 or better / 7.8 or better                                               |
+| `series-4` (plum)         | `#3c012c` | `#af6d97` | Marker: Dividends                        | 17.0 / 4.6 on `surface`, 15.2 / 3.8 on its row tint, 13.5 / 3.1 on its header tint |
+| `series-4-surface`        | `#f9eff9` | `#322532` | Row tint of that category                | `ink` 15.9 or better / 9.5 or better                                               |
+| `series-4-surface-strong` | `#f2dff2` | `#433044` | Group header tint                        | `ink` 14.1 or better / 7.8 or better                                               |
+| `series-5` (teal)         | `#084741` | `#6db0a7` | Marker: Interest                         | 10.6 / 7.1 on `surface`, 9.5 / 5.7 on its row tint, 8.6 / 4.6 on its header tint   |
+| `series-5-surface`        | `#e6f7f4` | `#13302c` | Row tint of that category                | `ink` 15.9 or better / 9.5 or better                                               |
+| `series-5-surface-strong` | `#ccefe9` | `#12403b` | Group header tint                        | `ink` 14.1 or better / 7.8 or better                                               |
+
+Rules for the series:
+
+- Always pair a series colour with a shape or a label. By simulation the five markers stay apart under normal, protan, deutan and tritan vision (smallest OKLab distance 0.110 in light, 0.088 in dark). The row tints share one lightness and one low chroma, so red-green colour blindness leaves them a single blue-to-yellow axis with room for about three steps: blue, grey and olive. Put those on categories that sit next to each other (0.020 or more between blue and olive in every vision). Slate, plum and teal tints fall close together there (0.001 to 0.010), so use them on rows that carry their own label.
+- All five row tints keep the same strength: OKLCH lightness 0.96 and chroma 0.02 in light, 0.285 and 0.035 in dark; slate is the grey of the set. A new series changes hue only.
+- Body text on a row tint is `ink` or `ink-muted` (6.8 / 5.5 or better). `warning` on a row tint is 4.48 to 4.54 in light mode, under the 4.5 that text needs, so use it there for icons only (3:1) and set the figure beside it in `ink`. Hover a tinted cell with a ring, not a fill, so its text keeps these ratios.
+- A tint marks rows that belong to a category. Leave a cell on plain `surface` when it means "nothing here", for example a month a holding was not held.
+- `src/lib/schedule/category-marks.ts` owns the mapping from category to series and shape.
 
 Rules of thumb:
 
@@ -322,22 +353,21 @@ Tailwind's scale, with `rounded-sm` at 2px. Fields are square (0). Buttons decla
 
 ### Spacing
 
-Tailwind's 4px scale. Named presets: `spacing-form` 16px between fields, `spacing-card` 24px card padding, `spacing-card-lg` 32px, `spacing-section` 32px between sections.
+Tailwind's 4px scale. Named presets: `spacing-form` 16px between fields, `spacing-card` 24px card padding, `spacing-section` 32px between sections.
 
 ### Shadow
 
-| Token                   | Value                                                          | Use                         |
-| ----------------------- | -------------------------------------------------------------- | --------------------------- |
-| `shadow-card`           | `0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.03)` | Cards at rest               |
-| `shadow-overlay`        | `0 20px 25px -5px rgb(0 0 0 / 0.1)`                            | Floating panels, hover lift |
-| `shadow-accent-glow`    | `0 10px 15px -3px rgb(21 128 61 / 0.25)`                       | The primary CTA only        |
-| `shadow-accent-glow-lg` | `0 25px 50px -12px rgb(21 128 61 / 0.3)`                       | Hero CTA only               |
+| Token                | Value                                                          | Use                         |
+| -------------------- | -------------------------------------------------------------- | --------------------------- |
+| `shadow-card`        | `0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.03)` | Cards at rest               |
+| `shadow-overlay`     | `0 20px 25px -5px rgb(0 0 0 / 0.1)`                            | Floating panels, hover lift |
+| `shadow-accent-glow` | `0 10px 15px -3px rgb(21 128 61 / 0.25)`                       | The primary CTA only        |
 
 Tailwind's `shadow-sm` to `shadow-2xl` remain for transient layers (dropdowns, popovers).
 
 ### Motion
 
-`--anim-duration-fast` 150ms, `--anim-duration-normal` 300ms, `--anim-duration-slow` 500ms and `--anim-duration-slower` 1s, on `--anim-easing-default` (`cubic-bezier(0.4, 0, 0.2, 1)`) or `--anim-easing-out`. Components such as `.button` use 200ms. Ease-out only, no bounce. Every animation sits behind `prefers-reduced-motion: no-preference`.
+Navigation and scroll hints use `--duration-fast` (150ms), `--duration-normal` (300ms), `--ease-default` and `--ease-in-out`. Progress bars use `--anim-duration-slower` (1s) and `--anim-easing-default`. Components such as `.button` use 200ms. Honor `prefers-reduced-motion`.
 
 ### Component classes
 
@@ -440,4 +470,4 @@ Create and update accept only these eight keys (`CATEGORY_COLOR_KEYS`). A row sa
 The rename keeps every value but two, both contrast fixes:
 
 - Dark-mode `on-accent` is `#052e16`. The marketing site already used it; in the app it replaces white (including text hardcoded `text-white` on accent fills), which measured 2.3:1 on `#22c55e`. Measured in Chrome, the new pair is 6.5:1 at rest, 5.4:1 on the hover fill, 5.7:1 pressed and 4.5:1 on `accent-hover`.
-- Light-mode `info` and `currency-usd` are sky-700 `#0369a1` instead of sky-600 `#0284c7`: 5.9:1 on white instead of 4.1:1, as text and under white `on-info` text.
+- Light-mode `info` is sky-700 `#0369a1` instead of sky-600 `#0284c7`: 5.9:1 on white instead of 4.1:1, as text and under white `on-info` text.

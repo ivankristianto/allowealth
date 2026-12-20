@@ -5,7 +5,7 @@ import {
   renderReportRegion,
   renderReportSummary,
 } from './ReportsRenderer.client';
-import { createReportPage } from './report-page.client';
+import { createReportPage, openCategoryDrillDown } from './report-page.client';
 
 createReportPage({
   selector: '[data-report-page="overview"]',
@@ -13,9 +13,10 @@ createReportPage({
   regions: {
     summary: { render: renderReportSummary },
     charts: { render: renderReportCharts },
-    wealth: { render: renderReportRegion },
     previews: { render: renderReportRegion },
+    wealth: { render: renderReportRegion },
   },
+  clickHandlers: [openCategoryDrillDown],
   messages: {
     updated: 'overview data updated',
     loadError: 'Failed to load overview data. Please try again.',

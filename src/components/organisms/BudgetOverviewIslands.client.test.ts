@@ -14,7 +14,6 @@ const reinit = mock(() => {});
 mockModuleForFile('@/components/organisms/BudgetRenderer.client', realRenderer, () => ({
   announceToScreenReader: () => {},
   renderBudgetSummary: (region: HTMLElement, html: string) => (region.innerHTML = html),
-  renderBudgetCards: (region: HTMLElement, html: string) => (region.innerHTML = html),
   renderBudgetAdvice: (region: HTMLElement, html: string) => (region.innerHTML = html),
   updateCategoryBudgetMeta: updateMeta,
   reinitializeEventHandlers: reinit,
@@ -53,7 +52,7 @@ describe('createBudgetOverviewIslands', () => {
       });
     }) as unknown as typeof fetch;
 
-    win.document.body.innerHTML = ['summary', 'copy-action', 'cards', 'table', 'advice']
+    win.document.body.innerHTML = ['summary', 'copy-action', 'allocation', 'table', 'advice']
       .map((name) => `<div data-island-region="${name}">old ${name}</div>`)
       .join('');
   });
@@ -71,7 +70,7 @@ describe('createBudgetOverviewIslands', () => {
     renderPartials({
       summary: `${label} summary`,
       'copy-action': `${label} copy`,
-      cards: `${label} cards`,
+      allocation: `${label} allocation`,
       table: `${label} table`,
       advice: `${label} advice`,
       meta: JSON.stringify([{ id: label }]),
@@ -102,7 +101,7 @@ describe('createBudgetOverviewIslands', () => {
     const second = islands.refresh();
 
     expect(await first).toBe(false);
-    expect(region('cards').hasAttribute('inert')).toBe(true);
+    expect(region('allocation').hasAttribute('inert')).toBe(true);
     expect(region('summary').getAttribute('aria-busy')).toBe('true');
     expect(region('copy-action').hasAttribute('inert')).toBe(false);
     expect(updateMeta).not.toHaveBeenCalled();
@@ -110,8 +109,8 @@ describe('createBudgetOverviewIslands', () => {
     await flush();
     pending.at(-1)!(body('second'));
     expect(await second).toBe(true);
-    expect(region('cards').hasAttribute('inert')).toBe(false);
-    expect(region('cards').textContent).toBe('second cards');
+    expect(region('allocation').hasAttribute('inert')).toBe(false);
+    expect(region('allocation').textContent).toBe('second allocation');
     expect(updateMeta).toHaveBeenCalledTimes(1);
   });
 

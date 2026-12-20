@@ -24,7 +24,6 @@ import { Sparkles, X } from '@lucide/astro';
 
 // Internal aliases - components
 import IconBadge from '@components/atoms/IconBadge.astro';
-import StatLabel from '@components/atoms/StatLabel.astro';
 
 export interface Props {
   title?: string;
@@ -80,15 +79,13 @@ import Button from '@/components/atoms/Button.astro';
 
   {/* Content */}
   <div class="flex-1 min-w-0">
-    <StatLabel size="sm" className="mb-2">
-      {title}
-    </StatLabel>
+    <h2 class="mb-2 text-xs font-semibold uppercase tracking-widest text-ink-muted">{title}</h2>
     <p class="text-sm text-ink leading-relaxed">
       {status === 'exceeded' ? (
         <>
           Your <strong class="font-semibold">{categoryName}</strong> budget has been exceeded by{' '}
-          <strong class="text-danger font-bold">{amount}</strong>. Consider reviewing your spending
-          or adjusting your budget allocation.
+          <strong class="font-bold">{amount}</strong>. Consider reviewing your spending or adjusting
+          your budget allocation.
         </>
       ) : (
         <>
@@ -134,41 +131,3 @@ import Button from '@/components/atoms/Button.astro';
     </Button>
   )}
 </aside>
-
-<script>
-  import { animate } from 'motion/mini';
-
-  // Animation keyframes for banner dismiss (matches modal exit pattern)
-  const BANNER_DISMISS_KEYFRAMES = {
-    opacity: [1, 0],
-    y: [0, -10],
-    scale: [1, 0.98],
-  };
-
-  const BANNER_DISMISS_OPTIONS = {
-    duration: 0.2,
-    easing: [0.4, 0, 1, 1], // ease-in cubic bezier
-  } as const;
-
-  // Check if user prefers reduced motion
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // Handle dismiss functionality with Motion library
-  document.querySelectorAll('[data-advice-banner]').forEach((banner) => {
-    const dismissBtn = banner.querySelector('[data-dismiss-advice]');
-    if (dismissBtn) {
-      dismissBtn.addEventListener('click', async () => {
-        const bannerEl = banner as HTMLElement;
-
-        if (prefersReducedMotion) {
-          // Instant hide for reduced motion preference
-          bannerEl.style.display = 'none';
-        } else {
-          // Animated dismiss using Motion library
-          await animate(bannerEl, BANNER_DISMISS_KEYFRAMES, BANNER_DISMISS_OPTIONS).finished;
-          bannerEl.style.display = 'none';
-        }
-      });
-    }
-  });
-</script>

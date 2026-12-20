@@ -9,14 +9,13 @@
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import { categoryService } from '@/services';
-import ActionBar from '@components/molecules/ActionBar.astro';
-import { Plus, Search, Pencil, Trash, ListPlus, ArrowLeft } from '@lucide/astro';
+import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
+import { Plus, Search, Pencil, Trash, ListPlus, Tag } from '@lucide/astro';
 import CategoryIcon from '@/components/atoms/CategoryIcon.astro';
 import Button from '@/components/atoms/Button.astro';
 import TabToggle from '@/components/atoms/TabToggle.astro';
 import CategoryModal from '@/components/organisms/CategoryModal.astro';
 import CategoryDeleteDialog from '@/components/organisms/CategoryDeleteDialog.astro';
-import { accentGhostBtn, ghostBtn } from '@/lib/ui/action-button-classes';
 
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) return Astro.redirect('/login');
@@ -25,21 +24,9 @@ const currentPath = '/budget/categories';
 // Fetch active categories only
 const allCategories = await categoryService.findAll(user.workspaceId, { is_active: true });
 
-const actionGhostClassName = ghostBtn
-  .split(' ')
-  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
-  .concat('border-0')
-  .join(' ');
-
-const actionAccentGhostClassName = accentGhostBtn
-  .split(' ')
-  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
-  .concat('border-0')
-  .join(' ');
-
 // Get filters from query params
 const url = new URL(Astro.url);
-const typeFilter = (url.searchParams.get('type') as 'expense' | 'income') || 'expense';
+const typeFilter = url.searchParams.get('type') === 'income' ? 'income' : 'expense';
 const searchQuery = url.searchParams.get('search') || '';
 
 // Apply search filter only — type filtering is done client-side for instant tab switching
@@ -55,59 +42,35 @@ if (searchQuery) {
   currentPath={currentPath}
   subtitle="Manage your transaction labels"
 >
-  <div
-    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 sm:space-y-8"
-    data-testid="categories-page"
-  >
-    <!-- Page Intro -->
-    <div>
-      <div>
-        <h2 class="text-2xl font-bold text-ink tracking-tight leading-none">Manage Categories</h2>
-        <p class="text-sm text-ink/60 mt-2 font-medium">
-          Organizing {allCategories.length} custom labels for your family ledger
-        </p>
+  <div class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-3 pb-10" data-testid="categories-page">
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <Breadcrumb items={[{ label: 'Budget', href: '/budget' }, { label: 'Categories' }]} />
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Budget category actions">
+        <button
+          type="button"
+          class="button button-ghost min-h-11 gap-1.5 rounded-xl px-2 text-sm"
+          data-action="bulk-add-categories"
+          data-type={typeFilter}
+          data-testid="bulk-add-btn"
+        >
+          <ListPlus size={16} aria-hidden="true" />
+          Bulk Add
+        </button>
+        <button
+          type="button"
+          class="button button-accent min-h-11 gap-1.5 rounded-xl px-2 text-sm"
+          data-action="create-category"
+          data-type={typeFilter}
+          data-testid="create-category-btn"
+        >
+          <Plus size={16} aria-hidden="true" />
+          Create Category
+        </button>
       </div>
     </div>
 
-    <ActionBar ariaLabel="Budget category actions" edgeBleed>
-      <a href="/budget" class={ghostBtn} aria-label="Back to budget">
-        <ArrowLeft size={16} class="stroke-current md:hidden" aria-hidden="true" />
-        <ArrowLeft size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-        <span class="text-xs md:text-sm">Back</span>
-      </a>
-
-      <Button
-        variant="ghost"
-        size="sm"
-        className={actionGhostClassName}
-        data-action="bulk-add-categories"
-        data-type={typeFilter}
-        data-testid="bulk-add-btn"
-        aria-label="Bulk add categories"
-      >
-        <ListPlus size={16} class="stroke-current md:hidden" aria-hidden="true" />
-        <ListPlus size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-        <span class="text-xs md:text-sm">Bulk Add</span>
-      </Button>
-
-      <Button
-        slot="primary"
-        variant="ghost"
-        size="sm"
-        className={actionAccentGhostClassName}
-        data-action="create-category"
-        data-type={typeFilter}
-        data-testid="create-category-btn"
-        aria-label="Create category"
-      >
-        <Plus size={16} class="stroke-current md:hidden" aria-hidden="true" />
-        <Plus size={18} class="stroke-current hidden md:block" aria-hidden="true" />
-        <span class="text-xs md:text-sm">Create Category</span>
-      </Button>
-    </ActionBar>
-
     <!-- Search and Filters -->
-    <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <!-- Type Filter Toggle -->
       <TabToggle
         activeTab={typeFilter}
@@ -121,15 +84,22 @@ if (searchQuery) {
 
       <!-- Search Bar -->
       <form method="post" id="search-form" class="relative flex-1 w-full max-w-md">
-        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden="true">
+        <span
+          class="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-ink-muted"
+          aria-hidden="true"
+        >
           <Search size={20} />
         </span>
+        <label class="sr-only" for="budget-category-search">
+          Search categories
+        </label>
         <input
+          id="budget-category-search"
           type="search"
           name="search"
           placeholder="Search categories..."
           value={searchQuery}
-          class="w-full pl-12 pr-6 py-3.5 bg-surface border border-edge focus:border-primary focus:ring-0 rounded-2xl text-base font-medium text-ink shadow-sm"
+          class="input min-h-11 w-full rounded-xl pl-12 pr-3 text-base"
           data-testid="category-search-input"
         />
         <input type="hidden" name="type" value={typeFilter} />
@@ -139,139 +109,124 @@ if (searchQuery) {
     <!-- Categories Table -->
     <div class="bg-surface rounded-card border border-edge shadow-sm overflow-hidden">
       <div class="table-scroll-hint">
-        <div class="overflow-x-auto">
-          {filteredCategories.some((c) => c.type === typeFilter) ? (
-            <table
-              class="w-full text-left border-collapse"
-              role="table"
-              data-testid="categories-table"
-            >
-              <caption class="sr-only">Categories list</caption>
-              <thead>
-                <tr class="border-b border-edge-subtle bg-surface-raised/50">
-                  <th
-                    scope="col"
-                    class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest"
-                  >
-                    Icon
-                  </th>
-                  <th
-                    scope="col"
-                    class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest"
-                  >
-                    Category Name
-                  </th>
-                  <th
-                    scope="col"
-                    class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest hidden md:table-cell"
-                  >
-                    Description
-                  </th>
-                  <th
-                    scope="col"
-                    class="px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right"
-                  >
-                    Actions
-                  </th>
+        <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Categories table">
+          <table
+            class="w-full text-left border-collapse"
+            role="table"
+            data-testid="categories-table"
+          >
+            <caption class="sr-only">Categories list</caption>
+            <thead>
+              <tr class="border-b border-edge-subtle bg-surface-raised/50">
+                <th scope="col" class="px-3 py-2 sm:px-4 text-xs font-semibold text-ink-muted">
+                  Icon
+                </th>
+                <th scope="col" class="px-3 py-2 sm:px-4 text-xs font-semibold text-ink-muted">
+                  Category Name
+                </th>
+                <th
+                  scope="col"
+                  class="px-3 py-2 sm:px-4 text-xs font-semibold text-ink-muted hidden md:table-cell"
+                >
+                  Description
+                </th>
+                <th
+                  scope="col"
+                  class="px-3 py-2 sm:px-4 text-xs font-semibold text-ink-muted text-right"
+                >
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-edge-subtle" data-category-tbody>
+              {filteredCategories.map((category) => (
+                <tr
+                  class={`group hover:bg-surface-raised/50 transition-colors ${category.type !== typeFilter ? 'hidden' : ''}`}
+                  data-testid="category-item"
+                  data-category-id={category.id}
+                  data-category-type={category.type}
+                >
+                  <td class="px-3 py-2 sm:px-4">
+                    <CategoryIcon
+                      icon={category.icon}
+                      color={category.color}
+                      size="md"
+                      className="group-hover:scale-110"
+                    />
+                  </td>
+                  <td class="px-3 py-2 sm:px-4">
+                    <span
+                      class="wrap-anywhere text-sm font-semibold text-ink"
+                      data-testid="category-name"
+                    >
+                      {category.name}
+                    </span>
+                    {category.type === 'income' && (
+                      <span class="badge badge-sm badge-ghost ml-2">
+                        {category.income_source_type}
+                      </span>
+                    )}
+                  </td>
+                  <td class="px-3 py-2 sm:px-4 hidden md:table-cell">
+                    <span
+                      class="text-sm text-ink/60 font-medium"
+                      data-testid="category-description"
+                    >
+                      {category.description || '—'}
+                    </span>
+                  </td>
+                  <td class="px-3 py-2 sm:px-4 text-right">
+                    <div class="flex items-center justify-end gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        title="Edit category"
+                        className="min-h-11 min-w-11 border-0 rounded-xl p-2 text-ink-muted hover:bg-primary/10 hover:text-primary focus:ring-primary"
+                        data-action="edit"
+                        data-category-id={category.id}
+                        aria-label={`Edit ${category.name} category`}
+                        data-testid="category-edit-btn"
+                      >
+                        <Pencil size={18} class="stroke-current" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        title="Delete category"
+                        className="min-h-11 min-w-11 border-0 rounded-xl p-2 text-ink-muted hover:bg-danger/10 hover:text-danger focus:ring-danger"
+                        data-action="delete"
+                        data-category-id={category.id}
+                        data-category-name={category.name}
+                        data-category-icon={category.icon}
+                        data-category-color={category.color}
+                        aria-label={`Delete ${category.name} category`}
+                        data-testid="category-delete-btn"
+                      >
+                        <Trash size={18} class="stroke-current" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody class="divide-y divide-edge-subtle" data-category-tbody>
-                {filteredCategories.map((category) => (
-                  <tr
-                    class={`group hover:bg-surface-raised/50 transition-colors ${category.type !== typeFilter ? 'hidden' : ''}`}
-                    data-testid="category-item"
-                    data-category-id={category.id}
-                    data-category-type={category.type}
-                  >
-                    <td class="px-8 py-5">
-                      <CategoryIcon
-                        icon={category.icon}
-                        color={category.color}
-                        size="md"
-                        className="group-hover:scale-110"
-                      />
-                    </td>
-                    <td class="px-8 py-5">
-                      <span
-                        class="text-base font-bold text-ink tracking-tight leading-none"
-                        data-testid="category-name"
-                      >
-                        {category.name}
-                      </span>
-                      {category.type === 'income' && (
-                        <span class="badge badge-sm badge-ghost ml-2">
-                          {category.income_source_type}
-                        </span>
-                      )}
-                    </td>
-                    <td class="px-8 py-5 hidden md:table-cell">
-                      <span
-                        class="text-sm text-ink/60 font-medium"
-                        data-testid="category-description"
-                      >
-                        {category.description || '—'}
-                      </span>
-                    </td>
-                    <td class="px-8 py-5 text-right">
-                      <div class="flex items-center justify-end gap-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          title="Edit category"
-                          className="min-h-11 min-w-11 border-0 rounded-xl p-2 text-ink/30 hover:bg-primary/10 hover:text-primary focus:ring-primary"
-                          data-action="edit"
-                          data-category-id={category.id}
-                          aria-label={`Edit ${category.name} category`}
-                          data-testid="category-edit-btn"
-                        >
-                          <Pencil size={18} class="stroke-current" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          title="Delete category"
-                          className="min-h-11 min-w-11 border-0 rounded-xl p-2 text-ink/30 hover:bg-danger/10 hover:text-danger focus:ring-danger"
-                          data-action="delete"
-                          data-category-id={category.id}
-                          data-category-name={category.name}
-                          data-category-icon={category.icon}
-                          data-category-color={category.color}
-                          aria-label={`Delete ${category.name} category`}
-                          data-testid="category-delete-btn"
-                        >
-                          <Trash size={18} class="stroke-current" aria-hidden="true" />
-                        </Button>
-                      </div>
+              ))}
+              {(['expense', 'income'] as const)
+                .filter((type) => !filteredCategories.some((category) => category.type === type))
+                .map((type) => (
+                  <tr class:list={[type !== typeFilter && 'hidden']} data-category-type={type}>
+                    <td colspan={4} class="px-3 py-8 text-center">
+                      <Tag size={24} class="mx-auto mb-2 text-ink-muted" aria-hidden="true" />
+                      <p class="font-semibold text-ink">No categories found</p>
+                      <p class="text-sm text-ink-muted">
+                        {searchQuery
+                          ? 'Try adjusting your search terms.'
+                          : 'Create a category to get started.'}
+                      </p>
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          ) : (
-            <div class="py-24 text-center">
-              <div class="w-20 h-20 bg-surface-raised/50 mx-auto rounded-3xl flex items-center justify-center text-ink/30 mb-6 shadow-inner">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="40"
-                  height="40"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <title>No categories</title>
-                  <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" />
-                  <path d="M7 7h.01" />
-                </svg>
-              </div>
-              <h3 class="text-lg font-bold text-ink mb-2">No categories found</h3>
-              <p class="text-ink-muted font-medium">Try adjusting your search terms.</p>
-            </div>
-          )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -285,6 +240,7 @@ if (searchQuery) {
     id="bulk-add-modal"
     class="modal max-w-lg rounded-card border border-edge shadow-xl"
     data-testid="bulk-add-modal"
+    aria-labelledby="bulk-add-title"
     data-backdrop-close
   >
     <div class="modal-body p-0">
@@ -295,7 +251,7 @@ if (searchQuery) {
             <ListPlus size={24} class="stroke-current text-accent" aria-hidden="true" />
           </div>
           <div class="flex-1">
-            <h2 class="text-2xl font-bold tracking-tight text-primary leading-none">
+            <h2 id="bulk-add-title" class="text-xl font-semibold text-ink">
               Bulk Add Categories
             </h2>
             <p class="text-ink-muted text-sm mt-2 font-medium">
@@ -307,10 +263,7 @@ if (searchQuery) {
 
         <!-- Textarea -->
         <div>
-          <label
-            class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 py-1"
-            for="bulk-categories-input"
-          >
+          <label class="block py-1 text-ink-muted" for="bulk-categories-input">
             <span class="text-xs uppercase tracking-widest text-ink/50 font-medium">
               Category Names (one per line)
             </span>

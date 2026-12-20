@@ -1,8 +1,8 @@
-import { test } from './test.fixture';
+import { expect, test } from './test.fixture';
 import { createAccountViaAPI, generateTestId } from '../helpers';
 
 test.describe('Accounts', () => {
-  test('create an account', async ({ accountsPage }) => {
+  test('create an account', async ({ accountsPage, page }) => {
     const name = `E2E Bank ${generateTestId()}`;
 
     await accountsPage.goto();
@@ -14,6 +14,11 @@ test.describe('Accounts', () => {
     });
 
     await accountsPage.expectAccountExists(name);
+    const row = page.getByTestId('account-item').filter({ hasText: name });
+    const balance = await row.getByTestId('account-balance').innerText();
+    const open = row.getByTestId('account-row-open');
+    await expect(open).toHaveAccessibleName(new RegExp(RegExp.escape(name)));
+    await expect(open).toHaveAccessibleName(new RegExp(RegExp.escape(balance)));
   });
 
   test('rename an account', async ({ request, accountsPage }) => {

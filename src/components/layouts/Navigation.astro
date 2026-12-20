@@ -15,8 +15,8 @@ import type { AuthUser as User } from '@/lib/auth/types';
 import UserProfile from './UserProfile.astro';
 import UserNav from './UserNav.astro';
 import AdminNav from './AdminNav.astro';
-import SettingsNav from './SettingsNav.astro';
-import { isSettingsSectionPath } from '@/lib/settings/sections';
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
+import { isNavPathActive } from './nav-path';
 import { APP_VERSION } from '@/lib/version';
 
 interface Props {
@@ -28,7 +28,6 @@ const { currentPath = '/', user = null } = Astro.props;
 
 // Check if user is super admin
 const isSuperAdmin = user?.role === 'super_admin';
-const settingsMode = isSettingsSectionPath(currentPath);
 const listClass =
   'w-full flex-1 px-4 pt-2 text-sm space-y-1 overflow-y-auto flex flex-col flex-nowrap min-h-0 pb-24 lg:pb-4 group-data-[sidebar-collapsed=true]:px-2';
 
@@ -45,6 +44,7 @@ const listClass =
 <nav
   class="bg-surface w-64 min-w-64 h-full border-r border-edge flex flex-col transition-[width,min-width] duration-300 ease-out lg:group-data-[sidebar-collapsed=true]:w-20 lg:group-data-[sidebar-collapsed=true]:min-w-20 relative lg:pb-0"
   aria-label="Main navigation"
+  data-settings-nav-context={isNavPathActive(SETTINGS_INDEX_PATH, currentPath) ? '' : undefined}
   transition:persist="main-nav"
 >
   <!-- Skip link for keyboard users -->
@@ -98,17 +98,8 @@ const listClass =
     <div class="flex-1 h-px bg-surface-strong"></div>
   </div>
 
-  <!-- Navigation: inside a settings section the settings list replaces the app list -->
-  <ul class={listClass} data-nav-list="app" hidden={settingsMode}>
+  <ul class={listClass}>
     {isSuperAdmin ? <AdminNav currentPath={currentPath} /> : <UserNav currentPath={currentPath} />}
-  </ul>
-  <ul
-    class={listClass}
-    data-nav-list="settings"
-    aria-label="Settings sections"
-    hidden={!settingsMode}
-  >
-    <SettingsNav currentPath={currentPath} superAdmin={isSuperAdmin} />
   </ul>
 
   <!-- Desktop User Profile -->

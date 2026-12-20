@@ -190,7 +190,7 @@ function openEditPopover(trigger: HTMLElement, categoryId: string): void {
 
   // Popover content
   const label = document.createElement('label');
-  label.className = 'text-xs font-bold text-ink/40 uppercase tracking-widest mb-1.5 block';
+  label.className = 'text-xs font-bold text-ink-muted uppercase tracking-widest mb-1.5 block';
   label.textContent = 'Budget Amount';
   label.htmlFor = inputId;
 
@@ -212,13 +212,13 @@ function openEditPopover(trigger: HTMLElement, categoryId: string): void {
 
   const saveBtn = document.createElement('button');
   saveBtn.type = 'button';
-  saveBtn.className = 'button button-xs button-accent rounded-lg font-bold flex-1';
+  saveBtn.className = 'button button-xs button-accent min-h-11 rounded-lg font-bold flex-1';
   saveBtn.textContent = 'Save';
   saveBtn.dataset.inlineEditSave = 'true';
 
   const cancelBtn = document.createElement('button');
   cancelBtn.type = 'button';
-  cancelBtn.className = 'button button-xs button-ghost rounded-lg font-bold flex-1';
+  cancelBtn.className = 'button button-xs button-ghost min-h-11 rounded-lg font-bold flex-1';
   cancelBtn.textContent = 'Cancel';
   cancelBtn.dataset.inlineEditCancel = 'true';
 

@@ -28,6 +28,7 @@ paths:
         **Report Types:**
         - Monthly: one month (`period=YYYY-MM`)
         - Yearly: one calendar year (`period=YYYY`)
+        HTML fragments require a period available in the report picker.
       x-required-permission: reports:read
       security:
         - sessionAuth: []
@@ -243,6 +244,7 @@ paths:
         `INVALID_PERIOD_FORMAT`, `INVALID_MONTH`, `INVALID_YEAR`,
         `INVALID_CURRENCY`, `INVALID_USER_ID`. Messages match the overview
         report's.
+        HTML fragments require a period available in the report picker.
       x-required-permission: reports:read
       security:
         - sessionAuth: []
@@ -358,6 +360,7 @@ paths:
         `INVALID_CURRENCY`, `INVALID_USER_ID`. `page`, `pageSize`,
         `source_type` and `category_id` never cause a 400: bad values are
         clamped or ignored.
+        HTML fragments require a period available in the report picker.
       x-required-permission: reports:read
       security:
         - sessionAuth: []
@@ -475,13 +478,16 @@ paths:
                     growthVsPreviousPeriod: "15.50"
                     previousPeriodLabel: "Feb 2026"
                   sourceMix:
-                    - name: "Salary"
+                    - id: "category-1"
+                      name: "Salary"
                       value: "7500000"
                       sourceType: "active"
-                    - name: "Dividends"
+                    - id: "category-2"
+                      name: "Dividends"
                       value: "1500000"
                       sourceType: "passive"
-                    - name: "Freelance"
+                    - id: "category-3"
+                      name: "Freelance"
                       value: "750000"
                       sourceType: "active"
                   sourceGroupTrend:
@@ -527,7 +533,10 @@ paths:
       summary: Get member spending summary
       description: |
         Retrieve per-member income, expenses, net savings and transaction counts
-        for a monthly or yearly period, across the whole workspace. JSON only.
+        for a monthly or yearly period, across the whole workspace. JSON is the default.
+        The app can request an HTML fragment for summary or member detail.
+        HTML requests require `X-Requested-With: XMLHttpRequest` and a period
+        available in the report picker.
         Amounts are decimal strings in the selected currency; only transactions
         recorded in that currency are counted.
 
@@ -567,6 +576,17 @@ paths:
           schema:
             type: string
             enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+        - name: _render
+          in: query
+          schema:
+            type: string
+            enum: [html, json]
+            default: json
+        - name: user_id
+          in: query
+          description: Workspace member ID for an HTML detail fragment. JSON still returns the workspace summary.
+          schema:
+            type: string
       responses:
         '200':
           description: Successful response
@@ -574,12 +594,17 @@ paths:
             application/json:
               schema:
                 $ref: '../schemas/MemberSummaryResponse.yml#/MemberSummaryResponse'
+            text/html:
+              schema:
+                type: string
         '400':
           $ref: '../responses/common.yml#/BadRequest'
         '401':
           $ref: '../responses/common.yml#/Unauthorized'
         '403':
           $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          description: The requested workspace member is unavailable.
         '429':
           $ref: '../responses/common.yml#/TooManyRequests'
         '500':
@@ -645,6 +670,11 @@ paths:
             type: string
             pattern: '^\d{4}(-\d{2})?$'
           example: "2026-03"
+        - name: user_id
+          in: query
+          description: Optionally restrict transactions to this workspace member.
+          schema:
+            type: string
         - name: currency
           in: query
           required: true
@@ -693,13 +723,13 @@ paths:
             default: bg-base-300
         - name: spent
           in: query
-          description: Display only. Parsed as a number and echoed in `spent`; the server does not compute it.
+          description: Display only. A finite decimal. HTML retains its precision; JSON echoes it as a number.
           schema:
             type: number
             default: 0
         - name: budgetLimit
           in: query
-          description: Display only. Parsed as a number and echoed in `budgetLimit`; null when omitted.
+          description: Display only. A finite decimal. HTML retains its precision; JSON echoes it as a number or null.
           schema:
             type: number
         - name: _render
@@ -733,6 +763,247 @@ paths:
           $ref: '../responses/common.yml#/Forbidden'
         '404':
           $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/reports/fire:
+    get:
+      tags: [Reports]
+      summary: FIRE summary
+      description: |
+        Savings rate, monthly burn, net worth, runway, FIRE numbers, monthly rows, expense
+        categories, allocation and installment roll-offs, computed on the server. Send both
+        dates or neither. With neither, the range is the 12 full months before the current
+        workspace month. A range may cover at most 120 months. The MCP tool `get_fire_summary`
+        returns the same object.
+
+        Amounts and percentages are decimal strings. Converted amounts are in the workspace
+        primary currency (`currency`), whole units for IDR, JPY and KRW and 2 decimals otherwise.
+        A currency with no usable exchange rate is listed in `missing_fx` and left out of the
+        converted totals.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          description: First day of the range. Requires `end_date`.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+        - name: end_date
+          in: query
+          description: Last day of the range. Requires `start_date`.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/FireSummaryResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+
+  /api/reports/fire/projection:
+    get:
+      tags: [Reports]
+      summary: FIRE projection
+      description: |
+        The FIRE simulator's year-by-year projection, in today's money, for the FIRE summary of
+        the same range. Year 0 is today's investable net worth. Each later year compounds the
+        balance at `real_return_pct` and adds the range's annual surplus. The two targets are
+        that year's burn over the withdrawal rates in the FIRE plan.
+
+        Send both dates or neither, as for `GET /api/reports/fire`. Amounts are decimal strings
+        in the workspace primary currency, whole units for IDR, JPY and KRW and 2 decimals
+        otherwise.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          description: First day of the range. Requires `end_date`.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+        - name: end_date
+          in: query
+          description: Last day of the range. Requires `start_date`.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+        - name: real_return_pct
+          in: query
+          required: true
+          description: Yearly return after inflation in percent, above 0 and at most 30, up to 2 decimals.
+          schema:
+            type: string
+            pattern: '^\d{1,3}(\.\d{1,2})?$'
+            example: '4.5'
+        - name: deploy_excess_cash
+          in: query
+          description: Add the cash above the emergency fund to the starting portfolio.
+          schema:
+            type: string
+            enum: ['true', 'false']
+            default: 'false'
+        - name: redirect_rolloffs
+          in: query
+          description: |
+            Invest an installment's payments from the month after its last one, and take them
+            out of the burn the targets are sized on.
+          schema:
+            type: string
+            enum: ['true', 'false']
+            default: 'false'
+        - name: annual_trim
+          in: query
+          description: Yearly spending cut moved from burn to savings. Clamped to the yearly burn.
+          schema:
+            type: string
+            pattern: '^\d{1,15}(\.\d{1,2})?$'
+            default: '0'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/FireProjectionResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+  /api/reports/monthly-summary:
+    get:
+      tags: [Reports]
+      summary: Monthly cash-flow summary
+      description: |
+        Income, gross expense, pass-through, forced savings, net burn and savings rate for
+        each calendar month in the range, oldest first, with totals. Transfers never count as
+        income or expense. A range may cover at most 120 months. The MCP tool
+        `get_monthly_summary` returns the same object.
+
+        Amounts and percentages are decimal strings. Converted amounts are in the workspace
+        primary currency (`currency`), whole units for IDR, JPY and KRW and 2 decimals otherwise.
+        A currency with no usable exchange rate is listed in `missing_fx` and left out of the
+        converted totals.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          required: true
+          description: First day of the range.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+        - name: end_date
+          in: query
+          required: true
+          description: Last day of the range.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/MonthlySummaryResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/reports/net-worth-breakdown:
+    get:
+      tags: [Reports]
+      summary: Net worth breakdown
+      description: |
+        Current balances by asset class and by currency at the latest exchange rate, with net
+        worth, liquid cash, investable assets and the active accounts whose balance was last
+        updated more than 30 days ago. The MCP tool `get_net_worth_breakdown` returns the same
+        object.
+
+        Amounts and percentages are decimal strings. Converted amounts are in the workspace
+        primary currency (`currency`), whole units for IDR, JPY and KRW and 2 decimals otherwise.
+        A currency with no usable exchange rate is listed in `missing_fx` and left out of the
+        converted totals.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/NetWorthBreakdownResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/reports/investment-performance:
+    get:
+      tags: [Reports]
+      summary: Investment performance
+      description: |
+        Net invested capital, unrealized gain and XIRR per investment account and per asset
+        class. Flows come from the opening balance, transfers in and out, and the account's
+        cashflow ledger. `xirr_status` says why there is no XIRR when `xirr_pct` is null.
+
+        Amounts and percentages are decimal strings. Converted amounts are in the workspace
+        primary currency (`currency`), whole units for IDR, JPY and KRW and 2 decimals otherwise.
+        A currency with no usable exchange rate is listed in `missing_fx` and left out of the
+        converted totals.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/InvestmentPerformanceResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
         '429':
           $ref: '../responses/common.yml#/TooManyRequests'
         '500':

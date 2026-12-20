@@ -9,7 +9,7 @@
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import TransactionFilters from '../../components/molecules/TransactionFilters.astro';
-import { Info, Download } from '@lucide/astro';
+import { Download } from '@lucide/astro';
 import { categoryService, accountService, workspaceMetaService } from '@/services';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 
@@ -54,63 +54,43 @@ const buildExportUrl = () => {
 const exportUrl = buildExportUrl();
 ---
 
-<ProtectedLayout title="Export" currentPath={currentPath} subtitle="Download your transactions">
-  <div class="max-w-4xl">
-    <div class="mb-6">
-      <h2 class="text-2xl font-bold">Export Transactions to CSV</h2>
-      <p class="text-ink/60">Download your transactions as a CSV file</p>
-    </div>
-
-    <div class="card bg-surface shadow border border-edge">
-      <div class="card-section">
-        <!-- Instructions -->
-        <div class="alert alert-info mb-6">
-          <Info size={16} class="stroke-current shrink-0" aria-hidden="true" />
-          <div>
-            <h3 class="font-bold">Export Options</h3>
-            <div class="text-sm mt-2">
-              <p>
-                Use filters below to select which transactions to export. All matching transactions
-                will be included in the CSV file.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Filters -->
-        <div class="mb-6">
-          <h3 class="font-semibold mb-4">Filter Transactions</h3>
-          <TransactionFilters
-            action="/transactions/export"
-            categories={categories}
-            accounts={accounts}
-            values={currentFilters}
-            currencyOptions={workspaceCurrencies}
-            count={0}
-          />
-        </div>
-
-        <!-- Export Info & Action -->
-        <div class="border-t border-edge pt-6">
-          <h3 class="font-semibold mb-2">Export Details</h3>
-          <ul class="text-sm text-ink/60 space-y-1 mb-4">
-            <li>
-              Filename format: <code>transactions_YYYY-MM-DD.csv</code>
-            </li>
-            <li>
-              Includes all transaction fields: date, type, amount, currency, category, account,
-              description
-            </li>
-            <li>Uses current filters to select transactions</li>
-          </ul>
-
-          <!-- Export Button -->
-          <a href={exportUrl} class="button button-accent rounded-2xl gap-2" download>
-            <Download size={16} class="stroke-current" aria-hidden="true" />
-            Download CSV Export
-          </a>
-        </div>
+<ProtectedLayout title="Export transactions" currentPath={currentPath} backHref="/settings/data">
+  <section
+    class="card mx-auto w-full max-w-3xl min-w-0 rounded-card border border-edge bg-surface shadow-sm"
+    aria-labelledby="export-filters"
+  >
+    <div class="card-section gap-3 p-3 sm:p-4">
+      <div>
+        <h2 id="export-filters" class="text-base font-semibold text-primary">
+          CSV filters
+        </h2>
+        <p class="text-sm text-ink-muted">
+          Apply filters to choose which transactions to download.
+        </p>
+      </div>
+      <TransactionFilters
+        action="/transactions/export"
+        categories={categories}
+        accounts={accounts}
+        values={currentFilters}
+        currencyOptions={workspaceCurrencies}
+      />
+      <div class="flex flex-wrap items-center gap-3 border-t border-edge pt-3">
+        <a
+          href={exportUrl}
+          class="button button-accent min-h-11 rounded-xl"
+          download
+          data-app-lock-download
+        >
+          <Download size={16} class="stroke-current" aria-hidden="true" />
+          Download CSV
+        </a>
+        <p class="text-sm text-ink-muted">
+          {Object.values(currentFilters).some(Boolean)
+            ? 'Includes transactions matching the applied filters.'
+            : 'Includes all transactions.'}
+        </p>
       </div>
     </div>
-  </div>
+  </section>
 </ProtectedLayout>

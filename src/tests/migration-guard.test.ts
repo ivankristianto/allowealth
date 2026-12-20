@@ -110,6 +110,15 @@ describe('migrationGuard — pending', () => {
     expect((res as Response).status).toBe(503);
   });
 
+  for (const path of ['/app-lock', '/api/app-lock']) {
+    it(`lets only super admins reach ${path} during a pending migration`, async () => {
+      const response = (await migrationGuard(makeContext(path, 'super_admin'), next)) as Response;
+      expect(response.status).toBe(200);
+      const member = (await migrationGuard(makeContext(path, 'member'), next)) as Response;
+      expect(member.status).toBe(503);
+    });
+  }
+
   it('returns 503 for member user', async () => {
     const ctx = makeContext('/dashboard', 'member');
     const res = await migrationGuard(ctx, next);

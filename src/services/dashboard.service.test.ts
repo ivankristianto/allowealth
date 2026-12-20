@@ -17,7 +17,7 @@ import {
   seedTransaction,
 } from './test-helpers/money-fixtures';
 import { DashboardService } from './dashboard.service';
-import { CATEGORY_COLORS } from '@/lib/category-colors';
+import { decimalSum } from '@/lib/utils/decimal';
 
 describe('DashboardService', () => {
   let dashboardService: DashboardService;
@@ -112,76 +112,193 @@ describe('DashboardService', () => {
     });
   });
 
-  describe('processTopCategories', () => {
-    // Access private method for unit testing pure logic
-    const callProcessTopCategories = (service: DashboardService, data: any[]) =>
-      (service as any).processTopCategories(data);
+  describe('monthly spending scopes', () => {
+    it('reconciles exact ranks and Other to all expenses while tracking budgeted spend separately', async () => {
+      const ranked = [
+        ['housing', '60'],
+        ['travel', '30'],
+        ['dining', '20'],
+        ['health', '10.25'],
+        ['utilities', '4.75'],
+      ];
+      for (const [categoryId, amount] of ranked) {
+        seedCategory(memory.raw, categoryId);
+        seedTransaction(memory.raw, categoryId, { accountId: 'acc', amount, date, categoryId });
+      }
+      seedTransaction(memory.raw, 'uncategorized', { accountId: 'acc', amount: '5', date });
+      seedTransaction(memory.raw, 'uncategorized-second', { accountId: 'acc', amount: '5', date });
+      seedTransaction(memory.raw, 'income', {
+        accountId: 'acc',
+        amount: '300',
+        date,
+        type: 'income',
+      });
+      seedTransaction(memory.raw, 'transfer', {
+        accountId: 'acc',
+        amount: '800',
+        date,
+        type: 'transfer',
+      });
+      seedTransaction(memory.raw, 'deleted', {
+        accountId: 'acc',
+        amount: '800',
+        date,
+        deleted: true,
+      });
+      seedTransaction(memory.raw, 'idr', {
+        accountId: 'acc',
+        amount: '800',
+        date,
+        currency: 'IDR',
+      });
+      seedTransaction(memory.raw, 'last-second', {
+        accountId: 'acc',
+        amount: '0.25',
+        date: new Date(Date.UTC(year, month, 1) - 1000),
+      });
+      seedTransaction(memory.raw, 'next-month', {
+        accountId: 'acc',
+        amount: '800',
+        date: new Date(Date.UTC(year, month, 1)),
+      });
+      seedWorkspaceOwner(memory.raw, 'other-workspace', 'other-owner');
+      seedTransaction(memory.raw, 'another-household', { accountId: 'acc', amount: '800', date });
+      memory.raw.run(
+        "UPDATE transactions SET workspace_id = 'other-workspace' WHERE id = 'another-household'"
+      );
 
-    it('should return empty array for no categories', () => {
-      const result = callProcessTopCategories(dashboardService, []);
-      expect(result).toEqual([]);
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+      expect(result.monthlySpent).toEqual({
+        total: '225.25',
+        budgetedTotal: '90',
+        budget: '100',
+        percentage: 225.3,
+        remaining: '-125.25',
+      });
+      expect(result.monthlyIncome.total).toBe('300');
+      const [food, housing, travel, dining, other] = result.topSpending;
+      expect([food, housing, travel, dining].map(({ amount }) => amount)).toEqual([
+        '90',
+        '60',
+        '30',
+        '20',
+      ]);
+      expect(other.category).toBe('Other');
+      expect(other.amount).toBe('25.25');
+      expect(
+        result.topCategoryExpenses.map(({ category, percentage }) => [category, percentage])
+      ).toEqual([
+        ['Category food', 42],
+        ['Category housing', 28],
+        ['Category travel', 14],
+        ['Category dining', 9],
+        ['Other', 7],
+      ]);
+      expect(result.topCategoryExpenses.at(-1)?.amount).toBe('15');
+      expect(other.breakdown?.map(({ category, amount }) => [category, amount])).toEqual([
+        ['Uncategorized', '10.25'],
+        ['Category health', '10.25'],
+        ['Category utilities', '4.75'],
+      ]);
+      expect(decimalSum(result.topSpending.map(({ amount }) => amount))).toBe(
+        result.monthlySpent.total
+      );
+      expect(food.percentage).toBeCloseTo((90 / 225.25) * 100, 8);
+      expect(result.topSpending.reduce((sum, row) => sum + row.percentage, 0)).toBeCloseTo(100, 8);
     });
 
-    it('should return empty array when total is zero', () => {
-      const result = callProcessTopCategories(dashboardService, [
-        { category_name: 'Food', category_color: '#ef4444', total: '0' },
+    it('keeps cents and rank order when amounts exceed Number precision', async () => {
+      seedCategory(memory.raw, 'first');
+      seedCategory(memory.raw, 'second');
+      seedTransaction(memory.raw, 'lower', {
+        categoryId: 'first',
+        accountId: 'acc',
+        date,
+        amount: '100000000000000.01',
+      });
+      seedTransaction(memory.raw, 'higher', {
+        categoryId: 'second',
+        accountId: 'acc',
+        date,
+        amount: '100000000000000.02',
+      });
+      seedTransaction(memory.raw, 'large-income', {
+        accountId: 'acc',
+        date,
+        type: 'income',
+        amount: '999999999999999.99',
+      });
+
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+
+      expect(result.monthlySpent.total).toBe('200000000000090.03');
+      expect(result.topSpending.slice(0, 2).map(({ amount }) => amount)).toEqual([
+        '100000000000000.02',
+        '100000000000000.01',
       ]);
-      expect(result).toEqual([]);
+      expect(result.monthlyIncome.total).toBe('999999999999999.99');
     });
 
-    it('should calculate percentages for single category', () => {
-      const result = callProcessTopCategories(dashboardService, [
-        { category_name: 'Food', category_color: '#ef4444', total: '100' },
-      ]);
-      expect(result).toHaveLength(1);
-      expect(result[0].category).toBe('Food');
-      expect(result[0].percentage).toBe(100);
-      expect(result[0].amount).toBe('100');
+    it('sums a category and income beyond the SQLite integer-cent limit', async () => {
+      for (let n = 0; n < 93; n++) {
+        const amount = '999999999999999.99';
+        seedTransaction(memory.raw, `large-expense-${n}`, {
+          accountId: 'acc',
+          categoryId: 'food',
+          date,
+          amount,
+        });
+        seedTransaction(memory.raw, `large-income-${n}`, {
+          accountId: 'acc',
+          type: 'income',
+          date,
+          amount,
+        });
+      }
+
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+      expect(result.monthlySpent.budgetedTotal).toBe('93000000000000089.07');
+      expect(result.topSpending[0]?.amount).toBe('93000000000000089.07');
+      expect(result.monthlyIncome.total).toBe('92999999999999999.07');
     });
 
-    it('should return top 4 categories without Other when <= 4', () => {
-      const result = callProcessTopCategories(dashboardService, [
-        { category_name: 'Food', category_color: '#ef4444', total: '400' },
-        { category_name: 'Transport', category_color: '#3b82f6', total: '300' },
-        { category_name: 'Shopping', category_color: '#f59e0b', total: '200' },
-        { category_name: 'Entertainment', category_color: '#8b5cf6', total: '100' },
-      ]);
-      expect(result).toHaveLength(4);
-      expect(result.find((r: any) => r.category === 'Other')).toBeUndefined();
+    it('excludes zero-allocation placeholders from the dashboard subtotal', async () => {
+      seedCategory(memory.raw, 'travel');
+      seedBudget(memory.raw, 'travel-placeholder', 'travel', date, '0');
+      seedTransaction(memory.raw, 'trip', {
+        accountId: 'acc',
+        categoryId: 'travel',
+        amount: '119.49',
+        date,
+      });
+      memory.raw.run("UPDATE budgets SET budget_amount = '1000' WHERE id = 'b-food'");
+
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+      expect(result.monthlySpent.budgetedTotal).toBe('90');
+      expect(result.monthlySpent.total).toBe('209.49');
+      expect(result.monthlySpent.percentage).toBe(21);
+      expect(result.topSpending[0]?.amount).toBe('119.49');
     });
 
-    it('should group 5+ categories into top 4 + Other', () => {
-      const result = callProcessTopCategories(dashboardService, [
-        { category_name: 'Food', category_color: '#ef4444', total: '400' },
-        { category_name: 'Transport', category_color: '#3b82f6', total: '300' },
-        { category_name: 'Shopping', category_color: '#f59e0b', total: '200' },
-        { category_name: 'Entertainment', category_color: '#8b5cf6', total: '100' },
-        { category_name: 'Healthcare', category_color: '#10b981', total: '50' },
-        { category_name: 'Education', category_color: '#6b7280', total: '50' },
-      ]);
-      expect(result).toHaveLength(5);
-      expect(result[4].category).toBe('Other');
-      // Other = 50 + 50 = 100 out of 1100 total ≈ 9%
-      expect(result[4].percentage).toBe(9);
-      expect(result[4].color).toBe('#6b7280');
+    it('returns no share rows for a month without expenses', async () => {
+      memory.raw.run('DELETE FROM transactions');
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+      expect(result.topSpending).toEqual([]);
+      expect(result.monthlySpent.remaining).toBe('100');
     });
 
-    it('should sum percentages close to 100', () => {
-      const result = callProcessTopCategories(dashboardService, [
-        { category_name: 'Food', category_color: '#ef4444', total: '500' },
-        { category_name: 'Transport', category_color: '#3b82f6', total: '300' },
-        { category_name: 'Shopping', category_color: '#f59e0b', total: '200' },
+    it('includes uncategorized spending without an allocation or income', async () => {
+      memory.raw.run('DELETE FROM budgets');
+      memory.raw.run('UPDATE transactions SET category_id = NULL');
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+      expect(result.monthlySpent.total).toBe('90');
+      expect(result.monthlySpent.budget).toBe('0');
+      expect(result.monthlySpent.budgetedTotal).toBe('0');
+      expect(result.monthlyIncome.total).toBe('0');
+      expect(result.topSpending).toEqual([
+        { category: 'Uncategorized', amount: '90', percentage: 100 },
       ]);
-      const totalPercentage = result.reduce((sum: number, r: any) => sum + r.percentage, 0);
-      expect(totalPercentage).toBe(100);
-    });
-
-    it('should use fallback colors when category_color is invalid', () => {
-      const result = callProcessTopCategories(dashboardService, [
-        { category_name: 'Food', category_color: CATEGORY_COLORS.gray, total: '100' },
-      ]);
-      expect(result[0].color).toBeDefined();
-      expect(typeof result[0].color).toBe('string');
+      expect(result.topCategoryExpenses).toEqual([]);
     });
   });
 });

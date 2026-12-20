@@ -1,0 +1,16 @@
+---
+import Button from '@/components/atoms/Button.astro';
+const { periodUnavailable = false } = Astro.props;
+---
+
+{periodUnavailable && (
+  <p data-report-unavailable class="alert alert-warning text-sm">
+    The requested report period is unavailable. The latest available period is shown.
+  </p>
+)}
+<div data-report-update-error hidden class="alert alert-warning flex flex-wrap items-center gap-2">
+  <span data-report-error-message role="alert"></span>
+  <Button type="button" variant="ghost" data-report-retry className="min-h-11">
+    Retry
+  </Button>
+</div>

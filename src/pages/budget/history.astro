@@ -9,7 +9,6 @@
  * Protected by authentication.
  */
 
-import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import BudgetHistoryTablePartial from '@/components/partials/BudgetHistoryTablePartial.astro';
@@ -43,8 +42,8 @@ const monthsParam = Number(url.searchParams.get('months'));
 const monthRange: MonthRange = MONTH_RANGES.find((range) => range === monthsParam) ?? 6;
 
 // Current date info
-const { year: currentYear, month: currentMonth } = getDatePartsInTimeZone(
-  await workspaceMetaService.getTimezone(user.workspaceId)
+const { year: currentYear, month: currentMonth } = await workspaceMetaService.getWorkspaceDateParts(
+  user.workspaceId
 );
 
 // Default to current year, parse from URL if provided
@@ -122,25 +121,24 @@ const ssrData = {
 >
   <div
     id="budget-history-page"
-    class="group/history @container max-w-7xl mx-auto @sm:px-2 @3xl:px-6 space-y-6 @sm:space-y-8"
+    class="group/history @container max-w-7xl mx-auto @sm:px-2 @3xl:px-6 space-y-3 pb-10"
     data-ssr-data={JSON.stringify(ssrData)}
   >
     {/* Breadcrumb */}
     <Breadcrumb items={[{ label: 'Budget', href: '/budget' }, { label: 'History' }]} />
 
     {/* Tab Bar & Controls */}
-    <div class="flex flex-col @sm:flex-row items-start @sm:items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       {/* View Mode Tabs */}
       <div
         class="flex bg-surface-raised p-1 rounded-xl shrink-0"
-        role="tablist"
+        role="group"
         aria-label="History view mode"
         data-view-tabs
       >
         <button
           type="button"
-          role="tab"
-          aria-selected={initialViewMode === 'monthly'}
+          aria-pressed={initialViewMode === 'monthly'}
           class:list={[
             'px-4 py-2.5 min-h-11 text-xs font-bold rounded-lg transition-all',
             initialViewMode === 'monthly'
@@ -153,8 +151,7 @@ const ssrData = {
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={initialViewMode === 'trends'}
+          aria-pressed={initialViewMode === 'trends'}
           class:list={[
             'px-4 py-2.5 min-h-11 text-xs font-bold rounded-lg transition-all',
             initialViewMode === 'trends'
@@ -222,25 +219,23 @@ const ssrData = {
         {/* Desktop Header Row (monthly view only) */}
         <div class:list={[initialViewMode === 'trends' && 'hidden']} data-monthly-header>
           <div class="hidden @3xl:grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_0.8fr_0.6fr] border-b border-edge-subtle">
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest">
-              Month
-            </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted">Month</div>
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-right">
               Budget
             </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-right">
               Spent
             </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-right">
               Balance
             </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-center">
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-center">
               Status
             </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-right">
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-right">
               Change
             </div>
-            <div class="px-4 @4xl:px-8 py-5 text-xs font-bold text-ink/40 uppercase tracking-widest text-center">
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-center">
               Actions
             </div>
           </div>
@@ -267,23 +262,23 @@ const ssrData = {
     )}
 
     {/* Visual Footnote */}
-    <div class="flex justify-center py-12 opacity-30">
-      <div class="flex flex-col items-center gap-4">
+    <div class="flex justify-center py-2 text-ink-muted">
+      <div class="flex items-center gap-2">
         {/* The island group marks the table busy; the spinner follows it with no script */}
         <span
           data-loading-spinner
           class="hidden group-has-[#budget-history-table-body[aria-busy]]/history:inline"
           aria-hidden="true"
         >
-          <span class={spinnerClass('lg')}></span>
+          <span class={spinnerClass('sm')}></span>
         </span>
         <HistoryIcon
-          size={40}
+          size={16}
           class="stroke-current group-has-[#budget-history-table-body[aria-busy]]/history:hidden"
           data-history-icon
           aria-hidden="true"
         />
-        <p class="text-xs font-bold uppercase tracking-widest text-center">
+        <p class="text-xs">
           Historical data sync is managed automatically based on month close-out.
         </p>
       </div>

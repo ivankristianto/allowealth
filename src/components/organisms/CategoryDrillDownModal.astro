@@ -65,6 +65,8 @@ const { id } = Astro.props;
   import { fetchPartial } from '@/lib/islands/fetch-partial.client';
   import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 
+  import { claimOverlayEntry } from '@/lib/ui/overlay-history.client';
+
   const initializedModals = new WeakSet<Element>();
 
   interface CategoryDrillDownData {
@@ -72,8 +74,10 @@ const { id } = Astro.props;
     categoryName: string;
     categoryIcon?: string;
     categoryColor?: string;
-    spent: number;
-    budgetLimit?: number | null;
+    categoryType?: 'income' | 'expense';
+    userId?: string;
+    spent: number | string;
+    budgetLimit?: number | string | null;
     period: string;
     currency: string;
   }
@@ -98,6 +102,7 @@ const { id } = Astro.props;
       const loadingContainer = container.querySelector('[data-modal-loading]');
       const contentContainer = container.querySelector('[data-drilldown-content]');
 
+      let releaseHistory: (() => void) | undefined;
       let currentData: CategoryDrillDownData | null = null;
       let activeFetchController: AbortController | null = null;
       let currentLimit = 100;
@@ -122,6 +127,8 @@ const { id } = Astro.props;
           limit: String(pagination.limit),
           offset: String(pagination.offset),
         };
+        if (data.userId) params.user_id = data.userId;
+        if (data.categoryType) params.categoryType = data.categoryType;
         if (data.budgetLimit !== null && data.budgetLimit !== undefined) {
           params.budgetLimit = String(data.budgetLimit);
         }
@@ -163,11 +170,13 @@ const { id } = Astro.props;
               categoryId: target.categoryId,
               categoryName: target.categoryName,
               categoryIcon: target.categoryIcon,
-              categoryColor: '', // Drilldown API defaults to bg-surface-strong; hex from cards is not compatible
+              categoryColor: '', // The drilldown defaults to a shared surface token.
               spent: target.spent,
               budgetLimit: target.budgetLimit ?? null,
-              period: target.period,
+              period: target.period || currentData.period,
               currency: currentData.currency,
+              userId: currentData.userId,
+              categoryType: currentData.categoryType,
             },
           })
         );
@@ -200,6 +209,7 @@ const { id } = Astro.props;
       }
 
       const handleOpenDrillDown = async (e: CustomEvent<CategoryDrillDownData>) => {
+        const changingCategory = modal.open && currentData?.categoryId !== e.detail.categoryId;
         currentData = e.detail;
         currentLimit = 100;
         currentOffset = 0;
@@ -212,7 +222,12 @@ const { id } = Astro.props;
 
         loadingContainer?.classList.remove('hidden');
         contentContainer?.classList.add('hidden');
-        if (!modal.open) modal.showModal();
+        if (!modal.open) {
+          modal.showModal();
+          if (document.querySelector('[data-report-page]')) {
+            releaseHistory ??= claimOverlayEntry(() => modal.close());
+          }
+        }
 
         try {
           const html = await fetchDrilldownHTML(
@@ -229,6 +244,9 @@ const { id } = Astro.props;
           contentContainer?.classList.remove('hidden');
           syncPaginationStateFromContent();
           syncNavButtons();
+          if (changingCategory) {
+            contentContainer?.querySelector<HTMLElement>('[data-drilldown-title]')?.focus();
+          }
         } catch (error) {
           // Silently ignore aborted requests — a newer navigation superseded this one
           if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -261,6 +279,10 @@ const { id } = Astro.props;
         if (action === 'prev' && currentOffset <= 0) return;
         if (action === 'next' && !currentHasMore) return;
 
+        const restoreFocus = document.activeElement === button;
+        const canRestoreFocus = () =>
+          restoreFocus && modal.open && document.activeElement === document.body;
+
         const nextOffset =
           action === 'next'
             ? currentOffset + currentLimit
@@ -287,11 +309,15 @@ const { id } = Astro.props;
           contentContainer?.classList.remove('hidden');
           syncPaginationStateFromContent();
           syncNavButtons();
+          if (canRestoreFocus()) {
+            contentContainer?.querySelector<HTMLElement>('[data-drilldown-page-status]')?.focus();
+          }
         } catch (error) {
           if (error instanceof DOMException && error.name === 'AbortError') return;
           console.error('Error paginating category drilldown:', error);
           loadingContainer?.classList.add('hidden');
           contentContainer?.classList.remove('hidden');
+          if (canRestoreFocus()) button.focus();
         }
       }) as EventListener;
 
@@ -317,6 +343,8 @@ const { id } = Astro.props;
       document.addEventListener(
         'astro:before-swap',
         () => {
+          releaseHistory?.();
+          releaseHistory = undefined;
           document.removeEventListener('open-category-drilldown', handleOpenDrillDown);
           document.removeEventListener('keydown', handleKeyDown);
           contentContainer?.removeEventListener('click', handlePageChange);
@@ -325,6 +353,10 @@ const { id } = Astro.props;
       );
 
       modal.addEventListener('close', () => {
+        // A queued close must not clear a drill-down opened in the meantime.
+        if (modal.open) return;
+        releaseHistory?.();
+        releaseHistory = undefined;
         currentData = null;
         activeFetchController?.abort();
         activeFetchController = null;

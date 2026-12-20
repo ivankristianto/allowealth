@@ -65,6 +65,27 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     group: 'workspace',
   },
   {
+    id: 'fire',
+    href: '/settings/fire',
+    label: 'FIRE plan',
+    description: 'Birth year, target age, return and withdrawal rates',
+    group: 'workspace',
+  },
+  {
+    id: 'exchange-rates',
+    href: '/settings/exchange-rates',
+    label: 'Exchange rates',
+    description: 'Monthly rates between your two currencies',
+    group: 'workspace',
+  },
+  {
+    id: 'sinking-funds',
+    href: '/settings/sinking-funds',
+    label: 'Sinking funds',
+    description: 'Cash set aside each month for known costs',
+    group: 'workspace',
+  },
+  {
     id: 'data',
     href: '/settings/data',
     label: 'Data',
@@ -116,14 +137,6 @@ export function isSuperAdminSettingsPath(path: string): boolean {
     normalized === SETTINGS_INDEX_PATH ||
     SUPER_ADMIN_LEGACY_PATHS.includes(normalized) ||
     SETTINGS_SECTIONS.some((section) => section.superAdmin && section.href === normalized)
-  );
-}
-
-/** True inside a section page, where the sidebar lists the settings sections instead of the app. */
-export function isSettingsSectionPath(path: string): boolean {
-  const normalized = withoutTrailingSlash(path);
-  return SETTINGS_SECTIONS.some(
-    (section) => normalized === section.href || normalized.startsWith(`${section.href}/`)
   );
 }
 

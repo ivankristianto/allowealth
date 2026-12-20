@@ -1,0 +1,63 @@
+---
+/**
+ * Estimated expenses: recurring bills and installments for one calendar year, planned
+ * from recurring templates.
+ */
+import EmptyState from '@/components/atoms/EmptyState.astro';
+import ScheduleControls from '@/components/organisms/ScheduleControls.astro';
+import ScheduleExpenseView from '@/components/organisms/ScheduleExpenseView.astro';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import { resolveExactAmounts } from '@/lib/schedule/amounts-preference';
+import { selectedMonth, type ScheduleViewState } from '@/lib/schedule/view';
+import { scheduleService } from '@/services';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) return Astro.redirect('/login');
+
+const query = Astro.url.searchParams;
+const yearParam = query.get('year') ?? '';
+const year = /^(19|20|21)\d{2}$/.test(yearParam) ? Number(yearParam) : undefined;
+// Expenses belong to the household; the owner is only carried back to the income tab
+const ownerParam = query.get('owner');
+const owner = ownerParam && /^[A-Za-z0-9_-]{1,64}$/.test(ownerParam) ? ownerParam : null;
+const data = await scheduleService.getExpensesYear(user.workspaceId, { year });
+const state: ScheduleViewState = {
+  path: '/schedule/expenses',
+  year: data.year,
+  owner,
+  exact: resolveExactAmounts(query, Astro.cookies),
+  month: selectedMonth(
+    query.get('m'),
+    data.months.map((entry) => entry.month),
+    data.current_month
+  ),
+};
+---
+
+<ProtectedLayout title="Schedule" currentPath="/schedule" headerSlotOnMobile={false}>
+  <div
+    class="w-full space-y-3 pb-10 sm:space-y-4"
+    data-schedule-page
+    data-testid="schedule-expenses-page"
+  >
+    <ScheduleControls state={state} view="expenses" />
+    {data.rows.length === 0 ? (
+      <EmptyState
+        title={`No recurring bill or installment in ${data.year}`}
+        message="This view is built from recurring expense templates. Add one for each fixed bill and each installment, with its total number of payments."
+        iconName="calendar"
+        actionLabel="Open recurring"
+        actionHref="/recurring"
+      />
+    ) : (
+      <ScheduleExpenseView data={data} state={state} />
+    )}
+  </div>
+</ProtectedLayout>
+
+<script>
+  import { initSchedule } from '@/components/organisms/SchedulePage.client';
+
+  initSchedule();
+</script>

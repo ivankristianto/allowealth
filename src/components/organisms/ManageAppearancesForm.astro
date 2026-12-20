@@ -32,20 +32,24 @@ const themes = [
 ] as const;
 ---
 
-<section class="card border border-edge bg-surface shadow" data-testid="profile-appearances-card">
-  <div class="card-section space-y-6 p-6">
+<section
+  class="card rounded-card border border-edge bg-surface shadow-sm"
+  data-testid="profile-appearances-card"
+>
+  <div class="card-section gap-3 p-3 sm:p-4">
     <div class="flex items-center gap-4">
       <IconBadge variant="accent" size="sm">
         <Palette size={20} class="stroke-current" aria-hidden="true" />
       </IconBadge>
       <div>
-        <h2 class="text-lg font-bold text-primary">Theme</h2>
+        <h2 class="text-base font-semibold text-primary">Theme</h2>
         <p class="text-sm text-ink-muted">Display preference</p>
       </div>
     </div>
 
     <fieldset id="appearances-form" class="space-y-3" data-current-theme={currentTheme}>
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <legend class="sr-only">Theme</legend>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {themes.map((theme) => (
           <label class="relative cursor-pointer">
             <input
@@ -61,7 +65,7 @@ const themes = [
             >
               <Check size={10} class="stroke-[3] text-on-accent" />
             </span>
-            <span class="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-edge px-3 py-4 text-center transition-colors duration-150 hover:border-accent/50 peer-checked:border-accent peer-checked:bg-accent/10">
+            <span class="flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border border-edge px-2 py-2 text-center transition-colors duration-150 hover:border-accent/50 peer-checked:border-accent peer-checked:bg-accent/10 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
               <span class="text-sm font-semibold text-ink">{theme.label}</span>
               <span class="text-xs leading-relaxed text-ink-muted">{theme.description}</span>
             </span>

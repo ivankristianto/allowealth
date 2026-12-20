@@ -8,6 +8,7 @@ import { db } from '@/db';
 import { categories, accountCategories } from '@/db/schema';
 import { DEFAULT_ACCOUNT_CATEGORIES } from '@/lib/constants';
 import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
+import { DEFAULT_CATEGORY_INTENT } from '@/lib/enums';
 import { nanoid } from 'nanoid';
 import { CATEGORY_STYLES, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/categories';
 
@@ -57,6 +58,7 @@ export async function seedCategories(
       created_by_user_id: userId,
       name: cat.name,
       type: 'expense',
+      intent: cat.intent ?? DEFAULT_CATEGORY_INTENT,
       description: style.description || null,
       icon: style.icon,
       color: style.color,

@@ -1,0 +1,226 @@
+---
+/** FIRE plan: the ages, rates and reserves the FIRE report and its simulator start from. */
+import { Save } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+import FieldError from '@/components/atoms/FieldError.astro';
+import Label from '@/components/atoms/Label.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { FireSettings } from '@/lib/contracts/fire-analytics';
+import { REAL_RETURN_RANGE, TARGET_AGE_RANGE } from '@/lib/contracts/fire-analytics';
+import { targetMultiple } from '@/lib/finance/fire-projection';
+
+interface Props {
+  settings: FireSettings;
+  currency: Currency;
+  secondaryCurrency: Currency | null;
+  currentYear: number;
+}
+
+const { settings, currency, secondaryCurrency, currentYear } = Astro.props;
+const cardClass = 'card rounded-card border border-edge bg-surface shadow-sm';
+const fieldClass =
+  'input min-h-11 w-full rounded-lg border border-edge bg-surface px-4 text-base font-semibold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+const hintClass = 'mt-1 text-sm text-ink-muted';
+---
+
+<form
+  method="post"
+  class="space-y-3 sm:space-y-4"
+  data-fire-plan-form
+  data-current-year={currentYear}
+  novalidate
+>
+  <section class={cardClass} aria-labelledby="fire-plan-ages">
+    <div class="card-section gap-3 p-3 sm:p-4">
+      <div>
+        <h2 id="fire-plan-ages" class="text-base font-semibold text-primary">
+          Ages
+        </h2>
+        <p class="text-sm text-ink-muted">
+          The simulator projects by age once it knows a birth year. Without one it counts years.
+        </p>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="min-w-0">
+          <Label htmlFor="fire-birth-year">Birth year</Label>
+          <input
+            id="fire-birth-year"
+            name="birth_year"
+            type="number"
+            inputmode="numeric"
+            min="1900"
+            max={currentYear}
+            step="1"
+            value={settings.birth_year ?? ''}
+            placeholder="Not set"
+            aria-describedby="fire-birth-year-hint fire-birth-year-error"
+            class={fieldClass}
+          />
+          <FieldError fieldId="fire-birth-year" name="birth_year" />
+          <p id="fire-birth-year-hint" class={hintClass}>
+            Leave empty to project by year.
+          </p>
+        </div>
+        <div class="min-w-0">
+          <Label htmlFor="fire-target-age">Target FIRE age</Label>
+          <input
+            id="fire-target-age"
+            name="target_fire_age"
+            type="number"
+            inputmode="numeric"
+            min={TARGET_AGE_RANGE.min}
+            max={TARGET_AGE_RANGE.max}
+            step="1"
+            value={settings.target_fire_age ?? ''}
+            placeholder="Not set"
+            aria-describedby="fire-target-age-hint fire-target-age-error"
+            class={fieldClass}
+          />
+          <FieldError fieldId="fire-target-age" name="target_fire_age" />
+          <p id="fire-target-age-hint" class={hintClass}>
+            From {TARGET_AGE_RANGE.min} to {TARGET_AGE_RANGE.max}, the ages the simulator covers.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class={cardClass} aria-labelledby="fire-plan-rates">
+    <div class="card-section gap-3 p-3 sm:p-4">
+      <div>
+        <h2 id="fire-plan-rates" class="text-base font-semibold text-primary">
+          Return and withdrawal rates
+        </h2>
+        <p class="text-sm text-ink-muted">
+          Percent a year. A withdrawal rate sets a target: 4% asks for {targetMultiple('4')} times
+          yearly burn, 3.5% for {targetMultiple('3.5')} times.
+        </p>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="min-w-0">
+          <Label htmlFor="fire-real-return">Real return</Label>
+          <input
+            id="fire-real-return"
+            name="default_real_return_pct"
+            type="text"
+            inputmode="decimal"
+            required
+            pattern="\d{1,3}(\.\d{1,2})?"
+            value={settings.default_real_return_pct}
+            aria-describedby="fire-real-return-hint fire-real-return-error"
+            class={fieldClass}
+          />
+          <FieldError fieldId="fire-real-return" name="default_real_return_pct" />
+          <p id="fire-real-return-hint" class={hintClass}>
+            After inflation, from {REAL_RETURN_RANGE.min} to {REAL_RETURN_RANGE.max}. The simulator
+            starts here.
+          </p>
+        </div>
+        <div class="min-w-0">
+          <Label htmlFor="fire-swr-primary">Withdrawal rate</Label>
+          <input
+            id="fire-swr-primary"
+            aria-describedby="fire-swr-primary-error"
+            name="primary_swr_pct"
+            type="text"
+            inputmode="decimal"
+            required
+            pattern="\d{1,3}(\.\d{1,2})?"
+            value={settings.primary_swr_pct}
+            class={fieldClass}
+          />
+          <FieldError fieldId="fire-swr-primary" name="primary_swr_pct" />
+        </div>
+        <div class="min-w-0">
+          <Label htmlFor="fire-swr-conservative">Cautious rate</Label>
+          <input
+            id="fire-swr-conservative"
+            aria-describedby="fire-swr-conservative-error"
+            name="conservative_swr_pct"
+            type="text"
+            inputmode="decimal"
+            required
+            pattern="\d{1,3}(\.\d{1,2})?"
+            value={settings.conservative_swr_pct}
+            class={fieldClass}
+          />
+          <FieldError fieldId="fire-swr-conservative" name="conservative_swr_pct" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class={cardClass} aria-labelledby="fire-plan-reserves">
+    <div class="card-section gap-3 p-3 sm:p-4">
+      <div>
+        <h2 id="fire-plan-reserves" class="text-base font-semibold text-primary">
+          Reserves
+        </h2>
+        <p class="text-sm text-ink-muted">
+          Cash kept out of the portfolio, and the rate used when a month has none stored.
+        </p>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="min-w-0">
+          <Label htmlFor="fire-ef-months">Emergency fund, months</Label>
+          <input
+            id="fire-ef-months"
+            name="emergency_fund_months"
+            type="number"
+            inputmode="numeric"
+            required
+            min="0"
+            max="120"
+            step="1"
+            value={settings.emergency_fund_months}
+            aria-describedby="fire-ef-months-hint fire-ef-months-error"
+            class={fieldClass}
+          />
+          <FieldError fieldId="fire-ef-months" name="emergency_fund_months" />
+          <p id="fire-ef-months-hint" class={hintClass}>
+            Months of burn held as cash. Cash above it counts as excess.
+          </p>
+        </div>
+        {secondaryCurrency && (
+          <div class="min-w-0">
+            <Label htmlFor="fire-default-fx">Default {secondaryCurrency} rate</Label>
+            <input
+              id="fire-default-fx"
+              name="default_fx_rate"
+              type="text"
+              inputmode="decimal"
+              pattern="\d{1,12}(\.\d{1,18})?"
+              value={settings.default_fx_rate ?? ''}
+              placeholder="Not set"
+              aria-describedby="fire-default-fx-hint fire-default-fx-error"
+              class={fieldClass}
+            />
+            <FieldError fieldId="fire-default-fx" name="default_fx_rate" />
+            <p id="fire-default-fx-hint" class={hintClass}>
+              {currency} for 1 {secondaryCurrency}, used only when no monthly rate is stored.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <p class="alert alert-danger hidden text-sm" role="alert" data-fire-plan-error></p>
+
+  <div class="flex justify-end">
+    <Button
+      type="submit"
+      variant="accent"
+      size="lg"
+      className="min-h-11 w-full gap-2 rounded-lg sm:w-auto sm:rounded-xl"
+      data-fire-plan-save
+    >
+      <Save size={18} class="stroke-current" aria-hidden="true" />
+      Save FIRE plan
+    </Button>
+  </div>
+</form>
+
+<script>
+  import './fire-plan.client';
+</script>

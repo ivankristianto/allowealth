@@ -1,0 +1,1015 @@
+---
+/**
+ * Income from scheduled holdings for one year. From lg it is a twelve-month table; below lg
+ * the grid turns into one month at a time with a ribbon of the year above it.
+ */
+import { ChevronDown, ChevronLeft, ChevronRight, Flag, Info, TriangleAlert } from '@lucide/astro';
+import ScheduleHoldingFacts from '@/components/molecules/ScheduleHoldingFacts.astro';
+import type { Currency } from '@/lib/constants/currency';
+import {
+  GAIN_MARK,
+  INSTRUMENT_MARKS,
+  markClasses,
+  passiveMark,
+} from '@/lib/schedule/category-marks';
+import { INSTRUMENT_GROUP_LABELS } from '@/lib/constants/schedule';
+import type {
+  ScheduleCell,
+  ScheduleTotalsRow,
+  ScheduleYearResponse,
+} from '@/lib/contracts/schedule';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import {
+  CELL_STATE_LABELS,
+  MONTH_PHASE_LABELS,
+  NAME_COLUMN_CLASSES,
+  cellLabel,
+  formatDay,
+  formatForeignAmount,
+  formatGridAmount,
+  gridWidths,
+  holdingTermsJson,
+  longMonth,
+  monthPhase,
+  ribbonHeights,
+  scheduleHref,
+  shortDay,
+  shortMonth,
+  unmatchedLabel,
+  type ScheduleViewState,
+} from '@/lib/schedule/view';
+
+export interface Props {
+  data: ScheduleYearResponse;
+  state: ScheduleViewState;
+}
+
+const { data, state } = Astro.props;
+const primary: Currency = data.currency;
+const months = data.months;
+const showOwner = state.owner === null && data.owners.length > 1;
+const grid = (amount: string) => formatGridAmount(amount, primary, state.exact);
+const isZero = (amount: string) => Number(amount) === 0;
+
+// Runs of months in the same phase, for the band above the months
+const phases = months.map(monthPhase);
+const phaseWords = (index: number) => MONTH_PHASE_LABELS[phases[index]!].words;
+const bands: Array<{ phase: (typeof phases)[number]; span: number }> = [];
+for (const phase of phases) {
+  const last = bands[bands.length - 1];
+  if (last && last.phase === phase) last.span += 1;
+  else bands.push({ phase, span: 1 });
+}
+const unmatchedCount = data.holdings.reduce(
+  (sum, holding) => sum + holding.cells.reduce((count, cell) => count + cell.unmatched_receipts, 0),
+  0
+);
+const hasForeignHolding = data.holdings.some((holding) => holding.currency !== primary);
+const bandStarts = new Set<number>();
+bands.reduce((index, band) => {
+  if (index > 0) bandStarts.add(index);
+  return index + band.span;
+}, 0);
+const edge = (index: number) => (bandStarts.has(index) ? 'border-l border-edge' : '');
+
+const groups = data.groups.map((group) => ({
+  ...group,
+  label: INSTRUMENT_GROUP_LABELS[group.instrument_group],
+  mark: markClasses(INSTRUMENT_MARKS[group.instrument_group]),
+  tint: INSTRUMENT_MARKS[group.instrument_group],
+  holdings: data.holdings.filter((holding) => holding.instrument_group === group.instrument_group),
+}));
+
+// Exact figures keep fixed columns and scroll. Thousands uses a fixed table layout whose
+// <col> widths are set below, so the twelve months share whatever width the card has.
+const monthCol = '';
+const nameCol = 'sticky left-0 z-10 border-r border-edge px-3';
+const totalCol = `sticky right-0 z-10 border-l border-edge ${state.exact ? 'px-3' : 'px-2'}`;
+const cellPad = state.exact ? 'px-2' : 'px-1';
+const widths = gridWidths(
+  [
+    ...data.totals.months,
+    ...data.groups.flatMap((group) => group.months),
+    ...data.realized.passive.flatMap((row) => row.months),
+    ...data.realized.gains.flatMap((row) => row.months),
+  ].map(grid),
+  [data.totals.total, ...data.holdings.map((holding) => holding.total_converted)].map(grid),
+  state.exact
+);
+// Only the current month names its date: every other month would double the row height
+const dueDate = (cell: ScheduleCell) =>
+  cell.month === data.current_month && cell.estimated_date ? shortDay(cell.estimated_date) : null;
+const headCell = 'sticky border-b border-edge bg-surface';
+const rowCell = 'border-b border-edge';
+const groupCell = 'border-b border-edge pt-2';
+// The household total stays at the foot of the scroll area while holdings scroll under it
+const totalCell = 'sticky bottom-0 border-t border-edge bg-surface-raised';
+const figure = 'font-mono tabular-nums';
+const gridFigure = 'font-mono text-xs tabular-nums';
+
+// Phone layout: one month
+const monthIndex = Math.max(
+  months.findIndex((month) => month.month === state.month),
+  0
+);
+const month = months[monthIndex]!;
+const heights = ribbonHeights(data.totals);
+const monthHref = (index: number) => scheduleHref(state, { month: months[index]!.month });
+const phoneGroups = groups.map((group) => {
+  const paying = group.holdings.filter((holding) => holding.cells[monthIndex]!.amount !== null);
+  return {
+    ...group,
+    paying,
+    quiet: group.holdings.filter((holding) => {
+      const cell = holding.cells[monthIndex]!;
+      return cell.amount === null && (cell.held || cell.unmatched_receipts > 0);
+    }),
+  };
+});
+const totalRows: Array<ScheduleTotalsRow & { label: string; strong: boolean }> = [
+  ...(showOwner
+    ? data.owner_totals.map((row) => ({ ...row, label: row.owner_name, strong: false }))
+    : []),
+  { ...data.totals, label: showOwner ? 'Household' : 'Total', strong: true },
+];
+const realizedSections = [
+  {
+    id: 'passive',
+    markOf: (name: string) => passiveMark(name),
+    label: 'Other passive income',
+    hint: 'Dividends and interest not tied to a holding. Counts as passive income.',
+    rows: data.realized.passive,
+    totals: data.realized.passive_totals,
+  },
+  {
+    id: 'gains',
+    markOf: (_name: string) => GAIN_MARK,
+    label: 'Sales and gains',
+    hint: 'Fund sales, gold sales and take-profit. Outside passive coverage.',
+    rows: data.realized.gains,
+    totals: data.realized.gains_totals,
+  },
+].filter((section) => section.rows.length > 0);
+---
+
+{/* Desktop: the year as a table that scrolls inside its card, with the names, the header and the year total pinned */}
+<div
+  class="@container hidden overflow-hidden rounded-card border border-edge bg-surface lg:block"
+  data-testid="schedule-grid"
+>
+  <div class:list={[NAME_COLUMN_CLASSES[state.exact ? 'exact' : 'thousands']]} data-name-col-scope>
+    <div
+      class="max-h-[78dvh] scroll-pt-20 scroll-pr-32 scroll-pb-12 scroll-pl-(--name-col) overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+      tabindex="0"
+      role="region"
+      aria-label={`Income by month in ${data.year}, scrolls sideways`}
+      data-schedule-scroll
+      data-scroll-to={
+        months.some((entry) => entry.month === data.current_month) ? data.current_month : undefined
+      }
+    >
+      <table
+        class="w-full min-w-[calc(var(--name-col)+var(--months-width)+var(--year-width))] table-fixed border-separate border-spacing-0 text-sm"
+        style={`--months-width: ${widths.monthsRem.toFixed(3)}rem; --year-width: ${widths.yearRem.toFixed(3)}rem`}
+        data-schedule-table
+        data-amounts={state.exact ? 'exact' : 'thousands'}
+      >
+        <colgroup>
+          <col class="w-(--name-col)" />
+          {months.map(() => (
+            <col />
+          ))}
+          <col class="w-(--year-width)" />
+        </colgroup>
+        <caption class="sr-only">
+          {`Income from scheduled holdings in ${data.year}, by month.`}{' '}
+          {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'}
+        </caption>
+        <thead>
+          <tr class="text-xs text-ink-muted">
+            <td class:list={[nameCol, headCell, 'top-0 z-30 h-8 border-b-0']}></td>
+            {
+              bands.reduce<{ cells: unknown[]; index: number }>(
+                (acc, band) => {
+                  acc.cells.push(
+                    <th
+                      scope="colgroup"
+                      colspan={band.span}
+                      class:list={[
+                        headCell,
+                        'top-0 z-20 h-8 max-w-0 overflow-visible border-b-0 text-left font-semibold whitespace-nowrap',
+                        cellPad,
+                        edge(acc.index),
+                      ]}
+                    >
+                      {/* One 52px month cannot hold the whole word */}
+                      {!state.exact && band.span === 1 ? (
+                        <abbr title={MONTH_PHASE_LABELS[band.phase].full} class="no-underline">
+                          {MONTH_PHASE_LABELS[band.phase].short}
+                        </abbr>
+                      ) : (
+                        // Sticks beside the name column while its band scrolls under it
+                        <span class="sticky left-[calc(var(--name-col)+0.5rem)]" data-band-label>
+                          {MONTH_PHASE_LABELS[band.phase].full}
+                        </span>
+                      )}
+                    </th>
+                  );
+                  acc.index += band.span;
+                  return acc;
+                },
+                { cells: [], index: 0 }
+              ).cells
+            }
+            <td class:list={[totalCol, headCell, 'top-0 z-30 h-8 border-b-0']}></td>
+          </tr>
+          <tr class="text-xs text-ink-muted">
+            <th
+              scope="col"
+              class:list={[nameCol, headCell, 'top-8 z-30 h-9 text-left font-semibold']}
+            >
+              Holding
+            </th>
+            {months.map((entry, index) => (
+              <th
+                scope="col"
+                class:list={[
+                  monthCol,
+                  headCell,
+                  'top-8 z-20 h-9 px-2 text-right font-semibold',
+                  edge(index),
+                ]}
+                aria-current={entry.month === data.current_month ? 'date' : undefined}
+                data-month-col={entry.month}
+              >
+                <span
+                  class:list={[
+                    entry.month === data.current_month &&
+                      '-mr-1.5 rounded bg-surface-strong px-1.5 py-0.5 text-ink',
+                  ]}
+                >
+                  {shortMonth(entry.month)}
+                </span>
+              </th>
+            ))}
+            <th
+              scope="col"
+              class:list={[totalCol, headCell, 'top-8 z-30 h-9 text-right font-semibold']}
+            >
+              {data.year}
+            </th>
+          </tr>
+        </thead>
+
+        {groups.map((group) => (
+          <tbody data-testid={`schedule-group-${group.instrument_group}`}>
+            <tr>
+              <th
+                scope="rowgroup"
+                class:list={[nameCol, groupCell, group.tint.header, 'text-left']}
+              >
+                <button
+                  type="button"
+                  class="-ml-1 flex min-h-9 w-full items-center gap-1.5 rounded text-left text-sm font-bold text-primary hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                  aria-expanded="true"
+                  aria-controls={group.holdings
+                    .map((holding) => `schedule-row-${holding.account_id}`)
+                    .join(' ')}
+                  data-schedule-group-toggle={group.instrument_group}
+                >
+                  <ChevronDown
+                    size={16}
+                    class="shrink-0 text-ink-muted transition-transform duration-150 motion-reduce:transition-none"
+                    aria-hidden="true"
+                    data-chevron
+                  />
+                  <span class={group.mark} aria-hidden="true" data-category-mark />
+                  <span class="min-w-0 whitespace-nowrap">
+                    {group.label}
+                    <span class="sr-only">
+                      {group.count === 1 ? ', 1 holding' : `, ${group.count} holdings`}
+                    </span>
+                  </span>
+                  <span
+                    class:list={[
+                      'font-normal text-ink-muted',
+                      // The narrowest name column has room for the label only
+                      state.exact ? 'hidden @[96rem]:inline' : 'hidden @5xl:inline',
+                    ]}
+                    aria-hidden="true"
+                  >
+                    {group.count}
+                  </span>
+                </button>
+              </th>
+              {group.months.map((amount, index) => (
+                <td
+                  class:list={[
+                    groupCell,
+                    group.tint.header,
+                    cellPad,
+                    'text-right font-semibold whitespace-nowrap',
+                    gridFigure,
+                    edge(index),
+                  ]}
+                >
+                  {isZero(amount) ? (
+                    <span class="sr-only">none</span>
+                  ) : (
+                    <span data-amount>{grid(amount)}</span>
+                  )}
+                </td>
+              ))}
+              <td
+                class:list={[
+                  totalCol,
+                  groupCell,
+                  group.tint.header,
+                  'text-right font-bold whitespace-nowrap',
+                  gridFigure,
+                ]}
+              >
+                <span data-amount>{grid(group.total)}</span>
+              </td>
+            </tr>
+            {group.holdings.map((holding) => {
+              const foreign = holding.currency !== primary;
+              const factsId = `holding-facts-${holding.account_id}`;
+              return (
+                <tr
+                  id={`schedule-row-${holding.account_id}`}
+                  data-schedule-row={holding.account_id}
+                  data-group={group.instrument_group}
+                >
+                  <th
+                    scope="row"
+                    class:list={[nameCol, rowCell, group.tint.row, 'py-0 font-normal']}
+                  >
+                    <button
+                      type="button"
+                      class="group/name flex min-h-9 w-full items-center gap-2 rounded text-left focus-visible:outline-2 focus-visible:outline-accent"
+                      popovertarget={factsId}
+                      aria-haspopup="dialog"
+                      aria-label={`${holding.name}, ${holding.owner_name}: show terms`}
+                      data-holding-facts-open
+                    >
+                      <span class={group.mark} aria-hidden="true" />
+                      <span
+                        class="line-clamp-2 min-w-0 flex-1 text-sm leading-tight font-semibold wrap-anywhere text-ink group-hover/name:text-accent"
+                        translate="no"
+                      >
+                        {holding.name}
+                      </span>
+                      {showOwner && (
+                        <span
+                          class:list={[
+                            'shrink-0 text-xs text-ink-muted',
+                            // The 184px exact column has no room: the owner is in the terms popover
+                            state.exact && 'hidden @[96rem]:inline',
+                          ]}
+                        >
+                          {holding.owner_name}
+                        </span>
+                      )}
+                      <Info
+                        size={14}
+                        class="shrink-0 text-ink-muted group-hover/name:text-accent"
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <div
+                      id={factsId}
+                      popover
+                      data-placement="bottom-start"
+                      data-keep-open
+                      role="dialog"
+                      aria-label={`Terms of ${holding.name}`}
+                      tabindex="0"
+                      data-holding-facts
+                      class="popover-panel mt-1 max-h-[40dvh] w-80 overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-4 text-left font-normal shadow-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                    >
+                      <p class="mb-3 text-sm font-bold wrap-anywhere text-primary" translate="no">
+                        {holding.name}
+                      </p>
+                      <ScheduleHoldingFacts holding={holding} primary={primary} year={data.year} />
+                      <div class="sticky -bottom-4 -mx-4 -mb-4 border-t border-edge-subtle bg-surface px-4 pt-2 pb-4">
+                        <p
+                          class="mb-2 flex items-center gap-1 text-xs text-ink-muted"
+                          hidden
+                          data-facts-more
+                        >
+                          <ChevronDown size={14} aria-hidden="true" />
+                          More terms below. Scroll, or use the arrow keys.
+                        </p>
+                        <button
+                          type="button"
+                          class="button button-outline button-sm min-h-11 w-full rounded-lg"
+                          data-schedule-edit
+                          data-schedule-terms={holdingTermsJson(holding)}
+                        >
+                          Edit Schedule
+                        </button>
+                      </div>
+                    </div>
+                  </th>
+                  {holding.cells.map((cell: ScheduleCell, index) => {
+                    const interactive =
+                      cell.held || cell.amount !== null || cell.unmatched_receipts > 0;
+                    return (
+                      <td
+                        class:list={[
+                          rowCell,
+                          'relative p-0 text-right align-middle',
+                          edge(index),
+                          // A month the holding was not held stays plain, so it reads apart from an empty held month
+                          cell.held ? group.tint.row : 'bg-surface',
+                        ]}
+                      >
+                        {interactive ? (
+                          <button
+                            type="button"
+                            tabindex="-1"
+                            class:list={[
+                              // A ring on hover, not a fill: the figures keep their contrast on the tint
+                              'flex min-h-9 w-full flex-col items-end justify-center py-1 leading-tight whitespace-nowrap hover:ring-1 hover:ring-ink-muted hover:ring-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+                              cellPad,
+                              gridFigure,
+                            ]}
+                            data-schedule-cell
+                            data-account-id={holding.account_id}
+                            data-month={cell.month}
+                            data-basis={cell.basis}
+                            aria-haspopup="dialog"
+                            aria-label={cellLabel(holding, cell)}
+                          >
+                            {cell.override !== null && cell.basis === 'override' && (
+                              <span
+                                class="absolute top-0 right-0 size-1.5 bg-info"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {cell.matures && (
+                              <Flag
+                                size={11}
+                                class="absolute top-0.5 left-0.5 text-ink-muted"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {cell.amount === null ? (
+                              cell.unmatched_receipts > 0 && (
+                                <TriangleAlert
+                                  size={14}
+                                  class="text-warning"
+                                  aria-hidden="true"
+                                  data-unmatched
+                                />
+                              )
+                            ) : cell.basis === 'missed' ? (
+                              <span class="inline-flex items-center gap-1" data-missed>
+                                <TriangleAlert size={14} class="text-warning" aria-hidden="true" />0
+                              </span>
+                            ) : (
+                              <>
+                                <span class="inline-flex items-center gap-1" data-amount>
+                                  {cell.unmatched_receipts > 0 && (
+                                    <TriangleAlert
+                                      size={12}
+                                      class="text-warning"
+                                      aria-hidden="true"
+                                      data-unmatched
+                                    />
+                                  )}
+                                  {foreign
+                                    ? formatForeignAmount(
+                                        cell.amount,
+                                        holding.currency,
+                                        state.exact
+                                      )
+                                    : grid(cell.amount)}
+                                </span>
+                                {/* Two lines at most: in the current month the date takes the rupiah line */}
+                                {dueDate(cell) ? (
+                                  <span
+                                    class="font-sans text-xs text-ink-muted"
+                                    data-estimated-date={cell.estimated_date}
+                                  >
+                                    ~{dueDate(cell)}
+                                  </span>
+                                ) : (
+                                  foreign && (
+                                    <span class="text-xs text-ink-muted" data-amount>
+                                      {cell.converted === null ? 'no rate' : grid(cell.converted)}
+                                    </span>
+                                  )
+                                )}
+                              </>
+                            )}
+                          </button>
+                        ) : (
+                          <span
+                            class:list={['block text-right text-ink-muted', cellPad, gridFigure]}
+                            data-not-held
+                          >
+                            <span aria-hidden="true">–</span>
+                            <span class="sr-only">Not held</span>
+                          </span>
+                        )}
+                      </td>
+                    );
+                  })}
+                  <td
+                    class:list={[
+                      totalCol,
+                      rowCell,
+                      group.tint.row,
+                      'text-right whitespace-nowrap',
+                      gridFigure,
+                    ]}
+                  >
+                    {foreign && (
+                      <span class="block" data-amount>
+                        {formatForeignAmount(holding.total, holding.currency, state.exact)}
+                      </span>
+                    )}
+                    <span class:list={[foreign && 'text-xs text-ink-muted']} data-amount>
+                      {grid(holding.total_converted)}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        ))}
+
+        <tbody data-testid="schedule-totals">
+          {totalRows.map((row) => (
+            <tr data-testid={row.strong ? 'schedule-total-row' : 'schedule-owner-row'}>
+              <th
+                scope="row"
+                class:list={[
+                  nameCol,
+                  row.strong ? totalCell : [rowCell, 'bg-surface'],
+                  'h-9 text-left text-sm',
+                  row.strong ? 'z-20 font-bold text-primary' : 'font-semibold text-ink',
+                ]}
+              >
+                {row.label}
+              </th>
+              {row.months.map((amount, index) => (
+                <td
+                  class:list={[
+                    row.strong ? totalCell : [rowCell, 'bg-surface'],
+                    cellPad,
+                    'text-right whitespace-nowrap',
+                    gridFigure,
+                    edge(index),
+                    row.strong ? 'font-bold' : 'font-medium',
+                  ]}
+                  data-month-total={row.strong ? months[index]!.month : undefined}
+                >
+                  <span class:list={[isZero(amount) && 'text-ink-muted']} data-amount>
+                    {grid(amount)}
+                  </span>
+                  {isZero(amount) && (
+                    <span class="sr-only" data-empty-month>
+                      {months[index]!.closed ? 'no income received' : 'no income scheduled'}
+                    </span>
+                  )}
+                </td>
+              ))}
+              <td
+                class:list={[
+                  totalCol,
+                  row.strong ? [totalCell, 'z-20'] : [rowCell, 'bg-surface'],
+                  'text-right font-bold whitespace-nowrap',
+                  gridFigure,
+                ]}
+                data-year-total={row.strong ? '' : undefined}
+              >
+                <span data-amount>{grid(row.total)}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+
+        {realizedSections.map((section) => (
+          <tbody data-testid={`schedule-realized-${section.id}`}>
+            <tr>
+              <th
+                scope="rowgroup"
+                class:list={[
+                  nameCol,
+                  'bg-surface pt-6 pb-1 text-left text-sm font-bold text-primary',
+                ]}
+              >
+                {section.label}
+              </th>
+              <td colspan={13} class="pt-6 pb-1 pl-3 text-left text-xs text-ink-muted">
+                <span class="sticky left-[calc(var(--name-col)+0.75rem)]">
+                  {section.hint} Read from transactions, not part of the totals above.
+                </span>
+              </td>
+            </tr>
+            {section.rows.map((row) => (
+              <tr>
+                <th
+                  scope="row"
+                  class:list={[
+                    nameCol,
+                    rowCell,
+                    section.markOf(row.name).row,
+                    'h-9 text-left text-sm font-medium text-ink',
+                  ]}
+                >
+                  <span class="flex items-center gap-2">
+                    <span
+                      class={markClasses(section.markOf(row.name))}
+                      aria-hidden="true"
+                      data-category-mark
+                    />
+                    {row.name}
+                  </span>
+                </th>
+                {row.months.map((amount, index) => (
+                  <td
+                    class:list={[
+                      rowCell,
+                      section.markOf(row.name).row,
+                      cellPad,
+                      'text-right whitespace-nowrap',
+                      gridFigure,
+                      edge(index),
+                    ]}
+                  >
+                    <span data-amount>{isZero(amount) ? '' : grid(amount)}</span>
+                  </td>
+                ))}
+                <td
+                  class:list={[
+                    totalCol,
+                    rowCell,
+                    section.markOf(row.name).row,
+                    'text-right font-semibold whitespace-nowrap',
+                    gridFigure,
+                  ]}
+                >
+                  <span data-amount>{grid(row.total)}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-edge px-4 py-2.5 text-xs text-ink-muted">
+      <span>
+        {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'} Totals count income
+        only. Select a holding for its terms, a month to edit it.
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="inline-block w-5 bg-surface text-center font-mono ring-1 ring-edge">–</span>
+        Not held
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="relative inline-block size-3 bg-surface-raised ring-1 ring-edge">
+          <span class="absolute top-0 right-0 size-1.5 bg-info"></span>
+        </span>
+        Edited by hand
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <Flag size={13} aria-hidden="true" /> Matures
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <TriangleAlert size={13} class="text-warning" aria-hidden="true" /> Expected, nothing
+        received, or a linked transaction that no longer counts
+      </span>
+      <span>A date with ~ under a scheduled amount is the estimated payment date.</span>
+    </div>
+  </div>
+</div>
+
+{/* Phone: one month at a time */}
+<div class="space-y-3 lg:hidden" data-testid="schedule-month-view">
+  <nav
+    class="flex h-24 items-end gap-1 rounded-card border border-edge bg-surface px-2 pb-1 pt-3"
+    aria-label={`Months of ${data.year}`}
+    data-testid="schedule-ribbon"
+  >
+    {months.map((entry, index) => (
+      <a
+        href={monthHref(index)}
+        class="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded focus-visible:outline-2 focus-visible:outline-accent"
+        aria-current={index === monthIndex ? 'true' : undefined}
+        aria-label={`${longMonth(entry.month)}: ${formatExactCurrency(data.totals.months[index]!, primary)} ${phaseWords(index)}`}
+        data-testid="schedule-ribbon-month"
+      >
+        <span class="flex w-full flex-1 flex-col items-center justify-end">
+          {heights[index] === 0 && (
+            <span class="font-mono text-xs text-ink-muted" data-empty-month>
+              0
+            </span>
+          )}
+          <span
+            class:list={[
+              'block w-full rounded-sm',
+              heights[index] === 0
+                ? 'border border-edge'
+                : index === monthIndex
+                  ? entry.closed
+                    ? 'border border-accent bg-accent'
+                    : 'border-2 border-accent'
+                  : entry.closed
+                    ? 'border border-ink/60 bg-ink/60'
+                    : 'border border-ink/50',
+            ]}
+            style={`height: ${Math.max(heights[index]!, 4)}%`}
+          />
+        </span>
+        <span
+          class:list={[
+            'text-xs leading-none',
+            index === monthIndex ? 'font-bold text-accent' : 'text-ink-muted',
+          ]}
+        >
+          {shortMonth(entry.month).slice(0, 1)}
+        </span>
+      </a>
+    ))}
+  </nav>
+
+  <div class="flex items-center justify-between gap-2">
+    {monthIndex > 0 ? (
+      <a
+        href={monthHref(monthIndex - 1)}
+        class="button button-ghost button-square size-11 rounded-lg"
+        aria-label={`Show ${longMonth(months[monthIndex - 1]!.month)}`}
+        data-testid="schedule-month-prev"
+      >
+        <ChevronLeft size={20} aria-hidden="true" />
+      </a>
+    ) : (
+      <span class="size-11" />
+    )}
+    <div class="min-w-0 text-center">
+      <h2 class="text-lg font-bold text-primary" data-testid="schedule-month-heading">
+        {longMonth(month.month)}
+      </h2>
+      <p class="text-sm text-ink-muted">
+        <span class:list={['font-semibold text-ink', figure]} data-testid="schedule-month-total">
+          {formatExactCurrency(data.totals.months[monthIndex]!, primary)}
+        </span>
+        {` ${phaseWords(monthIndex)}`}
+      </p>
+    </div>
+    {monthIndex < months.length - 1 ? (
+      <a
+        href={monthHref(monthIndex + 1)}
+        class="button button-ghost button-square size-11 rounded-lg"
+        aria-label={`Show ${longMonth(months[monthIndex + 1]!.month)}`}
+        data-testid="schedule-month-next"
+      >
+        <ChevronRight size={20} aria-hidden="true" />
+      </a>
+    ) : (
+      <span class="size-11" />
+    )}
+  </div>
+
+  <div class="-mx-4 border-y border-edge bg-surface sm:mx-0 sm:rounded-card sm:border-x">
+    {phoneGroups.map((group) => (
+      <section aria-label={group.label}>
+        <h3
+          class:list={[
+            'flex items-baseline justify-between gap-3 border-b border-edge px-4 py-2 text-sm font-bold text-primary',
+            group.tint.header,
+          ]}
+        >
+          <span>
+            <span class:list={[group.mark, 'mr-2']} aria-hidden="true" />
+            {group.label}
+            <span class="ml-1 font-normal text-ink-muted">{group.count}</span>
+          </span>
+          <span class={figure}>{formatExactCurrency(group.months[monthIndex]!, primary)}</span>
+        </h3>
+        <ul class="divide-y divide-edge-subtle">
+          {group.paying.map((holding) => {
+            const cell = holding.cells[monthIndex]!;
+            return (
+              <li class={group.tint.row}>
+                <button
+                  type="button"
+                  class="flex w-full flex-col gap-1.5 px-4 py-3 text-left hover:bg-surface-strong/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                  data-schedule-cell
+                  data-account-id={holding.account_id}
+                  data-month={cell.month}
+                  data-basis={cell.basis}
+                  aria-haspopup="dialog"
+                  aria-label={cellLabel(holding, cell)}
+                >
+                  <span class="flex items-start justify-between gap-3">
+                    <span class="min-w-0">
+                      <span class="block truncate text-sm font-semibold text-ink">
+                        {holding.name}
+                      </span>
+                      <span class="block text-xs text-ink-muted">
+                        {showOwner && `${holding.owner_name} · `}
+                        {cell.basis === 'missed' ? (
+                          <span class="inline-flex items-center gap-1 font-semibold text-ink">
+                            <TriangleAlert size={13} class="text-warning" aria-hidden="true" />
+                            Expected {formatExactCurrency(cell.expected ?? '0', holding.currency)},
+                            nothing received
+                          </span>
+                        ) : (
+                          <span class="inline-block first-letter:uppercase">
+                            {CELL_STATE_LABELS[cell.basis]}
+                          </span>
+                        )}
+                        {cell.estimated_date && (
+                          <span data-estimated-date={cell.estimated_date}>
+                            {' '}
+                            · est. {shortDay(cell.estimated_date)}
+                          </span>
+                        )}
+                        {cell.matures && ' · matures'}
+                        {cell.unmatched_receipts > 0 && (
+                          <span class="flex items-center gap-1 text-ink" data-unmatched>
+                            <TriangleAlert size={13} class="text-warning" aria-hidden="true" />
+                            {unmatchedLabel(cell.unmatched_receipts)}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    <span class:list={['shrink-0 text-right text-sm font-semibold', figure]}>
+                      {formatExactCurrency(cell.amount!, holding.currency)}
+                      {holding.currency !== primary && (
+                        <span class="block text-xs font-normal text-ink-muted">
+                          {cell.converted === null
+                            ? 'no rate'
+                            : formatExactCurrency(cell.converted, primary)}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <span class="flex gap-px" aria-hidden="true">
+                    {holding.cells.map((strip, index) => (
+                      <span
+                        class:list={[
+                          'flex h-3 flex-1 items-center justify-center',
+                          strip.held ? 'bg-surface-strong' : 'bg-transparent',
+                          index === monthIndex && 'outline-1 outline-accent',
+                        ]}
+                      >
+                        {strip.matures ? (
+                          <span class="size-1.5 rotate-45 bg-ink" />
+                        ) : strip.amount !== null && strip.basis === 'received' ? (
+                          <span class="size-1.5 rounded-full bg-ink" />
+                        ) : strip.amount !== null ? (
+                          <span class="size-1.5 rounded-full border border-ink" />
+                        ) : null}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {group.quiet.length > 0 && (
+          <details class="border-t border-edge-subtle" open>
+            <summary class="flex min-h-11 cursor-pointer items-center px-4 text-sm text-ink-muted">
+              {group.quiet.length === 1
+                ? '1 holding with no payment this month'
+                : `${group.quiet.length} holdings with no payment this month`}
+            </summary>
+            <ul class="divide-y divide-edge-subtle">
+              {group.quiet.map((holding) => (
+                <li class={group.tint.row}>
+                  <button
+                    type="button"
+                    class="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm hover:bg-surface-strong/40"
+                    data-schedule-cell
+                    data-account-id={holding.account_id}
+                    data-month={month.month}
+                    aria-haspopup="dialog"
+                    aria-label={cellLabel(holding, holding.cells[monthIndex]!)}
+                  >
+                    <span class="min-w-0 truncate text-ink">{holding.name}</span>
+                    {holding.cells[monthIndex]!.unmatched_receipts > 0 ? (
+                      <span
+                        class="flex shrink-0 items-center gap-1 text-xs text-ink"
+                        data-unmatched
+                      >
+                        <TriangleAlert size={13} class="text-warning" aria-hidden="true" />
+                        Link to check
+                      </span>
+                    ) : (
+                      <span class="shrink-0 text-xs text-ink-muted">
+                        {holding.maturity_date ? `to ${formatDay(holding.maturity_date)}` : 'held'}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+    ))}
+    {totalRows.map((row) => (
+      <p
+        class:list={[
+          'flex items-baseline justify-between gap-3 border-t border-edge px-4 py-2.5 text-sm',
+          row.strong ? 'bg-surface-raised font-bold text-primary' : 'font-medium text-ink',
+        ]}
+      >
+        <span>{row.label}</span>
+        <span class={figure}>{formatExactCurrency(row.months[monthIndex]!, primary)}</span>
+      </p>
+    ))}
+  </div>
+
+  {realizedSections.map((section) => (
+    <section
+      class="-mx-4 border-y border-edge bg-surface sm:mx-0 sm:rounded-card sm:border-x"
+      aria-label={section.label}
+    >
+      <h3 class="px-4 pt-3 text-sm font-bold text-primary">{section.label}</h3>
+      <p class="px-4 pb-2 text-xs text-ink-muted">{section.hint} Not part of the total above.</p>
+      <ul class="divide-y divide-edge-subtle border-t border-edge-subtle">
+        {section.rows.map((row) => (
+          <li
+            class:list={[
+              'flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm',
+              section.markOf(row.name).row,
+            ]}
+          >
+            <span class="flex items-center gap-2 text-ink">
+              <span class={markClasses(section.markOf(row.name))} aria-hidden="true" />
+              {row.name}
+            </span>
+            <span class={figure}>{formatExactCurrency(row.months[monthIndex]!, primary)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</div>
+
+<div class="space-y-1 text-xs text-ink-muted" data-testid="schedule-footnote">
+  {data.missed_count > 0 && (
+    <p class="flex items-start gap-1.5 text-ink" data-testid="schedule-missed">
+      <TriangleAlert size={14} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+      <span>
+        {data.missed_count === 1
+          ? '1 expected payment has no receipt and counts as zero.'
+          : `${data.missed_count} expected payments have no receipt and count as zero.`}{' '}
+        Open a marked month to link the transaction.
+      </span>
+    </p>
+  )}
+  {unmatchedCount > 0 && (
+    <p class="flex items-start gap-1.5 text-ink" data-testid="schedule-unmatched">
+      <TriangleAlert size={14} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+      <span>
+        {unmatchedLabel(unmatchedCount)} as a receipt, because the transaction was changed after it
+        was linked. Open the marked month to see why, then fix the transaction or unlink it.
+      </span>
+    </p>
+  )}
+  {Number(data.summary.before_records) > 0 && (
+    <p data-testid="schedule-before-records">
+      Months under "Before records" are over and come from before the first recorded transaction.
+      They show what the schedule says,{' '}
+      <span class:list={[figure, 'text-ink']}>
+        {formatExactCurrency(data.summary.before_records, primary)}
+      </span>{' '}
+      in all, and are not counted as still expected.
+    </p>
+  )}
+  {data.future_fx && hasForeignHolding && (
+    <p data-testid="schedule-fx-note">
+      {data.future_fx.currency} months not received yet use{' '}
+      <span class:list={[figure, 'text-ink']}>
+        {formatExactCurrency(data.future_fx.rate, primary)}
+      </span>
+      {data.future_fx.source === 'latest_month_end' && data.future_fx.month
+        ? `, the month-end rate of ${longMonth(data.future_fx.month)}, the latest one stored.`
+        : ', the workspace default rate, because no month-end rate is stored.'}{' '}
+      Received months use their own month's rate.
+    </p>
+  )}
+  {data.missing_fx.length > 0 && (
+    <p>
+      No exchange rate is stored for {data.missing_fx.join(', ')}, so those amounts are left out of
+      the totals.
+    </p>
+  )}
+  <p>
+    Passive income recorded in {data.year}:{' '}
+    <span class:list={[figure, 'text-ink']}>
+      {formatExactCurrency(data.realized.passive_income_totals.total, primary)}
+    </span>{' '}
+    (received from holdings plus other passive income).
+  </p>
+</div>

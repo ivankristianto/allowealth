@@ -113,12 +113,7 @@ describe('createReportPage', () => {
   });
 
   it('fetches all partials from the page endpoint when the period changes', async () => {
-    const onStateReset = mock();
-    const { renderSummary, renderHistory } = createIncomePage({
-      onStateReset,
-      extendParams: (params) => params.set('page', '1'),
-    });
-    onStateReset.mockClear();
+    const { renderSummary, renderHistory } = createIncomePage();
     setResponse('<!-- PARTIAL:summary -->\n<p>sum</p>\n<!-- PARTIAL:history -->\n<p>hist</p>');
 
     win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2026-04' } }));
@@ -131,77 +126,62 @@ describe('createReportPage', () => {
     expect(params.get('_partial')).toBe('all');
     expect(params.get('period')).toBe('2026-04');
     expect(params.get('currency')).toBe('USD');
-    expect(params.get('page')).toBe('1');
+    expect(params.get('page')).toBeNull();
     expect(renderedHtml(renderSummary)).toContain('sum');
     expect(renderedHtml(renderHistory)).toContain('hist');
-    expect(onStateReset).toHaveBeenCalledTimes(1);
     expect(win.document.querySelector('[role="status"]')?.textContent).toBe(
-      'Monthly income report updated'
+      'April 2026, USD: income report updated'
     );
     expect(win.location.search).toContain('period=2026-04');
     expect(win.document.querySelector('[data-header-subtitle]')?.textContent).toBe('April 2026');
   });
 
-  it('switches to yearly, reloads the selector first, then the data', async () => {
+  it('switches the range after both required regions arrive in one response', async () => {
     const { page } = createIncomePage();
-    setResponse('<!-- PARTIAL:summary -->\n<p>sum</p>');
-
-    win.dispatchEvent(new win.CustomEvent('reportRangeChange', { detail: { range: 'yearly' } }));
-    await flush();
-
-    expect(page.state.period).toBe('2026');
-    expect(requestedParams(0).get('_partial')).toBe('selector');
-    expect(requestedParams(1).get('_partial')).toBe('all');
-    expect(requestedParams(1).get('range')).toBe('yearly');
-    expect(requestedParams(1).get('currency')).toBe('USD');
-  });
-
-  it('asks for the selector again when the period changes before it arrives', async () => {
-    createIncomePage();
-    const pending: Array<(html: string) => void> = [];
+    let finish: ((response: Response) => void) | undefined;
     fetchMock.mockImplementation(
-      () => new Promise((resolve) => pending.push((html) => resolve(new Response(html))))
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        })
     );
 
     win.dispatchEvent(new win.CustomEvent('reportRangeChange', { detail: { range: 'yearly' } }));
-    win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2025' } }));
     await flush();
-    expect(pending).toHaveLength(2);
-    pending[0]('');
-    pending[1]('');
-    await flush();
-    pending[2]('');
-    await flush();
+    expect(page.state.range).toBe('monthly');
+    expect(win.location.search).toContain('period=2026-03');
+    expect(requestedParams(0).get('_partial')).toBe('all');
+    expect(requestedParams(0).get('range')).toBe('yearly');
 
-    const sent = Array.from({ length: 3 }, (_, call) => requestedParams(call));
-    expect(sent.map((params) => params.get('_partial'))).toEqual(['selector', 'selector', 'all']);
-    expect(sent[1].get('period')).toBe('2025');
-    expect(sent[2].get('period')).toBe('2025');
+    finish?.(
+      new Response('<!-- PARTIAL:summary -->\n<p>sum</p>\n<!-- PARTIAL:history -->\n<p>hist</p>')
+    );
+    await flush();
+    expect(page.state.period).toBe('2026');
+    expect(win.location.search).toContain('range=yearly');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('still loads the data when the selector request fails', async () => {
-    createIncomePage();
-    let calls = 0;
-    fetchMock.mockImplementation(async () =>
-      calls++ === 0
-        ? new Response('', { status: 500 })
-        : new Response('<!-- PARTIAL:summary -->\n<p>y</p>')
-    );
-
+  it('rejects an incomplete response before swapping any content', async () => {
+    const { page, renderSummary } = createIncomePage();
+    setResponse('<!-- PARTIAL:summary -->\n<p>sum</p>');
     win.dispatchEvent(new win.CustomEvent('reportRangeChange', { detail: { range: 'yearly' } }));
     await flush();
-
-    expect(requestedParams(1).get('_partial')).toBe('all');
+    expect(page.state.period).toBe('2026-03');
+    expect(win.location.search).toContain('range=monthly');
+    expect(renderSummary).not.toHaveBeenCalled();
   });
 
   it('clears loading states when the request fails', async () => {
-    const { renderSummary } = createIncomePage();
+    const { page, renderSummary } = createIncomePage();
     setResponse('nope', false);
 
     win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2026-05' } }));
     await flush();
 
     expect(renderSummary).not.toHaveBeenCalled();
+    expect(page.state.period).toBe('2026-03');
+    expect(win.location.search).toContain('period=2026-03');
     const summary = win.document.querySelector('[data-island-region="summary"]');
     expect(summary?.hasAttribute('aria-busy')).toBe(false);
     expect(summary?.hasAttribute('inert')).toBe(false);
@@ -219,9 +199,13 @@ describe('createReportPage', () => {
     await flush();
     expect(pending).toHaveLength(2);
 
-    pending[1]('<!-- PARTIAL:summary -->\n<p>january</p>');
+    pending[1](
+      '<!-- PARTIAL:summary -->\n<p>january</p>\n<!-- PARTIAL:history -->\n<p>history</p>'
+    );
     await flush();
-    pending[0]('<!-- PARTIAL:summary -->\n<p>february</p>');
+    pending[0](
+      '<!-- PARTIAL:summary -->\n<p>february</p>\n<!-- PARTIAL:history -->\n<p>history</p>'
+    );
     await flush();
 
     expect(renderSummary).toHaveBeenCalledTimes(1);
@@ -277,6 +261,33 @@ describe('createReportPage', () => {
     expect(region('history').hasAttribute('inert')).toBe(false);
   });
 
+  it('restores the history page for the specific visit when URLs repeat', async () => {
+    const { page, renderHistory } = createIncomePage();
+    renderHistory.mockImplementation((element: HTMLElement, html: string) => {
+      element.innerHTML = html;
+    });
+    const firstVisit = win.history.state;
+    setResponse('<!-- PARTIAL:history -->\n<p>Page 2</p>');
+    await page.refresh(
+      'history',
+      ['history'],
+      { announce: 'Page 2', loadError: 'Unavailable' },
+      { page: '2' }
+    );
+    expect(requestedParams(0).get('page')).toBe('2');
+
+    setResponse('<!-- PARTIAL:summary -->\n<p>Total</p>\n<!-- PARTIAL:history -->\n<p>Page 1</p>');
+    win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2026-02' } }));
+    await flush();
+    win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2026-03' } }));
+    await flush();
+    const history = win.document.querySelector('[data-island-region=history]');
+    expect(history?.textContent).toBe('Page 1');
+
+    win.dispatchEvent(new win.PopStateEvent('popstate', { state: firstVisit }));
+    expect(history?.textContent).toBe('Page 2');
+  });
+
   it('opens the drill-down with the current period and currency', () => {
     const opened = mock();
     win.document.addEventListener('open-category-drilldown', (event) => opened(event));
@@ -288,7 +299,7 @@ describe('createReportPage', () => {
     expect(detail).toMatchObject({
       categoryId: 'cat-1',
       categoryName: 'Salary',
-      spent: 250,
+      spent: '250',
       budgetLimit: null,
       period: '2026-03',
       currency: 'USD',

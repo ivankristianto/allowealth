@@ -42,8 +42,7 @@ export const perfDebug: MiddlewareHandler = async (context, next) => {
   const perf = new PerfCollector();
   perf.setRoute(context.url.pathname);
   perf.setDialect(getDatabaseConfig().dialect);
-  const isBun = typeof globalThis.Bun !== 'undefined';
-  perf.setRuntime(isBun ? 'bun' : 'node');
+  perf.setRuntime('bun');
   context.locals.perf = perf;
   context.locals.serverTimings = {};
 

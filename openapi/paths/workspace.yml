@@ -6,7 +6,7 @@ paths:
       summary: Get workspace settings
       description: |
         Retrieve the current workspace settings including name and preferences.
-        All authenticated users can view workspace settings.
+        Members and admins can view settings for their own workspace.
       x-required-permission: settings:read
       security:
         - sessionAuth: []
@@ -101,7 +101,7 @@ paths:
       summary: Get workspace members
       description: |
         Retrieve all members of the current workspace.
-        All authenticated users can view the member list.
+        Members and admins can view the roster for their own workspace.
       x-required-permission: members:read
       security:
         - sessionAuth: []
@@ -207,7 +207,7 @@ paths:
       summary: Get pending invitations
       description: |
         Retrieve all pending invitations for the current workspace.
-        Only workspace admins can view invitations.
+        Members and admins can view pending invitations for their own workspace.
       security:
         - sessionAuth: []
       responses:
@@ -220,7 +220,7 @@ paths:
         '401':
           $ref: '../responses/common.yml#/Unauthorized'
         '403':
-          description: Forbidden - admin role required
+          description: The workspace is archived (WORKSPACE_INACTIVE).
           content:
             application/json:
               schema:

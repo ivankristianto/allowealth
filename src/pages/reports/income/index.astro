@@ -12,8 +12,10 @@
  * @see docs/architecture/002-interactive-pages.md
  */
 
-import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
+import { resolveReportView } from '@/lib/reporting/report-view';
+import { buildReportUrl } from '@/lib/reporting/report-state';
+import ReportUpdateStatus from '@/components/partials/ReportUpdateStatus.astro';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
@@ -26,9 +28,7 @@ import IncomeHistoryTablePartial from '@/components/partials/IncomeHistoryTableP
 
 import { reportService, workspaceMetaService } from '@/services';
 import type { IncomeReportData } from '@/services/report.service';
-import { formatMonthYear } from '@/lib/utils/date';
 import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
-import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 
 const currentPath = '/reports/income';
 
@@ -37,58 +37,25 @@ if (!hasWorkspace(user)) {
   return Astro.redirect('/login');
 }
 
-const url = Astro.url;
-const urlRange = url.searchParams.get('range');
-const urlPeriod = url.searchParams.get('period');
 const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(user.workspaceId);
 const workspaceCurrencies = [
   workspaceCurrencyConfig.primary,
   ...(workspaceCurrencyConfig.secondary ? [workspaceCurrencyConfig.secondary] : []),
 ];
-const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value || '';
-const selectedCurrency =
-  activeCurrencyCookie &&
-  isValidCurrency(activeCurrencyCookie) &&
-  workspaceCurrencies.includes(activeCurrencyCookie)
-    ? activeCurrencyCookie
-    : workspaceCurrencyConfig.primary;
-
-const defaultRange: 'monthly' | 'yearly' =
-  urlRange === 'yearly' ? 'yearly' : urlRange === 'monthly' ? 'monthly' : 'monthly';
-
-const { year: currentYear, month: currentMonth } = getDatePartsInTimeZone(
-  await workspaceMetaService.getTimezone(user.workspaceId)
+const {
+  range: defaultRange,
+  period: defaultPeriod,
+  currency,
+  monthlyPeriods,
+  yearlyPeriods,
+  periodUnavailable,
+} = resolveReportView(
+  Astro.url,
+  await workspaceMetaService.getTimezone(user.workspaceId),
+  workspaceCurrencies,
+  Astro.cookies.get('activeCurrency')?.value
 );
-
-const monthlyPeriods = Array.from({ length: 12 }, (_, i) => {
-  const date = new Date(currentYear, currentMonth - 1 - i, 1);
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1;
-  const monthStr = month.toString().padStart(2, '0');
-  return { key: `${year}-${monthStr}`, label: formatMonthYear(date) };
-});
-
-const yearlyPeriods = Array.from({ length: 4 }, (_, i) => {
-  const year = currentYear - i;
-  return { key: year.toString(), label: year.toString() };
-});
-
-let defaultPeriod: string;
-if (urlPeriod) {
-  const isMonthlyFormat = /^\d{4}-\d{2}$/.test(urlPeriod);
-  const isYearlyFormat = /^\d{4}$/.test(urlPeriod);
-  if (defaultRange === 'monthly' && isMonthlyFormat) {
-    defaultPeriod = urlPeriod;
-  } else if (defaultRange === 'yearly' && isYearlyFormat) {
-    defaultPeriod = urlPeriod;
-  } else {
-    defaultPeriod = defaultRange === 'monthly' ? monthlyPeriods[0].key : yearlyPeriods[0].key;
-  }
-} else {
-  defaultPeriod = defaultRange === 'monthly' ? monthlyPeriods[0].key : yearlyPeriods[0].key;
-}
-
-const currency: Currency = selectedCurrency;
+const reportState = { range: defaultRange, period: defaultPeriod, currency };
 
 let incomeData: IncomeReportData;
 try {
@@ -102,37 +69,36 @@ try {
   console.error('Error fetching income report:', error);
   return Astro.redirect('/reports?error=failed-to-load');
 }
-
-const sourceCategories = incomeData.sourceMix.map((s) => ({
-  name: s.name,
-  value: s.value,
-  sourceType: s.sourceType,
-}));
-
-const selectedPeriodLabel =
-  defaultRange === 'monthly'
-    ? monthlyPeriods.find((period) => period.key === defaultPeriod)?.label || defaultPeriod
-    : yearlyPeriods.find((period) => period.key === defaultPeriod)?.label || defaultPeriod;
 ---
 
-<ProtectedLayout title="Income Report" currentPath={currentPath} subtitle={selectedPeriodLabel}>
-  <IslandRegion name="selector" slot="header">
-    <ReportSelectorPartial
-      selectedRange={defaultRange}
-      selectedPeriod={defaultPeriod}
-      monthlyPeriods={monthlyPeriods}
-      yearlyPeriods={yearlyPeriods}
-    />
-  </IslandRegion>
-
+<ProtectedLayout title="Income Report" currentPath={currentPath}>
   <div
-    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-6 md:space-y-8 pb-10"
+    class="max-w-7xl mx-auto sm:px-2 lg:px-6 min-w-0 space-y-3 sm:space-y-4"
     data-current-currency={currency}
+    data-current-range={defaultRange}
+    data-current-period={defaultPeriod}
     data-api-endpoint="/api/reports/income"
     data-report-page="income"
   >
-    <Breadcrumb items={[{ label: 'Overview', href: '/reports' }, { label: 'Income' }]} />
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-start">
+      <Breadcrumb
+        items={[
+          { label: 'Overview', href: buildReportUrl('/reports', reportState) },
+          { label: 'Income' },
+        ]}
+      />
+      <IslandRegion name="selector">
+        <ReportSelectorPartial
+          compact
+          selectedRange={defaultRange}
+          selectedPeriod={defaultPeriod}
+          monthlyPeriods={monthlyPeriods}
+          yearlyPeriods={yearlyPeriods}
+        />
+      </IslandRegion>
+    </div>
 
+    <ReportUpdateStatus periodUnavailable={periodUnavailable} />
     <IslandRegion name="summary" class="inert:opacity-50">
       <IncomeSummaryCardsPartial
         totalIncome={incomeData.summary.totalIncome}
@@ -145,21 +111,19 @@ const selectedPeriodLabel =
       />
     </IslandRegion>
 
-    <IslandRegion name="sources" class="inert:opacity-50">
-      <IncomeSourceTablePartial
-        categories={sourceCategories}
-        currency={currency}
-        subtitle="SORTED BY AMOUNT"
-      />
-    </IslandRegion>
+    <div class="grid grid-cols-1 items-start gap-3 sm:gap-4 xl:grid-cols-2">
+      <IslandRegion name="sources" class="inert:opacity-50">
+        <IncomeSourceTablePartial categories={incomeData.sourceMix} currency={currency} />
+      </IslandRegion>
 
-    <IslandRegion name="members" class="inert:opacity-50">
-      <IncomeMemberTablePartial
-        members={incomeData.members}
-        currency={currency}
-        totalIncome={incomeData.summary.totalIncome}
-      />
-    </IslandRegion>
+      <IslandRegion name="members" class="inert:opacity-50">
+        <IncomeMemberTablePartial
+          members={incomeData.members}
+          currency={currency}
+          totalIncome={incomeData.summary.totalIncome}
+        />
+      </IslandRegion>
+    </div>
 
     <IslandRegion name="history" class="inert:opacity-50">
       <IncomeHistoryTablePartial

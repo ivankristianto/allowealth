@@ -1,9 +1,8 @@
 import type { APIRoute } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { reportService, workspaceMetaService } from '@/services';
+import { reportService, workspaceMetaService, workspaceService } from '@/services';
 import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
-import { getCurrentDateISO } from '@/lib/utils/date';
 import { BudgetServiceError } from '@/services/service-errors';
 import { validatePeriod } from '@/lib/utils/period-validation';
 import { isValidNanoid } from '@/lib/validation/nanoid';
@@ -14,6 +13,9 @@ import {
 } from '@/lib/api/renderResponse';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import CategoryDrillDownPartial from '@/components/partials/CategoryDrillDownPartial.astro';
+
+const isFiniteDecimal = (value: string): boolean =>
+  /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value) && Number.isFinite(Number(value));
 
 /**
  * GET /api/reports/category-drilldown
@@ -57,9 +59,14 @@ export const GET: APIRoute = async (context) => {
     const categoryIcon = url.searchParams.get('categoryIcon') || 'tag';
     const categoryColor = url.searchParams.get('categoryColor') || 'bg-surface-strong';
     const categoryType = url.searchParams.get('categoryType') as 'expense' | 'income' | null;
-    const spent = parseFloat(url.searchParams.get('spent') || '0');
-    const budgetLimitParam = url.searchParams.get('budgetLimit');
-    const budgetLimit = budgetLimitParam ? parseFloat(budgetLimitParam) : null;
+    const spent = url.searchParams.get('spent') || '0';
+    const budgetLimit = url.searchParams.get('budgetLimit') || null;
+    if (!isFiniteDecimal(spent) || (budgetLimit !== null && !isFiniteDecimal(budgetLimit))) {
+      const message = 'Spent and budget limit must be finite decimal amounts.';
+      return render.wantsHtml()
+        ? render.error(message, 400)
+        : errorResponse(message, 400, 'INVALID_BUDGET_AMOUNT');
+    }
     const currencyParam = url.searchParams.get('currency');
     const limitParam = url.searchParams.get('limit');
     const offsetParam = url.searchParams.get('offset');
@@ -135,6 +142,14 @@ export const GET: APIRoute = async (context) => {
       return errorResponse(errorMsg, 400, errorCode);
     }
 
+    const userId = url.searchParams.get('user_id') || undefined;
+    if (
+      userId &&
+      !(await workspaceService.getMembers(auth.workspaceId)).some(({ id }) => id === userId)
+    ) {
+      return errorResponse('The selected member is unavailable.', 400, 'INVALID_USER_ID');
+    }
+
     // 3. Fetch category transactions
     const categoryTransactionsData = await reportService.getCategoryTransactions(
       auth.workspaceId,
@@ -146,6 +161,7 @@ export const GET: APIRoute = async (context) => {
         limit,
         offset,
         type: categoryType || undefined,
+        userId,
       }
     );
 
@@ -192,12 +208,13 @@ export const GET: APIRoute = async (context) => {
           categoryName,
           categoryIcon,
           categoryColor,
+          categoryType: resolvedType,
           spent,
           budgetLimit,
           period,
           currency,
           transactions,
-          todayIso: getCurrentDateISO(await workspaceMetaService.getTimezone(auth.workspaceId)),
+          todayIso: await workspaceMetaService.getWorkspaceToday(auth.workspaceId),
           total: categoryTransactionsData.totalCount,
           limit: categoryTransactionsData.limit,
           offset: categoryTransactionsData.offset,
@@ -214,8 +231,8 @@ export const GET: APIRoute = async (context) => {
       categoryName,
       categoryIcon,
       categoryColor,
-      spent,
-      budgetLimit,
+      spent: parseFloat(spent),
+      budgetLimit: budgetLimit === null ? null : parseFloat(budgetLimit),
       period,
       currency,
       transactions,

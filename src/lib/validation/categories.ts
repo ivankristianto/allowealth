@@ -13,7 +13,7 @@ import {
   type InferInput,
   type InferOutput,
 } from 'valibot';
-import { categoryTypeEnum } from '@/lib/enums';
+import { categoryIntentEnum, categoryTypeEnum } from '@/lib/enums';
 import {
   CATEGORY_ICON_KEYS,
   DEFAULT_CATEGORY_ICON,
@@ -33,7 +33,7 @@ import {
  */
 
 // Re-export enums from shared location for convenience
-export { categoryTypeEnum };
+export { categoryIntentEnum, categoryTypeEnum };
 
 export const incomeSourceTypeEnum = picklist(['active', 'passive', 'other']);
 
@@ -94,6 +94,7 @@ export const createCategorySchema = object({
   name: nameValidation,
   type: categoryTypeEnum,
   income_source_type: optional(incomeSourceTypeEnum),
+  intent: optional(categoryIntentEnum),
   description: descriptionValidation,
   icon: iconValidation,
   color: colorValidation,
@@ -106,6 +107,7 @@ export const updateCategorySchema = object({
   name: optional(nameValidation),
   type: optional(categoryTypeEnum),
   income_source_type: optional(incomeSourceTypeEnum),
+  intent: optional(categoryIntentEnum),
   description: descriptionUpdateValidation,
   // No defaults for icon or color: an update that leaves either out keeps the stored value
   icon: optional(iconRule),
@@ -120,6 +122,7 @@ export const createCategoryAPISchema = object({
   name: nameValidation,
   type: categoryTypeEnum,
   income_source_type: optional(incomeSourceTypeEnum, 'other'),
+  intent: optional(categoryIntentEnum),
   description: descriptionValidation,
   icon: iconValidation,
   color: colorValidation,

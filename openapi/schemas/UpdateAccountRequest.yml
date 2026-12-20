@@ -9,9 +9,20 @@ UpdateAccountRequest:
     type:
       type: string
       enum:
-        [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, other, credit_card, loan]
+        [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, other, credit_card, loan]
+      description: >-
+        Sent alone, sets the type; for `gold`, `insurance_cash_value` and `retirement` the
+        account stays in its category. Sent with `categoryId`, one of those three is stored and
+        the category is kept, when the category is an asset category with no type of its own (a
+        custom one, Other, or Commodities & Precious Metals); on any other category that returns
+        400 `ACCOUNT_TYPE_CATEGORY_MISMATCH`. `other` clears one of those three types, with
+        `categoryId` or alone, and the account stays in its category. Any other value sent with
+        `categoryId` is ignored and the type comes from the category.
     categoryId:
       type: string
+      description: >-
+        Sent without `type`, an account already typed `gold`, `insurance_cash_value` or
+        `retirement` keeps that type while the new category has no type of its own.
     currency:
       type: string
       enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]

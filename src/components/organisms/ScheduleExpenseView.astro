@@ -1,0 +1,480 @@
+---
+/**
+ * Recurring bills and installments for one year: a twelve-month table from lg, one month
+ * at a time below it. Read-only; a bill changes in its recurring template.
+ */
+import { ChevronLeft, ChevronRight, Flag } from '@lucide/astro';
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import type { SummaryStripItem } from '@/components/molecules/summary-strip';
+import type { Currency } from '@/lib/constants/currency';
+import { EXPENSE_MARKS, markClasses } from '@/lib/schedule/category-marks';
+import type { ExpenseScheduleResponse, ExpenseScheduleRow } from '@/lib/contracts/schedule';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import {
+  formatGridAmount,
+  NAME_COLUMN_CLASSES,
+  gridWidths,
+  longMonth,
+  ribbonHeights,
+  scheduleHref,
+  shortMonth,
+  type ScheduleViewState,
+} from '@/lib/schedule/view';
+
+export interface Props {
+  data: ExpenseScheduleResponse;
+  state: ScheduleViewState;
+}
+
+const { data, state } = Astro.props;
+const primary: Currency = data.currency;
+const months = data.months;
+const grid = (amount: string) => formatGridAmount(amount, primary, state.exact);
+const isZero = (amount: string) => Number(amount) === 0;
+const STATUS_LABELS: Record<string, string> = {
+  active: 'Recurring',
+  paused: 'Paused, not in totals',
+  completed: 'Completed',
+};
+const KIND_LABELS = { installment: 'Installments', bill: 'Recurring bills' } as const;
+
+const groups = data.groups.map((group) => ({
+  ...group,
+  label: KIND_LABELS[group.kind],
+  mark: markClasses(EXPENSE_MARKS[group.kind]),
+  tint: EXPENSE_MARKS[group.kind],
+  rows: data.rows.filter((row) => row.kind === group.kind),
+}));
+
+const monthIndex = Math.max(
+  months.findIndex((entry) => entry.month === state.month),
+  0
+);
+const month = months[monthIndex]!;
+const heights = ribbonHeights(data.totals);
+const monthHref = (index: number) => scheduleHref(state, { month: months[index]!.month });
+
+/** "41 of 48 · ends Aug 2027", counted at the selected month or the first payment of the year. */
+function installmentLine(row: ExpenseScheduleRow, atIndex?: number): string | null {
+  if (!row.installment) return null;
+  const at =
+    (atIndex === undefined ? undefined : row.months[atIndex]?.installment_number) ??
+    row.months.find((entry) => entry.installment_number !== null)?.installment_number;
+  const end = `ends ${shortMonth(row.installment.end_month)} ${row.installment.end_month.slice(0, 4)}`;
+  return at ? `${at} of ${row.installment.total} · ${end}` : end;
+}
+
+const monthCol = '';
+const nameCol = 'sticky left-0 z-10 border-r border-edge px-3';
+const totalCol = `sticky right-0 z-10 border-l border-edge ${state.exact ? 'px-3' : 'px-2'}`;
+const cellPad = state.exact ? 'px-2' : 'px-1';
+const headCell = 'sticky top-0 border-b border-edge bg-surface';
+const rowCell = 'border-b border-edge';
+const groupCell = 'border-b border-edge pt-2';
+const totalCell = 'sticky bottom-0 border-t border-edge bg-surface-raised';
+const figure = 'font-mono tabular-nums';
+const gridFigure = 'font-mono text-xs tabular-nums';
+
+const widths = gridWidths(
+  [...data.totals.months, ...data.groups.flatMap((group) => group.months)].map(grid),
+  [data.totals.total].map(grid),
+  state.exact
+);
+const currentIndex = months.findIndex((entry) => entry.month === data.current_month);
+const amountOf = (value: string) => [{ amount: value, currency: primary }];
+const summaryItems: SummaryStripItem[] = [
+  {
+    key: 'planned',
+    label: `Planned ${data.year}`,
+    amounts: amountOf(data.totals.total),
+    hint: `${data.rows.length} ${data.rows.length === 1 ? 'template' : 'templates'}`,
+  },
+  ...data.groups.map((group) => ({
+    key: group.kind,
+    label: KIND_LABELS[group.kind],
+    amounts: amountOf(group.total),
+  })),
+  ...(currentIndex >= 0
+    ? [
+        {
+          key: 'current-month',
+          label: longMonth(data.current_month).split(' ')[0]!,
+          amounts: amountOf(data.totals.months[currentIndex]!),
+          hint: 'planned',
+        },
+      ]
+    : []),
+];
+---
+
+<SummaryStrip
+  items={summaryItems}
+  ariaLabel={`Planned expenses in ${data.year}`}
+  id="schedule-expense-summary"
+  testId="schedule-expense-summary"
+  slim
+  exactAmounts
+  slimColumns={summaryItems.length === 4 ? 'grid-cols-4' : undefined}
+  slimStacked
+/>
+
+<div
+  class="@container hidden overflow-hidden rounded-card border border-edge bg-surface lg:block"
+  data-testid="schedule-expense-grid"
+>
+  <div
+    class:list={[
+      NAME_COLUMN_CLASSES[state.exact ? 'exact' : 'thousands'],
+      'max-h-[78dvh] scroll-pt-20 scroll-pr-32 scroll-pb-12 scroll-pl-(--name-col) overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+    ]}
+    tabindex="0"
+    role="region"
+    aria-label={`Planned expenses by month in ${data.year}, scrolls sideways`}
+    data-schedule-scroll
+    data-scroll-to={
+      months.some((entry) => entry.month === data.current_month) ? data.current_month : undefined
+    }
+  >
+    <table
+      class="w-full min-w-[calc(var(--name-col)+var(--months-width)+var(--year-width))] table-fixed border-separate border-spacing-0 text-sm"
+      style={`--months-width: ${widths.monthsRem.toFixed(3)}rem; --year-width: ${widths.yearRem.toFixed(3)}rem`}
+    >
+      <colgroup>
+        <col class="w-(--name-col)" />
+        {months.map(() => (
+          <col />
+        ))}
+        <col class="w-(--year-width)" />
+      </colgroup>
+      <caption class="sr-only">
+        {`Recurring bills and installments in ${data.year}, by month.`}{' '}
+        {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'}
+      </caption>
+      <thead>
+        <tr class="text-xs text-ink-muted">
+          <th scope="col" class:list={[nameCol, headCell, 'z-30 h-10 text-left font-semibold']}>
+            Bill
+          </th>
+          {months.map((entry) => (
+            <th
+              scope="col"
+              class:list={[monthCol, headCell, 'z-20 h-10 text-right font-semibold', cellPad]}
+              aria-current={entry.month === data.current_month ? 'date' : undefined}
+              data-month-col={entry.month}
+            >
+              <span
+                class:list={[
+                  entry.month === data.current_month &&
+                    '-mr-1.5 rounded bg-surface-strong px-1.5 py-0.5 text-ink',
+                ]}
+              >
+                {shortMonth(entry.month)}
+              </span>
+            </th>
+          ))}
+          <th scope="col" class:list={[totalCol, headCell, 'z-30 h-10 text-right font-semibold']}>
+            {data.year}
+          </th>
+        </tr>
+      </thead>
+      {groups.map((group) => (
+        <tbody data-testid={`schedule-expense-group-${group.kind}`}>
+          <tr>
+            <th
+              scope="rowgroup"
+              class:list={[
+                nameCol,
+                groupCell,
+                group.tint.header,
+                'h-12 text-left text-sm font-bold text-primary',
+              ]}
+            >
+              <span class:list={[group.mark, 'mr-2']} aria-hidden="true" data-category-mark />
+              {group.label}
+              <span class="ml-1 font-normal text-ink-muted">{group.count}</span>
+            </th>
+            {group.months.map((amount) => (
+              <td
+                class:list={[
+                  groupCell,
+                  group.tint.header,
+                  cellPad,
+                  'text-right font-semibold whitespace-nowrap',
+                  gridFigure,
+                ]}
+              >
+                <span data-amount>{isZero(amount) ? '' : grid(amount)}</span>
+              </td>
+            ))}
+            <td
+              class:list={[
+                totalCol,
+                groupCell,
+                group.tint.header,
+                'text-right font-bold whitespace-nowrap',
+                gridFigure,
+              ]}
+            >
+              <span data-amount>{grid(group.total)}</span>
+            </td>
+          </tr>
+          {group.rows.map((row) => (
+            <tr>
+              <th
+                scope="row"
+                class:list={[
+                  nameCol,
+                  rowCell,
+                  // A paused template is not in the totals, so its row carries no category tint
+                  row.status === 'paused' ? 'bg-surface' : group.tint.row,
+                  'py-2 text-left font-normal',
+                ]}
+                data-status={row.status}
+              >
+                <span
+                  class:list={[
+                    'line-clamp-2 text-sm font-semibold wrap-anywhere',
+                    row.status === 'paused' ? 'text-ink-muted' : 'text-ink',
+                  ]}
+                >
+                  {row.name}
+                </span>
+                <span class="block truncate text-xs text-ink-muted">
+                  {installmentLine(row) ?? STATUS_LABELS[row.status] ?? 'Recurring'}
+                </span>
+              </th>
+              {row.months.map((entry) => (
+                <td
+                  class:list={[
+                    rowCell,
+                    'relative py-2 text-right whitespace-nowrap',
+                    cellPad,
+                    gridFigure,
+                    // A month with nothing due stays plain, so the gap shows
+                    entry.amount !== null && row.status !== 'paused'
+                      ? group.tint.row
+                      : 'bg-surface',
+                    row.status === 'paused' && 'text-ink-muted',
+                  ]}
+                >
+                  {entry.amount !== null && (
+                    <span data-amount>
+                      {entry.is_last && (
+                        <>
+                          <Flag
+                            size={11}
+                            class="absolute top-0.5 left-0.5 text-ink-muted"
+                            aria-hidden="true"
+                          />
+                          <span class="sr-only">Last payment:</span>
+                        </>
+                      )}
+                      {row.currency === primary
+                        ? grid(entry.amount)
+                        : formatExactCurrency(entry.amount, row.currency)}
+                    </span>
+                  )}
+                </td>
+              ))}
+              <td
+                class:list={[
+                  totalCol,
+                  rowCell,
+                  row.status === 'paused' ? 'bg-surface text-ink-muted' : group.tint.row,
+                  'text-right whitespace-nowrap',
+                  gridFigure,
+                ]}
+              >
+                <span data-amount>{grid(row.total_converted)}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
+      <tbody>
+        <tr data-testid="schedule-expense-total">
+          <th
+            scope="row"
+            class:list={[nameCol, totalCell, 'z-20 h-11 text-left text-sm font-bold text-primary']}
+          >
+            Total
+          </th>
+          {data.totals.months.map((amount) => (
+            <td
+              class:list={[
+                totalCell,
+                cellPad,
+                'text-right font-bold whitespace-nowrap',
+                gridFigure,
+              ]}
+            >
+              <span class:list={[isZero(amount) && 'text-ink-muted']} data-amount>
+                {grid(amount)}
+              </span>
+            </td>
+          ))}
+          <td
+            class:list={[
+              totalCol,
+              totalCell,
+              'z-20 text-right font-bold whitespace-nowrap',
+              gridFigure,
+            ]}
+          >
+            <span data-amount>{grid(data.totals.total)}</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-edge px-4 py-2.5 text-xs text-ink-muted">
+    <span>
+      {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'} Planned amounts from
+      recurring templates, not actual spending.
+    </span>
+    <span class="inline-flex items-center gap-1.5">
+      <Flag size={13} aria-hidden="true" /> Last payment
+    </span>
+  </div>
+</div>
+
+<div class="space-y-3 lg:hidden" data-testid="schedule-expense-month-view">
+  <nav
+    class="flex h-24 items-end gap-1 rounded-card border border-edge bg-surface px-2 pb-1 pt-3"
+    aria-label={`Months of ${data.year}`}
+  >
+    {months.map((entry, index) => (
+      <a
+        href={monthHref(index)}
+        class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded focus-visible:outline-2 focus-visible:outline-accent"
+        aria-current={index === monthIndex ? 'true' : undefined}
+        aria-label={`${longMonth(entry.month)}: ${formatExactCurrency(data.totals.months[index]!, primary)} planned`}
+        data-testid="schedule-ribbon-month"
+      >
+        <span class="flex w-full flex-1 items-end">
+          <span
+            class:list={[
+              'block w-full rounded-sm border',
+              index === monthIndex ? 'border-accent bg-accent' : 'border-ink/50 bg-ink/50',
+              heights[index] === 0 && 'border-edge bg-transparent',
+            ]}
+            style={`height: ${Math.max(heights[index]!, 4)}%`}
+          />
+        </span>
+        <span
+          class:list={[
+            'text-xs leading-none',
+            index === monthIndex ? 'font-bold text-accent' : 'text-ink-muted',
+          ]}
+        >
+          {shortMonth(entry.month).slice(0, 1)}
+        </span>
+      </a>
+    ))}
+  </nav>
+
+  <div class="flex items-center justify-between gap-2">
+    {monthIndex > 0 ? (
+      <a
+        href={monthHref(monthIndex - 1)}
+        class="button button-ghost button-square size-11 rounded-lg"
+        aria-label={`Show ${longMonth(months[monthIndex - 1]!.month)}`}
+      >
+        <ChevronLeft size={20} aria-hidden="true" />
+      </a>
+    ) : (
+      <span class="size-11" />
+    )}
+    <div class="min-w-0 text-center">
+      <h2 class="text-lg font-bold text-primary" data-testid="schedule-month-heading">
+        {longMonth(month.month)}
+      </h2>
+      <p class="text-sm text-ink-muted">
+        <span class:list={['font-semibold text-ink', figure]}>
+          {formatExactCurrency(data.totals.months[monthIndex]!, primary)}
+        </span>
+        {' planned'}
+      </p>
+    </div>
+    {monthIndex < months.length - 1 ? (
+      <a
+        href={monthHref(monthIndex + 1)}
+        class="button button-ghost button-square size-11 rounded-lg"
+        aria-label={`Show ${longMonth(months[monthIndex + 1]!.month)}`}
+      >
+        <ChevronRight size={20} aria-hidden="true" />
+      </a>
+    ) : (
+      <span class="size-11" />
+    )}
+  </div>
+
+  <div class="-mx-4 border-y border-edge bg-surface sm:mx-0 sm:rounded-card sm:border-x">
+    {groups.map((group) => (
+      <section aria-label={group.label}>
+        <h3
+          class:list={[
+            'flex items-baseline justify-between gap-3 border-b border-edge px-4 py-2 text-sm font-bold text-primary',
+            group.tint.header,
+          ]}
+        >
+          <span>
+            <span class:list={[group.mark, 'mr-2']} aria-hidden="true" />
+            {group.label}
+            <span class="ml-1 font-normal text-ink-muted">{group.count}</span>
+          </span>
+          <span class={figure}>{formatExactCurrency(group.months[monthIndex]!, primary)}</span>
+        </h3>
+        <ul class="divide-y divide-edge-subtle">
+          {group.rows
+            .filter((row) => row.months[monthIndex]!.amount !== null)
+            .map((row) => {
+              const entry = row.months[monthIndex]!;
+              return (
+                <li
+                  class:list={[
+                    'flex items-start justify-between gap-3 px-4 py-3',
+                    row.status === 'paused' ? 'text-ink-muted' : group.tint.row,
+                  ]}
+                >
+                  <span class="min-w-0">
+                    <span class="block truncate text-sm font-semibold text-ink">{row.name}</span>
+                    <span class="block text-xs text-ink-muted">
+                      {installmentLine(row, monthIndex) ?? STATUS_LABELS[row.status] ?? 'Recurring'}
+                      {entry.is_last && ' · last payment'}
+                    </span>
+                  </span>
+                  <span class:list={['shrink-0 text-sm font-semibold', figure]}>
+                    {formatExactCurrency(entry.amount!, row.currency)}
+                  </span>
+                </li>
+              );
+            })}
+        </ul>
+      </section>
+    ))}
+    <p class="flex items-baseline justify-between gap-3 border-t border-edge bg-surface-raised px-4 py-2.5 text-sm font-bold text-primary">
+      <span>Total</span>
+      <span class={figure}>{formatExactCurrency(data.totals.months[monthIndex]!, primary)}</span>
+    </p>
+  </div>
+</div>
+
+{data.ending.length > 0 && (
+  <ul class="space-y-1 text-sm text-ink" data-testid="schedule-ending">
+    {data.ending.map((entry) => (
+      <li>
+        <span class="font-semibold">{entry.name}</span> ends in {longMonth(entry.end_month)}. That
+        frees <span class={figure}>{formatExactCurrency(entry.monthly_freed, primary)}</span> a
+        month, <span class={figure}>{formatExactCurrency(entry.annual_freed, primary)}</span> a
+        year.
+      </li>
+    ))}
+  </ul>
+)}
+{data.missing_fx.length > 0 && (
+  <p class="text-xs text-ink-muted">
+    No exchange rate is stored for {data.missing_fx.join(', ')}, so those amounts are left out of
+    the totals.
+  </p>
+)}

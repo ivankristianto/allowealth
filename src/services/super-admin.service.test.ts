@@ -76,6 +76,47 @@ describe('SuperAdminService overview and listings', () => {
     expect(byId['ws-b']).toMatchObject({ memberCount: 1, accountCount: 1 });
   });
 
+  it('sorts a filtered workspace directory by eligible members before paging', async () => {
+    const ids = Array.from(
+      { length: 24 },
+      (_, index) => `fixture-${String(index).padStart(2, '0')}`
+    );
+    for (const [index, id] of ids.entries()) {
+      memory.raw.run(
+        "INSERT INTO workspaces (id, name, status, created_at) VALUES (?, ?, 'active', ?)",
+        [id, `Fixture ${id}`, index + 1]
+      );
+      addUser(`owner-${id}`, id, 'admin');
+    }
+    addUser('member-one', ids[0], 'member');
+    addUser('member-two', ids[0], 'member');
+    addUser('removed-member', ids[1], 'member');
+    memory.raw.run("UPDATE users SET deleted_at = 1 WHERE id = 'removed-member'");
+    addUser('platform-admin', ids[1], 'super_admin');
+    memory.raw.run("UPDATE workspaces SET status = 'inactive' WHERE id = 'fixture-23'");
+    const options = { search: 'Fixture', sortBy: 'member_count', limit: 20 } as const;
+
+    for (const sortOrder of ['asc', 'desc'] as const) {
+      const first = await service.listAllWorkspaces({ ...options, sortOrder });
+      const second = await service.listAllWorkspaces({ ...options, sortOrder, offset: 20 });
+      const expected = sortOrder === 'asc' ? [...ids.slice(1), ids[0]] : ids;
+      expect(first.total).toBe(24);
+      expect(second.total).toBe(24);
+      expect(first.workspaces.map((workspace) => workspace.id)).toEqual(expected.slice(0, 20));
+      expect(second.workspaces.map((workspace) => workspace.id)).toEqual(expected.slice(20));
+    }
+
+    const active = await service.listAllWorkspaces({ ...options, status: 'active' });
+    expect(active.total).toBe(23);
+    expect(active.workspaces[0]).toMatchObject({ id: ids[0], memberCount: 3 });
+    const inactive = await service.listAllWorkspaces({ ...options, status: 'inactive' });
+    expect(inactive.workspaces.map((workspace) => workspace.id)).toEqual([ids[23]]);
+
+    memory.raw.run("UPDATE users SET deleted_at = 1 WHERE id = 'owner-fixture-22'");
+    const fewest = await service.listAllWorkspaces({ ...options, sortOrder: 'asc', limit: 1 });
+    expect(fewest.workspaces[0]).toMatchObject({ id: ids[22], memberCount: 0 });
+  });
+
   it('returns workspace details with its members', async () => {
     const details = await service.getWorkspaceDetails('ws-a');
     expect(details.members.map((member) => member.id).sort()).toEqual(['member-a', 'owner-a']);

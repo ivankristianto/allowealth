@@ -70,7 +70,6 @@ function initRecurringTemplateForm(): void {
   ) as HTMLDetailsElement | null;
 
   const typeInputs = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="type"]'));
-  const typeOptionLabels = Array.from(form.querySelectorAll<HTMLElement>('[data-type-option]'));
   const categorySelect = form.querySelector(
     'select[name="category_id"]'
   ) as HTMLSelectElement | null;
@@ -131,34 +130,6 @@ function initRecurringTemplateForm(): void {
   const dayOfMonthSelect = form.querySelector(
     'select[name="day_of_month"]'
   ) as HTMLSelectElement | null;
-
-  const ACTIVE_TYPE_CLASSES = [
-    'bg-white',
-    'shadow-sm',
-    'text-primary',
-    'font-bold',
-    'hover:bg-white',
-  ];
-  const INACTIVE_TYPE_CLASSES = [
-    'bg-transparent',
-    'text-ink-muted',
-    'font-medium',
-    'hover:bg-surface-strong',
-  ];
-
-  const syncTypeOptionStyles = (): void => {
-    const selectedType = getSelectedType();
-    typeOptionLabels.forEach((label) => {
-      const value = label.dataset.typeOption === 'income' ? 'income' : 'expense';
-      const isActive = value === selectedType;
-      ACTIVE_TYPE_CLASSES.forEach((className) => {
-        label.classList.toggle(className, isActive);
-      });
-      INACTIVE_TYPE_CLASSES.forEach((className) => {
-        label.classList.toggle(className, !isActive);
-      });
-    });
-  };
 
   const defaultSubmitLabel =
     submitBtn?.dataset.defaultLabel || submitBtn?.textContent?.trim() || 'Save';
@@ -319,7 +290,6 @@ function initRecurringTemplateForm(): void {
     typeInputs.forEach((input) => {
       input.checked = input.value === type;
     });
-    syncTypeOptionStyles();
     filterCategoryOptions();
   };
 
@@ -591,14 +561,7 @@ function initRecurringTemplateForm(): void {
   };
 
   typeInputs.forEach((input) => {
-    input.addEventListener(
-      'change',
-      () => {
-        syncTypeOptionStyles();
-        filterCategoryOptions();
-      },
-      { signal }
-    );
+    input.addEventListener('change', filterCategoryOptions, { signal });
   });
 
   currencySelect?.addEventListener(

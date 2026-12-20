@@ -8,10 +8,11 @@
 
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import Card from '@/components/atoms/Card.astro';
+import AdminLedger from '@/components/organisms/AdminLedger.astro';
 import Button from '@/components/atoms/Button.astro';
 import { db, auditLogs, users, workspaces } from '@/db';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
-import { ClipboardList, Search, SlidersHorizontal, X } from '@lucide/astro';
+import { ClipboardList, Search, X } from '@lucide/astro';
 
 type AuditLogRow = {
   id: string;
@@ -348,42 +349,27 @@ const pageNumbers = Array.from(
   currentPath="/admin/audit-logs"
   subtitle="Security & Activity Trail"
 >
-  <div class="max-w-7xl mx-auto space-y-6" data-testid="admin-audit-logs">
-    <section aria-label="Audit summary">
-      <Card padding="sm">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-accent">Compliance</p>
-            <h2 class="text-lg sm:text-xl font-semibold text-ink">Platform Activity Feed</h2>
-          </div>
-          <span class="badge badge-outline">{total} matching events</span>
-        </div>
-      </Card>
-    </section>
-
+  <div class="max-w-7xl mx-auto space-y-4" data-testid="admin-audit-logs">
     <section aria-label="Audit filters">
-      <Card compact padding="sm">
-        <form method="GET" class="space-y-4">
-          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink/60">
-            <SlidersHorizontal size={14} aria-hidden="true" />
-            Filters
-          </div>
-          <div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
-            <label class="input rounded-xl xl:col-span-4 flex items-center gap-2">
+      <Card rounded="card" padding="sm">
+        {/* Native submission keeps the action field from masking the router destination. */}
+        <form method="GET" action="/admin/audit-logs" data-astro-reload class="space-y-3">
+          <div class="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3">
+            <label class="input col-span-full min-h-11 w-full rounded-lg flex items-center gap-2">
               <Search size={16} class="stroke-current opacity-50" aria-hidden="true" />
               <input
                 type="text"
                 name="search"
                 value={search}
                 placeholder="Search action, actor, entity, or workspace..."
-                class="grow"
+                class="min-w-0 grow"
                 aria-label="Search audit logs"
               />
             </label>
 
             <select
               name="action"
-              class="select rounded-xl xl:col-span-3"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
               aria-label="Filter by action"
             >
               <option value="">All Actions</option>
@@ -396,7 +382,7 @@ const pageNumbers = Array.from(
 
             <select
               name="entityType"
-              class="select rounded-xl xl:col-span-2"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
               aria-label="Filter by entity type"
             >
               <option value="">All Entities</option>
@@ -409,7 +395,7 @@ const pageNumbers = Array.from(
 
             <select
               name="workspaceId"
-              class="select rounded-xl xl:col-span-2"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
               aria-label="Filter by workspace"
             >
               <option value="">All Workspaces</option>
@@ -420,11 +406,7 @@ const pageNumbers = Array.from(
               ))}
             </select>
 
-            <Button
-              type="submit"
-              variant="primary"
-              className="rounded-lg sm:rounded-xl xl:col-span-1"
-            >
+            <Button type="submit" variant="primary" className="min-h-11 rounded-lg">
               Search
             </Button>
           </div>
@@ -439,88 +421,137 @@ const pageNumbers = Array.from(
       </Card>
     </section>
 
-    <p class="text-sm text-ink/60">
+    <p class="text-sm text-ink-muted">
       Showing {total === 0 ? 0 : offset + 1}-{Math.min(offset + displayLogs.length, total)} of{' '}
       {total} events
     </p>
 
     <section aria-label="Audit log entries">
-      <Card padding="sm">
-        <div class="overflow-x-auto rounded-2xl border border-edge/80 bg-surface">
-          <table class="table table-sm">
-            <thead class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink/70">
-              <tr>
-                <th>When</th>
-                <th>Actor</th>
-                <th>Event</th>
-                <th>Entity</th>
-                <th>Workspace</th>
-                <th>Details</th>
+      <AdminLedger label="Audit events">
+        <thead
+          role="rowgroup"
+          class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink-muted"
+        >
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              When
+            </th>
+            <th scope="col" role="columnheader">
+              Actor
+            </th>
+            <th scope="col" role="columnheader">
+              Event
+            </th>
+            <th scope="col" role="columnheader">
+              Entity
+            </th>
+            <th scope="col" role="columnheader">
+              Workspace
+            </th>
+            <th scope="col" role="columnheader">
+              Details
+            </th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {displayLogs.length === 0 ? (
+            <tr role="row">
+              <td role="cell" colspan="6" class="text-center py-10 text-ink-muted">
+                <ClipboardList
+                  size={32}
+                  class="stroke-current mx-auto mb-2 opacity-50"
+                  aria-hidden="true"
+                />
+                No audit events matched your filters.
+              </td>
+            </tr>
+          ) : (
+            displayLogs.map((log) => (
+              <tr role="row" class="border-b border-edge-subtle/80 last:border-b-0 align-top">
+                <td role="cell" class="text-sm text-ink-muted">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    When
+                  </span>
+                  {formatDateTime(log.createdAt)}
+                </td>
+                <td role="cell">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    Actor
+                  </span>
+                  <div class="font-medium text-ink">{log.actorPrimary}</div>
+                  {log.actorSecondary && (
+                    <div class="text-xs text-ink-muted">{log.actorSecondary}</div>
+                  )}
+                </td>
+                <td role="cell">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    Event
+                  </span>
+                  <span
+                    class={`badge badge-sm h-auto whitespace-normal ${actionBadgeClass(log.action)}`}
+                  >
+                    {log.actionLabel}
+                  </span>
+                </td>
+                <td role="cell">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    Entity
+                  </span>
+                  <div class="font-medium text-ink">{log.entityLabel}</div>
+                  <div class="text-xs font-mono text-ink-muted" title={log.entityId ?? '-'}>
+                    {truncateId(log.entityId)}
+                  </div>
+                </td>
+                <td role="cell">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    Workspace
+                  </span>
+                  <div class="text-sm text-ink">{log.workspaceLabel}</div>
+                  <div class="text-xs font-mono text-ink-muted" title={log.workspaceId}>
+                    {truncateId(log.workspaceId)}
+                  </div>
+                </td>
+                <td role="cell">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    Details
+                  </span>
+                  <div class="text-sm text-ink/80">{log.summary}</div>
+                  {log.changedFields.length > 0 && (
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                      {log.changedFields.map((field) => (
+                        <span class="badge badge-outline badge-xs">{field}</span>
+                      ))}
+                    </div>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {displayLogs.length === 0 ? (
-                <tr>
-                  <td colspan="6" class="text-center py-10 text-ink/60">
-                    <ClipboardList
-                      size={32}
-                      class="stroke-current mx-auto mb-2 opacity-50"
-                      aria-hidden="true"
-                    />
-                    No audit events matched your filters.
-                  </td>
-                </tr>
-              ) : (
-                displayLogs.map((log) => (
-                  <tr class="border-b border-edge-subtle/80 last:border-b-0 align-top">
-                    <td class="whitespace-nowrap text-sm text-ink/80">
-                      {formatDateTime(log.createdAt)}
-                    </td>
-                    <td>
-                      <div class="font-medium text-ink">{log.actorPrimary}</div>
-                      {log.actorSecondary && (
-                        <div class="text-xs text-ink/60">{log.actorSecondary}</div>
-                      )}
-                    </td>
-                    <td>
-                      <span class={`badge badge-sm ${actionBadgeClass(log.action)}`}>
-                        {log.actionLabel}
-                      </span>
-                    </td>
-                    <td>
-                      <div class="font-medium text-ink">{log.entityLabel}</div>
-                      <div class="text-xs font-mono text-ink/60" title={log.entityId ?? '-'}>
-                        {truncateId(log.entityId)}
-                      </div>
-                    </td>
-                    <td>
-                      <div class="text-sm text-ink">{log.workspaceLabel}</div>
-                      <div class="text-xs font-mono text-ink/60" title={log.workspaceId}>
-                        {truncateId(log.workspaceId)}
-                      </div>
-                    </td>
-                    <td>
-                      <div class="text-sm text-ink/80">{log.summary}</div>
-                      {log.changedFields.length > 0 && (
-                        <div class="flex flex-wrap gap-1.5 mt-2">
-                          {log.changedFields.map((field) => (
-                            <span class="badge badge-outline badge-xs">{field}</span>
-                          ))}
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+            ))
+          )}
+        </tbody>
+      </AdminLedger>
     </section>
 
     {totalPages > 1 && (
       <nav aria-label="Pagination">
-        <div class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-2">
+        <div class="flex flex-wrap items-center justify-center gap-2">
           {isFirstPage ? (
             <Button
               variant="ghost"
@@ -539,7 +570,7 @@ const pageNumbers = Array.from(
             </a>
           )}
 
-          <div class="hidden sm:flex items-center gap-2">
+          <div class="hidden lg:flex items-center gap-2">
             <div class="inline-flex items-stretch">
               {pageNumbers.map((pageNum) => (
                 <a
@@ -552,7 +583,7 @@ const pageNumbers = Array.from(
               ))}
             </div>
           </div>
-          <div class="sm:hidden text-sm text-ink/70 px-2">
+          <div class="sm:hidden text-sm text-ink-muted px-2">
             Page {page} of {totalPages}
           </div>
 

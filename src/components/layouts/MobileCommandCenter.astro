@@ -18,6 +18,7 @@ import {
   LogOut,
   Settings2,
   TrendingUp,
+  CalendarRange,
   Calculator,
   FileText,
   ExternalLink,
@@ -30,7 +31,8 @@ import {
   ChevronRight,
 } from '@lucide/astro';
 import type { AuthUser as UserType } from '@/lib/auth/types';
-import { isNavPathActive } from './mobile-nav';
+import { SETTINGS_INDEX_PATH, settingsSection } from '@/lib/settings/sections';
+import { isNavPathActive } from './nav-path';
 
 interface Props {
   currentPath?: string;
@@ -64,24 +66,27 @@ const sheetLinks = isSuperAdmin
       { href: '/recurring', label: 'Recurring', icon: Repeat },
       { href: '/reports', label: 'Reports', icon: ChartColumn },
       { href: '/forecast', label: 'Forecast', icon: TrendingUp },
+      { href: '/schedule', label: 'Schedule', icon: CalendarRange },
       { href: '/calculators', label: 'Calculators', icon: Calculator },
     ];
 
+const profile = settingsSection('profile');
 const accountLinks = [
-  { href: '/settings', label: 'Settings', icon: Settings2 },
-  { href: '/settings/security', label: 'Security', icon: Shield },
+  { href: SETTINGS_INDEX_PATH, label: 'Settings', icon: Settings2, testId: 'more-settings' },
+  { ...settingsSection('security'), icon: Shield, testId: 'more-security' },
 ];
 
-const moreActive = sheetLinks.some((link) => isActive(link.href));
+const moreActive = isActive(SETTINGS_INDEX_PATH) || sheetLinks.some((link) => isActive(link.href));
+const isCurrentPage = (href: string) => isNavPathActive(href, currentPath, { exact: true });
 
 const tabClass =
-  'flex h-full min-h-12 w-full flex-col items-center justify-center gap-1 rounded-xl text-xs leading-none transition-colors active:bg-surface-raised';
-const tabIconClass = 'flex h-7 w-14 items-center justify-center rounded-full transition-colors';
+  'flex min-h-12 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-0.5 text-xs leading-tight transition-colors active:bg-surface-raised';
+const tabIconClass =
+  'flex h-7 w-14 max-w-full items-center justify-center rounded-full transition-colors';
 const sheetTileClass =
-  'flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-2xl p-3 text-center text-xs font-semibold transition-colors active:scale-95';
+  'flex min-h-16 min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 text-center text-xs font-semibold transition-colors active:scale-95';
 const sheetRowClass =
-  'flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface-raised active:bg-surface-strong';
-const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
+  'flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-surface-raised active:bg-surface-strong';
 ---
 
 <div class="lg:hidden" data-mobile-nav>
@@ -90,14 +95,14 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
     aria-label="Mobile navigation"
     data-bottom-nav
   >
-    <ul class="mx-auto grid h-15 max-w-xl grid-cols-5 items-stretch px-1">
+    <ul class="mx-auto grid min-h-15 max-w-xl grid-cols-[repeat(5,minmax(min-content,1fr))] items-stretch px-1">
       {tabs.map((tab) => {
         if (!tab) {
           return (
             <li class="flex items-center justify-center">
               <button
                 type="button"
-                class="button button-accent button-circle size-12 min-h-12 shadow-md active:scale-95"
+                class="button button-accent button-circle size-12 min-h-12 max-w-full p-0 shadow-md active:scale-95"
                 data-open-transaction-drawer
                 aria-label="Add transaction"
               >
@@ -106,9 +111,11 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
             </li>
           );
         }
-        const active = 'exact' in tab && tab.exact ? currentPath === tab.href : isActive(tab.href);
+        const active = isNavPathActive(tab.href, currentPath, {
+          exact: 'exact' in tab && tab.exact,
+        });
         return (
-          <li class="flex items-stretch">
+          <li class="flex min-w-0 items-stretch">
             <a
               href={tab.href}
               class:list={[
@@ -117,18 +124,18 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
               ]}
               aria-current={active ? 'page' : undefined}
               data-nav-item
+              data-testid={`mobile-nav-${tab.href.slice(1).replaceAll('/', '-')}`}
             >
               <span class:list={[tabIconClass, active && 'bg-accent/15']} data-nav-pill>
                 <tab.icon size={20} stroke-width={active ? 2.5 : 2} aria-hidden="true" />
               </span>
-              {/* 64px slots at 320px: long admin labels such as Workspaces ellipsize */}
-              <span class="max-w-full truncate px-0.5">{tab.label}</span>
+              <span class="whitespace-nowrap text-center">{tab.label}</span>
             </a>
           </li>
         );
       })}
 
-      <li class="flex items-stretch">
+      <li class="flex min-w-0 items-stretch">
         <button
           type="button"
           class:list={[
@@ -137,14 +144,16 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
           ]}
           aria-haspopup="dialog"
           aria-controls="more-sheet"
+          aria-current={moreActive ? 'true' : undefined}
           data-more-open
+          data-testid="mobile-more"
           data-nav-item
           data-nav-current={moreActive ? '' : undefined}
         >
           <span class:list={[tabIconClass, moreActive && 'bg-accent/15']} data-nav-pill>
             <Menu size={20} stroke-width={moreActive ? 2.5 : 2} aria-hidden="true" />
           </span>
-          More
+          <span class="whitespace-nowrap text-center">More</span>
         </button>
       </li>
     </ul>
@@ -153,29 +162,25 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
   <dialog
     id="more-sheet"
     class="modal modal-sheet"
-    aria-labelledby="more-sheet-title"
+    aria-label="More"
     data-backdrop-close
     data-more-sheet
+    data-testid="mobile-more-sheet"
   >
     <div class="modal-body flex flex-col gap-4 p-4 sm:p-6">
       <div class="flex items-center justify-between gap-3">
         <a
-          href="/settings/profile"
+          href={profile.href}
           class="-m-1 flex min-h-11 min-w-0 items-center gap-3 rounded-xl p-1 hover:bg-surface-raised active:bg-surface-strong"
-          aria-label={`Profile: ${user?.name || 'User'}`}
+          aria-current={isCurrentPage(profile.href) ? 'page' : undefined}
           data-more-profile-link
+          data-testid="more-profile"
         >
-          <div
-            class="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-bold text-accent"
-            aria-hidden="true"
-          >
-            {initials}
-          </div>
           <div class="min-w-0">
-            <h2 id="more-sheet-title" class="truncate font-semibold leading-tight text-ink">
+            <h2 class="wrap-anywhere font-semibold leading-tight text-ink">{profile.label}</h2>
+            <p class="wrap-anywhere text-xs text-ink/70" data-testid="more-profile-name">
               {user?.name || 'User'}
-            </h2>
-            <p class="truncate text-xs text-ink/70">{user?.email || ''}</p>
+            </p>
           </div>
         </a>
         <form method="dialog">
@@ -188,6 +193,28 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
           </button>
         </form>
       </div>
+
+      <nav aria-label="Account">
+        <ul>
+          {accountLinks.map((link) => {
+            const active = isCurrentPage(link.href);
+            return (
+              <li>
+                <a
+                  href={link.href}
+                  class:list={[sheetRowClass, 'text-ink', active && 'bg-accent/15 font-semibold']}
+                  aria-current={active ? 'page' : undefined}
+                  data-testid={link.testId}
+                >
+                  <link.icon size={18} class="text-ink/70" aria-hidden="true" />
+                  <span class="flex-1">{link.label}</span>
+                  <ChevronRight size={16} class="text-ink/50" aria-hidden="true" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
 
       <nav aria-label="More pages">
         <ul class="grid grid-cols-3 gap-2">
@@ -206,7 +233,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
                   aria-current={active ? 'page' : undefined}
                 >
                   <link.icon size={20} aria-hidden="true" />
-                  {link.label}
+                  <span class="max-w-full wrap-anywhere">{link.label}</span>
                 </a>
               </li>
             );
@@ -214,27 +241,14 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
         </ul>
       </nav>
 
-      <ul class="border-t border-edge pt-2" aria-label="Account">
-        {accountLinks.map((link) => (
-          <li>
-            <a
-              href={link.href}
-              class={sheetRowClass}
-              aria-current={currentPath === link.href ? 'page' : undefined}
-            >
-              <link.icon size={18} class="text-ink/70" aria-hidden="true" />
-              <span class="flex-1">{link.label}</span>
-              <ChevronRight size={16} class="text-ink/50" aria-hidden="true" />
-            </a>
-          </li>
-        ))}
+      <ul class="border-t border-edge pt-2">
         {!isSuperAdmin && (
           <li>
             <a
               href="https://docs.allowealth.io"
               target="_blank"
               rel="noopener noreferrer"
-              class={sheetRowClass}
+              class:list={[sheetRowClass, 'text-ink']}
               aria-label="Documentation (opens in new tab)"
             >
               <FileText size={18} class="text-ink/70" aria-hidden="true" />
@@ -248,6 +262,7 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
             type="button"
             class:list={[sheetRowClass, 'w-full text-danger hover:bg-danger/10']}
             data-logout-button
+            data-testid="more-sign-out"
           >
             <LogOut size={18} aria-hidden="true" />
             <span class="flex-1 text-left">Sign out</span>
@@ -262,5 +277,5 @@ const initials = user?.name ? user.name.substring(0, 2).toUpperCase() : '--';
   import { initMobileNav } from './MobileCommandCenter.client';
   import { onPageReady } from '@/lib/page-lifecycle.client';
 
-  onPageReady(initMobileNav);
+  onPageReady(initMobileNav, { afterSwap: true });
 </script>

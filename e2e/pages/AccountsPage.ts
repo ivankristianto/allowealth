@@ -18,8 +18,7 @@ export interface AccountFormData {
  */
 export class AccountsPage extends BasePage {
   // Locators for account page elements
-  private readonly addAccountBtn = '[data-testid="add-account-btn"]';
-  private readonly accountRow = '[data-account-table-row]';
+  private readonly accountRow = '[data-account-row]';
 
   /**
    * Navigate to the accounts page.
@@ -29,19 +28,18 @@ export class AccountsPage extends BasePage {
   }
 
   /**
-   * Get an account table row by account ID.
-   * The accounts page renders the table view; the older card view stays in the DOM but hidden.
+   * Get an account row by account ID. One row component renders at every width.
    */
   private getAccountItem(accountId: string) {
     return this.page.locator(`${this.accountRow}[data-account-id="${accountId}"]`);
   }
 
   /**
-   * Get an account table row by its exact account name.
+   * Get an account row by its exact account name.
    */
   getAccountItemByName(name: string): Locator {
     return this.page.locator(this.accountRow).filter({
-      has: this.page.getByRole('link', { name, exact: true }),
+      has: this.page.getByTestId('account-name').getByText(name, { exact: true }),
     });
   }
 
@@ -56,14 +54,20 @@ export class AccountsPage extends BasePage {
       await expect(existingModal).not.toBeVisible();
     }
 
-    // Try the add account button (data-testid or data-add-account-btn)
-    const addBtn = this.page
-      .locator(this.addAccountBtn)
-      .or(this.page.locator('[data-add-account-btn]'));
-
-    // Wait for button to be visible and enabled
-    await expect(addBtn.first()).toBeVisible();
-    await expect(addBtn.first()).toBeEnabled();
+    // Add account lives in the header menu; an empty list also shows its own button.
+    // A menu that just closed can still be fading out, so wait for the popover itself.
+    const menu = this.page.locator('[popover]:has([data-add-account-btn])');
+    const emptyState = this.page.locator('[data-add-account-btn]:not([role="menuitem"]):visible');
+    let addBtn = emptyState.first();
+    if ((await emptyState.count()) === 0) {
+      await expect(async () => {
+        if (!(await menu.evaluate((el) => el.matches(':popover-open')))) {
+          await this.page.locator('[data-testid="account-page-actions"]').click();
+        }
+        expect(await menu.evaluate((el) => el.matches(':popover-open'))).toBe(true);
+      }).toPass();
+      addBtn = menu.locator('[data-add-account-btn]');
+    }
 
     // Click the button and wait for modal
     const modal = this.page.locator('dialog#account-form-modal[open]');
@@ -126,9 +130,7 @@ export class AccountsPage extends BasePage {
 
     // Fill initial balance if provided - scoped within modal
     if (data.initialBalance !== undefined) {
-      const balanceInput = modal
-        .locator('[data-testid="account-balance-input"]')
-        .or(modal.locator('[name="balance"]'));
+      const balanceInput = modal.locator('[name="balance"]');
       await balanceInput.clear();
       await balanceInput.fill(String(data.initialBalance));
     }
@@ -155,11 +157,10 @@ export class AccountsPage extends BasePage {
     // Wait for the page to be fully loaded after reload
     await this.waitForPageLoad();
 
-    // Wait for the add account button to be visible again (indicates page is ready)
-    const addBtn = this.page
-      .locator(this.addAccountBtn)
-      .or(this.page.locator('[data-add-account-btn]'));
-    await expect(addBtn.first()).toBeVisible({ timeout: 10000 });
+    // The header menu trigger is on the page whether or not the list is empty
+    await expect(this.page.locator('[data-testid="account-page-actions"]')).toBeVisible({
+      timeout: 10000,
+    });
   }
 
   /**
@@ -189,10 +190,9 @@ export class AccountsPage extends BasePage {
     const accountItem = this.getAccountItem(accountId);
     await this.waitForVisible(accountItem);
 
-    const editBtn = accountItem
-      .locator('[data-edit-account]')
-      .or(accountItem.locator('[data-testid="account-edit-btn"]'));
-    await editBtn.click();
+    // Desktop shows Edit on hover; the swipe copy of the button stays hidden off-screen
+    await accountItem.hover();
+    await accountItem.locator('[data-row-actions] > [data-edit-account]').click();
 
     // Wait for edit modal dialog to have the 'open' attribute (native dialog API)
     const modal = this.page.locator('dialog#account-form-modal[open]');

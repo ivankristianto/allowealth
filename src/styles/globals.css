@@ -14,6 +14,10 @@
      minimum height: 44px controls plus 20px above and below. Its 1px border comes on top. */
   --app-header-top: 0px;
   --app-header-h: 5.25rem;
+
+  /* The header's height as rendered, border included; Header.client.ts keeps it current.
+     Until that script runs it is the phone header's 56px row plus its border. */
+  --app-header-measured-h: calc(3.5rem + 1px);
 }
 
 @media (width >= 64rem) {
@@ -117,15 +121,6 @@ dialog.modal:focus-visible {
    UTILITY CLASSES FOR FINANCE DATA
    ======================================== */
 
-/* Currency display */
-.currency-idr {
-  color: var(--color-currency-idr);
-}
-
-.currency-usd {
-  color: var(--color-currency-usd);
-}
-
 /* Budget status indicators */
 .status-ok {
   color: var(--color-status-ok);
@@ -156,10 +151,6 @@ dialog.modal:focus-visible {
   box-shadow: var(--shadow-accent-glow);
 }
 
-.shadow-accent-glow-lg {
-  box-shadow: var(--shadow-accent-glow-lg);
-}
-
 /* Border radius utilities - for premium cards */
 .rounded-card {
   border-radius: var(--radius-card);
@@ -174,12 +165,6 @@ dialog.modal:focus-visible {
   text-transform: uppercase;
   letter-spacing: var(--tracking-widest);
   font-size: 0.8125rem; /* 13px */
-}
-
-/* Active navigation gradient - using pattern token */
-.nav-active {
-  background: var(--sidebar-active-gradient);
-  border-left: var(--sidebar-active-border);
 }
 
 /* Badge text size - accessibility-adjusted (12px minimum) */
@@ -225,8 +210,10 @@ dialog.modal:focus-visible {
 }
 
 /* --- Left fade ----------------------------------------------------- */
+/* A table with a pinned first column sets --scroll-hint-left to that column's width, so the
+   cue starts where the scrolling columns do and never paints over the row labels. */
 .table-scroll-hint > .scroll-hint-fade-left {
-  left: 0;
+  left: var(--scroll-hint-left, 0);
   background: linear-gradient(to right, var(--color-surface), transparent);
   box-shadow: 2px 0 8px -2px rgb(0 0 0 / 0.1);
 }

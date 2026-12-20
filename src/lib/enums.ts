@@ -18,6 +18,17 @@ export type TransactionType = InferOutput<typeof transactionTypeEnum>;
 export const categoryTypeEnum = picklist(['expense', 'income']);
 export type CategoryType = InferOutput<typeof categoryTypeEnum>;
 
+// How a category's money counts toward household burn
+export const CATEGORY_INTENTS = [
+  'consumption',
+  'fixed_obligation',
+  'pass_through',
+  'forced_savings',
+] as const;
+export const categoryIntentEnum = picklist(CATEGORY_INTENTS);
+export type CategoryIntent = InferOutput<typeof categoryIntentEnum>;
+export const DEFAULT_CATEGORY_INTENT: CategoryIntent = 'consumption';
+
 // Recurring template status enum
 export const recurringTemplateStatusEnum = picklist(['active', 'paused', 'completed', 'cancelled']);
 export type RecurringTemplateStatus = InferOutput<typeof recurringTemplateStatusEnum>;

@@ -23,8 +23,8 @@
  */
 
 import { type IDatabase, getActiveSchema } from '@/db';
-import { eq, and, gte, lte, sql, inArray } from 'drizzle-orm';
-import { moneyCents, sumCents, sumMoney, sumAmount } from './base/money-sql';
+import { eq, and, gte, lt, lte, sql, inArray } from 'drizzle-orm';
+import { moneyCents, sumCents, sumMoney, sumAmount, sumExactMoneyCents } from './base/money-sql';
 import { createLogger } from '@/lib/logger';
 import { MONTH_NAMES_SHORT } from '@/lib/utils/date';
 
@@ -46,6 +46,7 @@ import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
  * Summary metric for expense/income categories
  */
 export interface CategoryExpense {
+  id?: string;
   name: string;
   value: string; // Decimal string for precision
 }
@@ -54,6 +55,7 @@ export interface CategoryExpense {
  * Income category with source type classification
  */
 export interface IncomeCategoryExpense extends CategoryExpense {
+  id: string;
   sourceType: 'active' | 'passive' | 'other';
 }
 
@@ -489,6 +491,7 @@ export class ReportService {
       limit?: number;
       offset?: number;
       type?: 'expense' | 'income';
+      userId?: string;
     } = {}
   ): Promise<CategoryTransactionsData> {
     // Validate inputs
@@ -540,7 +543,8 @@ export class ReportService {
         eq(this.schema.transactions.currency, currency),
         gte(this.schema.transactions.transaction_date, startDate),
         lte(this.schema.transactions.transaction_date, endDate),
-        sql`${this.schema.transactions.deleted_at} IS NULL`
+        sql`${this.schema.transactions.deleted_at} IS NULL`,
+        ...(options.userId ? [eq(this.schema.transactions.created_by_user_id, options.userId)] : [])
       );
 
       const countResult = await (this.db as any)
@@ -771,7 +775,8 @@ export class ReportService {
     period: string,
     range: 'monthly' | 'yearly',
     currency: Currency = 'IDR',
-    userId?: string
+    userId?: string,
+    comparison = false
   ): Promise<OverviewReportData> {
     this.validateWorkspaceId(workspaceId);
     this.validateCurrency(currency);
@@ -790,14 +795,37 @@ export class ReportService {
       endDate = new Date(year, 11, 31, 23, 59, 59);
     }
 
-    const [totalIncome, totalExpenses, trendData, incomeCategories, expenseCategories] =
-      await Promise.all([
-        this.getTotalIncome(workspaceId, startDate, endDate, currency, userId),
-        this.getTotalExpenses(workspaceId, startDate, endDate, currency, userId),
-        this.getOverviewTrendData(workspaceId, startDate, endDate, range, currency, userId),
-        this.getIncomeByCategory(workspaceId, startDate, endDate, currency, userId),
-        this.getExpenseByCategory(workspaceId, startDate, endDate, currency, userId),
-      ]);
+    const [trendData, [incomeCategories, expenseCategories], legacyTotals] = comparison
+      ? await Promise.all([
+          this.getCashFlowComparison(workspaceId, startDate, range, currency, userId),
+          this.getOverviewCategories(workspaceId, startDate, endDate, currency, userId),
+          null,
+        ])
+      : await Promise.all([
+          this.getOverviewTrendData(workspaceId, startDate, range, currency, userId),
+          Promise.all([
+            this.getIncomeByCategory(
+              workspaceId,
+              startDate,
+              endDate,
+              currency,
+              userId,
+              'source'
+            ).then((rows) =>
+              rows.map(({ name, value, sourceType }) => ({ name, value, sourceType }))
+            ),
+            this.getExpenseByCategory(workspaceId, startDate, endDate, currency, userId),
+          ]),
+          Promise.all([
+            this.getTotalIncome(workspaceId, startDate, endDate, currency, userId),
+            this.getTotalExpenses(workspaceId, startDate, endDate, currency, userId),
+          ]),
+        ]);
+    const selected = trendData.at(-1);
+    const [totalIncome, totalExpenses] = legacyTotals ?? [
+      selected?.income ?? '0',
+      selected?.expenses ?? '0',
+    ];
 
     const netSavings = decimalSubtract(totalIncome, totalExpenses);
     const savingsRate = decimalIsZero(totalIncome)
@@ -1478,10 +1506,98 @@ export class ReportService {
     return trendData;
   }
 
+  private async getCashFlowComparison(
+    workspaceId: string,
+    selectedStart: Date,
+    range: 'monthly' | 'yearly',
+    currency: Currency,
+    userId?: string
+  ): Promise<TrendDataPoint[]> {
+    const year = selectedStart.getFullYear();
+    const month = selectedStart.getMonth();
+    const monthly = range === 'monthly';
+    const earlier = monthly ? new Date(year, month - 2, 1) : new Date(year - 2, 0, 1);
+    const later = monthly ? new Date(year, month - 1, 1) : new Date(year - 1, 0, 1);
+    const { transactions } = this.schema;
+    const next = monthly ? new Date(year, month + 1, 1) : new Date(year + 1, 0, 1);
+    const bucket = sql<number>`CASE WHEN ${lt(transactions.transaction_date, later)} THEN 0
+      WHEN ${lt(transactions.transaction_date, selectedStart)} THEN 1 ELSE 2 END`;
+    const rows: { bucket: number; type: string; value: string }[] = await (this.db as any)
+      .select({ bucket, type: transactions.type, value: sumExactMoneyCents(transactions.amount) })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.workspace_id, workspaceId),
+          eq(transactions.currency, currency),
+          gte(transactions.transaction_date, earlier),
+          lt(transactions.transaction_date, next),
+          inArray(transactions.type, ['income', 'expense']),
+          sql`${transactions.deleted_at} IS NULL`,
+          ...(userId ? [eq(transactions.created_by_user_id, userId)] : [])
+        )
+      )
+      .groupBy(bucket, transactions.type);
+
+    const total = (bucketIndex: number, type: 'income' | 'expense') =>
+      decimalDivide(
+        rows.find((row) => row.bucket === bucketIndex && row.type === type)?.value ?? '0',
+        100
+      );
+
+    return [earlier, later, selectedStart].map((start, index) => ({
+      name: monthly ? MONTH_NAMES_SHORT[start.getMonth()] : String(start.getFullYear()),
+      income: total(index, 'income'),
+      expenses: total(index, 'expense'),
+    }));
+  }
+
+  private async getOverviewCategories(
+    workspaceId: string,
+    startDate: Date,
+    endDate: Date,
+    currency: Currency,
+    userId?: string
+  ): Promise<[CategoryExpense[], CategoryExpense[]]> {
+    const { transactions, categories } = this.schema;
+    const rows: { id: string | null; name: string | null; type: string; value: string }[] = await (
+      this.db as any
+    )
+      .select({
+        id: categories.id,
+        name: categories.name,
+        type: transactions.type,
+        value: sumExactMoneyCents(transactions.amount),
+      })
+      .from(transactions)
+      .leftJoin(categories, eq(transactions.category_id, categories.id))
+      .where(
+        and(
+          eq(transactions.workspace_id, workspaceId),
+          eq(transactions.currency, currency),
+          gte(transactions.transaction_date, startDate),
+          lte(transactions.transaction_date, endDate),
+          inArray(transactions.type, ['income', 'expense']),
+          sql`${transactions.deleted_at} IS NULL`,
+          ...(userId ? [eq(transactions.created_by_user_id, userId)] : [])
+        )
+      )
+      .groupBy(categories.id, categories.name, transactions.type);
+    const income: CategoryExpense[] = [];
+    const expenses: CategoryExpense[] = [];
+    for (const row of rows) {
+      const list = row.type === 'income' ? income : expenses;
+      list.push({
+        id: row.id ?? undefined,
+        name: row.name ?? 'Uncategorized',
+        value: decimalDivide(row.value, 100),
+      });
+    }
+    return [income, expenses];
+  }
+
   private async getOverviewTrendData(
     workspaceId: string,
     startDate: Date,
-    _endDate: Date,
     range: 'monthly' | 'yearly',
     currency: Currency,
     userId?: string
@@ -1539,10 +1655,12 @@ export class ReportService {
     startDate: Date,
     endDate: Date,
     currency: Currency,
-    userId?: string
+    userId?: string,
+    groupBy: 'category' | 'source' = 'category'
   ): Promise<IncomeCategoryExpense[]> {
     const categoryIncome = await (this.db as any)
       .select({
+        category_id: sql<string>`min(${this.schema.categories.id})`,
         category_name: this.schema.categories.name,
         source_type: sql<string>`COALESCE(${this.schema.categories.income_source_type}, 'other')`,
         total: sumAmount(this.schema.transactions.amount),
@@ -1563,7 +1681,11 @@ export class ReportService {
           ...(userId ? [eq(this.schema.transactions.created_by_user_id, userId)] : [])
         )
       )
-      .groupBy(this.schema.categories.name, this.schema.categories.income_source_type)
+      .groupBy(
+        ...(groupBy === 'category' ? [this.schema.categories.id] : []),
+        this.schema.categories.name,
+        this.schema.categories.income_source_type
+      )
       .orderBy(sql`${sumCents(moneyCents(this.schema.transactions.amount))} DESC`);
 
     if (categoryIncome.length === 0) {
@@ -1571,6 +1693,7 @@ export class ReportService {
     }
 
     return categoryIncome.map((cat: any) => ({
+      id: cat.category_id,
       name: cat.category_name,
       value: cat.total?.toString() || '0',
       sourceType: (['active', 'passive', 'other'].includes(cat.source_type)

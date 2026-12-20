@@ -1,8 +1,20 @@
 import type { AuthUser } from '@/lib/auth/types';
 
-export type WorkspaceAuthUser = AuthUser & { workspaceId: string };
+type WorkspaceActor = Pick<AuthUser, 'role' | 'workspaceId'>;
+type WorkspaceMembership = { workspaceId: string; role: 'admin' | 'member' };
 
-/** Super admins have no workspace, so workspace pages must check before querying. */
-export function hasWorkspace(user: AuthUser | null | undefined): user is WorkspaceAuthUser {
-  return typeof user?.workspaceId === 'string' && user.workspaceId !== '';
+export type WorkspaceAuthUser = AuthUser & WorkspaceMembership;
+
+export function hasWorkspace<T extends WorkspaceActor>(
+  user: T | null | undefined
+): user is T & WorkspaceMembership {
+  return (
+    (user?.role === 'admin' || user?.role === 'member') &&
+    typeof user.workspaceId === 'string' &&
+    user.workspaceId.trim() !== ''
+  );
+}
+
+export function isWorkspaceAdmin(user: WorkspaceActor): boolean {
+  return hasWorkspace(user) && user.role === 'admin';
 }

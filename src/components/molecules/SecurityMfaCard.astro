@@ -11,16 +11,18 @@ import { ShieldCheck, ShieldOff } from '@lucide/astro';
 
 export interface Props {
   enabled: boolean;
+  required?: boolean;
   backupCodesRemaining: number;
 }
 
-const { enabled, backupCodesRemaining } = Astro.props;
+const { enabled, backupCodesRemaining, required = false } = Astro.props;
 const hasLowBackupCodes = backupCodesRemaining <= 2 && backupCodesRemaining > 0;
 const hasNoBackupCodes = backupCodesRemaining === 0;
+const actionClass = 'h-auto max-w-full wrap-anywhere px-2 py-1.5 max-lg:min-h-11';
 ---
 
 <section class="card bg-surface border border-edge" data-mfa-card>
-  <div class="card-section p-5 space-y-5 sm:p-6">
+  <div class="card-section space-y-5 p-3 sm:p-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex min-w-0 items-center gap-4">
         <IconBadge variant={enabled ? 'success' : 'warning'} size="sm">
@@ -30,9 +32,11 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
             <ShieldOff size={20} class="stroke-current" aria-hidden="true" />
           )}
         </IconBadge>
-        <div>
+        <div class="min-w-0 wrap-anywhere">
           <h2 class="text-lg font-bold text-primary">Multi-Factor Authentication</h2>
-          <p class="text-sm text-ink-muted">{enabled ? 'Enabled' : 'Not configured'}</p>
+          <p class="text-sm text-ink-muted">
+            {required ? 'Required for sign-in' : enabled ? 'Enabled' : 'Not configured'}
+          </p>
         </div>
       </div>
       {enabled ? (
@@ -41,7 +45,7 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
         <Button
           variant="accent"
           size="sm"
-          className="min-h-11 rounded-lg sm:rounded-xl shrink-0"
+          className={`${actionClass} min-h-11 rounded-lg sm:rounded-xl`}
           data-action="enable-mfa"
           data-testid="enable-mfa-btn"
         >
@@ -52,36 +56,48 @@ const hasNoBackupCodes = backupCodesRemaining === 0;
 
     {enabled ? (
       <div class="space-y-4">
-        <div class="rounded-2xl border border-edge bg-surface-raised/60 p-4">
+        <div class="rounded-2xl border border-edge bg-surface-raised/60 p-3 sm:p-4">
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-            <div class="min-w-0">
+            <div class="min-w-0 wrap-anywhere">
               <p class="text-sm font-semibold">Authenticator App</p>
               <p class="text-xs text-ink-muted">
                 {backupCodesRemaining} backup {backupCodesRemaining === 1 ? 'code' : 'codes'}{' '}
                 remaining
               </p>
             </div>
-            <div class="flex gap-2 shrink-0">
+            <div class="flex min-w-0 flex-wrap gap-2">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="max-lg:min-h-11"
+                className={actionClass}
                 data-action="regenerate-backup-codes"
                 data-testid="regenerate-backup-btn"
               >
                 Regenerate Codes
               </Button>
-              <Button
-                type="button"
-                variant="danger"
-                size="sm"
-                className="max-lg:min-h-11 button-outline"
-                data-action="disable-mfa"
-                data-testid="disable-mfa-btn"
-              >
-                Disable
-              </Button>
+              {required ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={actionClass}
+                  data-action="replace-authenticator"
+                >
+                  Replace Authenticator
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  className={`${actionClass} button-outline`}
+                  data-action="disable-mfa"
+                  data-testid="disable-mfa-btn"
+                >
+                  Disable
+                </Button>
+              )}
             </div>
           </div>
         </div>

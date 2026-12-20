@@ -21,16 +21,12 @@ bun run aw workspace --help
 bun run aw db --help
 ```
 
-## Target selection
+## SQLite
 
-Many commands accept `--target` (alias: `-t`):
-
-- `sqlite` (default local)
-
-Examples:
+The CLI uses SQLite. Existing scripts can still pass `--target sqlite` or `-t sqlite` as a no-op.
 
 ```bash
-bun run aw db migrate --target sqlite
+bun run aw db migrate
 bun run aw workspace create --name "Ops" --email admin@example.com
 ```
 

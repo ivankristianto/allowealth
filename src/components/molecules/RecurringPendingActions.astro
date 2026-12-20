@@ -1,0 +1,36 @@
+---
+import Button from '@/components/atoms/Button.astro';
+import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
+
+interface Props {
+  occurrence: RecurringOccurrenceOutput;
+}
+
+const { occurrence } = Astro.props;
+const payload = JSON.stringify(occurrence);
+---
+
+<div class="mt-1.5 flex items-center gap-1 md:mt-0">
+  <Button
+    type="button"
+    variant="primary"
+    size="sm"
+    className="min-h-11 rounded-lg"
+    data-open-confirm-modal
+    data-occurrence={payload}
+    aria-label={`Confirm ${occurrence.templateName}`}
+  >
+    Confirm
+  </Button>
+  <Button
+    type="button"
+    variant="ghost"
+    size="sm"
+    className="min-h-11 rounded-lg"
+    data-open-skip-modal
+    data-occurrence={payload}
+    aria-label={`Skip ${occurrence.templateName}`}
+  >
+    Skip
+  </Button>
+</div>

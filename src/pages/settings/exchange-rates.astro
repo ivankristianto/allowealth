@@ -1,0 +1,56 @@
+---
+/** Exchange rate settings: monthly rates between the workspace's two currencies. */
+import ExchangeRatesPanel from '@/components/organisms/settings/ExchangeRatesPanel.astro';
+import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
+import { settingsSection } from '@/lib/settings/sections';
+import { getCurrentMonthISO } from '@/lib/utils/date';
+import { exchangeRateService, workspaceMetaService } from '@/services';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/login?error=unauthorized');
+// Super admins have no workspace; their area is /admin.
+if (!user.workspaceId) return Astro.redirect('/admin');
+
+const [currencies, timeZone] = await Promise.all([
+  workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
+  workspaceMetaService.getTimezone(user.workspaceId),
+]);
+const data = currencies.secondary
+  ? await exchangeRateService.list(user.workspaceId, {
+      base_currency: currencies.secondary,
+      quote_currency: currencies.primary,
+    })
+  : null;
+---
+
+<SettingsSectionPage sectionId="exchange-rates">
+  {currencies.secondary && data ? (
+    <ExchangeRatesPanel
+      base={currencies.secondary}
+      quote={currencies.primary}
+      data={data}
+      currentMonth={getCurrentMonthISO(timeZone)}
+      planHref={settingsSection('fire').href}
+    />
+  ) : (
+    <section
+      class="card rounded-card border border-edge bg-surface shadow-sm"
+      data-fx-single-currency
+    >
+      <div class="card-section gap-2 p-3 sm:p-4">
+        <h2 class="text-base font-semibold text-primary">One currency, no rates needed</h2>
+        <p class="text-sm text-ink-muted">
+          This workspace keeps everything in {currencies.primary}. Exchange rates apply once a
+          secondary currency is set in{' '}
+          <a
+            href={settingsSection('workspace').href}
+            class="font-semibold text-ink underline underline-offset-2"
+          >
+            Workspace settings
+          </a>
+          .
+        </p>
+      </div>
+    </section>
+  )}
+</SettingsSectionPage>

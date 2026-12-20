@@ -1,89 +1,37 @@
 ---
-import { LayoutGrid, Table as TableIcon } from '@lucide/astro';
-import Button from '@/components/atoms/Button.astro';
+import { X } from '@lucide/astro';
 import SearchInput from '@/components/atoms/SearchInput.astro';
-import {
-  BUDGET_FILTER_CONTROL_HEIGHT_CLASS,
-  BUDGET_FILTER_DESKTOP_LAYOUT_CLASS,
-  BUDGET_FILTER_MOBILE_SECOND_ROW_CLASS,
-} from './budget-filter-controls.config';
-
-export interface Props {
-  className?: string;
-}
-
-const { className = '' } = Astro.props;
-
-const searchInputClass = [
-  'w-full rounded-2xl border border-edge bg-surface pl-11 pr-4 text-sm font-medium text-ink shadow-sm focus:border-primary focus:ring-0',
-  BUDGET_FILTER_CONTROL_HEIGHT_CLASS,
-].join(' ');
-
-const sortSelectClass = [
-  'select w-full rounded-xl bg-surface px-3 text-xs font-bold uppercase tracking-wider',
-  BUDGET_FILTER_CONTROL_HEIGHT_CLASS,
-].join(' ');
-
-// Below lg the buttons fill the box edge to edge, so each is a full 44px target
-const viewToggleClass = [
-  'flex items-center gap-1 rounded-xl border border-edge bg-surface p-1',
-  BUDGET_FILTER_CONTROL_HEIGHT_CLASS,
-  'max-lg:h-auto max-lg:gap-0 max-lg:overflow-hidden max-lg:p-0',
-].join(' ');
-const viewButtonClass =
-  'h-full min-h-0 flex-1 rounded-lg border-0 max-lg:min-h-11 max-lg:min-w-11 max-lg:rounded-none';
 ---
 
-<div
-  class:list={['space-y-2.5', BUDGET_FILTER_DESKTOP_LAYOUT_CLASS, className]}
-  data-budget-filter-controls
->
-  <SearchInput
-    id="budget-filter-input"
-    label="Filter budgets by category name"
-    placeholder="Filter budgets..."
-    inputClass={searchInputClass}
-    class="md:flex-1"
-    data-testid="budget-filter-input"
-  />
-
-  <div
-    class:list={[
-      BUDGET_FILTER_MOBILE_SECOND_ROW_CLASS,
-      'md:w-auto md:grid-cols-[minmax(170px,220px)_minmax(120px,140px)]',
-    ]}
-  >
-    <select id="budget-sort-select" class={sortSelectClass} aria-label="Sort budgets">
-      <option value="usage-desc">% Used ↓</option>
-      <option value="budget-desc">Budget ↓</option>
-      <option value="spent-desc">Spent ↓</option>
-      <option value="title-asc">Title A-Z</option>
-      <option value="title-desc">Title Z-A</option>
-    </select>
-
-    <div class={viewToggleClass} data-view-toggle>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className={`button-active ${viewButtonClass}`}
-        data-view-mode="card"
-        aria-label="Card view"
-        aria-pressed="true"
-      >
-        <LayoutGrid size={16} class="stroke-current" aria-hidden="true" />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className={viewButtonClass}
-        data-view-mode="table"
-        aria-label="Table view"
-        aria-pressed="false"
-      >
-        <TableIcon size={16} class="stroke-current" aria-hidden="true" />
-      </Button>
-    </div>
+<div class="flex min-w-0 flex-1 items-center gap-1.5" data-budget-filter-controls>
+  <div class="relative min-w-0 flex-1 has-[button:not([hidden])]:[&_input]:pr-10">
+    <SearchInput
+      id="budget-filter-input"
+      label="Filter budgets by category name"
+      placeholder="Find a category"
+      inputClass="input min-h-11 w-full rounded-lg bg-surface pl-10 pr-2 text-sm placeholder:text-ink-muted [&::-webkit-search-cancel-button]:appearance-none"
+      class="[&>span]:z-10 [&>span]:text-ink-muted"
+      data-testid="budget-filter-input"
+    />
+    <button
+      type="button"
+      class="button button-ghost button-square absolute inset-y-0 right-0 min-h-11 min-w-11 rounded-lg"
+      aria-label="Clear category search"
+      data-budget-clear-search
+      hidden
+    >
+      <X size={16} aria-hidden="true" />
+    </button>
   </div>
+  <select
+    id="budget-sort-select"
+    class="select min-h-11 w-25 shrink-0 rounded-lg bg-surface px-2 text-xs font-semibold sm:w-auto sm:text-sm"
+    aria-label="Sort budgets"
+  >
+    <option value="usage-desc">Most used</option>
+    <option value="budget-desc">Largest share</option>
+    <option value="spent-desc">Most spent</option>
+    <option value="title-asc">Name A–Z</option>
+    <option value="title-desc">Name Z–A</option>
+  </select>
 </div>

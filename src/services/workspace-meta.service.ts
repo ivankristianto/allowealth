@@ -18,8 +18,11 @@
  */
 
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
+import { safeParse } from 'valibot';
+import { fireSettingsSchema } from '@/lib/contracts/fire-analytics';
+import { findWorkspace } from '@/lib/workspace-context';
 import { createMetaService } from './base/meta.factory';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import {
@@ -36,7 +39,8 @@ import {
   isValidWorkspaceMetaKey,
 } from '@/lib/constants/workspace-meta-keys';
 import { MAX_FORECAST_ANNUAL_RATE, MAX_FORECAST_MONTHLY_TOPUP } from '@/lib/forecast/assumptions';
-import { normalizeTimeZone } from '@/lib/utils/date';
+import { readWorkspaceTimezone, forgetWorkspaceTimezone } from '@/lib/workspace-timezone-context';
+import { getCurrentDateISO, getDatePartsInTimeZone, normalizeTimeZone } from '@/lib/utils/date';
 import { WorkspaceMetaServiceError, ServiceErrorCode } from './service-errors';
 
 /**
@@ -188,6 +192,24 @@ function validateMetaValue(key: WorkspaceMetaKey, value: string): void {
       }
       break;
 
+    case WORKSPACE_META_KEYS.FIRE_SETTINGS:
+      // Empty string is valid (unset); anything else is the full settings object as JSON
+      if (value.length > 0) {
+        let parsed: unknown;
+
+        try {
+          parsed = JSON.parse(value);
+        } catch {
+          throw new Error('FIRE settings must be valid JSON');
+        }
+
+        const result = safeParse(fireSettingsSchema, parsed);
+        if (!result.success) {
+          throw new Error(`Invalid FIRE settings: ${result.issues[0].message}`);
+        }
+      }
+      break;
+
     default:
       // Unknown key - should never happen if isValidWorkspaceMetaKey is checked first
       break;
@@ -301,6 +323,7 @@ export class WorkspaceMetaService {
           updated_at: new Date(),
         },
       });
+    if (key === WORKSPACE_META_KEYS.TIMEZONE) forgetWorkspaceTimezone(this.db, workspaceId);
   }
 
   /**
@@ -366,6 +389,7 @@ export class WorkspaceMetaService {
 
     // Delete
     await this.meta.delete(workspaceId, key);
+    if (key === WORKSPACE_META_KEYS.TIMEZONE) forgetWorkspaceTimezone(this.db, workspaceId);
   }
 
   // ============================================================================
@@ -441,12 +465,28 @@ export class WorkspaceMetaService {
   async getWorkspaceCurrencies(
     workspaceId: string
   ): Promise<{ primary: Currency; secondary: Currency | null }> {
-    const [primary, secondary] = await Promise.all([
-      this.getCurrency(workspaceId),
-      this.getSecondaryCurrency(workspaceId),
-    ]);
-
-    return { primary, secondary };
+    await this.ensureWorkspaceExists(workspaceId);
+    const { workspaceMeta } = this.schema;
+    const currencies = await this.db.query.workspaceMeta.findMany({
+      columns: { meta_key: true, meta_value: true },
+      where: and(
+        eq(workspaceMeta.workspace_id, workspaceId),
+        inArray(workspaceMeta.meta_key, [
+          WORKSPACE_META_KEYS.CURRENCY,
+          WORKSPACE_META_KEYS.SECONDARY_CURRENCY,
+        ])
+      ),
+    });
+    const primary = currencies.find(
+      ({ meta_key }) => meta_key === WORKSPACE_META_KEYS.CURRENCY
+    )?.meta_value;
+    const secondary = currencies.find(
+      ({ meta_key }) => meta_key === WORKSPACE_META_KEYS.SECONDARY_CURRENCY
+    )?.meta_value;
+    return {
+      primary: isValidCurrency(primary) ? primary : DEFAULT_WORKSPACE_SETTINGS.currency,
+      secondary: isValidCurrency(secondary) ? secondary : null,
+    };
   }
 
   /**
@@ -676,13 +716,20 @@ export class WorkspaceMetaService {
     );
   }
 
-  /**
-   * The workspace's IANA timezone, 'UTC' when unset.
-   * Skips the workspace existence check: callers already hold a session for this workspace.
-   */
   async getTimezone(workspaceId: string): Promise<string> {
-    const value = await this.meta.get(workspaceId, WORKSPACE_META_KEYS.TIMEZONE);
-    return normalizeTimeZone(value) ?? DEFAULT_WORKSPACE_SETTINGS.timezone;
+    const read = async () =>
+      normalizeTimeZone(await this.meta.get(workspaceId, WORKSPACE_META_KEYS.TIMEZONE)) ??
+      DEFAULT_WORKSPACE_SETTINGS.timezone;
+
+    return readWorkspaceTimezone(this.db, workspaceId, read);
+  }
+
+  async getWorkspaceToday(workspaceId: string, now = new Date()): Promise<string> {
+    return getCurrentDateISO(await this.getTimezone(workspaceId), now);
+  }
+
+  async getWorkspaceDateParts(workspaceId: string, now = new Date()) {
+    return getDatePartsInTimeZone(await this.getTimezone(workspaceId), now);
   }
 
   /** Stores the canonical spelling of `timezone`; throws INVALID_META_VALUE for unknown zones. */
@@ -790,9 +837,7 @@ export class WorkspaceMetaService {
    * Check if workspace exists, throw if not
    */
   private async ensureWorkspaceExists(workspaceId: string): Promise<void> {
-    const workspace = await this.db.query.workspaces.findFirst({
-      where: eq(this.schema.workspaces.id, workspaceId),
-    });
+    const workspace = await findWorkspace(this.db, workspaceId);
 
     if (!workspace) {
       throw new WorkspaceMetaServiceError(

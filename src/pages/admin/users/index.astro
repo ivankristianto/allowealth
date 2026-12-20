@@ -10,7 +10,7 @@ import Card from '@/components/atoms/Card.astro';
 import Button from '@/components/atoms/Button.astro';
 import AdminUserTable from '@/components/organisms/AdminUserTable.astro';
 import { superAdminService } from '@/services';
-import { Search, SlidersHorizontal, X } from '@lucide/astro';
+import { Search, X } from '@lucide/astro';
 
 // Parse query params for server-side filtering
 const url = Astro.url;
@@ -18,9 +18,10 @@ const search = url.searchParams.get('search') || '';
 const role = (url.searchParams.get('role') as 'admin' | 'member' | 'super_admin') || undefined;
 const status = (url.searchParams.get('status') as 'active' | 'deactivated') || undefined;
 const workspaceId = url.searchParams.get('workspaceId') || undefined;
+const rawSortBy = url.searchParams.get('sortBy');
 const sortBy =
-  (url.searchParams.get('sortBy') as 'name' | 'email' | 'created_at' | 'role') || 'created_at';
-const sortOrder = (url.searchParams.get('sortOrder') as 'asc' | 'desc') || 'desc';
+  rawSortBy === 'name' || rawSortBy === 'email' || rawSortBy === 'role' ? rawSortBy : 'created_at';
+const sortOrder = url.searchParams.get('sortOrder') === 'asc' ? 'asc' : 'desc';
 const rawPage = Number.parseInt(url.searchParams.get('page') || '1', 10);
 let page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
 const limit = 20;
@@ -57,7 +58,9 @@ if (page > totalPages) {
   });
 }
 
-const hasActiveFilters = Boolean(search || role || status || workspaceId);
+const hasActiveFilters = Boolean(
+  search || role || status || workspaceId || sortBy !== 'created_at' || sortOrder !== 'desc'
+);
 const isFirstPage = page <= 1;
 const isLastPage = page >= totalPages;
 const visibleStart = Math.max(1, page - 4);
@@ -81,41 +84,29 @@ function buildQueryString(pageNum: number): string {
 }
 ---
 
-<AdminLayout title="Users" currentPath="/admin/users" subtitle="All Users">
-  <div class="max-w-7xl mx-auto space-y-6" data-testid="admin-users">
-    <section aria-label="Users summary">
-      <Card padding="sm">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-accent">Directory</p>
-            <h2 class="text-lg sm:text-xl font-semibold text-ink">Workspace Users</h2>
-          </div>
-          <span class="badge badge-outline">{result.total} total</span>
-        </div>
-      </Card>
-    </section>
-
+<AdminLayout title="Users" currentPath="/admin/users">
+  <div class="max-w-7xl mx-auto space-y-4" data-testid="admin-users">
     <!-- Search and filters -->
     <section aria-label="Search and filters">
-      <Card compact padding="sm">
-        <form method="GET" class="space-y-4">
-          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink/60">
-            <SlidersHorizontal size={14} aria-hidden="true" />
-            Filters
-          </div>
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-            <label class="input lg:col-span-4 rounded-xl flex items-center gap-2">
+      <Card rounded="card" padding="sm">
+        <form method="GET" action="/admin/users" data-astro-reload class="space-y-3">
+          <div class="grid min-w-0 grid-cols-2 gap-2">
+            <label class="input col-span-full min-h-11 w-full rounded-lg flex items-center gap-2">
               <Search size={16} class="stroke-current opacity-50" aria-hidden="true" />
               <input
                 type="text"
                 name="search"
                 value={search}
                 placeholder="Search by name or email..."
-                class="grow"
+                class="min-w-0 grow"
                 aria-label="Search by name or email"
               />
             </label>
-            <select name="role" class="select rounded-xl lg:col-span-2" aria-label="Filter by role">
+            <select
+              name="role"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
+              aria-label="Filter by role"
+            >
               <option value="">All Roles</option>
               <option value="admin" selected={role === 'admin'}>
                 Admin
@@ -129,7 +120,7 @@ function buildQueryString(pageNum: number): string {
             </select>
             <select
               name="status"
-              class="select rounded-xl lg:col-span-2"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
               aria-label="Filter by status"
             >
               <option value="">All Status</option>
@@ -142,7 +133,7 @@ function buildQueryString(pageNum: number): string {
             </select>
             <select
               name="workspaceId"
-              class="select rounded-xl lg:col-span-3"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
               aria-label="Filter by workspace"
             >
               <option value="">All Workspaces</option>
@@ -152,17 +143,43 @@ function buildQueryString(pageNum: number): string {
                 </option>
               ))}
             </select>
-            <Button
-              type="submit"
-              variant="primary"
-              className="rounded-lg sm:rounded-xl lg:col-span-1"
+            <select
+              name="sortBy"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
+              aria-label="Sort by"
             >
-              Search
-            </Button>
+              <option value="created_at" selected={sortBy === 'created_at'}>
+                Created date
+              </option>
+              <option value="name" selected={sortBy === 'name'}>
+                Name
+              </option>
+              <option value="email" selected={sortBy === 'email'}>
+                Email
+              </option>
+              <option value="role" selected={sortBy === 'role'}>
+                Role
+              </option>
+            </select>
+            <select
+              name="sortOrder"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
+              aria-label="Sort order"
+            >
+              <option value="desc" selected={sortOrder === 'desc'}>
+                Descending
+              </option>
+              <option value="asc" selected={sortOrder === 'asc'}>
+                Ascending
+              </option>
+            </select>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <Button type="submit" variant="primary" className="min-h-11 rounded-lg">
+              Apply filters
+            </Button>
             {hasActiveFilters && (
-              <a href="/admin/users" class="button button-ghost rounded-lg min-h-11">
+              <a href="/admin/users" class="button button-ghost min-h-11 rounded-lg">
                 <X size={14} aria-hidden="true" />
                 Clear filters
               </a>
@@ -173,7 +190,7 @@ function buildQueryString(pageNum: number): string {
     </section>
 
     <!-- Results count -->
-    <p class="text-sm text-ink/60">
+    <p class="text-sm text-ink-muted">
       Showing {(page - 1) * limit + (result.users.length > 0 ? 1 : 0)}-
       {(page - 1) * limit + result.users.length} of {result.total} users
     </p>
@@ -186,7 +203,7 @@ function buildQueryString(pageNum: number): string {
     <!-- Pagination -->
     {totalPages > 1 && (
       <nav aria-label="Pagination">
-        <div class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-2">
+        <div class="flex flex-wrap items-center justify-center gap-2">
           {isFirstPage ? (
             <Button
               variant="ghost"
@@ -204,7 +221,7 @@ function buildQueryString(pageNum: number): string {
               Previous
             </a>
           )}
-          <div class="hidden sm:flex items-center gap-2">
+          <div class="hidden lg:flex items-center gap-2">
             <div class="inline-flex items-stretch">
               {pageNumbers.map((p) => (
                 <a
@@ -217,7 +234,7 @@ function buildQueryString(pageNum: number): string {
               ))}
             </div>
           </div>
-          <div class="sm:hidden text-sm text-ink/70 px-2">
+          <div class="lg:hidden text-sm text-ink-muted px-2">
             Page {page} of {totalPages}
           </div>
           {isLastPage ? (

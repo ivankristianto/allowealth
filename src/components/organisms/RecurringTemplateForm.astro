@@ -26,6 +26,8 @@ export interface Props {
 
 const { categories = [], accounts = [], currencies = ['IDR'] } = Astro.props;
 const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0] : 'IDR';
+const typeOptionClass =
+  'button button-ghost min-h-11 cursor-pointer rounded-lg text-ink-muted hover:bg-surface has-checked:bg-surface-strong has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent';
 ---
 
 <Drawer id="recurring-template-drawer" title="New Recurring" width="w-full sm:max-w-md">
@@ -64,22 +66,16 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
       aria-label="Recurring type"
       data-recurring-type-segmented
     >
-      <label
-        class="button button-sm h-9 cursor-pointer rounded-md border-none bg-white text-primary shadow-sm transition-all hover:bg-white"
-        data-type-option="expense"
-      >
+      <label class={typeOptionClass}>
         <input type="radio" class="sr-only" name="type" value="expense" checked />
         <CircleMinus size={15} class="stroke-current text-danger" aria-hidden="true" />
         <span class="text-xs font-bold">Expense</span>
       </label>
 
-      <label
-        class="button button-sm h-9 cursor-pointer rounded-md border-none bg-transparent text-ink/70 font-medium transition-all hover:bg-surface-strong"
-        data-type-option="income"
-      >
+      <label class={typeOptionClass}>
         <input type="radio" class="sr-only" name="type" value="income" />
         <CirclePlus size={15} class="stroke-current text-success" aria-hidden="true" />
-        <span class="text-xs font-semibold">Income</span>
+        <span class="text-xs font-bold">Income</span>
       </label>
     </div>
 
@@ -325,6 +321,7 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
           <input
             type="number"
             min="1"
+            max="1200"
             name="total_occurrences"
             class="input h-11 w-full rounded-xl"
             placeholder="Total occurrences"
@@ -429,10 +426,7 @@ const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0]
       </div>
     </details>
 
-    <div
-      class="-mx-1 mt-1 border-t border-edge-subtle bg-surface px-1 pb-1 pt-4 sm:sticky sm:bottom-0 sm:z-10"
-      data-recurring-actions
-    >
+    <div class="-mx-1 mt-1 border-t border-edge-subtle bg-surface px-1 pb-1 pt-4 sm:sticky sm:bottom-0 sm:z-10">
       <div class="flex gap-3">
         <Button
           type="button"

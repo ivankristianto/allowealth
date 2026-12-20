@@ -1,0 +1,122 @@
+---
+import '@/styles/globals.css';
+import { Lock } from '@lucide/astro';
+import { appLockSignOutIntent, boundSession, canRecoverAppLock } from '@/lib/app-lock/server';
+
+const binding = await boundSession(Astro);
+const manage = Astro.url.searchParams.get('manage') === '1';
+const recover = binding && (await canRecoverAppLock(Astro, binding));
+const signOutIntent = binding && (await appLockSignOutIntent(binding));
+const destination = Astro.locals.user?.role === 'super_admin' ? '/admin' : '/dashboard';
+if (binding && !binding.enabled) return Astro.redirect(destination, 303);
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Allowealth</title>
+    <script src="/scripts/theme-init.js" is:inline></script>
+  </head>
+  <body class="min-h-dvh bg-surface text-ink">
+    <header class="border-b border-edge px-5 py-4 font-bold text-primary">Allowealth</header>
+    <main
+      class="mx-auto grid max-w-md justify-items-center gap-4 px-5 pt-16 text-center sm:pt-24"
+      data-app-lock
+      data-destination={destination}
+      data-active-session={String(Boolean(binding))}
+      data-manage={String(manage)}
+      data-recover={String(Boolean(recover))}
+      data-sign-out-intent={signOutIntent || undefined}
+    >
+      <div class="grid size-12 place-items-center rounded-xl border border-edge bg-surface-raised">
+        <Lock size={22} aria-hidden="true" />
+      </div>
+      <h1 class="text-2xl font-bold text-primary" tabindex="-1" data-app-lock-heading>
+        {binding ? 'Allowealth is locked' : 'Sign in to Allowealth'}
+      </h1>
+      <p class="text-ink-muted" data-app-lock-description>
+        {binding ? 'Unlock with your passkey to see your finances.' : 'Your session has ended.'}
+      </p>
+      <button
+        type="button"
+        class="button button-accent min-h-11 w-full"
+        data-app-lock-unlock
+        disabled
+        hidden={!binding}
+      >
+        {manage ? 'Turn off app lock with passkey' : 'Unlock with passkey'}
+      </button>
+      <button type="button" class="button button-outline min-h-11" data-app-lock-cancel hidden>
+        Cancel confirmation
+      </button>
+      <button
+        type="button"
+        class="button button-outline min-h-11"
+        data-app-lock-signout
+        hidden={!binding}
+      >
+        Sign out
+      </button>
+      <a
+        href="/login"
+        class="button button-accent min-h-11 rounded-2xl"
+        data-app-lock-signin
+        hidden={Boolean(binding)}
+      >
+        Go to sign-in
+      </a>
+      <p class="min-h-6 text-sm text-ink-muted" role="status" data-app-lock-status></p>
+      {binding && (
+        <details class="w-full border-t border-edge pt-3 text-left text-sm text-ink-muted">
+          <summary class="min-h-11 cursor-pointer py-2 font-semibold text-ink">
+            Can’t use your passkey?
+          </summary>
+          <p class="pb-3">
+            Sign in again to add a replacement passkey. Your finances stay locked while you set it
+            up.
+          </p>
+          <button type="button" class="button button-outline min-h-11" data-app-lock-recover>
+            {recover ? 'Add replacement passkey' : 'Sign in again to recover'}
+          </button>
+          {recover && (
+            <button
+              type="button"
+              class="button button-outline min-h-11"
+              data-app-lock-recovery-disable
+            >
+              Turn off app lock after sign-in
+            </button>
+          )}
+        </details>
+      )}
+    </main>
+    <dialog
+      class="modal max-w-sm"
+      data-app-lock-signout-dialog
+      aria-labelledby="app-lock-signout-title"
+    >
+      <div class="modal-body">
+        <h2 id="app-lock-signout-title" class="text-lg font-bold">
+          Sign out of Allowealth?
+        </h2>
+        <p class="py-4 text-sm text-ink-muted">You’ll need to sign in again to continue.</p>
+      </div>
+      <form method="dialog" class="modal-footer">
+        <button value="cancel" class="button button-outline min-h-11" autofocus>
+          Cancel
+        </button>
+        <button value="signout" class="button button-accent min-h-11">
+          Sign out
+        </button>
+      </form>
+    </dialog>
+    <script>
+      import '@/lib/app-lock/screen.client';
+    </script>
+  </body>
+</html>

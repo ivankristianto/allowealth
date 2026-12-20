@@ -52,7 +52,7 @@ docker compose -f docker/docker-compose.prod.yml pull
 docker compose -f docker/docker-compose.prod.yml up -d
 ```
 
-`bun run docker:start` is only used the first time to scaffold `.env` and generate `BETTER_AUTH_SECRET`, `EMAIL_ENCRYPTION_KEY`, `COOKIE_SIGNING_SECRET`, and `INSTALLER_SECRET`. After secrets are in place you run `docker compose` directly against the prod file.
+`bun run docker:start` is only used the first time to scaffold `.env` and generate `BETTER_AUTH_SECRET`, `EMAIL_ENCRYPTION_KEY`, and `INSTALLER_SECRET`. After secrets are in place you run `docker compose` directly against the prod file. When setup creates a new `.env`, it also writes the optional legacy `COOKIE_SIGNING_SECRET` entry. Better Auth signs cookies with `BETTER_AUTH_SECRET`.
 
 The app runs at `http://localhost:3000` by default.
 
@@ -71,10 +71,9 @@ curl -fsSL -o .env \
 # 2. Generate secrets with openssl
 echo "BETTER_AUTH_SECRET=$(openssl rand -base64 48)"     >> .env
 echo "EMAIL_ENCRYPTION_KEY=$(openssl rand -base64 32)"   >> .env
-echo "COOKIE_SIGNING_SECRET=$(openssl rand -base64 48)"  >> .env
 echo "INSTALLER_SECRET=$(openssl rand -base64 32 | tr -d '=+/' | cut -c1-32)" >> .env
 
-# 3. Edit .env: replace any lingering placeholder lines for the four secrets
+# 3. Edit .env: replace any lingering placeholder lines for the three secrets
 #    above, then fill in PUBLIC_URL, GOOGLE_CLIENT_*, TURNSTILE_*, REDIS_PASSWORD.
 
 # 4. Pull and start (the compose file references ../.env by default; mirror that
@@ -108,7 +107,6 @@ The following variables are required for production:
 | `PUBLIC_URL`                | Yes      | Origin users access (e.g., `https://finances.example.com`) |
 | `BETTER_AUTH_SECRET`        | Yes      | Long random string for auth signing                        |
 | `EMAIL_ENCRYPTION_KEY`      | Yes      | Base64 32-byte key for encrypted secrets                   |
-| `COOKIE_SIGNING_SECRET`     | Yes      | Separate secret for cookie signing                         |
 | `GOOGLE_CLIENT_ID`          | Yes      | Google OAuth client ID                                     |
 | `GOOGLE_CLIENT_SECRET`      | Yes      | Google OAuth client secret                                 |
 | `PUBLIC_TURNSTILE_SITE_KEY` | Yes      | Cloudflare Turnstile site key                              |

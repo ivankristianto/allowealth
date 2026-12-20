@@ -480,31 +480,20 @@ function initCsvImportForm() {
     mappingValidation.classList.add('hidden');
   }
 
-  // Navigate between steps
-  function showStep(step: string) {
-    stepUpload?.classList.add('hidden');
-    previewSection?.classList.add('hidden');
-    mappingSection?.classList.add('hidden');
-    importProgressSection?.classList.add('hidden');
-    importResultsSection?.classList.add('hidden');
+  const steps = {
+    upload: stepUpload,
+    preview: previewSection,
+    mapping: mappingSection,
+    import: importProgressSection,
+    results: importResultsSection,
+  };
 
-    switch (step) {
-      case 'upload':
-        stepUpload?.classList.remove('hidden');
-        break;
-      case 'preview':
-        previewSection?.classList.remove('hidden');
-        break;
-      case 'mapping':
-        mappingSection?.classList.remove('hidden');
-        break;
-      case 'import':
-        importProgressSection?.classList.remove('hidden');
-        break;
-      case 'results':
-        importResultsSection?.classList.remove('hidden');
-        break;
+  function showStep(step: keyof typeof steps) {
+    const nextSection = steps[step];
+    for (const [name, section] of Object.entries(steps)) {
+      section?.classList.toggle('hidden', name !== step);
     }
+    nextSection?.querySelector<HTMLElement>('[data-csv-step-focus]')?.focus();
   }
 
   if (!dropZone || !fileInput) return;
@@ -512,14 +501,6 @@ function initCsvImportForm() {
   // Drop zone: click to browse
   dropZone.addEventListener('click', function () {
     fileInput.click();
-  });
-
-  // Drop zone: keyboard support (Enter/Space)
-  dropZone.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      fileInput.click();
-    }
   });
 
   // Drop zone: drag events

@@ -1,0 +1,116 @@
+import { formatCurrency } from '@/lib/formatting/currency-core';
+import { ACCOUNT_TYPE_LABELS, type AccountOutput } from '@/lib/types/account';
+import type { Currency } from '@/lib/constants/currency';
+import { MINUS_SIGN } from './transaction-row';
+
+/** Display data for one account row, shared by the phone and desktop layouts. */
+export interface AccountRowView {
+  id: string;
+  name: string;
+  typeLabel: string;
+  ownerName: string;
+  ownerInitial: string;
+  currency: Currency;
+  /** Stored balance, unsigned for debts; what the update and edit dialogs expect */
+  balance: number;
+  /** "Rp18.450.000", "−Rp431.700.000" for a debt, "$4,500.50" */
+  balanceLabel: string;
+  isDebt: boolean;
+  /** "10 Dec", or "28 Nov 2025" outside the current year */
+  updatedLabel: string;
+  /** Line two of the phone row: "Bank account · Dad · 10 Dec" */
+  meta: string;
+}
+
+/** A balance as the list shows it: no zero fraction, and debts carry a true minus sign. */
+export function formatAccountBalance(balance: number, currency: string, isDebt: boolean): string {
+  const digits = formatCurrency(Math.abs(balance), currency, { trimZeroFraction: true });
+  return isDebt && balance !== 0 ? `${MINUS_SIGN}${digits}` : digits;
+}
+
+/** Day first, like the Transactions day headers; the year only when it isn't this year. */
+export function formatUpdatedDate(date: Date, todayIso: string): string {
+  const sameYear = date.getFullYear() === Number(todayIso.slice(0, 4));
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+}
+
+export function buildAccountRow(
+  account: Pick<
+    AccountOutput,
+    'id' | 'name' | 'type' | 'account_class' | 'balance' | 'currency' | 'last_updated'
+  >,
+  ownerName: string | undefined,
+  todayIso: string
+): AccountRowView {
+  const balance = Number.parseFloat(account.balance || '0') || 0;
+  const isDebt = account.account_class === 'debt';
+  const typeLabel = ACCOUNT_TYPE_LABELS[account.type] || account.type;
+  const owner = ownerName?.trim() ?? '';
+  const balanceLabel = formatAccountBalance(balance, account.currency, isDebt);
+  const updatedLabel = formatUpdatedDate(new Date(account.last_updated), todayIso);
+
+  return {
+    id: account.id,
+    name: account.name,
+    typeLabel,
+    ownerName: owner,
+    ownerInitial: owner.charAt(0).toUpperCase(),
+    currency: account.currency,
+    balance,
+    balanceLabel,
+    isDebt,
+    updatedLabel,
+    meta: [typeLabel, owner, updatedLabel].filter(Boolean).join(' · '),
+  };
+}
+
+/** Everything the account panel and sheet show, read from the row's `data-account-sheet`. */
+export interface AccountSheetData {
+  id: string;
+  name: string;
+  /** "Bank Account · Dad · IDR · updated 10 Dec" */
+  meta: string;
+  balanceLabel: string;
+  href: string;
+  /** Past months show snapshots, so the panel offers no changes */
+  canChange: boolean;
+  /** "Rp500.000 above its transactions", or null when nothing needs a look */
+  check: string | null;
+  /** What the update, edit, timeline and deactivate dialogs read */
+  balance: number;
+  currency: Currency;
+  type: string;
+  categoryId: string;
+  categoryLabel: string;
+  ownerId: string;
+}
+
+export function accountSheetData(
+  row: AccountRowView,
+  account: { type: string; category_id?: string | null; created_by_user_id?: string },
+  categoryLabel: string,
+  canChange: boolean,
+  check: string | null
+): AccountSheetData {
+  return {
+    id: row.id,
+    name: row.name,
+    meta: [row.typeLabel, row.ownerName, row.currency, `updated ${row.updatedLabel}`]
+      .filter(Boolean)
+      .join(' · '),
+    balanceLabel: row.balanceLabel,
+    href: `/accounts/${row.id}`,
+    canChange,
+    check,
+    balance: row.balance,
+    currency: row.currency,
+    type: account.type,
+    categoryId: account.category_id || '',
+    categoryLabel,
+    ownerId: account.created_by_user_id || '',
+  };
+}

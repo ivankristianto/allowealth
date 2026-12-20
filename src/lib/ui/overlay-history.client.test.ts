@@ -85,6 +85,30 @@ describe('overlay history', () => {
     expect(pagePops).toBe(0);
   });
 
+  it('lets the report consume its own Back after the overlay has closed', async () => {
+    const { claimOverlayEntry, onPageHistoryPop } = await import('./overlay-history.client');
+    fake.history.replaceState({ reportScope: 'report', period: '2026-01' });
+    fake.history.pushState({ reportScope: 'report', period: '2026-02' });
+    fake.history.pushState({ reportScope: 'report', period: '2026-03' });
+    const periods: string[] = [];
+    const unsubscribe = onPageHistoryPop((event) => {
+      if (event.state.period === '2026-03') return;
+      periods.push(event.state.period);
+      event.stopImmediatePropagation();
+    });
+    claimOverlayEntry(() => {});
+
+    await back();
+    expect(periods).toEqual([]);
+    await back();
+    expect(periods).toEqual(['2026-02']);
+    expect(pagePops).toBe(0);
+
+    unsubscribe();
+    await back();
+    expect(pagePops).toBe(1);
+  });
+
   it('steps back off the entry when the overlay closes another way, so Back then leaves once', async () => {
     const { claimOverlayEntry } = await import('./overlay-history.client');
     let closed = 0;

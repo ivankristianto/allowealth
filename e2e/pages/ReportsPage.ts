@@ -8,11 +8,11 @@ export class ReportsPage extends BasePage {
     await this.navigateTo('/reports');
   }
 
-  /** The overview's total expenses, read from the card's exact amount (in the DOM at every width). */
+  /** The visible summary strip carries the exact amount in its title at every width. */
   async getTotalExpenses(): Promise<number> {
     const text = await this.page
-      .locator('[data-summary-cards] [data-summary-item="expenses"] [data-stat-value]')
-      .textContent();
+      .locator('[data-summary-cards] [data-summary-item="expenses"]:visible [data-summary-value]')
+      .getAttribute('title');
     return this.parseCurrency(text || '0');
   }
 }

@@ -311,3 +311,112 @@ Users can unlink Google if they have another sign-in method (password or another
 - `src/components/molecules/SecurityPasskeysCard.astro` - Passkey management
 - `src/components/molecules/LoginForm.astro` - Login with passkey support
 - Better Auth Passkey docs: https://better-auth.com/docs/plugins/passkey
+
+## Required MFA for interactive sign-in
+
+Leave `AUTH_MFA_REQUIRED_GENERATION` unset or empty for the default optional enrollment.
+A non-empty value of 8–32 lowercase letters, digits or hyphens enables the policy for the
+whole deployment. Start the value with a letter or digit and choose a fresh value for each
+activation. Use the same configuration on every instance that serves interactive traffic.
+
+Every interactive account, including administrators, needs a confirmed authenticator
+enrollment. Complete setup in **Settings → Security** by entering the first authenticator
+code. The server checks both the enrollment flag and Better Auth's verified authenticator
+record. Starting setup or saving the displayed backup codes alone leaves enrollment incomplete.
+
+| Sign-in method                          | When the policy is required                                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Email and password                      | Complete sign-in with an authenticator code or a one-time backup code.                                      |
+| Linked Google account                   | Google authenticates the first step. Complete sign-in with an authenticator code or a one-time backup code. |
+| Passkey with local user verification    | A PIN or biometric verified by the authenticator completes sign-in for an enrolled account.                 |
+| Passkey without local user verification | Complete sign-in with an authenticator code or a one-time backup code.                                      |
+
+Email verification, workspace eligibility, and role checks still apply. The policy covers
+interactive sessions and initiating new OAuth consent through the browser. Already issued
+OAuth tokens, app passwords, and other non-interactive credentials keep their existing scope
+and revocation rules. Trusted-device exemptions remain disabled.
+
+### Activation and onboarding
+
+1. Keep MFA optional while users enroll. Finish installer setup before activation. Users who
+   only sign in with Google can use the existing password reset flow for their verified mailbox
+   to establish a password before enrolling. Keep the account linking and verification rules
+   in place.
+2. Confirm that every required user has completed enrollment. Two independently enrolled
+   administrators are recommended for lockout prevention. The server enforces enrollment
+   per account and does not count administrators. Have each administrator use a separate
+   authenticator, store backup codes securely, and test fresh sign-in and backup-code recovery
+   in a separate browser profile. Keep deployment configuration access independent of app sign-in.
+3. Set a new generation on all instances in a coordinated cutover. Existing browser sessions
+   and sign-in challenges require a fresh sign-in. Verify administrator sign-in and check
+   that an unenrolled account sees the enrollment message. Keep the previous configuration
+   available for rollback.
+
+Required mode serves a closed cohort. Email registration, Google account creation, and
+invitation signup pause until the deployment returns to optional mode. Schedule enrollment
+for new accounts as a controlled change across the entire deployment. There is no per-user,
+per-role or workspace exemption.
+
+### Recovery and rollback
+
+An enrolled user who loses an authenticator can complete the second step with a saved
+backup code. Each code works once. A previously registered passkey with local user
+verification can also sign in to the enrolled account. Within ten minutes of a qualifying
+sign-in, choose **Replace Authenticator** in **Settings → Security**, confirm your password,
+and verify a code from the new app. The old authenticator stays active until that code
+is accepted. The setup expires after ten minutes. Existing backup codes remain available
+for recovery. Regenerate them in Security if you need to replace them. Password reset
+preserves MFA enrollment and requires a normal sign-in afterward.
+An account that has lost every qualifying sign-in and recovery method remains locked.
+Keep an independently enrolled administrator and avoid editing authenticator records by hand.
+
+To roll back the deployment requirement, stop serving interactive traffic during the switch
+and unset the generation on all instances. Before reopening traffic, ensure all sessions
+and pending sign-in challenges from the prior optional deployment have expired. The
+optional configuration reuses its original cookie namespace. With the default lifetimes,
+wait seven days after the optional deployment last accepted interactive traffic. The
+ten-minute two-factor challenge expires within that window. If your deployment changes
+these lifetimes, use the longest configured lifetime across live session and verification
+records in SQLite and the configured secondary store. Test the prior optional browser
+profile before reopening traffic and confirm it requires sign-in.
+
+Keep the same Better Auth secret and authenticator data so enrolled users keep their
+second factors and backup codes. Re-enabling the policy takes a fresh generation and the
+same activation checks.
+
+## Installed app lock
+
+App Lock is optional per account and browser profile. The authenticated browser gate
+runs before protected rendering and delegates authorization to the existing workspace
+and role guards after unlock. Browser session cookies and independently issued API
+credentials retain their normal auth requirements.
+
+The App Lock assertion is the sole exception to the Better Auth ceremony rule.
+SimpleWebAuthn verifies a fresh assertion for a credential owned by the current
+account and requires user verification. The challenge is bound to the authenticated
+session and profile. Enrollment and login remain on Better Auth. Unlock does not
+create a login session or satisfy an MFA requirement for sign-in.
+
+The passkey insert and its enrollment audit row commit together in SQLite. The
+audit actor, workspace, and credential come from persisted account records.
+
+Same-profile recovery revokes existing view grants and requires a new normal
+sign-in for the same account. A short-lived recovery cookie admits only the
+Better Auth passkey registration endpoints. Financial responses remain behind
+App Lock until the new passkey verifies or the account holder explicitly disables
+App Lock after fresh sign-in. Pending sign-out applies across the browser profile
+and blocks unlock while revocation is pending. A request can only revoke the session
+bound to the pending intent.
+
+App Lock supports a single application process. The signed profile preference
+survives a restart with a stable Better Auth secret. Pending assertions and view
+grants expire on restart. A fresh request remains locked until the user verifies
+again. Replicated serving requires shared challenge, grant and revocation state
+before App Lock can be supported across workers.
+
+Each view gets its own grant. New documents start locked. An enabled, disabled or
+manual-lock event is sent to sibling views through BroadcastChannel and browser
+storage. A restored view rechecks the latest event. Browser lifecycle signals can
+hide content once delivered. They cannot control the timing of OS app switcher
+snapshots. Hardware authenticator, physical PWA and screen reader checks are separate
+from automated Chromium coverage.

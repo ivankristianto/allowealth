@@ -1,6 +1,8 @@
 ---
 import '../styles/globals.css';
 import { ClientRouter } from 'astro:transitions';
+import AppInstallMetadata from '@/components/atoms/AppInstallMetadata.astro';
+import AppLockButton from '@/components/atoms/AppLockButton.astro';
 import ToastContainer from '@/components/molecules/ToastContainer.astro';
 import { getEnv } from '@/lib/env';
 import { isPerfDebugEnabled } from '@/lib/perf/debug';
@@ -11,9 +13,16 @@ interface Props {
   workspaceName?: string;
   /** Workspace IANA zone, read by client scripts that need "today" */
   timeZone?: string;
+  hasAppHeader?: boolean;
 }
 
-const { title = 'allowealth', ssrTheme, workspaceName, timeZone } = Astro.props;
+const {
+  title = 'allowealth',
+  ssrTheme,
+  workspaceName,
+  timeZone,
+  hasAppHeader = false,
+} = Astro.props;
 
 // Construct browser title:
 // - "Page Title | Workspace Name - allowealth" for workspace-scoped pages
@@ -34,6 +43,7 @@ const ssrFilterStyle = ssrTheme === 'monochrome' ? 'filter: grayscale(100%)' : u
 const perf = Astro.locals.perf;
 const perfDebugComment =
   perf && isPerfDebugEnabled(getEnv('PERF_DEBUG'), import.meta.env.DEV) ? perf.toHtmlComment() : '';
+const grant = Astro.locals.appLockGrant;
 ---
 
 <!doctype html>
@@ -42,19 +52,29 @@ const perfDebugComment =
   data-theme={hasServerTheme ? resolvedTheme : 'light'}
   data-theme-preference={themePreference}
   data-theme-server={hasServerTheme ? 'true' : undefined}
+  data-app-lock-pending={Astro.locals.appLockEntry || undefined}
   style={ssrFilterStyle}
 >
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{browserTitle}</title>
+    <title>{Astro.locals.appLockEntry ? 'Allowealth' : browserTitle}</title>
+    {grant && <meta name="app-lock-view" content={grant} />}
+    {Astro.locals.user && !grant && <meta name="app-lock-check" content="1" />}
+    {Astro.locals.user && <script is:inline src="/scripts/app-lock-boot.js"></script>}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <AppInstallMetadata />
     <!-- Keep theme bootstrap external so prerendered pages can use static CSP headers. -->
     <script src="/scripts/theme-init.js" is:inline></script>
     <script>
       // Must run before ClientRouter's script so Back can close a drawer without a page swap
+      import { initAppInstall } from '@/lib/app-install.client';
       import { initOverlayHistory } from '@/lib/ui/overlay-history.client';
+      import { initAppLockView } from '@/lib/app-lock/view.client';
+      import '@/lib/app-lock/download.client';
       initOverlayHistory();
+      initAppInstall();
+      initAppLockView();
     </script>
     <ClientRouter />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -65,6 +85,26 @@ const perfDebugComment =
     />
   </head>
   <body data-workspace-timezone={timeZone}>
+    <section
+      data-app-lock-retry
+      hidden
+      class="visible fixed inset-0 z-50 place-content-center gap-4 bg-surface p-6 text-center text-ink"
+    >
+      <h1 class="text-xl font-bold">Could not check App Lock</h1>
+      <p>Check your connection and try again.</p>
+      <button class="button button-outline min-h-11" type="button">
+        Retry
+      </button>
+    </section>
+    <template data-app-lock-cover>
+      <main class="grid min-h-dvh place-content-center gap-3 bg-surface p-6 text-center text-ink">
+        <h1 class="text-xl font-bold">Allowealth is locked</h1>
+        <a href="/app-lock" data-astro-reload class="link">
+          Go to lock screen
+        </a>
+      </main>
+    </template>
+    {grant && !hasAppHeader && <AppLockButton floating />}
     <div class="nav-progress" aria-hidden="true"></div>
     <slot />
     <ToastContainer />
@@ -80,3 +120,21 @@ const perfDebugComment =
     </script>
   </body>
 </html>
+
+<style is:global>
+  html[data-app-lock-pending] body {
+    visibility: hidden;
+  }
+
+  html[data-app-lock-masked] body,
+  html[data-app-lock-masked] body *,
+  html[data-app-lock-masked] ::backdrop {
+    visibility: hidden !important;
+  }
+
+  html[data-app-lock-pending]::view-transition,
+  html[data-app-lock-masked]::view-transition,
+  html[data-app-lock-shielded]::view-transition {
+    visibility: hidden;
+  }
+</style>

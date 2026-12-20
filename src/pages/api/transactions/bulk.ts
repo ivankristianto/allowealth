@@ -16,7 +16,7 @@ import {
   successResponse,
   errorResponse,
   validateBody,
-  getAuthenticatedUser,
+  getWorkspaceUser,
   isValidationError,
 } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
@@ -59,12 +59,8 @@ const bulkActionSchema = pipe(
  */
 export const POST: APIRoute = async (context) => {
   try {
-    const auth = getAuthenticatedUser(context);
+    const auth = getWorkspaceUser(context);
     const { request } = context;
-
-    if (!auth.workspaceId) {
-      return errorResponse('Unauthorized', 401);
-    }
 
     const contentType = request.headers.get('content-type');
     if (!contentType || !contentType.includes('application/json')) {

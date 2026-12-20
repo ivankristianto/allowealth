@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
-  getActionInboxTitle,
   getOccurrenceActionWarning,
   getOccurrenceDateLabel,
   normalizeInstallmentState,
@@ -17,11 +16,6 @@ describe('recurring UI helpers', () => {
     expect(getOccurrenceActionWarning('skip', 'income')).toBe(
       'You can only skip occurrences on or after the expected date'
     );
-  });
-
-  it('derives the queue heading from the selected month label', () => {
-    expect(getActionInboxTitle('March 2026', 'March 2026')).toBe('Due This Month');
-    expect(getActionInboxTitle('April 2026', 'March 2026')).toBe('Due in APRIL');
   });
 
   it('clears installment-only state when count mode is no longer available', () => {

@@ -1,0 +1,163 @@
+# Sinking fund endpoint paths
+paths:
+  /api/sinking-funds:
+    get:
+      tags: [Sinking Funds]
+      summary: List sinking funds
+      description: |
+        Every fund of the workspace, by name, with the amount it reserves today. A fund
+        reserves `monthly_allocation` for each month since `start_month`, minus expenses in its
+        linked category since then, kept between zero and `target_amount`.
+      x-required-permission: funds:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/SinkingFundsListResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    post:
+      tags: [Sinking Funds]
+      summary: Create a sinking fund
+      description: |
+        The currency must be the workspace primary or secondary currency. A linked category
+        must be an expense category of the workspace, otherwise 404.
+
+        A workspace admin or member may call it with a session. An app password needs the opt-in permission named below.
+      x-required-permission: funds:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/FireAnalytics.yml#/CreateSinkingFundRequest'
+      responses:
+        '201':
+          description: The fund was created
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/SinkingFundResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/sinking-funds/{id}:
+    put:
+      tags: [Sinking Funds]
+      summary: Update a sinking fund
+      description: |
+        Partial update. A field left out keeps its value.
+
+        A workspace admin or member may call it with a session. An app password needs the opt-in permission named below.
+      x-required-permission: funds:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/FireAnalytics.yml#/UpdateSinkingFundRequest'
+      responses:
+        '200':
+          description: The updated fund
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/SinkingFundResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    delete:
+      tags: [Sinking Funds]
+      summary: Delete a sinking fund
+      description: |
+        Removes the fund. Nothing else is touched.
+
+        A workspace admin or member may call it with a session. An app password needs the opt-in permission named below.
+      x-required-permission: funds:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      responses:
+        '200':
+          description: The fund was deleted
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/DeletedIdResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/sinking-funds/safe-to-spend:
+    get:
+      tags: [Sinking Funds]
+      summary: Safe-to-spend
+      description: |
+        Liquid cash (cash, bank and e-wallet accounts) minus what active sinking funds reserve,
+        per currency and converted to the primary currency at the latest exchange rate.
+      x-required-permission: funds:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/SafeToSpendResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

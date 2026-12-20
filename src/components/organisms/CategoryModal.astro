@@ -22,6 +22,8 @@ import {
   CATEGORY_COLOR_OPTIONS,
   resolveCategoryColor,
 } from '@/lib/category-colors';
+import { DEFAULT_CATEGORY_INTENT, type CategoryIntent } from '@/lib/enums';
+import { CATEGORY_INTENT_OPTIONS } from '@/lib/fire/category-intent';
 import {
   SUPPORTED_CATEGORY_ICONS,
   getDefaultIconForType,
@@ -36,6 +38,7 @@ export interface Props {
     name?: string;
     type?: 'expense' | 'income';
     income_source_type?: 'active' | 'passive' | 'other';
+    intent?: CategoryIntent;
     description?: string;
     icon?: string;
     color?: string;
@@ -70,11 +73,18 @@ import Button from '@/components/atoms/Button.astro';
           class:list={['w-12 h-12 rounded-2xl flex items-center justify-center', iconBgClass]}
           data-modal-icon-container
         >
-          {isEditMode ? (
-            <Pencil size={24} class:list={['stroke-current', iconColorClass]} aria-hidden="true" />
-          ) : (
-            <Plus size={24} class:list={['stroke-current', iconColorClass]} aria-hidden="true" />
-          )}
+          <Pencil
+            size={24}
+            class:list={['stroke-current', iconColorClass, !isEditMode && 'hidden']}
+            data-category-mode-icon="edit"
+            aria-hidden="true"
+          />
+          <Plus
+            size={24}
+            class:list={['stroke-current', iconColorClass, isEditMode && 'hidden']}
+            data-category-mode-icon="create"
+            aria-hidden="true"
+          />
         </div>
 
         <!-- Title and subtitle -->
@@ -184,6 +194,28 @@ import Button from '@/components/atoms/Button.astro';
               </select>
             </FormField>
           </div>
+
+          <FormField label="Counts toward burn as" htmlFor="category-intent">
+            <select
+              name="intent"
+              id="category-intent"
+              class="select w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+              aria-describedby="category-intent-hint"
+              data-testid="category-intent-select"
+            >
+              {CATEGORY_INTENT_OPTIONS.map((option) => (
+                <option
+                  value={option.value}
+                  selected={(values.intent ?? DEFAULT_CATEGORY_INTENT) === option.value}
+                >
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <p id="category-intent-hint" class="mt-1 text-xs text-ink-muted">
+              Used by the FIRE report. Pass-through and forced savings stay out of net burn.
+            </p>
+          </FormField>
 
           <FormField
             label="Icon"
@@ -346,6 +378,7 @@ import Button from '@/components/atoms/Button.astro';
             name: formData.get('name'),
             type: formData.get('type'),
             income_source_type: formData.get('income_source_type') || 'other',
+            intent: formData.get('intent') || 'consumption',
             description: description || null, // Send null if empty
             icon: formData.get('icon'),
             color: formData.get('color'),
@@ -537,5 +570,6 @@ import Button from '@/components/atoms/Button.astro';
   }
 
   // Re-initialize on Astro page transitions
+  document.addEventListener('astro:after-swap', initCategoryModals);
   document.addEventListener('astro:page-load', initCategoryModals);
 </script>

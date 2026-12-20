@@ -1,263 +1,83 @@
 ---
-/**
- * LedgerProjections Component
- *
- * Displays a yearly forecast ledger with expandable monthly child rows.
- *
- * @param {ForecastYearBreakdownRow[]} data - Array of yearly breakdown rows
- * @param {string} error - Error message to display
- * @param {string} className - Additional CSS classes
- */
-
-import Card from '@/components/atoms/Card.astro';
-import StatLabel from '@/components/atoms/StatLabel.astro';
-import { ChevronRight } from '@lucide/astro';
-import { formatCurrency } from '@/lib/formatting';
+import ForecastAmounts from '@/components/molecules/ForecastAmounts.astro';
 import type { Currency } from '@/lib/constants/currency';
 import type { ForecastYearBreakdownRow } from '@/lib/forecast';
 
-export interface Props {
-  data: ForecastYearBreakdownRow[];
+interface Props {
+  data?: ForecastYearBreakdownRow[];
   currency?: Currency;
   error?: string;
-  className?: string;
 }
 
-const { data = [], currency = 'IDR', error, className = '' } = Astro.props;
-
-function formatValue(value: number | null, valueCurrency: Currency): string {
-  return value === null ? '—' : formatCurrency(value, valueCurrency);
-}
-
-function formatSignedValue(value: number | null, valueCurrency: Currency): string {
-  if (value === null) {
-    return '—';
-  }
-
-  const prefix = value > 0 ? '+' : '';
-  return `${prefix}${formatCurrency(value, valueCurrency)}`;
-}
-
-const mobileValueLabel = 'block text-xs text-ink/60';
-const mobileValue = 'block truncate text-sm font-bold tabular-nums';
+const { data = [], currency = 'IDR', error } = Astro.props;
 ---
 
-<Card
-  padding="sm"
-  rounded="card-lg"
-  className={`!p-0 ${className}`}
-  role="region"
-  aria-label="Ledger projections table"
+<section
+  class="card divide-y divide-edge-subtle border border-edge bg-surface"
+  aria-labelledby="forecast-ledger-title"
 >
-  <div class="p-4 sm:p-6 md:p-8 border-b border-edge">
-    <h3 class="text-lg md:text-xl font-bold text-ink tracking-tight leading-none">
-      Ledger Projections
-    </h3>
-    <StatLabel size="sm" color="neutral" className="mt-1">
-      YEARLY BREAKDOWN
-    </StatLabel>
-  </div>
-
+  <header class="px-3 py-3 sm:px-4">
+    <h2 id="forecast-ledger-title" class="text-lg font-bold">
+      Ledger projections
+    </h2>
+    <p class="text-xs text-ink-muted">Yearly breakdown · {currency} · — means unavailable</p>
+  </header>
   {error ? (
-    <div class="p-12 text-center">
-      <p class="text-danger font-medium" role="alert">
-        {error}
-      </p>
-    </div>
+    <p class="p-4 text-danger" role="alert">
+      {error}
+    </p>
   ) : data.length === 0 ? (
-    <div class="p-12 text-center">
-      <p class="text-ink/60 font-medium">
-        Add account balance history to see your plan versus reality.
-      </p>
-    </div>
+    <p class="p-4 text-ink-muted">Add account balance history to see your plan versus reality.</p>
   ) : (
-    <>
-      {/* Below md: one summary per year, months on demand. The grid needs 880px. */}
-      <ul class="divide-y divide-edge md:hidden" data-ledger-list>
-        {data.map((row) => (
-          <li>
-            <details class="group" data-ledger-year-row data-ledger-year={row.year}>
-              <summary class="block cursor-pointer list-none px-4 py-3 hover:bg-surface-raised/40 [&::-webkit-details-marker]:hidden">
-                <span class="flex min-h-11 items-center gap-2">
-                  <ChevronRight
-                    size={16}
-                    class="shrink-0 stroke-current text-ink/50 transition-transform group-open:rotate-90"
-                    aria-hidden="true"
-                  />
-                  <span class="text-sm font-bold text-ink">{row.yearLabel}</span>
-                  <span class="text-xs text-ink/60">{row.months.length} months</span>
-                </span>
-                <span class="grid grid-cols-2 gap-x-4 gap-y-2 pl-6">
-                  <span class="min-w-0">
-                    <span class={mobileValueLabel}>Planned ending</span>
-                    <span class:list={[mobileValue, 'text-accent']}>
-                      {formatValue(row.plannedEndingBalance, currency)}
-                    </span>
-                  </span>
-                  <span class="min-w-0">
-                    <span class={mobileValueLabel}>Actual ending</span>
-                    <span class:list={[mobileValue, 'text-success']}>
-                      {formatValue(row.actualEndingBalance, currency)}
-                    </span>
-                  </span>
-                  <span class="min-w-0">
-                    <span class={mobileValueLabel}>Forecast interest</span>
-                    <span class:list={[mobileValue, 'text-accent font-medium']}>
-                      {formatSignedValue(row.forecastInterestTotal, currency)}
-                    </span>
-                  </span>
-                  <span class="min-w-0">
-                    <span class={mobileValueLabel}>Actual net savings</span>
-                    <span class:list={[mobileValue, 'text-success font-medium']}>
-                      {formatSignedValue(row.actualNetSavingsTotal, currency)}
-                    </span>
-                  </span>
-                </span>
-              </summary>
-              <ul class="divide-y divide-edge-subtle border-t border-edge-subtle bg-surface-raised/20">
-                {row.months.map((month) => (
-                  <li class="grid grid-cols-2 gap-x-4 gap-y-1 py-3 pr-4 pl-10 text-sm">
-                    <span class="col-span-2 text-xs font-semibold text-ink/70">
-                      {month.dateLabel}
-                    </span>
-                    <span class="min-w-0">
-                      <span class={mobileValueLabel}>Planned</span>
-                      <span class="block truncate tabular-nums text-ink">
-                        {formatValue(month.plannedBalance, currency)}
-                      </span>
-                    </span>
-                    <span class="min-w-0">
-                      <span class={mobileValueLabel}>Actual</span>
-                      <span class="block truncate tabular-nums text-ink">
-                        {formatValue(month.actualBalance, currency)}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </li>
-        ))}
-      </ul>
-
-      <div class="table-scroll-hint hidden md:block">
-        <div class="overflow-x-auto">
-          <div class="min-w-[880px]">
-            <div class="grid grid-cols-[1.5fr_repeat(4,minmax(0,1fr))] gap-4 px-6 md:px-8 py-4 md:py-5 border-b border-edge bg-surface-raised/50">
-              <StatLabel size="sm" color="neutral">
-                PERIOD
-              </StatLabel>
-              <StatLabel size="sm" color="accent" className="text-right">
-                PLANNED ENDING BALANCE
-              </StatLabel>
-              <StatLabel size="sm" color="success" className="text-right">
-                ACTUAL ENDING BALANCE
-              </StatLabel>
-              <StatLabel size="sm" color="accent" className="text-right">
-                FORECAST INTEREST
-              </StatLabel>
-              <StatLabel size="sm" color="success" className="text-right">
-                ACTUAL NET SAVINGS
-              </StatLabel>
-            </div>
-
-            <div class="divide-y divide-edge">
-              {data.map((row) => (
-                <details class="group" data-ledger-year-row data-ledger-year={row.year}>
-                  <summary class="grid grid-cols-[1.5fr_repeat(4,minmax(0,1fr))] gap-4 px-6 md:px-8 py-4 md:py-5 cursor-pointer list-none hover:bg-surface-raised/40 transition-colors [&::-webkit-details-marker]:hidden">
-                    <div class="flex items-center gap-3">
-                      <span class="text-ink/40 text-xs font-bold transition-transform group-open:rotate-90">
-                        ▶
-                      </span>
-                      <div class="flex flex-col">
-                        <span class="text-sm font-bold text-ink">{row.yearLabel}</span>
-                        <span class="text-xs text-ink/50 uppercase tracking-widest">
-                          {row.months.length} months
-                        </span>
-                      </div>
-                    </div>
-                    <div class="text-right text-sm font-bold text-accent">
-                      {formatValue(row.plannedEndingBalance, currency)}
-                    </div>
-                    <div class="text-right text-sm font-bold text-success">
-                      {formatValue(row.actualEndingBalance, currency)}
-                    </div>
-                    <div class="text-right text-sm font-medium text-accent">
-                      {formatSignedValue(row.forecastInterestTotal, currency)}
-                    </div>
-                    <div class="text-right text-sm font-medium text-success">
-                      {formatSignedValue(row.actualNetSavingsTotal, currency)}
-                    </div>
-                  </summary>
-
-                  <div class="bg-surface-raised/20 border-t border-edge/60">
-                    {row.months.map((month) => (
-                      <div
-                        class="grid grid-cols-[1.5fr_repeat(4,minmax(0,1fr))] gap-4 px-6 md:px-8 py-3 md:py-4 text-sm"
-                        data-ledger-month-row
-                      >
-                        <div class="font-medium text-ink/70">{month.dateLabel}</div>
-                        <div class="text-right font-medium text-ink">
-                          {formatValue(month.plannedBalance, currency)}
-                        </div>
-                        <div class="text-right font-medium text-ink">
-                          {formatValue(month.actualBalance, currency)}
-                        </div>
-                        <div class="text-right font-medium text-ink/70">
-                          {formatSignedValue(month.forecastInterest ?? 0, currency)}
-                        </div>
-                        <div class="text-right font-medium text-ink/70">
-                          {month.actualNetSavings === null
-                            ? '—'
-                            : formatSignedValue(month.actualNetSavings, currency)}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </details>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <table class="sr-only" aria-label="Ledger projections data table">
-        <thead>
-          <tr>
-            <th>Period</th>
-            <th>Planned Ending Balance</th>
-            <th>Actual Ending Balance</th>
-            <th>Forecast Interest</th>
-            <th>Actual Net Savings</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((row) => (
-            <>
-              <tr>
-                <th scope="row">{`${row.yearLabel} summary`}</th>
-                <td>{formatValue(row.plannedEndingBalance, currency)}</td>
-                <td>{formatValue(row.actualEndingBalance, currency)}</td>
-                <td>{formatSignedValue(row.forecastInterestTotal, currency)}</td>
-                <td>{formatSignedValue(row.actualNetSavingsTotal, currency)}</td>
-              </tr>
-              {row.months.map((month) => (
-                <tr>
-                  <th scope="row">{`${row.yearLabel} ${month.dateLabel}`}</th>
-                  <td>{formatValue(month.plannedBalance, currency)}</td>
-                  <td>{formatValue(month.actualBalance, currency)}</td>
-                  <td>{formatSignedValue(month.forecastInterest ?? 0, currency)}</td>
-                  <td>
-                    {month.actualNetSavings === null
-                      ? '—'
-                      : formatSignedValue(month.actualNetSavings, currency)}
-                  </td>
-                </tr>
-              ))}
-            </>
-          ))}
-        </tbody>
-      </table>
-    </>
+    data.map((year) => (
+      <article class="px-3 py-2 sm:px-4" data-ledger-year-summary={year.year}>
+        <h3 class="mb-1 font-bold">{year.yearLabel}</h3>
+        <ForecastAmounts
+          currency={currency}
+          class="sm:grid-cols-4"
+          amounts={[
+            { label: 'Planned ending', value: year.plannedEndingBalance },
+            { label: 'Actual ending', value: year.actualEndingBalance },
+            { label: 'Forecast interest', value: year.forecastInterestTotal, signed: true },
+            { label: 'Actual net savings', value: year.actualNetSavingsTotal, signed: true },
+          ]}
+        />
+        <details
+          data-ledger-year={year.year}
+          data-testid={`forecast-ledger-year-${year.year}`}
+          class="mt-1"
+        >
+          <summary
+            class="min-h-11 cursor-pointer content-center rounded-sm text-sm font-semibold"
+            data-testid={`forecast-ledger-year-toggle-${year.year}`}
+          >
+            {year.months.length} months in {year.yearLabel}
+          </summary>
+          <ul
+            class="divide-y divide-edge-subtle rounded-card border border-edge bg-surface"
+            role="list"
+          >
+            {year.months.map((month) => (
+              <li
+                class="grid gap-2 p-2 lg:grid-cols-[6rem_minmax(0,1fr)]"
+                data-ledger-month-row={month.key}
+              >
+                <h4 class="font-semibold">{month.dateLabel}</h4>
+                <ForecastAmounts
+                  currency={currency}
+                  class="sm:grid-cols-4"
+                  amounts={[
+                    { label: 'Planned', value: month.plannedBalance },
+                    { label: 'Actual', value: month.actualBalance },
+                    { label: 'Forecast interest', value: month.forecastInterest, signed: true },
+                    { label: 'Actual net savings', value: month.actualNetSavings, signed: true },
+                  ]}
+                />
+              </li>
+            ))}
+          </ul>
+        </details>
+      </article>
+    ))
   )}
-</Card>
+</section>

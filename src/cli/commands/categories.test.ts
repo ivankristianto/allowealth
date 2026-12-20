@@ -4,7 +4,6 @@ import { CategoryService } from '@/services/category.service';
 import {
   runCreate,
   runDelete,
-  runGet,
   runList,
   runUpdate,
   type CategoriesDeps,
@@ -13,7 +12,6 @@ import {
 
 function createDeps(
   spies: {
-    resolveTarget?: (args: Record<string, unknown>) => Promise<unknown>;
     create?: (input: unknown) => Promise<unknown>;
     findById?: (id: string, workspaceId: string) => Promise<unknown>;
     findAll?: (workspaceId: string, filters?: CategoryListFilters) => Promise<unknown>;
@@ -24,7 +22,6 @@ function createDeps(
   } = {}
 ): CategoriesDeps {
   return {
-    resolveTarget: spies.resolveTarget ?? (async () => undefined),
     createService: async () => ({
       create: spies.create ?? (async () => ({ id: 'cat-created' })),
       findById: spies.findById ?? (async () => ({ id: 'cat-1' })),
@@ -41,31 +38,6 @@ function createDeps(
 }
 
 describe('categories command mapping', () => {
-  it('calls resolveTarget in every run path', async () => {
-    const resolveCalls: string[] = [];
-    const deps = createDeps({
-      resolveTarget: async () => {
-        resolveCalls.push('called');
-      },
-    });
-
-    await runCreate(
-      {
-        'workspace-id': 'ws-1',
-        'user-id': 'user-1',
-        name: 'Food',
-        type: 'expense',
-      },
-      deps
-    );
-    await runGet({ id: 'cat-1', 'workspace-id': 'ws-1' }, deps);
-    await runList({ 'workspace-id': 'ws-1' }, deps);
-    await runUpdate({ id: 'cat-1', 'workspace-id': 'ws-1', name: 'Housing' }, deps);
-    await runDelete({ id: 'cat-1', 'workspace-id': 'ws-1', yes: true }, deps);
-
-    expect(resolveCalls).toHaveLength(5);
-  });
-
   it('maps create args to CategoryService.create payload', async () => {
     let payload: unknown;
     const deps = createDeps({

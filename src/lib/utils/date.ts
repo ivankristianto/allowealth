@@ -322,7 +322,11 @@ export function getDatePartsInTimeZone(
   timeZone: string = getRuntimeTimeZone(),
   now: Date = new Date()
 ): { year: number; month: number; day: number } {
-  const [year, month, day] = getCurrentDateISO(timeZone, now).split('-').map(Number);
+  return getISODateParts(getCurrentDateISO(timeZone, now));
+}
+
+export function getISODateParts(date: string): { year: number; month: number; day: number } {
+  const [year, month, day] = date.split('-').map(Number);
   return { year, month, day };
 }
 
@@ -387,17 +391,6 @@ export function getCurrentMonthISO(
   now: Date = new Date()
 ): string {
   return getCurrentDateISO(timeZone, now).slice(0, 7);
-}
-
-/**
- * Get current local date in ISO format (YYYY-MM-DD) without UTC conversion.
- * Use this when comparing calendar-day values from date-only fields.
- */
-export function getCurrentLocalDateISO(date: Date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
 }
 
 // ============================================

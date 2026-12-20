@@ -73,18 +73,22 @@ The backup uses `VACUUM INTO`, so it is consistent even while the server is runn
 Use a custom path when needed:
 
 ```bash
-bun run aw db backup --target sqlite --output /path/to/backup.db
+bun run aw db backup --output /path/to/backup.db
 ```
 
 ## Restore
 
 Restore checks the backup with `PRAGMA integrity_check`, writes it to a temp file next to the target, removes the target's stale `-wal` and `-shm` files and renames the temp file into place. A `.sql` dump is loaded into a fresh database, never into the populated one. Unless you pass `--no-backup`, it first saves a `pre-restore-<timestamp>.db` backup.
 
+Restore stops before replacing the target if the candidate contains no tables or a SQL dump leaves an open transaction.
+
 Stop the app server before restoring. Restore uses the wipe guard, so it needs `--yes`, plus `--force` when the target holds real users.
+
+Automatic restore selects the newest `sqlite-*` backup in the selected source directory. SQLite database files need a `.db`, `.sqlite`, or `.sqlite3` suffix and a SQLite header. Other files qualify as SQL dumps if there is a dump statement in the first 4 KiB. SQLite sidecars are skipped. Pass `--file` for names without the `sqlite-` prefix, SQL dumps with long preambles, or `pre-restore-*.db` backups.
 
 ### Dry run
 
-Validate a backup without restoring it:
+Show which backup would be restored and its format. SQL replay and integrity checks run during restore.
 
 ```bash
 bun run aw db restore --dry-run
@@ -177,5 +181,5 @@ bun run typecheck
 ## See also
 
 - [COMMANDS.md](https://github.com/ivankristianto/allowealth/blob/main/COMMANDS.md) - Complete CLI reference
-- [Database Migrations](/architecture/database-migrations/) - Migration workflow and patterns
+- [Database Migrations](/developers/database-migrations/) - Migration workflow and patterns
 - [Feature Workflow](/developers/feature-workflow/) - Implementation sequence for new features

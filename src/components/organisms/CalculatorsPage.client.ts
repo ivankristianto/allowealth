@@ -1,184 +1,293 @@
-/**
- * Calculators page: keeps the tab in the URL, and the compound interest form posts and swaps in
- * the server-rendered results partial.
- */
-
-import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
-import { isValidCurrency, type Currency } from '@/lib/constants/currency';
-import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
+import { durations, easings } from '@/lib/animation-utils';
+import { formatAmountForDisplay } from '@/lib/formatting/amount-input';
+import { isValidCurrency } from '@/lib/constants/currency';
+import { sanitizeHtmlFragment } from '@/lib/dom/sanitize-fragment';
 import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
+import { parseCalculatorPrincipal } from '@/lib/calculators/principal';
 import { parseCalculatorTab, writeCalculatorTab } from '@/lib/calculators/tabs';
 
-let controller: AbortController | null = null;
-let primaryCurrency: Currency = 'IDR';
-
-function getCalculatorForm(): HTMLFormElement | null {
-  return document.getElementById('compound-calculator-form') as HTMLFormElement | null;
-}
-
-function getResultsContainer(): HTMLElement | null {
-  return document.getElementById('results-container');
-}
-
-function renderResultsHtml(html: string): void {
-  const resultsContainer = getResultsContainer();
-  if (!resultsContainer) return;
-
-  replaceWithSanitizedHtml(resultsContainer, html);
-  resultsContainer.classList.remove('hidden');
-  resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-  const cards = resultsContainer.querySelectorAll('[id$="-card"]');
-  cards.forEach((card, i) => {
-    card.animate(
-      [
-        { opacity: 0, transform: 'translateY(10px)' },
-        { opacity: 1, transform: 'translateY(0)' },
-      ],
-      {
-        duration: 300,
-        delay: i * 100,
-        easing: 'ease-out',
-        fill: 'forwards',
-      }
-    );
-  });
-}
-
-// Show loading state
-function showLoadingState(): void {
-  const form = getCalculatorForm();
-  if (!form) return;
-  const submitButton = form.querySelector('button[type="submit"]') as HTMLButtonElement;
-  if (submitButton) {
-    submitButton.disabled = true;
-    submitButton.classList.add('button-disabled', 'opacity-70', 'cursor-not-allowed');
-  }
-}
-
-// Hide loading state
-function hideLoadingState(): void {
-  const form = getCalculatorForm();
-  if (!form) return;
-  const submitButton = form.querySelector('button[type="submit"]') as HTMLButtonElement;
-  if (submitButton) {
-    submitButton.disabled = false;
-    submitButton.classList.remove('button-disabled', 'opacity-70', 'cursor-not-allowed');
-  }
-}
-
-// Show error message
-function showError(message: string): void {
-  const form = getCalculatorForm();
-
-  // Check if there's already an error alert
-  let errorAlert = document.getElementById('calculator-error');
-  if (!errorAlert) {
-    errorAlert = document.createElement('div');
-    errorAlert.id = 'calculator-error';
-    errorAlert.className = 'alert alert-danger rounded-xl mb-6';
-    errorAlert.innerHTML = `
-      <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-      <span></span>
-    `;
-    form?.prepend(errorAlert);
-  }
-
-  const messageSpan = errorAlert.querySelector('span');
-  if (messageSpan) {
-    messageSpan.textContent = message;
-  }
-
-  // Auto-remove after 5 seconds
-  setTimeout(() => {
-    errorAlert?.remove();
-  }, 5000);
-}
-
-// Form submission handler
-async function handleFormSubmit(e: Event): Promise<void> {
-  e.preventDefault();
-
-  const form = getCalculatorForm();
-  if (!form) return;
-
-  const formData = new FormData(form);
-  const principalRaw = String(formData.get('principal') || '');
-  const principal = parseFloat(stripAmountFormatting(principalRaw, primaryCurrency));
-  const rate = parseFloat(formData.get('rate') as string);
-  const years = parseInt(formData.get('years') as string);
-
-  // Client-side validation
-  if (isNaN(principal) || isNaN(rate) || isNaN(years)) {
-    showError('Please fill in all fields with valid numbers.');
-    return;
-  }
-
-  if (principal < 0 || rate < 0 || years < 1) {
-    showError('Please enter positive values.');
-    return;
-  }
-
-  showLoadingState();
-
-  try {
-    const html = await fetchPartial('/api/calculators/compound', {
-      method: 'POST',
-      json: { principal, rate, years },
-    });
-    renderResultsHtml(html);
-  } catch (error) {
-    if (error instanceof PartialRequestError) {
-      showError(error.message);
-      return;
-    }
-    console.error('Error calculating compound interest:', error);
-    showError('Failed to calculate. Please try again.');
-  } finally {
-    hideLoadingState();
-  }
-}
-
-/** Shows the tab's panel and records it in the URL, so a reload opens the same tab. */
-function showCalculatorTab(event: Event): void {
-  const tab = parseCalculatorTab((event as CustomEvent<{ tabId: string }>).detail?.tabId);
-  document.querySelectorAll<HTMLElement>('[data-calculator]').forEach((panel) => {
-    panel.hidden = panel.dataset.calculator !== tab;
-  });
-  const url = new URL(window.location.href);
-  writeCalculatorTab(url.searchParams, tab);
-  window.history.replaceState({}, '', url.toString());
-}
+let pageController: AbortController | undefined;
 
 function initCalculatorsPage(): void {
-  controller?.abort();
-  controller = new AbortController();
+  pageController?.abort();
+  const page = document.querySelector('[data-calculator-page]');
+  if (!page) return;
+
+  const controller = new AbortController();
+  pageController = controller;
   const { signal } = controller;
 
-  // This runs after every soft navigation; only the calculators page owns `tab` in its URL
-  if (document.querySelector('[data-calculator]')) {
-    document.addEventListener('tab-change', showCalculatorTab, { signal });
-  }
+  page.addEventListener(
+    'tab-change',
+    (event) => {
+      const tab = parseCalculatorTab((event as CustomEvent<{ tabId: string }>).detail.tabId);
+      page.querySelectorAll<HTMLElement>('[role="tabpanel"]').forEach((panel) => {
+        panel.hidden = panel.id !== `${tab}-panel`;
+      });
+      const url = new URL(window.location.href);
+      writeCalculatorTab(url.searchParams, tab);
+      window.history.replaceState(window.history.state, '', url);
+    },
+    { signal }
+  );
 
-  const form = getCalculatorForm();
+  const form = page.querySelector<HTMLFormElement>('#compound-calculator-form');
   if (!form) return;
 
-  // Read primary currency from form data attribute
-  const currencyAttr = form.dataset.primaryCurrency;
-  primaryCurrency = currencyAttr && isValidCurrency(currencyAttr) ? currencyAttr : 'IDR';
-
-  const principalInput = form.querySelector('input[name="principal"]') as HTMLInputElement | null;
-  if (principalInput) {
-    attachAmountFormatter(principalInput, primaryCurrency);
+  const principal = form.querySelector<HTMLInputElement>('#principal');
+  const rate = form.querySelector<HTMLInputElement>('#rate');
+  const years = form.querySelector<HTMLInputElement>('#years');
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const example = form.querySelector<HTMLButtonElement>('[data-calculator-example]');
+  const error = form.querySelector<HTMLElement>('#calculator-error');
+  const results = page.querySelector<HTMLElement>('#results-container');
+  const resultsHeading = page.querySelector<HTMLElement>('#results-heading');
+  const placeholder = page.querySelector<HTMLElement>('#calculator-result-placeholder');
+  const context = page.querySelector<HTMLElement>('#calculator-context');
+  const status = page.querySelector<HTMLElement>('#calculator-status');
+  if (
+    !principal ||
+    !rate ||
+    !years ||
+    !submit ||
+    !example ||
+    !error ||
+    !results ||
+    !resultsHeading ||
+    !placeholder ||
+    !context ||
+    !status
+  ) {
+    return;
   }
 
-  form.addEventListener('submit', handleFormSubmit, { signal });
+  const initialMessage = placeholder.textContent?.trim() ?? '';
+  const currencyAttr = form.dataset.primaryCurrency;
+  const currency = currencyAttr && isValidCurrency(currencyAttr) ? currencyAttr : 'IDR';
+
+  const principalValue = () => parseCalculatorPrincipal(principal.value, currency) ?? NaN;
+  const isPrincipalInRange = (value: number) => value >= 0 && value <= 1_000_000_000_000;
+  const fields = [
+    {
+      input: principal,
+      isValid: () => isPrincipalInRange(principalValue()),
+      message: `Enter a number from 0 to 1 trillion in ${currency}.`,
+    },
+    {
+      input: rate,
+      isValid: () => rate.validity.valid,
+      message: 'Enter a rate from 0 to 100 with up to two decimal places.',
+    },
+    {
+      input: years,
+      isValid: () => years.validity.valid,
+      message: 'Enter a whole number from 1 to 50.',
+    },
+  ].map((field) => {
+    field.input.setAttribute('aria-invalid', 'false');
+    const messageElement = form.querySelector<HTMLElement>(`#${field.input.id}-error`);
+    return {
+      ...field,
+      messageElement,
+      messageText: messageElement?.querySelector('[data-error-text]'),
+    };
+  });
+
+  let pending: AbortController | undefined;
+  let resultAnimation: Animation | undefined;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const setBusy = (busy: boolean): void => {
+    submit.textContent = busy ? 'Calculating…' : 'Calculate';
+    submit.disabled = busy;
+  };
+
+  const cancelCalculation = (): void => {
+    pending?.abort();
+    pending = undefined;
+    setBusy(false);
+  };
+
+  const showFieldError = (field: (typeof fields)[number], invalid: boolean): void => {
+    field.input.setAttribute('aria-invalid', String(invalid));
+    field.input.classList.toggle('input-invalid', invalid);
+    if (!field.messageElement || !field.messageText) return;
+    field.messageText.textContent = invalid ? field.message : '';
+    field.messageElement.hidden = !invalid;
+    if (invalid) field.input.setAttribute('aria-describedby', field.messageElement.id);
+    else field.input.removeAttribute('aria-describedby');
+  };
+
+  const showPlaceholder = (message: string): void => {
+    resultAnimation?.cancel();
+    resultAnimation = undefined;
+    results.replaceChildren();
+    results.hidden = true;
+    context.textContent = '';
+    placeholder.textContent = message;
+    placeholder.hidden = false;
+  };
+
+  const calculate = async (): Promise<void> => {
+    if (pending) return;
+    error.textContent = '';
+    const invalidFields = fields.filter((field) => {
+      const invalid = !field.isValid();
+      showFieldError(field, invalid);
+      return invalid;
+    });
+    if (invalidFields.length) {
+      showPlaceholder('Correct the highlighted fields, then calculate again.');
+      status.textContent =
+        invalidFields.length === 1
+          ? 'One field needs correction.'
+          : `${invalidFields.length} fields need correction.`;
+      invalidFields[0].input.focus();
+      return;
+    }
+
+    const input = {
+      principal: principalValue(),
+      rate: rate.valueAsNumber,
+      years: years.valueAsNumber,
+    };
+
+    const request = new AbortController();
+    const origin = document.activeElement;
+    pending = request;
+    setBusy(true);
+    const keepsFocus = () => {
+      const active = document.activeElement;
+      // Disabling a focused submit button can move focus to the body after this task.
+      return (
+        form.getClientRects().length > 0 &&
+        (active === origin || (origin === submit && active === document.body))
+      );
+    };
+    showPlaceholder('Calculating growth…');
+    status.textContent = 'Calculating growth.';
+    try {
+      const html = await fetchPartial('/api/calculators/compound', {
+        method: 'POST',
+        json: input,
+        signal: request.signal,
+      });
+      if (pending !== request) return;
+
+      const fragment = sanitizeHtmlFragment(html);
+      const balance = fragment.querySelector('#final-balance-card')?.textContent?.trim();
+      const interest = fragment.querySelector('#total-interest-card')?.textContent?.trim();
+      if (!balance || !interest) throw new Error('Incomplete calculator results');
+      results.replaceChildren(fragment);
+      results.hidden = false;
+      placeholder.hidden = true;
+      const period = input.years === 1 ? 'year' : 'years';
+      context.textContent = `${input.years} ${period} · ${input.rate}% annual · ${currency}`;
+      if (keepsFocus()) {
+        resultsHeading.focus({ preventScroll: true });
+        resultsHeading.scrollIntoView({ behavior: 'instant', block: 'nearest' });
+      }
+      status.textContent = `Final balance ${balance}. Total interest ${interest}.`;
+      if (!reducedMotion.matches && results.getClientRects().length) {
+        resultAnimation = results.animate([{ opacity: 0.65 }, { opacity: 1 }], {
+          duration: durations.fast * 1000,
+          easing: `cubic-bezier(${easings.default.join(', ')})`,
+        });
+      }
+    } catch (cause) {
+      if (pending !== request) return;
+      showPlaceholder('Select Calculate to try again.');
+      status.textContent = '';
+      error.textContent =
+        cause instanceof PartialRequestError
+          ? cause.message
+          : 'Failed to calculate. Please try again.';
+    } finally {
+      if (pending === request) {
+        pending = undefined;
+        setBusy(false);
+        if (origin === submit && keepsFocus()) submit.focus({ preventScroll: true });
+      }
+    }
+  };
+
+  controller.signal.addEventListener(
+    'abort',
+    () => {
+      cancelCalculation();
+      resultAnimation?.cancel();
+    },
+    { once: true }
+  );
+  reducedMotion.addEventListener('change', () => resultAnimation?.cancel(), { signal });
+
+  principal.addEventListener(
+    'blur',
+    () => {
+      const amount = principalValue();
+      if (isPrincipalInRange(amount)) {
+        principal.value = formatAmountForDisplay(String(amount), currency);
+      }
+    },
+    { signal }
+  );
+
+  form.addEventListener(
+    'submit',
+    (event) => {
+      event.preventDefault();
+      void calculate();
+    },
+    { signal }
+  );
+
+  form.addEventListener(
+    'input',
+    (event) => {
+      const field = fields.find(({ input }) => input === event.target);
+      if (field?.input.getAttribute('aria-invalid') === 'true' && field.isValid()) {
+        showFieldError(field, false);
+        status.textContent = '';
+        if (fields.every(({ input }) => input.getAttribute('aria-invalid') !== 'true')) {
+          showPlaceholder(initialMessage);
+        }
+      }
+      if (pending || !results.hidden || error.textContent) {
+        cancelCalculation();
+        error.textContent = '';
+        showPlaceholder('Scenario edited. Select Calculate to update the results.');
+        status.textContent = 'Scenario edited. Calculate to update results.';
+      }
+    },
+    { signal }
+  );
+
+  form.addEventListener(
+    'reset',
+    () => {
+      cancelCalculation();
+      fields.forEach((field) => showFieldError(field, false));
+      error.textContent = '';
+      showPlaceholder(initialMessage);
+      status.textContent = 'Scenario cleared.';
+      principal.focus();
+    },
+    { signal }
+  );
+
+  example.addEventListener(
+    'click',
+    () => {
+      cancelCalculation();
+      principal.value = formatAmountForDisplay(currency === 'IDR' ? '10000000' : '10000', currency);
+      rate.value = '5';
+      years.value = '5';
+      form.requestSubmit();
+    },
+    { signal }
+  );
 }
 
 initCalculatorsPage();
 document.addEventListener('astro:page-load', initCalculatorsPage);
-document.addEventListener('astro:before-swap', () => {
-  controller?.abort();
-});
+document.addEventListener('astro:before-swap', () => pageController?.abort());

@@ -7,9 +7,9 @@ import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from './currency';
  * Workspace-level settings that apply to all members of a workspace.
  */
 
-/**
- * Allowed workspace meta keys - only these keys can be stored in workspace_meta
- */
+export const DEFAULT_WORKSPACE_TIMEZONE = 'UTC';
+
+/** Allowed keys for workspace_meta. */
 export const WORKSPACE_META_KEYS = {
   CURRENCY: 'currency',
   SECONDARY_CURRENCY: 'secondary_currency',
@@ -19,6 +19,8 @@ export const WORKSPACE_META_KEYS = {
   FORECAST_ANNUAL_RATE: 'forecast_annual_rate',
   ONBOARDING_EXPENSE_SKIPPED: 'onboarding_expense_skipped',
   TIMEZONE: 'timezone',
+  FIRE_SETTINGS: 'fire_settings',
+  SCHEDULE_SETTINGS: 'schedule_settings',
 } as const;
 
 /**
@@ -37,7 +39,9 @@ export const WORKSPACE_META_DEFAULTS: Record<WorkspaceMetaKey, string> = {
   [WORKSPACE_META_KEYS.FORECAST_MONTHLY_TOPUP]: '5000000',
   [WORKSPACE_META_KEYS.FORECAST_ANNUAL_RATE]: '7',
   [WORKSPACE_META_KEYS.ONBOARDING_EXPENSE_SKIPPED]: 'false',
-  [WORKSPACE_META_KEYS.TIMEZONE]: 'UTC',
+  [WORKSPACE_META_KEYS.TIMEZONE]: DEFAULT_WORKSPACE_TIMEZONE,
+  [WORKSPACE_META_KEYS.FIRE_SETTINGS]: '',
+  [WORKSPACE_META_KEYS.SCHEDULE_SETTINGS]: '',
 };
 
 /**
@@ -128,5 +132,5 @@ export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
   monthlyIncome: {},
   forecastMonthlyTopup: 5000000,
   forecastAnnualRate: 7,
-  timezone: 'UTC',
+  timezone: DEFAULT_WORKSPACE_TIMEZONE,
 };

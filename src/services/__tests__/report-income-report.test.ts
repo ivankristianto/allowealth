@@ -580,6 +580,54 @@ describe('Income Report Integration', () => {
   });
 
   describe('edge cases', () => {
+    it('groups matching sources in the overview and keeps their drilldown IDs in income detail', async () => {
+      const date = new Date(2024, 3, 15, 12);
+      const ids = [CAT_SALARY, `old-salary-${nanoid(8)}`];
+      db.insert(schema.categories)
+        .values({
+          id: ids[1],
+          workspace_id: WORKSPACE_ID,
+          created_by_user_id: USER_A,
+          name: 'Salary',
+          type: 'income',
+          income_source_type: 'active',
+          is_active: false,
+        })
+        .run();
+      db.insert(schema.transactions)
+        .values(
+          ids.map((id) => ({
+            id: nanoid(),
+            workspace_id: WORKSPACE_ID,
+            created_by_user_id: USER_A,
+            category_id: id,
+            account_id: ACCOUNT_ID,
+            type: 'income' as const,
+            amount: '100000',
+            currency: CURRENCY,
+            transaction_date: date,
+          }))
+        )
+        .run();
+
+      const overview = await reportService.getOverviewReport(
+        WORKSPACE_ID,
+        '2024-04',
+        'monthly',
+        CURRENCY
+      );
+      const details = await reportService.getIncomeReport(
+        WORKSPACE_ID,
+        '2024-04',
+        'monthly',
+        CURRENCY
+      );
+      expect(overview.incomePreview.topCategories).toEqual([
+        { name: 'Salary', value: '200000', sourceType: 'active' },
+      ]);
+      expect(details.sourceMix.map((row) => row.id).sort()).toEqual(ids.sort());
+    });
+
     it('categories missing income_source_type default to other', async () => {
       // CAT_NO_SOURCE was created without explicit income_source_type
       // Schema defaults it to 'other'

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
+import { legacyTargetArgs } from '../lib/common-args';
 import demoCommand, { demoResetSteps } from './demo';
 
 describe('demo command', () => {
@@ -11,16 +12,12 @@ describe('demo command', () => {
     expect(command.subCommands.reset).toBeDefined();
   });
 
-  it('reset command supports target selection', () => {
+  it('reset accepts the legacy SQLite target flag', () => {
     const command = demoCommand as unknown as {
-      subCommands: {
-        reset: {
-          args: Record<string, { alias?: string }>;
-        };
-      };
+      subCommands: { reset: { args: Record<string, unknown> } };
     };
 
-    expect(command.subCommands.reset.args.target).toBeDefined();
+    expect(command.subCommands.reset.args.target).toBe(legacyTargetArgs.target);
   });
 
   it('reset requires the shared --yes and --force wipe flags', () => {

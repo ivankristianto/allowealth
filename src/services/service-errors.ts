@@ -194,3 +194,22 @@ export class SuperAdminServiceError extends ServiceError {
     this.name = 'SuperAdminServiceError';
   }
 }
+
+export class AnalyticsServiceError extends ServiceError {
+  constructor(
+    code: ServiceErrorCode,
+    message: string,
+    statusCode: number = 400,
+    details?: Record<string, unknown>
+  ) {
+    super(code, message, statusCode, details);
+    this.name = 'AnalyticsServiceError';
+  }
+}
+
+export class ScheduleServiceError extends ServiceError {
+  constructor(code: ServiceErrorCode, message: string, statusCode: number = 400) {
+    super(code, message, statusCode);
+    this.name = 'ScheduleServiceError';
+  }
+}

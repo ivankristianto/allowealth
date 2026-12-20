@@ -106,14 +106,20 @@ describe('installer middleware', () => {
     expect((response as Response).headers.get('Location')).toBe('/login');
   });
 
-  test('returns 500 when migration fails', async () => {
+  test('returns a generic setup page when migration fails', async () => {
     mockIsMigrationApplied.mockReturnValue(false);
     mockRunSqliteMigrations.mockImplementation(() => {
-      throw new Error('permission denied');
+      throw new Error('permission denied: /synthetic/installer.sqlite');
     });
     const ctx = createMockContext('/');
     const response = await installerGuard(ctx, next);
-    expect((response as Response).status).toBe(500);
+    const failure = response as Response;
+    expect(failure.status).toBe(500);
+    expect(failure.headers.get('Cache-Control')).toBe('no-store');
+    const html = await failure.text();
+    expect(html).toContain('Setup could not finish');
+    expect(html).not.toContain('permission denied');
+    expect(html).not.toContain('/synthetic/installer.sqlite');
   });
 
   test('returns 500 to all concurrent waiters when migration fails', async () => {

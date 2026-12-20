@@ -30,6 +30,11 @@ describe('releaseOutcome', () => {
     expect(releaseOutcome(-57, 390)).toBe('open');
     expect(releaseOutcome(-40, 390)).toBe('close');
   });
+
+  it('only opens a row that opts out of the full swipe, however far it is dragged', () => {
+    expect(releaseOutcome(-390, 390, false)).toBe('open');
+    expect(releaseOutcome(-40, 390, false)).toBe('close');
+  });
 });
 
 describe('long press', () => {

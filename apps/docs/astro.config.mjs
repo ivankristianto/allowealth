@@ -37,6 +37,7 @@ export default defineConfig({
             { slug: 'end-users/accounts' },
             { slug: 'end-users/reports' },
             { slug: 'end-users/forecast' },
+            { slug: 'end-users/schedule' },
             { slug: 'end-users/calculators' },
             { slug: 'end-users/settings' },
             { slug: 'end-users/profile-security' },
@@ -51,6 +52,7 @@ export default defineConfig({
           items: [
             { slug: 'developers/setup-and-deployment' },
             { slug: 'developers/feature-workflow' },
+            { slug: 'developers/database-migrations' },
           ],
         },
         {

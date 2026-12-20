@@ -1,0 +1,1 @@
+ALTER TABLE `schedule_receipts` ADD `due_month` text;

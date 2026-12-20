@@ -53,6 +53,7 @@ interface ToastTimer {
 const timers = new Map<string, ToastTimer>();
 
 export const toasts = atom<ToastMessage[]>([]);
+export const exitingToastId = atom<string | null>(null);
 
 export function addToast(
   message: string,
@@ -90,7 +91,7 @@ function startTimer(id: string): void {
   const timer = timers.get(id);
   if (!timer) return;
   timer.endsAt = Date.now() + timer.remainingMs;
-  timer.timeout = setTimeout(() => removeToast(id), timer.remainingMs);
+  timer.timeout = setTimeout(() => removeToast(id, { animate: true }), timer.remainingMs);
 }
 
 /** Drops the timer; a paused one is resumed first so whatever waits on it carries on. */
@@ -125,11 +126,22 @@ export function resumeToast(id: string): void {
   timer.onPauseChange?.(false);
 }
 
-export function removeToast(id: string): void {
+export function removeToast(id: string, options?: { animate?: boolean }): void {
   stopTimer(id);
   const currentToasts = toasts.get();
   const filteredToasts = currentToasts.filter((t) => t.id !== id);
-  toasts.set(filteredToasts);
+  if (!options?.animate) {
+    toasts.set(filteredToasts);
+    return;
+  }
+
+  const previous = exitingToastId.get();
+  exitingToastId.set(id);
+  try {
+    toasts.set(filteredToasts);
+  } finally {
+    exitingToastId.set(previous);
+  }
 }
 
 /**

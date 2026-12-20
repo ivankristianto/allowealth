@@ -1,22 +1,9 @@
 ---
-/**
- * BudgetSummaryPartial
- *
- * Server-rendered partial for budget summary section.
- * Used by both initial page render and API HTML responses.
- *
- * Part of the Interactive Page Architecture pattern.
- * See: docs/architecture/002-interactive-pages.md
- *
- * @param {number} totalAllocated - Total monthly budget pot
- * @param {number} totalSpent - Aggregate spending amount
- * @param {Array} distribution - Category distribution for allocation bar
- * @param {string} currency - Currency code (IDR or USD)
- */
-
 import BudgetSummary from '@components/organisms/BudgetSummary.astro';
 import type { AllocationDistribution } from '@/lib/utils/budget';
 import type { Currency } from '@/lib/enums';
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import { formatMonthYear } from '@/lib/utils/date';
 
 // Re-export the distribution item interface from the organism for external use
 export interface DistributionItem {
@@ -33,6 +20,9 @@ export interface Props {
   totalCategories?: number;
   overBudgetCount?: number;
   criticalCount?: number;
+  totalExpenses: string;
+  range: 'monthly' | 'yearly';
+  budgetMonth?: Date;
 }
 
 const {
@@ -43,15 +33,44 @@ const {
   totalCategories = 0,
   overBudgetCount = 0,
   criticalCount = 0,
+  totalExpenses,
+  range,
+  budgetMonth,
 } = Astro.props;
 ---
 
-<BudgetSummary
-  totalAllocated={totalAllocated}
-  totalSpent={totalSpent}
-  distribution={distribution}
-  currency={currency}
-  totalCategories={totalCategories}
-  overBudgetCount={overBudgetCount}
-  criticalCount={criticalCount}
+<SummaryStrip
+  slim
+  exactAmounts
+  ariaLabel="Expense summary"
+  className="mb-3"
+  items={[
+    {
+      key: 'expenses',
+      label: range === 'yearly' ? 'Annual spending' : 'Total expenses',
+      amounts: [{ amount: totalExpenses, currency }],
+      tone: 'danger',
+    },
+  ]}
 />
+{budgetMonth ? (
+  <div class="space-y-2">
+    {range === 'yearly' && (
+      <h2 class="text-sm font-semibold text-ink-muted">
+        Budget snapshot · {formatMonthYear(budgetMonth)}
+      </h2>
+    )}
+    <BudgetSummary
+      filterable={range === 'monthly'}
+      totalAllocated={totalAllocated}
+      totalSpent={totalSpent}
+      distribution={distribution}
+      currency={currency}
+      totalCategories={totalCategories}
+      overBudgetCount={overBudgetCount}
+      criticalCount={criticalCount}
+    />
+  </div>
+) : (
+  <p class="alert alert-warning text-sm">The budget snapshot could not be loaded.</p>
+)}

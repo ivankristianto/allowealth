@@ -3,21 +3,19 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { budgetService, workspaceMetaService } from '@/services';
 import { successResponse, errorResponse, getWorkspaceUser } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
-import { getDatePartsInTimeZone } from '@/lib/utils/date';
 import {
   HTML_RENDER_REQUEST_REQUIRED_MESSAGE,
   createRenderHelper,
   isRejectedHtmlRenderRequest,
 } from '@/lib/api/renderResponse';
-import { formatCurrency } from '@/lib/formatting';
-import { calculateAllocationDistribution } from '@/lib/utils/budget';
+import { getBudgetAdvice } from '@/lib/budget/ledger';
 import { getCopyBudgetAvailability } from '@/lib/utils/budget-copy';
 import { getMonthName } from '@/lib/utils/date';
 import { isValidCurrency } from '@/lib/constants/currency';
 
 // Import partial components for HTML rendering
-import BudgetSummaryPartial from '@/components/partials/BudgetSummaryPartial.astro';
-import BudgetCardGridPartial from '@/components/partials/BudgetCardGridPartial.astro';
+import BudgetLedgerSummary from '@/components/partials/BudgetLedgerSummary.astro';
+import BudgetAllocationMix from '@/components/partials/BudgetAllocationMix.astro';
 import BudgetAdviceBannerPartial from '@/components/partials/BudgetAdviceBannerPartial.astro';
 import BudgetCopyActionPartial from '@/components/partials/BudgetCopyActionPartial.astro';
 import BudgetTable from '@/components/organisms/BudgetTable.astro';
@@ -31,7 +29,7 @@ import { renderPartials } from '@/lib/islands/partials';
  *   - month: number (optional, defaults to current month)
  *   - currency: Currency (optional, defaults to 'IDR')
  *   - _render: 'html' | 'json' (optional, defaults to 'json')
- *   - _partial: 'summary' | 'cards' | 'advice' | 'all' (optional, defaults to 'all')
+ *   - _partial: 'summary' | 'allocation' | 'table' | 'advice' | 'all' (optional, defaults to 'all')
  * Note: summary responses also include copy-action HTML for action bar sync.
  */
 export const GET: APIRoute = async (context) => {
@@ -51,7 +49,7 @@ export const GET: APIRoute = async (context) => {
     const partial = url.searchParams.get('_partial') || 'all';
 
     // Default to current month if not specified
-    const today = getDatePartsInTimeZone(await workspaceMetaService.getTimezone(auth.workspaceId));
+    const today = await workspaceMetaService.getWorkspaceDateParts(auth.workspaceId);
     const year = yearParam ? parseInt(yearParam, 10) : today.year;
     const month = monthParam ? parseInt(monthParam, 10) : today.month;
     const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(
@@ -101,13 +99,6 @@ export const GET: APIRoute = async (context) => {
 
       // Render summary partial
       if (partial === 'all' || partial === 'summary') {
-        const distribution = calculateAllocationDistribution(
-          budgetData.categories.map((cat) => ({
-            name: cat.category_name,
-            budget_amount: cat.budget_amount,
-            spent_amount: cat.spent_amount,
-          }))
-        );
         const budgetCount =
           budgetData.categories.filter((category) => Number(category.budget_amount) > 0).length ||
           0;
@@ -130,26 +121,9 @@ export const GET: APIRoute = async (context) => {
             ? `Budgets already exist for ${nextMonthDisplay}`
             : '';
 
-        const totalCategories = budgetData.categories.length;
-        const overBudgetCount = budgetData.categories.filter(
-          (cat) => cat.status === 'exceeded'
-        ).length;
-        const criticalCount = budgetData.categories.filter(
-          (cat) => cat.percentage_used >= 150
-        ).length;
-
-        const summaryHtml = await container.renderToString(BudgetSummaryPartial, {
-          props: {
-            totalAllocated: parseFloat(budgetData.total_budget || '0'),
-            totalSpent: parseFloat(budgetData.total_spent || '0'),
-            distribution,
-            currency: selectedCurrency,
-            totalCategories,
-            overBudgetCount,
-            criticalCount,
-          },
+        parts.summary = await container.renderToString(BudgetLedgerSummary, {
+          props: { budget: budgetData, currency: selectedCurrency },
         });
-        parts.summary = summaryHtml;
 
         const copyActionHtml = await container.renderToString(BudgetCopyActionPartial, {
           props: {
@@ -161,45 +135,33 @@ export const GET: APIRoute = async (context) => {
         parts['copy-action'] = copyActionHtml;
       }
 
-      // Render cards partial
-      if (partial === 'all' || partial === 'cards') {
-        const cardsHtml = await container.renderToString(BudgetCardGridPartial, {
-          props: {
-            budgets: budgetData.categories,
-            currency: selectedCurrency,
-            month,
-            year,
-          },
+      if (partial === 'all' || partial === 'allocation') {
+        parts.allocation = await container.renderToString(BudgetAllocationMix, {
+          props: { budget: budgetData, currency: selectedCurrency },
         });
-        parts.cards = cardsHtml;
+      }
 
-        // Render table partial alongside cards (same data, different view)
-        const tableHtml = await container.renderToString(BudgetTable, {
-          props: {
-            budgets: budgetData.categories,
-            currency: selectedCurrency,
-            month,
-            year,
-          },
+      // The former selector is an alias for the ledger fragment only.
+      const includeTable = partial === 'all' || partial === 'table' || partial === 'cards';
+      if (includeTable) {
+        parts.table = await container.renderToString(BudgetTable, {
+          props: { budgets: budgetData.categories, currency: selectedCurrency, month, year },
         });
-        parts.table = tableHtml;
       }
 
       // Render advice partial
       if (partial === 'all' || partial === 'advice') {
-        // Fetch alerts to generate advice data
-        const alerts = await budgetService.getAlerts(auth.workspaceId, selectedCurrency, perf);
-        const adviceData = generateAdviceData(alerts, selectedCurrency);
+        const adviceData = getBudgetAdvice(budgetData.categories, selectedCurrency);
 
         const adviceHtml = await container.renderToString(BudgetAdviceBannerPartial, {
-          props: { adviceData },
+          props: { adviceData, period: `${year}-${String(month).padStart(2, '0')}` },
         });
         parts.advice = adviceHtml;
       }
 
       // Include category-budget ID mapping so client can update
       // data-expense-categories after DOM injection (needed for inline editing)
-      if (partial === 'all' || partial === 'cards') {
+      if (includeTable) {
         const categoryBudgetMeta = budgetData.categories.map((cat) => ({
           id: cat.category_id,
           budget_id: cat.budget_id,
@@ -225,50 +187,3 @@ export const GET: APIRoute = async (context) => {
       : errorResponse('Failed to fetch budget overview', 500);
   }
 };
-
-/**
- * Generate structured advice data from budget alerts
- */
-interface AdviceData {
-  categoryName: string;
-  status: 'exceeded' | 'warning';
-  amount: string;
-  percentageUsed?: number;
-}
-
-function generateAdviceData(
-  alerts: Awaited<ReturnType<typeof budgetService.getAlerts>>,
-  currency: Currency
-): AdviceData | null {
-  if (alerts.length === 0) return null;
-
-  const exceededCategories = alerts.filter((a) => a.status === 'exceeded');
-  const warningCategories = alerts.filter((a) => a.status === 'warning');
-
-  if (exceededCategories.length > 0) {
-    const category = exceededCategories[0];
-    const overage = formatCurrency(category.overage, currency);
-    return {
-      categoryName: category.category_name,
-      status: 'exceeded',
-      amount: overage,
-    };
-  }
-
-  if (warningCategories.length > 0) {
-    const category = warningCategories[0];
-    const budgetAmount = parseFloat(category.budget_amount);
-    const spentAmount = parseFloat(category.spent_amount);
-    const percentageUsed = budgetAmount > 0 ? Math.round((spentAmount / budgetAmount) * 100) : 0;
-    const remaining = budgetAmount - spentAmount;
-    const remainingFormatted = formatCurrency(Math.max(0, remaining).toString(), currency);
-    return {
-      categoryName: category.category_name,
-      status: 'warning',
-      amount: remainingFormatted,
-      percentageUsed,
-    };
-  }
-
-  return null;
-}
