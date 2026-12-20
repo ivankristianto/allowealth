@@ -21,7 +21,7 @@ Accounts are the foundation of your financial tracking in Allowealth. They repre
 Allowealth groups accounts into three main categories:
 
 - **Liquid Accounts**: Cash, bank accounts, and e-wallets that you can access immediately.
-- **Non-Liquid Accounts**: Investments like mutual funds, bonds, stocks, and cryptocurrency.
+- **Non-Liquid Accounts**: Investments like mutual funds, bonds, stocks, and cryptocurrency. An account in a category with no type of its own, such as Other, has a **Report as** choice: gold, insurance cash value or retirement. Reports and the FIRE allocation use it.
 - **Debt Accounts**: Credit cards and loans that represent your liabilities.
 
 ### Portfolio Summary

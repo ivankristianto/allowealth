@@ -65,17 +65,25 @@ export default defineCommand({
     docs: defineCommand({
       meta: {
         name: 'docs',
-        description: 'Generate the schema diagram page (docs/architecture/database-schema.html)',
+        description:
+          'Generate the schema docs (docs/architecture/database-schema.html and database-schema.md)',
       },
       args: {
         out: {
           type: 'string',
-          description: 'Output path (default: docs/architecture/database-schema.html)',
+          description: 'HTML output path (default: docs/architecture/database-schema.html)',
+        },
+        'markdown-out': {
+          type: 'string',
+          description: 'Markdown output path (default: docs/architecture/database-schema.md)',
         },
       },
       async run({ args }) {
         const { runSchemaDocCommand } = await import('../lib/schema-doc');
-        runSchemaDocCommand({ out: args.out as string | undefined });
+        runSchemaDocCommand({
+          out: args.out as string | undefined,
+          markdownOut: args['markdown-out'] as string | undefined,
+        });
       },
     }),
     seed: defineCommand({

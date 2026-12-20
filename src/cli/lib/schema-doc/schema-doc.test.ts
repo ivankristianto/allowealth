@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import * as schema from '@/db/schema/sqlite';
 import * as userMfa from '@/db/schema/sqlite/user-mfa';
 import * as userMfaBackupCodes from '@/db/schema/sqlite/user-mfa-backup-codes';
-import { generateSchemaDoc } from './index';
+import { DEFAULT_SCHEMA_DOC_PATH, generateSchemaDoc, generateSchemaMarkdown } from './index';
+import { DEFAULT_SCHEMA_MARKDOWN_PATH, renderSchemaMarkdown } from './markdown';
 import { collectTables, findGroupingProblems, renderReference } from './reference';
 
 const tables = collectTables([schema, userMfa, userMfaBackupCodes]);
@@ -42,4 +44,46 @@ describe('schema doc', () => {
     expect(html).toContain('4 October 2026');
     expect(html.match(/<svg class="diagram"/g)).toHaveLength(3);
   });
+
+  it('keeps the committed Markdown reference in step with the schema', () => {
+    // Fails after a schema change until `bun run aw db docs` is run and the output committed.
+    expect(readFileSync(DEFAULT_SCHEMA_MARKDOWN_PATH, 'utf8')).toBe(generateSchemaMarkdown());
+  });
+
+  it('keeps the committed HTML reference in step with the schema', () => {
+    const committed = readFileSync(DEFAULT_SCHEMA_DOC_PATH, 'utf8');
+    const generatedAt = committed.match(/Generated (\d{1,2} [A-Z][a-z]+ \d{4})/)?.[1];
+    expect(generatedAt).toBeDefined();
+    expect(committed).toBe(generateSchemaDoc(new Date(`${generatedAt} UTC`)));
+  });
+
+  it('draws a one-to-one link when the foreign key is the primary key', () => {
+    const markdown = renderSchemaMarkdown(tables, [
+      { title: 'Schedule', note: '', tables: ['account_schedules', 'schedule_receipts'] },
+    ]);
+    expect(markdown).toContain('accounts ||--o| account_schedules : "account_id"');
+    expect(markdown).toContain('transactions ||--o| schedule_receipts : "transaction_id"');
+    expect(markdown).toContain('accounts ||--o{ schedule_receipts : "account_id"');
+    expect(markdown).toContain('| `account_id` | text | no |  | PK; FK → `accounts`, cascade |');
+  });
+
+  const generatedRelationships = new Set(
+    generateSchemaMarkdown()
+      .split('\n')
+      .filter((line) => line.includes('--'))
+      .map((line) => line.trim())
+  );
+  for (const path of [
+    'docs/architecture/004-database-schema.md',
+    'docs/architecture/018-investment-schedule.md',
+  ]) {
+    it(`draws only foreign keys that exist in ${path}`, () => {
+      const drawn = [...readFileSync(path, 'utf8').matchAll(/```mermaid\n([\s\S]*?)```/g)]
+        .flatMap((block) => (block[1] ?? '').split('\n'))
+        .map((line) => line.trim())
+        .filter((line) => line.includes('--'));
+      expect(drawn.length).toBeGreaterThan(0);
+      expect(drawn.filter((line) => !generatedRelationships.has(line))).toEqual([]);
+    });
+  }
 });

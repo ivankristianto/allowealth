@@ -34,6 +34,21 @@ View annual summaries:
 
 Switch between monthly and yearly views using the toggle in the header.
 
+### FIRE Report
+
+Open **FIRE** from the Reports overview. It reads a range of months, chosen with links or a month picker, and shows:
+
+- **Headline figures**: true savings rate, true monthly burn, spot net worth, liquid runway and passive coverage (how much of your burn passive income pays for)
+- **FIRE simulator**: change the return, target age, excess cash, installments or spending trim and see the portfolio at your target age
+- **Monthly income vs net burn**: a chart with the same figures as a table
+- **Top categories**, **Asset and currency allocation**, **Installment roll-off** and **Sinking funds**
+
+All amounts are in your primary currency. A month in your secondary currency converts at that month's exchange rate, and balances convert at the latest one. If a rate is missing, the report says so and links to **Settings → Exchange rates**.
+
+Averages divide by the months from your first record in the range, so months before you started tracking do not count as zero spending. The basis is printed under the burn figure.
+
+How a category counts toward burn is set on the category under **Counts toward burn as**: everyday spending, fixed obligation, pass-through (paid back or passed on) or forced savings. Income counts as passive when the category's **Income Source** is set to passive income.
+
 ## Summary Cards
 
 The top section displays key metrics:

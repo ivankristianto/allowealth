@@ -303,3 +303,10 @@ burn and savings rate; the portfolio). At 1280px both tables fit. On a phone wha
 scrolls sideways under the app's scroll cue. Chart axes carry their unit in words above the
 chart ("IDR · millions"). Categories and allocation are HTML bars with their figures beside
 them, not canvases, in ink and accent tints: status colours keep their meaning.
+
+## Related
+
+- [ADR 004](004-database-schema.md) and the generated [schema reference](database-schema.md)
+  cover `exchange_rates`, `sinking_funds`, `account_cashflows` and `budget_categories.intent`.
+- [ADR 018](018-investment-schedule.md): the investment schedule reuses the passive income test,
+  the FX converter and `default_fx_rate` from this ADR.
