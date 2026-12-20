@@ -5,6 +5,7 @@ import { makeAccountStale } from '../helpers/account-age';
 import {
   createAccountViaAPI,
   createCategoryViaAPI,
+  createTransactionViaAPI,
   csrfHeaders,
   registerUserViaAPI,
   setBudgetViaAPI,
@@ -53,6 +54,49 @@ async function horizontalOverflow(page: Page): Promise<number> {
       element = element.parentElement;
     }
     return widest;
+  });
+}
+
+/**
+ * Amounts in the report that break across lines or run past the screen or their panel.
+ * Also returns how many twelve-digit amounts each panel shows, so the check cannot pass on nothing.
+ */
+async function amountLayout(page: Page) {
+  return page.evaluate(() => {
+    const report = document.querySelector('[data-fire-report]')!;
+    const broken: string[] = [];
+    const large: Record<string, number> = {};
+    const walker = document.createTreeWalker(report, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? '';
+      for (const match of text.matchAll(/-?(?:Rp|\$)\d[\d.,]*/g)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        const rects = [...range.getClientRects()].filter((rect) => rect.width > 1);
+        if (rects.length === 0) continue;
+        const parent = node.parentElement!;
+        const section = parent.closest('section[data-testid], details') ?? report;
+        const panel = parent.closest('[data-kpi]') ?? section;
+        const name =
+          panel.getAttribute('data-kpi') ??
+          parent.closest('table')?.id ??
+          section.getAttribute('data-testid') ??
+          (section.matches('details') ? 'stale' : 'report');
+        if (match[0].replace(/\D/g, '').length >= 12) large[name] = (large[name] ?? 0) + 1;
+
+        const scrolls = parent.closest('[data-table-scroll]') !== null;
+        const bounds = panel.getBoundingClientRect();
+        const left = Math.min(...rects.map((rect) => rect.left));
+        const right = Math.max(...rects.map((rect) => rect.right));
+        const wrapped = new Set(rects.map((rect) => Math.round(rect.top))).size > 1;
+        const outside =
+          !scrolls &&
+          (left < bounds.left - 0.5 || right > bounds.right + 0.5 || right > innerWidth);
+        if (wrapped || outside) broken.push(`${name}: ${match[0]}`);
+      }
+    }
+    return { broken, large };
   });
 }
 
@@ -686,4 +730,137 @@ test.describe('exchange rates', () => {
       await context.close();
     }
   });
+});
+
+test.describe('large amounts', () => {
+  for (const viewport of VIEWPORTS) {
+    test(`twelve-digit amounts stay on one line at ${viewport.width}x${viewport.height}`, async ({
+      browser,
+      baseURL,
+    }) => {
+      const context = await browser.newContext({ baseURL, storageState: undefined, viewport });
+      const page = await context.newPage();
+      const errors = watchConsole(page);
+      const request = page.request;
+      const lastMonth = monthKey(-1);
+      try {
+        await registerUserViaAPI(request, {
+          email: `fire-large-${randomUUID()}@example.com`,
+          password: 'TestPassword123!',
+          name: 'Fire Large User',
+        });
+        await page.goto('/onboarding');
+        const settings = await request.put(`${E2E_BASE_URL}/api/workspace/settings`, {
+          headers: await csrfHeaders(request),
+          data: { currency: 'IDR', secondaryCurrency: 'USD', monthlyIncome: { IDR: '1000000' } },
+        });
+        expect(settings.ok()).toBe(true);
+        await postJson(request, '/api/exchange-rates', {
+          rates: [{ base_currency: 'USD', quote_currency: 'IDR', month: lastMonth, rate: '16000' }],
+        });
+
+        const category = (name: string, type: 'income' | 'expense', intent?: string) =>
+          postJson(request, '/api/categories', {
+            name,
+            type,
+            icon: 'tag',
+            color: DEFAULT_CATEGORY_COLOR,
+            ...(intent ? { intent } : {}),
+          });
+        const salary = await category('Large Salary', 'income');
+        const rent = await category('Large Rent', 'expense', 'fixed_obligation');
+        const food = await category('Large Food', 'expense');
+        const travel = await category('Large Work Travel', 'expense', 'pass_through');
+
+        const vault = await createAccountViaAPI(request, {
+          name: 'Large Vault',
+          type: 'cash',
+          balance: 345_678_901_234,
+        });
+        await createAccountViaAPI(request, {
+          name: 'Large Shares',
+          type: 'stock',
+          balance: 234_567_890_123,
+        });
+        await createAccountViaAPI(request, {
+          name: 'Large Dollars',
+          type: 'bank_account',
+          balance: 7_654_321,
+          currency: 'USD',
+        });
+        const jar = await createAccountViaAPI(request, {
+          name: 'Large Old Jar',
+          type: 'cash',
+          balance: 111_222_333_444,
+        });
+        makeAccountStale(jar.id);
+
+        const entries = [
+          { type: 'income', amount: 456_789_012_345, categoryId: salary.id },
+          { type: 'expense', amount: 123_456_789_012, categoryId: rent.id },
+          { type: 'expense', amount: 111_111_111_111, categoryId: food.id },
+          { type: 'expense', amount: 100_200_300_400, categoryId: travel.id },
+        ] as const;
+        for (const entry of entries) {
+          await createTransactionViaAPI(request, {
+            ...entry,
+            accountId: vault.id,
+            date: `${lastMonth}-15`,
+          });
+        }
+        await postJson(request, '/api/recurring', {
+          name: 'Large Installment',
+          type: 'expense',
+          amount: '100200300400',
+          currency: 'IDR',
+          category_id: rent.id,
+          account_id: vault.id,
+          frequency: 'monthly',
+          day_of_month: 5,
+          start_date: `${monthKey(1)}-05`,
+          total_occurrences: 10,
+          is_installment: true,
+        });
+        await postJson(request, '/api/sinking-funds', {
+          name: 'Large Fund',
+          target_amount: '900800700600',
+          monthly_allocation: '100200300400',
+          currency: 'IDR',
+          start_month: lastMonth,
+        });
+        await setBudgetViaAPI(request, food.id, 50000);
+        await postJson(request, '/api/onboarding/skip-first-expense', undefined);
+
+        await page.goto('/reports/fire');
+        const report = page.locator('[data-fire-report]');
+        await report.locator('[data-fire-stale] summary').click();
+        await report.locator('[data-show-outside-burn]').check();
+        for (const table of ['fire-sim-table', 'fire-cashflow-table']) {
+          await report.locator(`[aria-controls="${table}"]`).click();
+          await expect(page.locator(`#${table}`)).toBeVisible();
+        }
+
+        const { broken, large } = await amountLayout(page);
+        expect(broken).toEqual([]);
+        for (const panel of [
+          'monthly-burn',
+          'net-worth',
+          'fire-simulator',
+          'fire-sim-table',
+          'fire-cashflow-table',
+          'fire-categories',
+          'fire-installments',
+          'fire-allocation',
+          'fire-sinking-funds',
+          'stale',
+        ]) {
+          expect(large[panel] ?? 0, `twelve-digit amounts in ${panel}`).toBeGreaterThan(0);
+        }
+        expect(await horizontalOverflow(page)).toBe(0);
+        expect(errors).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    });
+  }
 });

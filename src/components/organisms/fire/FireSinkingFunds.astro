@@ -31,12 +31,12 @@ const negative = safeToSpend?.safe_to_spend.startsWith('-') ?? false;
     </p>
   ) : (
     <>
-      <dl class="grid gap-px border-t border-edge bg-edge sm:grid-cols-3" data-fire-safe-to-spend>
-        <div class="flex min-w-0 items-baseline justify-between gap-3 bg-surface px-3 py-2 sm:block sm:px-4 sm:py-2.5">
+      <dl class="grid gap-px border-t border-edge bg-edge" data-fire-safe-to-spend>
+        <div class="flex min-w-0 items-baseline justify-between gap-3 bg-surface px-3 py-2 sm:px-4">
           <dt class="text-xs font-semibold text-ink-muted">Safe to spend</dt>
           <dd
             class:list={[
-              'font-mono text-sm font-bold tabular-nums wrap-anywhere sm:text-base',
+              'font-mono text-sm font-bold tabular-nums whitespace-nowrap sm:text-base',
               negative && 'text-danger',
             ]}
             data-testid="fire-safe-to-spend"
@@ -44,15 +44,15 @@ const negative = safeToSpend?.safe_to_spend.startsWith('-') ?? false;
             {money(safeToSpend.safe_to_spend)}
           </dd>
         </div>
-        <div class="flex min-w-0 items-baseline justify-between gap-3 bg-surface px-3 py-2 sm:block sm:px-4 sm:py-2.5">
+        <div class="flex min-w-0 items-baseline justify-between gap-3 bg-surface px-3 py-2 sm:px-4">
           <dt class="text-xs font-semibold text-ink-muted">Liquid cash</dt>
-          <dd class="font-mono text-sm tabular-nums wrap-anywhere sm:text-base">
+          <dd class="font-mono text-sm tabular-nums whitespace-nowrap sm:text-base">
             {money(safeToSpend.liquid_cash)}
           </dd>
         </div>
-        <div class="flex min-w-0 items-baseline justify-between gap-3 bg-surface px-3 py-2 sm:block sm:px-4 sm:py-2.5">
+        <div class="flex min-w-0 items-baseline justify-between gap-3 bg-surface px-3 py-2 sm:px-4">
           <dt class="text-xs font-semibold text-ink-muted">Reserved</dt>
-          <dd class="font-mono text-sm tabular-nums wrap-anywhere sm:text-base">
+          <dd class="font-mono text-sm tabular-nums whitespace-nowrap sm:text-base">
             {money(safeToSpend.reserved)}
           </dd>
         </div>
@@ -78,9 +78,11 @@ const negative = safeToSpend?.safe_to_spend.startsWith('-') ?? false;
             return (
               <li class="border-t border-edge px-3 py-3 sm:px-4" data-fire-fund={fund.id}>
                 <p class="text-sm font-semibold wrap-anywhere">{fund.name}</p>
-                <p class="font-mono text-sm tabular-nums">
-                  {fundMoney(fund.reserved_amount)}
-                  <span class="text-ink-muted"> of {fundMoney(fund.target_amount)}</span>
+                <p class="flex flex-wrap gap-x-[1ch] font-mono text-sm tabular-nums">
+                  <span class="whitespace-nowrap">{fundMoney(fund.reserved_amount)}</span>
+                  <span class="whitespace-nowrap text-ink-muted">
+                    of {fundMoney(fund.target_amount)}
+                  </span>
                 </p>
                 <div
                   class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-raised"

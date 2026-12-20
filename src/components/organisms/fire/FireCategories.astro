@@ -62,7 +62,9 @@ const columns = [
           >
             <div class="flex items-baseline justify-between gap-3 px-3 pt-3 pb-1 sm:px-4">
               <h3 class="text-sm font-semibold text-ink-muted">{column.title}</h3>
-              <p class="font-mono text-sm tabular-nums text-ink-muted">{money(column.subtotal)}</p>
+              <p class="shrink-0 font-mono text-sm tabular-nums whitespace-nowrap text-ink-muted">
+                {money(column.subtotal)}
+              </p>
             </div>
             {column.rows.length === 0 ? (
               <p class="px-3 pb-3 text-sm text-ink-muted sm:px-4">{column.none}</p>
@@ -72,7 +74,7 @@ const columns = [
                   <li class="px-3 py-1.5 sm:px-4">
                     <div class="flex items-baseline justify-between gap-3">
                       <span class="min-w-0 text-sm font-semibold wrap-break-word">{row.name}</span>
-                      <span class="shrink-0 font-mono text-sm tabular-nums">
+                      <span class="shrink-0 font-mono text-sm tabular-nums whitespace-nowrap">
                         {money(row.monthly_average)}
                       </span>
                     </div>
@@ -137,7 +139,7 @@ const columns = [
                       · {CATEGORY_TAG_LABELS[row.tag]}
                     </span>
                   </span>
-                  <span class="shrink-0 font-mono text-sm tabular-nums">
+                  <span class="shrink-0 font-mono text-sm tabular-nums whitespace-nowrap">
                     {money(row.monthly_average)}
                   </span>
                 </div>

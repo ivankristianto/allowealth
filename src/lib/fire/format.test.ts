@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { formatExactCurrency } from '@/lib/formatting/currency';
-import { formatMoneyString, formatPercentString, formatRateString } from './format';
+import { fitFigureStyle, formatMoneyString, formatPercentString, formatRateString } from './format';
 
 describe('formatMoneyString', () => {
   it('groups digits in the currency locale', () => {
@@ -47,5 +47,14 @@ describe('formatPercentString', () => {
     expect(formatPercentString('42.56')).toBe('42.6%');
     expect(formatPercentString('-3.00')).toBe('-3.0%');
     expect(formatPercentString('8.21', 2)).toBe('8.21%');
+  });
+});
+
+describe('fitFigureStyle', () => {
+  it('caps the size and shrinks with the length of the figure', () => {
+    expect(fitFigureStyle('56.8%', 1)).toBe('font-size: min(1rem, calc(100cqi / 3.10))');
+    expect(fitFigureStyle('Rp999.999.999.999', 1)).toBe(
+      'font-size: min(1rem, calc(100cqi / 10.54))'
+    );
   });
 });

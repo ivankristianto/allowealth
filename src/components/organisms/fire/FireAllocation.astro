@@ -81,16 +81,19 @@ const empty = allocation.by_asset_class.length === 0;
                     />
                     <span class="min-w-0">
                       {row.label}
+                      {/* Zero width: the note runs under the share and amount instead of squeezing them */}
                       {row.note && (
-                        <span class="block text-xs font-normal text-ink-muted">{row.note}</span>
+                        <span class="block w-0 text-xs font-normal whitespace-nowrap text-ink-muted">
+                          {row.note}
+                        </span>
                       )}
                     </span>
                   </span>
                 </th>
-                <td class="w-16 py-1 text-right font-mono tabular-nums text-ink-muted">
+                <td class="w-16 py-1 text-right align-top font-mono tabular-nums text-ink-muted">
                   {row.pct ? formatPercentString(row.pct) : ''}
                 </td>
-                <td class="py-1 pl-3 text-right font-mono tabular-nums wrap-anywhere">
+                <td class="py-1 pl-3 text-right align-top font-mono tabular-nums whitespace-nowrap">
                   {row.amount}
                 </td>
               </tr>

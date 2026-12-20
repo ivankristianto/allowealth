@@ -68,7 +68,7 @@ const list = (items: string[]) =>
                 Updated {dayLabel(account.last_updated)}, {account.days_since_update} days ago
               </span>
             </span>
-            <span class="shrink-0 font-mono tabular-nums">
+            <span class="shrink-0 font-mono tabular-nums whitespace-nowrap">
               {formatMoneyString(account.balance, account.currency)}
             </span>
           </a>

@@ -35,3 +35,12 @@ export function formatRateString(rate: string, quoteCurrency: Currency): string 
 export function formatPercentString(pct: string, decimals = 1): string {
   return `${Number(pct).toFixed(decimals)}%`;
 }
+
+// Widest digit advance among the faces in --font-mono, in em
+const MONO_ADVANCE_EM = 0.62;
+
+/** Inline style that shrinks a monospace figure to one line of its query container, up to `maxRem`. */
+export function fitFigureStyle(text: string, maxRem: number): string {
+  const widthEm = (Math.max(text.length, 1) * MONO_ADVANCE_EM).toFixed(2);
+  return `font-size: min(${maxRem}rem, calc(100cqi / ${widthEm}))`;
+}

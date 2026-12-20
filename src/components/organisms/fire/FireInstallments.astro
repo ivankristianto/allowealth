@@ -51,7 +51,7 @@ const progressText = (rolloff: InstallmentRolloff) =>
           >
             <div class="flex items-baseline justify-between gap-3">
               <span class="min-w-0 text-sm font-semibold wrap-break-word">{rolloff.name}</span>
-              <span class="shrink-0 font-mono text-sm tabular-nums">
+              <span class="shrink-0 font-mono text-sm tabular-nums whitespace-nowrap">
                 {rolloff.monthly_amount ? `${money(rolloff.monthly_amount)} a month` : 'No rate'}
               </span>
             </div>
@@ -76,7 +76,7 @@ const progressText = (rolloff: InstallmentRolloff) =>
               ) : rolloff.freed_annual_burn ? (
                 <>
                   Frees{' '}
-                  <span class="font-mono font-semibold tabular-nums">
+                  <span class="font-mono font-semibold tabular-nums whitespace-nowrap">
                     {money(rolloff.freed_annual_burn)}
                   </span>{' '}
                   a year once it ends
