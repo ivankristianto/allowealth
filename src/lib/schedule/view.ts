@@ -47,7 +47,7 @@ export function shortDay(isoDate: string): string {
 
 const SOURCE_LABELS = {
   terms: 'from the schedule terms',
-  last_receipt: 'from the day of the last receipt',
+  last_receipt: 'from the day of past receipts',
 } as const;
 
 /** Where an estimated payment date comes from, in words. */

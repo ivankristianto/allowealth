@@ -65,6 +65,7 @@ const groups = data.groups.map((group) => ({
   ...group,
   label: INSTRUMENT_GROUP_LABELS[group.instrument_group],
   mark: markClasses(INSTRUMENT_MARKS[group.instrument_group]),
+  tint: INSTRUMENT_MARKS[group.instrument_group],
   holdings: data.holdings.filter((holding) => holding.instrument_group === group.instrument_group),
 }));
 
@@ -122,7 +123,7 @@ const totalRows: Array<ScheduleTotalsRow & { label: string; strong: boolean }> =
 const realizedSections = [
   {
     id: 'passive',
-    markOf: (index: number) => markClasses(passiveMark(index)),
+    markOf: (name: string) => passiveMark(name),
     label: 'Other passive income',
     hint: 'Dividends and interest not tied to a holding. Counts as passive income.',
     rows: data.realized.passive,
@@ -130,7 +131,7 @@ const realizedSections = [
   },
   {
     id: 'gains',
-    markOf: () => markClasses(GAIN_MARK),
+    markOf: (_name: string) => GAIN_MARK,
     label: 'Sales and gains',
     hint: 'Fund sales, gold sales and take-profit. Outside passive coverage.',
     rows: data.realized.gains,
@@ -249,7 +250,7 @@ const realizedSections = [
       {groups.map((group) => (
         <tbody data-testid={`schedule-group-${group.instrument_group}`}>
           <tr>
-            <th scope="rowgroup" class:list={[nameCol, groupCell, 'bg-surface text-left']}>
+            <th scope="rowgroup" class:list={[nameCol, groupCell, group.tint.header, 'text-left']}>
               <button
                 type="button"
                 class="-ml-1 flex min-h-9 w-full items-center gap-1.5 rounded text-left text-sm font-bold text-primary hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
@@ -271,6 +272,7 @@ const realizedSections = [
               <td
                 class:list={[
                   groupCell,
+                  group.tint.header,
                   cellPad,
                   'text-right font-semibold whitespace-nowrap',
                   gridFigure,
@@ -284,7 +286,8 @@ const realizedSections = [
               class:list={[
                 totalCol,
                 groupCell,
-                'bg-surface text-right font-bold whitespace-nowrap',
+                group.tint.header,
+                'text-right font-bold whitespace-nowrap',
                 gridFigure,
               ]}
             >
@@ -296,7 +299,7 @@ const realizedSections = [
             const factsId = `holding-facts-${holding.account_id}`;
             return (
               <tr data-schedule-row={holding.account_id} data-group={group.instrument_group}>
-                <th scope="row" class:list={[nameCol, rowCell, 'bg-surface py-0 font-normal']}>
+                <th scope="row" class:list={[nameCol, rowCell, group.tint.row, 'py-0 font-normal']}>
                   <button
                     type="button"
                     class="group/name flex min-h-9 w-full items-center gap-2 rounded text-left focus-visible:outline-2 focus-visible:outline-accent"
@@ -360,7 +363,8 @@ const realizedSections = [
                         rowCell,
                         'relative p-0 text-right align-middle',
                         edge(index),
-                        cell.held ? 'bg-surface-strong/45' : 'bg-surface',
+                        // A month the holding was not held stays plain, so it reads apart from an empty held month
+                        cell.held ? group.tint.row : 'bg-surface',
                       ]}
                     >
                       {interactive ? (
@@ -431,7 +435,8 @@ const realizedSections = [
                   class:list={[
                     totalCol,
                     rowCell,
-                    'bg-surface text-right whitespace-nowrap',
+                    group.tint.row,
+                    'text-right whitespace-nowrap',
                     gridFigure,
                   ]}
                 >
@@ -519,18 +524,23 @@ const realizedSections = [
               </span>
             </td>
           </tr>
-          {section.rows.map((row, rowIndex) => (
+          {section.rows.map((row) => (
             <tr>
               <th
                 scope="row"
                 class:list={[
                   nameCol,
                   rowCell,
-                  'h-9 bg-surface text-left text-sm font-medium text-ink',
+                  section.markOf(row.name).row,
+                  'h-9 text-left text-sm font-medium text-ink',
                 ]}
               >
                 <span class="flex items-center gap-2">
-                  <span class={section.markOf(rowIndex)} aria-hidden="true" data-category-mark />
+                  <span
+                    class={markClasses(section.markOf(row.name))}
+                    aria-hidden="true"
+                    data-category-mark
+                  />
                   {row.name}
                 </span>
               </th>
@@ -538,6 +548,7 @@ const realizedSections = [
                 <td
                   class:list={[
                     rowCell,
+                    section.markOf(row.name).row,
                     cellPad,
                     'text-right whitespace-nowrap',
                     gridFigure,
@@ -551,7 +562,8 @@ const realizedSections = [
                 class:list={[
                   totalCol,
                   rowCell,
-                  'bg-surface text-right font-semibold whitespace-nowrap',
+                  section.markOf(row.name).row,
+                  'text-right font-semibold whitespace-nowrap',
                   gridFigure,
                 ]}
               >
@@ -570,11 +582,11 @@ const realizedSections = [
       only. Select a holding for its terms, a month to edit it.
     </span>
     <span class="inline-flex items-center gap-1.5">
-      <span class="inline-block h-3 w-5 bg-surface-strong/45"></span>
-      Held
+      <span class="inline-block h-3 w-5 bg-surface ring-1 ring-edge"></span>
+      Not held
     </span>
     <span class="inline-flex items-center gap-1.5">
-      <span class="relative inline-block size-3 bg-surface-strong/45">
+      <span class="relative inline-block size-3 bg-surface-raised ring-1 ring-edge">
         <span class="absolute top-0 right-0 size-1.5 bg-info"></span>
       </span>
       Edited by hand
@@ -679,7 +691,12 @@ const realizedSections = [
   <div class="-mx-4 border-y border-edge bg-surface sm:mx-0 sm:rounded-card sm:border-x">
     {phoneGroups.map((group) => (
       <section aria-label={group.label}>
-        <h3 class="sticky top-0 z-10 flex items-baseline justify-between gap-3 border-b border-edge bg-surface-raised px-4 py-2 text-sm font-bold text-primary">
+        <h3
+          class:list={[
+            'sticky top-0 z-10 flex items-baseline justify-between gap-3 border-b border-edge px-4 py-2 text-sm font-bold text-primary',
+            group.tint.header,
+          ]}
+        >
           <span>
             <span class:list={[group.mark, 'mr-2']} aria-hidden="true" />
             {group.label}
@@ -691,10 +708,10 @@ const realizedSections = [
           {group.paying.map((holding) => {
             const cell = holding.cells[monthIndex]!;
             return (
-              <li>
+              <li class={group.tint.row}>
                 <button
                   type="button"
-                  class="flex w-full flex-col gap-1.5 px-4 py-3 text-left hover:bg-surface-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                  class="flex w-full flex-col gap-1.5 px-4 py-3 text-left hover:bg-surface-strong/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                   data-schedule-cell
                   data-account-id={holding.account_id}
                   data-month={cell.month}
@@ -773,10 +790,10 @@ const realizedSections = [
             </summary>
             <ul class="divide-y divide-edge-subtle">
               {group.quiet.map((holding) => (
-                <li>
+                <li class={group.tint.row}>
                   <button
                     type="button"
-                    class="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm hover:bg-surface-raised"
+                    class="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm hover:bg-surface-strong/40"
                     data-schedule-cell
                     data-account-id={holding.account_id}
                     data-month={month.month}
@@ -816,10 +833,15 @@ const realizedSections = [
       <h3 class="px-4 pt-3 text-sm font-bold text-primary">{section.label}</h3>
       <p class="px-4 pb-2 text-xs text-ink-muted">{section.hint} Not part of the total above.</p>
       <ul class="divide-y divide-edge-subtle border-t border-edge-subtle">
-        {section.rows.map((row, rowIndex) => (
-          <li class="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm">
+        {section.rows.map((row) => (
+          <li
+            class:list={[
+              'flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm',
+              section.markOf(row.name).row,
+            ]}
+          >
             <span class="flex items-center gap-2 text-ink">
-              <span class={section.markOf(rowIndex)} aria-hidden="true" />
+              <span class={markClasses(section.markOf(row.name))} aria-hidden="true" />
               {row.name}
             </span>
             <span class={figure}>{formatExactCurrency(row.months[monthIndex]!, primary)}</span>

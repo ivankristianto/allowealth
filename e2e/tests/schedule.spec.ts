@@ -239,6 +239,22 @@ test('On a wide desktop the grid uses the content width, and groups carry a cate
   ]);
   expect(markColour).not.toBe(textColour);
   expect(markColour).not.toBe('rgba(0, 0, 0, 0)');
+
+  // The whole row carries a faint tint of its category; the group header is a step stronger
+  const backgrounds = await page.evaluate((id) => {
+    const colour = (element: Element | null) => getComputedStyle(element!).backgroundColor;
+    const row = document.querySelector(`[data-schedule-row="${id}"]`)!;
+    const header = row.closest('tbody')!.querySelector('tr')!;
+    return {
+      surface: colour(document.querySelector('[data-testid="schedule-grid"]')),
+      rowCells: [...new Set(Array.from(row.children).map(colour))],
+      headerCells: [...new Set(Array.from(header.children).map(colour))],
+    };
+  }, holding.id);
+  expect(backgrounds.rowCells).toHaveLength(1);
+  expect(backgrounds.headerCells).toHaveLength(1);
+  expect(backgrounds.rowCells[0]).not.toBe(backgrounds.surface);
+  expect(backgrounds.headerCells[0]).not.toBe(backgrounds.rowCells[0]);
 });
 
 test('In thousands the twelve months share the width, with no blank band before the total', async ({

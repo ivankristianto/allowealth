@@ -278,6 +278,33 @@ describe('ScheduleService', () => {
     expect(next.summary.next_payment_date).toBeNull();
   });
 
+  test('a hand-typed holding takes its day from past receipts, here a placeholder 10th', async () => {
+    const typed = fixture.addAccount({ name: 'Typed Deposit', type: 'bank_account', balance: '1' });
+    await service.upsert(ws, user, typed, {
+      instrument_group: 'time_deposit',
+      principal: '100000000',
+      frequency: 'manual',
+      purchase_date: '2026-06-01',
+    });
+    for (const date of ['2026-09-10', '2026-10-10', '2026-11-10']) {
+      await service.linkReceipt(ws, user, {
+        transaction_id: receipt(date, '400000'),
+        account_id: typed,
+      });
+    }
+    await service.setOverride(ws, user, typed, '2026-12', { amount: '400000' });
+
+    const { holdings } = await service.getYear(ws, { year: 2026 }, NOW);
+    expect(holdings[0]!.payment_day).toEqual({ day: 10, source: 'last_receipt' });
+    expect(holdings[0]!.last_receipt_date).toBe('2026-11-10');
+    expect(holdings[0]!.cells[11]).toMatchObject({
+      basis: 'override',
+      amount: '400000',
+      estimated_date: '2026-12-10',
+      estimated_date_source: 'last_receipt',
+    });
+  });
+
   test('a current-month payment whose date has passed is not the next payment', async () => {
     await service.upsert(ws, user, bond, { ...GOV_BOND, first_payment_date: '2025-06-05' });
     const { summary, holdings } = await service.getYear(ws, { year: 2026 }, NOW);
