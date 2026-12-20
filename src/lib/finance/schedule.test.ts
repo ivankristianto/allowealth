@@ -292,31 +292,31 @@ describe('buildHoldingYear', () => {
   test('a quarterly row with four different amounts is typed, and empty months stay empty', () => {
     const manual: ScheduleTerms = {
       instrument_group: 'corporate_bond',
-      principal: '200000000',
+      principal: '150000000',
       coupon_rate_pct: null,
       frequency: 'manual',
       first_payment_date: null,
-      purchase_date: '2025-05-26',
-      maturity_date: '2035-05-26',
+      purchase_date: '2025-03-12',
+      maturity_date: '2035-03-12',
       disposed_on: null,
     };
     const cells = year(
       {
         terms: manual,
         overrides: new Map([
-          ['2027-02', '2300000'],
-          ['2027-05', '2243000'],
-          ['2027-08', '2318000'],
-          ['2027-11', '2898000'],
+          ['2027-02', '2150000'],
+          ['2027-05', '2187000'],
+          ['2027-08', '2351000'],
+          ['2027-11', '2764000'],
         ]),
       },
       2027
     );
     expect(shown(cells)).toEqual({
-      '02': 'override:2300000',
-      '05': 'override:2243000',
-      '08': 'override:2318000',
-      '11': 'override:2898000',
+      '02': 'override:2150000',
+      '05': 'override:2187000',
+      '08': 'override:2351000',
+      '11': 'override:2764000',
     });
     expect(cells.every((cell) => cell.held)).toBe(true);
   });

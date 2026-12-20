@@ -103,12 +103,12 @@ describe('schedule view helpers', () => {
   });
 
   test('grid widths follow the longest figure, with a floor for ordinary amounts', () => {
-    const usual = gridWidths(['3.150.000'], ['25.640.880'], true);
-    const long = gridWidths(['1.650.416.000'], ['3.310.871.691'], true);
+    const usual = gridWidths(['3.275.000'], ['24.816.550'], true);
+    const long = gridWidths(['1.480.326.000'], ['3.205.117.460'], true);
     expect(usual.tableMinRem).toBeCloseTo(11.5 + 12 * (10 * 0.4875 + 0.75) + 11 * 0.4875 + 1.5);
     expect(long.tableMinRem).toBeGreaterThan(usual.tableMinRem + 12 * 3 * 0.5);
     expect(long.yearRem).toBeGreaterThan(usual.yearRem);
     // Six-digit thousands must still fit the 926px card of a 1280px window
-    expect(gridWidths(['25.858'], ['153.209'], false).tableMinRem * 16).toBeLessThan(926);
+    expect(gridWidths(['24.731'], ['148.602'], false).tableMinRem * 16).toBeLessThan(926);
   });
 });
