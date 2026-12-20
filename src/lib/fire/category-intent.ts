@@ -12,3 +12,8 @@ export const CATEGORY_INTENT_OPTIONS = CATEGORY_INTENTS.map((value) => ({
   value,
   label: LABELS[value],
 }));
+
+/** Pass-through and forced savings stay out of household burn; a template with no category counts. */
+export function countsTowardBurn(intent: CategoryIntent | null): boolean {
+  return intent !== 'pass_through' && intent !== 'forced_savings';
+}

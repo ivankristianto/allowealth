@@ -7,6 +7,7 @@ import { type Database, type IDatabase, getActiveSchema, runTransaction } from '
 import { CacheTags, invalidateTags } from '@/lib/cache';
 import type { Currency } from '@/lib/constants/currency';
 import { INSTRUMENT_GROUPS } from '@/lib/constants/schedule';
+import { countsTowardBurn } from '@/lib/fire/category-intent';
 import { WORKSPACE_META_KEYS } from '@/lib/constants/workspace-meta-keys';
 import {
   SCHEDULE_SETTINGS_DEFAULTS,
@@ -2125,7 +2126,7 @@ export class ScheduleService {
         kind,
         currency,
         status: template.status,
-        counts_toward_burn: intent !== 'pass_through' && intent !== 'forced_savings',
+        counts_toward_burn: countsTowardBurn(intent),
         months: serialized,
         total_converted: moneyString(totalConverted, primary),
         installment:
