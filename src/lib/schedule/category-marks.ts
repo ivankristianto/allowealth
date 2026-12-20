@@ -19,7 +19,7 @@ export interface CategoryMark {
 // Class names are spelled out so Tailwind finds them
 const SERIES = {
   blue: { swatch: 'bg-series-1', row: 'bg-series-1-surface', header: 'bg-series-1-surface-strong' },
-  violet: {
+  olive: {
     swatch: 'bg-series-2',
     row: 'bg-series-2-surface',
     header: 'bg-series-2-surface-strong',
@@ -30,7 +30,7 @@ const SERIES = {
     header: 'bg-series-3-surface-strong',
   },
   plum: { swatch: 'bg-series-4', row: 'bg-series-4-surface', header: 'bg-series-4-surface-strong' },
-  olive: {
+  teal: {
     swatch: 'bg-series-5',
     row: 'bg-series-5-surface',
     header: 'bg-series-5-surface-strong',
@@ -41,12 +41,12 @@ const PLAIN = { row: 'bg-surface', header: 'bg-surface' } as const;
 
 export const INSTRUMENT_MARKS: Record<InstrumentGroup, CategoryMark> = {
   government_bond: { ...SERIES.blue, shape: 'square' },
-  corporate_bond: { ...SERIES.violet, shape: 'circle' },
+  corporate_bond: { ...SERIES.olive, shape: 'circle' },
   time_deposit: { ...SERIES.slate, shape: 'diamond' },
 };
 
 const DIVIDEND_MARK: CategoryMark = { ...SERIES.plum, shape: 'bar' };
-const INTEREST_MARK: CategoryMark = { ...SERIES.olive, shape: 'dash' };
+const INTEREST_MARK: CategoryMark = { ...SERIES.teal, shape: 'dash' };
 const OTHER_PASSIVE_MARK: CategoryMark = { swatch: 'bg-ink-muted', shape: 'bar', ...PLAIN };
 
 /**
