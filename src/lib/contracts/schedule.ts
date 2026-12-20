@@ -271,7 +271,7 @@ export interface ScheduleYearResponse {
     /** Sale proceeds and gains, outside passive coverage. */
     gains: ScheduleRealizedRow[];
     gains_totals: ScheduleTotalsRow;
-    /** Linked receipts plus unlinked passive income: equals the FIRE passive income KPI. */
+    /** Linked receipts plus unlinked passive income, a late payment in the month it was due. */
     passive_income_totals: ScheduleTotalsRow;
   };
   /** The rate used for months not received yet: the latest stored month-end rate. */

@@ -441,6 +441,9 @@ test('An invalid amount keeps the month dialog open with the error and what was 
   await dialog.getByTestId('cell-editor-save').click();
   await expect(error).toHaveText('Type an amount, or reset to computed.');
   await expect(dialog).toBeVisible();
+  // The click left the Save button; focus must come back to the field at fault
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
 
   // Rejected by the server
   await input.fill('abc');
@@ -455,6 +458,7 @@ test('An invalid amount keeps the month dialog open with the error and what was 
   await expect(error).not.toHaveText('');
   await expect(dialog).toBeVisible();
   await expect(input).toHaveValue('abc');
+  await expect(input).toBeFocused();
   await expect(dialog.getByTestId('cell-editor-save')).toBeEnabled();
   // The client router must not have submitted the form as a page navigation
   expect(posts).toEqual([]);
@@ -485,6 +489,8 @@ test('A rejected holding form stays open with its message and the typed terms', 
   await expect(error).toBeVisible();
   await expect(modal).toBeVisible();
   await expect(modal.locator('[name="principal"]')).toHaveValue('123456789');
+  // Rejected with the first free account chosen: focus stays in the dialog, on the message
+  await expect(error).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(modal).toBeHidden();
 
@@ -505,6 +511,8 @@ test('A rejected holding form stays open with its message and the typed terms', 
   await expect(error).not.toHaveText('');
   await expect(modal).toBeVisible();
   await expect(modal.locator('[name="principal"]')).toHaveValue('987654321');
+  // The server does not say which field, so focus lands on the message
+  await expect(error).toBeFocused();
   expect(posts).toEqual([]);
 });
 
@@ -742,4 +750,92 @@ test('A year with no holding says so and keeps the year switcher', async ({ page
   await expect(page.getByTestId('schedule-year')).toHaveText('2015');
   await page.getByTestId('schedule-year-next').click();
   await expect(page.getByTestId('schedule-year')).toHaveText('2016');
+});
+
+test('Both tables name their year in the caption', async ({ page, holding }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/schedule?year=${YEAR}`);
+  await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeVisible();
+  const caption = (selector: string) =>
+    page
+      .locator(`${selector} caption`)
+      .evaluate((element) => element.textContent?.replace(/\s+/g, ' ').trim());
+  expect(await caption('[data-schedule-table]')).toContain(
+    `Income from scheduled holdings in ${YEAR}, by month.`
+  );
+
+  // This year: the seeded recurring bills give the expense table rows
+  await page.goto('/schedule/expenses');
+  const year = await page.getByTestId('schedule-year').textContent();
+  expect(await caption('[data-testid="schedule-expense-grid"] table')).toContain(
+    `Recurring bills and installments in ${year}, by month.`
+  );
+});
+
+test('A terms popover taller than its cap says it scrolls and scrolls from the keyboard', async ({
+  page,
+  holding,
+}) => {
+  // A short window, so the terms cannot all show
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto(`/schedule?year=${YEAR}`);
+  const name = page.locator(`[data-schedule-row="${holding.id}"] [data-holding-facts-open]`);
+  await name.focus();
+  await page.keyboard.press('Enter');
+  const panel = page.locator(`#holding-facts-${holding.id}`);
+  await expect(panel).toBeVisible();
+  expect(await panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect(panel.locator('[data-facts-more]')).toBeVisible();
+  await expect(panel.locator('[data-schedule-edit]')).toBeInViewport();
+
+  // Tab reaches the panel itself, and the keyboard scrolls it to the last term
+  await page.keyboard.press('Tab');
+  await expect(panel).toBeFocused();
+  await page.keyboard.press('End');
+  await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.press('Tab');
+  await expect(panel.locator('[data-schedule-edit]')).toBeFocused();
+
+  // A tall window shows everything, so no hint
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await name.click();
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('[data-facts-more]')).toBeHidden();
+});
+
+test('The phone shows an estimated date only for a payment still to come', async ({
+  page,
+  holding,
+}) => {
+  const now = new Date();
+  const thisYear = now.getUTCFullYear();
+  // Monthly on the 28th, bought two years ago: last year is past, next year is ahead
+  const saved = await page.request.put(`/api/accounts/${holding.id}/schedule`, {
+    headers: await csrfHeaders(page.request),
+    data: {
+      instrument_group: 'government_bond',
+      principal: '500000000',
+      coupon_rate_pct: '6.6',
+      frequency: 'monthly',
+      first_payment_date: `${thisYear - 2}-12-28`,
+      purchase_date: `${thisYear - 2}-11-10`,
+      maturity_date: `${YEAR + 4}-10-28`,
+    },
+  });
+  expect(saved.ok()).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cell = (month: string) =>
+    page.locator(
+      `[data-schedule-cell][data-account-id="${holding.id}"][data-month="${month}"]:visible`
+    );
+
+  const past = `${thisYear - 1}-03`;
+  await page.goto(`/schedule?year=${thisYear - 1}&m=${past}`);
+  await expect(cell(past)).toBeVisible();
+  await expect(cell(past).locator('[data-estimated-date]')).toHaveCount(0);
+
+  const ahead = `${YEAR}-03`;
+  await page.goto(`/schedule?year=${YEAR}&m=${ahead}`);
+  await expect(cell(ahead).locator('[data-estimated-date]')).toContainText('est. 28 Mar');
 });

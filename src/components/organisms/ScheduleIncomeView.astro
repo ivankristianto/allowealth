@@ -182,7 +182,7 @@ const realizedSections = [
           <col class="w-(--year-width)" />
         </colgroup>
         <caption class="sr-only">
-          Income from scheduled holdings in{data.year}, by month.{' '}
+          {`Income from scheduled holdings in ${data.year}, by month.`}{' '}
           {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'}
         </caption>
         <thead>
@@ -208,7 +208,10 @@ const realizedSections = [
                           {MONTH_PHASE_LABELS[band.phase].short}
                         </abbr>
                       ) : (
-                        MONTH_PHASE_LABELS[band.phase].full
+                        // Sticks beside the name column while its band scrolls under it
+                        <span class="sticky left-[calc(var(--name-col)+0.5rem)]" data-band-label>
+                          {MONTH_PHASE_LABELS[band.phase].full}
+                        </span>
                       )}
                     </th>
                   );
@@ -281,9 +284,11 @@ const realizedSections = [
                     data-chevron
                   />
                   <span class={group.mark} aria-hidden="true" data-category-mark />
-                  <span class="min-w-0 whitespace-nowrap">{group.label}</span>
-                  <span class="sr-only">
-                    , {group.count === 1 ? '1 holding' : `${group.count} holdings`}
+                  <span class="min-w-0 whitespace-nowrap">
+                    {group.label}
+                    <span class="sr-only">
+                      {group.count === 1 ? ', 1 holding' : `, ${group.count} holdings`}
+                    </span>
                   </span>
                   <span
                     class:list={[
@@ -379,13 +384,23 @@ const realizedSections = [
                       data-keep-open
                       role="dialog"
                       aria-label={`Terms of ${holding.name}`}
-                      class="popover-panel mt-1 max-h-[40dvh] w-80 overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-4 text-left font-normal shadow-lg"
+                      tabindex="0"
+                      data-holding-facts
+                      class="popover-panel mt-1 max-h-[40dvh] w-80 overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-4 text-left font-normal shadow-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                     >
                       <p class="mb-3 text-sm font-bold wrap-anywhere text-primary" translate="no">
                         {holding.name}
                       </p>
                       <ScheduleHoldingFacts holding={holding} primary={primary} year={data.year} />
-                      <div class="sticky -bottom-4 -mx-4 -mb-4 bg-surface px-4 pt-3 pb-4">
+                      <div class="sticky -bottom-4 -mx-4 -mb-4 border-t border-edge-subtle bg-surface px-4 pt-2 pb-4">
+                        <p
+                          class="mb-2 flex items-center gap-1 text-xs text-ink-muted"
+                          hidden
+                          data-facts-more
+                        >
+                          <ChevronDown size={14} aria-hidden="true" />
+                          More terms below. Scroll, or use the arrow keys.
+                        </p>
                         <button
                           type="button"
                           class="button button-outline button-sm min-h-11 w-full rounded-lg"

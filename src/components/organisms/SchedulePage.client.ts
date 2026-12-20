@@ -38,10 +38,18 @@ export function plainAmount(value: string, currency: string): string {
   return trimmed.replace(/,/g, '');
 }
 
-function showError(target: Element | null, message: string): void {
+/** Shows a form error and moves focus to the field at fault, or to the message when none is known. */
+function showError(target: Element | null, message: string, field?: HTMLElement | null): void {
   if (!(target instanceof HTMLElement)) return;
   target.textContent = message;
   target.classList.remove('hidden');
+  if (field) {
+    field.setAttribute('aria-invalid', 'true');
+    field.focus();
+  } else {
+    target.tabIndex = -1;
+    target.focus();
+  }
 }
 
 async function reload(): Promise<void> {
@@ -120,7 +128,11 @@ async function saveOverride(form: HTMLFormElement): Promise<void> {
   if (!editor || !input) return;
   const amount = plainAmount(input.value, editor.dataset.currency ?? 'IDR');
   if (amount === '') {
-    showError(form.querySelector('[data-override-error]'), 'Type an amount, or reset to computed.');
+    showError(
+      form.querySelector('[data-override-error]'),
+      'Type an amount, or reset to computed.',
+      input
+    );
     return;
   }
   const failure = await send(
@@ -130,7 +142,7 @@ async function saveOverride(form: HTMLFormElement): Promise<void> {
     'The amount could not be saved.'
   );
   if (failure) {
-    showError(form.querySelector('[data-override-error]'), failure);
+    showError(form.querySelector('[data-override-error]'), failure, input);
     return;
   }
   addToast('Amount saved', 'success');
@@ -211,7 +223,11 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
     form.dataset.accountId ||
     (accountSelect instanceof HTMLSelectElement ? accountSelect.value : '');
   if (!accountId) {
-    showError(form.querySelector('[data-terms-error]'), 'Choose an account.');
+    showError(
+      form.querySelector('[data-terms-error]'),
+      'Choose an account.',
+      accountSelect instanceof HTMLElement ? accountSelect : null
+    );
     return;
   }
   const currency =
@@ -358,6 +374,19 @@ function initSchedulePage(signal: AbortSignal): void {
     { signal, capture: true }
   );
   table?.addEventListener('keydown', (event) => moveInGrid(event, table), { signal });
+  // Toggle events do not bubble. A terms panel taller than its cap says that it scrolls.
+  document.addEventListener(
+    'toggle',
+    (event) => {
+      const panel = event.target;
+      if (!(panel instanceof HTMLElement) || !panel.matches('[data-holding-facts]:popover-open')) {
+        return;
+      }
+      const more = panel.querySelector<HTMLElement>('[data-facts-more]');
+      if (more) more.hidden = panel.scrollHeight <= panel.clientHeight + 1;
+    },
+    { signal, capture: true }
+  );
 }
 
 export function initSchedule(): void {

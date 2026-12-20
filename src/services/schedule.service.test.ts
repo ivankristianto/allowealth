@@ -622,8 +622,9 @@ describe('ScheduleService', () => {
       });
       const result = await service.getYear(ws, { year: 2026 }, NOW);
       expect(result.missed_count).toBe(1);
-      // What was realised in May stays in May
-      expect(result.realized.passive_income_totals.months[4]).toBe('16500000');
+      // The passive income figure under the grid follows the grid: April, not May
+      expect(result.realized.passive_income_totals.months[3]).toBe('16500000');
+      expect(result.realized.passive_income_totals.months[4]).toBe('0');
 
       expect(await service.listReceiptCandidates(ws, bond, '2026-04')).toMatchObject([
         { transaction_id: late, date: '2026-05-02', linked: true, late: true, issue: null },
@@ -642,6 +643,59 @@ describe('ScheduleService', () => {
       });
       expect((await cellsOf(2025))['Gov Bond A']).toMatchObject({ '12': 'received:16500000' });
       expect((await cellsOf(2026))['Gov Bond A']!['01']).toBeUndefined();
+
+      // The passive income figure of each year agrees with its grid
+      const year2025 = await service.getYear(ws, { year: 2025 }, NOW);
+      expect(year2025.realized.passive_income_totals.months[11]).toBe('16500000');
+      expect(year2025.realized.passive_income_totals.total).toBe(year2025.summary.received);
+      const year2026 = await service.getYear(ws, { year: 2026 }, NOW);
+      expect(year2026.realized.passive_income_totals.months[0]).toBe('0');
+      expect(year2026.realized.passive_income_totals.total).toBe('0');
+    });
+
+    test('a monthly holding does not offer next month’s own payment as a late one', async () => {
+      await service.upsert(ws, user, bond, {
+        ...GOV_BOND,
+        frequency: 'monthly',
+        first_payment_date: '2025-02-17',
+        maturity_date: '2030-10-17',
+      });
+      const april = receipt('2026-04-17', '2750000');
+      const may = receipt('2026-05-17', '2750000');
+      const ids = async (month: string) =>
+        (await service.listReceiptCandidates(ws, bond, month)).map((row) => row.transaction_id);
+
+      // May's payment belongs to May until May has its own receipt
+      expect(await ids('2026-04')).toEqual([april]);
+      await service.linkReceipt(ws, user, { transaction_id: may, account_id: bond });
+      expect(await ids('2026-04')).toEqual([april]);
+
+      // A second May transaction can then be April's money arriving late
+      const extra = receipt('2026-05-20', '2750000');
+      expect(await ids('2026-04')).toEqual([april, extra]);
+      await service.linkReceipt(ws, user, {
+        transaction_id: extra,
+        account_id: bond,
+        month: '2026-04',
+      });
+      expect((await cellsOf(2026))['Gov Bond A']).toMatchObject({
+        '04': 'received:2750000',
+        '05': 'received:2750000',
+      });
+    });
+
+    test('a hand edit of zero next month means no payment is expected there', async () => {
+      await service.upsert(ws, user, bond, {
+        ...GOV_BOND,
+        frequency: 'monthly',
+        first_payment_date: '2025-02-17',
+        maturity_date: '2030-10-17',
+      });
+      const may = receipt('2026-05-17', '2750000');
+      await service.setOverride(ws, user, bond, '2026-05', { amount: '0' });
+      expect(
+        (await service.listReceiptCandidates(ws, bond, '2026-04')).map((row) => row.transaction_id)
+      ).toEqual([may]);
     });
 
     test('a transaction dated outside the month and the next cannot be linked to it', async () => {
@@ -658,6 +712,24 @@ describe('ScheduleService', () => {
         service.linkReceipt(ws, user, { transaction_id: early, account_id: bond, month: '2026-04' })
       ).rejects.toBeInstanceOf(ServiceError);
     });
+  });
+
+  test('an estimated date is only for a payment still to come', async () => {
+    // Monthly on the 17th. Records run January to November 2026 and today is 19 December 2026.
+    await service.upsert(ws, user, bond, {
+      ...GOV_BOND,
+      frequency: 'monthly',
+      first_payment_date: '2025-02-17',
+      maturity_date: '2030-10-17',
+    });
+    const cells = async (year: number) =>
+      (await service.getYear(ws, { year }, NOW)).holdings[0]!.cells.map(
+        (cell) => cell.estimated_date
+      );
+    // 2025 is before the records: the schedule shows, with no estimate
+    expect((await cells(2025)).every((date) => date === null)).toBe(true);
+    expect(await cells(2026)).toEqual([...Array(11).fill(null), '2026-12-17']);
+    expect((await cells(2027))[0]).toBe('2027-01-17');
   });
 
   test('months from before the first record show the schedule but are not still expected', async () => {

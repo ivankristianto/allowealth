@@ -41,6 +41,7 @@ import { ZERO, moneyString, rateString, roundMoney, toDecimal } from '@/lib/fina
 import { addMonths, isMonthKey, lastDayOfMonth, monthOfDate } from '@/lib/finance/months';
 import {
   buildHoldingYear,
+  computePayments,
   estimatePaymentDate,
   isBeforeRecords,
   isMonthClosed,
@@ -494,9 +495,16 @@ export class ScheduleService {
     month: string
   ): Promise<ReceiptCandidate[]> {
     const account = await this.requireAccount(workspaceId, accountId);
-    await this.requireSchedule(workspaceId, accountId);
+    const schedule = await this.requireSchedule(workspaceId, accountId);
     const { capital_gain_category_ids: gainIds } = await this.getSettings(workspaceId);
     const { transactions, categories, accounts, scheduleReceipts } = this.schema;
+    const nextMonth = addMonths(month, 1);
+    const nextMonthDue = await this.expectsPayment(
+      workspaceId,
+      schedule,
+      account.currency,
+      nextMonth
+    );
 
     const rows = await this.typedDb
       .select({
@@ -520,23 +528,42 @@ export class ScheduleService {
       .where(
         and(
           eq(transactions.workspace_id, workspaceId),
-          or(eq(scheduleReceipts.account_id, accountId), isNull(scheduleReceipts.account_id)),
+          or(
+            eq(scheduleReceipts.account_id, accountId),
+            and(
+              isNull(scheduleReceipts.account_id),
+              eq(transactions.type, 'income'),
+              eq(transactions.currency, account.currency),
+              eq(categories.income_source_type, 'passive')
+            )
+          ),
           gte(transactions.transaction_date, new Date(`${month}-01T00:00:00.000Z`)),
           lte(
             transactions.transaction_date,
-            new Date(`${lastDayOfMonth(addMonths(month, 1))}T23:59:59.999Z`)
+            new Date(`${lastDayOfMonth(nextMonth)}T23:59:59.999Z`)
           ),
           isNull(transactions.deleted_at)
         )
       )
       .orderBy(asc(transactions.transaction_date));
 
+    const issueOf = (row: (typeof rows)[number]) =>
+      this.receiptIssue(row, account.currency, gainIds);
+    const paidFor = (row: (typeof rows)[number]) => row.due_month ?? monthOfDate(row.date);
+    const nextMonthPaid = rows.some(
+      (row) =>
+        row.linked_account_id === accountId && paidFor(row) === nextMonth && issueOf(row) === null
+    );
+
     return rows.flatMap((row): ReceiptCandidate[] => {
       const linked = row.linked_account_id === accountId;
-      const issue = this.receiptIssue(row, account.currency, gainIds);
+      const issue = issueOf(row);
       // A link to another month of this holding belongs to that month's list
-      if (linked && (row.due_month ?? monthOfDate(row.date)) !== month) return [];
+      if (linked && paidFor(row) !== month) return [];
       if (!linked && issue !== null) return [];
+      // Money dated next month is that month's own payment until that month has its receipt
+      const datedNextMonth = monthOfDate(row.date) === nextMonth;
+      if (!linked && datedNextMonth && nextMonthDue && !nextMonthPaid) return [];
       return [
         {
           transaction_id: row.id,
@@ -552,6 +579,30 @@ export class ScheduleService {
         },
       ];
     });
+  }
+
+  /** Whether the schedule itself has a payment in `month`: a hand edit above zero, else a computed one. */
+  private async expectsPayment(
+    workspaceId: string,
+    schedule: ScheduleRow,
+    currency: string,
+    month: string
+  ): Promise<boolean> {
+    const { accountScheduleOverrides, accountRateSteps } = this.schema;
+    const ofAccount = <T extends typeof accountScheduleOverrides | typeof accountRateSteps>(
+      table: T
+    ) => and(eq(table.workspace_id, workspaceId), eq(table.account_id, schedule.account_id));
+    const [[override], steps] = await Promise.all([
+      this.typedDb
+        .select({ amount: accountScheduleOverrides.amount })
+        .from(accountScheduleOverrides)
+        .where(and(ofAccount(accountScheduleOverrides), eq(accountScheduleOverrides.month, month))),
+      this.typedDb.select().from(accountRateSteps).where(ofAccount(accountRateSteps)),
+    ]);
+    if (override) return toDecimal(override.amount).greaterThan(0);
+    return computePayments(schedule, steps, currency as Currency, lastDayOfMonth(month)).some(
+      (payment) => monthOfDate(payment.date) === month
+    );
   }
 
   /** Mark an income transaction as a payout of a holding, for `month` when it arrived late. */
@@ -733,9 +784,12 @@ export class ScheduleService {
   ) {
     const { transactions, categories, scheduleReceipts } = this.schema;
     const holding = this.holdingAccounts;
-    const month = sql<string>`strftime('%Y-%m', ${transactions.transaction_date}, 'unixepoch')`;
+    const arrived = sql<string>`strftime('%Y-%m', ${transactions.transaction_date}, 'unixepoch')`;
     const linked = sql<number>`CASE WHEN ${scheduleReceipts.transaction_id} IS NOT NULL
       AND ${this.countsAsReceipt(gainCategoryIds)} = 1 THEN 1 ELSE 0 END`;
+    // A counted late payment sits in the month it was due, as it does in the grid
+    const month = sql<string>`CASE WHEN ${linked} = 1
+      THEN COALESCE(${scheduleReceipts.due_month}, ${arrived}) ELSE ${arrived} END`;
     const owner = sql<string>`CASE WHEN ${linked} = 1 THEN ${holding.created_by_user_id}
       ELSE ${transactions.created_by_user_id} END`;
     return this.typedDb
@@ -756,8 +810,11 @@ export class ScheduleService {
         and(
           eq(transactions.workspace_id, workspaceId),
           eq(transactions.type, 'income'),
+          // One month past the year: a December payment may arrive in January
           gte(transactions.transaction_date, new Date(`${year}-01-01T00:00:00.000Z`)),
-          lte(transactions.transaction_date, new Date(`${year}-12-31T23:59:59.999Z`)),
+          lte(transactions.transaction_date, new Date(`${year + 1}-01-31T23:59:59.999Z`)),
+          sql`${month} >= ${`${year}-01`}`,
+          sql`${month} <= ${`${year}-12`}`,
           isNull(transactions.deleted_at),
           ownerId === undefined ? undefined : sql`${owner} = ${ownerId}`
         )
@@ -951,7 +1008,10 @@ export class ScheduleService {
       const lastReceiptDate = lastReceiptByAccount.get(accountId) ?? null;
       const serialized = cells.map((cell, index): ScheduleCell => {
         if (cell.basis === 'missed') missedCount += 1;
-        const showsSchedule = cell.basis === 'scheduled' || cell.basis === 'override';
+        // An estimate is for a payment still to come: scheduled, from the current month on
+        const showsSchedule =
+          (cell.basis === 'scheduled' || cell.basis === 'override') &&
+          cell.month >= recorded.current;
         const estimate = showsSchedule
           ? estimatePaymentDate(cell.month, cell.payment_dates, lastReceiptDate)
           : null;
