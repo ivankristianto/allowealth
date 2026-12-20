@@ -7,7 +7,6 @@ import { type Database, type IDatabase, getActiveSchema, runTransaction } from '
 import { CacheTags, invalidateTags } from '@/lib/cache';
 import type { Currency } from '@/lib/constants/currency';
 import { INSTRUMENT_GROUPS } from '@/lib/constants/schedule';
-import { countsTowardBurn } from '@/lib/fire/category-intent';
 import { WORKSPACE_META_KEYS } from '@/lib/constants/workspace-meta-keys';
 import {
   SCHEDULE_SETTINGS_DEFAULTS,
@@ -47,6 +46,7 @@ import {
   type UpdateScheduleSettingsInput,
   type UpsertScheduleInput,
 } from '@/lib/contracts/schedule';
+import { countsTowardBurn } from '@/lib/fire/category-intent';
 
 import { ZERO, moneyString, rateString, roundMoney, toDecimal } from '@/lib/finance/money';
 import {
