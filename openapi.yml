@@ -80,6 +80,12 @@ tags:
     description: Financial intelligence reports (monthly and yearly aggregations)
   - name: Recurring
     description: Recurring template and occurrence management
+  - name: Exchange Rates
+    description: Monthly exchange rates used to convert between workspace currencies
+  - name: FIRE
+    description: Settings behind the FIRE summary
+  - name: Sinking Funds
+    description: Sinking funds and the safe-to-spend figure
   - name: Admin
     description: Admin-only endpoints for system monitoring and diagnostics
   - name: Meta
@@ -189,6 +195,10 @@ paths:
     $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1transfer-owner'
   /api/accounts/transfer:
     $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1transfer'
+  /api/accounts/{id}/cashflows:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1cashflows'
+  /api/accounts/{id}/cashflows/{cashflowId}:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1cashflows~1{cashflowId}'
   # Budget CRUD endpoints (new)
   /api/budgets:
     $ref: './openapi/paths/budgets.yml#/paths/~1api~1budgets'
@@ -228,6 +238,28 @@ paths:
     $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1members'
   /api/reports/category-drilldown:
     $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1category-drilldown'
+  /api/reports/fire:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1fire'
+  /api/reports/fire/projection:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1fire~1projection'
+  /api/reports/monthly-summary:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1monthly-summary'
+  /api/reports/net-worth-breakdown:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1net-worth-breakdown'
+  /api/reports/investment-performance:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1investment-performance'
+  /api/settings/fire:
+    $ref: './openapi/paths/settings.yml#/paths/~1api~1settings~1fire'
+  /api/exchange-rates:
+    $ref: './openapi/paths/exchange-rates.yml#/paths/~1api~1exchange-rates'
+  /api/exchange-rates/{id}:
+    $ref: './openapi/paths/exchange-rates.yml#/paths/~1api~1exchange-rates~1{id}'
+  /api/sinking-funds:
+    $ref: './openapi/paths/sinking-funds.yml#/paths/~1api~1sinking-funds'
+  /api/sinking-funds/{id}:
+    $ref: './openapi/paths/sinking-funds.yml#/paths/~1api~1sinking-funds~1{id}'
+  /api/sinking-funds/safe-to-spend:
+    $ref: './openapi/paths/sinking-funds.yml#/paths/~1api~1sinking-funds~1safe-to-spend'
   /api/recurring:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring'
   /api/recurring/{id}:

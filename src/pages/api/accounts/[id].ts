@@ -9,9 +9,14 @@ import {
   isValidationError,
 } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
+import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import {
+  ACCOUNT_TYPE_CATEGORY_MISMATCH,
+  ACCOUNT_TYPE_CATEGORY_MISMATCH_MESSAGE,
   DEFAULT_CATEGORY_NAME_BY_TYPE,
-  DEFAULT_TYPE_BY_CATEGORY_NAME,
+  categoryAcceptsExplicitType,
+  isExplicitAccountType,
+  resolveAccountTypeForCategory,
 } from '@/lib/constants/account-categories';
 import { getCacheManager, CacheTags } from '@/lib/cache';
 import { ServiceError } from '@/services/service-errors';
@@ -22,20 +27,7 @@ import { AVAILABLE_CURRENCIES } from '@/lib/constants/currency';
 const updateAccountSchema = object({
   name: optional(pipe(string(), minLength(1), maxLength(255))),
   categoryId: optional(pipe(string(), minLength(1))),
-  type: optional(
-    picklist([
-      'cash',
-      'bank_account',
-      'e_wallet',
-      'mutual_fund',
-      'bond',
-      'crypto',
-      'stock',
-      'other',
-      'credit_card',
-      'loan',
-    ])
-  ),
+  type: optional(picklist(Object.keys(ACCOUNT_TYPE_LABELS) as [AccountType, ...AccountType[]])),
   currency: optional(picklist(AVAILABLE_CURRENCIES)),
 });
 
@@ -98,10 +90,42 @@ export const PUT: APIRoute = async (context) => {
       if (!category) {
         return errorResponse('Category not found', 404);
       }
+      const current = await accountService.findById(id, auth.workspaceId);
+      if (!current) {
+        return errorResponse('Account not found', 404);
+      }
+      const type = resolveAccountTypeForCategory(category, validation.data.type, current.type);
+      if (!type) {
+        return errorResponse(
+          ACCOUNT_TYPE_CATEGORY_MISMATCH_MESSAGE,
+          400,
+          ACCOUNT_TYPE_CATEGORY_MISMATCH
+        );
+      }
       resolvedCategoryId = category.id;
-      resolvedType = category.is_system
-        ? DEFAULT_TYPE_BY_CATEGORY_NAME.get(category.name) || 'other'
-        : 'other';
+      resolvedType = type;
+    } else if (isExplicitAccountType(validation.data.type)) {
+      // No default category stands for these types, so the account stays where it is filed.
+      const current = await accountService.findById(id, auth.workspaceId);
+      if (!current) {
+        return errorResponse('Account not found', 404);
+      }
+      const category = current.category_id
+        ? await accountCategoryService.findById(current.category_id, auth.workspaceId)
+        : null;
+      if (category && !categoryAcceptsExplicitType(category)) {
+        return errorResponse(
+          ACCOUNT_TYPE_CATEGORY_MISMATCH_MESSAGE,
+          400,
+          ACCOUNT_TYPE_CATEGORY_MISMATCH
+        );
+      }
+    } else if (
+      validation.data.type === 'other' &&
+      isExplicitAccountType((await accountService.findById(id, auth.workspaceId))?.type)
+    ) {
+      // Clears an explicit type and leaves the account in the category it is filed under
+      resolvedType = 'other';
     } else if (validation.data.type) {
       const categoryName = DEFAULT_CATEGORY_NAME_BY_TYPE.get(validation.data.type);
       if (categoryName) {

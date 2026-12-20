@@ -1,9 +1,11 @@
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import type { APIContext } from 'astro';
 import type { BaseIssue, BaseSchema, BaseSchemaAsync } from 'valibot';
-import { safeParseAsync } from 'valibot';
+import { safeParse, safeParseAsync } from 'valibot';
+import { logError } from '@/lib/logger';
 import { PAGINATION } from '@/lib/constants/pagination';
 import { requireTenantContext } from '@/lib/tenant/context';
+import { ServiceError } from '@/services/service-errors';
 
 /**
  * Standard API response format
@@ -174,6 +176,37 @@ export async function validateBody<T>(
       },
     };
   }
+}
+
+/** Validate the query string against a schema; only parameters that are present are passed in. */
+export function validateQuery<T>(
+  url: URL,
+  schema: BaseSchema<unknown, T, BaseIssue<unknown>>
+): ValidationResult<T> {
+  const result = safeParse(schema, getQueryParams(url));
+  if (result.success) {
+    return { success: true, data: result.output };
+  }
+  return { success: false, error: { issues: result.issues.map(normalizeApiValidationIssue) } };
+}
+
+/** The usual catch block: 401 for no user, ServiceError as is, anything else logged with an id. */
+export function routeErrorResponse(error: unknown, action: string): Response {
+  if (error instanceof Error && error.message === 'Unauthorized') {
+    return errorResponse('Unauthorized', 401);
+  }
+  if (error instanceof ServiceError) {
+    // A service that validated a merged record names the fields, as body validation does
+    const issues = error.details?.issues;
+    return errorResponse(
+      error.message,
+      error.statusCode,
+      error.code,
+      Array.isArray(issues) ? issues : undefined
+    );
+  }
+  const errorId = logError(`Failed to ${action}`, error);
+  return errorResponse(`Failed to ${action}`, 500, 'INTERNAL_ERROR', { errorId });
 }
 
 function normalizeApiValidationIssue(issue: BaseIssue<unknown>): ApiValidationIssue {

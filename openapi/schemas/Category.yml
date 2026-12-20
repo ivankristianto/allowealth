@@ -9,6 +9,7 @@ Category:
     - name
     - type
     - income_source_type
+    - intent
     - description
     - icon
     - color
@@ -31,6 +32,10 @@ Category:
       type: string
       enum: [active, passive, other]
       description: Kind of income. Meaningful for income categories; defaults to `other`.
+    intent:
+      type: string
+      enum: [consumption, fixed_obligation, pass_through, forced_savings]
+      description: How the category counts toward household burn.
     description:
       type: string
       nullable: true

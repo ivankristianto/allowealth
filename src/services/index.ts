@@ -35,6 +35,11 @@ import { EmailVerificationService } from './email-verification.service';
 import { SuperAdminService } from './super-admin.service';
 import { DiagnosticsService } from './diagnostics.service';
 import { AuditLogService } from './audit-log.service';
+import { ExchangeRateService } from './exchange-rate.service';
+import { FireSettingsService } from './fire-settings.service';
+import { SinkingFundService } from './sinking-fund.service';
+import { AccountCashflowService } from './account-cashflow.service';
+import { AnalyticsService } from './analytics.service';
 
 // Re-export types and utilities
 export * from './transaction.service';
@@ -61,6 +66,11 @@ export * from './diagnostics.service';
 export * from './session-management.service';
 export * from './audit-log.service';
 export * from './security-activity.service';
+export * from './exchange-rate.service';
+export * from './fire-settings.service';
+export * from './sinking-fund.service';
+export * from './account-cashflow.service';
+export * from './analytics.service';
 
 // Export singleton instances with real database
 export const categoryService = new CategoryService(db);
@@ -87,3 +97,8 @@ export const emailVerificationService = new EmailVerificationService(
 export const superAdminService = new SuperAdminService(db);
 export const diagnosticsService = new DiagnosticsService(db);
 export const auditLogService = new AuditLogService(db);
+export const exchangeRateService = new ExchangeRateService(db);
+export const fireSettingsService = new FireSettingsService(db);
+export const sinkingFundService = new SinkingFundService(db);
+export const accountCashflowService = new AccountCashflowService(db);
+export const analyticsService = new AnalyticsService(db);

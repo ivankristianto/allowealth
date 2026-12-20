@@ -27,7 +27,7 @@ export const APP_PASSWORD_PRESETS: Readonly<Record<AppPasswordScope, AppPassword
     read: {
       label: 'Read only',
       description:
-        'Reads accounts, categories, transactions, budgets and the dashboard. Over REST also scheduled items and reports.',
+        'Reads accounts, categories, transactions, budgets, the dashboard, analytics and exchange rates. Over REST also scheduled items, reports and sinking funds.',
       grants: ['*:read'],
     },
     'read-write': {
@@ -126,6 +126,9 @@ const RESOURCE_GROUPS = [
   { resource: 'members', label: 'Workspace members' },
   { resource: 'forecast', label: 'Forecast' },
   { resource: 'reports', label: 'Reports' },
+  { resource: 'analytics', label: 'Analytics and FIRE' },
+  { resource: 'fx', label: 'Exchange rates' },
+  { resource: 'funds', label: 'Sinking funds' },
 ] as const satisfies readonly { resource: PermissionResource; label: string }[];
 
 /** The registry grouped by resource, in registry order, for the custom permission picker. */

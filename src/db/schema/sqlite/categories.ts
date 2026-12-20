@@ -17,6 +17,11 @@ export const categories = sqliteTable(
     income_source_type: text('income_source_type', { enum: ['active', 'passive', 'other'] })
       .default('other')
       .notNull(),
+    intent: text('intent', {
+      enum: ['consumption', 'fixed_obligation', 'pass_through', 'forced_savings'],
+    })
+      .default('consumption')
+      .notNull(),
     description: text('description'), // Optional description, max 200 chars (validated at API layer)
     icon: text('icon').default('tag').notNull(), // Lucide icon name
     color: text('color').default('bg-neutral').notNull(), // Semantic theme color class

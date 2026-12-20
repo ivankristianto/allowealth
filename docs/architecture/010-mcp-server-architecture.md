@@ -72,6 +72,8 @@ OAuth needs a browser consent step and its access tokens last 24 hours, so cron 
 - `get_budget_summary`: Current month's financial health.
 - `get_account_summary` / `get_dashboard`: Snapshot of total financial position.
 - `get_token_info`: What the calling token may do, open to every token.
+- `get_fire_summary` / `get_monthly_summary` / `get_net_worth_breakdown`: Server-side analytics, the same JSON as the REST report routes (see ADR 016).
+- `list_exchange_rates`: Stored monthly rates with the latest and 12-month median per pair. Rates are written over REST only, since an upsert overwrites.
 
 **HTTP Authentication Header:**
 `Authorization: Bearer <oauth_access_token | aw_pat_app_password>`

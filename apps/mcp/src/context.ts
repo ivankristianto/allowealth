@@ -4,6 +4,8 @@ import { BudgetService } from '@/services/budget.service';
 import { AccountService } from '@/services/account.service';
 import { DashboardService } from '@/services/dashboard.service';
 import { CategoryService } from '@/services/category.service';
+import { AnalyticsService } from '@/services/analytics.service';
+import { ExchangeRateService } from '@/services/exchange-rate.service';
 import { McpAppPasswordService } from '@/services/mcp-app-password.service';
 
 export interface McpServices {
@@ -12,6 +14,8 @@ export interface McpServices {
   account: AccountService;
   dashboard: DashboardService;
   category: CategoryService;
+  analytics: AnalyticsService;
+  exchangeRate: ExchangeRateService;
   appPassword: McpAppPasswordService;
 }
 
@@ -22,6 +26,8 @@ export function createServices(db: Database): McpServices {
     account: new AccountService(db),
     dashboard: new DashboardService(db),
     category: new CategoryService(db),
+    analytics: new AnalyticsService(db),
+    exchangeRate: new ExchangeRateService(db),
     appPassword: new McpAppPasswordService(db),
   };
 }

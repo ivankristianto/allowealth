@@ -8,10 +8,10 @@
  * Import Input types from: @/lib/validation
  */
 
-import type { CategoryType } from '@/lib/enums';
+import type { CategoryIntent, CategoryType } from '@/lib/enums';
 
 // Re-export enums from validation for convenience
-export type { CategoryType };
+export type { CategoryIntent, CategoryType };
 
 // Database model (from schema)
 // Note: Budget-related fields (percentage, budget_amount, currency) are now in the budgets table
@@ -21,6 +21,7 @@ export interface Category {
   created_by_user_id: string;
   name: string;
   type: CategoryType;
+  intent?: CategoryIntent;
   description: string | null; // Optional description, max 200 chars
   icon: string;
   color: string;

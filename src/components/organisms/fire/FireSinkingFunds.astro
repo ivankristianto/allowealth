@@ -1,0 +1,120 @@
+---
+/** Safe-to-Spend, and the sinking funds that reserve cash out of it. */
+import FirePanel from './FirePanel.astro';
+import type { SafeToSpendResponse } from '@/lib/contracts/fire-analytics';
+import { formatMoneyString, formatPercentString } from '@/lib/fire/format';
+
+interface Props {
+  safeToSpend: SafeToSpendResponse | null;
+  manageHref: string;
+}
+
+const { safeToSpend, manageHref } = Astro.props;
+const currency = safeToSpend?.currency ?? 'IDR';
+const money = (amount: string) => formatMoneyString(amount, currency);
+const funds = safeToSpend?.funds.filter((fund) => fund.is_active) ?? [];
+const negative = safeToSpend?.safe_to_spend.startsWith('-') ?? false;
+---
+
+<FirePanel id="fire-sinking-funds" title="Sinking funds" testId="fire-sinking-funds">
+  <a
+    slot="aside"
+    href={manageHref}
+    class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+  >
+    Manage
+  </a>
+
+  {!safeToSpend ? (
+    <p class="alert alert-warning mx-3 mb-3 text-sm sm:mx-4" role="alert">
+      Sinking funds could not be loaded. Reload the page to try again.
+    </p>
+  ) : (
+    <>
+      <dl class="grid gap-px border-t border-edge bg-edge" data-fire-safe-to-spend>
+        <div class="flex min-w-0 items-baseline justify-between gap-3 bg-surface px-3 py-2 sm:px-4">
+          <dt class="text-xs font-semibold text-ink-muted">Safe to spend</dt>
+          <dd
+            class:list={[
+              'font-mono text-sm font-bold tabular-nums whitespace-nowrap sm:text-base',
+              negative && 'text-danger',
+            ]}
+            data-testid="fire-safe-to-spend"
+          >
+            {money(safeToSpend.safe_to_spend)}
+          </dd>
+        </div>
+        <div class="flex min-w-0 items-baseline justify-between gap-3 bg-surface px-3 py-2 sm:px-4">
+          <dt class="text-xs font-semibold text-ink-muted">Liquid cash</dt>
+          <dd class="font-mono text-sm tabular-nums whitespace-nowrap sm:text-base">
+            {money(safeToSpend.liquid_cash)}
+          </dd>
+        </div>
+        <div class="flex min-w-0 items-baseline justify-between gap-3 bg-surface px-3 py-2 sm:px-4">
+          <dt class="text-xs font-semibold text-ink-muted">Reserved</dt>
+          <dd class="font-mono text-sm tabular-nums whitespace-nowrap sm:text-base">
+            {money(safeToSpend.reserved)}
+          </dd>
+        </div>
+      </dl>
+      {negative && (
+        <p class="border-t border-edge px-3 py-2 text-sm text-danger sm:px-4">
+          The funds reserve more cash than the liquid accounts hold.
+        </p>
+      )}
+
+      {funds.length === 0 ? (
+        <p
+          class="border-t border-edge px-3 py-4 text-sm text-ink-muted sm:px-4"
+          data-fire-funds-empty
+        >
+          No sinking funds yet, so all liquid cash counts as safe to spend. A fund sets money aside
+          each month for a known cost such as school fees or a holiday.
+        </p>
+      ) : (
+        <ul>
+          {funds.map((fund) => {
+            const fundMoney = (amount: string) => formatMoneyString(amount, fund.currency);
+            return (
+              <li class="border-t border-edge px-3 py-3 sm:px-4" data-fire-fund={fund.id}>
+                <p class="text-sm font-semibold wrap-anywhere">{fund.name}</p>
+                <p class="flex flex-wrap gap-x-[1ch] font-mono text-sm tabular-nums">
+                  <span class="whitespace-nowrap">{fundMoney(fund.reserved_amount)}</span>
+                  <span class="whitespace-nowrap text-ink-muted">
+                    of {fundMoney(fund.target_amount)}
+                  </span>
+                </p>
+                <div
+                  class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-raised"
+                  role="progressbar"
+                  aria-label={`${fund.name} funded`}
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow={Math.round(Number(fund.pct_funded ?? 0))}
+                >
+                  <div
+                    class="h-full rounded-full bg-accent"
+                    style={`width: ${Math.min(Number(fund.pct_funded ?? 0), 100).toFixed(1)}%`}
+                  />
+                </div>
+                <p class="mt-1 flex flex-wrap gap-x-3 text-sm text-ink-muted">
+                  {fund.pct_funded && (
+                    <span class="whitespace-nowrap">
+                      {formatPercentString(fund.pct_funded, 0)} funded
+                    </span>
+                  )}
+                  <span class="whitespace-nowrap">
+                    {fundMoney(fund.monthly_allocation)} a month
+                  </span>
+                  {/[1-9]/.test(fund.spent_amount) && (
+                    <span class="whitespace-nowrap">{fundMoney(fund.spent_amount)} spent</span>
+                  )}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  )}
+</FirePanel>

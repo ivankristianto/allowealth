@@ -17,7 +17,7 @@ export type AppPasswordRestPermissionMap = Readonly<
 >;
 
 export interface AppPasswordRestRoute {
-  /** OpenAPI-style template; `{id}` matches one ID segment. */
+  /** OpenAPI-style template; a `{name}` segment matches one ID segment. */
   path: string;
   methods: readonly AppPasswordRestMethod[];
   permissions: AppPasswordRestPermissionMap;
@@ -62,6 +62,8 @@ export const APP_PASSWORD_REST_ROUTES: readonly AppPasswordRestRoute[] = [
   rule('/api/accounts/{id}/balance', { POST: 'accounts:write' }),
   rule('/api/accounts/{id}/history', { GET: 'accounts:read' }),
   rule('/api/accounts/{id}/transfer-owner', { PATCH: 'accounts:write' }),
+  rule('/api/accounts/{id}/cashflows', { GET: 'accounts:read', POST: 'accounts:write' }),
+  rule('/api/accounts/{id}/cashflows/{cashflowId}', { DELETE: 'accounts:write' }),
   rule('/api/categories', { GET: 'categories:read', POST: 'categories:write' }),
   rule('/api/categories/{id}', {
     GET: 'categories:read',
@@ -79,6 +81,20 @@ export const APP_PASSWORD_REST_ROUTES: readonly AppPasswordRestRoute[] = [
   rule('/api/reports/income', { GET: 'reports:read' }),
   rule('/api/reports/members', { GET: 'reports:read' }),
   rule('/api/reports/category-drilldown', { GET: 'reports:read' }),
+
+  rule('/api/reports/fire', { GET: 'analytics:read' }),
+  rule('/api/reports/fire/projection', { GET: 'analytics:read' }),
+  rule('/api/reports/monthly-summary', { GET: 'analytics:read' }),
+  rule('/api/reports/net-worth-breakdown', { GET: 'analytics:read' }),
+  rule('/api/reports/investment-performance', { GET: 'analytics:read' }),
+  rule('/api/settings/fire', { GET: 'analytics:read', PUT: 'analytics:write' }),
+
+  rule('/api/exchange-rates', { GET: 'fx:read', POST: 'fx:write' }),
+  rule('/api/exchange-rates/{id}', { DELETE: 'fx:write' }),
+
+  rule('/api/sinking-funds', { GET: 'funds:read', POST: 'funds:write' }),
+  rule('/api/sinking-funds/{id}', { PUT: 'funds:write', DELETE: 'funds:write' }),
+  rule('/api/sinking-funds/safe-to-spend', { GET: 'funds:read' }),
 ];
 
 export type AppPasswordRestDecision =
@@ -90,6 +106,8 @@ export type AppPasswordRestDecision =
       message: string;
       details: { permission: Permission };
     };
+
+const ID_PLACEHOLDER = /^\{\w+\}$/;
 
 // IDs are nanoid-style; anything else (encoded slashes, dots) cannot match a segment.
 const ID_SEGMENT = /^[A-Za-z0-9_-]+$/;
@@ -112,6 +130,7 @@ const STATIC_SIBLING_SEGMENTS: ReadonlySet<string> = new Set([
   'calendar',
   'forecast',
   'stats',
+  'safe-to-spend',
 ]);
 
 const COMPILED_ROUTES = APP_PASSWORD_REST_ROUTES.map((route) => ({
@@ -123,7 +142,7 @@ function matchesTemplate(templateSegments: readonly string[], pathSegments: stri
   if (templateSegments.length !== pathSegments.length) return false;
   return templateSegments.every((templateSegment, index) => {
     const segment = pathSegments[index];
-    if (templateSegment !== '{id}') return templateSegment === segment;
+    if (!ID_PLACEHOLDER.test(templateSegment)) return templateSegment === segment;
     return ID_SEGMENT.test(segment) && !STATIC_SIBLING_SEGMENTS.has(segment);
   });
 }

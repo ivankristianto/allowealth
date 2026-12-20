@@ -58,6 +58,11 @@ const {
   backHref,
 } = Astro.props;
 const settingsPage = isNavPathActive(SETTINGS_INDEX_PATH, currentPath);
+// These pages report in the primary currency only, so a switch there would do nothing
+const SINGLE_CURRENCY_PATHS = ['/reports/fire'];
+const showCurrencySwitch =
+  Boolean(primaryCurrency && secondaryCurrency) &&
+  !SINGLE_CURRENCY_PATHS.some((path) => isNavPathActive(path, currentPath));
 const hasHeaderSlot = Astro.slots.has('header');
 const showAppLock = Boolean(Astro.locals.appLockGrant);
 const wrapMobileTitle = showAppLock && !settingsPage && !userName;
@@ -165,9 +170,9 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
         </div>
       )}
 
-      {((primaryCurrency && secondaryCurrency) || showAppLock) && (
+      {(showCurrencySwitch || showAppLock) && (
         <div class="flex shrink-0 items-center gap-2 sm:gap-5">
-          {primaryCurrency && secondaryCurrency && (
+          {showCurrencySwitch && primaryCurrency && secondaryCurrency && (
             <CurrencySwitcher
               primaryCurrency={primaryCurrency}
               secondaryCurrency={secondaryCurrency}

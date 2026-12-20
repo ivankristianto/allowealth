@@ -16,6 +16,11 @@ import Modal from '../molecules/Modal.astro';
 import AmountInput from '../atoms/AmountInput.astro';
 import { Store } from '@lucide/astro';
 import { DEFAULT_ACCOUNT_CATEGORIES } from '@/lib/constants';
+import {
+  categoryAcceptsExplicitType,
+  EXPLICIT_ACCOUNT_TYPES,
+} from '@/lib/constants/account-categories';
+import { ACCOUNT_TYPE_LABELS } from '@/lib/types/account';
 
 export interface Props {
   id: string;
@@ -59,10 +64,16 @@ const categoryOptions = categories.length
   ? categories.map((category) => ({
       value: category.id,
       label: category.name,
+      acceptsType: categoryAcceptsExplicitType(category),
     }))
   : DEFAULT_ACCOUNT_CATEGORIES.map((category) => ({
       value: category.legacyType,
       label: category.name,
+      acceptsType: categoryAcceptsExplicitType({
+        name: category.name,
+        is_system: true,
+        is_liability: category.isLiability,
+      }),
     }));
 import Button from '@/components/atoms/Button.astro';
 ---
@@ -151,7 +162,12 @@ import Button from '@/components/atoms/Button.astro';
             data-testid="account-category-select"
           >
             {categoryOptions.map((category) => (
-              <option value={category.value}>{category.label}</option>
+              <option
+                value={category.value}
+                data-accepts-type={category.acceptsType ? '' : undefined}
+              >
+                {category.label}
+              </option>
             ))}
           </select>
 
@@ -164,6 +180,33 @@ import Button from '@/components/atoms/Button.astro';
             class="hidden input input-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
             data-custom-type-input
           />
+        </div>
+
+        {/* Asset type for categories that have none of their own */}
+        <div class="hidden space-y-2" data-report-as-field>
+          <label
+            for={`${id}-report-as`}
+            class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
+          >
+            Report as
+          </label>
+          <select
+            id={`${id}-report-as`}
+            name="reportAs"
+            class="select select-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
+            aria-describedby={`${id}-report-as-hint`}
+            data-report-as-select
+            data-testid="account-report-as-select"
+          >
+            <option value="">From category (Other)</option>
+            {EXPLICIT_ACCOUNT_TYPES.map((type) => (
+              <option value={type}>{ACCOUNT_TYPE_LABELS[type]}</option>
+            ))}
+          </select>
+          <p id={`${id}-report-as-hint`} class="ml-1 text-sm text-ink-muted" data-report-as-hint>
+            This category has no asset type of its own. Gold counts as investable net worth in the
+            FIRE report. Choose From category to go back to Other.
+          </p>
         </div>
 
         {/* Currency and Balance */}
@@ -280,6 +323,7 @@ import Button from '@/components/atoms/Button.astro';
     name: string;
     categoryId?: string;
     categoryName?: string;
+    type?: string;
     ownerId?: string;
     currency: Currency;
     balance: string;
@@ -318,6 +362,26 @@ import Button from '@/components/atoms/Button.astro';
         '[data-account-owner-select]'
       ) as HTMLSelectElement | null;
       const createCategoryBtn = container.querySelector('[data-toggle-custom-type]');
+      const reportAsField = container.querySelector<HTMLElement>('[data-report-as-field]');
+      const reportAsSelect = container.querySelector<HTMLSelectElement>('[data-report-as-select]');
+
+      // The explicit type of the account being edited, kept while its category is changed
+      // and changed back in one dialog. Empty for a new account.
+      let storedType = '';
+      const syncReportAs = () => {
+        if (!reportAsField || !reportAsSelect) return;
+        const accepts = categorySelect?.selectedOptions[0]?.hasAttribute('data-accepts-type');
+        reportAsField.classList.toggle('hidden', !accepts);
+        const explicit = [...reportAsSelect.options].some(
+          (option) => option.value !== '' && option.value === storedType
+        );
+        reportAsSelect.value = accepts && explicit ? storedType : '';
+      };
+      categorySelect?.addEventListener('change', syncReportAs);
+      // A choice made by hand is what a later category change should keep
+      reportAsSelect?.addEventListener('change', () => {
+        storedType = reportAsSelect.value;
+      });
 
       // Title and subtitle for dynamic updates
       const titleEl = container.querySelector('[data-modal-title]');
@@ -366,6 +430,8 @@ import Button from '@/components/atoms/Button.astro';
             }
           }
         }
+        storedType = data.type ?? '';
+        syncReportAs();
         if (currencySelect) currencySelect.value = data.currency || 'IDR';
         if (balanceInput) balanceInput.value = data.balance || '';
         balanceFormatterHandle?.updateCurrency((currencySelect?.value || 'IDR') as Currency);
@@ -395,6 +461,8 @@ import Button from '@/components/atoms/Button.astro';
       // Function to reset form
       const resetForm = () => {
         form.reset();
+        storedType = '';
+        syncReportAs();
         if (accountIdInput) accountIdInput.value = '';
         if (originalOwnerInput) originalOwnerInput.value = '';
         if (errorDiv) {
@@ -527,6 +595,12 @@ import Button from '@/components/atoms/Button.astro';
             payload.categoryId = categoryId;
           } else {
             payload.type = categoryId;
+          }
+          // Sent next to categoryId: the category stays and the asset type refines it.
+          // "From category" is sent as `other`, which clears an explicit type on the server,
+          // so what the select shows is what gets stored.
+          if (reportAsSelect && !reportAsField?.classList.contains('hidden')) {
+            payload.type = reportAsSelect.value || 'other';
           }
 
           // For create, include balance (stripped of formatting); for update, use balance endpoint

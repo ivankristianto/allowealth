@@ -59,26 +59,32 @@ Every route and method below needs one permission, named `resource:action`. `HEA
 
 **Custom** tokens hold exactly the permissions you pick and nothing added later:
 
-| Permission               | Allows                                                                                         |
-| ------------------------ | ---------------------------------------------------------------------------------------------- |
-| `transactions:read`      | List and view transactions and their edit history                                              |
-| `transactions:create`    | Record new expenses and income                                                                 |
-| `transactions:update`    | Change existing transactions                                                                   |
-| `transactions:delete`    | Delete transactions (including bulk delete)                                                    |
-| `transactions:attribute` | Opt-in: record new transactions as another member of the same workspace (workspace admin only) |
-| `budgets:read`           | View budgets, budget history and category spending trends                                      |
-| `budgets:write`          | Opt-in: create and delete monthly budgets                                                      |
-| `recurring:read`         | View recurring bills, upcoming occurrences, calendar and stats                                 |
-| `recurring:write`        | Create and edit recurring bills                                                                |
-| `recurring:confirm`      | Confirm a due occurrence, which records its transaction                                        |
-| `accounts:read`          | View accounts, balances, balance history and account totals                                    |
-| `accounts:write`         | Opt-in: create and edit accounts, record balance snapshots and transfer account ownership      |
-| `categories:read`        | View budget categories and account categories                                                  |
-| `categories:write`       | Opt-in: create, rename and delete budget categories and create account categories              |
-| `settings:read`          | View workspace settings such as currency and time zone                                         |
-| `members:read`           | Opt-in: view workspace members, their roles and email addresses                                |
-| `forecast:read`          | View the cash flow forecast                                                                    |
-| `reports:read`           | View expense, income, member and category reports                                              |
+| Permission               | Allows                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `transactions:read`      | List and view transactions and their edit history                                                |
+| `transactions:create`    | Record new expenses and income                                                                   |
+| `transactions:update`    | Change existing transactions                                                                     |
+| `transactions:delete`    | Delete transactions (including bulk delete)                                                      |
+| `transactions:attribute` | Opt-in: record new transactions as another member of the same workspace (workspace admin only)   |
+| `budgets:read`           | View budgets, budget history and category spending trends                                        |
+| `budgets:write`          | Opt-in: create and delete monthly budgets                                                        |
+| `recurring:read`         | View recurring bills, upcoming occurrences, calendar and stats                                   |
+| `recurring:write`        | Create and edit recurring bills                                                                  |
+| `recurring:confirm`      | Confirm a due occurrence, which records its transaction                                          |
+| `accounts:read`          | View accounts, balances, balance history and account totals                                      |
+| `accounts:write`         | Opt-in: create and edit accounts, record balance snapshots and transfer account ownership        |
+| `categories:read`        | View budget categories and account categories                                                    |
+| `categories:write`       | Opt-in: create, rename and delete budget categories and create account categories                |
+| `settings:read`          | View workspace settings such as currency and time zone                                           |
+| `members:read`           | Opt-in: view workspace members, their roles and email addresses                                  |
+| `forecast:read`          | View the cash flow forecast                                                                      |
+| `reports:read`           | View expense, income, member and category reports                                                |
+| `analytics:read`         | View the monthly summary, net worth breakdown, investment performance, FIRE summary and settings |
+| `analytics:write`        | Opt-in: change the FIRE settings                                                                 |
+| `fx:read`                | View stored monthly exchange rates, the latest rate and the 12-month median                      |
+| `fx:write`               | Opt-in: add, replace and delete monthly exchange rates                                           |
+| `funds:read`             | View sinking funds and the safe-to-spend figure                                                  |
+| `funds:write`            | Opt-in: create, edit and delete sinking funds                                                    |
 
 The app password API reports each token's `permissions` as stored and a `preset` of `read`, `read-write` or `custom`. A custom list is still `custom` when it happens to name every permission, because it will not pick up new ones. When creating or editing a token through `POST /api/user/app-passwords` or `PATCH /api/user/app-passwords/{id}`, send either `scope` (a preset) or `permissions` (a non-empty list from the table, no wildcards), never both. Those routes need a browser session; an app password cannot manage app passwords.
 
@@ -95,28 +101,37 @@ Limits never narrow reads: the token still sees every account, category, budget,
 
 ## Allowed routes
 
-| Route                                                                     | Read | Write (needs the matching permission) |
-| ------------------------------------------------------------------------- | ---- | ------------------------------------- |
-| `/api/openapi.json`                                                       | GET  |                                       |
-| `/api/app-password/self`                                                  | GET  |                                       |
-| `/api/transactions`                                                       | GET  | POST                                  |
-| `/api/transactions/{id}`                                                  | GET  | PUT, DELETE                           |
-| `/api/transactions/{id}/history`                                          | GET  |                                       |
-| `/api/budget/overview`, `/history`, `/category-trends`                    | GET  |                                       |
-| `/api/budget/category/{id}/remaining`                                     | GET  |                                       |
-| `/api/budgets`, `/api/budgets/{id}`                                       | GET  |                                       |
-| `/api/recurring`                                                          | GET  | POST                                  |
-| `/api/recurring/{id}`                                                     | GET  | PUT                                   |
-| `/api/recurring/occurrences`                                              | GET  |                                       |
-| `/api/recurring/occurrences/{id}/confirm`                                 |      | POST                                  |
-| `/api/recurring/calendar`, `/forecast`, `/stats`                          | GET  |                                       |
-| `/api/recurring/overview` (HTML for the web app, no JSON)                 | GET  |                                       |
-| `/api/accounts`, `/api/accounts/{id}`                                     | GET  |                                       |
-| `/api/categories`, `/api/categories/{id}`                                 | GET  |                                       |
-| `/api/account-categories`, `/api/account-categories/{id}`                 | GET  |                                       |
-| `/api/workspace/settings`                                                 | GET  |                                       |
-| `/api/forecast`                                                           | GET  |                                       |
-| `/api/reports`, `/expenses`, `/income`, `/members`, `/category-drilldown` | GET  |                                       |
+| Route                                                                                      | Read | Write (needs the matching permission) |
+| ------------------------------------------------------------------------------------------ | ---- | ------------------------------------- |
+| `/api/openapi.json`                                                                        | GET  |                                       |
+| `/api/app-password/self`                                                                   | GET  |                                       |
+| `/api/transactions`                                                                        | GET  | POST                                  |
+| `/api/transactions/{id}`                                                                   | GET  | PUT, DELETE                           |
+| `/api/transactions/{id}/history`                                                           | GET  |                                       |
+| `/api/budget/overview`, `/history`, `/category-trends`                                     | GET  |                                       |
+| `/api/budget/category/{id}/remaining`                                                      | GET  |                                       |
+| `/api/budgets`, `/api/budgets/{id}`                                                        | GET  |                                       |
+| `/api/recurring`                                                                           | GET  | POST                                  |
+| `/api/recurring/{id}`                                                                      | GET  | PUT                                   |
+| `/api/recurring/occurrences`                                                               | GET  |                                       |
+| `/api/recurring/occurrences/{id}/confirm`                                                  |      | POST                                  |
+| `/api/recurring/calendar`, `/forecast`, `/stats`                                           | GET  |                                       |
+| `/api/recurring/overview` (HTML for the web app, no JSON)                                  | GET  |                                       |
+| `/api/accounts`, `/api/accounts/{id}`                                                      | GET  |                                       |
+| `/api/categories`, `/api/categories/{id}`                                                  | GET  |                                       |
+| `/api/account-categories`, `/api/account-categories/{id}`                                  | GET  |                                       |
+| `/api/workspace/settings`                                                                  | GET  |                                       |
+| `/api/forecast`                                                                            | GET  |                                       |
+| `/api/reports`, `/expenses`, `/income`, `/members`, `/category-drilldown`                  | GET  |                                       |
+| `/api/reports/fire`, `/monthly-summary`, `/net-worth-breakdown`, `/investment-performance` | GET  |                                       |
+| `/api/settings/fire`                                                                       | GET  | PUT                                   |
+| `/api/exchange-rates`                                                                      | GET  | POST                                  |
+| `/api/exchange-rates/{id}`                                                                 |      | DELETE                                |
+| `/api/sinking-funds`                                                                       | GET  | POST                                  |
+| `/api/sinking-funds/{id}`                                                                  |      | PUT, DELETE                           |
+| `/api/sinking-funds/safe-to-spend`                                                         | GET  |                                       |
+| `/api/accounts/{id}/cashflows`                                                             | GET  | POST                                  |
+| `/api/accounts/{id}/cashflows/{cashflowId}`                                                |      | DELETE                                |
 
 Never reachable with an app password: sign-in and other `/api/auth/*` routes, `/api/admin/*`, `/api/user/*` (including app passwords themselves), `/api/security/*`, installer and onboarding routes, workspace members and invitations, bulk and import routes, and changes to workspace settings. `/api/mcp` keeps its own handler, described in [API Overview](/reference/api-overview/).
 

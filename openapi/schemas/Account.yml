@@ -34,7 +34,7 @@ Account:
       type: string
     type:
       type: string
-      enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, other, credit_card, loan]
+      enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, other, credit_card, loan]
     account_class:
       type: string
       enum: [liquid, non_liquid, debt]

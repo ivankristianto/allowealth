@@ -99,6 +99,13 @@
       "when": 1797469077389,
       "tag": "0013_passkey_enrollment_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797692056334,
+      "tag": "0014_fire_analytics_fx",
+      "breakpoints": true
     }
   ]
 }

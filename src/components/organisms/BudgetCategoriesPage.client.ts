@@ -183,6 +183,9 @@ function initCategories() {
         incomeSourceSelect.value = values.income_source_type || 'other';
       }
 
+      const intentSelect = categoryForm.querySelector<HTMLSelectElement>('[name="intent"]');
+      if (intentSelect) intentSelect.value = values.intent || 'consumption';
+
       const incomeSourceField = document.querySelector('[data-income-source-field]') as HTMLElement;
       if (incomeSourceField) {
         if (values.type === 'income') {
@@ -230,6 +233,7 @@ function initCategories() {
           name: category.name,
           type: category.type,
           income_source_type: category.income_source_type,
+          intent: category.intent,
           description: category.description,
           icon: category.icon,
           color: category.color,

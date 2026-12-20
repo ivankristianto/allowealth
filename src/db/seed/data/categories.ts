@@ -5,6 +5,7 @@
  */
 
 import type { CategoryColorKey } from '@/lib/category-colors';
+import type { CategoryIntent } from '@/lib/enums';
 import type { CategoryIconKey } from '@/lib/utils/supportedCategoryIcons';
 
 export const CATEGORY_STYLES: Record<
@@ -109,23 +110,24 @@ export const CATEGORY_STYLES: Record<
 };
 
 // Expense categories with their budgets
-export const EXPENSE_CATEGORIES = [
-  { name: 'Holiday', budget: 3000000 },
-  { name: 'Food & Groceries', budget: 7000000 },
-  { name: 'Dine Out', budget: 1800000 },
-  { name: 'Utility Bills', budget: 2500000 },
-  { name: 'Misc. Cost', budget: 1500000 },
-  { name: 'Entertainment', budget: 1200000 },
-  { name: 'Housekeeper Salary', budget: 3000000 },
-  { name: 'Transportation', budget: 2200000 },
-  { name: 'Installment Debt', budget: 15000000 },
-  { name: 'House Expenses', budget: 3200000 },
-  { name: 'House Renovation', budget: 5000000 },
-  { name: 'Insurance', budget: 2200000 },
-  { name: 'Kids Expenses', budget: 6500000 },
-  { name: 'Pocket Money', budget: 1200000 },
-  { name: 'Work Support', budget: 1200000 },
-];
+export const EXPENSE_CATEGORIES: Array<{ name: string; budget: number; intent?: CategoryIntent }> =
+  [
+    { name: 'Holiday', budget: 3000000 },
+    { name: 'Food & Groceries', budget: 7000000 },
+    { name: 'Dine Out', budget: 1800000 },
+    { name: 'Utility Bills', budget: 2500000, intent: 'fixed_obligation' as const },
+    { name: 'Misc. Cost', budget: 1500000 },
+    { name: 'Entertainment', budget: 1200000 },
+    { name: 'Housekeeper Salary', budget: 3000000, intent: 'fixed_obligation' as const },
+    { name: 'Transportation', budget: 2200000 },
+    { name: 'Installment Debt', budget: 15000000, intent: 'fixed_obligation' as const },
+    { name: 'House Expenses', budget: 3200000 },
+    { name: 'House Renovation', budget: 5000000 },
+    { name: 'Insurance', budget: 2200000, intent: 'fixed_obligation' as const },
+    { name: 'Kids Expenses', budget: 6500000 },
+    { name: 'Pocket Money', budget: 1200000 },
+    { name: 'Work Support', budget: 1200000, intent: 'pass_through' as const },
+  ];
 
 // Income categories
 export const INCOME_CATEGORIES = [
