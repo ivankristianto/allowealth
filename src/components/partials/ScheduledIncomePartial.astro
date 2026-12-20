@@ -51,28 +51,46 @@ const rows = open.payments.map((payment) => ({
 ---
 
 <div class="space-y-2" data-testid="scheduled-income">
-  {open.duplicate_templates.map((template) => (
+  {open.duplicate_templates.length > 0 && (
     <div
       class="flex items-start gap-2 rounded-xl border border-edge bg-surface-raised px-3 py-2.5 text-sm text-ink"
-      data-testid="scheduled-income-duplicate"
+      data-testid="scheduled-income-duplicates"
     >
       <TriangleAlert size={18} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
-      <p class="min-w-0 flex-1">
-        The recurring income <strong class="font-semibold">{template.name}</strong> pays into{' '}
-        {template.account_name}, where {template.holding_names.join(', ')}{' '}
-        {template.holding_names.length === 1 ? 'pays' : 'pay'} too, so the same money may be entered
-        twice. The schedule below already expects it.{' '}
-        <button
-          type="button"
-          class="min-h-11 cursor-pointer font-bold underline underline-offset-2"
-          data-complete-template={template.template_id}
-          data-template-name={template.name}
-        >
-          Mark {template.name} completed
-        </button>
-      </p>
+      <div class="min-w-0 flex-1">
+        <p>
+          {open.duplicate_templates.length === 1
+            ? 'This recurring income pays into an account a holding pays into, so the same money may be entered twice. The schedule already expects it.'
+            : 'These recurring incomes pay into accounts holdings pay into, so the same money may be entered twice. The schedule already expects it.'}
+        </p>
+        <ul class="mt-1 divide-y divide-edge-subtle">
+          {open.duplicate_templates.map((template) => (
+            <li
+              class="flex flex-wrap items-center justify-between gap-x-3"
+              data-testid="scheduled-income-duplicate"
+            >
+              <span class="min-w-0 py-1">
+                <strong class="font-semibold">{template.name}</strong>
+                <span class="text-ink-muted">
+                  {' '}
+                  into {template.account_name}, with {template.holding_names.join(', ')}
+                </span>
+              </span>
+              <button
+                type="button"
+                class="min-h-11 cursor-pointer font-bold underline underline-offset-2"
+                data-complete-template={template.template_id}
+                data-template-name={template.name}
+                aria-label={`Mark ${template.name} completed`}
+              >
+                Mark completed
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
-  ))}
+  )}
 
   {rows.length === 0 ? (
     <p class="rounded-xl border border-edge bg-surface px-3 py-4 text-center text-sm text-ink-muted">
