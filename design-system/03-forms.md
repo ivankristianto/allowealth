@@ -54,6 +54,12 @@ Form controls, validation, and submission patterns.
   ))}
 </select>
 
+<!-- Timezone: a native select that becomes a searchable combobox once its script runs.
+     The client builds the options from the select, so the page carries the ~440 zones once.
+     Focus stays in the input, so popover light dismiss would close the list on clicks into the
+     field; the picker closes itself on blur and on a press outside instead. -->
+<TimezonePicker id="workspace-timezone" name="timezone" value={settings.timezone} />
+
 <!-- Textarea -->
 <textarea
   id="description"
