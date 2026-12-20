@@ -7,10 +7,12 @@ import { ChevronLeft, ChevronRight, Flag } from '@lucide/astro';
 import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
 import type { SummaryStripItem } from '@/components/molecules/summary-strip';
 import type { Currency } from '@/lib/constants/currency';
+import { EXPENSE_MARKS, markClasses } from '@/lib/schedule/category-marks';
 import type { ExpenseScheduleResponse, ExpenseScheduleRow } from '@/lib/contracts/schedule';
 import { formatExactCurrency } from '@/lib/formatting/currency';
 import {
   formatGridAmount,
+  gridWidths,
   longMonth,
   ribbonHeights,
   scheduleHref,
@@ -38,6 +40,7 @@ const KIND_LABELS = { installment: 'Installments', bill: 'Recurring bills' } as 
 const groups = data.groups.map((group) => ({
   ...group,
   label: KIND_LABELS[group.kind],
+  mark: markClasses(EXPENSE_MARKS[group.kind]),
   rows: data.rows.filter((row) => row.kind === group.kind),
 }));
 
@@ -59,9 +62,9 @@ function installmentLine(row: ExpenseScheduleRow, atIndex?: number): string | nu
   return at ? `${at} of ${row.installment.total} · ${end}` : end;
 }
 
-const monthCol = state.exact ? 'w-23 min-w-23' : '';
-const nameCol = `sticky left-0 z-10 border-r border-edge px-3 ${state.exact ? 'w-46 max-w-46 min-w-46' : ''}`;
-const totalCol = `sticky right-0 z-10 border-l border-edge ${state.exact ? 'min-w-28 px-3' : 'px-2'}`;
+const monthCol = '';
+const nameCol = 'sticky left-0 z-10 border-r border-edge px-3';
+const totalCol = `sticky right-0 z-10 border-l border-edge ${state.exact ? 'px-3' : 'px-2'}`;
 const cellPad = state.exact ? 'px-2' : 'px-1';
 const headCell = 'sticky top-0 border-b border-edge bg-surface';
 const rowCell = 'border-b border-edge';
@@ -70,6 +73,11 @@ const totalCell = 'sticky bottom-0 border-t border-edge bg-surface-raised';
 const figure = 'font-mono tabular-nums';
 const gridFigure = 'font-mono text-xs tabular-nums';
 
+const widths = gridWidths(
+  [...data.totals.months, ...data.groups.flatMap((group) => group.months)].map(grid),
+  [data.totals.total].map(grid),
+  state.exact
+);
 const currentIndex = months.findIndex((entry) => entry.month === data.current_month);
 const amountOf = (value: string) => [{ amount: value, currency: primary }];
 const summaryItems: SummaryStripItem[] = [
@@ -123,20 +131,16 @@ const summaryItems: SummaryStripItem[] = [
     }
   >
     <table
-      class:list={[
-        'w-full border-separate border-spacing-0 text-sm',
-        !state.exact && 'table-fixed',
-      ]}
+      class:list={['w-full table-fixed border-separate border-spacing-0 text-sm']}
+      style={`min-width: ${widths.tableMinRem.toFixed(2)}rem`}
     >
-      {!state.exact && (
-        <colgroup>
-          <col class="w-52 @5xl:w-64" />
-          {months.map(() => (
-            <col />
-          ))}
-          <col class="w-22 @5xl:w-26" />
-        </colgroup>
-      )}
+      <colgroup>
+        <col class={state.exact ? 'w-46 @[96rem]:w-64' : 'w-52 @5xl:w-72 @7xl:w-80'} />
+        {months.map(() => (
+          <col />
+        ))}
+        <col style={`width: ${widths.yearRem.toFixed(2)}rem`} />
+      </colgroup>
       <caption class="sr-only">
         Recurring bills and installments in{data.year}, by month.{' '}
         {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'}
@@ -179,6 +183,7 @@ const summaryItems: SummaryStripItem[] = [
                 'h-12 bg-surface text-left text-sm font-bold text-primary',
               ]}
             >
+              <span class:list={[group.mark, 'mr-2']} aria-hidden="true" data-category-mark />
               {group.label}
               <span class="ml-1 font-normal text-ink-muted">{group.count}</span>
             </th>
@@ -384,6 +389,7 @@ const summaryItems: SummaryStripItem[] = [
       <section aria-label={group.label}>
         <h3 class="sticky top-0 z-10 flex items-baseline justify-between gap-3 border-b border-edge bg-surface-raised px-4 py-2 text-sm font-bold text-primary">
           <span>
+            <span class:list={[group.mark, 'mr-2']} aria-hidden="true" />
             {group.label}
             <span class="ml-1 font-normal text-ink-muted">{group.count}</span>
           </span>

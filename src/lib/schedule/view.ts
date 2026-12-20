@@ -33,6 +33,28 @@ export function longMonth(month: string): string {
   return LONG_MONTH.format(monthDate(month));
 }
 
+const DAY_MONTH = new Intl.DateTimeFormat('en-US', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+/** "15 Apr": a date inside the year the page already names. */
+export function shortDay(isoDate: string): string {
+  const [month, day] = DAY_MONTH.format(new Date(`${isoDate}T00:00:00Z`)).split(' ');
+  return `${day} ${month}`;
+}
+
+const SOURCE_LABELS = {
+  terms: 'from the schedule terms',
+  last_receipt: 'from the day of the last receipt',
+} as const;
+
+/** Where an estimated payment date comes from, in words. */
+export function dateSourceLabel(source: keyof typeof SOURCE_LABELS): string {
+  return SOURCE_LABELS[source];
+}
+
 /** "15 Apr 2026" */
 export function formatDay(isoDate: string): string {
   const [month, day, year] = DAY.format(new Date(`${isoDate}T00:00:00Z`))
@@ -114,7 +136,8 @@ export function cellLabel(
     const expected = cell.expected ? formatExactCurrency(cell.expected, holding.currency) : '';
     return `${where}: expected ${expected}, nothing received${flags}`;
   }
-  return `${where}: ${formatExactCurrency(cell.amount, holding.currency)} ${CELL_STATE_LABELS[cell.basis]}${flags}`;
+  const estimate = cell.estimated_date ? `, estimated ${formatDay(cell.estimated_date)}` : '';
+  return `${where}: ${formatExactCurrency(cell.amount, holding.currency)} ${CELL_STATE_LABELS[cell.basis]}${estimate}${flags}`;
 }
 
 const SHORT_FREQUENCY: Record<ScheduleHolding['frequency'], string> = {
@@ -175,4 +198,24 @@ export function holdingTermsJson(holding: ScheduleHolding): string {
     disposed_on: holding.disposed_on ?? '',
     purchase_price: holding.purchase_price ?? '',
   });
+}
+
+// Digit advance of the mono faces (0.6em) at the grid's 13px figure size, in rem
+const FIGURE_CHAR_REM = 0.8125 * 0.6;
+
+/**
+ * Widths that keep the longest figure on one line in a fixed-layout grid: the table's
+ * minimum width and the year column's width, in rem. A wider card spreads the months.
+ */
+export function gridWidths(
+  monthFigures: readonly string[],
+  yearFigures: readonly string[],
+  exact: boolean
+): { tableMinRem: number; yearRem: number } {
+  const longest = (figures: readonly string[], floor: number) =>
+    Math.max(floor, ...figures.map((figure) => figure.length));
+  const monthRem = longest(monthFigures, exact ? 10 : 6) * FIGURE_CHAR_REM + (exact ? 0.75 : 0.4);
+  const yearRem = longest(yearFigures, exact ? 11 : 7) * FIGURE_CHAR_REM + (exact ? 1.5 : 1);
+  const nameRem = exact ? 11.5 : 13;
+  return { tableMinRem: nameRem + 12 * monthRem + yearRem, yearRem };
 }

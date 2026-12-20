@@ -6,10 +6,12 @@ import {
   formatForeignAmount,
   formatGridAmount,
   formatPlainAmount,
+  gridWidths,
   longMonth,
   ribbonHeights,
   scheduleHref,
   selectedMonth,
+  shortDay,
   shortMonth,
   type ScheduleViewState,
 } from './view';
@@ -34,6 +36,8 @@ const cell = (patch: Partial<ScheduleCell>): ScheduleCell => ({
   override: null,
   fx_rate: null,
   payment_dates: [],
+  estimated_date: null,
+  estimated_date_source: null,
   ...patch,
 });
 
@@ -42,6 +46,7 @@ describe('schedule view helpers', () => {
     expect(shortMonth('2026-04')).toBe('Apr');
     expect(longMonth('2026-04')).toBe('April 2026');
     expect(formatDay('2026-04-05')).toBe('5 Apr 2026');
+    expect(shortDay('2026-04-05')).toBe('5 Apr');
   });
 
   test('links keep the state and drop the month when the year changes', () => {
@@ -81,6 +86,12 @@ describe('schedule view helpers', () => {
     expect(cellLabel(HOLDING, cell({ basis: 'received', amount: '16500000' }))).toBe(
       'Gov Bond A, Ayu, April 2026: Rp16.500.000 received'
     );
+    expect(
+      cellLabel(
+        HOLDING,
+        cell({ basis: 'scheduled', amount: '2100000', estimated_date: '2026-04-12' })
+      )
+    ).toBe('Gov Bond A, Ayu, April 2026: Rp2.100.000 scheduled, estimated 12 Apr 2026');
     expect(cellLabel(HOLDING, cell({ basis: 'missed', amount: '0', expected: '2100000' }))).toBe(
       'Gov Bond A, Ayu, April 2026: expected Rp2.100.000, nothing received'
     );
@@ -89,5 +100,15 @@ describe('schedule view helpers', () => {
   test('ribbon bars scale to the largest month and keep small months visible', () => {
     const months = ['100', '1', '0', ...Array(9).fill('50')];
     expect(ribbonHeights({ months, total: '0' }).slice(0, 4)).toEqual([100, 8, 0, 50]);
+  });
+
+  test('grid widths follow the longest figure, with a floor for ordinary amounts', () => {
+    const usual = gridWidths(['3.150.000'], ['25.640.880'], true);
+    const long = gridWidths(['1.650.416.000'], ['3.310.871.691'], true);
+    expect(usual.tableMinRem).toBeCloseTo(11.5 + 12 * (10 * 0.4875 + 0.75) + 11 * 0.4875 + 1.5);
+    expect(long.tableMinRem).toBeGreaterThan(usual.tableMinRem + 12 * 3 * 0.5);
+    expect(long.yearRem).toBeGreaterThan(usual.yearRem);
+    // Six-digit thousands must still fit the 926px card of a 1280px window
+    expect(gridWidths(['25.858'], ['153.209'], false).tableMinRem * 16).toBeLessThan(926);
   });
 });

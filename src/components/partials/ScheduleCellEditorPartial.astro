@@ -11,6 +11,7 @@ import { formatExactCurrency } from '@/lib/formatting/currency';
 import {
   CELL_STATE_LABELS,
   computedExplanation,
+  dateSourceLabel,
   formatDay,
   holdingTermsJson,
   longMonth,
@@ -73,6 +74,11 @@ const figure = 'font-mono tabular-nums';
       <dd class="text-xs text-ink-muted">
         {hasOverride ? 'Edited by hand' : cell.computed !== null ? 'Computed' : 'No payment due'}
       </dd>
+      {cell.estimated_date && cell.estimated_date_source && (
+        <dd class="text-xs text-ink-muted" data-testid="cell-editor-estimate">
+          Estimated {formatDay(cell.estimated_date)}, {dateSourceLabel(cell.estimated_date_source)}
+        </dd>
+      )}
     </div>
   </dl>
 

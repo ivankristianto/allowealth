@@ -126,6 +126,45 @@ export function computePayments(
   });
 }
 
+export type PaymentDateSource = 'terms' | 'last_receipt';
+
+export interface EstimatedPayment {
+  date: string;
+  source: PaymentDateSource;
+}
+
+/**
+ * When a scheduled payment of `month` should land: the date the terms give, else the day of
+ * the holding's last receipt, held to the month's last day. Null when neither is known.
+ */
+export function estimatePaymentDate(
+  month: string,
+  termDates: readonly string[],
+  lastReceiptDate: string | null
+): EstimatedPayment | null {
+  const fromTerms = [...termDates].sort()[0];
+  if (fromTerms) return { date: fromTerms, source: 'terms' };
+  if (!lastReceiptDate) return null;
+  const sameDay = `${month}-${lastReceiptDate.slice(8, 10)}`;
+  const lastDay = lastDayOfMonth(month);
+  return { date: sameDay > lastDay ? lastDay : sameDay, source: 'last_receipt' };
+}
+
+/** The day of the month a holding pays on and where that comes from, for its terms list. */
+export function paymentDayBasis(
+  terms: ScheduleTerms,
+  lastReceiptDate: string | null
+): { day: number; source: PaymentDateSource } | null {
+  const anchor =
+    terms.frequency === 'manual'
+      ? null
+      : (terms.first_payment_date ??
+        (terms.frequency === 'at_maturity' ? terms.maturity_date : null));
+  if (anchor) return { day: Number(anchor.slice(8, 10)), source: 'terms' };
+  if (lastReceiptDate) return { day: Number(lastReceiptDate.slice(8, 10)), source: 'last_receipt' };
+  return null;
+}
+
 export interface RecordedMonths {
   /** The workspace's current month. */
   current: string;

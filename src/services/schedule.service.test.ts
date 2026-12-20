@@ -236,6 +236,55 @@ describe('ScheduleService', () => {
     expect(result.missing_fx).toEqual([]);
   });
 
+  test('a scheduled payment carries its estimated date, from the terms or the last receipt', async () => {
+    // Pays 28 Jun and 28 Dec; today is 19 Dec 2026
+    await service.upsert(ws, user, bond, { ...GOV_BOND, first_payment_date: '2025-06-28' });
+    const typed = fixture.addAccount({ name: 'Typed Note', type: 'bond', balance: '1' });
+    await service.upsert(ws, user, typed, {
+      instrument_group: 'corporate_bond',
+      principal: '100000000',
+      frequency: 'manual',
+      purchase_date: '2025-01-10',
+    });
+    await service.setOverride(ws, user, typed, '2026-12', { amount: '2000000' });
+    await service.setOverride(ws, user, typed, '2027-02', { amount: '2000000' });
+    const october = receipt('2026-10-31', '2000000');
+    await service.linkReceipt(ws, user, { transaction_id: october, account_id: typed });
+
+    const year = await service.getYear(ws, { year: 2026 }, NOW);
+    const [byTerms, byReceipt] = ['Gov Bond A', 'Typed Note'].map((name) =>
+      year.holdings.find((holding) => holding.name === name)!
+    );
+    expect(byTerms!.cells[11]).toMatchObject({
+      basis: 'scheduled',
+      estimated_date: '2026-12-28',
+      estimated_date_source: 'terms',
+    });
+    expect(byTerms!.payment_day).toEqual({ day: 28, source: 'terms' });
+    expect(byReceipt!.cells[11]).toMatchObject({
+      basis: 'override',
+      estimated_date: '2026-12-31',
+      estimated_date_source: 'last_receipt',
+    });
+    expect(byReceipt!.payment_day).toEqual({ day: 31, source: 'last_receipt' });
+    expect(byReceipt!.last_receipt_date).toBe('2026-10-31');
+    // A received month has a receipt, not an estimate
+    expect(byReceipt!.cells[9]).toMatchObject({ basis: 'received', estimated_date: null });
+    expect(year.summary.next_payment_date).toBe('2026-12-28');
+
+    const next = await service.getYear(ws, { year: 2027 }, NOW);
+    const typed2027 = next.holdings.find((holding) => holding.name === 'Typed Note')!;
+    expect(typed2027.cells[1]!.estimated_date).toBe('2027-02-28');
+    expect(next.summary.next_payment_date).toBeNull();
+  });
+
+  test('a current-month payment whose date has passed is not the next payment', async () => {
+    await service.upsert(ws, user, bond, { ...GOV_BOND, first_payment_date: '2025-06-05' });
+    const { summary, holdings } = await service.getYear(ws, { year: 2026 }, NOW);
+    expect(holdings[0]!.cells[11]!.estimated_date).toBe('2026-12-05');
+    expect(summary.next_payment_date).toBeNull();
+  });
+
   test('the summary splits the year into received and still expected', async () => {
     await service.upsert(ws, user, bond, { ...GOV_BOND, first_payment_date: '2025-06-15' });
     const june = receipt('2026-06-15', '16400000');
@@ -248,6 +297,7 @@ describe('ScheduleService', () => {
       remaining: '16500000',
       monthly_average: '2741667',
       current_month: '16500000',
+      next_payment_date: null,
     });
     expect(totals.total).toBe(summary.expected);
     expect((await service.getYear(ws, { year: 2027 }, NOW)).summary.current_month).toBeNull();

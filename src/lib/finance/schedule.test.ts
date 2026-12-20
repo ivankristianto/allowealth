@@ -3,7 +3,9 @@ import { toDecimal } from './money';
 import {
   buildHoldingYear,
   computePayments,
+  estimatePaymentDate,
   isMonthClosed,
+  paymentDayBasis,
   resolveCell,
   type HoldingYearInput,
   type ScheduleTerms,
@@ -427,5 +429,54 @@ describe('buildHoldingYear', () => {
     expect(cells[7]).toMatchObject({ held: true });
     expect(cells[8]).toMatchObject({ held: false });
     expect(cells.some((cell) => cell.matures)).toBe(false);
+  });
+});
+
+describe('estimatePaymentDate', () => {
+  test('the date from the terms wins, and the earliest one when a month has two', () => {
+    expect(estimatePaymentDate('2026-12', ['2026-12-12'], '2026-11-10')).toEqual({
+      date: '2026-12-12',
+      source: 'terms',
+    });
+    expect(estimatePaymentDate('2026-12', ['2026-12-30', '2026-12-01'], null)?.date).toBe(
+      '2026-12-01'
+    );
+  });
+
+  test('without terms it takes the day of the last receipt', () => {
+    expect(estimatePaymentDate('2026-12', [], '2026-09-17')).toEqual({
+      date: '2026-12-17',
+      source: 'last_receipt',
+    });
+  });
+
+  test('a day the month does not have becomes its last day', () => {
+    expect(estimatePaymentDate('2027-04', [], '2027-01-31')?.date).toBe('2027-04-30');
+    expect(estimatePaymentDate('2027-02', [], '2026-12-30')?.date).toBe('2027-02-28');
+    expect(estimatePaymentDate('2028-02', [], '2026-12-30')?.date).toBe('2028-02-29');
+  });
+
+  test('a weekend is left alone, and nothing known gives no date', () => {
+    // 12 Dec 2026 is a Saturday
+    expect(estimatePaymentDate('2026-12', ['2026-12-12'], null)?.date).toBe('2026-12-12');
+    expect(estimatePaymentDate('2026-12', [], null)).toBeNull();
+  });
+});
+
+describe('paymentDayBasis', () => {
+  test('a repeating holding pays on the day of its first payment date', () => {
+    expect(paymentDayBasis(BOND, '2026-10-03')).toEqual({ day: 15, source: 'terms' });
+  });
+
+  test('a holding paid at maturity uses its payout date, else its maturity date', () => {
+    const deposit = { ...BOND, frequency: 'at_maturity' as const, first_payment_date: null };
+    expect(paymentDayBasis(deposit, null)).toEqual({ day: 15, source: 'terms' });
+    expect(paymentDayBasis({ ...deposit, first_payment_date: '2030-11-02' }, null)?.day).toBe(2);
+  });
+
+  test('a hand-typed holding falls back to its last receipt, else has no day', () => {
+    const manual = { ...BOND, frequency: 'manual' as const, coupon_rate_pct: null };
+    expect(paymentDayBasis(manual, '2026-11-27')).toEqual({ day: 27, source: 'last_receipt' });
+    expect(paymentDayBasis(manual, null)).toBeNull();
   });
 });

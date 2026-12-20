@@ -6,6 +6,12 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Flag, Info, TriangleAlert } from '@lucide/astro';
 import ScheduleHoldingFacts from '@/components/molecules/ScheduleHoldingFacts.astro';
 import type { Currency } from '@/lib/constants/currency';
+import {
+  GAIN_MARK,
+  INSTRUMENT_MARKS,
+  markClasses,
+  passiveMark,
+} from '@/lib/schedule/category-marks';
 import { INSTRUMENT_GROUP_LABELS } from '@/lib/constants/schedule';
 import type {
   ScheduleCell,
@@ -19,10 +25,12 @@ import {
   formatDay,
   formatForeignAmount,
   formatGridAmount,
+  gridWidths,
   holdingTermsJson,
   longMonth,
   ribbonHeights,
   scheduleHref,
+  shortDay,
   shortMonth,
   type ScheduleViewState,
 } from '@/lib/schedule/view';
@@ -56,15 +64,29 @@ const edge = (index: number) => (bandStarts.has(index) ? 'border-l border-edge' 
 const groups = data.groups.map((group) => ({
   ...group,
   label: INSTRUMENT_GROUP_LABELS[group.instrument_group],
+  mark: markClasses(INSTRUMENT_MARKS[group.instrument_group]),
   holdings: data.holdings.filter((holding) => holding.instrument_group === group.instrument_group),
 }));
 
 // Exact figures keep fixed columns and scroll. Thousands uses a fixed table layout whose
 // <col> widths are set below, so the twelve months share whatever width the card has.
-const monthCol = state.exact ? 'w-23 min-w-23' : '';
-const nameCol = `sticky left-0 z-10 border-r border-edge px-3 ${state.exact ? 'w-46 max-w-46 min-w-46' : ''}`;
-const totalCol = `sticky right-0 z-10 border-l border-edge ${state.exact ? 'min-w-28 px-3' : 'px-2'}`;
+const monthCol = '';
+const nameCol = 'sticky left-0 z-10 border-r border-edge px-3';
+const totalCol = `sticky right-0 z-10 border-l border-edge ${state.exact ? 'px-3' : 'px-2'}`;
 const cellPad = state.exact ? 'px-2' : 'px-1';
+const widths = gridWidths(
+  [
+    ...data.totals.months,
+    ...data.groups.flatMap((group) => group.months),
+    ...data.realized.passive.flatMap((row) => row.months),
+    ...data.realized.gains.flatMap((row) => row.months),
+  ].map(grid),
+  [data.totals.total, ...data.holdings.map((holding) => holding.total_converted)].map(grid),
+  state.exact
+);
+// Only the current month names its date: every other month would double the row height
+const dueDate = (cell: ScheduleCell) =>
+  cell.month === data.current_month && cell.estimated_date ? shortDay(cell.estimated_date) : null;
 const headCell = 'sticky border-b border-edge bg-surface';
 const rowCell = 'border-b border-edge';
 const groupCell = 'border-b border-edge pt-2';
@@ -100,6 +122,7 @@ const totalRows: Array<ScheduleTotalsRow & { label: string; strong: boolean }> =
 const realizedSections = [
   {
     id: 'passive',
+    markOf: (index: number) => markClasses(passiveMark(index)),
     label: 'Other passive income',
     hint: 'Dividends and interest not tied to a holding. Counts as passive income.',
     rows: data.realized.passive,
@@ -107,6 +130,7 @@ const realizedSections = [
   },
   {
     id: 'gains',
+    markOf: () => markClasses(GAIN_MARK),
     label: 'Sales and gains',
     hint: 'Fund sales, gold sales and take-profit. Outside passive coverage.',
     rows: data.realized.gains,
@@ -131,22 +155,18 @@ const realizedSections = [
     }
   >
     <table
-      class:list={[
-        'w-full border-separate border-spacing-0 text-sm',
-        !state.exact && 'table-fixed',
-      ]}
+      class:list={['w-full table-fixed border-separate border-spacing-0 text-sm']}
+      style={`min-width: ${widths.tableMinRem.toFixed(2)}rem`}
       data-schedule-table
       data-amounts={state.exact ? 'exact' : 'thousands'}
     >
-      {!state.exact && (
-        <colgroup>
-          <col class="w-52 @5xl:w-64" />
-          {months.map(() => (
-            <col />
-          ))}
-          <col class="w-22 @5xl:w-26" />
-        </colgroup>
-      )}
+      <colgroup>
+        <col class={state.exact ? 'w-46 @[96rem]:w-64' : 'w-52 @5xl:w-72 @7xl:w-80'} />
+        {months.map(() => (
+          <col />
+        ))}
+        <col style={`width: ${widths.yearRem.toFixed(2)}rem`} />
+      </colgroup>
       <caption class="sr-only">
         Income from scheduled holdings in{data.year}, by month.{' '}
         {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'}
@@ -242,6 +262,7 @@ const realizedSections = [
                   aria-hidden="true"
                   data-chevron
                 />
+                <span class={group.mark} aria-hidden="true" data-category-mark />
                 <span class="min-w-0">{group.label}</span>
                 <span class="font-normal text-ink-muted">{group.count}</span>
               </button>
@@ -256,7 +277,7 @@ const realizedSections = [
                   edge(index),
                 ]}
               >
-                {isZero(amount) ? '' : grid(amount)}
+                {isZero(amount) ? <span class="sr-only">none</span> : grid(amount)}
               </td>
             ))}
             <td
@@ -284,6 +305,7 @@ const realizedSections = [
                     aria-label={`${holding.name}, ${holding.owner_name}: show terms`}
                     data-holding-facts-open
                   >
+                    <span class={group.mark} aria-hidden="true" />
                     <span
                       class="line-clamp-2 min-w-0 flex-1 text-sm leading-tight font-semibold wrap-anywhere text-ink group-hover/name:text-accent"
                       translate="no"
@@ -291,7 +313,15 @@ const realizedSections = [
                       {holding.name}
                     </span>
                     {showOwner && (
-                      <span class="shrink-0 text-xs text-ink-muted">{holding.owner_name}</span>
+                      <span
+                        class:list={[
+                          'shrink-0 text-xs text-ink-muted',
+                          // The 184px exact column has no room: the owner is in the terms popover
+                          state.exact && 'hidden @[96rem]:inline',
+                        ]}
+                      >
+                        {holding.owner_name}
+                      </span>
                     )}
                     <Info
                       size={14}
@@ -373,10 +403,20 @@ const realizedSections = [
                                   ? formatForeignAmount(cell.amount, holding.currency, state.exact)
                                   : grid(cell.amount)}
                               </span>
-                              {foreign && (
-                                <span class="text-xs text-ink-muted" data-amount>
-                                  {cell.converted === null ? 'no rate' : grid(cell.converted)}
+                              {/* Two lines at most: in the current month the date takes the rupiah line */}
+                              {dueDate(cell) ? (
+                                <span
+                                  class="font-sans text-xs text-ink-muted"
+                                  data-estimated-date={cell.estimated_date}
+                                >
+                                  {dueDate(cell)}
                                 </span>
+                              ) : (
+                                foreign && (
+                                  <span class="text-xs text-ink-muted" data-amount>
+                                    {cell.converted === null ? 'no rate' : grid(cell.converted)}
+                                  </span>
+                                )
                               )}
                             </>
                           )}
@@ -439,6 +479,11 @@ const realizedSections = [
                 <span class:list={[isZero(amount) && 'text-ink-muted']} data-amount>
                   {grid(amount)}
                 </span>
+                {isZero(amount) && (
+                  <span class="sr-only" data-empty-month>
+                    {months[index]!.closed ? 'no income received' : 'no income scheduled'}
+                  </span>
+                )}
               </td>
             ))}
             <td
@@ -474,7 +519,7 @@ const realizedSections = [
               </span>
             </td>
           </tr>
-          {section.rows.map((row) => (
+          {section.rows.map((row, rowIndex) => (
             <tr>
               <th
                 scope="row"
@@ -484,7 +529,10 @@ const realizedSections = [
                   'h-9 bg-surface text-left text-sm font-medium text-ink',
                 ]}
               >
-                {row.name}
+                <span class="flex items-center gap-2">
+                  <span class={section.markOf(rowIndex)} aria-hidden="true" data-category-mark />
+                  {row.name}
+                </span>
               </th>
               {row.months.map((amount, index) => (
                 <td
@@ -537,6 +585,7 @@ const realizedSections = [
     <span class="inline-flex items-center gap-1.5">
       <TriangleAlert size={13} class="text-warning" aria-hidden="true" /> Expected, nothing received
     </span>
+    <span>A date under a scheduled amount is the estimated payment date.</span>
   </div>
 </div>
 
@@ -555,7 +604,12 @@ const realizedSections = [
         aria-label={`${longMonth(entry.month)}: ${formatExactCurrency(data.totals.months[index]!, primary)} ${entry.closed ? 'received' : 'scheduled'}`}
         data-testid="schedule-ribbon-month"
       >
-        <span class="flex w-full flex-1 items-end">
+        <span class="flex w-full flex-1 flex-col items-center justify-end">
+          {heights[index] === 0 && (
+            <span class="font-mono text-xs text-ink-muted" data-empty-month>
+              0
+            </span>
+          )}
           <span
             class:list={[
               'block w-full rounded-sm',
@@ -627,6 +681,7 @@ const realizedSections = [
       <section aria-label={group.label}>
         <h3 class="sticky top-0 z-10 flex items-baseline justify-between gap-3 border-b border-edge bg-surface-raised px-4 py-2 text-sm font-bold text-primary">
           <span>
+            <span class:list={[group.mark, 'mr-2']} aria-hidden="true" />
             {group.label}
             <span class="ml-1 font-normal text-ink-muted">{group.count}</span>
           </span>
@@ -663,6 +718,12 @@ const realizedSections = [
                         ) : (
                           <span class="inline-block first-letter:uppercase">
                             {CELL_STATE_LABELS[cell.basis]}
+                          </span>
+                        )}
+                        {cell.estimated_date && (
+                          <span data-estimated-date={cell.estimated_date}>
+                            {' '}
+                            · est. {shortDay(cell.estimated_date)}
                           </span>
                         )}
                         {cell.matures && ' · matures'}
@@ -704,7 +765,7 @@ const realizedSections = [
           })}
         </ul>
         {group.quiet.length > 0 && (
-          <details class="border-t border-edge-subtle">
+          <details class="border-t border-edge-subtle" open>
             <summary class="flex min-h-11 cursor-pointer items-center px-4 text-sm text-ink-muted">
               {group.quiet.length === 1
                 ? '1 holding with no payment this month'
@@ -755,9 +816,12 @@ const realizedSections = [
       <h3 class="px-4 pt-3 text-sm font-bold text-primary">{section.label}</h3>
       <p class="px-4 pb-2 text-xs text-ink-muted">{section.hint} Not part of the total above.</p>
       <ul class="divide-y divide-edge-subtle border-t border-edge-subtle">
-        {section.rows.map((row) => (
+        {section.rows.map((row, rowIndex) => (
           <li class="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm">
-            <span class="text-ink">{row.name}</span>
+            <span class="flex items-center gap-2 text-ink">
+              <span class={section.markOf(rowIndex)} aria-hidden="true" />
+              {row.name}
+            </span>
             <span class={figure}>{formatExactCurrency(row.months[monthIndex]!, primary)}</span>
           </li>
         ))}

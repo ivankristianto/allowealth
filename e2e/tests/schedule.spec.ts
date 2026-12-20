@@ -151,10 +151,114 @@ for (const size of SIZES) {
   });
 }
 
+test('A payment scheduled this month shows its estimated date at every size', async ({
+  page,
+  holding,
+}) => {
+  const now = new Date();
+  const month = now.toISOString().slice(0, 7);
+  const monthName = now.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
+  const headers = await csrfHeaders(page.request);
+  // Monthly on the 28th, bought last year: the current month is open, so it shows the schedule
+  const saved = await page.request.put(`/api/accounts/${holding.id}/schedule`, {
+    headers,
+    data: {
+      instrument_group: 'government_bond',
+      principal: '50000000000',
+      coupon_rate_pct: '6.6',
+      frequency: 'monthly',
+      first_payment_date: `${now.getUTCFullYear() - 1}-12-28`,
+      purchase_date: `${now.getUTCFullYear() - 1}-11-10`,
+      maturity_date: `${YEAR + 4}-10-28`,
+    },
+  });
+  expect(saved.ok()).toBe(true);
+  const cell = `[data-schedule-cell][data-account-id="${holding.id}"][data-month="${month}"]`;
+
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const amounts of ['exact', 'thousands']) {
+      await page.goto(`/schedule?amounts=${amounts}`);
+      const date = page.locator(`${cell}:visible [data-estimated-date]`);
+      await expect(date).toHaveText(`28 ${monthName}`);
+      await expect(page.locator(`${cell}:visible`)).toHaveAccessibleName(/estimated 28 /);
+      const row = await page.locator(`[data-schedule-row="${holding.id}"]`).boundingBox();
+      expect(row!.height).toBeLessThanOrEqual(48);
+      const [box, frame] = [
+        await date.boundingBox(),
+        await page.locator(`${cell}:visible`).boundingBox(),
+      ];
+      expect(box!.x).toBeGreaterThanOrEqual(frame!.x - 1);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(frame!.x + frame!.width + 1);
+    }
+  }
+  await page.goto('/schedule?amounts=exact');
+  await page.locator(`[data-schedule-row="${holding.id}"] [data-holding-facts-open]`).click();
+  await expect(page.locator(`#holding-facts-${holding.id}`)).toContainText(
+    'day 28, from the schedule terms'
+  );
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/schedule?m=${month}`);
+  await expect(page.locator(`${cell}:visible [data-estimated-date="${month}-28"]`)).toContainText(
+    `est. 28 ${monthName}`
+  );
+});
+
+test('On a wide desktop the grid uses the content width, and groups carry a category marker', async ({
+  page,
+  holding,
+}) => {
+  await page.setViewportSize({ width: 1680, height: 1000 });
+  for (const amounts of ['thousands', 'exact']) {
+    await page.goto(`/schedule?year=${YEAR}&amounts=${amounts}`);
+    await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeVisible();
+    const layout = await page.evaluate(() => {
+      const main = document.querySelector('#main-content')!;
+      const gutter = Number.parseFloat(getComputedStyle(main).paddingLeft);
+      const content = main.getBoundingClientRect();
+      const boxes = ['schedule-grid', 'schedule-summary', 'schedule-controls'].map((id) =>
+        document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
+      );
+      return {
+        gutter,
+        margins: boxes.flatMap((box) => [box.left - content.left, content.right - box.right]),
+      };
+    });
+    expect(Math.max(...layout.margins)).toBeLessThanOrEqual(layout.gutter + 1);
+  }
+
+  const mark = page
+    .getByTestId('schedule-group-government_bond')
+    .locator('[data-category-mark]')
+    .first();
+  await expect(mark).toBeVisible();
+  const [markColour, textColour] = await mark.evaluate((element) => [
+    getComputedStyle(element).backgroundColor,
+    getComputedStyle(element.parentElement!).color,
+  ]);
+  expect(markColour).not.toBe(textColour);
+  expect(markColour).not.toBe('rgba(0, 0, 0, 0)');
+});
+
 test('In thousands the twelve months share the width, with no blank band before the total', async ({
   page,
   holding,
 }) => {
+  // Ordinary amounts: the ten-digit fixture is allowed to widen the columns until they scroll
+  const saved = await page.request.put(`/api/accounts/${holding.id}/schedule`, {
+    headers: await csrfHeaders(page.request),
+    data: {
+      instrument_group: 'government_bond',
+      principal: '500000000',
+      coupon_rate_pct: '6.6',
+      frequency: 'semiannual',
+      first_payment_date: `${YEAR}-04-15`,
+      purchase_date: `${YEAR - 1}-11-10`,
+      maturity_date: `${YEAR + 4}-10-15`,
+    },
+  });
+  expect(saved.ok()).toBe(true);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/schedule?year=${YEAR}&amounts=thousands`);
   await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeVisible();

@@ -68,11 +68,7 @@ const freeAccounts = accounts
     <span>Add Holding</span>
   </button>
 
-  <div
-    class="mx-auto max-w-7xl space-y-3 pb-10 sm:space-y-4 sm:px-2 lg:px-6"
-    data-schedule-page
-    data-testid="schedule-page"
-  >
+  <div class="w-full space-y-3 pb-10 sm:space-y-4" data-schedule-page data-testid="schedule-page">
     <ScheduleControls state={state} view="income" owners={data.owners} />
 
     {data.holdings.length === 0 ? (

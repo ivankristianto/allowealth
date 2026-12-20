@@ -37,7 +37,13 @@ import {
 
 import { ZERO, moneyString, rateString, toDecimal } from '@/lib/finance/money';
 import { addMonths, isMonthKey, lastDayOfMonth, monthOfDate } from '@/lib/finance/months';
-import { buildHoldingYear, isMonthClosed, type RecordedMonths } from '@/lib/finance/schedule';
+import {
+  buildHoldingYear,
+  estimatePaymentDate,
+  isMonthClosed,
+  paymentDayBasis,
+  type RecordedMonths,
+} from '@/lib/finance/schedule';
 import { calculateDueDate, shouldGenerateOccurrence } from '@/lib/utils/recurring-dates';
 import { normalizeAmount } from '@/lib/validation/amount';
 import { sumExactMoneyCents } from './base/money-sql';
@@ -593,7 +599,10 @@ export class ScheduleService {
   // The year grid
   // -------------------------------------------------------------------------
 
-  private async recordedMonths(workspaceId: string, now: Date): Promise<RecordedMonths> {
+  private async recordedMonths(
+    workspaceId: string,
+    now: Date
+  ): Promise<RecordedMonths & { today: string }> {
     const { transactions } = this.schema;
     const month = (aggregate: 'MIN' | 'MAX') =>
       sql<
@@ -606,7 +615,12 @@ export class ScheduleService {
         .where(and(eq(transactions.workspace_id, workspaceId), isNull(transactions.deleted_at))),
       this.meta.getWorkspaceToday(workspaceId, now),
     ]);
-    return { current: monthOfDate(today), first: range?.first ?? null, last: range?.last ?? null };
+    return {
+      current: monthOfDate(today),
+      today,
+      first: range?.first ?? null,
+      last: range?.last ?? null,
+    };
   }
 
   /**
@@ -685,65 +699,79 @@ export class ScheduleService {
     } = this.schema;
 
     const receiptMonth = sql<string>`strftime('%Y-%m', ${transactions.transaction_date}, 'unixepoch')`;
-    const [owners, holdingRows, overrides, steps, receipts, income] = await Promise.all([
-      this.typedDb
-        .select({ id: users.id, name: users.name })
-        .from(users)
-        .where(and(eq(users.workspace_id, workspaceId), isNull(users.deleted_at)))
-        .orderBy(asc(users.name)),
-      this.typedDb
-        .select({
-          schedule: accountSchedules,
-          name: accounts.name,
-          currency: accounts.currency,
-          status: accounts.status,
-          owner_id: accounts.created_by_user_id,
-        })
-        .from(accountSchedules)
-        .innerJoin(accounts, eq(accounts.id, accountSchedules.account_id))
-        .where(
-          and(
-            eq(accountSchedules.workspace_id, workspaceId),
-            isNull(accounts.deleted_at),
-            request.ownerId === undefined
-              ? undefined
-              : eq(accounts.created_by_user_id, request.ownerId)
+    const [owners, holdingRows, overrides, steps, receipts, income, lastReceipts] =
+      await Promise.all([
+        this.typedDb
+          .select({ id: users.id, name: users.name })
+          .from(users)
+          .where(and(eq(users.workspace_id, workspaceId), isNull(users.deleted_at)))
+          .orderBy(asc(users.name)),
+        this.typedDb
+          .select({
+            schedule: accountSchedules,
+            name: accounts.name,
+            currency: accounts.currency,
+            status: accounts.status,
+            owner_id: accounts.created_by_user_id,
+          })
+          .from(accountSchedules)
+          .innerJoin(accounts, eq(accounts.id, accountSchedules.account_id))
+          .where(
+            and(
+              eq(accountSchedules.workspace_id, workspaceId),
+              isNull(accounts.deleted_at),
+              request.ownerId === undefined
+                ? undefined
+                : eq(accounts.created_by_user_id, request.ownerId)
+            )
           )
-        )
-        .orderBy(asc(accounts.name)),
-      this.typedDb
-        .select()
-        .from(accountScheduleOverrides)
-        .where(
-          and(
-            eq(accountScheduleOverrides.workspace_id, workspaceId),
-            gte(accountScheduleOverrides.month, months[0]!),
-            lte(accountScheduleOverrides.month, months[11]!)
+          .orderBy(asc(accounts.name)),
+        this.typedDb
+          .select()
+          .from(accountScheduleOverrides)
+          .where(
+            and(
+              eq(accountScheduleOverrides.workspace_id, workspaceId),
+              gte(accountScheduleOverrides.month, months[0]!),
+              lte(accountScheduleOverrides.month, months[11]!)
+            )
+          ),
+        this.typedDb
+          .select()
+          .from(accountRateSteps)
+          .where(eq(accountRateSteps.workspace_id, workspaceId)),
+        this.typedDb
+          .select({
+            account_id: scheduleReceipts.account_id,
+            month: receiptMonth,
+            cents: sumExactMoneyCents(transactions.amount),
+          })
+          .from(scheduleReceipts)
+          .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
+          .where(
+            and(
+              eq(scheduleReceipts.workspace_id, workspaceId),
+              gte(transactions.transaction_date, new Date(`${year}-01-01T00:00:00.000Z`)),
+              lte(transactions.transaction_date, new Date(`${year}-12-31T23:59:59.999Z`)),
+              isNull(transactions.deleted_at)
+            )
           )
-        ),
-      this.typedDb
-        .select()
-        .from(accountRateSteps)
-        .where(eq(accountRateSteps.workspace_id, workspaceId)),
-      this.typedDb
-        .select({
-          account_id: scheduleReceipts.account_id,
-          month: receiptMonth,
-          cents: sumExactMoneyCents(transactions.amount),
-        })
-        .from(scheduleReceipts)
-        .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
-        .where(
-          and(
-            eq(scheduleReceipts.workspace_id, workspaceId),
-            gte(transactions.transaction_date, new Date(`${year}-01-01T00:00:00.000Z`)),
-            lte(transactions.transaction_date, new Date(`${year}-12-31T23:59:59.999Z`)),
-            isNull(transactions.deleted_at)
+          .groupBy(scheduleReceipts.account_id, receiptMonth),
+        this.loadIncome(workspaceId, year, request.ownerId),
+        this.typedDb
+          .select({
+            account_id: scheduleReceipts.account_id,
+            date: sql<string>`strftime('%Y-%m-%d', MAX(${transactions.transaction_date}), 'unixepoch')`,
+          })
+          .from(scheduleReceipts)
+          .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
+          .where(
+            and(eq(scheduleReceipts.workspace_id, workspaceId), isNull(transactions.deleted_at))
           )
-        )
-        .groupBy(scheduleReceipts.account_id, receiptMonth),
-      this.loadIncome(workspaceId, year, request.ownerId),
-    ]);
+          .groupBy(scheduleReceipts.account_id),
+      ]);
+    const lastReceiptByAccount = new Map(lastReceipts.map((row) => [row.account_id, row.date]));
+    let nextPaymentDate: string | null = null;
 
     const ownerNames = new Map(owners.map((owner) => [owner.id, owner.name]));
     const missingFx = new Set<Currency>();
@@ -805,8 +833,21 @@ export class ScheduleService {
           .filter((override) => override.account_id === accountId)
           .map((override) => [override.month, override.amount])
       );
+      const lastReceiptDate = lastReceiptByAccount.get(accountId) ?? null;
       const serialized = cells.map((cell, index): ScheduleCell => {
         if (cell.basis === 'missed') missedCount += 1;
+        const showsSchedule = cell.basis === 'scheduled' || cell.basis === 'override';
+        const estimate = showsSchedule
+          ? estimatePaymentDate(cell.month, cell.payment_dates, lastReceiptDate)
+          : null;
+        if (
+          estimate &&
+          cell.month === recorded.current &&
+          estimate.date >= recorded.today &&
+          (nextPaymentDate === null || estimate.date < nextPaymentDate)
+        ) {
+          nextPaymentDate = estimate.date;
+        }
         if (cell.amount !== null) {
           total = total.plus(cell.amount);
           if (cell.converted === null) {
@@ -834,6 +875,8 @@ export class ScheduleService {
           override: overrideByMonth.get(cell.month) ?? null,
           fx_rate: cell.fx_rate === null ? null : rateString(cell.fx_rate),
           payment_dates: cell.payment_dates,
+          estimated_date: estimate?.date ?? null,
+          estimated_date_source: estimate?.source ?? null,
         };
       });
 
@@ -845,6 +888,8 @@ export class ScheduleService {
           status: row.status as 'active' | 'closed',
           owner_id: row.owner_id,
           owner_name: ownerNames.get(row.owner_id) ?? 'Former member',
+          payment_day: paymentDayBasis(row.schedule, lastReceiptDate),
+          last_receipt_date: lastReceiptDate,
           cells: serialized,
           total: moneyString(total, currency),
           total_converted: moneyString(totalConverted, primary),
@@ -889,6 +934,7 @@ export class ScheduleService {
         monthly_average: moneyString(receivedTotal.plus(remainingTotal).dividedBy(12), primary),
         current_month:
           currentIndex < 0 ? null : moneyString(householdTotals[currentIndex]!, primary),
+        next_payment_date: nextPaymentDate,
       },
       realized,
       future_fx: serializeFutureFx(secondaryFuture),

@@ -7,7 +7,7 @@ import type { Currency } from '@/lib/constants/currency';
 import { INSTRUMENT_GROUP_LABELS, SCHEDULE_FREQUENCY_LABELS } from '@/lib/constants/schedule';
 import type { ScheduleHolding } from '@/lib/contracts/schedule';
 import { formatExactCurrency } from '@/lib/formatting/currency';
-import { formatDay } from '@/lib/schedule/view';
+import { dateSourceLabel, formatDay } from '@/lib/schedule/view';
 
 export interface Props {
   holding: ScheduleHolding;
@@ -25,6 +25,16 @@ const facts: Array<[string, string]> = [
   ['Principal', money(holding.principal)],
   ['Rate', holding.coupon_rate_pct ? `${holding.coupon_rate_pct}% a year` : 'Not set'],
   ['Pays', SCHEDULE_FREQUENCY_LABELS[holding.frequency]],
+  [
+    'Pays on',
+    holding.payment_day
+      ? `day ${holding.payment_day.day}, ${dateSourceLabel(holding.payment_day.source)}${
+          holding.payment_day.source === 'last_receipt' && holding.last_receipt_date
+            ? ` (${formatDay(holding.last_receipt_date)})`
+            : ''
+        }. An estimate.`
+      : 'Not known: no payment date in the terms and no receipt yet',
+  ],
   ['Bought', formatDay(holding.purchase_date)],
   ...(holding.first_payment_date
     ? [['First payment', formatDay(holding.first_payment_date)] as [string, string]]

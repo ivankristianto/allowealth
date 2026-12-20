@@ -195,6 +195,9 @@ export interface ScheduleCell {
   override: string | null;
   fx_rate: string | null;
   payment_dates: string[];
+  /** For a month that shows the schedule: when the payment should land. An estimate. */
+  estimated_date: string | null;
+  estimated_date_source: 'terms' | 'last_receipt' | null;
 }
 
 export interface ScheduleHolding extends AccountSchedule {
@@ -203,6 +206,10 @@ export interface ScheduleHolding extends AccountSchedule {
   status: 'active' | 'closed';
   owner_id: string;
   owner_name: string;
+  /** The day of the month it pays on; null when neither the terms nor a receipt say. */
+  payment_day: { day: number; source: 'terms' | 'last_receipt' } | null;
+  /** Date of the latest linked receipt, when there is one. */
+  last_receipt_date: string | null;
   cells: ScheduleCell[];
   /** Year total in the account's currency and in the primary currency. */
   total: string;
@@ -240,6 +247,8 @@ export interface ScheduleYearResponse {
     monthly_average: string;
     /** Total of the workspace's current month; null when it is outside this year. */
     current_month: string | null;
+    /** Earliest estimated date, today or later, of a current-month payment not received yet. */
+    next_payment_date: string | null;
   };
   realized: {
     /** Passive income not linked to a holding, per category. */
