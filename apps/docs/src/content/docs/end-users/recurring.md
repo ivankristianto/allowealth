@@ -15,6 +15,10 @@ Recurring transactions handle predictable money movement. Set up subscriptions, 
 ![Recurring Overview](https://images.allowealth.io/recurring-overview.png)
 _The Recurring page displays pending items and your full template list._
 
+## Month Totals
+
+At the top, **Recurring** with the month you select shows that month's recurring Income, Expenses and Net. Each total counts every recurring item due that month, whether it is already received or paid or still pending. Under each total, a smaller line splits it into what is already received or paid and what is still pending, for example "Received Rp10.000.000 · Pending Rp2.000.000". Skipped items are left out. Credit card bills are left out too, because the purchases on the card already count as expenses. Each currency has its own total; amounts are never converted between currencies.
+
 ## Pending Occurrences
 
 The top section shows upcoming transactions requiring your attention. You can filter this queue using the **Income** and **Expenses** buttons to focus on specific item types. The heading automatically reflects the month you select, such as "Due This Month" or "Due in APRIL".
@@ -46,7 +50,7 @@ Below the queue, **Next 6 months** lists what is coming in each of the six month
 
 ## Scheduled Income
 
-When a holding has a schedule (see [Schedule](/end-users/schedule/)), its coupon and interest payments for the month you are viewing appear in the queue next to your recurring items, marked **From the schedule**. The amounts come from the schedule: a hand-edited month or a rate change shows here too. The calendar shows each payment on its expected date; one with no expected date is listed above the calendar. Once a payment is recorded or linked, it leaves the queue, the same as a confirmed recurring item, and shows on the calendar as **Received** on the day it arrived. Last month's payment recorded this month shows on this month's calendar on the day it arrived, marked with the month it paid (for example "Nov received"), and in its own month above the calendar, with its date. The queue's counts and the **Income** filter include only payments still to act on, and the pending totals add the month's expected payments to Income, with a note counting them.
+When a holding has a schedule (see [Schedule](/end-users/schedule/)), its coupon and interest payments for the month you are viewing appear in the queue next to your recurring items, marked **From the schedule**. The amounts come from the schedule: a hand-edited month or a rate change shows here too. The calendar shows each payment on its expected date; one with no expected date is listed above the calendar. Once a payment is recorded or linked, it leaves the queue, the same as a confirmed recurring item, and shows on the calendar as **Received** on the day it arrived. Last month's payment recorded this month shows on this month's calendar on the day it arrived, marked with the month it paid (for example "Nov received"), and in its own month above the calendar, with its date. The queue's counts and the **Income** filter include only payments still to act on, and the month totals add the month's payments to Income (received or still expected), with a note counting them.
 
 1. Select **Record** on a payment that has arrived.
 2. Check the amount and the date it arrived, then pick the account it landed in and a passive income category. The holding's **Pays into** account is filled in, or, when none is set, the account its last payment landed in. A closed account is never filled in. The category of its last payment is filled in too.
@@ -54,7 +58,7 @@ When a holding has a schedule (see [Schedule](/end-users/schedule/)), its coupon
 
 Last month's payment stays in this month's queue as overdue while it has not arrived, because money that arrives a month late still counts for the month it was due. It is not added to this month's totals. On the Schedule page it counts in the month it was due; the FIRE report and the monthly summary count it by the date it arrived, so a December coupon that arrives in January sits in December on the schedule and in January in the reports. A payment in a month before last that never arrived shows as overdue in its own month, with a link to the Schedule page instead of **Record**. Payments in later months show as upcoming and can be recorded only once their month starts. At maturity only the last coupon is listed; the principal comes back as a transfer, not as income.
 
-If a recurring income in a passive category pays into the same account as a holding, a warning under the pending totals says the same money may be entered twice. Select **Mark completed** to end that recurring income. Its past confirmed payments stay.
+If a recurring income in a passive category pays into the same account as a holding, a warning under the month totals says the same money may be entered twice. Select **Mark completed** to end that recurring income. Its past confirmed payments stay.
 
 ## Recurring Templates
 
