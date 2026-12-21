@@ -82,14 +82,14 @@ interface CurrencyTotals {
   debt_converted: Decimal | null;
 }
 
-/**
- * Read-only aggregations behind the FIRE report and the analytics MCP tools. REST routes and
- * MCP tools call the same methods and return what they return, unchanged.
- */
 export interface AnalyticsOptions {
   investmentPerformance?: boolean;
 }
 
+/**
+ * Read-only aggregations behind the FIRE report and the analytics MCP tools. REST routes and
+ * MCP tools call the same methods and return what they return, unchanged.
+ */
 export class AnalyticsService {
   private meta: WorkspaceMetaService;
   private exchangeRates: ExchangeRateService;
