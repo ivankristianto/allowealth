@@ -1,8 +1,4 @@
 ---
-/**
- * FIRE report: headline figures, the simulator, cash flow, categories, allocation, installments,
- * sinking funds and investment returns, all from the analytics services for one date range.
- */
 import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 import FireAllocation from '@/components/organisms/fire/FireAllocation.astro';
 import FireCashflow from '@/components/organisms/fire/FireCashflow.astro';
@@ -64,10 +60,12 @@ const [summary, safeToSpend, netWorth, otherAccounts, activeCategoryIds] = await
     log.error('Safe-to-spend failed', error);
     return null;
   }),
-  analyticsService.getNetWorthBreakdown(user.workspaceId).catch((error: unknown) => {
-    log.error('Net worth breakdown failed', error);
-    return null;
-  }),
+  analyticsService
+    .getNetWorthBreakdown(user.workspaceId, undefined, { investmentPerformance: false })
+    .catch((error: unknown) => {
+      log.error('Net worth breakdown failed', error);
+      return null;
+    }),
   Promise.all([
     accountService.findAll(user.workspaceId, { type: 'other' }),
     accountCategoryService.findAll(user.workspaceId),

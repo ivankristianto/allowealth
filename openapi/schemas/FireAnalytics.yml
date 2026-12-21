@@ -1207,11 +1207,11 @@ AccountCashflowsListResponse:
 XirrStatus:
   type: string
   description: >-
-    Why `xirr_pct` is null. `opening_balance_only` means no transfer or ledger contribution or
-    withdrawal is recorded, so the opening balance is the only known basis and the gain and XIRR
-    would count every later top-up as return.
+    Why `xirr_pct` is null. `flows_not_recorded` means the account holds an opening balance or a
+    value but no transfer or ledger contribution or withdrawal is recorded, so the gain and XIRR
+    would count every top-up made through a balance update as return.
   enum:
-    [ok, opening_balance_only, no_cashflows, insufficient_cashflows, no_sign_change, not_converged]
+    [ok, flows_not_recorded, no_cashflows, insufficient_cashflows, no_sign_change, not_converged]
 
 AssetClassPerformance:
   type: object
@@ -1238,8 +1238,9 @@ AssetClassPerformance:
       type: integer
       minimum: 0
       description: >-
-        Accounts in the class with only an opening balance. When it is above zero the class
-        gain and XIRR are null and `xirr_status` is `opening_balance_only`.
+        Accounts in the class with an opening balance or a value but no recorded contribution or
+        withdrawal. When it is above zero the class gain and XIRR are null and `xirr_status` is
+        `flows_not_recorded`. Empty accounts are not counted.
     net_invested:
       $ref: '#/DecimalString'
     current_value:
@@ -1299,7 +1300,7 @@ InvestmentPerformance:
             $ref: '#/Currency'
           flows_recorded:
             type: boolean
-            description: False when only an opening balance is known, with no transfer or ledger flow.
+            description: False when no transfer or ledger contribution or withdrawal is recorded.
           net_invested:
             $ref: '#/DecimalString'
           current_value:
@@ -1315,6 +1316,7 @@ InvestmentPerformance:
             $ref: '#/XirrStatus'
     asset_classes:
       type: array
+      description: One row per asset class. Amounts are in the primary currency.
       items:
         $ref: '#/AssetClassPerformance'
     missing_fx:

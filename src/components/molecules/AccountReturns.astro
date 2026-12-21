@@ -1,5 +1,4 @@
 ---
-/** An investment account's cost basis beside its market value, with unrealized gain and XIRR to date. */
 import type { Currency } from '@/lib/constants/currency';
 import type { AccountPerformance } from '@/lib/contracts/fire-analytics';
 import { performanceFigures, type GainTone } from '@/lib/fire/investment-performance';
@@ -71,9 +70,9 @@ const tiles = [
       class="border-t border-edge-subtle px-4 py-2.5 text-sm text-ink-muted"
       data-account-returns-note
     >
-      {performance.net_invested === '0' || performance.xirr_status === 'no_cashflows'
+      {performance.xirr_status === 'no_cashflows'
         ? 'No opening balance, contribution or withdrawal is recorded yet.'
-        : 'Only the opening balance is recorded, and balance updates mix new money with growth, so no gain or XIRR is shown.'}{' '}
+        : 'No contribution or withdrawal is recorded, and balance updates mix new money with growth, so no gain or XIRR is shown.'}{' '}
       Record contributions and withdrawals as transfers to track returns.
     </p>
   )}

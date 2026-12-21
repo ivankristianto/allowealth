@@ -41,7 +41,7 @@ describe('performanceFigures', () => {
         unrealized_gain: null,
         unrealized_gain_pct: null,
         xirr_pct: null,
-        xirr_status: 'opening_balance_only',
+        xirr_status: 'flows_not_recorded',
       },
       'IDR'
     );

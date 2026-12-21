@@ -456,7 +456,7 @@ export type StaleAccount = InferOutput<typeof staleAccountSchema>;
 
 export const xirrStatusSchema = picklist([
   'ok',
-  'opening_balance_only',
+  'flows_not_recorded',
   'no_cashflows',
   'insufficient_cashflows',
   'no_sign_change',
@@ -468,9 +468,7 @@ const performanceFields = {
   /** Contributions minus withdrawals: the cost basis. */
   net_invested: decimalStringSchema,
   current_value: decimalStringSchema,
-  /** current_value - net_invested; null when no contribution or withdrawal is recorded. */
   unrealized_gain: nullable(decimalStringSchema),
-  /** unrealized_gain / net_invested * 100; null when there is no gain or nothing is invested. */
   unrealized_gain_pct: nullable(decimalStringSchema),
   /** Annualized money-weighted return in percent, 4 decimals; null unless `xirr_status` is ok. */
   xirr_pct: nullable(decimalStringSchema),
@@ -484,7 +482,6 @@ export const accountPerformanceSchema = object({
   asset_class: assetClassSchema,
   /** Amounts on this row are in the account's own currency. */
   currency: currencySchema,
-  /** False when only an opening balance is known: no transfer or ledger flow. */
   flows_recorded: boolean(),
   ...performanceFields,
 });
@@ -493,7 +490,6 @@ export type AccountPerformance = InferOutput<typeof accountPerformanceSchema>;
 export const assetClassPerformanceSchema = object({
   asset_class: assetClassSchema,
   account_count: pipe(number(), integer(), minValue(0)),
-  /** Accounts in the class with only an opening balance; any of them nulls the gain and XIRR. */
   accounts_without_flows: pipe(number(), integer(), minValue(0)),
   /** Amounts on this row are in the primary currency. */
   ...performanceFields,
@@ -520,7 +516,6 @@ export const netWorthBreakdownResponseSchema = object({
   stale_accounts: array(staleAccountSchema),
   /** True when the token lacks `accounts:read`, so `stale_accounts` was emptied. */
   account_rows_withheld: boolean(),
-  /** Cost basis, unrealized gain and XIRR per investment asset class, in the primary currency. */
   investment_performance: array(assetClassPerformanceSchema),
   missing_fx: array(currencySchema),
 });
@@ -683,7 +678,6 @@ export const fireSummaryResponseSchema = object({
   /** Expense categories with spend in the range, largest first. */
   categories: array(fireCategorySchema),
   allocation: fireAllocationSchema,
-  /** Cost basis, unrealized gain and XIRR per investment asset class. */
   investment_performance: array(assetClassPerformanceSchema),
   /** Active installments, soonest end date first. */
   installment_rolloffs: array(installmentRolloffSchema),

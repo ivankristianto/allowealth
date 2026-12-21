@@ -1,5 +1,4 @@
 ---
-/** Cost basis beside market value for each investment asset class, with unrealized gain and XIRR. */
 import FirePanel from './FirePanel.astro';
 import type { Currency } from '@/lib/constants/currency';
 import type { AssetClassPerformance } from '@/lib/contracts/fire-analytics';
@@ -41,7 +40,7 @@ const xirrClass = (xirr: (typeof view)[number]['xirr']) =>
 
   {view.length === 0 ? (
     <p class="border-t border-edge px-3 py-4 text-sm text-ink-muted sm:px-4">
-      No active investment account holds a balance yet.
+      No investment account can be shown yet.
     </p>
   ) : (
     <>
@@ -50,7 +49,10 @@ const xirrClass = (xirr: (typeof view)[number]['xirr']) =>
           <li class="px-3 py-2.5" data-fire-returns-row={row.key}>
             <div class="flex items-baseline justify-between gap-3">
               <span class="min-w-0 text-sm font-semibold">{row.label}</span>
-              <span class:list={[figureClass, 'text-sm font-semibold']}>{row.marketValue}</span>
+              <span class:list={[figureClass, 'text-sm font-semibold']}>
+                <span class="sr-only">Market value </span>
+                {row.marketValue}
+              </span>
             </div>
             {row.untracked && <p class="text-xs text-ink-muted">{row.untracked}</p>}
             <dl class="mt-1.5 flex justify-between gap-3 text-xs">
@@ -129,10 +131,11 @@ const xirrClass = (xirr: (typeof view)[number]['xirr']) =>
           class="border-t border-edge px-3 py-3 text-sm text-ink-muted sm:px-4"
           data-fire-returns-note
         >
-          {untrackedAccounts === 1 ? 'One account has' : `${untrackedAccounts} accounts have`} only
-          an opening balance. The cost basis is shown, but no gain or XIRR, because a balance update
-          mixes new money with growth. To track returns, record each contribution and withdrawal as
-          a transfer into or out of the account on{' '}
+          {untrackedAccounts === 1 ? 'One account has' : `${untrackedAccounts} accounts have`} no
+          recorded contribution or withdrawal, only an opening balance or balance updates. Their
+          classes show cost basis but no gain or XIRR, because a balance update mixes new money with
+          growth. To track returns, record each contribution and withdrawal as a transfer into or
+          out of the account on{' '}
           <a href={accountsHref} class="font-semibold text-ink underline underline-offset-2">
             Accounts
           </a>

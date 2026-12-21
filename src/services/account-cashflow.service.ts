@@ -58,6 +58,18 @@ function isoDay(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
+function groupBy<T>(items: readonly T[], keysOf: (item: T) => string[]): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    for (const key of keysOf(item)) {
+      const group = groups.get(key);
+      if (group) group.push(item);
+      else groups.set(key, [item]);
+    }
+  }
+  return groups;
+}
+
 function serializePerformance(performance: InvestmentPerformance, currency: Currency) {
   return {
     net_invested: moneyString(performance.net_invested, currency),
@@ -241,7 +253,6 @@ export class AccountCashflowService {
     return this.buildPerformance(workspaceId, { today, timeZone, converter });
   }
 
-  /** One account's row, or null when it is not an active investment account in the workspace. */
   async getAccountPerformance(
     workspaceId: string,
     accountId: string,
@@ -260,7 +271,6 @@ export class AccountCashflowService {
     return performance.accounts[0] ?? null;
   }
 
-  /** `getPerformance` for callers that already hold the workspace time zone and FX converter. */
   async buildPerformance(
     workspaceId: string,
     context: { today: string; timeZone: string; converter: FxConverter; accountId?: string }
@@ -339,6 +349,13 @@ export class AccountCashflowService {
         ),
     ]);
 
+    const transfersByAccount = groupBy(transfers, (transfer) =>
+      [transfer.from_account_id, transfer.to_account_id].filter(
+        (id, index, ids): id is string => id !== null && ids.indexOf(id) === index
+      )
+    );
+    const ledgerByAccount = groupBy(ledger, (row) => [row.account_id]);
+
     const perClass = new Map<
       AssetClass,
       {
@@ -364,7 +381,7 @@ export class AccountCashflowService {
           account.opened_at === null ? account.created_at : new Date(account.opened_at * 1000);
         flows.push({ date: workspaceDay(openedAt), type: 'contribution', amount: opening });
       }
-      for (const transfer of transfers) {
+      for (const transfer of transfersByAccount.get(account.id) ?? []) {
         const date = isoDay(transfer.transaction_date);
         if (transfer.to_account_id === account.id) {
           flows.push({ date, type: 'contribution', amount: transfer.amount });
@@ -378,8 +395,7 @@ export class AccountCashflowService {
 
       let value = toDecimal(account.balance);
       let valueDate = workspaceDay(account.last_updated);
-      for (const row of ledger) {
-        if (row.account_id !== account.id) continue;
+      for (const row of ledgerByAccount.get(account.id) ?? []) {
         if (row.type === 'valuation') {
           if (row.flow_date > valueDate) {
             value = toDecimal(row.amount);
@@ -429,7 +445,9 @@ export class AccountCashflowService {
       classTotals.flows.push(...converted);
       classTotals.value = classTotals.value.plus(applyRate(value, latest));
       classTotals.account_count += 1;
-      if (!flowsRecorded) classTotals.accounts_without_flows += 1;
+      if (!flowsRecorded && (opening.greaterThan(0) || !value.isZero())) {
+        classTotals.accounts_without_flows += 1;
+      }
     }
 
     const classRows: AssetClassPerformance[] = ASSET_CLASSES.filter((assetClass) =>

@@ -178,14 +178,14 @@ describe('AccountCashflowService', () => {
           unrealized_gain: null,
           unrealized_gain_pct: null,
           xirr_pct: null,
-          xirr_status: 'opening_balance_only',
+          xirr_status: 'flows_not_recorded',
         },
       ]);
       expect(performance.asset_classes).toMatchObject([
         {
           asset_class: 'mutual_fund',
           accounts_without_flows: 1,
-          xirr_status: 'opening_balance_only',
+          xirr_status: 'flows_not_recorded',
         },
       ]);
     });
@@ -337,7 +337,7 @@ describe('AccountCashflowService', () => {
 
       expect(accounts.map((row) => [row.account_id, row.xirr_status, row.xirr_pct])).toEqual([
         [empty, 'no_cashflows', null],
-        [sameDay, 'opening_balance_only', null],
+        [sameDay, 'flows_not_recorded', null],
       ]);
       expect(accounts[0]?.unrealized_gain_pct).toBeNull();
     });
@@ -430,9 +430,62 @@ describe('AccountCashflowService', () => {
           unrealized_gain: null,
           unrealized_gain_pct: null,
           xirr_pct: null,
-          xirr_status: 'opening_balance_only',
+          xirr_status: 'flows_not_recorded',
         },
       ]);
+    });
+
+    test('an empty account does not withhold its class gain and XIRR', async () => {
+      const tracked = fixture.addAccount({ name: 'Tracked Coin', type: 'crypto', balance: '0' });
+      await service.create(ws, user, {
+        account_id: tracked,
+        type: 'contribution',
+        amount: '1000000',
+        date: '2024-01-02',
+      });
+      setBalance(tracked, '1200000');
+      fixture.addAccount({ name: 'Empty Coin', type: 'crypto', balance: '0' });
+
+      const { asset_classes } = await service.getPerformance(ws, NOW);
+
+      expect(asset_classes).toMatchObject([
+        {
+          asset_class: 'crypto',
+          account_count: 2,
+          accounts_without_flows: 0,
+          unrealized_gain: '200000',
+          xirr_status: 'ok',
+        },
+      ]);
+    });
+
+    test('a balance with no opening balance and no flows withholds its class gain', async () => {
+      const tracked = fixture.addAccount({ name: 'Tracked Coin', type: 'crypto', balance: '0' });
+      await service.create(ws, user, {
+        account_id: tracked,
+        type: 'contribution',
+        amount: '1000000',
+        date: '2024-01-02',
+      });
+      const untracked = fixture.addAccount({
+        name: 'Untracked Coin',
+        type: 'crypto',
+        balance: '0',
+      });
+      setBalance(untracked, '500000');
+
+      const performance = await service.getPerformance(ws, NOW);
+
+      expect(performance.accounts.find((row) => row.account_id === untracked)).toMatchObject({
+        flows_recorded: false,
+        unrealized_gain: null,
+        xirr_status: 'flows_not_recorded',
+      });
+      expect(performance.asset_classes[0]).toMatchObject({
+        accounts_without_flows: 1,
+        unrealized_gain: null,
+        xirr_status: 'flows_not_recorded',
+      });
     });
 
     test('keeps an unconvertible account in its own currency and out of the class totals', async () => {

@@ -1,10 +1,9 @@
-/** Display figures for cost basis, unrealized gain and XIRR rows from the analytics contract. */
 import type { Currency } from '@/lib/constants/currency';
 import type { XirrStatus } from '@/lib/contracts/fire-analytics';
 import { formatMoneyString, formatPercentString } from './format';
 
 export const XIRR_STATUS_LABELS: Record<Exclude<XirrStatus, 'ok'>, string> = {
-  opening_balance_only: 'Not tracked',
+  flows_not_recorded: 'Not tracked',
   no_cashflows: 'No flows',
   insufficient_cashflows: 'Too early',
   no_sign_change: 'Not computable',
@@ -16,7 +15,6 @@ export type GainTone = 'gain' | 'loss' | 'flat';
 export interface PerformanceFigures {
   costBasis: string;
   marketValue: string;
-  /** Null when no contribution or withdrawal is recorded, so a gain would be a guess. */
   gain: { amount: string; pct: string | null; tone: GainTone } | null;
   xirr: { text: string; computed: boolean };
 }

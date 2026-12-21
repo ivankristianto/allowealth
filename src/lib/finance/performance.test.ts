@@ -87,7 +87,7 @@ describe('computePerformance', () => {
     expect(result.current_value.toFixed()).toBe('1500');
     expect(result.unrealized_gain).toBeNull();
     expect(result.unrealized_gain_pct).toBeNull();
-    expect(result.xirr).toEqual({ status: 'opening_balance_only', rate: null });
+    expect(result.xirr).toEqual({ status: 'flows_not_recorded', rate: null });
   });
 
   test('a holding with neither an opening balance nor flows reports no cashflows', () => {

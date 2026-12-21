@@ -173,13 +173,19 @@ XIRR is actual/365, solved with Newton's method and a bisection fallback between
 1000%. It reports a status instead of a number when there are no cashflows, fewer than two
 dated cashflows, no sign change, or no root in that range.
 
-An account whose only flow is its opening balance (no transfer in or out, no contribution or
-withdrawal row) has `flows_recorded: false`. Its balance updates mix new money with growth, so
-the opening balance is reported as the cost basis while `unrealized_gain`, its percentage and
-`xirr_pct` are null with `xirr_status: opening_balance_only`. An asset class row counts such
-accounts in `accounts_without_flows`, and while any is present its gain and XIRR are null too.
-Accounts created before the cashflow ledger existed are all in this state until a transfer or
-ledger row is recorded, which is why the existing data needs no migration.
+An account with no transfer in or out and no contribution or withdrawal row has
+`flows_recorded: false`. Its balance updates mix new money with growth, so its opening balance
+is reported as the cost basis while `unrealized_gain`, its percentage and `xirr_pct` are null
+with `xirr_status: flows_not_recorded` (`no_cashflows` when it holds nothing at all). An asset
+class row counts such accounts, empty ones aside, in `accounts_without_flows`, and while any is
+present its gain and XIRR are null too. Accounts created before the cashflow ledger existed are
+all in this state until a transfer or ledger row is recorded, which is why the existing data
+needs no migration. One recorded flow is enough to compute an XIRR, so a top-up made earlier
+through a balance update, and never recorded, still counts as growth.
+
+`getNetWorthBreakdown` and `getFireSummary` take `{ investmentPerformance: false }` for callers
+that never read it (the simulator, passive coverage, and the report's own breakdown call), so
+those skip the transfer and ledger reads.
 
 Account detail (`AccountReturns`) shows one account's row for every account of class
 `non_liquid`. The FIRE report (`FireInvestmentReturns`) shows the asset class rows, which

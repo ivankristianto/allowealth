@@ -984,7 +984,8 @@ paths:
         Net invested capital, unrealized gain and XIRR per investment account and per asset
         class. Flows come from the opening balance, transfers in and out, and the account's
         cashflow ledger. `xirr_status` says why there is no XIRR when `xirr_pct` is null. An
-        account with only an opening balance (`flows_recorded: false`) has a null gain and XIRR.
+        account with no recorded contribution or withdrawal (`flows_recorded: false`) has a null
+        gain and XIRR.
 
         Amounts and percentages are decimal strings. Converted amounts are in the workspace
         primary currency (`currency`), whole units for IDR, JPY and KRW and 2 decimals otherwise.

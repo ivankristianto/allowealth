@@ -313,10 +313,23 @@ describe('AnalyticsService', () => {
 
       expect(expected.map((row) => [row.asset_class, row.xirr_status])).toContainEqual([
         'mutual_fund',
-        'opening_balance_only',
+        'flows_not_recorded',
       ]);
       expect(breakdown.investment_performance).toEqual(expected);
       expect(summary.investment_performance).toEqual(expected);
+    });
+
+    test('leaves investment performance out when a caller does not need it', async () => {
+      const options = { investmentPerformance: false };
+
+      const breakdown = await service.getNetWorthBreakdown(ws, NOW, options);
+      const summary = await service.getFireSummary(ws, {}, NOW, options);
+
+      expect(breakdown.investment_performance).toEqual([]);
+      expect(summary.investment_performance).toEqual([]);
+      expect(breakdown.total_assets).toBe(
+        (await service.getNetWorthBreakdown(ws, NOW)).total_assets
+      );
     });
 
     test('splits exposure by currency in native and converted amounts', async () => {
