@@ -3,6 +3,7 @@ import { formatCurrency } from '@/lib/formatting/currency-client';
 import { CURRENCY_META, DEFAULT_CURRENCY } from '@/lib/constants/currency';
 import type { Currency } from '@/lib/constants/currency';
 import { renderTransactionDate } from '@/lib/ui/transaction-date.client';
+import { showEntryAccounts } from '@/lib/accounts/entry-account-options.client';
 
 type TransactionType = 'expense' | 'income';
 
@@ -269,6 +270,10 @@ function initTransactionDrawer(): void {
       setInput('amount', detail.amount ?? '');
       setInput('currency', detail.currency ?? DEFAULT_CURRENCY);
       setInput('category_id', detail.category_id ?? '');
+      const accountSelect = form.querySelector<HTMLSelectElement>('select[name="account_id"]');
+      if (accountSelect) {
+        showEntryAccounts(accountSelect, type, isDuplicate ? '' : (detail.account_id ?? ''));
+      }
       setInput('account_id', detail.account_id ?? '');
       setInput('transaction_date', detail.transaction_date ?? '');
 
@@ -392,6 +397,13 @@ function initTransactionDrawer(): void {
       } else {
         if (categorySelect) categorySelect.value = '';
       }
+
+      const accountSelect = f.querySelector<HTMLSelectElement>('select[name="account_id"]');
+      if (accountSelect) {
+        showEntryAccounts(accountSelect, f.dataset.type === 'income' ? 'income' : 'expense');
+      }
+      const accountInput = f.querySelector<HTMLInputElement>('input[name="account_id"]');
+      if (accountInput) accountInput.value = accountInput.dataset.defaultAccount ?? '';
 
       renderTransactionDate(f, f.dataset.today ?? '');
 

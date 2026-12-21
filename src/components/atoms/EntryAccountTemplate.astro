@@ -1,0 +1,18 @@
+---
+import { entryTypesFor } from '@/lib/accounts/entry-accounts';
+
+export interface Props {
+  id: string;
+  accounts: Array<{ id: string; name: string; type: string; account_class: string }>;
+}
+
+const { id, accounts } = Astro.props;
+---
+
+<template id={id}>
+  {accounts.map((account) => (
+    <option value={account.id} data-entry-types={entryTypesFor(account).join(' ')}>
+      {account.name}
+    </option>
+  ))}
+</template>

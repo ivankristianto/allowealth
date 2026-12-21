@@ -67,7 +67,13 @@ const layoutAccounts: LayoutAccount[] = [...(Astro.locals.layoutAccounts ?? [])]
 let fetchError: string | null = null;
 let pendingOccurrences: RecurringOccurrenceOutput[] = [];
 let categoryOptions: Array<{ id: string; name: string; type: string }> = [];
-let accountOptions: Array<{ id: string; name: string; type: string; currency?: string }> = [];
+let accountOptions: Array<{
+  id: string;
+  name: string;
+  type: string;
+  account_class: string;
+  currency?: string;
+}> = [];
 let payingAccounts: Array<{ id: string; name: string; currency: string; account_class: string }> =
   [];
 let cardBills: UpcomingCardBill[] = [];
@@ -156,6 +162,7 @@ if (!workspaceId) {
       id: account.id,
       name: account.name,
       type: account.type,
+      account_class: account.account_class ?? '',
       currency: account.currency,
     }));
     payingAccounts = accountSource.map((account) => ({

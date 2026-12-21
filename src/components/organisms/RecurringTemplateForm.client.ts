@@ -8,6 +8,7 @@ import {
 import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { normalizeInstallmentState, type EndMode } from '@/components/organisms/recurring-ui';
 import { getWorkspaceMonth, getWorkspaceToday } from '@/lib/utils/workspace-time.client';
+import { showEntryAccounts } from '@/lib/accounts/entry-account-options.client';
 
 interface RecurringTemplateLike {
   id: string;
@@ -73,6 +74,8 @@ function initRecurringTemplateForm(): void {
   const categorySelect = form.querySelector(
     'select[name="category_id"]'
   ) as HTMLSelectElement | null;
+  const accountSelect = form.querySelector<HTMLSelectElement>('select[name="account_id"]');
+  let recordAccountId = '';
   const amountInput = form.querySelector('input[name="amount"]') as HTMLInputElement | null;
   const currencySelect = form.querySelector('select[name="currency"]') as HTMLSelectElement | null;
 
@@ -193,6 +196,10 @@ function initRecurringTemplateForm(): void {
     });
   };
 
+  const filterAccountOptions = (): void => {
+    if (accountSelect) showEntryAccounts(accountSelect, getSelectedType(), recordAccountId);
+  };
+
   const syncEndConditionUI = (): void => {
     const selectedEndMode = getSelectedEndMode();
 
@@ -291,6 +298,7 @@ function initRecurringTemplateForm(): void {
       input.checked = input.value === type;
     });
     filterCategoryOptions();
+    filterAccountOptions();
   };
 
   const setFieldValue = (name: string, value: string): void => {
@@ -334,6 +342,7 @@ function initRecurringTemplateForm(): void {
       syncAmountInputFormatter(currency);
     }
 
+    recordAccountId = '';
     setType('expense');
     setEndMode('none');
     syncFrequencyUI();
@@ -346,6 +355,7 @@ function initRecurringTemplateForm(): void {
   const populateEditState = (template: RecurringTemplateLike): void => {
     resetFormState();
     form.dataset.mode = 'edit';
+    recordAccountId = template.account?.id || '';
 
     if (drawerHeading) drawerHeading.textContent = 'Edit Recurring';
     if (drawerSubtitle) drawerSubtitle.textContent = `Editing "${template.name}"`;
@@ -402,6 +412,7 @@ function initRecurringTemplateForm(): void {
 
   const populateCreatePrefill = (prefill: RecurringTemplatePrefill): void => {
     resetFormState();
+    recordAccountId = prefill.account_id;
 
     setType(prefill.type);
     setFieldValue('name', prefill.name);
@@ -561,7 +572,14 @@ function initRecurringTemplateForm(): void {
   };
 
   typeInputs.forEach((input) => {
-    input.addEventListener('change', filterCategoryOptions, { signal });
+    input.addEventListener(
+      'change',
+      () => {
+        filterCategoryOptions();
+        filterAccountOptions();
+      },
+      { signal }
+    );
   });
 
   currencySelect?.addEventListener(

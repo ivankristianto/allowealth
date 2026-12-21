@@ -27,6 +27,8 @@ import {
   type Currency,
 } from '@/lib/constants/currency';
 import { addDaysISO, getCurrentDateISO } from '@/lib/utils/date';
+import { accountsForEntry } from '@/lib/accounts/entry-accounts';
+import EntryAccountTemplate from '../atoms/EntryAccountTemplate.astro';
 
 export interface Props {
   type: 'expense' | 'income';
@@ -78,13 +80,7 @@ const {
 
 const isEditMode = mode === 'edit';
 
-// Filter accounts based on transaction type:
-// - Expense: liquid + credit_card (you can spend from these)
-// - Income: liquid only (income goes to liquid accounts)
-const classFiltered =
-  type === 'income'
-    ? accounts.filter((a) => a.account_class === 'liquid')
-    : accounts.filter((a) => a.account_class === 'liquid' || a.type === 'credit_card');
+const classFiltered = accountsForEntry(accounts, type);
 
 // Sort: active currency accounts first so the default selection matches the header switcher
 const filteredAccounts = activeCurrency
@@ -129,7 +125,7 @@ const categoriesJson = JSON.stringify(
   }))
 );
 const accountsJson = JSON.stringify(
-  filteredAccounts.map((a) => ({ id: a.id, name: a.name, type: a.type, currency: a.currency }))
+  accounts.map((a) => ({ id: a.id, name: a.name, type: a.type, currency: a.currency }))
 );
 
 const selectedAccountId = values.account_id || filteredAccounts[0]?.id || '';
@@ -449,6 +445,7 @@ const defaultDatePick =
         ]}
         aria-invalid={!!errors.account_id}
         aria-required="true"
+        data-entry-account-template={`${formId}-account-choices`}
         data-testid="transaction-account-select"
       >
         {!selectedAccountId && <option value="">Select account...</option>}
@@ -458,6 +455,7 @@ const defaultDatePick =
           </option>
         ))}
       </select>
+      <EntryAccountTemplate id={`${formId}-account-choices`} accounts={accounts} />
       {errors.account_id && (
         <span class="text-danger text-sm mt-1" role="alert">
           {errors.account_id}
@@ -465,7 +463,12 @@ const defaultDatePick =
       )}
     </div>
   ) : (
-    <input type="hidden" name="account_id" value={filteredAccounts[0]?.id || ''} />
+    <input
+      type="hidden"
+      name="account_id"
+      value={filteredAccounts[0]?.id || ''}
+      data-default-account={filteredAccounts[0]?.id || ''}
+    />
   )}
 
   <!-- Save Button -->
