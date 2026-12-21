@@ -127,3 +127,51 @@ describe('RecurringTemplateService.generateOccurrences() lookahead', () => {
     expect(dueDates(memory.raw, 'ending')).toHaveLength(5);
   });
 });
+
+describe('RecurringTemplateService.update() schedule change', () => {
+  let memory: MemoryDb;
+
+  beforeAll(() => setSystemTime(TODAY));
+  afterAll(() => setSystemTime());
+
+  beforeEach(async () => {
+    resetCacheManager();
+    memory = createMemoryDb();
+    const { raw } = memory;
+    seedWorkspaceOwner(raw, FIXTURE_WORKSPACE, FIXTURE_USER);
+    seedAccount(raw, 'acc');
+    seedCategory(raw, 'food');
+    seedTemplate(raw, 'moved', { startDate: '2030-01-01', day: 2 });
+    await new RecurringTemplateService(memory.db).generateOccurrences(FIXTURE_WORKSPACE);
+    raw.run(
+      "UPDATE recurring_occurrences SET status = 'skipped' WHERE template_id = 'moved' AND due_date = '2030-12-02'"
+    );
+  });
+
+  it('replaces pending items from the old schedule when the start moves forward', async () => {
+    const updated = await new RecurringTemplateService(memory.db).update(
+      'moved',
+      FIXTURE_WORKSPACE,
+      { workspace_id: FIXTURE_WORKSPACE, start_date: '2031-01-01' }
+    );
+
+    const pending = memory.raw
+      .query<{ due_date: string }, [string]>(
+        "SELECT due_date FROM recurring_occurrences WHERE template_id = ? AND status = 'pending' ORDER BY due_date"
+      )
+      .all('moved')
+      .map((row) => row.due_date);
+
+    expect(updated.nextDueDate).toBe('2031-01-02');
+    expect(pending).toEqual([
+      '2031-01-02',
+      '2031-02-02',
+      '2031-03-02',
+      '2031-04-02',
+      '2031-05-02',
+      '2031-06-02',
+      '2031-07-02',
+    ]);
+    expect(updated.skippedCount).toBe(1);
+  });
+});

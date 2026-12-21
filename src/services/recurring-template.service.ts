@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, inArray, like, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, like, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
 import type { recurringOccurrences } from '@/db/schema';
@@ -533,20 +533,26 @@ export class RecurringTemplateService {
       validated.starting_occurrence_number !== undefined;
 
     if (updated && updated.status === 'active') {
-      if (hasScheduleChanges) {
-        const today = await this.workspaceMetaService.getWorkspaceToday(workspaceId);
-        await this.db
-          .delete(this.schema.recurringOccurrences)
-          .where(
-            and(
-              eq(this.schema.recurringOccurrences.template_id, id),
-              eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
-              eq(this.schema.recurringOccurrences.status, 'pending'),
-              gte(this.schema.recurringOccurrences.due_date, today)
-            )
-          );
+      const pendingOfTemplate = and(
+        eq(this.schema.recurringOccurrences.template_id, id),
+        eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
+        eq(this.schema.recurringOccurrences.status, 'pending')
+      );
+      const firstPending = hasScheduleChanges
+        ? await this.db.query.recurringOccurrences.findFirst({
+            where: pendingOfTemplate,
+            orderBy: [asc(this.schema.recurringOccurrences.occurrence_number)],
+            columns: { occurrence_number: true },
+          })
+        : undefined;
+      if (firstPending) {
+        await this.db.delete(this.schema.recurringOccurrences).where(pendingOfTemplate);
       }
-      await this._generateForTemplate(updated as RecurringTemplate);
+      await this._generateForTemplate(updated as RecurringTemplate, {
+        replanFromOccurrenceNumber:
+          firstPending &&
+          Math.max(firstPending.occurrence_number, updated.starting_occurrence_number || 1),
+      });
     }
 
     if (Object.keys(updatePayload).length > 1) {
@@ -998,18 +1004,24 @@ export class RecurringTemplateService {
     return { rows, exhausted };
   }
 
-  private async _generateForTemplate(template: RecurringTemplate) {
+  private async _generateForTemplate(
+    template: RecurringTemplate,
+    { replanFromOccurrenceNumber }: { replanFromOccurrenceNumber?: number } = {}
+  ) {
     if (template.status !== 'active') {
       return { created: 0, completedTransition: false };
     }
 
-    const latestOccurrence = await this.db.query.recurringOccurrences.findFirst({
-      where: and(
-        eq(this.schema.recurringOccurrences.template_id, template.id),
-        eq(this.schema.recurringOccurrences.workspace_id, template.workspace_id)
-      ),
-      orderBy: [desc(this.schema.recurringOccurrences.occurrence_number)],
-    });
+    const latestOccurrence =
+      replanFromOccurrenceNumber === undefined
+        ? await this.db.query.recurringOccurrences.findFirst({
+            where: and(
+              eq(this.schema.recurringOccurrences.template_id, template.id),
+              eq(this.schema.recurringOccurrences.workspace_id, template.workspace_id)
+            ),
+            orderBy: [desc(this.schema.recurringOccurrences.occurrence_number)],
+          })
+        : { occurrence_number: replanFromOccurrenceNumber - 1 };
 
     const { rows, exhausted } = this.planOccurrences(
       template,
