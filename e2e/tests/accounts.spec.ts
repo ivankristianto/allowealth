@@ -36,4 +36,18 @@ test.describe('Accounts', () => {
     await accountsPage.goto();
     await accountsPage.expectAccountExists(renamed);
   });
+
+  test('a row menu item acts on its own account', async ({ request, accountsPage, page }) => {
+    const name = `E2E Menu ${generateTestId()}`;
+    await createAccountViaAPI(request, { name, type: 'bank_account', balance: 1000000 });
+
+    await accountsPage.goto();
+    const row = accountsPage.getAccountItemByName(name);
+    await row.hover();
+    await row.getByRole('button', { name: `More actions for ${name}` }).click();
+    await row.getByRole('menuitem', { name: `Edit ${name} details` }).click();
+
+    const modal = page.locator('dialog#account-form-modal[open]');
+    await expect(modal.locator('[name="name"]').first()).toHaveValue(name);
+  });
 });
