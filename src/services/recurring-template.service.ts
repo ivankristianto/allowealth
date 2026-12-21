@@ -10,6 +10,7 @@ import { assertCategoriesAllowed } from '@/lib/token-write-limits';
 import { parse } from 'valibot';
 import type { RecurringTemplate, RecurringTemplateOutput } from '@/lib/types/recurring';
 import {
+  MAX_TOTAL_OCCURRENCES,
   createRecurringTemplateSchema,
   updateRecurringTemplateSchema,
   type CreateRecurringTemplateInput,
@@ -971,7 +972,8 @@ export class RecurringTemplateService {
 
     const rows: Array<typeof recurringOccurrences.$inferInsert> = [];
     let exhausted = false;
-    const maxPositions = 240 + Math.max(0, planThroughNumber - occurrenceNumber + 1);
+    const positionsToKeptItems = Math.max(0, planThroughNumber - occurrenceNumber + 1);
+    const maxPositions = 240 + Math.min(positionsToKeptItems, MAX_TOTAL_OCCURRENCES);
 
     for (let i = 0; i < maxPositions; i++) {
       const dueDate = calculateDueDate(
