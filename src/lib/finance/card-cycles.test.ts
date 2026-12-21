@@ -193,4 +193,17 @@ describe('buildCardStatement', () => {
     });
     expect(statement.bills.map((bill) => bill.statementDate)).toEqual(['2030-04-17']);
   });
+
+  it('does not let a payment for a statement before billsFrom settle a later bill', () => {
+    const statement = buildCardStatement({
+      terms: midMonth,
+      todayIso: '2031-01-20',
+      charges: [charge('2030-12-10', '500'), charge('2031-01-05', '300')],
+      payments: [{ date: '2031-01-02', amount: '500', statementDate: null }],
+      billsFrom: '2030-12-21',
+    });
+    expect(statement.bills).toMatchObject([
+      { statementDate: '2031-01-17', paid: '0.00', remaining: '300.00', status: 'unpaid' },
+    ]);
+  });
 });
