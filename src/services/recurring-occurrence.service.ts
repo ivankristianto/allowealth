@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableName, gte, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { sumAmount } from './base/money-sql';
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
 import { logAuditEvent } from '@/lib/audit-log';
@@ -570,15 +570,14 @@ export class RecurringOccurrenceService {
     const monthStart = toIsoDate(new Date(Date.UTC(year, month - 1, 1)));
     const monthEnd = toIsoDate(new Date(Date.UTC(year, month, 0)));
 
-    const templatesTable = sql.identifier(getTableName(this.schema.recurringTemplates));
-    const occurrenceTemplateId = this.schema.recurringOccurrences.template_id;
+    const occurrence = this.schema.recurringOccurrences;
     const occurrences = await this.db.query.recurringOccurrences.findMany({
       where: and(
         eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
         gte(this.schema.recurringOccurrences.due_date, monthStart),
         lte(this.schema.recurringOccurrences.due_date, monthEnd),
         hideCancelled
-          ? sql`NOT EXISTS (SELECT 1 FROM ${templatesTable} AS cancelled_template WHERE cancelled_template.id = ${occurrenceTemplateId} AND cancelled_template.status = 'cancelled')`
+          ? sql`(${occurrence.status} = 'confirmed' OR NOT EXISTS (SELECT 1 FROM ${this.schema.recurringTemplates} AS cancelled_template WHERE cancelled_template.id = ${occurrence.template_id} AND cancelled_template.status = 'cancelled'))`
           : undefined
       ),
       with: {

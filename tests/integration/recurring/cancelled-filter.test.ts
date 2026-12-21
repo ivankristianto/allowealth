@@ -8,13 +8,21 @@ import {
   FIXTURE_WORKSPACE,
   seedAccount,
   seedCategory,
-} from './test-helpers/money-fixtures';
-import { RecurringOccurrenceService } from './recurring-occurrence.service';
-import { RecurringTemplateService } from './recurring-template.service';
+} from '@/services/test-helpers/money-fixtures';
+import { RecurringOccurrenceService } from '@/services/recurring-occurrence.service';
+import { RecurringTemplateService } from '@/services/recurring-template.service';
 
 const today = getCurrentDateISO('UTC');
 const [year, month] = today.split('-').map(Number);
 const firstOfMonth = `${today.slice(0, 7)}-01`;
+
+function seedOccurrence(raw: MemoryDb['raw'], templateId: string, number: number, status: string) {
+  raw.run(
+    `INSERT INTO recurring_occurrences (id, template_id, workspace_id, due_date, occurrence_number, status)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [`occ-${templateId}-${number}`, templateId, FIXTURE_WORKSPACE, firstOfMonth, number, status]
+  );
+}
 
 function seedTemplate(raw: MemoryDb['raw'], id: string, status: string) {
   raw.run(
@@ -23,11 +31,7 @@ function seedTemplate(raw: MemoryDb['raw'], id: string, status: string) {
      VALUES (?, ?, ?, ?, 'expense', '100', 'USD', 'food', 'acc', 1, 'monthly', 1, ?, ?)`,
     [id, FIXTURE_WORKSPACE, FIXTURE_USER, `Sample ${id}`, firstOfMonth, status]
   );
-  raw.run(
-    `INSERT INTO recurring_occurrences (id, template_id, workspace_id, due_date, occurrence_number, status)
-     VALUES (?, ?, ?, ?, 1, 'skipped')`,
-    [`occ-${id}`, id, FIXTURE_WORKSPACE, firstOfMonth]
-  );
+  seedOccurrence(raw, id, 1, 'skipped');
 }
 
 describe('cancelled recurring templates', () => {
@@ -42,6 +46,7 @@ describe('cancelled recurring templates', () => {
     for (const status of ['active', 'paused', 'completed', 'cancelled']) {
       seedTemplate(memory.raw, status, status);
     }
+    seedOccurrence(memory.raw, 'cancelled', 2, 'confirmed');
   });
 
   it('hideCancelled drops only cancelled templates from the list', async () => {
@@ -55,15 +60,16 @@ describe('cancelled recurring templates', () => {
     expect(await ids(false)).toEqual(['active', 'cancelled', 'completed', 'paused']);
   });
 
-  it('hideCancelled drops the calendar items of cancelled templates', async () => {
+  it('hideCancelled drops the open calendar items of cancelled templates, not their payments', async () => {
     const service = new RecurringOccurrenceService(memory.db);
-    const templateIds = async (hideCancelled: boolean) =>
+    const cancelledItems = async (hideCancelled: boolean) =>
       (await service.getCalendarData(FIXTURE_WORKSPACE, year, month, { hideCancelled }))
-        .flatMap((day) => day.occurrences.map((occurrence) => occurrence.template_id))
-        .filter((id, index, all) => all.indexOf(id) === index)
+        .flatMap((day) => day.occurrences)
+        .filter((occurrence) => occurrence.template_id === 'cancelled')
+        .map((occurrence) => occurrence.status)
         .sort();
 
-    expect(await templateIds(true)).toEqual(['active', 'completed', 'paused']);
-    expect(await templateIds(false)).toEqual(['active', 'cancelled', 'completed', 'paused']);
+    expect(await cancelledItems(true)).toEqual(['confirmed']);
+    expect(await cancelledItems(false)).toEqual(['confirmed', 'skipped']);
   });
 });

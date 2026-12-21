@@ -138,11 +138,15 @@ function syncCancelledToggle(): void {
     '#recurring-template-list-container [data-cancelled-count]'
   );
   const count = Number(list?.dataset.cancelledCount ?? 0);
-  const label = toggle.querySelector('[data-cancelled-count]');
+  const label = toggle.querySelector('[data-cancelled-count-label]');
   if (label) label.textContent = `(${count})`;
   toggle.setAttribute('aria-pressed', String(state.showCancelled));
   toggle.classList.toggle('button-active', state.showCancelled);
-  toggle.hidden = !state.showCancelled && count === 0;
+  const hide = !state.showCancelled && count === 0;
+  if (hide && document.activeElement === toggle) {
+    document.querySelector<HTMLButtonElement>('[data-filter-type][aria-pressed="true"]')?.focus();
+  }
+  toggle.hidden = hide;
 }
 
 function syncTemplateTypeButtons(): void {
