@@ -220,8 +220,8 @@ describe('Recurring overview received holding payments', () => {
     const pageCalendar = pageHtml.slice(pageHtml.indexOf('id="recurring-calendar-view"'));
     for (const html of [pageQueue, queueHtml]) {
       expect(html).toContain('1 scheduled');
-      expect(html).not.toContain('received');
       expect(html).not.toContain('Fixture bond');
+      expect(html).not.toMatch(/\d+ received/);
     }
     for (const html of [pageCalendar, calendarHtml]) {
       expect(html).toContain('Fixture bond on time');

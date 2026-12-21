@@ -166,10 +166,10 @@ shows them as confirmed on that day (a late one names its month), or above the g
 the money came after the viewed month. The queue leaves them out, the way it leaves out a
 confirmed occurrence: it lists only what is still to act on, so a received payment, late or
 not, is not in its rows, its counts, its Income and Expenses filters or the pending totals.
-Recording one twice is still refused by `recordPayment`. On the schedule page each month carries `receipts`
-(`all`, `some`, `none`), so an open month whose payments have all arrived is labelled Received
-(Partly received while some are still to come), and a received cell carries `received_date`,
-which the current month's column shows where an estimate would be.
+Recording one twice is still refused by `recordPayment`. On the schedule page each month
+carries `receipts` (`all`, `some`, `none`), so an open month whose payments have all arrived is
+labelled Received (Partly received while some are still to come), and a received cell carries
+`received_date`, which the current month's column shows where an estimate would be.
 
 ## Related
 
