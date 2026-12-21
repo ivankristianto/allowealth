@@ -18,14 +18,22 @@ import type {
   NextHoldingPaymentsResponse,
   OpenPaymentsResponse,
 } from '@/lib/contracts/schedule';
-import { recurringOccurrenceService, recurringTemplateService, scheduleService } from '@/services';
+import {
+  recurringOccurrenceService,
+  recurringTemplateService,
+  scheduleService,
+  workspaceMetaService,
+} from '@/services';
+import { firstDayOfMonth, lastDayOfMonth } from '@/lib/finance/months';
+import { upcomingMonths } from './lookahead';
+import { groupUpcomingByMonth, type UpcomingMonth } from './upcoming';
 import { RECURRING_TEMPLATE_LIMIT, type RecurringOverviewParams } from './overview-params';
 
-export type RecurringOverviewPart = 'stats' | 'pending' | 'calendar' | 'templates';
+export type RecurringOverviewPart = 'stats' | 'pending' | 'calendar' | 'upcoming' | 'templates';
 
 /** `month` is everything that follows the period navigator; `templates` is the template list alone. */
 export const RECURRING_OVERVIEW_PARTIALS: Record<string, RecurringOverviewPart[]> = {
-  all: ['stats', 'pending', 'calendar', 'templates'],
+  all: ['stats', 'pending', 'calendar', 'upcoming', 'templates'],
   month: ['stats', 'pending', 'calendar'],
   templates: ['templates'],
 };
@@ -40,6 +48,7 @@ export interface RecurringOverviewData {
     scheduled: OpenPaymentsResponse;
   };
   calendar?: { days: RecurringCalendarDay[]; scheduled: MonthPaymentsResponse };
+  upcoming?: { months: UpcomingMonth[]; currency: string };
   templates?: RecurringTemplatePage;
 }
 
@@ -81,26 +90,28 @@ export async function loadRecurringOverview(
 ): Promise<RecurringOverviewData> {
   const wants = (part: RecurringOverviewPart) => parts.includes(part);
   const [year, month] = params.month.split('-').map(Number);
-  const [pendingResult, hasTemplates, calendar, scheduled, nextPayments] = await Promise.all([
-    wants('stats') || wants('pending')
-      ? recurringOccurrenceService.findPending(
-          workspaceId,
-          { month: params.month, status: 'pending' },
-          perf
-        )
-      : undefined,
-    // The filtered template total says nothing about whether the workspace has any
-    wants('pending') ? recurringTemplateService.hasTemplates(workspaceId) : undefined,
-    wants('calendar')
-      ? recurringOccurrenceService.getCalendarData(workspaceId, year, month)
-      : undefined,
-    wants('stats') || wants('pending') || wants('calendar')
-      ? scheduleService.listMonthPayments(workspaceId, params.month)
-      : undefined,
-    wants('templates') && params.type !== 'expense'
-      ? scheduleService.listNextHoldingPayments(workspaceId)
-      : undefined,
-  ]);
+  const [pendingResult, hasTemplates, calendar, scheduled, nextPayments, upcoming] =
+    await Promise.all([
+      wants('stats') || wants('pending')
+        ? recurringOccurrenceService.findPending(
+            workspaceId,
+            { month: params.month, status: 'pending' },
+            perf
+          )
+        : undefined,
+      // The filtered template total says nothing about whether the workspace has any
+      wants('pending') ? recurringTemplateService.hasTemplates(workspaceId) : undefined,
+      wants('calendar')
+        ? recurringOccurrenceService.getCalendarData(workspaceId, year, month)
+        : undefined,
+      wants('stats') || wants('pending') || wants('calendar')
+        ? scheduleService.listMonthPayments(workspaceId, params.month)
+        : undefined,
+      wants('templates') && params.type !== 'expense'
+        ? scheduleService.listNextHoldingPayments(workspaceId)
+        : undefined,
+      wants('upcoming') ? loadUpcoming(workspaceId, perf) : undefined,
+    ]);
   // The template slice depends on how many holdings fill the page first
   const templates = wants('templates')
     ? await loadTemplatePage(workspaceId, params, nextPayments, perf)
@@ -128,7 +139,32 @@ export async function loadRecurringOverview(
       calendar && scheduled
         ? { days: calendar, scheduled: { ...scheduled, payments: inMonth } }
         : undefined,
+    upcoming,
     templates,
+  };
+}
+
+async function loadUpcoming(
+  workspaceId: string,
+  perf?: PerfCollector
+): Promise<NonNullable<RecurringOverviewData['upcoming']>> {
+  const todayIso = await workspaceMetaService.getWorkspaceToday(workspaceId);
+  const months = upcomingMonths(todayIso.slice(0, 7));
+  const [pending, payments] = await Promise.all([
+    recurringOccurrenceService.findPending(
+      workspaceId,
+      {
+        status: 'pending',
+        due_from: firstDayOfMonth(months[0]!),
+        due_before: lastDayOfMonth(months[months.length - 1]!),
+      },
+      perf
+    ),
+    scheduleService.listUpcomingPayments(workspaceId),
+  ]);
+  return {
+    months: groupUpcomingByMonth(months, pending.occurrences, payments.payments, todayIso),
+    currency: payments.currency,
   };
 }
 

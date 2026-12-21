@@ -1,4 +1,3 @@
-import { getISODateParts } from '@/lib/utils/date';
 import { and, desc, eq, gt, gte, inArray, like, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
@@ -17,6 +16,7 @@ import {
   type UpdateRecurringTemplateInput,
 } from '@/lib/validation/recurring';
 import { calculateDueDate, shouldGenerateOccurrence } from '@/lib/utils/recurring-dates';
+import { occurrenceLookaheadEnd } from '@/lib/recurring/lookahead';
 import { RecurringServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import {
@@ -45,13 +45,6 @@ interface FindAllRecurringTemplatesResult {
   total: number;
   page: number;
   limit: number;
-}
-
-function toIsoDate(date: Date): string {
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
 }
 
 export class RecurringTemplateService {
@@ -944,7 +937,6 @@ export class RecurringTemplateService {
     return { created: rows.length };
   }
 
-  /** Plans pending rows up to the end of next month, counted from the workspace's `todayIso`. */
   private planOccurrences(
     template: RecurringTemplate,
     latestOccurrenceNumber: number | null,
@@ -954,9 +946,7 @@ export class RecurringTemplateService {
     let occurrenceNumber =
       latestOccurrenceNumber !== null ? latestOccurrenceNumber + 1 : startOccurrence;
 
-    const { year: todayYear, month: todayMonth } = getISODateParts(todayIso);
-    const lookaheadEndDate = new Date(Date.UTC(todayYear, todayMonth + 1, 0));
-    const lookaheadEnd = toIsoDate(lookaheadEndDate);
+    const lookaheadEnd = occurrenceLookaheadEnd(todayIso);
 
     const rows: Array<typeof recurringOccurrences.$inferInsert> = [];
     let exhausted = false;

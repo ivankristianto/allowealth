@@ -849,7 +849,7 @@ paths:
           in: query
           description: |
             Which regions to render.
-            - all: stats, pending, calendar and templates (default)
+            - all: stats, pending, calendar, the next six months and templates (default)
             - month: stats, pending and calendar, the regions that follow the month
             - templates: the template list
           schema:

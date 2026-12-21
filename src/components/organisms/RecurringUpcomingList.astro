@@ -1,0 +1,142 @@
+---
+import { CalendarClock, ChevronRight } from '@lucide/astro';
+import type { Currency } from '@/lib/constants/currency';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import { formatRecurringMonthLabel } from '@/lib/recurring/overview-params';
+import type { UpcomingMonth } from '@/lib/recurring/upcoming';
+import { shortMonth } from '@/lib/schedule/view';
+import { formatRecurringFrequencyLabel } from '@/lib/utils/recurring-frequency';
+
+export interface Props {
+  months: UpcomingMonth[];
+}
+
+const { months } = Astro.props;
+
+const shortDate = (isoDate: string) =>
+  new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+
+const totalLabel = (sign: '+' | '−', amounts: Array<{ amount: string; currency: Currency }>) =>
+  amounts.map((entry) => `${sign}${formatExactCurrency(entry.amount, entry.currency)}`).join(' · ');
+
+const groups = months.map((group) => {
+  const label = formatRecurringMonthLabel(group.month);
+  const count = group.rows.length;
+  const rows = group.rows.map((row) => {
+    if (row.kind === 'scheduled') {
+      const { payment } = row;
+      return {
+        key: `payment-${payment.account_id}-${payment.month}`,
+        date: payment.estimated_date,
+        dateLabel: payment.estimated_date
+          ? shortDate(payment.estimated_date)
+          : shortMonth(payment.month),
+        name: payment.name,
+        details: `Income · ${payment.owner_name} · from the schedule`,
+        amount: `+${formatExactCurrency(payment.amount, payment.currency)}`,
+        amountClass: 'text-success',
+        scheduled: true,
+      };
+    }
+    const { occurrence } = row;
+    const isExpense = occurrence.templateType === 'expense';
+    const schedule =
+      occurrence.isInstallment && occurrence.totalOccurrences
+        ? `Installment ${occurrence.occurrence_number}/${occurrence.totalOccurrences}`
+        : formatRecurringFrequencyLabel(
+            occurrence.templateFrequency || 'monthly',
+            occurrence.templateIntervalCount || 1
+          );
+    return {
+      key: `occurrence-${occurrence.id}`,
+      date: occurrence.due_date,
+      dateLabel: shortDate(occurrence.due_date),
+      name: occurrence.templateName,
+      details: `${isExpense ? 'Expense' : 'Income'} · ${occurrence.category.name} · ${occurrence.account.name} · ${schedule}`,
+      amount: `${isExpense ? '−' : '+'}${formatExactCurrency(occurrence.templateAmount, occurrence.currency)}`,
+      amountClass: isExpense ? 'text-danger' : 'text-success',
+      scheduled: false,
+    };
+  });
+  return {
+    month: group.month,
+    label,
+    countLabel: count === 0 ? 'Nothing scheduled' : count === 1 ? '1 item' : `${count} items`,
+    income: totalLabel('+', group.summary.incomeByCurrency),
+    expenses: totalLabel('−', group.summary.expenseByCurrency),
+    rows,
+  };
+});
+---
+
+<section
+  aria-labelledby="recurring-upcoming-title"
+  class="space-y-2"
+  data-testid="recurring-upcoming"
+>
+  <h2 id="recurring-upcoming-title" class="text-base font-semibold text-ink">
+    Next {months.length} months
+  </h2>
+  <div class="divide-y divide-edge overflow-hidden rounded-xl border border-edge bg-surface">
+    {groups.map((group) => (
+      <details class="group" data-upcoming-month={group.month}>
+        <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 text-sm select-none hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <ChevronRight
+            size={16}
+            class="shrink-0 text-ink-muted transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
+          <span class="font-semibold text-ink">{group.label}</span>
+          <span class="text-xs text-ink-muted">{group.countLabel}</span>
+          <span class="ml-auto flex flex-wrap justify-end gap-x-3 text-xs font-semibold tabular-nums">
+            {group.income && <span class="text-success">{group.income}</span>}
+            {group.expenses && <span class="text-danger">{group.expenses}</span>}
+          </span>
+        </summary>
+        {group.rows.length > 0 ? (
+          <ul class="divide-y divide-edge-subtle border-t border-edge-subtle">
+            {group.rows.map((row) => (
+              <li
+                class="grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 px-3 py-2 text-sm"
+                data-testid="recurring-upcoming-row"
+              >
+                {row.date ? (
+                  <time datetime={row.date} class="text-xs text-ink-muted tabular-nums">
+                    {row.dateLabel}
+                  </time>
+                ) : (
+                  <span class="text-xs text-ink-muted">{row.dateLabel}</span>
+                )}
+                <div class="min-w-0">
+                  <p class="truncate font-medium text-ink">{row.name}</p>
+                  <p class="flex items-center gap-1 text-xs text-ink-muted">
+                    {row.scheduled && (
+                      <CalendarClock size={12} class="shrink-0" aria-hidden="true" />
+                    )}
+                    <span class="truncate">{row.details}</span>
+                  </p>
+                </div>
+                <p
+                  class:list={[
+                    'text-right font-semibold whitespace-nowrap tabular-nums',
+                    row.amountClass,
+                  ]}
+                >
+                  {row.amount}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="border-t border-edge-subtle px-3 py-2 text-xs text-ink-muted">
+            No recurring items or scheduled payments in {group.label}.
+          </p>
+        )}
+      </details>
+    ))}
+  </div>
+</section>

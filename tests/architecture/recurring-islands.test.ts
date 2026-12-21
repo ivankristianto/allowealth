@@ -11,7 +11,7 @@ describe('recurring island regions', () => {
   const page = read('src/pages/recurring/index.astro');
   const client = read('src/components/organisms/RecurringPage.client.ts');
   const route = read('src/pages/api/recurring/overview.ts');
-  const regions = ['calendar', 'duplicates', 'pending', 'stats', 'templates'];
+  const regions = ['calendar', 'duplicates', 'pending', 'stats', 'templates', 'upcoming'];
 
   it('paints every region on the page and reloads them from the overview route', () => {
     expect(regionNames(page)).toEqual(regions);

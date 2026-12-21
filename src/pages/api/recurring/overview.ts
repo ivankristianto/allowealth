@@ -19,13 +19,14 @@ import ScheduledIncomeDuplicates from '@/components/molecules/ScheduledIncomeDup
 import RecurringPendingListPartial from '@/components/partials/RecurringPendingListPartial.astro';
 import RecurringCalendarPartial from '@/components/partials/RecurringCalendarPartial.astro';
 import RecurringTemplateListPartial from '@/components/partials/RecurringTemplateListPartial.astro';
+import RecurringUpcomingListPartial from '@/components/partials/RecurringUpcomingListPartial.astro';
 
 /**
  * GET /api/recurring/overview?_render=html
  * The /recurring page's regions in one response, for its island group. Browser-only: there is
  * no JSON form, since /api/recurring, /occurrences, /calendar and /stats already serve the data.
  * Query: view, month (YYYY-MM), type, search, page, pending, as on the page's URL, and
- * _partial: all (default) | month (stats, duplicates, pending, calendar) | templates.
+ * _partial: all (default, adds upcoming) | month (stats, duplicates, pending, calendar) | templates.
  */
 export const GET: APIRoute = async (context) => {
   const { url } = context;
@@ -84,6 +85,11 @@ export const GET: APIRoute = async (context) => {
           month,
           todayIso,
         },
+      });
+    }
+    if (data.upcoming) {
+      html.upcoming = await container.renderToString(RecurringUpcomingListPartial, {
+        props: { months: data.upcoming.months },
       });
     }
     if (data.templates) {

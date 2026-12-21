@@ -1,0 +1,97 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, setSystemTime } from 'bun:test';
+import { resetCacheManager } from '@/lib/cache';
+import { createMemoryDb, seedWorkspaceOwner } from '@/db/test-helpers/memory-db';
+import type { MemoryDb } from '@/db/test-helpers/memory-db';
+import {
+  FIXTURE_USER,
+  FIXTURE_WORKSPACE,
+  seedAccount,
+  seedCategory,
+} from './test-helpers/money-fixtures';
+import { RecurringTemplateService } from './recurring-template.service';
+
+const TODAY = new Date('2031-01-10T12:00:00Z');
+
+function seedTemplate(
+  raw: MemoryDb['raw'],
+  id: string,
+  fields: { startDate: string; day: number; interval?: number; endDate?: string }
+) {
+  raw.run(
+    `INSERT INTO recurring_templates (id, workspace_id, created_by_user_id, name, type, amount, currency,
+       category_id, account_id, day_of_month, frequency, interval_count, start_date, end_date, status)
+     VALUES (?, ?, ?, ?, 'expense', '100', 'USD', 'food', 'acc', ?, 'monthly', ?, ?, ?, 'active')`,
+    [
+      id,
+      FIXTURE_WORKSPACE,
+      FIXTURE_USER,
+      `Template ${id}`,
+      fields.day,
+      fields.interval ?? 1,
+      fields.startDate,
+      fields.endDate ?? null,
+    ]
+  );
+}
+
+function dueDates(raw: MemoryDb['raw'], templateId: string): string[] {
+  return raw
+    .query<{ due_date: string }, [string]>(
+      'SELECT due_date FROM recurring_occurrences WHERE template_id = ? ORDER BY occurrence_number'
+    )
+    .all(templateId)
+    .map((row) => row.due_date);
+}
+
+describe('RecurringTemplateService.generateOccurrences() lookahead', () => {
+  let memory: MemoryDb;
+
+  beforeAll(() => setSystemTime(TODAY));
+  afterAll(() => setSystemTime());
+
+  beforeEach(async () => {
+    resetCacheManager();
+    memory = createMemoryDb();
+    const { raw } = memory;
+    seedWorkspaceOwner(raw, FIXTURE_WORKSPACE, FIXTURE_USER);
+    seedAccount(raw, 'acc');
+    seedCategory(raw, 'food');
+    seedTemplate(raw, 'month-end', { startDate: '2030-12-31', day: 31 });
+    seedTemplate(raw, 'quarterly', { startDate: '2030-11-15', day: 15, interval: 3 });
+    seedTemplate(raw, 'yearly', { startDate: '2030-03-01', day: 1, interval: 12 });
+    seedTemplate(raw, 'ending', { startDate: '2030-12-10', day: 10, endDate: '2031-04-20' });
+    await new RecurringTemplateService(memory.db).generateOccurrences(FIXTURE_WORKSPACE);
+  });
+
+  it('plans monthly occurrences through the sixth month ahead, clamping the 31st', () => {
+    expect(dueDates(memory.raw, 'month-end')).toEqual([
+      '2030-12-31',
+      '2031-01-31',
+      '2031-02-28',
+      '2031-03-31',
+      '2031-04-30',
+      '2031-05-31',
+      '2031-06-30',
+      '2031-07-31',
+    ]);
+  });
+
+  it('plans quarterly and yearly schedules inside the same window', () => {
+    expect(dueDates(memory.raw, 'quarterly')).toEqual(['2030-11-15', '2031-02-15', '2031-05-15']);
+    expect(dueDates(memory.raw, 'yearly')).toEqual(['2030-03-01', '2031-03-01']);
+  });
+
+  it('stops at the end date and completes the template', () => {
+    expect(dueDates(memory.raw, 'ending')).toEqual([
+      '2030-12-10',
+      '2031-01-10',
+      '2031-02-10',
+      '2031-03-10',
+      '2031-04-10',
+    ]);
+    const status = memory.raw
+      .query<{ status: string }, []>("SELECT status FROM recurring_templates WHERE id = 'ending'")
+      .get();
+    expect(status?.status).toBe('completed');
+  });
+});
