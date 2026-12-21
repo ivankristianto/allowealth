@@ -23,5 +23,8 @@ describe('requestQueryFor', () => {
       'year=2026&account_currency=USD'
     );
     expect(requestQueryFor(new URLSearchParams('year=2026')).toString()).toBe('year=2026');
+    expect(
+      requestQueryFor(new URLSearchParams('currency=USD&currency=IDR')).getAll('account_currency')
+    ).toEqual(['USD', 'IDR']);
   });
 });

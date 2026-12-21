@@ -15,17 +15,11 @@ interface Box {
 const PANEL_SELECTOR = '.popover-panel';
 const OPEN_PANEL_SELECTOR = `${PANEL_SELECTOR}:popover-open`;
 const VIEWPORT_MARGIN = 8;
-const SM_BREAKPOINT = '(min-width: 40rem)';
 const MENU_ITEM_SELECTOR = '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])';
 // Choosing one of these closes the panel; multi-select panels opt out with data-keep-open.
 const CHOICE_SELECTOR = '[role="menuitem"], [role="option"], .menu button, .menu a';
 
-/** `data-placement` sets the default; `data-placement-sm` overrides it from the sm breakpoint. */
-export function resolvePlacement(
-  dataset: { placement?: string; placementSm?: string },
-  isSm: boolean
-): Placement {
-  if (isSm && dataset.placementSm) return dataset.placementSm as Placement;
+export function resolvePlacement(dataset: { placement?: string }): Placement {
   return (dataset.placement as Placement | undefined) ?? 'bottom-start';
 }
 
@@ -78,12 +72,10 @@ function place(panel: HTMLElement): void {
   const trigger = findTrigger(panel);
   if (!trigger) return;
 
-  const isSm = window.matchMedia(SM_BREAKPOINT).matches;
-
   // Margins (mt-2, mb-2) set the gap to the trigger, so position the margin box.
   const style = getComputedStyle(panel);
   const marginY = parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-  const placement = resolvePlacement(panel.dataset, isSm);
+  const placement = resolvePlacement(panel.dataset);
   const { top, left } = computePosition(
     trigger.getBoundingClientRect(),
     { width: panel.offsetWidth, height: panel.offsetHeight + marginY },

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { monthOptions, selectedMonthFrom } from './accounts-view.service';
+import {
+  filterOptionsFrom,
+  monthOptions,
+  selectedFiltersFrom,
+  selectedMonthFrom,
+} from './accounts-view.service';
 
 const today = { year: 2026, month: 12 };
 
@@ -31,5 +36,43 @@ describe('monthOptions', () => {
     expect(options[0].value).toBe('2026-12');
     expect(options.at(-1)?.value).toBe('2020-03');
     expect(options.filter((option) => option.value === '2020-03')).toHaveLength(1);
+  });
+});
+
+describe('selectedFiltersFrom', () => {
+  it('reads repeated params once each and drops unknown currencies and categories', () => {
+    const query = new URLSearchParams(
+      'currency=IDR&currency=USD&currency=IDR&currency=XYZ&categoryId=cat-a&categoryId=gone'
+    );
+    expect(selectedFiltersFrom(query, new Set(['cat-a', 'cat-b']))).toEqual({
+      currencies: ['IDR', 'USD'],
+      categoryIds: ['cat-a'],
+    });
+  });
+});
+
+describe('filterOptionsFrom', () => {
+  const categories = [
+    { id: 'cat-a', name: 'Savings' },
+    { id: 'cat-b', name: 'Bonds' },
+    { id: 'cat-c', name: 'Unused' },
+  ];
+
+  it('offers only what the accounts use, keeping a selection the accounts no longer use', () => {
+    const options = filterOptionsFrom(
+      [
+        { currency: 'USD', category_id: 'cat-b' },
+        { currency: 'IDR', category_id: null },
+        { currency: 'IDR', category_id: 'cat-a' },
+      ],
+      categories,
+      { currencies: ['EUR'], categoryIds: ['cat-c'] }
+    );
+    expect(options.currencies.map((option) => option.value)).toEqual(['EUR', 'IDR', 'USD']);
+    expect(options.categories).toEqual([
+      { value: 'cat-a', label: 'Savings' },
+      { value: 'cat-b', label: 'Bonds' },
+      { value: 'cat-c', label: 'Unused' },
+    ]);
   });
 });

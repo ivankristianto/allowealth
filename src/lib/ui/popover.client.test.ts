@@ -6,14 +6,9 @@ const panel = { width: 160, height: 200 };
 const trigger = { top: 100, bottom: 144, left: 300, right: 344 };
 
 describe('resolvePlacement', () => {
-  it('defaults to bottom-start', () => {
-    expect(resolvePlacement({}, false)).toBe('bottom-start');
-  });
-
-  it('uses data-placement-sm only from the sm breakpoint', () => {
-    const dataset = { placement: 'bottom-start', placementSm: 'bottom-end' };
-    expect(resolvePlacement(dataset, false)).toBe('bottom-start');
-    expect(resolvePlacement(dataset, true)).toBe('bottom-end');
+  it('defaults to bottom-start and otherwise follows data-placement', () => {
+    expect(resolvePlacement({})).toBe('bottom-start');
+    expect(resolvePlacement({ placement: 'top-end' })).toBe('top-end');
   });
 });
 

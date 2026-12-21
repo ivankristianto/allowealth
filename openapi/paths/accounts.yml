@@ -11,7 +11,8 @@ paths:
         With `_render=html` (and the `X-Requested-With: XMLHttpRequest` header) it returns the
         /accounts page regions instead (`notice`, `summary`, `list`, `actions`, `reconciliation`)
         for the page query: `year`, `month`, `user_id`, `type`, `categoryId`, and the currency
-        filter as `account_currency`. An app password gets 403 for `_render=html`: the regions
+        filter as `account_currency`. There `categoryId` and `account_currency` may repeat, and an
+        account matching any repeated value is shown. An app password gets 403 for `_render=html`: the regions
         include transaction totals and member names.
       x-required-permission: accounts:read
       security:
@@ -58,7 +59,7 @@ paths:
             type: string
         - name: account_currency
           in: query
-          description: With `_render=html`, the page's currency filter (the island request uses `currency` for itself).
+          description: With `_render=html`, the page's currency filter (the island request uses `currency` for itself). Repeat it to show several currencies.
           schema:
             type: string
         - name: owner

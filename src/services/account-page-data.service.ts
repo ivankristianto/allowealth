@@ -3,7 +3,7 @@
  * against transactions, and the portfolio totals, allocation and class groups.
  */
 
-import type { AccountClass, AccountOutput, AccountType } from '@/lib/types/account';
+import type { AccountClass, AccountOutput } from '@/lib/types/account';
 import { ACCOUNT_CLASS_LABELS, deriveAccountClass, formatAccountType } from '@/lib/types/account';
 import type { Currency } from '@/lib/constants/currency';
 import type { PerfCollector } from '@/lib/perf';
@@ -14,19 +14,13 @@ import {
   calculateReconciliation,
   groupAccountsByClass,
 } from '@/lib/utils/account';
-import type { AccountService } from './account.service';
+import type { AccountListFilters, AccountService } from './account.service';
 import type { TransactionService } from './transaction.service';
 
 type CurrentAccount = Awaited<ReturnType<AccountService['findAll']>>[number];
 type SnapshotAccount = Awaited<ReturnType<AccountService['getSnapshotForMonth']>>[number];
 
-export interface AccountsPageFilters {
-  user_id: string;
-  type?: AccountType;
-  category_id?: string;
-  currency?: Currency;
-  owner_user_id?: string;
-}
+export type AccountsPageFilters = AccountListFilters & { user_id: string };
 
 export interface AccountsPageDataInput {
   workspaceId: string;

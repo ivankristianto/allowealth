@@ -21,8 +21,7 @@ export function pageQueryFor(
 /** The island request: the group owns `currency`, so the page's currency filter is renamed. */
 export function requestQueryFor(pageQuery: URLSearchParams): URLSearchParams {
   const request = new URLSearchParams(pageQuery);
-  const currency = request.get('currency');
   request.delete('currency');
-  if (currency) request.set('account_currency', currency);
+  for (const currency of pageQuery.getAll('currency')) request.append('account_currency', currency);
   return request;
 }
