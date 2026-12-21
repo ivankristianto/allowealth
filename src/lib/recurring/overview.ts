@@ -8,8 +8,8 @@ import type {
   RecurringTemplateOutput,
 } from '@/lib/types/recurring';
 import {
-  buildRecurringMonthlySummary,
-  type RecurringMonthlySummary,
+  buildRecurringMonthTotals,
+  type RecurringMonthTotals,
 } from '@/lib/utils/recurring-summary';
 import type {
   DuplicateIncomeTemplate,
@@ -27,7 +27,6 @@ import {
 } from '@/services';
 import { firstDayOfMonth, lastDayOfMonth } from '@/lib/finance/months';
 import {
-  cardBillsDueIn,
   cardBillsForQueue,
   cardCycleOverview,
   unpaidCardBills,
@@ -49,7 +48,7 @@ export const RECURRING_OVERVIEW_PARTIALS: Record<string, RecurringOverviewPart[]
 };
 
 export interface RecurringOverviewData {
-  summary?: RecurringMonthlySummary;
+  summary?: RecurringMonthTotals;
   /** Income templates that repeat a holding's payments; loaded with the totals, shown above both views. */
   duplicates?: DuplicateIncomeTemplate[];
   pending?: {
@@ -105,16 +104,13 @@ export async function loadRecurringOverview(
   const wants = (part: RecurringOverviewPart) => parts.includes(part);
   const [year, month] = params.month.split('-').map(Number);
   const wantsCards =
-    wants('stats') ||
-    wants('pending') ||
-    wants('upcoming') ||
-    (wants('templates') && params.type === 'expense');
+    wants('pending') || wants('upcoming') || (wants('templates') && params.type === 'expense');
   const cardStatementsLoad = wantsCards
     ? creditCardBillService.listStatements(workspaceId, perf)
     : Promise.resolve(undefined);
   const unpaidBillsLoad = cardStatementsLoad.then((loaded) => unpaidCardBills(loaded?.cards ?? []));
   const [
-    pendingResult,
+    monthResult,
     hasTemplates,
     calendar,
     scheduled,
@@ -126,7 +122,7 @@ export async function loadRecurringOverview(
     wants('stats') || wants('pending')
       ? recurringOccurrenceService.findPending(
           workspaceId,
-          { month: params.month, status: 'pending' },
+          { month: params.month, status: 'all' },
           perf
         )
       : undefined,
@@ -157,22 +153,24 @@ export async function loadRecurringOverview(
 
   // Last month's unpaid payments ride along in the current month's queue, not in its totals
   const inMonth = scheduled?.payments.filter((payment) => payment.month === params.month) ?? [];
+  const occurrences = monthResult?.occurrences ?? [];
+  const pendingOccurrences = occurrences.filter((occurrence) => occurrence.status === 'pending');
 
   return {
-    // Counted from the queue the page shows, so the strip and the queue always agree
     summary:
-      wants('stats') && pendingResult
-        ? buildRecurringMonthlySummary(
-            pendingResult.occurrences,
-            inMonth,
-            cardBillsDueIn(unpaidBills, params.month)
-          )
+      wants('stats') && monthResult
+        ? buildRecurringMonthTotals({
+            occurrences,
+            openPayments: inMonth,
+            receivedPayments:
+              scheduled?.received.filter((payment) => payment.month === params.month) ?? [],
+          })
         : undefined,
     duplicates: wants('stats') ? scheduled?.duplicate_templates : undefined,
     pending:
-      wants('pending') && pendingResult && scheduled
+      wants('pending') && monthResult && scheduled
         ? {
-            occurrences: pendingResult.occurrences,
+            occurrences: pendingOccurrences,
             hasTemplates: hasTemplates ?? false,
             scheduled: openPayments(scheduled),
             cardBills: cardStatements
