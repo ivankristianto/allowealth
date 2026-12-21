@@ -1,7 +1,5 @@
 /**
- * Resend Email Provider
- *
- * Sends emails via Resend's API.
+ * Sends email through Resend’s POST /emails endpoint.
  * @see https://resend.com/docs/api-reference/emails/send-email
  */
 

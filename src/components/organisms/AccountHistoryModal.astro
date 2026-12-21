@@ -430,7 +430,7 @@ import { spinnerClass } from '@/lib/ui/spinner';
         }
       };
 
-      // SECURITY: Use textContent (not innerHTML) to prevent XSS from user data
+      // Render account text without parsing HTML. https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html#safe-sinks
       const updateDisplay = (data: AccountHistoryData, timeframe: 'weekly' | 'monthly') => {
         if (nameEl) nameEl.textContent = data.name;
         if (metaEl) metaEl.textContent = `${data.type} • ${data.currency} Accounts`;

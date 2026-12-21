@@ -2,7 +2,8 @@
 set -e
 
 # Pre-migration backup: protect against failed migrations
-# WAL mode requires backing up -wal and -shm files for consistency
+# Keep the WAL with the database copy. https://sqlite.org/wal.html#the_wal_file
+# SHM is a rebuildable index. https://sqlite.org/walformat.html#the_wal_index_or_shm_file
 DB_PATH="${DATABASE_URL:-/data/allowealth.db}"
 if [ -f "$DB_PATH" ]; then
   BACKUP_SUFFIX="pre-migration-$(date +%Y%m%d-%H%M%S)"

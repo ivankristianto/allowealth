@@ -76,7 +76,7 @@ VOLUME /data
 # Use the non-root user provided by the official Bun image
 USER bun
 
-# Runtime defaults (overridden via env_file or environment in docker-compose)
+# Compose environment and env_file values take precedence over image defaults. https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV DATABASE_URL=/data/allowealth.db

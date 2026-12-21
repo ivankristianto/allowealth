@@ -1,10 +1,4 @@
-/**
- * Database Driver Interface
- *
- * Interface for the SQLite database driver using Bun's native bun:sqlite.
- *
- * @see https://bun.sh/docs/api/sqlite
- */
+/** @see https://bun.com/docs/runtime/sqlite */
 
 /**
  * Database driver interface for bun:sqlite

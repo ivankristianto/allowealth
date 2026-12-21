@@ -1,8 +1,8 @@
 import { execFileSync } from 'child_process';
 
 /**
- * Run a command with inherited stdio.
- * Uses execFileSync with argv array to avoid shell injection.
+ * Passes argv directly to the executable and inherits stdio.
+ * @see https://nodejs.org/api/child_process.html#child_processexecfilesyncfile-args-options
  */
 export function exec(command: string, args: string[], env?: Record<string, string>): void {
   try {
