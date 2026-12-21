@@ -109,7 +109,13 @@ function initTransactionDrawer(): void {
 
   const reloadAccountChoices = async (): Promise<void> => {
     try {
-      applyAccountChoices(document, await fetchPartial('/api/entry-accounts', { signal }));
+      const currency =
+        drawer.querySelector<HTMLElement>('[data-active-currency]')?.dataset.activeCurrency;
+      const options = await fetchPartial('/api/entry-accounts', {
+        params: currency ? { currency } : {},
+        signal,
+      });
+      applyAccountChoices(document, options);
     } catch (error) {
       if (signal.aborted) return;
       addToast(error instanceof Error ? error.message : 'Failed to load accounts', 'error');

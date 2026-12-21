@@ -23,6 +23,7 @@ const { categories, accounts, categoryUsageCounts = [], activeCurrency, timeZone
     class="grid grid-cols-3 gap-1 p-1 bg-surface-raised rounded-lg mb-5"
     role="tablist"
     aria-label="Transaction type"
+    data-active-currency={activeCurrency}
   >
     <button
       id="drawer-tab-expense"

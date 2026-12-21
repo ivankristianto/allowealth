@@ -678,6 +678,11 @@ paths:
           schema:
             type: string
             enum: [html]
+        - name: currency
+          in: query
+          description: Lists accounts in this currency first, as the drawer does for the header currency.
+          schema:
+            type: string
       responses:
         '200':
           description: The account options

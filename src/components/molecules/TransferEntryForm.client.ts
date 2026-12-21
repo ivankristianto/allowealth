@@ -78,6 +78,7 @@ export function prefillTransfer(form: HTMLFormElement, prefill: TransferPrefill)
 
   const fromOption = optionIn(fields.from, prefill.fromAccountId);
   if (fromOption) fields.from.value = fromOption.value;
+  else if (prefill.fromAccountId) fields.from.selectedIndex = -1;
 
   const toOption = optionIn(fields.to, prefill.toAccountId);
   if (toOption) {
@@ -92,6 +93,7 @@ export function prefillTransfer(form: HTMLFormElement, prefill: TransferPrefill)
   }
   syncTransferTargets(form);
   if (toOption && !toOption.disabled) fields.to.value = toOption.value;
+  else if (prefill.toAccountId) fields.to.value = '';
   form.dispatchEvent(new Event('change'));
 }
 
@@ -151,6 +153,7 @@ export function initTransferForm(
       showError(null);
       const currency = currencyOf(selectedOption(fields.from));
       const amount = stripAmountFormatting(fields.amount.value, currency);
+      if (!fields.from.value) return showError('Choose the account to transfer from.');
       if (!fields.to.value) return showError('Choose the account to transfer to.');
       if (!(Number(amount) > 0)) return showError('Enter an amount above zero.');
       const notes = new FormData(form).get('notes')?.toString().trim() || undefined;

@@ -68,4 +68,10 @@ describe('transfer form', () => {
     expect(select('to').value).toBe('');
     expect(usableTargets()).toEqual(['fund', 'idr-bank', 'card']);
   });
+
+  test('an account the form does not list leaves From empty rather than another account', () => {
+    select('from').value = 'idr-bank';
+    prefillTransfer(form, { fromAccountId: 'not-listed' });
+    expect(select('from').value).toBe('');
+  });
 });

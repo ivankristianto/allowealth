@@ -19,7 +19,10 @@ export const GET: APIRoute = async (context) => {
 
   try {
     const auth = getWorkspaceUser(context);
-    const accounts = await accountService.findAll(auth.workspaceId, undefined, context.locals.perf);
+    const currency = url.searchParams.get('currency');
+    const accounts = (
+      await accountService.findAll(auth.workspaceId, undefined, context.locals.perf)
+    ).sort((a, b) => Number(b.currency === currency) - Number(a.currency === currency));
     const container = await AstroContainer.create();
     return render.html(
       await container.renderToString(EntryAccountOptions, { props: { accounts } })
