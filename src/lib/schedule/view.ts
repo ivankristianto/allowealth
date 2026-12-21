@@ -153,21 +153,35 @@ export function cellLabel(
     const expected = cell.expected ? formatExactCurrency(cell.expected, holding.currency) : '';
     return `${where}: expected ${expected}, nothing received${flags}`;
   }
-  const estimate = cell.estimated_date ? `, estimated ${formatDay(cell.estimated_date)}` : '';
-  return `${where}: ${formatExactCurrency(cell.amount, holding.currency)} ${CELL_STATE_LABELS[cell.basis]}${estimate}${flags}`;
+  const when = cell.received_date
+    ? ` ${formatDay(cell.received_date)}`
+    : cell.estimated_date
+      ? `, estimated ${formatDay(cell.estimated_date)}`
+      : '';
+  return `${where}: ${formatExactCurrency(cell.amount, holding.currency)} ${CELL_STATE_LABELS[cell.basis]}${when}${flags}`;
 }
 
-/** What a month of the year is: a record, a past month from before the records, or still open. */
+/**
+ * What a month of the year is: a record, a past month from before the records, or still open.
+ * An open month whose payments have all arrived reads as received; one with some, as both.
+ */
 export function monthPhase(month: {
   closed: boolean;
   before_records?: boolean;
-}): 'received' | 'before_records' | 'scheduled' {
-  if (month.closed) return 'received';
-  return month.before_records ? 'before_records' : 'scheduled';
+  receipts?: 'all' | 'some' | 'none';
+}): 'received' | 'partly_received' | 'before_records' | 'scheduled' {
+  if (month.closed || month.receipts === 'all') return 'received';
+  if (month.before_records) return 'before_records';
+  return month.receipts === 'some' ? 'partly_received' : 'scheduled';
 }
 
 export const MONTH_PHASE_LABELS = {
   received: { full: 'Received', short: 'Rec.', words: 'received' },
+  partly_received: {
+    full: 'Partly received',
+    short: 'Part.',
+    words: 'received and scheduled',
+  },
   before_records: {
     full: 'Before records',
     short: 'Before',

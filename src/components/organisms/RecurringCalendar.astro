@@ -2,21 +2,31 @@
 import { CalendarClock, CircleAlert, CircleCheck, CircleMinus, Clock3 } from '@lucide/astro';
 import { formatCurrency } from '@/lib/formatting';
 import EmptyState from '@/components/atoms/EmptyState.astro';
+import RecurringReceivedPaymentChip from '@/components/molecules/RecurringReceivedPaymentChip.astro';
 import RecurringScheduledPaymentChip from '@/components/molecules/RecurringScheduledPaymentChip.astro';
-import type { OpenPayment } from '@/lib/contracts/schedule';
+import type { OpenPayment, ReceivedPayment } from '@/lib/contracts/schedule';
 import type { RecurringCalendarDay, RecurringOccurrenceOutput } from '@/lib/types/recurring';
 
 export interface Props {
   calendarData: RecurringCalendarDay[];
   /** Open payments holdings' schedules expect in this month. */
   scheduledPayments?: OpenPayment[];
+  /** Holding payments of this month already received, on the day the money arrived. */
+  receivedPayments?: ReceivedPayment[];
   year: number;
   month: number;
   /** Today (YYYY-MM-DD) in the workspace zone; pending days before it show as overdue */
   todayIso: string;
 }
 
-const { calendarData = [], scheduledPayments = [], year, month, todayIso } = Astro.props;
+const {
+  calendarData = [],
+  scheduledPayments = [],
+  receivedPayments = [],
+  year,
+  month,
+  todayIso,
+} = Astro.props;
 
 const monthDate = new Date(year, month - 1, 1);
 const monthLabel = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -25,7 +35,8 @@ const firstDayMondayIndex = (monthDate.getDay() + 6) % 7;
 
 type CalendarEntry =
   | { kind: 'occurrence'; occurrence: RecurringOccurrenceOutput }
-  | { kind: 'scheduled'; payment: OpenPayment };
+  | { kind: 'scheduled'; payment: OpenPayment }
+  | { kind: 'received'; payment: ReceivedPayment };
 
 const dayMap = new Map<string, CalendarEntry[]>(
   calendarData.map((day) => [
@@ -44,10 +55,22 @@ for (const payment of scheduledPayments) {
   entries.push({ kind: 'scheduled', payment });
   dayMap.set(payment.estimated_date, entries);
 }
+// One that came after this month has no day cell here either
+const monthPrefix = `${year}-${String(month).padStart(2, '0')}-`;
+const receivedLate: ReceivedPayment[] = [];
+for (const payment of receivedPayments) {
+  if (!payment.received_date.startsWith(monthPrefix)) {
+    receivedLate.push(payment);
+    continue;
+  }
+  const entries = dayMap.get(payment.received_date) ?? [];
+  entries.push({ kind: 'received', payment });
+  dayMap.set(payment.received_date, entries);
+}
 const days = [...dayMap.entries()]
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([date, entries]) => ({ date, entries }));
-const isEmpty = days.length === 0 && undatedPayments.length === 0;
+const isEmpty = days.length === 0 && undatedPayments.length === 0 && receivedLate.length === 0;
 
 const cells: Array<{ day: number | null; date: string | null }> = [];
 for (let i = 0; i < firstDayMondayIndex; i += 1) {
@@ -95,7 +118,7 @@ import Button from '@/components/atoms/Button.astro';
     <span class="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface-raised/50 px-2.5 py-1 font-medium text-ink/50">
       <CircleMinus size={12} aria-hidden="true" /> Skipped
     </span>
-    {scheduledPayments.length > 0 && (
+    {(scheduledPayments.length > 0 || receivedPayments.length > 0) && (
       <span class="inline-flex items-center gap-1.5 rounded-lg border border-info/30 bg-info/5 px-2.5 py-1 font-medium">
         <CalendarClock size={12} class="text-info" aria-hidden="true" /> From the schedule
       </span>
@@ -110,6 +133,19 @@ import Button from '@/components/atoms/Button.astro';
       <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {undatedPayments.map((payment) => (
           <RecurringScheduledPaymentChip payment={payment} todayIso={todayIso} />
+        ))}
+      </div>
+    </section>
+  )}
+
+  {receivedLate.length > 0 && (
+    <section class="space-y-2" aria-labelledby="recurring-calendar-received-late">
+      <h3 id="recurring-calendar-received-late" class="text-xs font-semibold text-ink-muted">
+        For {monthLabel}, received later
+      </h3>
+      <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {receivedLate.map((payment) => (
+          <RecurringReceivedPaymentChip payment={payment} showDate />
         ))}
       </div>
     </section>
@@ -160,6 +196,9 @@ import Button from '@/components/atoms/Button.astro';
                 </div>
                 <div class="space-y-1">
                   {entries.map((entry) => {
+                    if (entry.kind === 'received') {
+                      return <RecurringReceivedPaymentChip payment={entry.payment} compact />;
+                    }
                     if (entry.kind === 'scheduled') {
                       return (
                         <RecurringScheduledPaymentChip
@@ -271,6 +310,9 @@ import Button from '@/components/atoms/Button.astro';
               </div>
               <div class="space-y-2">
                 {day.entries.map((entry) => {
+                  if (entry.kind === 'received') {
+                    return <RecurringReceivedPaymentChip payment={entry.payment} />;
+                  }
                   if (entry.kind === 'scheduled') {
                     return (
                       <RecurringScheduledPaymentChip payment={entry.payment} todayIso={todayIso} />
