@@ -16,6 +16,7 @@ Account:
     - credit_limit
     - statement_day
     - due_day
+    - card_bills_from
     - is_cash_account
     - status
     - closed_at
@@ -75,6 +76,13 @@ Account:
       description: >-
         Credit cards only. Day of the month the bill is due; on or before `statement_day` it
         falls in the following month.
+    card_bills_from:
+      type: string
+      format: date
+      nullable: true
+      description: >-
+        Credit cards only. The workspace day the statement and due days were first set; statements
+        that closed before it are not bills.
     is_cash_account:
       type: boolean
       description: Legacy flag. No API writes it, so it is usually `false`; use `type` instead.

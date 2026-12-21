@@ -52,11 +52,12 @@ function dayAfter(isoDate: string): string {
 }
 export function cycleClosingIn(month: string, terms: CardTerms): CardCycle {
   const statementDate = dayInMonth(month, terms.statementDay);
-  const dueMonth = terms.dueDay > terms.statementDay ? month : addMonths(month, 1);
+  const dueThisMonth = dayInMonth(month, terms.dueDay);
   return {
     startDate: dayAfter(dayInMonth(addMonths(month, -1), terms.statementDay)),
     statementDate,
-    dueDate: dayInMonth(dueMonth, terms.dueDay),
+    dueDate:
+      dueThisMonth > statementDate ? dueThisMonth : dayInMonth(addMonths(month, 1), terms.dueDay),
   };
 }
 export function cycleContaining(isoDate: string, terms: CardTerms): CardCycle {
@@ -105,9 +106,14 @@ export function buildCardStatement(input: {
   charges: CardCharge[];
   payments: CardPayment[];
   lookbackCycles?: number;
+  billsFrom?: string;
 }): CardStatement {
-  const { terms, todayIso, charges, payments } = input;
-  const cycles = closedCycles(todayIso, terms, input.lookbackCycles ?? CARD_BILL_LOOKBACK_CYCLES);
+  const { terms, todayIso, charges, payments, billsFrom = '' } = input;
+  const cycles = closedCycles(
+    todayIso,
+    terms,
+    input.lookbackCycles ?? CARD_BILL_LOOKBACK_CYCLES
+  ).filter((cycle) => cycle.statementDate >= billsFrom);
   const owed = cycles.map((cycle) => cycleTotal(cycle, charges));
   const paid = owed.map(() => new Decimal(0));
   const oldestFirst = cycles.map((_, index) => index);

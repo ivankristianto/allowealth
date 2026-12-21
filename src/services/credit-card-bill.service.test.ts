@@ -12,6 +12,7 @@ import { AccountService } from './account.service';
 import { CreditCardBillService } from './credit-card-bill.service';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { ServiceError } from './service-errors';
+import { TransactionService } from './transaction.service';
 
 const terms = { statementDay: 17, dueDay: 2 };
 const utcDay = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
@@ -124,5 +125,53 @@ describe('CreditCardBillService', () => {
       cardStatementDate: lastClosed.statementDate,
     });
     await expect(attempt).rejects.toBeInstanceOf(ServiceError);
+  });
+
+  it('starts bills from the day the terms are set and refuses a half-set pair', async () => {
+    const card = await accounts.create({
+      workspace_id: FIXTURE_WORKSPACE,
+      created_by_user_id: FIXTURE_USER,
+      name: 'Test Card',
+      type: 'credit_card',
+      balance: '0',
+      currency: 'IDR',
+      statement_day: 17,
+      due_day: 2,
+    });
+    expect(card.card_bills_from).toBe(todayIso);
+    seedTransaction(memory.raw, 'old-purchase', {
+      amount: '90000',
+      accountId: card.id,
+      currency: 'IDR',
+      date: utcDay(closedCycles(todayIso, terms, 2)[0]!.startDate),
+    });
+    expect((await bills.listStatements(FIXTURE_WORKSPACE)).cards[0]?.bills).toEqual([]);
+
+    await expect(
+      accounts.update(card.id, FIXTURE_WORKSPACE, { statement_day: null })
+    ).rejects.toBeInstanceOf(ServiceError);
+    await accounts.update(card.id, FIXTURE_WORKSPACE, { type: 'loan' });
+    const loan = memory.raw
+      .query('SELECT statement_day, due_day, card_bills_from FROM accounts WHERE id = ?')
+      .get(card.id);
+    expect(loan).toEqual({ statement_day: null, due_day: null, card_bills_from: null });
+  });
+
+  it('drops the bill link when a payment is moved to another account', async () => {
+    makeCard('card');
+    seedAccount(memory.raw, 'savings', { currency: 'IDR' });
+    const lastClosed = closedCycles(todayIso, terms, 1)[0]!;
+    const { transactionId } = await accounts.transfer('bank', 'card', '1000', FIXTURE_WORKSPACE, {
+      createdByUserId: FIXTURE_USER,
+      cardStatementDate: lastClosed.statementDate,
+    });
+
+    await new TransactionService(memory.db).update(transactionId, FIXTURE_WORKSPACE, {
+      to_account_id: 'savings',
+    });
+    const row = memory.raw
+      .query('SELECT card_statement_date AS link FROM transactions WHERE id = ?')
+      .get(transactionId) as { link: string | null };
+    expect(row.link).toBeNull();
   });
 });

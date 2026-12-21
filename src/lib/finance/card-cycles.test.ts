@@ -68,6 +68,18 @@ describe('due day', () => {
     expect(cycleClosingIn('2030-05', { statementDay: 5, dueDay: 25 }).dueDate).toBe('2030-05-25');
   });
 
+  it('moves a due date that clamps onto the statement date into the next month', () => {
+    expect(cycleClosingIn('2030-04', { statementDay: 30, dueDay: 31 })).toMatchObject({
+      statementDate: '2030-04-30',
+      dueDate: '2030-05-31',
+    });
+    expect(cycleClosingIn('2030-02', { statementDay: 29, dueDay: 31 })).toMatchObject({
+      statementDate: '2030-02-28',
+      dueDate: '2030-03-31',
+    });
+    expect(cycleClosingIn('2030-03', { statementDay: 29, dueDay: 31 }).dueDate).toBe('2030-03-31');
+  });
+
   it('falls in the next month when the due day equals the statement day', () => {
     expect(cycleClosingIn('2030-05', { statementDay: 10, dueDay: 10 }).dueDate).toBe('2030-06-10');
   });
@@ -169,5 +181,16 @@ describe('buildCardStatement', () => {
       total: '2000.00',
       remaining: '1500.00',
     });
+  });
+
+  it('makes no bill for cycles that closed before the card terms were set', () => {
+    const statement = buildCardStatement({
+      terms: midMonth,
+      todayIso: '2030-05-20',
+      charges: [charge('2030-03-10', '100'), charge('2030-04-10', '200')],
+      payments: [],
+      billsFrom: '2030-04-01',
+    });
+    expect(statement.bills.map((bill) => bill.statementDate)).toEqual(['2030-04-17']);
   });
 });
