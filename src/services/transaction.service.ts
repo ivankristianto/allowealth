@@ -19,6 +19,7 @@ import {
 } from '@/lib/validation/transactions';
 import { TransactionServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
+import { syncCardBalances, syncWorkspaceCardBalances } from './card-balance.service';
 import { getCacheManager, CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { auditActorFields } from '@/lib/token-actor';
@@ -181,7 +182,8 @@ export class TransactionService {
     }
   }
 
-  private async invalidateWorkspaceCaches(workspaceId: string): Promise<void> {
+  private async afterLedgerChange(workspaceId: string): Promise<void> {
+    syncWorkspaceCardBalances(this.db, workspaceId);
     await invalidateTags([CacheTags.workspace(workspaceId)]);
   }
 
@@ -203,7 +205,7 @@ export class TransactionService {
       newValue: auditValue,
     });
 
-    await this.invalidateWorkspaceCaches(values.workspace_id);
+    await this.afterLedgerChange(values.workspace_id);
 
     return this.findById(values.id, values.workspace_id);
   }
@@ -237,6 +239,7 @@ export class TransactionService {
   insertPrepared(tx: DbTransaction, prepared: PreparedTransaction): void {
     tx.insert(this.schema.transactions).values(prepared.values).run();
     tx.insert(this.schema.auditLogs).values(prepared.audit).run();
+    syncCardBalances(tx, prepared.values.workspace_id);
   }
 
   private async validateCreate(
@@ -1014,7 +1017,7 @@ export class TransactionService {
       });
     }
 
-    await this.invalidateWorkspaceCaches(workspaceId);
+    await this.afterLedgerChange(workspaceId);
 
     return this.findById(id, workspaceId);
   }
@@ -1078,7 +1081,7 @@ export class TransactionService {
       });
     }
 
-    await this.invalidateWorkspaceCaches(workspaceId);
+    await this.afterLedgerChange(workspaceId);
 
     return { success: true };
   }
@@ -1184,7 +1187,7 @@ export class TransactionService {
           .run();
         if (auditRows.length > 0) dbTx.insert(this.schema.auditLogs).values(auditRows).run();
       });
-      await this.invalidateWorkspaceCaches(workspaceId);
+      await this.afterLedgerChange(workspaceId);
     }
 
     return result;
@@ -1324,7 +1327,7 @@ export class TransactionService {
           .run();
         dbTx.insert(this.schema.auditLogs).values(auditRows).run();
       });
-      await this.invalidateWorkspaceCaches(workspaceId);
+      await this.afterLedgerChange(workspaceId);
     }
 
     return result;
@@ -1702,7 +1705,7 @@ export class TransactionService {
         },
       });
 
-      await this.invalidateWorkspaceCaches(workspaceId);
+      await this.afterLedgerChange(workspaceId);
     }
 
     return result;

@@ -18,6 +18,7 @@ import { createTransactionSchema } from '@/lib/validation/transactions';
 import type { AccountType, Currency } from '@/lib/types/account';
 import { deriveAccountClass } from '@/lib/types/account';
 import { WorkspaceMetaService } from './workspace-meta.service';
+import { cardBalancesOnDay, syncCardBalances } from './card-balance.service';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { decimalAdd, decimalCompare, decimalSubtract } from '@/lib/utils/decimal';
 import { isStatementDate } from '@/lib/finance/card-cycles';
@@ -49,6 +50,16 @@ function cardTermsFor(
   }
   if (statement === null) return { statement_day: null, due_day: null, card_bills_from: null };
   return { statement_day: statement, due_day: due, card_bills_from: billsFrom ?? todayIso };
+}
+
+function isoDayOf(localDate: Date): string {
+  const month = String(localDate.getMonth() + 1).padStart(2, '0');
+  const day = String(localDate.getDate()).padStart(2, '0');
+  return `${localDate.getFullYear()}-${month}-${day}`;
+}
+
+function cardOpeningPoint(balance: string, asOf: string) {
+  return { balance, initial_balance: balance, card_balance_as_of: asOf };
 }
 
 function assertPayableStatement(
@@ -446,13 +457,28 @@ export class AccountService {
       updateData.balance = input.balance;
       updateData.last_updated = new Date();
     }
-
-    await this.db
-      .update(this.schema.accounts)
-      .set(updateData)
-      .where(
-        and(eq(this.schema.accounts.id, id), eq(this.schema.accounts.workspace_id, workspaceId))
+    const becomesCard = nextType === 'credit_card' && currentAccount.type !== 'credit_card';
+    if (nextType !== 'credit_card') {
+      updateData.card_balance_as_of = null;
+    } else if (becomesCard || input.balance !== undefined) {
+      Object.assign(
+        updateData,
+        cardOpeningPoint(
+          input.balance ?? currentAccount.balance,
+          await this.workspaceMetaService.getWorkspaceToday(workspaceId)
+        )
       );
+    }
+
+    runTransaction(this.db, (tx) => {
+      tx.update(this.schema.accounts)
+        .set(updateData)
+        .where(
+          and(eq(this.schema.accounts.id, id), eq(this.schema.accounts.workspace_id, workspaceId))
+        )
+        .run();
+      if (nextType === 'credit_card') syncCardBalances(tx, workspaceId);
+    });
 
     await invalidateTags([CacheTags.workspace(workspaceId)]);
 
@@ -490,6 +516,34 @@ export class AccountService {
         'Cannot update balance — account is deactivated',
         400
       );
+    }
+
+    if (currentAccount.type === 'credit_card') {
+      const recordedAt = input.recorded_at ?? now;
+      const openingPoint = cardOpeningPoint(
+        input.balance,
+        await this.workspaceMetaService.getWorkspaceToday(workspaceId, recordedAt)
+      );
+      runTransaction(this.db, (tx) => {
+        tx.update(this.schema.accounts)
+          .set({ ...openingPoint, last_updated: recordedAt, updated_at: now })
+          .where(
+            and(eq(this.schema.accounts.id, id), eq(this.schema.accounts.workspace_id, workspaceId))
+          )
+          .run();
+        tx.insert(this.schema.accountHistory)
+          .values({
+            id: nanoid(),
+            account_id: id,
+            balance: input.balance,
+            notes: input.notes,
+            recorded_at: recordedAt,
+          })
+          .run();
+        syncCardBalances(tx, workspaceId, now);
+      });
+      await invalidateTags([CacheTags.workspace(workspaceId)]);
+      return this.findById(id, workspaceId);
     }
 
     const previousBalance = currentAccount.balance;
@@ -647,16 +701,39 @@ export class AccountService {
           ? assertPayableStatement(toAccount, record.cardStatementDate, transferDate)
           : null;
 
+        const transactionId = nanoid();
+        tx.insert(this.schema.transactions)
+          .values({
+            id: transactionId,
+            workspace_id: workspaceId,
+            created_by_user_id: transfer.created_by_user_id,
+            type: 'transfer',
+            amount: transfer.amount,
+            currency: transfer.currency,
+            category_id: null,
+            account_id: fromId,
+            to_account_id: toId,
+            transaction_date: transfer.transaction_date,
+            description: transfer.description,
+            card_statement_date: cardStatementDate,
+            created_at: now,
+            updated_at: now,
+          })
+          .run();
+
         // Debt balances are stored as positive amounts owed: moving money out of a debt
         // account (a cash advance) adds to it, and paying one off subtracts.
+        const cardBalances = syncCardBalances(tx, workspaceId, now);
         const newFromBalance =
-          fromAccount.account_class === 'debt'
+          cardBalances.get(fromId) ??
+          (fromAccount.account_class === 'debt'
             ? decimalAdd(fromAccount.balance, transfer.amount)
-            : decimalSubtract(fromAccount.balance, transfer.amount);
+            : decimalSubtract(fromAccount.balance, transfer.amount));
         const newToBalance =
-          toAccount.account_class === 'debt'
+          cardBalances.get(toId) ??
+          (toAccount.account_class === 'debt'
             ? decimalSubtract(toAccount.balance, transfer.amount)
-            : decimalAdd(toAccount.balance, transfer.amount);
+            : decimalAdd(toAccount.balance, transfer.amount));
 
         for (const [id, balance] of [
           [fromId, newFromBalance],
@@ -685,26 +762,6 @@ export class AccountService {
               recorded_at: now,
             },
           ])
-          .run();
-
-        const transactionId = nanoid();
-        tx.insert(this.schema.transactions)
-          .values({
-            id: transactionId,
-            workspace_id: workspaceId,
-            created_by_user_id: transfer.created_by_user_id,
-            type: 'transfer',
-            amount: transfer.amount,
-            currency: transfer.currency,
-            category_id: null,
-            account_id: fromId,
-            to_account_id: toId,
-            transaction_date: transfer.transaction_date,
-            description: transfer.description,
-            card_statement_date: cardStatementDate,
-            created_at: now,
-            updated_at: now,
-          })
           .run();
 
         return {
@@ -975,13 +1032,28 @@ export class AccountService {
           (account) => historyMap.has(account.id) || new Date(account.created_at) <= endOfMonth
         );
 
+        const cardBalances = runTransaction(this.db, (tx) =>
+          cardBalancesOnDay(
+            tx,
+            workspaceId,
+            accountsExistingAtTime
+              .filter((account) => account.type === 'credit_card')
+              .map((account) => account.id),
+            isoDayOf(endOfMonth)
+          )
+        );
+
         // Map accounts to snapshots with O(1) lookups
         const snapshots = accountsExistingAtTime.map((account) => {
           const history = historyMap.get(account.id);
 
           return {
             ...account,
-            snapshot_balance: history?.balance ?? account.initial_balance ?? account.balance,
+            snapshot_balance:
+              cardBalances.get(account.id) ??
+              history?.balance ??
+              account.initial_balance ??
+              account.balance,
             snapshot_date: history?.recorded_at || account.created_at,
           };
         });
@@ -1151,6 +1223,14 @@ export class AccountService {
     }
 
     const startOfMonth = new Date(year, month - 1, 1);
+    if (account.type === 'credit_card') {
+      const dayBefore = new Date(year, month - 1, 0);
+      return (
+        runTransaction(this.db, (tx) =>
+          cardBalancesOnDay(tx, workspaceId, [accountId], isoDayOf(dayBefore))
+        ).get(accountId) ?? null
+      );
+    }
 
     const lastEntry = await this.db.query.accountHistory.findFirst({
       where: and(

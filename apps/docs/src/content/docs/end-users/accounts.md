@@ -84,6 +84,14 @@ Keep your financial data accurate by recording balance changes as they happen.
 5. Click **Update Value**.
 </Steps>
 
+### Credit Card Balances
+
+A credit card's balance follows its transactions. It starts from the card's opening balance, goes up with each purchase on the card and each transfer out of it (a cash advance), and goes down with each refund and each payment into it. You do not need to update it by hand.
+
+If the balance is off, for example because older purchases were never recorded, use **Update** on the card. The amount you enter becomes the card's new opening balance as of the date you pick. Transactions dated on or before that date are treated as already included, and only later ones move the balance.
+
+The **Credit cards** panel on Recurring shows one statement cycle at a time. The account balance is everything still owed on the card, so it includes the current cycle and any earlier bill that is not paid yet.
+
 ### View Balance History
 
 ![Account History](https://images.allowealth.io/accounts-history.png)
