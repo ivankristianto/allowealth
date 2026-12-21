@@ -8,6 +8,7 @@ import { Info } from '@lucide/astro';
 import StatCard from '@/components/atoms/StatCard.astro';
 import { formatCurrency } from '@/lib/formatting';
 import { formatExactCurrency } from '@/lib/formatting/currency';
+import type { Currency } from '@/lib/constants/currency';
 import {
   summaryCardColumns,
   summaryPhoneColumns,
@@ -48,6 +49,9 @@ const {
   className = '',
 } = Astro.props;
 const uid = Math.random().toString(36).slice(2, 8);
+const hasBreakdown = items.some((item) => item.breakdown?.length);
+const breakdownValue = (amounts: Array<{ amount: string; currency: Currency }>): string =>
+  amounts.map(({ amount, currency }) => formatExactCurrency(amount, currency)).join(' · ');
 
 const formatAmounts = (
   amounts: NonNullable<SummaryStripItem['amounts']>,
@@ -83,7 +87,10 @@ const formatAmounts = (
           class:list={[
             'relative min-w-0 bg-surface px-2 @xs:px-2.5',
             exactAmounts
-              ? 'grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 px-3 py-1'
+              ? [
+                  'grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 px-3',
+                  hasBreakdown ? 'gap-y-0.5 py-2' : 'py-1',
+                ]
               : dense
                 ? 'flex flex-col justify-center'
                 : 'py-2',
@@ -97,6 +104,9 @@ const formatAmounts = (
             ]}
           >
             {item.shortLabel ?? item.label}
+            {hasBreakdown && item.hint && (
+              <span class="ml-1.5 font-normal text-ink-muted">{item.hint}</span>
+            )}
             {showInfo && (
               <>
                 <button
@@ -163,19 +173,22 @@ const formatAmounts = (
               0
             </dd>
           )}
-          {!dense && item.hint && <dd class="truncate text-xs text-ink/70">{item.hint}</dd>}
-          {!dense &&
-            item.breakdown?.map((line) => (
-              <dd
-                class:list={[
-                  'text-xs text-ink-muted tabular-nums',
-                  exactAmounts && 'col-span-2 text-right',
-                ]}
-                data-summary-breakdown
-              >
-                {line}
-              </dd>
-            ))}
+          {!dense && !hasBreakdown && item.hint && (
+            <dd class="truncate text-xs text-ink/70">{item.hint}</dd>
+          )}
+          {!dense && item.breakdown?.length ? (
+            <dd
+              class:list={[
+                'text-xs leading-5 text-ink-muted tabular-nums',
+                exactAmounts && 'col-span-2 text-right',
+              ]}
+              data-summary-breakdown
+            >
+              {item.breakdown
+                .map((part) => `${part.label} ${breakdownValue(part.amounts)}`)
+                .join(' · ')}
+            </dd>
+          ) : null}
         </div>
       );
     })}
@@ -199,7 +212,9 @@ const formatAmounts = (
             class:list={[
               'flex min-w-0 bg-surface px-4',
               slimStacked
-                ? 'flex-col justify-center gap-0.5 py-2'
+                ? hasBreakdown
+                  ? 'flex-col justify-start gap-1 py-3'
+                  : 'flex-col justify-center gap-0.5 py-2'
                 : 'items-center justify-between gap-x-3',
               exactAmounts && !slimStacked && 'flex-wrap py-2',
             ]}
@@ -207,7 +222,13 @@ const formatAmounts = (
           >
             <dt class="flex min-w-0 items-baseline gap-2 text-xs font-semibold text-ink-muted">
               <span class="truncate">{item.label}</span>
-              {item.hint && <span class="shrink-0 font-medium">{item.hint}</span>}
+              {item.hint && (
+                <span
+                  class:list={['shrink-0', hasBreakdown ? 'ml-auto font-normal' : 'font-medium']}
+                >
+                  {item.hint}
+                </span>
+              )}
             </dt>
             <dd
               class:list={[
@@ -224,17 +245,19 @@ const formatAmounts = (
             >
               {item.value ?? (full.length > 0 ? full.join(' · ') : '0')}
             </dd>
-            {item.breakdown?.map((line) => (
+            {item.breakdown?.length ? (
               <dd
-                class:list={[
-                  'text-xs text-ink-muted tabular-nums',
-                  !slimStacked && 'basis-full text-right',
-                ]}
+                class="grid grid-cols-[auto_auto] justify-start gap-x-3 text-xs leading-5 text-ink-muted tabular-nums"
                 data-summary-breakdown
               >
-                {line}
+                {item.breakdown.map((part) => (
+                  <>
+                    <span>{part.label}</span>
+                    <span class="wrap-anywhere">{breakdownValue(part.amounts)}</span>
+                  </>
+                ))}
               </dd>
-            ))}
+            ) : null}
           </div>
         );
       })}

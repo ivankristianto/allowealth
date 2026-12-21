@@ -12,7 +12,7 @@ export interface SummaryStripItem {
   value?: string;
   tone?: SummaryTone;
   hint?: string;
-  breakdown?: string[];
+  breakdown?: Array<{ label: string; amounts: Array<{ amount: string; currency: Currency }> }>;
   info?: string;
   progress?: number;
 }

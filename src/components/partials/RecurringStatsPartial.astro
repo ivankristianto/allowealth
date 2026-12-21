@@ -1,7 +1,6 @@
 ---
 import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
 import type { SummaryStripItem } from '@/components/molecules/summary-strip';
-import { formatExactCurrency } from '@/lib/formatting/currency';
 import type { CurrencySplit, RecurringMonthTotals } from '@/lib/utils/recurring-summary';
 
 export interface Props {
@@ -16,11 +15,16 @@ const isNetNegative = summary.net.some((entry) => entry.total.startsWith('-'));
 const totals = (splits: CurrencySplit[]) =>
   splits.map((entry) => ({ amount: entry.total, currency: entry.currency }));
 
-const breakdown = (splits: CurrencySplit[], settledWord: string) =>
-  splits.map(
-    (entry) =>
-      `${formatExactCurrency(entry.settled, entry.currency)} ${settledWord} · ${formatExactCurrency(entry.pending, entry.currency)} pending`
-  );
+const breakdown = (splits: CurrencySplit[], settledLabel: string) => [
+  {
+    label: settledLabel,
+    amounts: splits.map((entry) => ({ amount: entry.settled, currency: entry.currency })),
+  },
+  {
+    label: 'Pending',
+    amounts: splits.map((entry) => ({ amount: entry.pending, currency: entry.currency })),
+  },
+];
 
 const items: SummaryStripItem[] = [
   {
@@ -32,21 +36,21 @@ const items: SummaryStripItem[] = [
       summary.scheduledIncomeCount > 0
         ? `incl. ${summary.scheduledIncomeCount} scheduled`
         : undefined,
-    breakdown: breakdown(summary.income, 'received'),
+    breakdown: breakdown(summary.income, 'Received'),
   },
   {
     key: 'expense',
     label: 'Expenses',
     amounts: totals(summary.expenses),
     tone: 'danger',
-    breakdown: breakdown(summary.expenses, 'paid'),
+    breakdown: breakdown(summary.expenses, 'Paid'),
   },
   {
     key: 'net',
     label: 'Net',
     amounts: totals(summary.net),
     tone: isNetNegative ? 'danger' : 'success',
-    breakdown: breakdown(summary.net, 'so far'),
+    breakdown: breakdown(summary.net, 'So far'),
   },
 ];
 ---
