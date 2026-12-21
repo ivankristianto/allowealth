@@ -25,7 +25,6 @@ import { existsSync, unlinkSync } from 'node:fs';
 import { CATEGORY_COLORS } from '@/lib/category-colors';
 import { perWorkerDatabaseUrl } from '@/lib/test-helpers/test-database-url';
 
-// Test workspace for all test users
 const TEST_WORKSPACE_ID = 'test-workspace-runtime-agnostic';
 
 // Its own file, one per --parallel worker, so the preload's test DB stays untouched
@@ -34,7 +33,6 @@ const TEST_DB_PATH = perWorkerDatabaseUrl(
   process.env.BUN_TEST_WORKER_ID
 );
 
-// Store original process.env values
 const originalEnv = { ...process.env };
 
 /**
@@ -44,7 +42,6 @@ const originalEnv = { ...process.env };
 async function setupTestDatabase() {
   console.log(`[Integration Test] Setting up test database at ${TEST_DB_PATH}...`);
   try {
-    // Clean up any existing test database
     if (existsSync(TEST_DB_PATH)) {
       unlinkSync(TEST_DB_PATH);
     }
@@ -60,13 +57,9 @@ async function setupTestDatabase() {
   }
 }
 
-/**
- * Test helper: Create a test database with sample data
- */
 async function createTestDatabase() {
   const testDb = getDb();
 
-  // Insert a test workspace
   const testWorkspace = {
     id: TEST_WORKSPACE_ID,
     name: 'Runtime Test Workspace',
@@ -76,7 +69,6 @@ async function createTestDatabase() {
 
   await testDb.insert(workspaces).values(testWorkspace).onConflictDoNothing();
 
-  // Insert a test user
   const testUser = {
     id: 'test-user-runtime-agnostic',
     workspace_id: TEST_WORKSPACE_ID,
@@ -90,7 +82,6 @@ async function createTestDatabase() {
 
   await testDb.insert(users).values(testUser).onConflictDoNothing();
 
-  // Insert a test category
   const testCategory = {
     id: 'test-category-runtime',
     workspace_id: TEST_WORKSPACE_ID,
@@ -106,7 +97,6 @@ async function createTestDatabase() {
 
   await testDb.insert(categories).values(testCategory).onConflictDoNothing();
 
-  // Insert a test account
   const testAccount = {
     id: 'test-account-runtime',
     workspace_id: TEST_WORKSPACE_ID,
@@ -123,7 +113,6 @@ async function createTestDatabase() {
 
   await testDb.insert(accounts).values(testAccount).onConflictDoNothing();
 
-  // Insert a test transaction
   const testTransaction = {
     id: 'test-tx-runtime',
     workspace_id: TEST_WORKSPACE_ID,
@@ -182,7 +171,6 @@ async function cleanupTestData() {
 
 describe('Database Integration Tests', () => {
   beforeAll(async () => {
-    // Set up test database schema
     await setupTestDatabase();
   }, 30_000);
 
@@ -195,10 +183,8 @@ describe('Database Integration Tests', () => {
   });
 
   afterEach(async () => {
-    // Clean up test data
     await cleanupTestData();
 
-    // Restore original environment
     if (originalEnv.DATABASE_URL === undefined) {
       delete process.env.DATABASE_URL;
     } else {
@@ -215,7 +201,6 @@ describe('Database Integration Tests', () => {
       try {
         const { db: importedDb } = await import('@/db');
 
-        // Verify db export exists
         expect(importedDb).toBeDefined();
 
         // Access query to trigger initialization
@@ -233,10 +218,8 @@ describe('Database Integration Tests', () => {
 
       const databaseInstance = getDb();
 
-      // Verify database instance exists
       expect(databaseInstance).toBeDefined();
 
-      // Verify query interface works
       expect(databaseInstance.query).toBeDefined();
       expect(typeof databaseInstance.query.users).toBe('object');
     });
@@ -244,20 +227,15 @@ describe('Database Integration Tests', () => {
 
   describe('Database Instance Caching', () => {
     it('should return the same instance when calling getDb() multiple times', async () => {
-      // getDb() should cache the database instance
-
       const instance1 = getDb();
       const instance2 = getDb();
       const instance3 = getDb();
 
-      // All instances should be the same (cached)
       expect(instance1).toBe(instance2);
       expect(instance2).toBe(instance3);
     });
 
     it('should return the same instance when accessing db export multiple times', async () => {
-      // The db export should also be cached after first access
-
       const ref1 = db.query;
       const ref2 = db.query;
       const ref3 = db.query;
@@ -269,16 +247,12 @@ describe('Database Integration Tests', () => {
     });
 
     it('getDb() and db export should use the same underlying instance', async () => {
-      // Both access patterns should work with the same database
-
       const dbExportInstance = db;
       const getDbInstance = getDb();
 
-      // Both should have query interface
       expect(dbExportInstance.query).toBeDefined();
       expect(getDbInstance.query).toBeDefined();
 
-      // Both should work for database operations
       expect(dbExportInstance.query.users).toBeDefined();
       expect(getDbInstance.query.users).toBeDefined();
     });
@@ -288,7 +262,6 @@ describe('Database Integration Tests', () => {
     it('should perform CRUD operations correctly', async () => {
       const { testUser } = await createTestDatabase();
 
-      // Test READ operation
       const foundUser = await db.query.users.findFirst({
         where: eq(users.id, testUser.id),
       });
@@ -296,7 +269,6 @@ describe('Database Integration Tests', () => {
       expect(foundUser).toBeDefined();
       expect(foundUser?.email).toBe(testUser.email);
 
-      // Test READ with relations (categories created by this user)
       const userWithCategories = await db.query.users.findFirst({
         where: eq(users.id, testUser.id),
         with: {
@@ -311,7 +283,6 @@ describe('Database Integration Tests', () => {
     it('should handle transaction operations correctly', async () => {
       const { testUser, testCategory, testAccount } = await createTestDatabase();
 
-      // Test transaction
       const result = runTransaction(db, (tx) => {
         const newTx = tx
           .insert(transactions)
@@ -338,20 +309,17 @@ describe('Database Integration Tests', () => {
       expect(result).toBeDefined();
       expect(result.amount).toBe('100000');
 
-      // Cleanup
       await db.delete(transactions).where(eq(transactions.id, 'test-tx-transaction-test'));
     });
 
     it('should handle insert and update operations', async () => {
       const { testUser } = await createTestDatabase();
 
-      // UPDATE operation
       await db
         .update(users)
         .set({ name: 'Updated Runtime Test User' })
         .where(eq(users.id, testUser.id));
 
-      // Verify update
       const updatedUser = await db.query.users.findFirst({
         where: eq(users.id, testUser.id),
       });
@@ -362,7 +330,6 @@ describe('Database Integration Tests', () => {
     it('should handle delete operations', async () => {
       const { testUser } = await createTestDatabase();
 
-      // Create a category to delete
       await db.insert(categories).values({
         id: 'test-category-delete',
         workspace_id: TEST_WORKSPACE_ID,
@@ -376,16 +343,13 @@ describe('Database Integration Tests', () => {
         updated_at: new Date(),
       });
 
-      // Verify category exists
       const beforeDelete = await db.query.categories.findFirst({
         where: eq(categories.id, 'test-category-delete'),
       });
       expect(beforeDelete).toBeDefined();
 
-      // DELETE operation
       await db.delete(categories).where(eq(categories.id, 'test-category-delete'));
 
-      // Verify deletion
       const afterDelete = await db.query.categories.findFirst({
         where: eq(categories.id, 'test-category-delete'),
       });
@@ -395,7 +359,6 @@ describe('Database Integration Tests', () => {
 
   describe('Service Integration', () => {
     it('should work with dashboard service using lazy db initialization', async () => {
-      // Import dashboard service
       const { DashboardService } = await import('@/services/dashboard.service');
 
       // This test verifies that services can be imported and used
@@ -404,13 +367,10 @@ describe('Database Integration Tests', () => {
       const databaseInstance = getDb();
       const service = new DashboardService(databaseInstance);
 
-      // Service should be able to use the database
       expect(service).toBeDefined();
 
-      // Call the consolidated dashboard method that uses the database
       const result = await service.getDashboardData('test-user-runtime-agnostic');
 
-      // Should return default values for non-existent data
       expect(result).toHaveProperty('totalAccounts');
       expect(result.totalAccounts).toHaveProperty('byCurrency');
       expect(Array.isArray(result.totalAccounts.byCurrency)).toBe(true);
@@ -423,12 +383,10 @@ describe('Database Integration Tests', () => {
 
       const { categoryService, transactionService, dashboardService } = await import('@/services');
 
-      // All service singletons should be available
       expect(categoryService).toBeDefined();
       expect(transactionService).toBeDefined();
       expect(dashboardService).toBeDefined();
 
-      // Services should have their database dependencies
       expect(categoryService['db']).toBeDefined();
       expect(transactionService['db']).toBeDefined();
       expect(dashboardService['db']).toBeDefined();
@@ -439,7 +397,6 @@ describe('Database Integration Tests', () => {
     it('should export all schema tables', async () => {
       const schemaModule = await import('@/db/schema');
 
-      // Verify all expected exports exist (from schema/index.ts exports)
       expect(schemaModule.users).toBeDefined();
       expect(schemaModule.categories).toBeDefined();
       expect(schemaModule.transactions).toBeDefined();
@@ -454,7 +411,6 @@ describe('Database Integration Tests', () => {
       // The @/db index should re-export all schema items
       const dbModule = await import('@/db');
 
-      // Verify schema re-exports
       expect(dbModule.users).toBeDefined();
       expect(dbModule.categories).toBeDefined();
       expect(dbModule.accounts).toBeDefined();
@@ -464,12 +420,10 @@ describe('Database Integration Tests', () => {
 
   describe('Error Handling', () => {
     it('should handle database errors gracefully', async () => {
-      // Try to query non-existent user
       const result = await db.query.users.findFirst({
         where: eq(users.id, 'non-existent-user-id'),
       });
 
-      // Should return undefined, not throw
       expect(result).toBeUndefined();
     });
 
@@ -530,7 +484,6 @@ describe('Database Integration Tests', () => {
 
       expect(saved?.income_source_type).toBe('active');
 
-      // Cleanup
       await testDb.delete(categories).where(eq(categories.id, 'test-income-category-source'));
     });
   });
@@ -541,39 +494,29 @@ describe('Database Integration Tests', () => {
       // the runtime interface matches expectations
       const databaseInstance = getDb();
 
-      // Should have query interface
       expect(databaseInstance.query).toBeDefined();
 
-      // Should have insert interface
       expect(databaseInstance.insert).toBeDefined();
 
-      // Should have update interface
       expect(databaseInstance.update).toBeDefined();
 
-      // Should have delete interface
       expect(databaseInstance.delete).toBeDefined();
 
-      // Should have transaction interface
       expect(typeof databaseInstance.transaction).toBe('function');
     });
 
     it('should work with db export proxy', () => {
       // The db export uses a Proxy for lazy initialization
-      // It should still provide full database interface
 
       // Should have query interface (triggers lazy init)
       expect(db.query).toBeDefined();
 
-      // Should have insert interface
       expect(db.insert).toBeDefined();
 
-      // Should have update interface
       expect(db.update).toBeDefined();
 
-      // Should have delete interface
       expect(db.delete).toBeDefined();
 
-      // Should have transaction interface
       expect(typeof db.transaction).toBe('function');
     });
   });

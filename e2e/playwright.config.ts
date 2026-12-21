@@ -59,7 +59,6 @@ export default defineConfig({
     ['json', { outputFile: '../test-results/e2e-results.json' }],
   ],
 
-  // Store test artifacts (screenshots, traces) in root test-results
   outputDir: '../test-results/artifacts',
 
   use: {

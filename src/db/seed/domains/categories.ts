@@ -1,9 +1,5 @@
 /* eslint-disable no-console -- Console output is intentional for seeder progress feedback */
 
-/**
- * Categories Seeder
- */
-
 import { db } from '@/db';
 import { categories, accountCategories } from '@/db/schema';
 import { DEFAULT_ACCOUNT_CATEGORIES } from '@/lib/constants';
@@ -12,9 +8,6 @@ import { DEFAULT_CATEGORY_INTENT } from '@/lib/enums';
 import { nanoid } from 'nanoid';
 import { CATEGORY_STYLES, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/categories';
 
-/**
- * Seed categories (income and expense)
- */
 export async function seedCategories(
   workspaceId: string,
   userId: string
@@ -24,7 +17,6 @@ export async function seedCategories(
   const categoryMap = new Map<string, string>();
   const now = new Date();
 
-  // Income categories
   for (const cat of INCOME_CATEGORIES) {
     const id = nanoid();
     const style = CATEGORY_STYLES[cat.name] || {
@@ -48,7 +40,6 @@ export async function seedCategories(
     categoryMap.set(cat.name, id);
   }
 
-  // Expense categories
   for (const cat of EXPENSE_CATEGORIES) {
     const id = nanoid();
     const style = CATEGORY_STYLES[cat.name] || { icon: 'tag', color: DEFAULT_CATEGORY_COLOR };

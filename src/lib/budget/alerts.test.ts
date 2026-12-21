@@ -1,9 +1,3 @@
-/**
- * Budget Alert Calculation Tests
- * ===============================
- * Unit tests for budget alert utilities
- */
-
 import { describe, it, expect } from 'bun:test';
 import {
   calculateBudgetStatus,
@@ -216,12 +210,12 @@ describe('calculateBudgetHealthSummary', () => {
 
   it('should return warning when only warnings', () => {
     const budgets = [
-      { category: 'Food', budget: '100', spent: '85' }, // 85% -> warning
+      { category: 'Food', budget: '100', spent: '85' },
       { category: 'Transport', budget: '50', spent: '40' }, // 80% -> warning
     ];
     const summary = calculateBudgetHealthSummary(budgets);
     expect(summary.status).toBe('warning');
-    expect(summary.alertCount).toBe(2); // Both are warnings
+    expect(summary.alertCount).toBe(2);
     expect(summary.warningCount).toBe(2);
     expect(summary.exceededCount).toBe(0);
   });

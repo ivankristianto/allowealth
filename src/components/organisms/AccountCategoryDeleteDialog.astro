@@ -52,15 +52,12 @@ const { id } = Astro.props;
     showConfirmError,
   } from '@/components/molecules/ConfirmationModal.client';
 
-  // Track which dialog containers have been initialized
   const initializedContainers = new WeakSet<Element>();
 
-  // Initialize account category delete dialog containers
   function initAccountCategoryDeleteDialogs() {
     document
       .querySelectorAll('[data-account-category-delete-dialog-container]')
       .forEach((container) => {
-        // Skip if already initialized
         if (initializedContainers.has(container)) return;
         initializedContainers.add(container);
 
@@ -74,22 +71,18 @@ const { id } = Astro.props;
 
         if (!modal || !confirmButton) return;
 
-        // Cancel button - close dialog
         cancelButton?.addEventListener('click', () => {
           resetConfirmationModal(confirmButton, errorElement);
           closeConfirmationModal(modal);
         });
 
-        // Confirm delete button
         confirmButton.addEventListener('click', async () => {
           // Get category ID from container data attribute (set by page script)
           const categoryId = container.getAttribute('data-category-id') || '';
           if (!categoryId) return;
 
-          // Clear errors
           clearConfirmError(errorElement);
 
-          // Show loading state
           setConfirmLoading(confirmButton, true);
 
           try {
@@ -105,7 +98,6 @@ const { id } = Astro.props;
               throw new Error(errorMessage);
             }
 
-            // Success
             addToast('Category deleted successfully!', 'success');
             closeConfirmationModal(modal);
 
@@ -114,20 +106,17 @@ const { id } = Astro.props;
             const message = err instanceof Error ? err.message : 'Failed to delete category';
             showConfirmError(errorElement, message);
           } finally {
-            // Reset button state
             setConfirmLoading(confirmButton, false);
           }
         });
       });
   }
 
-  // Initialize on DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initAccountCategoryDeleteDialogs);
   } else {
     initAccountCategoryDeleteDialogs();
   }
 
-  // Re-initialize on Astro page transitions
   document.addEventListener('astro:page-load', initAccountCategoryDeleteDialogs);
 </script>

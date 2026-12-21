@@ -67,7 +67,6 @@ const { activeTab, tabs, label } = Astro.props;
       );
     });
 
-    // Roving tabindex: arrow key navigation between tabs
     tabsContainer.addEventListener('keydown', (e: Event) => {
       const keyEvent = e as KeyboardEvent;
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(keyEvent.key)) return;
@@ -107,7 +106,6 @@ const { activeTab, tabs, label } = Astro.props;
     });
   }
 
-  // Initialize on page load and after Astro view transitions
   function setupTabSwitchers(): void {
     document.querySelectorAll('[data-tabs]').forEach((container) => {
       // Skip already initialized containers to prevent duplicate listeners

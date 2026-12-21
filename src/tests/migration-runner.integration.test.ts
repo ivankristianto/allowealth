@@ -70,7 +70,6 @@ describe('migration runner integration', () => {
 
   it('running migrations again is idempotent', () => {
     const dbPath = migratedDbPath();
-    // Should not throw or duplicate entries
     runSqliteMigrations(dbPath);
 
     const raw = new Database(dbPath);

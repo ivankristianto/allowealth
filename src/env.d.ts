@@ -72,28 +72,22 @@ declare global {
     /** Header a reverse proxy sets to the real client IP (e.g. cf-connecting-ip, x-real-ip) */
     readonly CLIENT_IP_HEADER?: string;
 
-    // Cache configuration
     readonly CACHE_DRIVER?: 'upstash' | 'redis' | 'memory' | 'none';
     readonly UPSTASH_REDIS_REST_URL?: string;
     readonly UPSTASH_REDIS_REST_TOKEN?: string;
     readonly REDIS_URL?: string;
 
-    // Performance debugging
     /** Enable Server-Timing header for performance metrics (default: false) */
     readonly PERF_DEBUG?: string;
 
-    // Logging
     /** Log verbosity: silent | fatal | error | warn | log | info | debug | trace | verbose */
     readonly LOG_LEVEL?: string;
 
-    // Email configuration
     /** Email mode: 'console' for development logging, 'real' for provider sending */
     readonly EMAIL_MODE?: 'console' | 'real';
-    /** Email provider: 'resend' or 'sendgrid' */
     readonly EMAIL_PROVIDER?: 'resend' | 'sendgrid';
     /** API key from your email provider dashboard */
     readonly EMAIL_API_KEY?: string;
-    /** Sender display name */
     readonly EMAIL_SENDER_NAME?: string;
     /** Verified sender email address */
     readonly EMAIL_SENDER_ADDRESS?: string;
@@ -113,12 +107,6 @@ declare global {
     readonly env: ImportMetaEnv;
   }
 }
-
-/**
- * Astro type declarations
- *
- * This file extends TypeScript to recognize .astro files as modules.
- */
 
 declare module '*.astro' {
   import { AstroComponentFactory } from 'astro';

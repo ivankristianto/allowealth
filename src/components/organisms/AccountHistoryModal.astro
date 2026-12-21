@@ -249,7 +249,6 @@ import { spinnerClass } from '@/lib/ui/spinner';
 
   function initAccountHistoryModal() {
     document.querySelectorAll('[data-account-history-modal-container]').forEach((container) => {
-      // Skip if already initialized
       if (initializedModals.has(container)) return;
       initializedModals.add(container);
 
@@ -258,7 +257,6 @@ import { spinnerClass } from '@/lib/ui/spinner';
 
       const modal = document.getElementById(id) as HTMLDialogElement | null;
 
-      // Elements
       const nameEl = container.querySelector('[data-account-name]');
       const metaEl = container.querySelector('[data-account-meta]');
       const balanceEl = container.querySelector('[data-current-balance]');
@@ -267,7 +265,6 @@ import { spinnerClass } from '@/lib/ui/spinner';
       const arrowUp = container.querySelector('[data-arrow-up]');
       const arrowDown = container.querySelector('[data-arrow-down]');
 
-      // Chart elements
       const chartLoading = container.querySelector('[data-chart-loading]');
       const chartEmpty = container.querySelector('[data-chart-empty]');
       const chartSvg = container.querySelector('[data-chart-svg]') as SVGElement;
@@ -279,7 +276,6 @@ import { spinnerClass } from '@/lib/ui/spinner';
       const tooltipDate = container.querySelector('[data-tooltip-date]');
       const tooltipValue = container.querySelector('[data-tooltip-value]');
 
-      // Timeframe buttons
       const weeklyBtn = container.querySelector('[data-timeframe="weekly"]') as HTMLButtonElement;
       const monthlyBtn = container.querySelector('[data-timeframe="monthly"]') as HTMLButtonElement;
 
@@ -288,7 +284,6 @@ import { spinnerClass } from '@/lib/ui/spinner';
       let currentData: AccountHistoryData | null = null;
       let currentTimeframe: 'weekly' | 'monthly' = 'monthly';
 
-      // Fetch real history data from API
       const fetchHistory = async (accountId: string): Promise<HistoryPoint[]> => {
         try {
           const response = await fetch(`/api/accounts/${accountId}/history`);
@@ -318,7 +313,6 @@ import { spinnerClass } from '@/lib/ui/spinner';
       const SVG_WIDTH = 800;
       const SVG_HEIGHT = 300;
 
-      // Draw chart
       const drawChart = (data: HistoryPoint[], currency: Currency) => {
         if (!chartSvg || !chartArea || !chartLine || !chartPoints || !xLabels) return;
 
@@ -340,23 +334,19 @@ import { spinnerClass } from '@/lib/ui/spinner';
         const chartWidth = width - padding.left - padding.right;
         const chartHeight = height - padding.top - padding.bottom;
 
-        // Find min/max
         const balances = data.map((d) => d.balance);
         const minBalance = Math.min(...balances) * 0.95;
         const maxBalance = Math.max(...balances) * 1.05;
         const range = maxBalance - minBalance || 1;
 
-        // Calculate points
         const points = data.map((d, i) => {
           const x = padding.left + (i / (data.length - 1)) * chartWidth;
           const y = padding.top + chartHeight - ((d.balance - minBalance) / range) * chartHeight;
           return { x, y, ...d };
         });
 
-        // Create line path
         const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
 
-        // Create area path (closed)
         const areaPath =
           linePath +
           ` L ${points[points.length - 1].x} ${height - padding.bottom}` +
@@ -365,7 +355,6 @@ import { spinnerClass } from '@/lib/ui/spinner';
         chartLine.setAttribute('d', linePath);
         chartArea.setAttribute('d', areaPath);
 
-        // Clear and add points
         chartPoints.innerHTML = '';
         points.forEach((p, i) => {
           const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -390,7 +379,6 @@ import { spinnerClass } from '@/lib/ui/spinner';
           dot.setAttribute('stroke-width', '1.5');
           g.appendChild(dot);
 
-          // Tooltip events on the group
           g.addEventListener('mouseenter', () => {
             dot.setAttribute('r', '6');
             dot.setAttribute('stroke-width', '2');
@@ -406,7 +394,6 @@ import { spinnerClass } from '@/lib/ui/spinner';
               tooltipValue.textContent = formatCurrency(point.balance, currency);
             }
             if (tooltip && chartContainer) {
-              // Map SVG coordinates to container pixel coordinates
               const cw = chartContainer.clientWidth;
               const ch = chartContainer.clientHeight;
               const pixelX = (p.x / SVG_WIDTH) * cw;
@@ -428,7 +415,6 @@ import { spinnerClass } from '@/lib/ui/spinner';
           chartPoints.appendChild(g);
         });
 
-        // Update x-axis labels
         xLabels.innerHTML = '';
         const labelCount = Math.min(data.length, 8);
         const step = Math.floor(data.length / labelCount);
@@ -444,18 +430,15 @@ import { spinnerClass } from '@/lib/ui/spinner';
         }
       };
 
-      // Update display with data
       // SECURITY: Use textContent (not innerHTML) to prevent XSS from user data
       const updateDisplay = (data: AccountHistoryData, timeframe: 'weekly' | 'monthly') => {
         if (nameEl) nameEl.textContent = data.name;
         if (metaEl) metaEl.textContent = `${data.type} • ${data.currency} Accounts`;
         if (balanceEl) balanceEl.textContent = formatCurrency(data.balance, data.currency);
 
-        // Get history for timeframe
         const history = data.history || [];
         const displayHistory = timeframe === 'weekly' ? history.slice(-7) : history.slice(-30);
 
-        // Calculate change
         const startBalance = displayHistory[0]?.balance || data.balance;
         const changePercent =
           startBalance !== 0 ? ((data.balance - startBalance) / startBalance) * 100 : 0;
@@ -489,24 +472,20 @@ import { spinnerClass } from '@/lib/ui/spinner';
           }`;
         }
 
-        // Hide loading, draw chart
         chartLoading?.classList.add('hidden');
         drawChart(displayHistory, data.currency);
       };
 
-      // Listen for open-account-history event
       const handleOpenHistory = async (e: CustomEvent<AccountHistoryData>) => {
         currentData = e.detail;
         currentTimeframe = 'monthly';
 
-        // Show loading
         chartLoading?.classList.remove('hidden');
         chartSvg?.classList.add('hidden');
         chartEmpty?.classList.add('hidden');
 
         modal.showModal();
 
-        // Fetch real history data from API
         const history = await fetchHistory(currentData.id);
         currentData.history = history;
 
@@ -527,7 +506,6 @@ import { spinnerClass } from '@/lib/ui/spinner';
         { once: true }
       );
 
-      // Handle timeframe buttons
       weeklyBtn?.addEventListener('click', () => {
         if (currentData) {
           currentTimeframe = 'weekly';
@@ -549,13 +527,11 @@ import { spinnerClass } from '@/lib/ui/spinner';
     });
   }
 
-  // Initialize on DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initAccountHistoryModal);
   } else {
     initAccountHistoryModal();
   }
 
-  // Re-initialize on Astro page transitions
   document.addEventListener('astro:page-load', initAccountHistoryModal);
 </script>

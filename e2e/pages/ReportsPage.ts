@@ -1,8 +1,5 @@
 import { BasePage } from './BasePage';
 
-/**
- * Page Object Model for the Reports page (/reports).
- */
 export class ReportsPage extends BasePage {
   async goto(): Promise<void> {
     await this.navigateTo('/reports');

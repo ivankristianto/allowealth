@@ -165,7 +165,6 @@ const demoMode = isDemoMode();
     }
 
     if (resendBtn instanceof HTMLButtonElement) {
-      // Restore cooldown from previous page load
       const savedCooldown = localStorage.getItem(COOLDOWN_KEY);
       if (savedCooldown) {
         const endsAt = parseInt(savedCooldown, 10);
@@ -209,7 +208,6 @@ const demoMode = isDemoMode();
 
           addToast('Verification email resent. Check your inbox.', 'success');
 
-          // Start cooldown persisted in localStorage
           const endsAt = Date.now() + COOLDOWN_SECONDS * 1000;
           localStorage.setItem(COOLDOWN_KEY, String(endsAt));
           startCooldown(resendBtn, endsAt);

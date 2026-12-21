@@ -71,7 +71,6 @@ describe('Encryption', () => {
       // Base64 of 32 bytes = 44 characters (with padding)
       expect(key.length).toBe(44);
 
-      // Should be valid base64
       const decoded = Buffer.from(key, 'base64');
       expect(decoded.length).toBe(32);
     });

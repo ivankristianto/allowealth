@@ -49,9 +49,6 @@ export const ACCOUNT_TYPE_TO_CLASS: Record<AccountType, AccountClass> = {
   loan: 'debt',
 };
 
-/**
- * Derive account class from account type
- */
 export function deriveAccountClass(type: AccountType): AccountClass {
   return ACCOUNT_TYPE_TO_CLASS[type];
 }
@@ -150,17 +147,11 @@ export interface AccountHistoryOutput {
   recorded_at: Date;
 }
 
-/**
- * Account summary by currency
- */
 export interface AccountSummaryByCurrency {
   currency: Currency;
   total: string;
 }
 
-/**
- * Account summary by type
- */
 export interface AccountSummaryByType {
   type: AccountType;
   currency: Currency;

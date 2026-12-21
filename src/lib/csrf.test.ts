@@ -1,13 +1,3 @@
-/**
- * CSRF Protection Tests
- *
- * Tests for the Double-Submit Cookie CSRF protection implementation:
- * - Token generation
- * - Token validation (constant-time comparison)
- * - Protected method detection
- * - Exempt endpoint detection
- */
-
 import { describe, test, expect } from 'bun:test';
 import {
   generateCsrfToken,
@@ -26,11 +16,9 @@ describe('csrf', () => {
     test('generates a base64-encoded token', () => {
       const token = generateCsrfToken();
 
-      // Should be a non-empty string
       expect(token).toBeTruthy();
       expect(typeof token).toBe('string');
 
-      // Should be valid base64
       expect(() => atob(token)).not.toThrow();
     });
 
@@ -49,18 +37,15 @@ describe('csrf', () => {
       const tokens = Array.from({ length: 10 }, () => generateCsrfToken());
       const lengths = new Set(tokens.map((t) => t.length));
 
-      // All tokens should have the same length
       expect(lengths.size).toBe(1);
     });
 
     test('generates cryptographically random tokens', () => {
-      // Generate many tokens and check for uniqueness
       const tokens = new Set<string>();
       for (let i = 0; i < 100; i++) {
         tokens.add(generateCsrfToken());
       }
 
-      // All 100 tokens should be unique
       expect(tokens.size).toBe(100);
     });
   });
@@ -190,7 +175,6 @@ describe('csrf', () => {
     });
 
     test('requires a path segment after /api/auth', () => {
-      // The prefix itself without a path is not exempt
       expect(isCsrfExempt('/api/auth')).toBe(false);
     });
 

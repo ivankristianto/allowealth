@@ -45,7 +45,6 @@ export interface TransactionsState {
   currency: Currency;
 }
 
-// Initial state
 const initialState: TransactionsState = {
   transactions: [],
   pagination: {
@@ -67,20 +66,15 @@ const initialState: TransactionsState = {
   currency: 'IDR',
 };
 
-// Main data store
 export const transactionsDataStore = map<TransactionsState>(initialState);
 
 // Loading state atom for quick checks
 export const isLoading = atom<boolean>(false);
 
-// Sync loading state
 isLoading.subscribe((value) => {
   transactionsDataStore.setKey('loading', value);
 });
 
-/**
- * Initialize store from SSR data
- */
 export function initializeFromSSR(data: {
   transactions: TransactionOutput[];
   pagination: PaginationState;
@@ -101,16 +95,10 @@ export function initializeFromSSR(data: {
   });
 }
 
-/**
- * Set loading state
- */
 export function setLoading(loading: boolean): void {
   isLoading.set(loading);
 }
 
-/**
- * Set error state
- */
 export function setError(error: string | null): void {
   transactionsDataStore.setKey('error', error);
   if (error) {
@@ -130,7 +118,6 @@ export function removeTransaction(id: string): void {
   const amount = parseFloat(transaction.amount);
   const newTransactions = current.transactions.filter((t) => t.id !== id);
 
-  // Update summary
   const newSummary = { ...current.summary };
   if (transaction.type === 'income') {
     newSummary.income -= amount;
@@ -139,7 +126,6 @@ export function removeTransaction(id: string): void {
     newSummary.transactionCount--;
   }
 
-  // Update pagination
   const newPagination = {
     ...current.pagination,
     total: current.pagination.total - 1,
@@ -154,16 +140,10 @@ export function removeTransaction(id: string): void {
   });
 }
 
-/**
- * Get current state
- */
 export function getState(): TransactionsState {
   return transactionsDataStore.get();
 }
 
-/**
- * Clear error state
- */
 export function clearError(): void {
   transactionsDataStore.setKey('error', null);
 }

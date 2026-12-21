@@ -127,7 +127,6 @@ import Button from '@/components/atoms/Button.astro';
 
   function initCopyBudgetModal() {
     document.querySelectorAll('[data-copy-budget-modal-container]').forEach((container) => {
-      // Skip if already initialized
       if (initializedModals.has(container)) return;
       initializedModals.add(container);
 
@@ -140,7 +139,6 @@ import Button from '@/components/atoms/Button.astro';
       const errorDiv = document.getElementById(`${id}-error`);
       const statusDiv = document.getElementById(`${id}-status`);
 
-      // Get month/year data from container attributes
       const sourceMonth = parseInt(container.getAttribute('data-source-month') || '0', 10);
       const sourceYear = parseInt(container.getAttribute('data-source-year') || '0', 10);
       const targetMonth = parseInt(container.getAttribute('data-target-month') || '0', 10);
@@ -163,7 +161,6 @@ import Button from '@/components/atoms/Button.astro';
         return;
       }
 
-      // Handle cancel button
       cancelBtn?.addEventListener('click', () => {
         if (errorDiv) {
           errorDiv.textContent = '';
@@ -172,11 +169,9 @@ import Button from '@/components/atoms/Button.astro';
         modal.close();
       });
 
-      // Handle confirm button
       confirmBtn.addEventListener('click', async () => {
         const originalText = confirmBtn.textContent || 'Copy Budgets';
 
-        // Clear previous errors
         if (errorDiv) {
           errorDiv.textContent = '';
           errorDiv.classList.add('hidden');
@@ -211,7 +206,6 @@ import Button from '@/components/atoms/Button.astro';
           const data = await response.json();
           const result = data.data;
 
-          // Success message with details
           const copiedCount = result.copied_count || 0;
           const skippedCount = result.skipped_count || 0;
 
@@ -220,7 +214,6 @@ import Button from '@/components/atoms/Button.astro';
             successMessage += ` (${skippedCount} already existed)`;
           }
 
-          // Announce to screen readers
           if (statusDiv) {
             statusDiv.textContent = successMessage;
           }
@@ -247,7 +240,6 @@ import Button from '@/components/atoms/Button.astro';
             errorDiv.classList.remove('hidden');
           }
         } finally {
-          // Reset button state
           confirmBtn.disabled = false;
           confirmBtn.textContent = originalText;
         }
@@ -255,13 +247,11 @@ import Button from '@/components/atoms/Button.astro';
     });
   }
 
-  // Initialize on DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initCopyBudgetModal);
   } else {
     initCopyBudgetModal();
   }
 
-  // Re-initialize on Astro page transitions
   document.addEventListener('astro:page-load', initCopyBudgetModal);
 </script>

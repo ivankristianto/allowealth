@@ -1,10 +1,3 @@
-/**
- * Design Tokens Tests
- * ===================
- *
- * Unit tests for design token utility functions.
- */
-
 import { describe, it, expect } from 'bun:test';
 import {
   getStatusBadgeClasses,
@@ -56,7 +49,6 @@ describe('toBudgetStatusClassName', () => {
   });
 
   it('should integrate with getStatusBadgeClasses', () => {
-    // Business logic flow: BudgetStatus → BudgetStatusClassName → CSS classes
     const status = toBudgetStatusClassName('exceeded');
     const classes = getStatusBadgeClasses(status);
 
@@ -156,23 +148,19 @@ describe('getStatusBadgeClasses', () => {
   it('should include all required base styling classes', () => {
     const result = getStatusBadgeClasses('status-ok');
 
-    // Typography classes
     expect(result).toContain('text-xs');
     expect(result).toContain('font-bold');
     expect(result).toContain('tracking-wider');
     expect(result).toContain('uppercase');
 
-    // Spacing classes
     expect(result).toContain('px-3');
     expect(result).toContain('py-1.5');
 
-    // Shape classes
     expect(result).toContain('rounded-full');
   });
 
   it('should enforce type safety at compile time', () => {
     // TypeScript enforces valid status values - invalid values will cause compile error
-    // This test verifies all three valid status types work correctly
     const validStatuses: BudgetStatusClassName[] = ['status-ok', 'status-warning', 'status-danger'];
 
     validStatuses.forEach((status) => {
@@ -214,7 +202,6 @@ describe('getBudgetStatusClass', () => {
 
 describe('getStatusBadgeClasses integration with getBudgetStatusClass', () => {
   it('should work together for complete status badge styling', () => {
-    // Test integration between the two functions
     const percentage = 85;
     const status = getBudgetStatusClass(percentage);
     const badgeClasses = getStatusBadgeClasses(status);

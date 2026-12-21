@@ -63,10 +63,8 @@ const {
 
 const inputId = id || `${name}-select`;
 
-// Filter categories by type if specified
 const filteredCategories = type ? categories.filter((cat) => cat.type === type) : categories;
 
-// Build aria-describedby value: combine inline error ID with external describedBy IDs
 const ariaDescribeIds = [error && errorMessage && inputId ? `${inputId}-error` : null, describedBy]
   .filter(Boolean)
   .join(' ')

@@ -45,7 +45,6 @@ export const routeGuard: MiddlewareHandler = async (context, next) => {
     return context.redirect('/login', 302);
   }
 
-  // Redirect unauthenticated users away from protected routes
   const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   if (isProtected && !context.locals.user) {
     const returnUrl = pathname + context.url.search;
@@ -60,7 +59,6 @@ export const routeGuard: MiddlewareHandler = async (context, next) => {
     context.locals.user &&
     context.locals.user.role !== 'super_admin'
   ) {
-    // API routes get JSON 403, page routes get redirected to dashboard
     if (pathname.startsWith('/api/')) {
       return new Response(JSON.stringify({ error: 'Super admin access required' }), {
         status: 403,
@@ -83,7 +81,6 @@ export const routeGuard: MiddlewareHandler = async (context, next) => {
     return context.redirect('/admin', 302);
   }
 
-  // Redirect authenticated users away from auth pages to dashboard
   const isAuthPage = AUTH_PAGES.some((page) => pathname === page);
   if (isAuthPage && context.locals.user) {
     const target = context.locals.user.role === 'super_admin' ? '/admin' : '/dashboard';

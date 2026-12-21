@@ -45,7 +45,6 @@ export async function seedBulkTransactions(
   console.log(`\n📊 Seeding benchmark data (~${options.transactionCount} transactions)...`);
   const startTime = Date.now();
 
-  // Collect category IDs by type
   const expenseCategoryIds: string[] = [];
   const incomeCategoryIds: string[] = [];
   const categoryNameToId: Map<string, string> = new Map();
@@ -79,7 +78,6 @@ export async function seedBulkTransactions(
   }
   const uniqueIncomeCategoryIds = [...new Set(incomeCategoryIds)];
 
-  // Collect account IDs
   const paymentAccountIds: string[] = [];
   const accountNameToId: Map<string, string> = new Map();
   for (const acct of getPaymentAccounts()) {
@@ -103,7 +101,6 @@ export async function seedBulkTransactions(
   const now = new Date();
   const benchMonths = getTrailingMonths(options.monthsCount);
 
-  // --- Benchmark income transactions ---
   console.log('   Inserting benchmark income transactions...');
   const BATCH_SIZE = 500;
   type TxnRow = {
@@ -137,7 +134,6 @@ export async function seedBulkTransactions(
   const remainingTransactionSlots = () =>
     Math.max(0, options.transactionCount - (totalTxns + batch.length));
 
-  // Income: cycling through INCOME_TEMPLATES
   for (let mi = 0; mi < benchMonths.length && canQueueMoreTransactions(); mi++) {
     const { year, month } = benchMonths[mi];
     const pattern = INCOME_TEMPLATES[mi % INCOME_TEMPLATES.length];
@@ -172,7 +168,6 @@ export async function seedBulkTransactions(
       if (batch.length >= BATCH_SIZE) await flushBatch();
     }
 
-    // Additional sporadic income
     const extraIncome = 10 + Math.floor(Math.random() * 5);
     for (let j = 0; j < extraIncome && canQueueMoreTransactions(); j++) {
       const day = 1 + Math.floor(Math.random() * maxDay);
@@ -203,7 +198,6 @@ export async function seedBulkTransactions(
   }
   await flushBatch();
 
-  // --- Benchmark expense transactions ---
   console.log('   Inserting benchmark expense transactions...');
   const targetExpenseCount = Math.floor(options.transactionCount * 0.75);
   const targetPerMonth = Math.floor(targetExpenseCount / options.monthsCount);
@@ -259,7 +253,6 @@ export async function seedBulkTransactions(
   }
   await flushBatch();
 
-  // --- Benchmark transfer transactions ---
   console.log('   Inserting benchmark transfer transactions...');
   const transferPairs = [
     { from: 'BCA - 2332', to: 'Cash' },
@@ -307,7 +300,6 @@ export async function seedBulkTransactions(
 
   console.log(`   ✓ ${totalTxns} total benchmark transactions`);
 
-  // --- Benchmark audit logs ---
   console.log('   Seeding benchmark audit logs...');
   const auditSampleSize = Math.min(500, allTxnIds.length);
   const auditSample = allTxnIds.slice(0, auditSampleSize);
@@ -355,7 +347,6 @@ export async function seedBulkTransactions(
 
   console.log(`   ✓ ${auditCount} audit log entries`);
 
-  // --- Benchmark recurring templates ---
   console.log(`   Inserting ${options.recurringTemplateCount} recurring templates...`);
   const recurringNames = [
     'Rent',
@@ -402,7 +393,6 @@ export async function seedBulkTransactions(
       updated_at: now,
     });
 
-    // Generate occurrences
     const windowStartIso = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1))
       .toISOString()
       .slice(0, 10);
@@ -448,7 +438,6 @@ export async function seedBulkTransactions(
 
   console.log(`   ✓ ${options.recurringTemplateCount} templates, ${occurrenceCount} occurrences`);
 
-  // --- Second benchmark user ---
   console.log('   Seeding second benchmark user...');
   const secondUserId = nanoid();
   const secondPasswordHash = await hashPassword('demo123456789');
@@ -487,7 +476,6 @@ export async function seedBulkTransactions(
   const remainingTransactions = remainingTransactionSlots();
   const secondUserTransactionCount = Math.min(100, remainingTransactions);
 
-  // Add transactions for second user without exceeding requested transactionCount
   for (let i = 0; i < secondUserTransactionCount; i++) {
     const catId = expenseCategoryIds[i % expenseCategoryIds.length];
     const accountId = paymentAccountIds[i % paymentAccountIds.length];

@@ -26,7 +26,6 @@ interface Props {
 
 const { currentPath = '/', user = null } = Astro.props;
 
-// Check if user is super admin
 const isSuperAdmin = user?.role === 'super_admin';
 const listClass =
   'w-full flex-1 px-4 pt-2 text-sm space-y-1 overflow-y-auto flex flex-col flex-nowrap min-h-0 pb-24 lg:pb-4 group-data-[sidebar-collapsed=true]:px-2';

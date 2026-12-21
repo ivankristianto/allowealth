@@ -743,7 +743,6 @@ function initRecurringTemplateForm(): void {
     { signal }
   );
 
-  // Initial defaults
   resetFormState();
 }
 

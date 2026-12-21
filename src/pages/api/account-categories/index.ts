@@ -93,7 +93,6 @@ export const GET: APIRoute = async (context) => {
     const counts = await accountService.countByCategory(auth.workspaceId);
     const countMap = new Map(counts.map((row) => [row.category_id, row.count]));
 
-    // Default: Return JSON response
     return successResponse(
       categories.map((category) =>
         toAccountCategoryResponse(category, countMap.get(category.id) || 0)

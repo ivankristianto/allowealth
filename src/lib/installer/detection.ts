@@ -24,7 +24,6 @@ export function isMigrationApplied(db: Database): boolean {
     if (error instanceof Error && error.message.includes('no such table')) {
       return false;
     }
-    // Re-throw other database errors
     throw error;
   }
 }
@@ -44,7 +43,6 @@ export function hasUsers(db: Database): boolean {
     if (error instanceof Error && error.message.includes('no such table')) {
       return false;
     }
-    // Re-throw other database errors
     throw error;
   }
 }

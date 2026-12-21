@@ -24,7 +24,6 @@ export async function animateRowCollapse(row: HTMLElement): Promise<void> {
 }
 
 // =============================================================================
-// HTML INJECTION FUNCTIONS (Server-rendered HTML)
 // =============================================================================
 
 /** Swaps in the list partial, fades in the region and announces the count. */

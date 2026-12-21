@@ -88,7 +88,6 @@ export async function createTransactionViaAPI(
       // API expects amount as string
       amount: data.amount.toString(),
       currency: data.currency || 'IDR',
-      // API uses snake_case field names
       category_id: data.categoryId,
       account_id: data.accountId,
       transaction_date: data.date || new Date().toISOString().split('T')[0],
@@ -135,7 +134,6 @@ export async function createCategoryViaAPI(
     throw new Error(`Failed to create category: ${response.status()} - ${errorBody}`);
   }
 
-  // API returns { success: true, data: {...} }, extract the data
   const result = await response.json();
   return result.data;
 }
@@ -188,7 +186,6 @@ export async function createAccountViaAPI(
     throw new Error(`Failed to create account: ${response.status()} - ${errorBody}`);
   }
 
-  // API returns { success: true, data: {...} }, extract the data
   const result = await response.json();
   return result.data;
 }
@@ -225,7 +222,6 @@ export async function setBudgetViaAPI(
     notes: '',
   };
 
-  // First, try to get existing budgets for this month/year
   const getBudgetsResponse = await request.get(
     `${E2E_BASE_URL}/api/budgets?month=${currentMonth}&year=${currentYear}&currency=${currency}`,
     {
@@ -236,11 +232,9 @@ export async function setBudgetViaAPI(
   if (getBudgetsResponse.ok()) {
     const result = await getBudgetsResponse.json();
     const budgets = result.data;
-    // Find if there's an existing budget for this category
     const existingBudget = budgets.find((b: any) => b.category_id === categoryId);
 
     if (existingBudget) {
-      // Update existing budget
       const updateResponse = await request.put(`${E2E_BASE_URL}/api/budgets/${existingBudget.id}`, {
         headers: await csrfHeaders(request),
         data: budgetData,
@@ -254,7 +248,6 @@ export async function setBudgetViaAPI(
     }
   }
 
-  // Create new budget if none exists
   const createResponse = await request.post(`${E2E_BASE_URL}/api/budgets`, {
     headers: await csrfHeaders(request),
     data: budgetData,

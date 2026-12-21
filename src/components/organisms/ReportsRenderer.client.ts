@@ -7,7 +7,6 @@ import { fadeUpdatedRegion } from '@/lib/animations/fade-updated-region.client';
 import { dispatchReinitEvent } from '@/lib/utils/dom';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 
-/** Swaps the region's contents and fades them in. */
 export function renderReportRegion(region: HTMLElement, html: string): void {
   replaceWithSanitizedHtml(region, html);
   fadeUpdatedRegion(region, 0.16);

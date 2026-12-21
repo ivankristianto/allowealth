@@ -1,12 +1,3 @@
-/**
- * Rate Limiting Tests
- *
- * Tests for the rate limiting module including:
- * - Basic rate limit checking
- * - Sliding window behavior
- * - Response generation
- */
-
 import { describe, test, expect, beforeEach, afterEach, vi } from 'bun:test';
 import {
   checkRateLimitByKey,
@@ -20,24 +11,20 @@ import {
 
 describe('rate-limit', () => {
   beforeEach(() => {
-    // Clear rate limit store before each test
     clearRateLimitStore();
-    // Stop any running cleanup
     stopCleanup();
-    // Enable fake timers for deterministic timing tests
     vi.useFakeTimers();
   });
 
   afterEach(() => {
     stopCleanup();
-    // Restore real timers
     vi.useRealTimers();
   });
 
   describe('checkRateLimitByKey', () => {
     const config: RateLimitConfig = {
       maxRequests: 3,
-      windowMs: 60000, // 1 minute
+      windowMs: 60000,
     };
 
     test('allows requests under the limit', () => {
@@ -87,7 +74,7 @@ describe('rate-limit', () => {
     test('allows requests after window expires (sliding window)', () => {
       const shortConfig: RateLimitConfig = {
         maxRequests: 2,
-        windowMs: 100, // 100ms window for testing
+        windowMs: 100,
       };
 
       checkRateLimitByKey('resend:f@example.com', shortConfig);
@@ -217,10 +204,8 @@ describe('rate-limit', () => {
 
   describe('cleanup', () => {
     test('startCleanup and stopCleanup work correctly', () => {
-      // Should not throw
       expect(() => startCleanup(1000)).not.toThrow();
       expect(() => stopCleanup()).not.toThrow();
-      // Calling again should be safe
       expect(() => stopCleanup()).not.toThrow();
     });
   });

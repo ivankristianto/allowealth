@@ -86,9 +86,7 @@ export const GET: APIRoute = async (context) => {
     const { year: currentYear, month: currentMonth } =
       await workspaceMetaService.getWorkspaceDateParts(auth.workspaceId);
 
-    // Check if HTML rendering is requested
     if (render.wantsHtml()) {
-      // Render HTML fragments using Astro Container API
       const container = await AstroContainer.create();
 
       const tableHtml = await container.renderToString(BudgetHistoryTablePartial, {

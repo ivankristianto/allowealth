@@ -326,13 +326,10 @@ import Button from '@/components/atoms/Button.astro';
   import { addToast } from '@/lib/stores/toastStore';
   import { getCsrfHeaders } from '@/lib/csrf-client';
 
-  // Track which modal containers have been initialized
   const initializedContainers = new WeakSet<Element>();
 
-  // Initialize category modal containers
   function initCategoryModals() {
     document.querySelectorAll('[data-category-modal-container]').forEach((container) => {
-      // Skip if already initialized
       if (initializedContainers.has(container)) return;
       initializedContainers.add(container);
 
@@ -346,14 +343,12 @@ import Button from '@/components/atoms/Button.astro';
 
       if (!modal || !form) return;
 
-      // Cancel button - reset and close
       cancelBtn?.addEventListener('click', () => {
         form.reset();
         errorDiv?.classList.add('hidden');
         modal.close();
       });
 
-      // Form submission
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
@@ -361,10 +356,8 @@ import Button from '@/components/atoms/Button.astro';
         const submitText = submitBtn?.querySelector('[data-submit-text]');
         const originalText = submitText?.textContent || 'Save';
 
-        // Clear errors
         errorDiv?.classList.add('hidden');
 
-        // Show loading state
         if (submitBtn) {
           submitBtn.disabled = true;
           if (submitText) submitText.textContent = 'Saving...';
@@ -379,12 +372,11 @@ import Button from '@/components/atoms/Button.astro';
             type: formData.get('type'),
             income_source_type: formData.get('income_source_type') || 'other',
             intent: formData.get('intent') || 'consumption',
-            description: description || null, // Send null if empty
+            description: description || null,
             icon: formData.get('icon'),
             color: formData.get('color'),
           };
 
-          // Validate required fields
           if (!data.name || !data.type || !data.icon || !data.color) {
             throw new Error('Please fill in all required fields');
           }
@@ -407,7 +399,6 @@ import Button from '@/components/atoms/Button.astro';
             throw new Error(errorMessage);
           }
 
-          // Success
           addToast(
             categoryId ? 'Category updated successfully!' : 'Category created successfully!',
             'success'
@@ -425,7 +416,6 @@ import Button from '@/components/atoms/Button.astro';
             errorDiv.classList.remove('hidden');
           }
         } finally {
-          // Reset button state
           if (submitBtn) {
             submitBtn.disabled = false;
             if (submitText) submitText.textContent = originalText;
@@ -433,13 +423,11 @@ import Button from '@/components/atoms/Button.astro';
         }
       });
 
-      // Reset form when modal closes
       modal.addEventListener('close', () => {
         form.reset();
         errorDiv?.classList.add('hidden');
       });
 
-      // Filter icons when type changes
       const typeSelect = form.querySelector('#category-type') as HTMLSelectElement;
       const iconSelect = form.querySelector('[data-icon-select]') as HTMLSelectElement;
       const colorSelect = form.querySelector('#category-color') as HTMLSelectElement;
@@ -449,23 +437,18 @@ import Button from '@/components/atoms/Button.astro';
         if (!typeSelect || !iconSelect) return;
         const selectedType = typeSelect.value; // 'expense' or 'income'
 
-        // Show/hide optgroups and options based on type
         const optgroups = iconSelect.querySelectorAll('optgroup');
         optgroups.forEach((group) => {
           const label = group.label.toLowerCase();
           if (label.includes('general')) {
-            // Always show general icons
             (group as HTMLOptGroupElement).style.display = '';
           } else if (label.includes(selectedType)) {
-            // Show matching type
             (group as HTMLOptGroupElement).style.display = '';
           } else {
-            // Hide non-matching type
             (group as HTMLOptGroupElement).style.display = 'none';
           }
         });
 
-        // If current icon is now hidden, switch to default
         const currentOption = iconSelect.querySelector(`option[value="${iconSelect.value}"]`);
         const parentGroup = currentOption?.parentElement as HTMLOptGroupElement | null;
         if (parentGroup && parentGroup.style.display === 'none') {
@@ -482,10 +465,8 @@ import Button from '@/components/atoms/Button.astro';
       if (urlTypeParam && typeSelect && (urlTypeParam === 'expense' || urlTypeParam === 'income')) {
         typeSelect.value = urlTypeParam;
       }
-      // Apply initial filtering
       filterIconsByType();
 
-      // Show/hide income source field based on type
       const incomeSourceField = container.querySelector(
         '[data-income-source-field]'
       ) as HTMLElement;
@@ -508,8 +489,6 @@ import Button from '@/components/atoms/Button.astro';
         const selectedIcon = iconSelect.value;
         const selectedColor = colorSelect.value;
 
-        // Fetch the updated icon preview from server
-        // Using a simple approach: update the background color and re-render
         const iconContainer = iconPreview.querySelector('div');
         if (iconContainer) {
           CATEGORY_BG_CLASSES.forEach((c) => iconContainer.classList.remove(c));
@@ -562,14 +541,12 @@ import Button from '@/components/atoms/Button.astro';
     });
   }
 
-  // Initialize on DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initCategoryModals);
   } else {
     initCategoryModals();
   }
 
-  // Re-initialize on Astro page transitions
   document.addEventListener('astro:after-swap', initCategoryModals);
   document.addEventListener('astro:page-load', initCategoryModals);
 </script>

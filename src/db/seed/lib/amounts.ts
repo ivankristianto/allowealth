@@ -1,7 +1,3 @@
-/**
- * Amount Utility Functions for Seeder
- */
-
 export type BaseScale = 'primary' | 'secondary';
 
 /**
@@ -16,7 +12,6 @@ function scale(amount: number, targetCurrency: string, baseScale: BaseScale): nu
   }
   if (baseScale === 'secondary' && targetCurrency === 'IDR') {
     // Secondary templates are written with USD scale (e.g., 5,000).
-    // Convert up to IDR magnitude if the user explicitly makes secondary IDR.
     return amount * 15000;
   }
   return amount;
@@ -38,9 +33,6 @@ export function amt(
   return Number(amount.toFixed(2)).toString();
 }
 
-/**
- * Generate random amount within range
- */
 export function randomAmount(
   min: number,
   max: number,
@@ -48,7 +40,6 @@ export function randomAmount(
   baseScale: BaseScale = 'primary'
 ): string {
   const amount = min + Math.random() * (max - min);
-  // amt will scale the generated raw IDR/USD amount for us
   return amt(amount, currency, baseScale);
 }
 
@@ -64,7 +55,6 @@ export function approxAmt(
 ): string {
   const amount = scale(rawAmount, currency, baseScale);
   if (currency === 'IDR') {
-    // Round to nearest 50,000 if amount is large, else nearest 10,000
     if (amount >= 500000) {
       return (Math.round(amount / 50000) * 50000).toString();
     }

@@ -1,9 +1,3 @@
-/**
- * Toast Store Tests
- * =================
- * Unit tests for toast notification state management
- */
-
 import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { createMockCrypto } from '@/__tests__/mocks/browser';
 import {
@@ -22,7 +16,6 @@ const mockCrypto = createMockCrypto();
 
 describe('toastStore', () => {
   beforeEach(() => {
-    // Reset store state before each test
     toasts.set([]);
     mockCrypto.reset();
     mockCrypto.install();
@@ -30,7 +23,6 @@ describe('toastStore', () => {
   });
 
   afterEach(() => {
-    // Clean up store after each test
     toasts.set([]);
     mockCrypto.uninstall();
     vi.useRealTimers();
@@ -120,7 +112,6 @@ describe('toastStore', () => {
       const currentToasts = toasts.get();
       expect(currentToasts).toHaveLength(5);
 
-      // Should keep the last 5 toasts
       expect(currentToasts[0]?.message).toBe('Toast 2');
       expect(currentToasts[4]?.message).toBe('Toast 6');
     });
@@ -132,7 +123,6 @@ describe('toastStore', () => {
       const currentToasts = toasts.get();
       expect(currentToasts).toHaveLength(1);
 
-      // Advance time past the auto-dismiss threshold
       vi.advanceTimersByTime(shortDuration + 50);
 
       const afterToasts = toasts.get();
@@ -145,11 +135,10 @@ describe('toastStore', () => {
       const currentToasts = toasts.get();
       expect(currentToasts).toHaveLength(1);
 
-      // Advance time - persistent toasts should not be dismissed
       vi.advanceTimersByTime(1000);
 
       const afterToasts = toasts.get();
-      expect(afterToasts).toHaveLength(1); // Still there
+      expect(afterToasts).toHaveLength(1);
     });
   });
 
@@ -192,17 +181,14 @@ describe('toastStore', () => {
       addToast('Existing', 'info');
       expect(toasts.get()).toHaveLength(1);
 
-      // Try to remove non-existent toast
       removeToast('non-existent-id');
 
-      // Should not affect existing toasts
       expect(toasts.get()).toHaveLength(1);
     });
 
     it('should handle removing from empty store', () => {
       expect(toasts.get()).toHaveLength(0);
 
-      // Should not throw
       removeToast('any-id');
 
       expect(toasts.get()).toHaveLength(0);

@@ -22,9 +22,6 @@ const log = createLogger('password-reset');
 
 import { emailService } from '@/services';
 
-/**
- * Error codes for password reset operations
- */
 export const PASSWORD_RESET_ERRORS = {
   USER_NOT_FOUND: 'USER_NOT_FOUND',
   INVALID_INPUT: 'INVALID_INPUT',
@@ -33,9 +30,6 @@ export const PASSWORD_RESET_ERRORS = {
   EMAIL_ERROR: 'EMAIL_ERROR',
 } as const;
 
-/**
- * Password reset error class
- */
 export class PasswordResetError extends Error {
   constructor(
     public code: string,
@@ -46,17 +40,11 @@ export class PasswordResetError extends Error {
   }
 }
 
-/**
- * Validate email format
- */
 function validateEmail(email: string): boolean {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
 }
 
-/**
- * Validate forgot password input
- */
 function validateForgotPasswordInput(email: string): { valid: boolean; errors?: string[] } {
   const errors: string[] = [];
 
@@ -70,16 +58,10 @@ function validateForgotPasswordInput(email: string): { valid: boolean; errors?: 
   };
 }
 
-/**
- * Get base URL from environment or use default
- */
 function getBaseUrl(): string {
   return getEnv('PUBLIC_URL') || 'http://localhost:4321';
 }
 
-/**
- * Password Reset Service
- */
 export class PasswordResetService {
   private tokens: ReturnType<typeof createTokenService>;
 
@@ -104,7 +86,6 @@ export class PasswordResetService {
    * @throws {PasswordResetError} If input is invalid
    */
   async requestPasswordReset(email: string): Promise<void> {
-    // Validate input
     const validation = validateForgotPasswordInput(email);
     if (!validation.valid) {
       throw new PasswordResetError(
@@ -116,7 +97,6 @@ export class PasswordResetService {
     try {
       const schema = getActiveSchema();
 
-      // Find user by email
       const user = await this.db.query.users.findFirst({
         where: eq(schema.users.email, email.toLowerCase()),
       });
@@ -129,7 +109,6 @@ export class PasswordResetService {
 
       const token = await this.tokens.createToken(user.id, 60); // 1 hour
 
-      // Send password reset email
       const baseUrl = getBaseUrl();
       const resetUrl = `${baseUrl}/reset-password?token=${token}`;
 

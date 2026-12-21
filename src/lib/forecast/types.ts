@@ -15,9 +15,7 @@ export interface ForecastDataPoint {
   key: string;
   /** Display label for the month (e.g., "Jan 2026") */
   dateLabel: string;
-  /** Forecasted balance for this month */
   forecastBalance: number;
-  /** Forecasted interest earned this month */
   forecastInterest: number;
   /** Actual balance from historical data (null if future month) */
   realBalance: number | null;
@@ -25,9 +23,6 @@ export interface ForecastDataPoint {
   realInterest: number | null;
 }
 
-/**
- * User inputs for forecast calculation
- */
 export interface ForecastInput {
   /** Monthly contribution amount in the active workspace currency */
   monthlyTopup: number;
@@ -37,13 +32,9 @@ export interface ForecastInput {
   years: number;
 }
 
-/**
- * Complete forecast result with data and summary
- */
 export interface ForecastResult {
   /** Array of monthly data points (months = years * 12) */
   dataPoints: ForecastDataPoint[];
-  /** Summary statistics */
   summary: {
     /** Target balance at end of forecast period */
     year10Target: number;
@@ -54,13 +45,9 @@ export interface ForecastResult {
     /** Current total account value */
     currentTotal: number;
   };
-  /** Input parameters used for calculation */
   input: ForecastInput;
 }
 
-/**
- * Historical account data point
- */
 export interface HistoricalDataPoint {
   /** Date in YYYY-MM-DD format or timestamp */
   date: string | Date;
@@ -72,9 +59,7 @@ export interface HistoricalDataPoint {
  * Account with history for aggregation
  */
 export interface AccountWithHistory {
-  /** Account balance */
   balance: number;
-  /** Account currency */
   currency: Currency;
   /** Optional account classification used to exclude debt from wealth forecasting */
   accountClass?: string;
@@ -82,9 +67,6 @@ export interface AccountWithHistory {
   history?: HistoricalDataPoint[];
 }
 
-/**
- * Aggregated monthly historical data
- */
 export interface MonthlyHistoricalData {
   /** Month key in YYYY-MM format */
   key: string;

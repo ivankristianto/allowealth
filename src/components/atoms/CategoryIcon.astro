@@ -27,14 +27,12 @@ const { icon, color = 'bg-surface-strong', size = 'md', className = '' } = Astro
 
 const IconComponent = resolveCategoryIconComponent(icon);
 
-// Size classes for container
 const containerSizeClasses: Record<string, string> = {
-  sm: 'w-8 h-8', // 32px
-  md: 'w-10 h-10', // 40px
+  sm: 'w-8 h-8',
+  md: 'w-10 h-10',
   lg: 'w-12 h-12', // 48px
 };
 
-// Icon size in pixels
 const iconSizeMap: Record<string, number> = {
   sm: 16,
   md: 20,
@@ -46,21 +44,14 @@ const iconSize = iconSizeMap[size];
 const { bg: backgroundClass, fg: foregroundClass } = categoryColorClasses(color);
 
 const containerClasses = [
-  // Size
   containerSizeClasses[size],
   'shrink-0',
-  // Shape
   'rounded-xl',
-  // Background color
   backgroundClass,
-  // Layout
   'flex items-center justify-center',
   foregroundClass,
-  // Shadow for depth
   'shadow-lg',
-  // Transition for hover effects
   'transition-transform',
-  // Additional classes
   className,
 ]
   .filter(Boolean)

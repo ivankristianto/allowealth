@@ -41,7 +41,6 @@ onPageReady((signal) => {
     );
   }
 
-  // Delete button and modal handlers
   const deleteBtn = document.querySelector('[data-delete-btn]') as HTMLButtonElement | null;
   const deleteModal = document.getElementById('delete-workspace-modal') as HTMLDialogElement | null;
   const confirmInput = deleteModal?.querySelector(

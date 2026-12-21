@@ -1,9 +1,4 @@
 /**
- * Browser API Mocks
- * Shared mock utilities for testing code that depends on browser APIs.
- */
-
-/**
  * Creates a deterministic UUID generator for testing.
  */
 export function createMockCrypto() {
@@ -45,9 +40,6 @@ export function createMockCrypto() {
   };
 }
 
-/**
- * Creates an in-memory localStorage mock.
- */
 export function createMockLocalStorage() {
   let store: Record<string, string> = {};
   let originalLocalStorage: Storage | undefined;
@@ -70,7 +62,6 @@ export function createMockLocalStorage() {
           return Object.keys(store).length;
         },
         key: (index: number) => {
-          // Bounds check: ensure index is a non-negative integer
           if (!Number.isInteger(index) || index < 0) return null;
           return Object.keys(store)[index] ?? null;
         },

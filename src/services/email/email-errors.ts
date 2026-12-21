@@ -1,6 +1,3 @@
-/**
- * Email Service Error Codes
- */
 export enum EmailErrorCode {
   NOT_CONFIGURED = 'EMAIL_NOT_CONFIGURED',
   INVALID_API_KEY = 'EMAIL_INVALID_API_KEY',
@@ -8,9 +5,6 @@ export enum EmailErrorCode {
   INVALID_PROVIDER = 'EMAIL_INVALID_PROVIDER',
 }
 
-/**
- * Email Service Error
- */
 export class EmailServiceError extends Error {
   constructor(
     public code: EmailErrorCode,

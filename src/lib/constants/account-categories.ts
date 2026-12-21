@@ -128,7 +128,6 @@ export interface AccountCategoryTypeSource {
   is_liability: boolean;
 }
 
-/** The type a category gives its accounts: a default category's own type, `other` for a custom one. */
 export function deriveAccountTypeFromCategory(category: AccountCategoryTypeSource): AccountType {
   return category.is_system
     ? (DEFAULT_TYPE_BY_CATEGORY_NAME.get(category.name) ?? 'other')

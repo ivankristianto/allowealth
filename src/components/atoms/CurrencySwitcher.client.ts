@@ -6,7 +6,7 @@
  */
 
 const COOKIE_NAME = 'activeCurrency';
-const COOKIE_MAX_AGE = 31536000; // 1 year in seconds
+const COOKIE_MAX_AGE = 31536000;
 const INIT_KEY = '__currencySwitcherInit';
 
 interface SwitcherWindow extends Window {

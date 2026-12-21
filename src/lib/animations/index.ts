@@ -17,8 +17,6 @@
 
 export { TOAST_ANIMATION_CONFIG } from './toast';
 
-// Centralized animation utilities (from ../animation-utils.ts)
-// Re-export general-purpose animation configurations
 export {
   springs,
   durations,

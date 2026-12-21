@@ -81,7 +81,6 @@ describe('API /api/user/sessions', () => {
     const authModule = await import('@/lib/auth/server');
     authApi = (authModule.auth as any).api ??= {};
 
-    // Stub Better Auth API methods
     (authApi as any).listSessions = mock(() => Promise.resolve([]));
     (authApi as any).revokeSession = mock(() => Promise.resolve({ status: true }));
     (authApi as any).revokeOtherSessions = mock(() => Promise.resolve({ status: true }));
@@ -112,7 +111,6 @@ describe('API /api/user/sessions', () => {
       expect(response.status).toBe(200);
       expect(payload.success).toBe(true);
       expect(payload.data.sessions).toHaveLength(2);
-      // Current session should be first, token should not be exposed
       expect(payload.data.sessions[0].isCurrent).toBe(true);
       expect(payload.data.sessions[0].id).toBe('sess-2');
       expect(payload.data.sessions[0].token).toBeUndefined();

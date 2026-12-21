@@ -28,11 +28,9 @@
 
 import {
   Chart,
-  // Controllers
   DoughnutController,
   LineController,
   BarController,
-  // Elements
   ArcElement,
   LineElement,
   BarElement,
@@ -40,10 +38,8 @@ import {
   // Scales
   CategoryScale,
   LinearScale,
-  // Plugins
   Tooltip,
   Legend,
-  // Types
   type ChartConfiguration,
   type ChartData,
   type ChartOptions,
@@ -52,16 +48,13 @@ import {
 // Register only the components we need
 // This allows webpack/rollup to tree-shake unused chart types
 Chart.register(
-  // Controllers
   DoughnutController,
   LineController,
   BarController,
-  // Elements
   ArcElement,
   LineElement,
   BarElement,
   PointElement,
-  // Scales
   CategoryScale,
   LinearScale,
   // Plugins
@@ -69,8 +62,6 @@ Chart.register(
   Legend
 );
 
-// Export Chart instance
 export { Chart };
 
-// Export type definitions for TypeScript support
 export type { ChartConfiguration, ChartData, ChartOptions };

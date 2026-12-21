@@ -69,7 +69,6 @@ export const GET: APIRoute = async (context) => {
     }
     const partial = partialParam as PartialType;
 
-    // Validate range
     if (!range || (range !== 'monthly' && range !== 'yearly')) {
       const errorMsg = "Invalid range parameter. Must be 'monthly' or 'yearly'.";
       return render.wantsHtml()
@@ -77,7 +76,6 @@ export const GET: APIRoute = async (context) => {
         : errorResponse(errorMsg, 400, 'INVALID_RANGE');
     }
 
-    // Validate period
     if (!period || typeof period !== 'string' || period.trim() === '') {
       const errorMsg = 'Period parameter is required.';
       return render.wantsHtml()
@@ -130,7 +128,6 @@ export const GET: APIRoute = async (context) => {
       }
     }
 
-    // Fetch overview data
     const overviewData = await reportService.getOverviewReport(
       auth.workspaceId,
       period,
@@ -204,7 +201,6 @@ export const GET: APIRoute = async (context) => {
       return render.html(renderPartials(parts));
     }
 
-    // Default: JSON response
     return successResponse(overviewData);
   } catch (error) {
     if (error instanceof Error && error.message === 'Unauthorized') {

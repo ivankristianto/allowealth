@@ -1,7 +1,4 @@
 import { SEEDER_CONFIG } from '../config';
-/**
- * Account Data Templates
- */
 
 export const CURRENT_ACCOUNT_NAME = 'BCA - 2332';
 
@@ -53,7 +50,6 @@ export const getPaymentAccounts = () => [
   },
 ];
 
-// Debt accounts (liabilities)
 export const getLoanAccounts = () => [
   {
     name: 'Home Mortgage - BSD',

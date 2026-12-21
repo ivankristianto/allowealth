@@ -21,11 +21,6 @@ import {
 import { currencyEnum } from '@/lib/enums';
 import { nonNegativeAmountSchema } from './amount';
 
-/**
- * Validation schemas for Budget operations
- */
-
-// Re-export currency enum for convenience
 export { currencyEnum };
 
 // Month validation (1-12)
@@ -38,7 +33,6 @@ const monthValidation = pipe(
   maxValue(12, 'Month must be between 1 and 12')
 );
 
-// Year validation (reasonable range)
 // P3: TODO - Consider making year range configurable via constants
 const yearValidation = pipe(
   number(),
@@ -80,7 +74,6 @@ const budgetAmountValidation = nonNegativeAmountSchema('Budget amount');
 
 const budgetAmountUpdateValidation = optional(budgetAmountValidation);
 
-// Notes validation for create — defaults absent field to null
 const notesValidation = pipe(
   optional(nullable(pipe(string(), maxLength(500, 'Notes must not exceed 500 characters'))), null),
   transform((value) => value || null)
@@ -118,7 +111,6 @@ export const updateBudgetSchema = object({
 
 export type UpdateBudgetInput = InferOutput<typeof updateBudgetSchema>;
 
-// Schema for copying budgets to another month (for service layer)
 export const copyBudgetsSchema = pipe(
   object({
     workspace_id: requiredId('Workspace ID is required'),

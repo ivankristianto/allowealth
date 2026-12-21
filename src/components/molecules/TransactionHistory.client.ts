@@ -28,14 +28,12 @@ async function toggleHistory(
   const hasLoaded = container.dataset.historyLoaded === 'true';
   const hasLoadedAll = container.dataset.historyAllLoaded === 'true';
 
-  // If already visible and not requesting "show all", just hide
   if (isVisible && !showAll) {
     container.classList.add('hidden');
     setExpanded(false);
     return;
   }
 
-  // Reuse cached HTML when possible
   if (!showAll && hasLoaded) {
     container.classList.remove('hidden');
     setExpanded(true);
@@ -48,7 +46,6 @@ async function toggleHistory(
     return;
   }
 
-  // Fetch history HTML
   try {
     const html = await fetchPartial(
       `/api/transactions/${transactionId}/history`,

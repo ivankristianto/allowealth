@@ -27,7 +27,6 @@ function cleanupPeriodNavigatorListeners(): void {
 
 export function initPeriodNavigator() {
   document.querySelectorAll('[data-period-navigator]').forEach((navigator) => {
-    // Skip if already initialized
     if (initializedNavigators.has(navigator)) return;
     initializedNavigators.add(navigator);
 
@@ -83,7 +82,6 @@ export function initPeriodNavigator() {
       optionsList.addEventListener('touchcancel', clearTouchScrollGuard, { passive: true, signal });
     }
 
-    // Get available periods from data attribute
     const optionsData = navigator.getAttribute('data-period-options');
     const availableOptions: PeriodOption[] = optionsData ? JSON.parse(optionsData) : [];
     const deferred = navigator.hasAttribute('data-defer-period');
@@ -96,7 +94,6 @@ export function initPeriodNavigator() {
     const prevIndexAt = (index: number): number => (newestFirst ? index + 1 : index - 1);
     const nextIndexAt = (index: number): number => (newestFirst ? index - 1 : index + 1);
 
-    // Update dropdown active highlight to match current selection
     function updateDropdownHighlight() {
       const currentValue = periodInput.value;
       navigator.querySelectorAll('[data-period-option]').forEach((btn) => {
@@ -109,7 +106,6 @@ export function initPeriodNavigator() {
       });
     }
 
-    // Update navigation button states
     function updateNavButtons() {
       const currentPeriod = periodInput.value;
       const currentIndex = availableOptions.findIndex((option) => option.value === currentPeriod);
@@ -156,7 +152,6 @@ export function initPeriodNavigator() {
       if (option) showOption(option);
     }
 
-    // Handle period dropdown selection
     navigator.querySelectorAll('[data-period-option]').forEach((btn) => {
       btn.addEventListener(
         'click',
@@ -188,7 +183,6 @@ export function initPeriodNavigator() {
       );
     });
 
-    // Handle navigation buttons
     if (prevBtn) {
       prevBtn.addEventListener(
         'click',
@@ -206,7 +200,6 @@ export function initPeriodNavigator() {
             const prevOption = availableOptions[prevIndex];
             if (!deferred) showOption(prevOption);
 
-            // Dispatch custom event
             window.dispatchEvent(
               new CustomEvent(PERIOD_CHANGE_EVENT, {
                 detail: { period: prevOption.value, label: prevOption.label, navigator },
@@ -235,7 +228,6 @@ export function initPeriodNavigator() {
             const nextOption = availableOptions[nextIndex];
             if (!deferred) showOption(nextOption);
 
-            // Dispatch custom event
             window.dispatchEvent(
               new CustomEvent(PERIOD_CHANGE_EVENT, {
                 detail: { period: nextOption.value, label: nextOption.label, navigator },
@@ -258,7 +250,6 @@ export function initPeriodNavigator() {
       { signal }
     );
 
-    // Listen for filters reset to restore current month
     window.addEventListener(
       FILTERS_RESET_EVENT,
       (e: Event) => {
@@ -268,18 +259,15 @@ export function initPeriodNavigator() {
       { signal }
     );
 
-    // Initialize button states
     updateNavButtons();
   });
 }
 
-// Auto-initialize on page load
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initPeriodNavigator);
 } else {
   initPeriodNavigator();
 }
 
-// Re-initialize on Astro page transitions
 document.addEventListener('astro:page-load', initPeriodNavigator);
 document.addEventListener('astro:before-swap', cleanupPeriodNavigatorListeners);

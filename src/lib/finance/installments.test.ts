@@ -96,7 +96,6 @@ describe('installmentProgress', () => {
   });
 
   test('occurrences paid before tracking started count as completed', () => {
-    // Tracking starts at payment 25 of 36, so the first due date is payment 25
     const midway = { ...SCHEDULE, total_occurrences: 36, starting_occurrence_number: 25 };
     expect(installmentProgress(midway, { confirmed: 2, skipped: 0 }, '2025-02-20')).toEqual({
       completed_occurrences: 26,
@@ -193,7 +192,6 @@ describe('installmentProgress with a stored count no real schedule has', () => {
       expect(progress.end_date).toMatch(isoDay);
       expect(progress.end_date.slice(0, 4)).toBe('9999');
       expect(progress.completed_occurrences).toBe(3);
-      // January 2025 to December 9999, monthly, less the three that have passed
       expect(progress.remaining_occurrences).toBe((9999 - 2025 + 1) * 12 - 3);
     });
   }

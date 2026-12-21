@@ -1,9 +1,3 @@
-/**
- * Theme client utilities
- *
- * Shared helpers for applying, reading, and persisting the user's theme
- * preference on the client side.
- */
 import { getCsrfHeaders } from '@/lib/csrf-client';
 
 export type Theme = 'system' | 'light' | 'dark' | 'monochrome';

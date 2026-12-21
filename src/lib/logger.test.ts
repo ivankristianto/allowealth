@@ -10,7 +10,6 @@ describe('resolveLogLevel', () => {
   test('maps known LOG_LEVEL values to correct consola levels', async () => {
     const { resolveLogLevel: _ } = await import('./logger');
     // Since LOG_LEVEL env is not set in test, we verify the map indirectly
-    // by checking the exported function exists and returns a number
     expect(typeof _()).toBe('number');
   });
 });
@@ -141,7 +140,6 @@ describe('sanitizeError', () => {
 
   test('replaces very short sanitized messages', async () => {
     const { sanitizeError } = await import('./logger');
-    // A message that becomes empty after sanitization
     const result = sanitizeError(new Error(''));
     expect(result.message).toBe('An unexpected error occurred');
   });

@@ -20,7 +20,6 @@ const MERMAID_RELATIONSHIP = /^\w+ [|}][|o]--[|o][|{] \w+ : "\w+"$/;
 
 describe('schema doc', () => {
   it('places every schema table in exactly one reference group', () => {
-    // Fails when a table is added or renamed without updating TABLE_GROUPS in reference.ts.
     expect(findGroupingProblems(tables.keys())).toEqual({
       ungrouped: [],
       unknown: [],

@@ -1,9 +1,3 @@
-/**
- * Account Priority Calculation Tests
- * ================================
- * Unit tests for account priority utilities
- */
-
 import { describe, it, expect } from 'bun:test';
 import {
   calculateAccountPriority,
@@ -245,7 +239,7 @@ describe('getAccountsByPriority', () => {
       { id: '1', lastUpdated: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) }, // none
       { id: '2', lastUpdated: new Date(Date.now() - 35 * 24 * 60 * 60 * 1000) }, // high
       { id: '3', lastUpdated: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000) }, // medium
-      { id: '4', lastUpdated: new Date(Date.now() - 35 * 24 * 60 * 60 * 1000) }, // high
+      { id: '4', lastUpdated: new Date(Date.now() - 35 * 24 * 60 * 60 * 1000) },
     ];
 
     const highPriority = getAccountsByPriority(accounts, 'high');

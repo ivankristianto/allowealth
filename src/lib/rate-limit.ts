@@ -17,21 +17,14 @@
  * Rate limit configuration for an endpoint
  */
 export interface RateLimitConfig {
-  /** Maximum requests allowed in the window */
   maxRequests: number;
-  /** Time window in milliseconds */
   windowMs: number;
   /** Custom message for rate limit exceeded */
   message?: string;
 }
 
-/**
- * Rate limit check result
- */
 export interface RateLimitResult {
-  /** Whether the request is allowed */
   allowed: boolean;
-  /** Number of requests remaining in the window */
   remaining: number;
   /** Maximum requests allowed */
   limit: number;
@@ -47,15 +40,8 @@ export interface RateLimitResult {
  */
 const MAX_STORE_ENTRIES = 100000;
 
-/**
- * In-memory storage for rate limiting
- * Maps key -> array of request timestamps
- */
 const rateLimitStore = new Map<string, number[]>();
 
-/**
- * Cleanup interval ID for memory management
- */
 let cleanupIntervalId: ReturnType<typeof setInterval> | null = null;
 
 /**
@@ -63,7 +49,7 @@ let cleanupIntervalId: ReturnType<typeof setInterval> | null = null;
  * @param intervalMs - How often to run cleanup (default: 60 seconds)
  */
 export function startCleanup(intervalMs = 60000): void {
-  if (cleanupIntervalId) return; // Already running
+  if (cleanupIntervalId) return;
 
   cleanupIntervalId = setInterval(() => {
     const now = Date.now();
@@ -81,9 +67,6 @@ export function startCleanup(intervalMs = 60000): void {
   }, intervalMs);
 }
 
-/**
- * Stop automatic cleanup
- */
 export function stopCleanup(): void {
   if (cleanupIntervalId) {
     clearInterval(cleanupIntervalId);
@@ -91,9 +74,6 @@ export function stopCleanup(): void {
   }
 }
 
-/**
- * Clear all rate limit data (useful for testing)
- */
 export function clearRateLimitStore(): void {
   rateLimitStore.clear();
 }
@@ -202,9 +182,6 @@ export function createRateLimitResponse(
   return applyRateLimitHeaders(response, result);
 }
 
-/**
- * Pre-configured rate limit settings for common use cases
- */
 export const RATE_LIMIT_PRESETS = {
   /**
    * Strict rate limit for authentication endpoints
@@ -212,7 +189,7 @@ export const RATE_LIMIT_PRESETS = {
    */
   auth: {
     maxRequests: 5,
-    windowMs: 15 * 60 * 1000, // 15 minutes
+    windowMs: 15 * 60 * 1000,
     message: 'Too many authentication attempts. Please try again in 15 minutes.',
   } satisfies RateLimitConfig,
 
@@ -222,7 +199,7 @@ export const RATE_LIMIT_PRESETS = {
    */
   login: {
     maxRequests: 10,
-    windowMs: 15 * 60 * 1000, // 15 minutes
+    windowMs: 15 * 60 * 1000,
     message: 'Too many login attempts. Please try again later.',
   } satisfies RateLimitConfig,
 
@@ -232,7 +209,7 @@ export const RATE_LIMIT_PRESETS = {
    */
   passwordReset: {
     maxRequests: 3,
-    windowMs: 60 * 60 * 1000, // 1 hour
+    windowMs: 60 * 60 * 1000,
     message: 'Too many password reset requests. Please try again in an hour.',
   } satisfies RateLimitConfig,
 
@@ -242,7 +219,7 @@ export const RATE_LIMIT_PRESETS = {
    */
   signup: {
     maxRequests: 5,
-    windowMs: 60 * 60 * 1000, // 1 hour
+    windowMs: 60 * 60 * 1000,
     message: 'Too many signup attempts. Please try again later.',
   } satisfies RateLimitConfig,
 
@@ -252,7 +229,7 @@ export const RATE_LIMIT_PRESETS = {
    */
   resendEmailChange: {
     maxRequests: 3,
-    windowMs: 60 * 60 * 1000, // 1 hour
+    windowMs: 60 * 60 * 1000,
     message: 'Too many resend requests. Please try again later.',
   } satisfies RateLimitConfig,
 
@@ -282,7 +259,7 @@ export const RATE_LIMIT_PRESETS = {
    */
   sessionRevocation: {
     maxRequests: 5,
-    windowMs: 60 * 1000, // 1 minute
+    windowMs: 60 * 1000,
     message: 'Too many session revocation requests. Please try again in a minute.',
   } satisfies RateLimitConfig,
 
@@ -292,7 +269,7 @@ export const RATE_LIMIT_PRESETS = {
    */
   api: {
     maxRequests: 100,
-    windowMs: 60 * 1000, // 1 minute
+    windowMs: 60 * 1000,
     message: 'Rate limit exceeded. Please slow down.',
   } satisfies RateLimitConfig,
 } as const;

@@ -35,7 +35,6 @@ const isValidHexColor = (color: string): boolean => {
   return /^#[0-9A-Fa-f]{3,8}$/.test(color);
 };
 
-// Pre-compute validated colors for template use
 const categoriesWithColors = categories.map((cat) => ({
   ...cat,
   validColor: cat.color && isValidHexColor(cat.color) ? cat.color : null,
@@ -150,7 +149,6 @@ import Button from '@/components/atoms/Button.astro';
 
   function initInitializeBudgetsModal() {
     document.querySelectorAll('[data-initialize-budgets-modal-container]').forEach((container) => {
-      // Skip if already initialized
       if (initializedModals.has(container)) return;
       initializedModals.add(container);
 
@@ -165,14 +163,12 @@ import Button from '@/components/atoms/Button.astro';
       const errorDiv = document.getElementById(`${id}-error`);
       const statusDiv = document.getElementById(`${id}-status`);
 
-      // Get data from container attributes
       const month = parseInt(container.getAttribute('data-month') || '0', 10);
       const year = parseInt(container.getAttribute('data-year') || '0', 10);
       const currency = container.getAttribute('data-currency') || 'IDR';
 
       if (!modal || !confirmBtn) return;
 
-      // Validate month/year ranges
       const isValidMonth = (m: number) => m >= 1 && m <= 12;
       const isValidYear = (y: number) => y >= 2000 && y <= 2100;
 
@@ -182,7 +178,6 @@ import Button from '@/components/atoms/Button.astro';
         return;
       }
 
-      // Handle cancel button
       cancelBtn?.addEventListener('click', () => {
         if (errorDiv) {
           errorDiv.textContent = '';
@@ -191,17 +186,14 @@ import Button from '@/components/atoms/Button.astro';
         modal.close();
       });
 
-      // Handle confirm button
       confirmBtn.addEventListener('click', async () => {
         const originalText = confirmBtn.textContent || 'Initialize';
 
-        // Clear previous errors
         if (errorDiv) {
           errorDiv.textContent = '';
           errorDiv.classList.add('hidden');
         }
 
-        // Show loading state and announce to screen readers
         confirmBtn.disabled = true;
         confirmBtn.textContent = 'Initializing...';
         if (statusDiv) {
@@ -234,7 +226,6 @@ import Button from '@/components/atoms/Button.astro';
             successMessage = `Initialized ${initializedCount} ${initializedCount === 1 ? 'budget' : 'budgets'} successfully!`;
           }
 
-          // Announce to screen readers
           if (statusDiv) {
             statusDiv.textContent = successMessage;
           }
@@ -254,7 +245,6 @@ import Button from '@/components/atoms/Button.astro';
           }
           modal.close();
 
-          // Dispatch custom event so page can update
           document.dispatchEvent(
             new CustomEvent('budgets-initialized', {
               detail: {
@@ -272,7 +262,6 @@ import Button from '@/components/atoms/Button.astro';
             errorDiv.classList.remove('hidden');
           }
         } finally {
-          // Reset button state
           confirmBtn.disabled = false;
           confirmBtn.textContent = originalText;
         }
@@ -280,13 +269,11 @@ import Button from '@/components/atoms/Button.astro';
     });
   }
 
-  // Initialize on DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initInitializeBudgetsModal);
   } else {
     initInitializeBudgetsModal();
   }
 
-  // Re-initialize on Astro page transitions
   document.addEventListener('astro:page-load', initInitializeBudgetsModal);
 </script>

@@ -1,10 +1,3 @@
-/**
- * API Utils Tests
- *
- * Tests for the API utility functions:
- * - getAuthenticatedUser: Get user ID from middleware-validated session
- */
-
 import { describe, test, expect } from 'bun:test';
 import type { APIContext } from 'astro';
 import { minLength, object, pipe, string } from 'valibot';
@@ -17,9 +10,6 @@ import {
   validateBody,
 } from './api-utils';
 
-/**
- * Create a mock APIContext for testing
- */
 function createMockContext(
   user: {
     id: string;
@@ -130,7 +120,7 @@ describe('getAuthenticatedUser', () => {
       // P2: Edge case - user object exists but id is missing/undefined
       const context = {
         locals: {
-          user: { email: 'test@example.com', name: 'Test' }, // missing id
+          user: { email: 'test@example.com', name: 'Test' },
         },
         request: new Request('http://localhost/api/test'),
         url: new URL('http://localhost/api/test'),
@@ -146,7 +136,6 @@ describe('getAuthenticatedUser', () => {
 
       try {
         getAuthenticatedUser(context);
-        // Should not reach here
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);

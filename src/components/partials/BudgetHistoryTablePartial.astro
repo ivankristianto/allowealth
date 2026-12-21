@@ -27,7 +27,6 @@ export interface Props {
 
 const { history, currency, currentMonth, currentYear } = Astro.props;
 
-// Check if month has data (budget > 0 or spending > 0)
 const hasData = (budgetAmount: number, spentAmount: number): boolean =>
   budgetAmount > 0 || spentAmount > 0;
 
@@ -57,12 +56,10 @@ const getChangeIndicator = (
   return { value: '0%', class: 'text-ink/60 font-bold' };
 };
 
-// Build URL for budget details
 const buildBudgetUrl = (year: number, month: number): string => {
   return `/budget?year=${year}&month=${month}`;
 };
 
-// Sort history by date (newest first)
 const sortedHistory = [...history].sort((a, b) => {
   if (a.year !== b.year) return b.year - a.year;
   return b.month - a.month;
@@ -151,7 +148,6 @@ const sortedHistory = [...history].sort((a, b) => {
                     />
                   </div>
 
-                  {/* Alerts summary */}
                   {(monthData.categories_exceeded > 0 || monthData.categories_warning > 0) && (
                     <div class="flex items-center gap-2">
                       {monthData.categories_exceeded > 0 && (

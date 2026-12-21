@@ -41,7 +41,6 @@ const { id, categories = [], currency = 'IDR', month, year, budgets = [] } = Ast
 // Filter to expense categories only (show all, user can set/update any budget)
 const expenseCategories = categories.filter((c) => c.type === 'expense');
 
-// Create a map of category_id -> budget for quick lookup
 const budgetMap = new Map(budgets.map((b) => [b.category_id, b]));
 
 const monthName = getMonthName(month);
@@ -152,7 +151,6 @@ import Button from '@/components/atoms/Button.astro';
 
   function initSetBudgetModal() {
     document.querySelectorAll('[data-set-budget-modal-container]').forEach((container) => {
-      // Skip if already initialized
       if (initializedModals.has(container)) return;
       initializedModals.add(container);
 
@@ -168,7 +166,6 @@ import Button from '@/components/atoms/Button.astro';
 
       if (!modal || !form || !categorySelect) return;
 
-      // Attach amount formatter for thousand separators on amount input
       const amountInput = document.getElementById(`${id}-amount`) as HTMLInputElement | null;
       const currencyValue =
         ((container.querySelector('input[name="currency"]') as HTMLInputElement)
@@ -177,13 +174,11 @@ import Button from '@/components/atoms/Button.astro';
         attachAmountFormatter(amountInput, currencyValue);
       }
 
-      // Auto-select first available (non-disabled) option
       const firstAvailable = categorySelect.querySelector(
         'option:not([disabled])'
       ) as HTMLOptionElement;
       if (firstAvailable) firstAvailable.selected = true;
 
-      // Handle cancel button - reset form and close
       cancelBtn?.addEventListener('click', () => {
         form.reset();
         if (errorDiv) {
@@ -207,7 +202,6 @@ import Button from '@/components/atoms/Button.astro';
         const month = parseInt(formData.get('month') as string, 10);
         const year = parseInt(formData.get('year') as string, 10);
 
-        // Strip formatting before validation
         const strippedAmount = stripAmountFormatting(budgetAmount, currencyValue);
         const parsedAmount = Number(strippedAmount);
         // Number('') is 0, so an empty field must be caught before the range check.
@@ -219,13 +213,11 @@ import Button from '@/components/atoms/Button.astro';
           return;
         }
 
-        // Clear previous errors
         if (errorDiv) {
           errorDiv.textContent = '';
           errorDiv.classList.add('hidden');
         }
 
-        // Show loading state and announce to screen readers
         if (submitBtn) {
           submitBtn.disabled = true;
           submitBtn.textContent = 'Creating...';
@@ -262,7 +254,6 @@ import Button from '@/components/atoms/Button.astro';
           form.reset();
           modal.close();
 
-          // Dispatch custom event so page can update
           document.dispatchEvent(
             new CustomEvent('budget-updated', {
               detail: {
@@ -281,7 +272,6 @@ import Button from '@/components/atoms/Button.astro';
             errorDiv.classList.remove('hidden');
           }
         } finally {
-          // Reset button state
           if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.textContent = originalText;
@@ -291,13 +281,11 @@ import Button from '@/components/atoms/Button.astro';
     });
   }
 
-  // Initialize on DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initSetBudgetModal);
   } else {
     initSetBudgetModal();
   }
 
-  // Re-initialize on Astro page transitions
   document.addEventListener('astro:page-load', initSetBudgetModal);
 </script>

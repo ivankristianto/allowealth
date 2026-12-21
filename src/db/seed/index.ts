@@ -59,7 +59,6 @@ import {
   twoFactor,
 } from '@/db/schema';
 
-// Domain seeders
 import { seedWorkspace } from './domains/workspace';
 import { seedUsers, type SeededUsers } from './domains/users';
 import { seedPasskeys } from './domains/security';
@@ -85,7 +84,6 @@ import { seedTransactionAuditLogs } from './domains/audit';
 import { seedStressData } from './domains/stress';
 import { seedBulkTransactions, type BulkSeedOptions } from './bulk';
 
-// Config
 import { DEMO_ADMIN, DEMO_MEMBER, DEMO_SUPER_ADMIN, setSeederConfig } from './config';
 import { getTrailingMonths } from './lib/dates';
 
@@ -105,7 +103,6 @@ if (isProduction && !allowSeed) {
 }
 
 // ============================================================================
-// CLI ARGUMENT PARSING
 // ============================================================================
 
 interface SeedOptions {
@@ -124,7 +121,6 @@ function parseArgs(): SeedOptions & {
 } {
   const args = process.argv.slice(2);
 
-  // Check for help
   if (args.includes('--help') || args.includes('-h')) {
     return {
       withSuperAdmin: false,
@@ -143,7 +139,6 @@ function parseArgs(): SeedOptions & {
   const isLegacyBenchmark = args.includes('--benchmark');
   const isLegacyStress = args.includes('--stress');
 
-  // Parse --months=N
   let months = 6;
   const monthsArg = args.find((arg) => arg.startsWith('--months='));
   if (monthsArg) {
@@ -153,7 +148,6 @@ function parseArgs(): SeedOptions & {
     }
   }
 
-  // Parse --transactions=N
   let transactions = 0;
   const transactionsArg = args.find((arg) => arg.startsWith('--transactions='));
   if (transactionsArg) {
@@ -163,7 +157,6 @@ function parseArgs(): SeedOptions & {
     }
   }
 
-  // Parse currencies
   let primaryCurrency = 'IDR';
   const primaryCurrencyArg = args.find((arg) => arg.startsWith('--primary-currency='));
   if (primaryCurrencyArg) {
@@ -240,12 +233,8 @@ Examples:
 }
 
 // ============================================================================
-// CLEAR TABLES
 // ============================================================================
 
-/**
- * Clear all existing data from all tables
- */
 async function clearAllTables() {
   console.log('⚠️  Clearing existing data...');
 
@@ -287,10 +276,8 @@ async function clearAllTables() {
     await db.delete(workspaceMeta);
     await db.delete(workspaces);
 
-    // Re-enable FK checks
     db.run(sql`PRAGMA foreign_keys = ON`);
 
-    // Run VACUUM to clean up the database and reclaim space
     console.log('🧹 Vacuuming database...');
     db.run(sql`VACUUM`);
 
@@ -309,9 +296,6 @@ async function clearAllTables() {
 // MAIN SEED FUNCTION
 // ============================================================================
 
-/**
- * Main seed function - orchestrates all seeding operations
- */
 async function seed() {
   const options = parseArgs();
 
@@ -353,7 +337,6 @@ async function seed() {
   const startTime = Date.now();
 
   try {
-    // Clear existing data
     await clearAllTables();
 
     // Seed in dependency order
@@ -365,7 +348,6 @@ async function seed() {
     const categoryMap = await seedCategories(workspaceId, adminUserId);
     const accountCategoryMap = await seedAccountCategories(workspaceId, adminUserId);
 
-    // Calculate months to seed for base data
     // If stress mode, we use 3 months for base data, then stress data handles the rest
     const baseMonths = options.isLegacyStress ? 3 : options.months;
     const monthsToSeed = getTrailingMonths(baseMonths);
@@ -381,7 +363,6 @@ async function seed() {
       accountCategoryMap
     );
 
-    // Seed base transactions
     await seedIncomeTransactions(
       workspaceId,
       adminUserId,
@@ -393,10 +374,8 @@ async function seed() {
     await seedExpenseTransactions(workspaceId, adminUserId, categoryMap, accountMap, monthsToSeed);
     await seedTransferTransactions(workspaceId, adminUserId, accountMap, monthsToSeed);
 
-    // Seed member transactions
     await seedMemberTransactions(workspaceId, memberUserId, categoryMap, accountMap, monthsToSeed);
 
-    // Seed audit trail
     await seedTransactionAuditLogs(workspaceId, adminUserId, memberUserId);
 
     // Seed recurring templates + occurrences
@@ -405,7 +384,6 @@ async function seed() {
     await seedFireAnalytics(workspaceId, adminUserId, categoryMap);
     await seedSchedules(workspaceId, adminUserId, categoryMap, accountMap);
 
-    // Seed account-related data
     await seedAccountHistory(accountMap);
     await seedAccountUpdateReminders(workspaceId, adminUserId, accountMap);
     await seedAccountSnapshots(workspaceId, adminUserId, accountMap, monthsToSeed);
@@ -471,5 +449,4 @@ async function seed() {
   }
 }
 
-// Run the seed function
 seed();

@@ -9,7 +9,6 @@ import {
 
 describe('transactionFiltersStore', () => {
   beforeEach(() => {
-    // Reset the store to initial state before each test
     resetFilters();
   });
 
@@ -48,7 +47,6 @@ describe('transactionFiltersStore', () => {
       expect(filters.search).toBe('groceries');
       expect(filters.month).toBe('2024-01');
       expect(filters.page).toBe(2);
-      // Should keep default values for unspecified fields
       expect(filters.category_id).toBe('');
       expect(filters.currency).toBe('');
     });
@@ -77,13 +75,11 @@ describe('transactionFiltersStore', () => {
 
   describe('resetFilters', () => {
     it('should reset all filters to default values', () => {
-      // Set some non-default values
       transactionFiltersStore.setKey('type', 'income');
       transactionFiltersStore.setKey('search', 'test');
       transactionFiltersStore.setKey('category_ids', ['cat-1']);
       transactionFiltersStore.setKey('page', 5);
 
-      // Reset
       resetFilters();
       const filters = transactionFiltersStore.get();
 

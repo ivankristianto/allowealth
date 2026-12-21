@@ -125,7 +125,6 @@ export async function csrfFetch(input: RequestInfo | URL, init?: RequestInit): P
 
   const csrfToken = getCsrfToken();
 
-  // Merge CSRF header with existing headers
   if (csrfToken) {
     headers.set(CSRF_HEADER_NAME, csrfToken);
   }

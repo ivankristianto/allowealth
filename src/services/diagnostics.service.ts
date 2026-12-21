@@ -36,9 +36,6 @@ export class DiagnosticsService {
     return { environment: nodeEnv ?? 'development', runtime: 'bun', bunVersion: Bun.version };
   }
 
-  /**
-   * Get database connection information
-   */
   async getDatabaseInfo(): Promise<DatabaseInfo> {
     const config = getDatabaseConfig();
     const sanitizedUrl = this.sanitizeDbUrl(config.url);
@@ -49,7 +46,6 @@ export class DiagnosticsService {
       isConnected: false,
     };
 
-    // Test database connectivity
     try {
       await this.db.query.users.findFirst({});
       info.isConnected = true;
@@ -60,9 +56,6 @@ export class DiagnosticsService {
     return info;
   }
 
-  /**
-   * Get cache information
-   */
   async getCacheInfo(): Promise<CacheInfo> {
     const cache = getCacheManager();
     const driverName = cache.getDriverName();
@@ -85,7 +78,6 @@ export class DiagnosticsService {
       return info;
     }
 
-    // Add driver-specific configuration
     if (reportedDriver === 'memory') {
       const maxSize = getEnv('CACHE_MAX_SIZE');
       info.config.maxSize = maxSize ? Number(maxSize) : undefined;
@@ -117,7 +109,6 @@ export class DiagnosticsService {
       return info;
     }
 
-    // Test cache connectivity
     try {
       const testKey = `diagnostics:health:${Date.now()}`;
       await cache.set(testKey, 'ping', { ttl: 1 });
@@ -178,14 +169,10 @@ export class DiagnosticsService {
     return vars;
   }
 
-  /**
-   * Validate configuration
-   */
   validateConfiguration(): ConfigurationValidation {
     const missingRequired: string[] = [];
     const warnings: string[] = [];
 
-    // Check required environment variables
     for (const varName of REQUIRED_ENV_VARS) {
       if (!getEnv(varName)) {
         missingRequired.push(varName);
@@ -213,7 +200,6 @@ export class DiagnosticsService {
       missingRequired.push('TURNSTILE_SECRET_KEY');
     }
 
-    // Add warnings for potential issues
     if (getEnv('NODE_ENV') === 'production' && getEnv('CACHE_DRIVER') === 'memory') {
       warnings.push('Using memory cache in production is not recommended');
     }
@@ -229,9 +215,6 @@ export class DiagnosticsService {
     };
   }
 
-  /**
-   * Get all diagnostics data
-   */
   async getDiagnostics(): Promise<DiagnosticsData> {
     const [runtime, database, cache, environment, configuration] = await Promise.all([
       this.getRuntimeInfo(),
@@ -266,7 +249,6 @@ export class DiagnosticsService {
       }
       return parsed.toString();
     } catch {
-      // If URL parsing fails, truncate if too long
       return url.length > 50 ? `${url.substring(0, 50)}...` : url;
     }
   }

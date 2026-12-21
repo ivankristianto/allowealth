@@ -141,7 +141,6 @@ const jsonReporter = {
       timestamp: new Date().toISOString(),
     };
 
-    // Clean undefined values
     Object.keys(entry).forEach((k) => {
       if (entry[k] === undefined) delete entry[k];
     });
@@ -191,9 +190,6 @@ const prettyReporter = {
   },
 };
 
-/**
- * Base consola instance with environment-appropriate reporter.
- */
 const baseLogger = createConsola({
   reporters: [isDev ? prettyReporter : jsonReporter],
   level: resolveLogLevel(),
@@ -230,7 +226,6 @@ const SENSITIVE_PATTERNS = [
   /\s+at\s+[\w\.<>]+(\/[\w\/\-\.]+)?:\d+:\d+/g,
   // Database connection strings and credentials
   /(mysql|postgres(?:ql)?|sqlite):\/\/[^:]+:[^@]+@[^/]+\/\w+/gi,
-  // SQL error details
   /SQL(Error|ITE)?[_ ]?(ERROR)?[:\s]?.{1,100}?(?=[\s\n]|$)/gi,
   // Drizzle/Database error codes
   /constraint\s+\w+\s+violation/gi,
@@ -239,13 +234,9 @@ const SENSITIVE_PATTERNS = [
   /ERR_(INTERNAL|DATABASE|CONFIG)_[A-Z0-9_]+/gi,
   // Node.js internal errors
   /Node\.js\s+\d+\s+mb_rss=\d+/g,
-  // Heap size information
   /heap\s+total=\d+,\s+used=\d+/g,
 ];
 
-/**
- * Known internal error messages to sanitize
- */
 const INTERNAL_ERROR_MESSAGES = [
   'undefined',
   'null',
@@ -261,7 +252,6 @@ export interface SanitizedError {
   message: string;
   /** Error name/type (e.g., 'Error', 'TypeError') */
   name: string;
-  /** Whether the error is a known error type or unknown */
   isKnownError: boolean;
   /** Additional context about where the error occurred (without paths) */
   context?: string;
@@ -269,7 +259,6 @@ export interface SanitizedError {
 
 /** Redact internals from an error for an API response. Never use it on server logs. */
 export function sanitizeError(error: unknown, context?: string): SanitizedError {
-  // Handle null/undefined
   if (error === null || error === undefined) {
     return {
       message: 'An unknown error occurred',
@@ -279,7 +268,6 @@ export function sanitizeError(error: unknown, context?: string): SanitizedError 
     };
   }
 
-  // Extract error properties
   let errorMessage: string;
   let errorName: string;
   let errorStack: string | undefined;
@@ -292,7 +280,6 @@ export function sanitizeError(error: unknown, context?: string): SanitizedError 
     errorMessage = error;
     errorName = 'Error';
   } else if (typeof error === 'object') {
-    // Handle objects that might be error-like
     const errorObj = error as Record<string, unknown>;
     errorMessage = String(errorObj.message ?? errorObj.error ?? JSON.stringify(error));
     errorName = String(errorObj.name ?? errorObj.code ?? 'Error');
@@ -301,15 +288,12 @@ export function sanitizeError(error: unknown, context?: string): SanitizedError 
     errorName = 'Error';
   }
 
-  // Sanitize the message
   let sanitizedMessage = sanitizeString(errorMessage);
 
-  // If the sanitized message is empty or too short, use a generic one
   if (!sanitizedMessage || sanitizedMessage.length < 3) {
     sanitizedMessage = 'An unexpected error occurred';
   }
 
-  // Check if it's a known/safe error type
   const knownErrorNames = [
     'Error',
     'TypeError',
@@ -329,21 +313,15 @@ export function sanitizeError(error: unknown, context?: string): SanitizedError 
   };
 }
 
-/**
- * Sanitize a string by removing sensitive patterns
- */
 function sanitizeString(input: string): string {
   let result = input;
 
-  // Apply all patterns
   for (const pattern of SENSITIVE_PATTERNS) {
     result = result.replace(pattern, '[REDACTED]');
   }
 
-  // Normalize whitespace
   result = result.replace(/\s+/g, ' ').trim();
 
-  // Check for internal error messages
   if (INTERNAL_ERROR_MESSAGES.includes(result.toLowerCase())) {
     return 'An internal error occurred';
   }

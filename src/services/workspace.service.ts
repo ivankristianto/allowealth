@@ -16,9 +16,6 @@ import { findWorkspace, forgetWorkspace } from '@/lib/workspace-context';
 import { maxLength, minLength, object, parse, pipe, string, type InferInput } from 'valibot';
 import { WorkspaceServiceError, ServiceErrorCode } from './service-errors';
 
-/**
- * Validation schemas for workspace service input
- */
 const workspaceNameValidation = pipe(
   string(),
   minLength(1, 'Workspace name is required'),
@@ -33,15 +30,9 @@ export const updateWorkspaceNameSchema = object({
   name: workspaceNameValidation,
 });
 
-/**
- * Input types inferred from validation schemas
- */
 export type CreateWorkspaceInput = InferInput<typeof createWorkspaceSchema>;
 export type UpdateWorkspaceNameInput = InferInput<typeof updateWorkspaceNameSchema>;
 
-/**
- * Workspace type inferred from schema
- */
 export type Workspace = typeof workspaces.$inferSelect;
 
 /**
@@ -49,10 +40,6 @@ export type Workspace = typeof workspaces.$inferSelect;
  */
 export type WorkspaceMember = Omit<typeof users.$inferSelect, 'password_hash'>;
 
-/**
- * Onboarding completion status for a workspace
- * Each field indicates whether that setup step has been completed
- */
 export interface OnboardingStatus {
   currency: boolean;
   categories: boolean;
@@ -62,9 +49,6 @@ export interface OnboardingStatus {
   income: boolean;
 }
 
-/**
- * Workspace Service
- */
 /** Active (not soft-deleted) admins of a workspace. */
 export async function countActiveWorkspaceAdmins(
   database: IDatabase,
@@ -103,7 +87,6 @@ export class WorkspaceService {
    * @throws {WorkspaceServiceError} If validation fails
    */
   async create(input: CreateWorkspaceInput): Promise<Workspace> {
-    // Validate input using the service schema
     const validated = parse(createWorkspaceSchema, input);
 
     const id = nanoid();
@@ -185,7 +168,6 @@ export class WorkspaceService {
    * @throws {WorkspaceServiceError} If workspace not found
    */
   async delete(id: string): Promise<void> {
-    // Check if workspace exists
     const workspace = await this.findById(id);
     if (!workspace) {
       throw new WorkspaceServiceError(
@@ -210,7 +192,6 @@ export class WorkspaceService {
    * @throws {WorkspaceServiceError} If workspace not found
    */
   async getMembers(workspaceId: string): Promise<(WorkspaceMember & { mfaEnabled: boolean })[]> {
-    // Check if workspace exists
     const workspace = await this.findById(workspaceId);
     if (!workspace) {
       throw new WorkspaceServiceError(
@@ -260,10 +241,8 @@ export class WorkspaceService {
    * @throws {WorkspaceServiceError} If workspace not found or validation fails
    */
   async updateName(id: string, name: string): Promise<Workspace> {
-    // Validate input
     const validated = parse(updateWorkspaceNameSchema, { name });
 
-    // Check if workspace exists
     const workspace = await this.findById(id);
     if (!workspace) {
       throw new WorkspaceServiceError(
@@ -273,7 +252,6 @@ export class WorkspaceService {
       );
     }
 
-    // Update workspace name
     await this.db
       .update(this.schema.workspaces)
       .set({
@@ -283,7 +261,6 @@ export class WorkspaceService {
       .where(eq(this.schema.workspaces.id, id));
     forgetWorkspace(this.db, id);
 
-    // Return updated workspace
     const updated = await this.findById(id);
     return updated!;
   }
@@ -298,7 +275,6 @@ export class WorkspaceService {
    * @returns OnboardingStatus with boolean for each step
    */
   async getOnboardingStatus(workspaceId: string): Promise<OnboardingStatus> {
-    // Run all checks in parallel for performance
     const [
       currencyMeta,
       expenseCategory,

@@ -207,7 +207,6 @@ export const skipOccurrenceSchema = strictObject({
   ),
 });
 
-// API layer schemas
 export const createRecurringTemplateAPISchema = pipe(
   strictObject({
     name: pipe(

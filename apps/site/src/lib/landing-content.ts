@@ -1,8 +1,3 @@
-/**
- * Landing Page Content Data
- * Centralized content for public landing pages
- */
-
 import type { ImageMetadata } from 'astro';
 import dashboardImg from '@/assets/screenshots/dashboard.jpg';
 import transactionsImg from '@/assets/screenshots/transactions.jpg';
@@ -11,7 +6,6 @@ import accountsImg from '@/assets/screenshots/accounts.jpg';
 import reportsImg from '@/assets/screenshots/reports.jpg';
 
 // ============================================================================
-// Types
 // ============================================================================
 
 export interface FooterLinkSection {
@@ -37,7 +31,7 @@ export interface ShowcaseItem {
   featureIconColor: string;
   image: ImageMetadata;
   imageAlt: string;
-  gradientClass: string; // Gradient overlay class
+  gradientClass: string;
   reverse?: boolean; // Alternate layout direction
 }
 
@@ -49,7 +43,7 @@ export interface FeatureGridItem {
   title: string;
   description: string;
   colSpan: string; // Tailwind grid column span
-  variant: 'light' | 'dark'; // Card theme
+  variant: 'light' | 'dark';
   size?: 'normal' | 'large'; // Text size variant
 }
 
@@ -62,7 +56,6 @@ const DEMO_URL = 'https://preview.allowealth.io';
 const SELF_HOST_DOCS_URL = 'https://docs.allowealth.io/self-host';
 
 // ============================================================================
-// Footer Data
 // ============================================================================
 
 export const footerLinks: FooterLinkSection[] = [
@@ -82,7 +75,6 @@ export const legalLinks: FooterLink[] = [
 ];
 
 // ============================================================================
-// Showcase Data
 // ============================================================================
 
 export const showcaseItems: ShowcaseItem[] = [
@@ -245,7 +237,6 @@ export const featureGridItems: FeatureGridItem[] = [
 ];
 
 // ============================================================================
-// FAQ Data
 // ============================================================================
 
 export const faqItems: FaqItem[] = [
@@ -277,7 +268,6 @@ export const faqItems: FaqItem[] = [
 ];
 
 // ============================================================================
-// Hero Content
 // ============================================================================
 
 export const heroContent = {
@@ -298,7 +288,6 @@ export const heroContent = {
 };
 
 // ============================================================================
-// Brand Content
 // ============================================================================
 
 export const brandContent = {

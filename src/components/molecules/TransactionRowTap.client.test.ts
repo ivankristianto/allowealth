@@ -134,7 +134,6 @@ describe('phone row tap and sheet', () => {
     expect((el('history') as unknown as HTMLButtonElement).disabled).toBe(true);
     expect(el('convert').getAttribute('href')).toBe('/recurring?convert=1');
 
-    // Already open: a second open does nothing
     openRowSheet(el('row'));
     expect(opened).toBe(1);
   });

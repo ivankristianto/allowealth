@@ -5,7 +5,6 @@
 
 import { onPageReady } from '@/lib/page-lifecycle.client';
 
-/** Asks the account form to open for a new account, in the given default category. */
 export function openNewAccountForm(defaultCategoryId: string): void {
   document.dispatchEvent(
     new CustomEvent('open-account-form', {

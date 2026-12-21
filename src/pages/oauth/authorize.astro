@@ -64,7 +64,6 @@ const anyPermissionTicked = scopeChoices.permissionGroups.some((group) =>
   group.permissions.some((permission) => isTicked(permission.scope))
 );
 
-// Look up the client display name
 let clientName = clientId;
 if (clientId) {
   const client = await db.query.oauthClient.findFirst({

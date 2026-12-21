@@ -10,9 +10,6 @@ import { auditActorFields } from '@/lib/token-actor';
 import { logError } from '@/lib/utils';
 import { nanoid } from 'nanoid';
 
-/**
- * Types of actions that can be audited
- */
 export type AuditAction =
   | 'create'
   | 'update'
@@ -57,9 +54,6 @@ export type AuditAction =
   | 'passkey_create'
   | 'passkey_delete';
 
-/**
- * Types of entities that can be audited
- */
 export type AuditEntityType =
   | 'transaction'
   | 'category'
@@ -75,9 +69,6 @@ export type AuditEntityType =
   | 'session'
   | 'user_mfa';
 
-/**
- * Context for audit log entries
- */
 export interface AuditLogEntry {
   /** Null for events outside any workspace, such as super-admin sign-ins. */
   workspaceId: string | null;
@@ -109,7 +100,6 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
     });
   } catch (error) {
     // Don't throw - audit logging should never break the main flow
-    // Log to console for monitoring
     logError('Failed to write audit log', error);
   }
 }
@@ -135,7 +125,6 @@ export function hashSensitiveValue(value: string | undefined): string | null {
     hash = hash & hash; // Convert to 32-bit integer
   }
 
-  // Convert to hex and pad to ensure consistent length
   const hexHash = Math.abs(hash).toString(16).padStart(8, '0');
   return hexHash;
 }

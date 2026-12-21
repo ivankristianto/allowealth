@@ -103,7 +103,6 @@ function seedTestData(db: ReturnType<typeof drizzle>) {
     ])
     .run();
 
-  // Income categories with different source types
   db.insert(schema.categories)
     .values([
       {
@@ -281,7 +280,6 @@ function seedTestData(db: ReturnType<typeof drizzle>) {
       date: jan(10),
       desc: 'Rental income',
     },
-    // Expense
     {
       id: `txn-${nanoid(8)}`,
       user: USER_A,
@@ -349,7 +347,6 @@ describe('Income Report Integration', () => {
       // Active: Salary 10M + Freelance 3M + Salary 8M = 21M
       // Passive: Dividends 2M + Rental 1M = 3M
       // Other: Gifts 500k = 0.5M
-      // Total: 24.5M
       expect(result.summary.totalIncome).toBe('24500000');
       expect(result.summary.activeIncome).toBe('21000000');
       expect(result.summary.passiveIncome).toBe('3000000');
@@ -468,7 +465,6 @@ describe('Income Report Integration', () => {
       );
 
       expect(result.sourceGroupTrend.length).toBeGreaterThan(0);
-      // Each trend point should have active/passive/other
       for (const point of result.sourceGroupTrend) {
         expect(point).toHaveProperty('name');
         expect(point).toHaveProperty('active');
@@ -487,7 +483,6 @@ describe('Income Report Integration', () => {
         CURRENCY
       );
 
-      // Income: 24.5M, Expenses: 2M
       expect(result.totalIncome).toBe('24500000');
       expect(result.totalExpenses).toBe('2000000');
       expect(result.netSavings).toBe('22500000');
@@ -631,9 +626,8 @@ describe('Income Report Integration', () => {
     it('categories missing income_source_type default to other', async () => {
       // CAT_NO_SOURCE was created without explicit income_source_type
       // Schema defaults it to 'other'
-      // Create a transaction against it
       const txId = `txn-nosrc-${nanoid(8)}`;
-      const date = new Date(2025, 1, 5, 12, 0, 0); // Feb 2025
+      const date = new Date(2025, 1, 5, 12, 0, 0);
 
       db.insert(schema.transactions)
         .values({

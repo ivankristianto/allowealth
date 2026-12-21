@@ -1,9 +1,3 @@
-/**
- * Budget Alert Calculation
- * ========================
- * Provides utilities for calculating budget alerts and status.
- */
-
 import {
   decimalSubtract,
   decimalDivide,
@@ -12,14 +6,8 @@ import {
   decimalIsZero,
 } from '@/lib/utils/decimal';
 
-/**
- * Budget alert status
- */
 export type BudgetStatus = 'healthy' | 'warning' | 'exceeded';
 
-/**
- * Budget alert details
- */
 export interface BudgetAlert {
   category: string;
   budget: string;
@@ -30,9 +18,6 @@ export interface BudgetAlert {
   overage: string;
 }
 
-/**
- * Budget health summary
- */
 export interface BudgetHealthSummary {
   status: BudgetStatus;
   alertCount: number;
@@ -40,9 +25,6 @@ export interface BudgetHealthSummary {
   exceededCount: number;
 }
 
-/**
- * Alert thresholds
- */
 export const ALERT_THRESHOLDS = {
   WARNING: 80, // 80% of budget
   EXCEEDED: 100, // over 100% of budget; exactly 100% is on budget
@@ -109,7 +91,7 @@ export function calculateBudgetAlert(
     category,
     budget,
     spent,
-    percentage: Math.round(percentage * 10) / 10, // Round to 1 decimal
+    percentage: Math.round(percentage * 10) / 10,
     status,
     remaining,
     overage,
@@ -141,7 +123,6 @@ export function calculateBudgetAlerts(
     }
   }
 
-  // Sort by percentage descending (most critical first)
   return alerts.sort((a, b) => b.percentage - a.percentage);
 }
 
@@ -177,7 +158,6 @@ export function calculateBudgetHealthSummary(
 
   const alertCount = warningCount + exceededCount;
 
-  // Overall status is determined by worst case
   let status: BudgetStatus = 'healthy';
   if (exceededCount > 0) {
     status = 'exceeded';
@@ -225,7 +205,7 @@ export function calculateBudgetPercentage(budget: string, spent: string): number
   if (decimalIsZero(budget) || decimalCompare(budget, '0') <= 0) {
     return 0;
   }
-  return Math.round(parseFloat(decimalDivide(decimalMultiply(spent, '100'), budget)) * 10) / 10; // Round to 1 decimal
+  return Math.round(parseFloat(decimalDivide(decimalMultiply(spent, '100'), budget)) * 10) / 10;
 }
 
 /**

@@ -7,9 +7,6 @@ import { PAGINATION } from '@/lib/constants/pagination';
 import { requireTenantContext } from '@/lib/tenant/context';
 import { ServiceError } from '@/services/service-errors';
 
-/**
- * Standard API response format
- */
 export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
@@ -20,9 +17,6 @@ export interface ApiResponse<T = unknown> {
   };
 }
 
-/**
- * Result of validateBody - success case
- */
 export interface ValidationResultSuccess<T> {
   success: true;
   data: T;
@@ -44,9 +38,6 @@ export interface ValidationError {
   };
 }
 
-/**
- * Union type for validateBody return value
- */
 export type ValidationResult<T> = ValidationResultSuccess<T> | ValidationError;
 
 /**
@@ -66,9 +57,6 @@ export function isValidationError<T>(result: ValidationResult<T>): result is Val
   return result.success === false;
 }
 
-/**
- * Create success response
- */
 export function successResponse<T>(data: T, status = 200): Response {
   return new Response(
     JSON.stringify({
@@ -84,9 +72,6 @@ export function successResponse<T>(data: T, status = 200): Response {
   );
 }
 
-/**
- * Create error response
- */
 export function errorResponse(
   message: string,
   status = 400,
@@ -162,7 +147,6 @@ export async function validateBody<T>(
         },
       };
     }
-    // Handle other JSON parsing errors
     return {
       success: false,
       error: {
@@ -308,9 +292,6 @@ export async function requireAuth(context: APIContext): Promise<string> {
   return auth.userId;
 }
 
-/**
- * Parse query parameters
- */
 export function getQueryParams(url: URL): Record<string, string> {
   const params: Record<string, string> = {};
   url.searchParams.forEach((value, key) => {
@@ -344,9 +325,6 @@ export function getPaginationParams(url: URL): { limit: number; offset: number }
   };
 }
 
-/**
- * Validate that a date is valid (not Invalid Date)
- */
 export function isValidDate(date: Date): boolean {
   return date instanceof Date && !isNaN(date.getTime());
 }

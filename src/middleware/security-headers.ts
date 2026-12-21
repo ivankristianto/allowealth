@@ -70,7 +70,7 @@ function setSecurityHeaders(headers: Headers, nonce: string): void {
 function cloneHeaders(response: Response): Headers {
   const headers = new Headers();
   response.headers.forEach((value, key) => {
-    if (key.toLowerCase() === 'set-cookie') return; // handled below
+    if (key.toLowerCase() === 'set-cookie') return;
     headers.set(key, value);
   });
   // Set-Cookie must use append to preserve multiple values

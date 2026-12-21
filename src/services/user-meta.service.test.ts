@@ -1,7 +1,3 @@
-/**
- * Unit tests for UserMetaService
- */
-
 import { describe, it, expect, mock, beforeEach } from 'bun:test';
 import { UserMetaService } from './user-meta.service';
 import { ServiceErrorCode, UserMetaServiceError } from './service-errors';
@@ -92,7 +88,7 @@ describe('UserMetaService', () => {
 
       try {
         await service.getUserMeta('user-1', 'invalid_key' as any);
-        expect(true).toBe(false); // Should not reach here
+        expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(UserMetaServiceError);
       }
@@ -109,7 +105,7 @@ describe('UserMetaService', () => {
 
       try {
         await service.getUserMeta('user-1', USER_META_KEYS.PHONE);
-        expect(true).toBe(false); // Should not reach here
+        expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(UserMetaServiceError);
         expect((error as UserMetaServiceError).code).toBe(ServiceErrorCode.USER_NOT_FOUND);
@@ -134,7 +130,6 @@ describe('UserMetaService', () => {
       const result = await service.getUserMetaAll('user-1');
 
       expect(result[USER_META_KEYS.PHONE]).toBe('+1234567890');
-      // Defaults should be applied for unset keys
       expect(result[USER_META_KEYS.SHOW_CONVERTED_TOTALS]).toBe(
         META_DEFAULTS[USER_META_KEYS.SHOW_CONVERTED_TOTALS]
       );
@@ -201,7 +196,7 @@ describe('UserMetaService', () => {
 
       try {
         await service.setUserMeta('user-1', 'invalid_key' as any, 'value');
-        expect(true).toBe(false); // Should not reach here
+        expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(UserMetaServiceError);
         expect((error as UserMetaServiceError).code).toBe(ServiceErrorCode.INVALID_META_KEY);
@@ -216,7 +211,7 @@ describe('UserMetaService', () => {
 
       try {
         await service.setUserMeta('user-1', USER_META_KEYS.PHONE, largeValue);
-        expect(true).toBe(false); // Should not reach here
+        expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(UserMetaServiceError);
         expect((error as UserMetaServiceError).code).toBe(ServiceErrorCode.VALUE_TOO_LARGE);
@@ -231,7 +226,7 @@ describe('UserMetaService', () => {
       // Phone must be max 50 characters
       try {
         await service.setUserMeta('user-1', USER_META_KEYS.PHONE, 'x'.repeat(51));
-        expect(true).toBe(false); // Should not reach here
+        expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(UserMetaServiceError);
         expect((error as UserMetaServiceError).code).toBe(ServiceErrorCode.INVALID_META_VALUE);
@@ -246,7 +241,7 @@ describe('UserMetaService', () => {
       // Boolean values must be 'true' or 'false'
       try {
         await service.setUserMeta('user-1', USER_META_KEYS.SHOW_CONVERTED_TOTALS, 'yes');
-        expect(true).toBe(false); // Should not reach here
+        expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(UserMetaServiceError);
         expect((error as UserMetaServiceError).code).toBe(ServiceErrorCode.INVALID_META_VALUE);
@@ -281,7 +276,7 @@ describe('UserMetaService', () => {
 
       try {
         await service.deleteUserMeta('user-1', USER_META_KEYS.PHONE);
-        expect(true).toBe(false); // Should not reach here
+        expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(UserMetaServiceError);
         expect((error as UserMetaServiceError).code).toBe(ServiceErrorCode.META_NOT_FOUND);

@@ -24,7 +24,6 @@ const currentPath = '/budget/categories';
 // Fetch active categories only
 const allCategories = await categoryService.findAll(user.workspaceId, { is_active: true });
 
-// Get filters from query params
 const url = new URL(Astro.url);
 const typeFilter = url.searchParams.get('type') === 'income' ? 'income' : 'expense';
 const searchQuery = url.searchParams.get('search') || '';

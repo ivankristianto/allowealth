@@ -98,7 +98,6 @@ function initExchangeRates(): void {
     });
   });
 
-  // Delete
   const modalHost = document.querySelector('[data-fx-delete-modal]');
   const confirm = modalHost ? getConfirmationModalElements(modalHost) : null;
   let deleteId: string | null = null;
@@ -127,7 +126,6 @@ function initExchangeRates(): void {
     }
   });
 
-  // CSV import
   const importForm = root.querySelector<HTMLFormElement>('[data-fx-import]');
   const textArea = root.querySelector<HTMLTextAreaElement>('[data-fx-import-text]');
   const fileInput = root.querySelector<HTMLInputElement>('[data-fx-import-file]');

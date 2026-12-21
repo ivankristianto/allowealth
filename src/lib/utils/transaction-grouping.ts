@@ -112,7 +112,6 @@ export function groupTransactionsByDate(
     groupMap.get(key)!.transactions.push(tx);
   }
 
-  // Sort date keys descending
   dateOrder.sort((a, b) => b.localeCompare(a));
 
   return dateOrder.map((key) => {

@@ -16,10 +16,8 @@ import { DiagnosticsService } from '@/services/diagnostics.service';
 import { db } from '@/db';
 import { CircleAlert, RefreshCw } from '@lucide/astro';
 
-// Initialize diagnostics service
 const service = new DiagnosticsService(db);
 
-// Fetch diagnostics server-side
 let diagnosticsData = null;
 let error = null;
 

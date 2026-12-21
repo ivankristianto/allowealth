@@ -140,7 +140,6 @@ export function getPasswordStrength(password: string): 'none' | 'weak' | 'medium
 
   const validation = getPasswordValidation(password);
 
-  // Count met requirements (excluding 'valid' itself)
   const requirementCount = [
     validation.minLength,
     validation.hasLetter,
@@ -152,9 +151,6 @@ export function getPasswordStrength(password: string): 'none' | 'weak' | 'medium
   return 'strong';
 }
 
-/**
- * Password examples for testing and documentation
- */
 export const PASSWORD_EXAMPLES = {
   valid: [
     'SecureP@ssw0rd',

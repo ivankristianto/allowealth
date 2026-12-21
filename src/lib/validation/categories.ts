@@ -32,12 +32,10 @@ import {
  * moved to @/lib/validation/budgets.ts as part of the budget migration.
  */
 
-// Re-export enums from shared location for convenience
 export { categoryIntentEnum, categoryTypeEnum };
 
 export const incomeSourceTypeEnum = picklist(['active', 'passive', 'other']);
 
-// Common validation for category fields
 const requiredId = (message: string) => pipe(string(), minLength(1, message));
 
 const nameValidation = pipe(
@@ -102,7 +100,6 @@ export const createCategorySchema = object({
 
 export type CreateCategoryInput = InferInput<typeof createCategorySchema>;
 
-// Schema for updating a category (for service layer)
 export const updateCategorySchema = object({
   name: optional(nameValidation),
   type: optional(categoryTypeEnum),
@@ -130,7 +127,6 @@ export const createCategoryAPISchema = object({
 
 export const updateCategoryAPISchema = updateCategorySchema; // No user_id in update
 
-// Schema for category filters
 export const categoryFilterSchema = object({
   type: optional(categoryTypeEnum),
   is_active: optional(boolean()),

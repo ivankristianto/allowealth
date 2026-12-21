@@ -70,7 +70,6 @@ const pageNumbers = Array.from(
   (_, index) => visibleStart + index
 );
 
-// Build query string for pagination links
 function buildQueryString(pageNum: number): string {
   const params = new URLSearchParams();
   params.set('page', String(pageNum));

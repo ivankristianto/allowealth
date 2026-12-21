@@ -14,11 +14,9 @@ import { buildApiUrl, config, getApiUrl, getLoginUrl, getLogoutUrl, getSignupUrl
 describe('config', () => {
   describe('getApiUrl', () => {
     test('returns default /api when PUBLIC_API_URL is not set', () => {
-      // The default behavior when env var is not set
       // Since we can't easily mock import.meta.env in Bun,
       // we verify the module exports the expected structure
 
-      // Should return a string
       expect(typeof getApiUrl()).toBe('string');
 
       // Should default to '/api' if env var is not set
@@ -27,7 +25,6 @@ describe('config', () => {
     });
 
     test('returns configured API URL when PUBLIC_API_URL is set', () => {
-      // Test that buildApiUrl correctly joins paths
       const url = buildApiUrl('/auth/login');
       expect(url).toContain('/auth/login');
       expect(url).toMatch(/^\/api\/auth\/login|https?:\/\/.+\/auth\/login$/);
@@ -37,9 +34,7 @@ describe('config', () => {
   describe('buildApiUrl', () => {
     test('correctly joins base URL with path starting with slash', () => {
       const url = buildApiUrl('/auth/signup');
-      // Should remove duplicate slashes
       expect(url).not.toMatch(/\/\//);
-      // Should contain both parts
       expect(url).toContain('api');
       expect(url).toContain('auth');
       expect(url).toContain('signup');
@@ -47,9 +42,7 @@ describe('config', () => {
 
     test('correctly joins base URL with path without leading slash', () => {
       const url = buildApiUrl('auth/login');
-      // Should not have duplicate slashes
       expect(url).not.toMatch(/\/\//);
-      // Should contain both parts
       expect(url).toContain('api');
       expect(url).toContain('auth');
       expect(url).toContain('login');

@@ -46,7 +46,6 @@ const CATEGORY_ICON_COMPONENTS: Record<CategoryIconKey, CategoryIconComponent> =
   'shopping-cart': ShoppingCart,
   'shopping-basket': ShoppingBasket,
   utensils: Utensils,
-  // Transport
   car: Car,
   plane: Plane,
   // Entertainment
@@ -60,7 +59,6 @@ const CATEGORY_ICON_COMPONENTS: Record<CategoryIconKey, CategoryIconComponent> =
   briefcase: Briefcase,
   user: User,
   users: Users,
-  // Health / education
   heart: Heart,
   'heart-pulse': HeartPulse,
   'graduation-cap': GraduationCap,

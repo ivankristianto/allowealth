@@ -71,7 +71,6 @@ export const GET: APIRoute = async (context) => {
     const limitParam = url.searchParams.get('limit');
     const offsetParam = url.searchParams.get('offset');
 
-    // Validate categoryId
     if (!categoryId || typeof categoryId !== 'string' || categoryId.trim() === '') {
       return errorResponse('Category ID is required.', 400, 'MISSING_CATEGORY_ID');
     }
@@ -84,12 +83,10 @@ export const GET: APIRoute = async (context) => {
       );
     }
 
-    // Validate categoryName
     if (!categoryName || typeof categoryName !== 'string' || categoryName.trim() === '') {
       return errorResponse('Category name is required.', 400, 'MISSING_CATEGORY_NAME');
     }
 
-    // Validate range
     if (!range || (range !== 'monthly' && range !== 'yearly')) {
       return errorResponse(
         "Invalid range parameter. Must be 'monthly' or 'yearly'.",
@@ -98,7 +95,6 @@ export const GET: APIRoute = async (context) => {
       );
     }
 
-    // Validate period
     if (!period || typeof period !== 'string' || period.trim() === '') {
       return errorResponse('Period parameter is required.', 400, 'MISSING_PERIOD');
     }
@@ -198,7 +194,6 @@ export const GET: APIRoute = async (context) => {
     const renderFormat = url.searchParams.get('_render');
 
     if (renderFormat === 'html') {
-      // Create Astro container for server-side rendering
       const container = await AstroContainer.create();
 
       // Render complete modal content with CategoryIcon
@@ -253,7 +248,6 @@ export const GET: APIRoute = async (context) => {
       return errorResponse(error.message, error.statusCode, error.code || 'CATEGORY_NOT_FOUND');
     }
 
-    // Log and return generic error
     logError('Error fetching category drilldown', error);
     return errorResponse('Failed to fetch category drilldown', 500, 'INTERNAL_ERROR');
   }

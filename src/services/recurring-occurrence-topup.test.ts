@@ -109,7 +109,6 @@ describe('RecurringOccurrenceService occurrence top-up', () => {
       await getCacheManager().get<boolean>(CacheKeys.recurringTopUp(FIXTURE_WORKSPACE, today))
     ).toBeNull();
 
-    // A subsequent session read still tops up normally.
     await service.findPending(FIXTURE_WORKSPACE, { status: 'pending' });
     expect(occurrenceCount(memory.raw, 'rent')).toBeGreaterThan(0);
   });

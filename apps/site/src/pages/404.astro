@@ -1,14 +1,7 @@
 ---
-/**
- * 404 Page
- *
- * Playful, on-brand error page that turns a dead end into a delight.
- */
-
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { ArrowLeft, House, Ghost } from '@lucide/astro';
 
-// Fun money-related 404 messages
 const messages = [
   'This page is like that $20 you swore was in your wallet. Gone.',
   'We checked under the couch cushions. Page not found.',
@@ -160,7 +153,6 @@ const randomMessage = messages[Math.floor(Math.random() * messages.length)];
   <script>
     document.querySelector('[data-history-back]')?.addEventListener('click', () => history.back());
 
-    // Simple Konami code implementation
     const konamiCode = [
       'ArrowUp',
       'ArrowUp',
@@ -188,7 +180,6 @@ const randomMessage = messages[Math.floor(Math.random() * messages.length)];
     });
 
     function activateEasterEgg() {
-      // Create confetti effect
       const colors = ['#15803d', '#22c55e', '#0ea5e9', '#f59e0b', '#f43f5e'];
       const confettiCount = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 50;
 
@@ -213,7 +204,6 @@ const randomMessage = messages[Math.floor(Math.random() * messages.length)];
         }, i * 30);
       }
 
-      // Show fun message
       const message = document.createElement('div');
       message.textContent = '🎉 Cheat code activated! You found the secret!';
       message.style.cssText = `

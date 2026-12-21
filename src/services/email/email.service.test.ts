@@ -22,7 +22,6 @@ describe('EmailServiceError', () => {
 
 describe('EmailService', () => {
   beforeEach(() => {
-    // Default to console mode for tests
     setTestEnv({
       EMAIL_MODE: 'console',
     });

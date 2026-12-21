@@ -23,21 +23,15 @@ export interface SpringConfig {
   stiffness: number;
   /** Damping ratio (lower = more oscillation) */
   damping: number;
-  /** Mass of the object being animated */
   mass: number;
 }
 
-/**
- * Animation keyframe properties
- */
 export interface AnimationKeyframes {
-  /** Opacity value or array of values */
   opacity?: number | number[];
   /** X-axis translation */
   x?: number | number[];
   /** Y-axis translation */
   y?: number | number[];
-  /** Scale transform */
   scale?: number | number[];
   /** Y-axis translation for hover effects */
   translateY?: number;
@@ -45,13 +39,8 @@ export interface AnimationKeyframes {
   boxShadow?: string;
 }
 
-/**
- * Complete animation preset with initial and target states
- */
 export interface AnimationPreset {
-  /** Starting animation state */
   initial: AnimationKeyframes;
-  /** Target animation state */
   animate: AnimationKeyframes;
   /** Duration in seconds (optional, uses spring if specified) */
   duration?: number;
@@ -59,19 +48,13 @@ export interface AnimationPreset {
   spring?: keyof typeof springs;
 }
 
-/**
- * Component-specific animation configurations
- */
 export interface ComponentAnimation {
   /** Backdrop animation (for modals, dropdowns) */
   backdrop?: AnimationPreset;
   /** Content animation (for modals, cards) */
   content?: AnimationPreset;
-  /** Enter animation */
   enter?: AnimationPreset;
-  /** Exit animation */
   exit?: AnimationPreset;
-  /** Hover state animation */
   hover?: Partial<AnimationKeyframes>;
   /** Tap/click animation */
   whileTap?: Partial<AnimationKeyframes>;
@@ -100,7 +83,6 @@ export const springs: Record<string, SpringConfig> = {
 } as const;
 
 // ============================================================================
-// Duration Constants
 // ============================================================================
 
 /**
@@ -133,7 +115,6 @@ export const easings: Record<string, [number, number, number, number]> = {
 } as const;
 
 // ============================================================================
-// Animation Presets
 // ============================================================================
 
 /**
@@ -216,7 +197,6 @@ export const buttonAnimations = {
 } as const;
 
 // ============================================================================
-// Stagger Timing
 // ============================================================================
 
 /**
@@ -294,7 +274,6 @@ export const components: Record<string, ComponentAnimation> = {
 } as const;
 
 // ============================================================================
-// Scroll Animations
 // ============================================================================
 
 /**
@@ -332,7 +311,6 @@ export const page = {
 } as const;
 
 // ============================================================================
-// Gesture Animations
 // ============================================================================
 
 /**
@@ -376,7 +354,6 @@ export function animateList(
   elements.forEach((element: Element, index: number) => {
     // Dynamic import to avoid SSR issues
     import('motion/mini').then(({ animate }) => {
-      // Convert AnimationKeyframes to Motion's expected format
       const keyframes = preset.animate as Record<string, number | number[]>;
       animate(element, keyframes, {
         duration: preset.duration,

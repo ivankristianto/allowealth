@@ -30,7 +30,6 @@ export function computeForecast(
   startMonth: number,
   monthCount: number
 ): ForecastResult {
-  // Build month keys
   const monthKeys: string[] = [];
   for (let i = 0; i < monthCount; i++) {
     const d = new Date(Date.UTC(startYear, startMonth - 1 + i, 1));
@@ -45,7 +44,6 @@ export function computeForecast(
   const lastDay = new Date(Date.UTC(lastY, lastM, 0)).getUTCDate();
   const windowEnd = `${lastKey}-${String(lastDay).padStart(2, '0')}`;
 
-  // Per-currency totals accumulator
   const currencyTotalsMap = new Map<
     Currency,
     Record<string, { income: string; expense: string }>
@@ -100,7 +98,7 @@ export function computeForecast(
         continue;
       }
 
-      const mk = dueDate.slice(0, 7); // "YYYY-MM"
+      const mk = dueDate.slice(0, 7);
       if (months[mk] !== undefined) {
         const previousAmount = months[mk] ?? '0';
         months[mk] = decimalRound(decimalAdd(previousAmount, tpl.amount));
@@ -167,7 +165,7 @@ export function computeForecast(
   return { rows, totals, monthKeys };
 }
 
-const FORECAST_TTL = 6 * 60 * 60; // 6 hours
+const FORECAST_TTL = 6 * 60 * 60;
 
 export class RecurringForecastService {
   private schema = getActiveSchema();
@@ -209,7 +207,6 @@ export class RecurringForecastService {
       log.warn('cache read failed for recurring forecast:', error);
     }
 
-    // Build query conditions
     const conditions = [eq(this.schema.recurringTemplates.workspace_id, workspaceId)];
 
     if (normalizedFilters.status === 'all') {
@@ -238,7 +235,6 @@ export class RecurringForecastService {
       });
     });
 
-    // Map to RecurringTemplateOutput shape
     const mapped: RecurringTemplateOutput[] = templates.map((template) =>
       mapRecurringTemplateOutput(template as RecurringTemplateWithRelations, {
         pendingCount: 0,

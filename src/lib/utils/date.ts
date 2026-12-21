@@ -401,7 +401,6 @@ export function getCurrentMonthISO(
 }
 
 // ============================================
-// Month Key Utilities
 // Format: "MM-YYYY" (e.g., "01-2026")
 // ============================================
 
@@ -419,14 +418,14 @@ export function parseMonthKey(monthKey: string): { start: Date; end: Date } | nu
   const match = monthKey.match(/^(\d{2})-(\d{4})$/);
   if (!match) return null;
 
-  const month = parseInt(match[1], 10) - 1; // 0-indexed
+  const month = parseInt(match[1], 10) - 1;
   const year = parseInt(match[2], 10);
 
   if (month < 0 || month > 11 || isNaN(year)) return null;
 
   const start = new Date(year, month, 1);
   // Use end-of-day so month filters include transactions from the final day.
-  const end = new Date(year, month + 1, 0, 23, 59, 59, 999); // Last day of month (inclusive)
+  const end = new Date(year, month + 1, 0, 23, 59, 59, 999);
 
   return { start, end };
 }
@@ -537,7 +536,6 @@ export function extractAvailableMonths<T extends { transaction_date: string | Da
         ? item.transaction_date
         : new Date(item.transaction_date);
 
-    // Skip invalid dates
     if (isNaN(date.getTime())) return;
 
     const key = createMonthKey(date);
@@ -546,7 +544,6 @@ export function extractAvailableMonths<T extends { transaction_date: string | Da
     }
   });
 
-  // Sort chronologically (oldest first)
   const sortedKeys = Array.from(monthMap.keys()).sort((a, b) => {
     const [monthA, yearA] = a.split('-').map(Number);
     const [monthB, yearB] = b.split('-').map(Number);

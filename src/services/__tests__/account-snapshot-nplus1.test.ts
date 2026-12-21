@@ -34,7 +34,6 @@ describe('AccountService.getSnapshotForMonth N+1 fix', () => {
               return Promise.resolve(historyRows);
             }
             // Step 1: the where() call that chains to groupBy
-            // If maxDates is non-empty, next select call will be step 2
             isStep2 = maxDates.length > 0;
             const promise = Promise.resolve(maxDates);
             (promise as any).groupBy = mock(() => Promise.resolve(maxDates));
@@ -66,7 +65,6 @@ describe('AccountService.getSnapshotForMonth N+1 fix', () => {
     const year = 2026;
     const month = 2;
 
-    // Create 10 mock accounts
     const accounts = Array.from({ length: 10 }, (_, i) =>
       createMockAccount({
         id: `account-${i}`,
@@ -244,7 +242,6 @@ describe('AccountService.getSnapshotForMonth N+1 fix', () => {
     const snapshots = await accountService.getSnapshotForMonth(workspaceId, 2026, 2);
 
     expect(snapshots).toHaveLength(0);
-    // Should not even call select for history query
     expect(selectCallCount).toBe(0);
   });
 });

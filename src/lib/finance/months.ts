@@ -17,12 +17,10 @@ function fromMonthIndex(index: number): string {
   return `${String(year).padStart(4, '0')}-${String(monthOfYear).padStart(2, '0')}`;
 }
 
-/** Shift a YYYY-MM key by whole months. */
 export function addMonths(month: string, delta: number): string {
   return fromMonthIndex(monthIndex(month) + delta);
 }
 
-/** Whole months from `from` to `to`; negative when `to` is earlier. */
 export function monthsBetween(from: string, to: string): number {
   return monthIndex(to) - monthIndex(from);
 }

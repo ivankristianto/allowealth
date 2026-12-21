@@ -80,7 +80,6 @@ const SHAPE_CLASSES: Record<Shape, string> = {
   ring: 'size-2.5 rounded-full',
 };
 
-/** Classes for the marker element. */
 export function markClasses(mark: CategoryMark): string {
   return `inline-block shrink-0 ${SHAPE_CLASSES[mark.shape]} ${mark.swatch}`;
 }

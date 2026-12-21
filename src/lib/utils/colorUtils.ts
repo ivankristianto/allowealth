@@ -1,10 +1,3 @@
-/**
- * Color Utilities
- *
- * Utilities for handling color conversions between semantic color
- * class names (bg-primary, bg-success, ...) and hex values.
- */
-
 import { CATEGORY_COLOR_OPTIONS } from '@/lib/category-colors';
 
 // Fixed chart colours for the stored category keys and their bare names; they do not follow the theme
@@ -15,9 +8,6 @@ const SEMANTIC_COLOR_HEX: Record<string, string> = Object.fromEntries(
   ])
 );
 
-/**
- * Check if a string is a valid hex color
- */
 export function isValidHexColor(color: string): boolean {
   return /^#[0-9A-Fa-f]{3,8}$/.test(color);
 }
@@ -39,12 +29,10 @@ export function toHexColor(color: string | null | undefined, fallback: string = 
     return fallback;
   }
 
-  // Already a hex color
   if (isValidHexColor(color)) {
     return color;
   }
 
-  // Try to convert from a semantic class name
   const normalized = color.toLowerCase().trim();
   const mappedColor = SEMANTIC_COLOR_HEX[normalized];
 

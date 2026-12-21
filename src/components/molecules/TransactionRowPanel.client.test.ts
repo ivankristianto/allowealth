@@ -206,7 +206,6 @@ describe('docked row panel', () => {
     press(el('panel'), 'ArrowUp');
     expect(el('title').textContent).toBe('Milk');
 
-    // From a focused row, focus walks the list and the panel follows
     el('row-t1').focus();
     press(el('row-t1'), 'ArrowDown');
     expect(document.activeElement).toBe(el('row-t2'));
@@ -301,7 +300,6 @@ describe('docked row panel', () => {
 
     openRowDetails(row);
     expect(scrolled).toEqual([51]);
-    // Switching rows while open moves nothing
     openRowDetails(el('row-t1'));
     expect(scrolled).toEqual([51]);
   });
@@ -320,7 +318,6 @@ describe('docked row panel', () => {
     expect(el('row-t1').hasAttribute('aria-controls')).toBe(false);
     expect(el('row-t2').getAttribute('aria-controls')).toBe('panel');
 
-    // Once the sheet closes the row joins the others
     sheet.removeAttribute('open');
     sheet.dispatchEvent(new testWindow.Event('close') as never);
     await Promise.resolve();
@@ -354,7 +351,6 @@ describe('docked row panel', () => {
     expect(el('panel').hidden).toBe(true);
     expect(document.activeElement).toBe(el('row-t3'));
 
-    // The reload replaces every row; the one that took the deleted row's place gets focus
     el('list').innerHTML = rowHtml('t1', 'Milk') + rowHtml('t3', 'Eggs');
     syncRowPanel();
     expect(document.activeElement).toBe(el('row-t3'));

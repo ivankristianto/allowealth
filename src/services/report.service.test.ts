@@ -21,7 +21,6 @@ function createMockDatabase(): IDatabase {
   const userId = 'test-user-123';
   const otherUserId = 'other-user-456';
 
-  // Mock transactions data
   const mockTransactions = [
     // February 2024 - Current user
     {
@@ -112,7 +111,6 @@ function createMockDatabase(): IDatabase {
     },
   ];
 
-  // Mock categories data
   const mockCategories = [
     {
       id: 'cat-utilities',
@@ -164,7 +162,6 @@ function createMockDatabase(): IDatabase {
     },
   ];
 
-  // Mock budgets data
   const mockBudgets = [
     {
       id: 'budget-1',
@@ -194,7 +191,6 @@ function createMockDatabase(): IDatabase {
     },
   ];
 
-  // Mock accounts data
   const mockAccounts = [
     {
       id: 'account-1',
@@ -299,7 +295,6 @@ function createMockDatabase(): IDatabase {
       categories: {
         findFirst: async (config: any) => {
           return mockCategories.find((cat) => {
-            // Filter by active and not deleted
             if (!cat.is_active || cat.deleted_at !== null) return false;
 
             // Extract filter values from Drizzle SQL queryChunks

@@ -1,9 +1,5 @@
 /* eslint-disable no-console -- Console output is intentional for seeder progress feedback */
 
-/**
- * FIRE Analytics Seeder: monthly FX rates, FIRE settings and sinking funds
- */
-
 import { nanoid } from 'nanoid';
 import { db } from '@/db';
 import { exchangeRates, sinkingFunds, workspaceMeta } from '@/db/schema';

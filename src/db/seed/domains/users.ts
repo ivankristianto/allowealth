@@ -1,9 +1,5 @@
 /* eslint-disable no-console -- Console output is intentional for seeder progress feedback */
 
-/**
- * Users Seeder
- */
-
 import { db } from '@/db';
 import { account as authAccounts, user as authUsers, users, userMeta } from '@/db/schema';
 import { USER_META_KEYS } from '@/lib/constants/user-meta-keys';
@@ -77,7 +73,6 @@ export async function seedUsers(
 
   const now = new Date();
 
-  // Create admin user
   const adminUserId = nanoid();
   await createSeededCredentialIdentity(
     adminUserId,
@@ -109,7 +104,6 @@ export async function seedUsers(
     },
   ]);
 
-  // Create member user
   const memberUserId = nanoid();
   await createSeededCredentialIdentity(
     memberUserId,

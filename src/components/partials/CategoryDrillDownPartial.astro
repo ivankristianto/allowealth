@@ -69,7 +69,6 @@ const displayPeriod = formatPeriodLabel(period);
 
 const dateGroups = groupTransactionsByDate(transactions, todayIso);
 
-// Budget calculations
 const hasAllocation =
   budgetLimit != null &&
   Number.isFinite(Number(budgetLimit)) &&
@@ -81,7 +80,6 @@ const percentage = usage ?? 0;
 const balance = getBudgetBalance(resolvedBudgetLimit, spent);
 const budgetStatus = hasBudget ? getBudgetStatus(percentage) : null;
 
-// Badge styling
 let badgeVariant: 'neutral' | 'optimal' | 'review' | 'exceeded' = 'neutral';
 let badgeClassName = 'inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest';
 let badgeText = '';
@@ -104,7 +102,6 @@ if (!hasBudget) {
   }
 }
 
-// Progress bar
 const progressStatus: 'ok' | 'warning' | 'danger' = balance.overspent
   ? 'danger'
   : (budgetStatus?.status ?? 'ok');

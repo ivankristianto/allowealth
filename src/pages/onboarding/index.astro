@@ -45,7 +45,6 @@ const workspaceId = user.workspaceId;
 const status: OnboardingStatus = await workspaceService.getOnboardingStatus(workspaceId);
 const settings = await workspaceMetaService.getSettings(workspaceId);
 
-// If all steps complete, redirect to dashboard
 const isComplete =
   status.currency &&
   status.categories &&
@@ -55,7 +54,6 @@ const isComplete =
   status.income;
 if (isComplete) return Astro.redirect('/dashboard', 302);
 
-// Determine current step from completion status
 let currentStep = 1;
 if (status.currency) currentStep = 2;
 if (status.currency && status.accounts) currentStep = 3;
@@ -85,7 +83,6 @@ if (settings.secondaryCurrency && isValidCurrency(settings.secondaryCurrency)) {
   currencies.push(settings.secondaryCurrency);
 }
 
-// Step 2 data: existing accounts
 let accounts: SimpleAccount[] = [];
 if (currentStep === 2) {
   const allAccounts = await accountService.findAll(workspaceId);
@@ -104,7 +101,6 @@ if (currentStep === 3) {
   currentIncome = await workspaceMetaService.getMonthlyIncome(workspaceId);
 }
 
-// Step 4 data: seed categories if needed, load income + categories
 let expenseCategories: CategoryForAllocation[] = [];
 let monthlyIncome: Record<string, string> = {};
 if (currentStep === 4) {
@@ -122,7 +118,6 @@ if (currentStep === 4) {
   monthlyIncome = await workspaceMetaService.getMonthlyIncome(workspaceId);
 }
 
-// Step 5 data: categories and accounts for expense form
 let step5Categories: CategoryOption[] = [];
 let step5Accounts: AccountOption[] = [];
 if (currentStep === 5) {

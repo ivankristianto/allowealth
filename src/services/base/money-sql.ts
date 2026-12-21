@@ -7,7 +7,6 @@ import { decimalAdd, decimalMultiply } from '@/lib/utils/decimal';
 const MINOR_UNITS = 100;
 const SUM_CHUNK = 1_000_000_000;
 
-/** One row's amount as integer cents. */
 export function moneyCents(amount: SQLWrapper): SQL<number> {
   return sql<number>`CAST(ROUND(${amount} * ${sql.raw(String(MINOR_UNITS))}) AS INTEGER)`;
 }

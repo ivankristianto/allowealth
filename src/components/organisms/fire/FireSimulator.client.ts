@@ -258,7 +258,6 @@ function initSimulator(signal: AbortSignal): void {
   };
 
   const load = async (): Promise<void> => {
-    // A newer change makes the request in flight stale: drop it
     request?.abort();
     const controller = new AbortController();
     request = controller;

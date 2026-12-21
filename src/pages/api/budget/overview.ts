@@ -92,12 +92,10 @@ export const GET: APIRoute = async (context) => {
       perf
     );
 
-    // Check if HTML rendering is requested
     if (render.wantsHtml()) {
       const container = await AstroContainer.create();
       const parts: Record<string, string> = {};
 
-      // Render summary partial
       if (partial === 'all' || partial === 'summary') {
         const budgetCount =
           budgetData.categories.filter((category) => Number(category.budget_amount) > 0).length ||
@@ -149,7 +147,6 @@ export const GET: APIRoute = async (context) => {
         });
       }
 
-      // Render advice partial
       if (partial === 'all' || partial === 'advice') {
         const adviceData = getBudgetAdvice(budgetData.categories, selectedCurrency);
 
@@ -173,7 +170,6 @@ export const GET: APIRoute = async (context) => {
       return render.html(renderPartials(parts));
     }
 
-    // Default: JSON response
     return successResponse(budgetData);
   } catch (error) {
     if (error instanceof Error && error.message === 'Unauthorized') {

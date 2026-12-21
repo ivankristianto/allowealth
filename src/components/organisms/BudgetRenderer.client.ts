@@ -52,7 +52,6 @@ export function updateCategoryBudgetMeta(metaJson: string): void {
   if (!container) return;
 
   try {
-    // Validate JSON is parseable before setting attribute
     const meta = JSON.parse(metaJson) as Array<{ id: string; budget_id: string }>;
     if (!Array.isArray(meta)) return;
     const select = document.querySelector<HTMLSelectElement>('#set-new-budget-modal-category');
@@ -81,7 +80,6 @@ export function updateCategoryBudgetMeta(metaJson: string): void {
         return fresh ? { ...cat, budget_id: fresh.budget_id } : cat;
       });
 
-      // Add any categories from meta that weren't in existing (new budgets)
       for (const m of meta) {
         if (!existing.some((cat) => cat.id === m.id)) {
           merged.push(m);
@@ -103,6 +101,5 @@ export function updateCategoryBudgetMeta(metaJson: string): void {
  * Call this after injecting new HTML to ensure event handlers work.
  */
 export function reinitializeEventHandlers(): void {
-  // Re-dispatch a custom event that the page can listen to for setting up handlers
   document.dispatchEvent(new CustomEvent('budget-content-updated'));
 }

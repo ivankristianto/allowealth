@@ -1,7 +1,3 @@
-/**
- * Email Service Module
- */
-
 export { EmailService } from './email.service';
 export type { SendPasswordResetOptions, SendWorkspaceInvitationOptions } from './email.service';
 

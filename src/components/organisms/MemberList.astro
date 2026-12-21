@@ -30,9 +30,6 @@ export interface Props {
 
 const { members, currentUserId, isAdmin } = Astro.props;
 
-/**
- * Get initials from name
- */
 function getInitials(name: string): string {
   return name
     .split(' ')
@@ -164,7 +161,6 @@ function getInitials(name: string): string {
 
     if (!modal || !confirmBtn) return;
 
-    // Handle remove button clicks
     document.querySelectorAll('[data-remove-member]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const memberId = btn.getAttribute('data-member-id');
@@ -178,7 +174,6 @@ function getInitials(name: string): string {
       });
     });
 
-    // Handle confirm removal
     confirmBtn.addEventListener('click', async () => {
       const memberId = confirmBtn.getAttribute('data-removing-member-id');
       if (!memberId) return;
@@ -201,7 +196,6 @@ function getInitials(name: string): string {
         addToast('Member removed successfully', 'success');
         modal.close();
 
-        // Remove the member row from the list
         const memberRow = document.querySelector(
           `[data-member-item][data-member-id="${memberId}"]`
         );
@@ -217,13 +211,11 @@ function getInitials(name: string): string {
     });
   }
 
-  // Initialize on DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initMemberList);
   } else {
     initMemberList();
   }
 
-  // Re-initialize on Astro page transitions
   document.addEventListener('astro:page-load', initMemberList);
 </script>

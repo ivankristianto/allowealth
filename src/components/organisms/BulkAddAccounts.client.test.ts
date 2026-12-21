@@ -1,9 +1,3 @@
-/**
- * Bulk Add Accounts - Tabular Modal Tests
- *
- * Covers row-level validation and DOM behavior for initBulkAddAccounts().
- */
-
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { Window } from 'happy-dom';
 import { initBulkAddAccounts, validateRow, VALID_ACCOUNT_TYPES } from './BulkAddAccounts.client';
@@ -28,7 +22,6 @@ describe('validateRow', () => {
     expect(Object.keys(errors)).toHaveLength(0);
   });
 
-  // Name validation
   it('returns error when name is empty', () => {
     const errors = validateRow({ ...validRow, name: '' }, VALID_CURRENCIES);
     expect(errors.name).toBeDefined();
@@ -54,7 +47,6 @@ describe('validateRow', () => {
     expect(errors.name).toBeDefined();
   });
 
-  // Type validation
   it('returns error when type is empty', () => {
     const errors = validateRow({ ...validRow, type: '' }, VALID_CURRENCIES);
     expect(errors.type).toBeDefined();
@@ -72,7 +64,6 @@ describe('validateRow', () => {
     });
   }
 
-  // Currency validation
   it('returns error when currency is empty', () => {
     const errors = validateRow({ ...validRow, currency: '' }, VALID_CURRENCIES);
     expect(errors.currency).toBeDefined();
@@ -88,7 +79,6 @@ describe('validateRow', () => {
     expect(errors.currency).toBeUndefined();
   });
 
-  // Balance validation
   it('returns error for negative balance', () => {
     const errors = validateRow({ ...validRow, balance: '-100' }, VALID_CURRENCIES);
     expect(errors.balance).toBeDefined();
@@ -119,7 +109,6 @@ describe('validateRow', () => {
     expect(errors.balance).toBeUndefined();
   });
 
-  // Multiple errors
   it('returns multiple errors for multiple invalid fields', () => {
     const errors = validateRow(
       { name: '', type: 'invalid', currency: 'EUR', balance: '-5' },

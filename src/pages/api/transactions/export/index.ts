@@ -71,14 +71,12 @@ export const GET: APIRoute = async (context) => {
       filters.search = search;
     }
 
-    // Generate CSV
     const csv = await transactionService.exportToCSV(filters);
 
     // Generate filename with date
     const today = await workspaceMetaService.getWorkspaceToday(auth.workspaceId);
     const filename = `transactions_${today}.csv`;
 
-    // Return CSV file
     return new Response(csv, {
       status: 200,
       headers: {

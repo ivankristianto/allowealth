@@ -51,9 +51,6 @@ export interface CategoryExpense {
   value: string; // Decimal string for precision
 }
 
-/**
- * Income category with source type classification
- */
 export interface IncomeCategoryExpense extends CategoryExpense {
   id: string;
   sourceType: 'active' | 'passive' | 'other';
@@ -100,9 +97,6 @@ export interface ReportData {
   categoryIntelligence: CategoryIntelligence[]; // For table
 }
 
-/**
- * Category transaction with details
- */
 export interface CategoryTransaction {
   id: string;
   amount: string;
@@ -114,9 +108,6 @@ export interface CategoryTransaction {
   hasHistory?: boolean;
 }
 
-/**
- * Category transactions response
- */
 export interface CategoryTransactionsData {
   transactions: CategoryTransaction[];
   total: string; // Sum of transactions
@@ -128,9 +119,6 @@ export interface CategoryTransactionsData {
   hasMore: boolean;
 }
 
-/**
- * Per-member spending summary row
- */
 export interface MemberSummaryRow {
   userId: string;
   userName: string;
@@ -216,9 +204,6 @@ export interface IncomeReportData {
   history: IncomeHistoryData;
 }
 
-/**
- * Report data aggregation service
- */
 export class ReportService {
   private get schema() {
     return getActiveSchema();
@@ -269,7 +254,6 @@ export class ReportService {
     currency: Currency = 'IDR',
     userId?: string
   ): Promise<ReportData> {
-    // Validate inputs
     this.validateWorkspaceId(workspaceId);
     this.validateCurrency(currency);
 
@@ -279,11 +263,9 @@ export class ReportService {
       throw new Error(`Invalid monthly period: ${period}`);
     }
 
-    // Calculate date range for the month
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59);
 
-    // Get all data in parallel for performance
     const [
       totalIncome,
       totalExpenses,
@@ -300,10 +282,8 @@ export class ReportService {
       this.getTrendData(workspaceId, year, month, currency, 3, userId), // Trailing 3 months
     ]);
 
-    // Calculate net savings
     const netSavings = decimalSubtract(totalIncome, totalExpenses);
 
-    // Count unique expense categories
     const expenseCategories = expenseByCategory.length;
 
     return {
@@ -335,14 +315,11 @@ export class ReportService {
     currency: Currency = 'IDR',
     userId?: string
   ): Promise<ReportData> {
-    // Validate inputs
     this.validateWorkspaceId(workspaceId);
     this.validateCurrency(currency);
 
-    // Validate year
     validatePeriod(year.toString(), 'yearly');
 
-    // Calculate date range for the year
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year, 11, 31, 23, 59, 59);
 
@@ -363,10 +340,8 @@ export class ReportService {
       this.getYearlyTrendData(workspaceId, year, currency, userId), // 12 months
     ]);
 
-    // Calculate net savings
     const netSavings = decimalSubtract(totalIncome, totalExpenses);
 
-    // Count unique expense categories
     const expenseCategories = expenseByCategory.length;
 
     return {
@@ -494,7 +469,6 @@ export class ReportService {
       userId?: string;
     } = {}
   ): Promise<CategoryTransactionsData> {
-    // Validate inputs
     this.validateWorkspaceId(workspaceId);
     this.validateCurrency(currency);
 
@@ -515,10 +489,8 @@ export class ReportService {
     }
 
     try {
-      // Parse and validate period
       const { year, month } = validatePeriod(period, range);
 
-      // Calculate date range based on range type
       let startDate: Date;
       let endDate: Date;
 
@@ -526,7 +498,6 @@ export class ReportService {
         startDate = new Date(year, month - 1, 1);
         endDate = new Date(year, month, 0, 23, 59, 59);
       } else {
-        // yearly
         startDate = new Date(year, 0, 1);
         endDate = new Date(year, 11, 31, 23, 59, 59);
       }
@@ -553,7 +524,6 @@ export class ReportService {
         .where(whereClause);
       const totalCount = Number(countResult[0]?.count ?? 0);
 
-      // Get transactions for category in period
       const categoryTransactions = await this.db.query.transactions.findMany({
         where: whereClause,
         with: {
@@ -571,11 +541,9 @@ export class ReportService {
           ? new Set<string>()
           : await this.getTransactionIdsWithHistory(workspaceId, txIds);
 
-      // Calculate total
       const amounts = categoryTransactions.map((tx) => tx.amount);
       const total = decimalSum(amounts);
 
-      // Map to response format
       const transactionsData: CategoryTransaction[] = categoryTransactions.map((tx: any) => ({
         id: tx.id,
         amount: tx.amount,
@@ -975,7 +943,6 @@ export class ReportService {
   }
 
   // ============================================
-  // Private Helper Methods
   // ============================================
 
   /**
@@ -1053,7 +1020,6 @@ export class ReportService {
     currency: Currency,
     userId?: string
   ): Promise<number> {
-    // Get total budget for the month
     const [budgetResult] = await (this.db as any)
       .select({
         total: sumAmount(this.schema.budgets.budget_amount),
@@ -1076,7 +1042,6 @@ export class ReportService {
 
     const totalBudget = budgetResult?.total || '0';
 
-    // Get total spent
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59);
     const totalExpenses = await this.getTotalExpenses(
@@ -1087,7 +1052,6 @@ export class ReportService {
       userId
     );
 
-    // Calculate percentage
     if (decimalIsZero(totalBudget)) {
       return 0;
     }
@@ -1095,7 +1059,7 @@ export class ReportService {
     const percentage = parseFloat(
       decimalDivide(decimalMultiply(totalExpenses, '100'), totalBudget)
     );
-    return Math.round(percentage * 10) / 10; // Round to 1 decimal
+    return Math.round(percentage * 10) / 10;
   }
 
   /**
@@ -1108,7 +1072,6 @@ export class ReportService {
     currency: Currency,
     userId?: string
   ): Promise<number> {
-    // Get total budget for all months in the year
     const [budgetResult] = await (this.db as any)
       .select({
         total: sumAmount(this.schema.budgets.budget_amount),
@@ -1130,7 +1093,6 @@ export class ReportService {
 
     const totalBudget = budgetResult?.total || '0';
 
-    // Get total spent for year
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year, 11, 31, 23, 59, 59);
     const totalExpenses = await this.getTotalExpenses(
@@ -1141,7 +1103,6 @@ export class ReportService {
       userId
     );
 
-    // Calculate percentage
     if (decimalIsZero(totalBudget)) {
       return 0;
     }
@@ -1149,7 +1110,7 @@ export class ReportService {
     const percentage = parseFloat(
       decimalDivide(decimalMultiply(totalExpenses, '100'), totalBudget)
     );
-    return Math.round(percentage * 10) / 10; // Round to 1 decimal
+    return Math.round(percentage * 10) / 10;
   }
 
   /**
@@ -1193,7 +1154,7 @@ export class ReportService {
 
     return categoryExpenses.map((cat: any) => ({
       name: cat.category_name,
-      value: cat.total?.toString() || '0', // Convert to string
+      value: cat.total?.toString() || '0',
     }));
   }
 
@@ -1211,7 +1172,6 @@ export class ReportService {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59);
 
-    // Get all budgets for the month with category info
     const monthBudgets = await this.db.query.budgets.findMany({
       where: and(
         eq(this.schema.budgets.workspace_id, workspaceId),
@@ -1229,7 +1189,6 @@ export class ReportService {
       (b: any) => b.category?.type === 'expense' && b.category?.is_active === true
     );
 
-    // Get spending by category
     const categorySpending = await (this.db as any)
       .select({
         category_id: this.schema.transactions.category_id,
@@ -1249,13 +1208,11 @@ export class ReportService {
       )
       .groupBy(this.schema.transactions.category_id);
 
-    // Create spending map
     const spendingByCategory = new Map<string, string>();
     for (const spending of categorySpending) {
       spendingByCategory.set(spending.category_id, spending.total?.toString() || '0');
     }
 
-    // Build intelligence rows
     const intelligence: CategoryIntelligence[] = expenseBudgets.map((budget: any) => ({
       id: budget.category_id,
       name: budget.category?.name ?? 'Unknown',
@@ -1281,7 +1238,6 @@ export class ReportService {
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year, 11, 31, 23, 59, 59);
 
-    // Get all budgets for the year with category info (summed)
     const yearlyBudgets = await (this.db as any)
       .select({
         category_id: this.schema.budgets.category_id,
@@ -1297,7 +1253,6 @@ export class ReportService {
       )
       .groupBy(this.schema.budgets.category_id);
 
-    // Get category details
     const budgetMap = new Map<string, string>();
     const categoryIds: string[] = [];
     for (const budget of yearlyBudgets) {
@@ -1309,7 +1264,6 @@ export class ReportService {
       return [];
     }
 
-    // Get category info for all budget categories
     const categoriesData = await this.db.query.categories.findMany({
       where: and(
         eq(this.schema.categories.workspace_id, workspaceId),
@@ -1320,7 +1274,6 @@ export class ReportService {
     // Filter to only categories with budgets
     const relevantCategories = categoriesData.filter((cat) => categoryIds.includes(cat.id));
 
-    // Get spending by category for the year
     const categorySpending = await (this.db as any)
       .select({
         category_id: this.schema.transactions.category_id,
@@ -1340,13 +1293,11 @@ export class ReportService {
       )
       .groupBy(this.schema.transactions.category_id);
 
-    // Create spending map
     const spendingByCategory = new Map<string, string>();
     for (const spending of categorySpending) {
       spendingByCategory.set(spending.category_id, spending.total?.toString() || '0');
     }
 
-    // Build intelligence rows
     const intelligence: CategoryIntelligence[] = relevantCategories.map((category) => ({
       id: category.id,
       name: category.name,
@@ -1756,7 +1707,6 @@ export class ReportService {
       });
     }
 
-    // Build full month range
     const result: Array<{ name: string; active: string; passive: string; other: string }> = [];
     const current = new Date(startDate);
     while (current <= endDate) {

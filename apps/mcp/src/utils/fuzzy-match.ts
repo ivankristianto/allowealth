@@ -1,6 +1,3 @@
-/**
- * Calculate Levenshtein distance between two strings
- */
 function levenshteinDistance(a: string, b: string): number {
   const matrix: number[][] = [];
 

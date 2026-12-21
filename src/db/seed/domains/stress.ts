@@ -53,9 +53,6 @@ function pickWeighted<T extends { weight: number }>(items: T[]): T {
   return items[items.length - 1]!;
 }
 
-/**
- * Seed additional family members for stress test
- */
 export async function seedStressFamilyMembers(
   workspaceId: string
 ): Promise<Array<{ id: string; label: string }>> {
@@ -433,7 +430,6 @@ export async function seedStressData(
       recorded_at: Date;
     }> = [];
     for (const [accountName, accountId] of accountMap.entries()) {
-      // Skip history for closed accounts
       if (accountName.includes('(Closed)')) continue;
 
       const accountConfig = getAllAccounts().find((account) => account.name === accountName);

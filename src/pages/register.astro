@@ -1,10 +1,3 @@
 ---
-/**
- * Register Page - Redirect
- *
- * Redirects to /signup for registration flow.
- * Preserves query parameters.
- */
-
 return Astro.redirect(`/signup${new URL(Astro.request.url).search}`, 301);
 ---

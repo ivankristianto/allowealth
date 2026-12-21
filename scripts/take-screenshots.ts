@@ -24,7 +24,6 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 
-// Log in first
 console.log('Logging in...');
 await page.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' });
 await page.fill('input[type="email"]', 'demo@example.com');
@@ -38,7 +37,6 @@ for (const { name, url } of pages) {
   await page.goto(`${BASE_URL}${url}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(1200);
 
-  // Hide notification banners for clean shots
   await page.addStyleTag({
     content: '.alert, [role="alert"] { display: none !important; }',
   });

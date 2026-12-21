@@ -1,9 +1,6 @@
 import { expect, type Locator, type Response } from '@playwright/test';
 import { BasePage } from './BasePage';
 
-/**
- * Transaction form data interface.
- */
 export interface TransactionFormData {
   type: 'expense' | 'income';
   amount: string | number;
@@ -20,12 +17,8 @@ export interface TransactionFormData {
  * Forms are instances of TransactionEntryForm with formId="drawer-form-expense" or "drawer-form-income".
  */
 export class AddTransactionPage extends BasePage {
-  // Store the current transaction type for scoping form locators
   private currentType: 'expense' | 'income' = 'expense';
 
-  /**
-   * Get the active form panel locator based on the current transaction type.
-   */
   private getFormPanel(): Locator {
     const panelId = this.currentType === 'expense' ? 'drawer-expense-form' : 'drawer-income-form';
     return this.page.locator(`#${panelId}`);
@@ -69,7 +62,6 @@ export class AddTransactionPage extends BasePage {
     // Navigate to dashboard page where the header "New Transaction" button is available
     await this.page.goto('/dashboard');
 
-    // Click the currently visible drawer trigger.
     // Desktop uses the header CTA, while mobile uses the bottom navigation FAB.
     const newTransactionBtn: Locator = this.page
       .locator('[data-open-transaction-drawer]:visible')
@@ -78,19 +70,15 @@ export class AddTransactionPage extends BasePage {
     await expect(newTransactionBtn).toBeEnabled();
     await newTransactionBtn.click();
 
-    // Wait for the drawer to be visible
     const drawer: Locator = this.page.locator('#transaction-drawer');
     await expect(drawer).toBeVisible({ timeout: 5000 });
 
-    // Click the appropriate tab within the drawer
     const tabBtn: Locator = drawer.locator(`[data-tab="${transactionType}"]`);
     await tabBtn.click();
 
-    // Wait for the form panel to be visible (not hidden)
     await expect(this.getFormPanel()).toBeVisible();
     await expect(this.transactionForm).toBeVisible();
 
-    // Wait for form fields to be ready
     await expect(this.amountInput).toBeVisible();
     await expect(this.amountInput).toBeEnabled();
   }
@@ -115,7 +103,6 @@ export class AddTransactionPage extends BasePage {
     await this.amountInput.clear();
     await this.amountInput.fill(String(data.amount));
 
-    // Wait for category chips to load with the target category
     const formPanel: Locator = this.getFormPanel();
     await expect
       .poll(
@@ -127,12 +114,10 @@ export class AddTransactionPage extends BasePage {
       )
       .toBe(true);
 
-    // Find the category chip by aria-label (matches category name)
     const categoryChip: Locator = formPanel.locator(
       `button[data-category-chip][aria-label="${data.categoryName}"]`
     );
 
-    // If chip is in the overflow section and hidden, expand first
     if (!(await categoryChip.isVisible())) {
       const expandToggle: Locator = formPanel.locator('[data-category-toggle]');
       if (await expandToggle.isVisible()) {
@@ -143,7 +128,6 @@ export class AddTransactionPage extends BasePage {
     // Click the category chip to trigger validation and enable submit button
     await categoryChip.click();
 
-    // Wait for account select to have options (poll for option with our account name)
     await expect
       .poll(
         async () => {
@@ -154,15 +138,12 @@ export class AddTransactionPage extends BasePage {
       )
       .toBe(true);
 
-    // Select account by visible text
     await this.accountSelect.selectOption({ label: data.accountName });
 
-    // Fill optional date
     if (data.date) {
       await this.dateInput.fill(data.date);
     }
 
-    // Wait for submit button to be enabled after all fields are filled
     await expect(this.submitBtn).toBeEnabled({ timeout: 5000 });
   }
 
@@ -171,7 +152,6 @@ export class AddTransactionPage extends BasePage {
    * The drawer form submits via AJAX and stays open (bulk entry mode).
    */
   async submit(): Promise<void> {
-    // Wait for both the click and the subsequent network activity
     const [response]: [Response, void] = await Promise.all([
       this.page.waitForResponse(
         (resp) =>

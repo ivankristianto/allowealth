@@ -1,7 +1,3 @@
-/**
- * Unit tests for CategoryService
- */
-
 import { describe, it, expect, mock } from 'bun:test';
 import { CategoryService } from './category.service';
 import type { Category } from '@/lib/types';
@@ -10,7 +6,6 @@ import { CATEGORY_COLORS } from '@/lib/category-colors';
 describe('CategoryService', () => {
   describe('create', () => {
     it('should create a new category with valid input', async () => {
-      // Create mock database
       const mockCategory: Category = {
         id: 'cat-1',
         workspace_id: 'workspace-1',

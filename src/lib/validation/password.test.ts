@@ -188,11 +188,11 @@ describe('Password Validation Constants', () => {
     });
 
     it('should return "strong" for passwords meeting all three requirements', () => {
-      expect(getPasswordStrength('SecureP@ssw0rd')).toBe('strong'); // length + letter + number/special
-      expect(getPasswordStrength('MyPassword123!')).toBe('strong'); // length + letter + number/special
+      expect(getPasswordStrength('SecureP@ssw0rd')).toBe('strong');
+      expect(getPasswordStrength('MyPassword123!')).toBe('strong');
       expect(getPasswordStrength('lettersAndNumbers123')).toBe('strong'); // length + letter + number
       expect(getPasswordStrength('LongEnough!!')).toBe('strong'); // length (12) + letter + special
-      expect(getPasswordStrength('password12345')).toBe('strong'); // length + letter + number
+      expect(getPasswordStrength('password12345')).toBe('strong');
     });
   });
 

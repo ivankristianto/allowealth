@@ -48,7 +48,6 @@ const variantClasses: Record<string, string> = {
 
 let formattedAmount = formatCurrency(amount, currency);
 
-// Add sign if requested and amount is not zero
 if (showSign && amount !== 0) {
   const sign = amount > 0 ? '+' : '';
   formattedAmount = sign + formattedAmount;

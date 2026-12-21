@@ -50,7 +50,6 @@ const serializedData = JSON.stringify(data)
   .replace(/>/g, '\\u003e')
   .replace(/&/g, '\\u0026');
 
-// Generate unique ID for this chart instance
 const chartId = `financial-velocity-chart-${Math.random().toString(36).slice(2, 11)}`;
 ---
 
@@ -160,9 +159,6 @@ const chartId = `financial-velocity-chart-${Math.random().toString(36).slice(2, 
     return value || fallback;
   }
 
-  /**
-   * Update chart colors based on current theme
-   */
   function updateChartThemeColors(): void {
     const theme = getChartThemeColors();
     const incomeColor = readThemeColor('--color-success', colors.success);
@@ -198,9 +194,6 @@ const chartId = `financial-velocity-chart-${Math.random().toString(36).slice(2, 
     });
   }
 
-  /**
-   * Initialize financial velocity chart with Chart.js
-   */
   function initFinancialVelocityChart(
     chartId: string,
     data: TrendDataPoint[],
@@ -209,7 +202,6 @@ const chartId = `financial-velocity-chart-${Math.random().toString(36).slice(2, 
     const canvas = document.getElementById(chartId) as HTMLCanvasElement;
     if (!canvas) return;
 
-    // Destroy existing chart if it exists
     if (charts[chartId]?.chart) {
       charts[chartId].chart.destroy();
     }

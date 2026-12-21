@@ -21,12 +21,10 @@ if (!hasWorkspace(user)) return Astro.redirect('/login');
 const currentPath = '/accounts';
 const isAdmin = user.role === 'admin';
 
-// Fetch closed accounts
 const closedAccounts = await accountService.findAllClosed(user.workspaceId);
 const categories = await accountCategoryService.findAll(user.workspaceId);
 const categoriesById = new Map(categories.map((c) => [c.id, c]));
 
-// Format closed date for display
 const formatClosedDate = (date: Date | null): string => {
   if (!date) return 'Unknown';
   return new Date(date).toLocaleDateString('en-US', {

@@ -271,7 +271,6 @@ describe('ScheduleService', () => {
     });
     expect(byReceipt!.payment_day).toEqual({ day: 31, source: 'last_receipt' });
     expect(byReceipt!.last_receipt_date).toBe('2026-10-31');
-    // A received month has a receipt, not an estimate
     expect(byReceipt!.cells[9]).toMatchObject({ basis: 'received', estimated_date: null });
     expect(year.summary.next_payment_date).toBe('2026-12-28');
 
@@ -541,7 +540,6 @@ describe('ScheduleService', () => {
         [octoberDividend]: true,
         [intoBond]: false,
       });
-      // A wider candidate can still be linked
       await service.linkReceipt(ws, user, { transaction_id: octoberDividend, account_id: bond });
       const afterLink = await service.listReceiptCandidates(ws, bond, '2026-10');
       expect(afterLink.find((row) => row.linked)?.transaction_id).toBe(octoberDividend);
@@ -825,7 +823,6 @@ describe('ScheduleService', () => {
       });
       const result = await service.getYear(ws, { year: 2026 }, NOW);
       expect(result.missed_count).toBe(1);
-      // The passive income figure under the grid follows the grid: April, not May
       expect(result.realized.passive_income_totals.months[3]).toBe('16500000');
       expect(result.realized.passive_income_totals.months[4]).toBe('0');
 

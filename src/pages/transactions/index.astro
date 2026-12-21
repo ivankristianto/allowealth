@@ -57,16 +57,13 @@ const workspaceCurrencies = [
   ...(workspaceCurrencyConfig.secondary ? [workspaceCurrencyConfig.secondary] : []),
 ];
 
-// Get query parameters for filtering
 const url = new URL(Astro.url);
 const searchParams = Object.fromEntries(url.searchParams.entries());
 
-// Pagination
 const page = parseInt(searchParams.page || '1');
 const pageSize = PAGINATION.DEFAULT_PAGE_SIZE;
 const offset = (page - 1) * pageSize;
 
-// Get filter values - default to 'expense' (no 'all' option)
 const typeFilter = (searchParams.type === 'income' ? 'income' : 'expense') as 'income' | 'expense';
 const activeFilters = narrowingFiltersFrom(url.searchParams);
 const {
@@ -114,7 +111,6 @@ const filters = {
   offset,
 };
 
-// Fetch transactions from database
 const rawTransactions = await transactionService.findAll(filters, perf);
 
 // Transform Drizzle result to TransactionOutput format (shared with API endpoint)
@@ -122,7 +118,6 @@ const transactions: TransactionOutput[] = trackPhaseSync('transform', perf, () =
   rawTransactions.map(transformTransaction)
 );
 
-// Get total count for pagination (without limit/offset)
 const { limit, offset: _, ...countFilters } = filters;
 const total = await transactionService.count(countFilters, perf);
 // Whole-day totals for the date headers; the page can end mid-day
@@ -184,7 +179,6 @@ const [availableMonthsFromDb, monthlySummary, memberRows] = await Promise.all([
   transactionService.getTransactionMembers(user.workspaceId, { currency: selectedCurrency }, perf),
 ]);
 
-// Build member options from SQL result
 const memberNameMap = new Map<string, string>();
 for (const member of memberRows) {
   memberNameMap.set(member.id, member.name);
@@ -216,17 +210,14 @@ const compareMonthKeys = (monthA: string, monthB: string) => {
   return aYear !== bYear ? bYear - aYear : bMonth - aMonth;
 };
 
-// Current month key - always use today's month as the default
 const currentMonthKey = todayMonthKey;
 
-// Ensure current month is always in the available months list (even if no data)
 if (!availableMonthsWithLabels.some((m) => m.key === todayMonthKey)) {
   const todayLabel = formatMonthKey(todayMonthKey);
   availableMonthsWithLabels.push({ key: todayMonthKey, label: todayLabel });
   availableMonths.push(todayMonthKey);
 }
 
-// Ensure the active month is always represented in selector/state options.
 if (!availableMonthsWithLabels.some((m) => m.key === effectiveMonth)) {
   availableMonthsWithLabels.push({
     key: effectiveMonth,
@@ -243,7 +234,6 @@ const monthlyIncome = monthlySummary.income;
 const monthlyExpenses = monthlySummary.expenses;
 const expenseCount = monthlySummary.transactionCount;
 
-// Build base URL for navigation
 const buildBaseUrl = () => {
   const params = new URLSearchParams();
   params.set('type', typeFilter);
@@ -445,7 +435,6 @@ perf?.recordMilestone('preRender.elapsed');
 </ProtectedLayout>
 
 <script>
-  // Initialize the interactive transactions page
   import { initTransactionsPage } from '@/components/organisms/TransactionsPage.client';
   initTransactionsPage();
 </script>

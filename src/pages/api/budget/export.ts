@@ -54,7 +54,6 @@ export const GET: APIRoute = async (context) => {
     const monthPadded = month.toString().padStart(2, '0');
     const filename = `budget-${year}-${monthPadded}.csv`;
 
-    // Return CSV file
     return new Response(csv, {
       status: 200,
       headers: {

@@ -124,7 +124,6 @@ try {
   cached = await cache.get<LayoutData>(cacheKey);
 } catch (cacheReadErr) {
   console.warn('Cache read failed, falling back to database:', cacheReadErr);
-  // Continue to DB fetch path
 }
 
 if (cached) {

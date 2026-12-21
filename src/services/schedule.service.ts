@@ -263,7 +263,6 @@ export class ScheduleService {
   }
 
   // -------------------------------------------------------------------------
-  // Settings
   // -------------------------------------------------------------------------
 
   async getSettings(workspaceId: string): Promise<ScheduleSettings> {
@@ -321,7 +320,6 @@ export class ScheduleService {
   }
 
   // -------------------------------------------------------------------------
-  // One holding
   // -------------------------------------------------------------------------
 
   /** The schedule of one account with its hand edits and rate changes. */
@@ -631,7 +629,6 @@ export class ScheduleService {
       nextMonth
     );
 
-    // The stored payout account wins; else where earlier receipts landed
     const payoutAccounts = schedule.payout_account_id
       ? new Set([schedule.payout_account_id])
       : ((await this.learnedPayoutAccounts(workspaceId, gainIds, accountId)).get(accountId) ??
@@ -697,7 +694,6 @@ export class ScheduleService {
     return rows.flatMap((row): ReceiptCandidate[] => {
       const linked = row.linked_account_id === accountId;
       const issue = issueOf(row);
-      // A link to another month of this holding belongs to that month's list
       if (linked && paidFor(row) !== month) return [];
       if (!linked && issue !== null) return [];
       // Money dated next month is that month's own payment until that month has its receipt
@@ -2107,7 +2103,6 @@ export class ScheduleService {
   }
 
   // -------------------------------------------------------------------------
-  // Expenses for a calendar year
   // -------------------------------------------------------------------------
 
   /** Recurring bills and installments per month of a calendar year, by arithmetic from templates. */
@@ -2282,7 +2277,6 @@ export class ScheduleService {
   }
 
   // -------------------------------------------------------------------------
-  // Any run of months
   // -------------------------------------------------------------------------
 
   /**

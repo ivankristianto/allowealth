@@ -1,7 +1,3 @@
-/**
- * Email Provider Factory
- */
-
 import type { EmailProvider } from './types';
 import { consoleProvider } from './console.provider';
 import { sendgridProvider } from './sendgrid.provider';

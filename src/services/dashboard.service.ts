@@ -42,16 +42,10 @@ export interface TotalAccounts {
   byCurrency: CurrencyAmount[];
 }
 
-/**
- * Total debt grouped by currency
- */
 export interface TotalDebt {
   byCurrency: CurrencyAmount[];
 }
 
-/**
- * Monthly spending summary
- */
 export interface MonthlySpent {
   total: string;
   budgetedTotal: string;
@@ -60,9 +54,6 @@ export interface MonthlySpent {
   remaining: string;
 }
 
-/**
- * Monthly income summary
- */
 export interface MonthlyIncome {
   total: string;
 }
@@ -80,9 +71,6 @@ export interface TopCategoryExpense extends DashboardCategoryExpense {
   breakdown?: DashboardCategoryExpense[];
 }
 
-/**
- * Budget alert details
- */
 export interface BudgetAlert {
   category: string;
   budget: string;
@@ -93,18 +81,12 @@ export interface BudgetAlert {
   overage: string;
 }
 
-/**
- * Budget health summary
- */
 export interface BudgetHealth {
   alertCount: number;
   status: 'healthy' | 'warning' | 'exceeded';
   alerts: BudgetAlert[];
 }
 
-/**
- * Account update reminder
- */
 export interface AccountReminder {
   accountId: string;
   accountName: string;
@@ -116,9 +98,6 @@ export interface AccountReminder {
   currency: string;
 }
 
-/**
- * Complete dashboard data
- */
 export interface DashboardData {
   totalAccounts: TotalAccounts;
   totalDebt: TotalDebt;
@@ -159,9 +138,6 @@ interface DashboardPeriod {
   endDate: Date;
 }
 
-/**
- * Dashboard data aggregation service
- */
 export class DashboardService {
   private get schema() {
     return getActiveSchema();
@@ -209,7 +185,6 @@ export class DashboardService {
         currentYear ??= today.year;
       }
 
-      // Try cache first
       const cache = getCacheManager();
       const cacheKey = CacheKeys.dashboard(workspaceId, currentYear, currentMonth, currency);
 
@@ -225,7 +200,6 @@ export class DashboardService {
         throw new Error(`Invalid year: ${currentYear}. Must be between 2000 and 2100.`);
       }
 
-      // Cache miss - fetch from database
       // Transaction date inputs store calendar days as UTC timestamps.
       const period: DashboardPeriod = {
         month: currentMonth,
@@ -242,7 +216,6 @@ export class DashboardService {
 
       const result: DashboardData = { ...accountsData, ...monthly, recentTransactions };
 
-      // Cache the result
       await cache.set(cacheKey, result, {
         ttl: 3600,
         tags: [CacheTags.workspace(workspaceId)],
@@ -264,7 +237,6 @@ export class DashboardService {
     totalDebt: TotalDebt;
     accountReminders: AccountReminder[];
   }> {
-    // Single query to get all accounts
     const workspaceAccounts = await trackQuery('DashboardService.getAccounts', perf, async () =>
       this.db.query.accounts.findMany({
         where: and(
@@ -274,7 +246,6 @@ export class DashboardService {
       })
     );
 
-    // Group totals by currency dynamically (supports any configured currency code)
     const accountBalancesByCurrency = new Map<Currency, string[]>();
     const debtBalancesByCurrency = new Map<Currency, string[]>();
 
@@ -323,7 +294,6 @@ export class DashboardService {
       }
     }
 
-    // Sort reminders by priority
     const priorityValue = { high: 3, medium: 2, low: 1 };
     reminders.sort((a, b) => {
       const priorityDiff = priorityValue[b.priority] - priorityValue[a.priority];
@@ -475,12 +445,10 @@ export class DashboardService {
     limit: number,
     perf?: PerfCollector
   ): Promise<DashboardData['recentTransactions']> {
-    // Validate limit
     if (limit < 1 || limit > 100) {
       throw new Error(`Invalid limit: ${limit}. Must be between 1 and 100.`);
     }
 
-    // Get recent transactions
     const recentTransactions = await trackQuery(
       'DashboardService.getRecentTransactions',
       perf,
@@ -515,7 +483,6 @@ export class DashboardService {
         })
     );
 
-    // Map transaction_date to transactionDate for the return type
     return recentTransactions.map((tx) => ({
       id: tx.id,
       type: tx.type,

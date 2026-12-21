@@ -1,9 +1,3 @@
-/**
- * Installer page client script
- *
- * Handles form submission, password confirmation, and error display.
- */
-
 import { setButtonLoading } from '@/lib/client-utils';
 
 let controller: AbortController | null = null;

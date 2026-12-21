@@ -19,10 +19,8 @@
  * @param {string} className - Additional CSS classes
  */
 
-// External packages
 import { Sparkles, X } from '@lucide/astro';
 
-// Internal aliases - components
 import IconBadge from '@components/atoms/IconBadge.astro';
 
 export interface Props {
@@ -57,13 +55,10 @@ if (!show) return null;
 const bannerClasses = [
   // Base styling with indigo tint
   'bg-info/5 border border-info/10 rounded-card',
-  // Padding — compact on mobile
   'p-4 sm:p-6 lg:p-8',
-  // Layout — horizontal from sm breakpoint
   'flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6',
   // Position relative for dismiss button
   'relative',
-  // Additional classes
   className,
 ]
   .filter(Boolean)

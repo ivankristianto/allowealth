@@ -17,7 +17,6 @@ const WHOLE_UNIT_CURRENCIES: ReadonlySet<Currency> = new Set<Currency>(['IDR', '
 
 export type DecimalInput = string | number | Decimal;
 
-/** Strict parse: throws on anything that is not a finite decimal. */
 export function toDecimal(value: DecimalInput): Decimal {
   const parsed = new FinanceDecimal(value);
   if (!parsed.isFinite()) {
@@ -42,7 +41,6 @@ export function roundMoney(value: DecimalInput, currency: Currency): Decimal {
   return toDecimal(value).toDecimalPlaces(reportingDecimals(currency), Decimal.ROUND_HALF_UP);
 }
 
-/** Serialize a derived amount at the currency's reporting precision. */
 export function moneyString(value: DecimalInput, currency: Currency): string {
   return fixed(toDecimal(value), reportingDecimals(currency));
 }
@@ -70,7 +68,6 @@ export function percentString(value: DecimalInput, decimals = PERCENT_DECIMALS):
   return fixed(toDecimal(value), decimals);
 }
 
-/** `part / total * 100`, or null when the total is zero. */
 export function percentOf(part: DecimalInput, total: DecimalInput): Decimal | null {
   const denominator = toDecimal(total);
   if (denominator.isZero()) return null;

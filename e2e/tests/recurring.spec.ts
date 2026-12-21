@@ -13,7 +13,6 @@ test.describe('Recurring transactions', () => {
     // Day 1 of the current month is always due, so the occurrence is confirmable on any date.
     const startMonth = new Date().toISOString().slice(0, 7);
 
-    // An old link that asks for All lands on the Income tab
     await page.goto('/recurring?type=all');
     await expect(page.locator('[data-filter-type="all"]')).toHaveCount(0);
     await expect(page.locator('[data-filter-type="income"]')).toHaveAttribute(
@@ -59,7 +58,6 @@ test.describe('Recurring transactions', () => {
     await form.locator('button[type="submit"]').click();
 
     await expect(page.locator('#recurring-template-drawer.drawer-open')).toHaveCount(0);
-    // Saving an expense from the Income tab opens the Expenses tab, where the new row is
     await expect(page.locator('[data-filter-type="expense"]')).toHaveAttribute(
       'aria-pressed',
       'true'

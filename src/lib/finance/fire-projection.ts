@@ -70,7 +70,6 @@ function clamp(value: Decimal, min: Decimal, max: Decimal): Decimal {
   return FinanceDecimal.max(min, FinanceDecimal.min(value, max));
 }
 
-/** Years to project: up to the top of the target age range, at least five. */
 export function projectionHorizon(asOf: string, birthYear: number | null): number {
   if (birthYear === null) return HORIZON_WITHOUT_AGE;
   const age = Number(asOf.slice(0, 4)) - birthYear;
@@ -151,7 +150,6 @@ export function projectPortfolio(inputs: ProjectionInputs, options: ProjectionOp
   return { years, reachesPrimary, reachesConservative };
 }
 
-/** The projected row for an age, null when the age is outside the projected years. */
 export function yearAtAge(projection: Projection, age: number): ProjectionYear | null {
   return projection.years.find((year) => year.age === age) ?? null;
 }

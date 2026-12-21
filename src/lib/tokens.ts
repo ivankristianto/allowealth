@@ -90,7 +90,6 @@ export const colors = {
   success: '#047857', // was '#10b981' — emerald-700
   info: '#0369a1', // sky-700, AA as text
 
-  // Slate color scale
   slate: {
     50: '#f8fafc',
     100: '#f1f5f9',
@@ -127,7 +126,6 @@ export const colors = {
     600: '#0284c7',
   } as const,
 
-  // Rose color scale
   rose: {
     50: '#fff1f2',
     100: '#ffe4e6',
@@ -197,15 +195,15 @@ export const fonts = {
 // Accessibility-adjusted font sizes (min 13px for readability)
 export const fontSizes = {
   xs: '0.8125rem', // 13px - minimum accessible size
-  sm: '0.875rem', // 14px
+  sm: '0.875rem',
   base: '0.9375rem', // 15px - accessible body text
   md: '1rem', // 16px
-  lg: '1.0625rem', // 17px
-  xl: '1.25rem', // 20px
+  lg: '1.0625rem',
+  xl: '1.25rem',
   '2xl': '1.5rem', // 24px
   '3xl': '1.875rem', // 30px
-  '4xl': '2.25rem', // 36px
-  '5xl': '3rem', // 48px
+  '4xl': '2.25rem',
+  '5xl': '3rem',
   '6xl': '3.75rem', // 60px
 } as const;
 
@@ -223,7 +221,7 @@ export const fontWeights = {
  * ======================================== */
 
 export const spacing = {
-  card: '1.5rem', // 24px - card padding
+  card: '1.5rem',
   cardLg: '2rem', // 32px - large card padding (PoC)
   section: '2rem', // 32px - section gaps
   form: '1rem', // 16px - form field gaps
@@ -258,9 +256,9 @@ export const breakpoints = {
  * ======================================== */
 
 export const animationDuration = {
-  fast: 0.15, // 150ms
-  normal: 0.3, // 300ms
-  slow: 0.5, // 500ms
+  fast: 0.15,
+  normal: 0.3,
+  slow: 0.5,
 } as const;
 
 /* ========================================
@@ -330,9 +328,6 @@ export function getStatusBadgeClasses(status: BudgetStatusClassName): string {
   return `${baseClasses} ${statusClasses[status]}`;
 }
 
-/**
- * Format account type for display
- */
 export function formatAccountType(type: string): string {
   const labels: Record<string, string> = {
     bank_account: 'Bank Account',

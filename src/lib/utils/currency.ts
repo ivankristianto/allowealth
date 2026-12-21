@@ -1,14 +1,10 @@
 import Decimal from 'decimal.js';
 import type { Currency } from '@/lib/enums';
 
-/**
- * Currency parsing and arithmetic utilities
- */
-
 // Configure Decimal.js for financial applications
 Decimal.set({
   precision: 28, // Standard financial precision
-  rounding: Decimal.ROUND_HALF_UP, // Commercial rounding
+  rounding: Decimal.ROUND_HALF_UP,
 });
 
 /**
@@ -45,19 +41,16 @@ export function parseCurrencyInput(input: string): string {
   // Remove all non-numeric characters except dots and minus
   let cleaned = trimmed.replace(/[^\d.,-]/g, '');
 
-  // Validate we have something reasonable left
   if (!cleaned || cleaned === '' || cleaned === '-' || cleaned === '.' || cleaned === ',') {
     return '0';
   }
 
-  // Check for invalid patterns (multiple dots/commas in wrong places)
   const dotCount = (cleaned.match(/\./g) || []).length;
   const commaCount = (cleaned.match(/,/g) || []).length;
   if (dotCount > 1 || commaCount > 1) {
     return '0';
   }
 
-  // Handle multipliers
   const multiplierMatch = cleaned.match(/^([\d.,]+)([mkMK])$/i);
   if (multiplierMatch) {
     const numStr = multiplierMatch[1];

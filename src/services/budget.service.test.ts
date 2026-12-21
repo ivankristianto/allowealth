@@ -24,7 +24,6 @@ describe('BudgetService', () => {
     // Reset cache manager to prevent stale data across tests
     resetCacheManager();
 
-    // Create fresh mock database and service for each test
     mockDb = createMockDatabase();
     budgetService = new BudgetService(mockDb);
     resetMockDatabase(mockDb);
@@ -60,7 +59,6 @@ describe('BudgetService', () => {
       const lines = csv.split('\n');
       expect(lines[0]).toBe('budget_id,budget_name,budget_amount');
 
-      // Check category rows
       expect(lines[1]).toContain('budget-1');
       expect(lines[1]).toContain('Food & Groceries');
       expect(lines[1]).toContain('6000000');
@@ -124,7 +122,6 @@ describe('BudgetService', () => {
 
       const csv = await budgetService.exportToCSV(userId, year, month, currency);
 
-      // Check that category name with special characters is properly quoted and escaped
       expect(csv).toContain('"Food, Drinks & ""Snacks"""');
     });
 
@@ -595,7 +592,7 @@ describe('BudgetService', () => {
       });
 
       (mockDb.query.categories.findFirst as any).mockResolvedValue(mockCategory);
-      (mockDb.query.budgets.findFirst as any).mockResolvedValue(null); // No budget set
+      (mockDb.query.budgets.findFirst as any).mockResolvedValue(null);
 
       (mockDb.select as any).mockReturnValue({
         from: mock(() => ({

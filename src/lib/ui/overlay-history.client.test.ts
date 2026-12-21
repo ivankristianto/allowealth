@@ -128,7 +128,6 @@ describe('overlay history', () => {
     let position = -1;
     await afterOverlayHistory().then(() => (position = fake.position()));
     expect(position).toBe(0);
-    // Nothing pending: it resolves before a timer could run
     const order: string[] = [];
     const timer = new Promise<void>((resolve) =>
       setTimeout(() => {

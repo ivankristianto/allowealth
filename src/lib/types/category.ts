@@ -35,7 +35,6 @@ export interface CategoryOutput extends Omit<Category, 'workspace_id' | 'created
   transaction_count?: number; // Number of transactions using this category
 }
 
-// Budget status for a category
 export interface CategoryBudgetStatus {
   category_id: string;
   category_name: string;

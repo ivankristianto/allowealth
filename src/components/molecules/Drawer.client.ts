@@ -59,7 +59,7 @@ function initDrawer(drawerElement: Element): void {
 
   function initSwipeGesture(): void {
     if (window.innerWidth >= LG_BREAKPOINT) return;
-    if (swipeGesture) return; // already initialized
+    if (swipeGesture) return;
 
     const contentEl = drawer.querySelector<HTMLElement>('[data-drawer-content]');
     const backdropEl = drawer.querySelector<HTMLElement>('[data-drawer-backdrop]');

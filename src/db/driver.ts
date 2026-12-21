@@ -23,14 +23,8 @@ export interface DatabaseDriver {
    */
   prepare(sql: string): PreparedStatement;
 
-  /**
-   * Close the database connection
-   */
   close(): void;
 
-  /**
-   * Open a database connection (for drivers that support it)
-   */
   open?(): void;
 
   /**
@@ -88,6 +82,5 @@ export interface RunResult {
   /** Number of rows affected */
   changes: number;
 
-  /** Row ID of the last inserted row */
   lastInsertRowid: number | bigint;
 }

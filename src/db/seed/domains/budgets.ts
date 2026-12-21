@@ -1,10 +1,6 @@
 import { SEEDER_CONFIG } from '../config';
 /* eslint-disable no-console -- Console output is intentional for seeder progress feedback */
 
-/**
- * Budgets Seeder
- */
-
 import { db } from '@/db';
 import { budgets } from '@/db/schema';
 import { nanoid } from 'nanoid';

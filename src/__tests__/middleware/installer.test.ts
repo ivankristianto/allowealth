@@ -4,7 +4,6 @@ import * as realMigrate from '@/db/migrate';
 import * as realDetection from '@/lib/installer/detection';
 import { mockModuleForFile } from '@/lib/test-helpers/mock-module';
 
-// Mock detection functions
 const mockIsMigrationApplied = mock(() => true as boolean);
 const mockHasUsers = mock(() => true as boolean);
 const mockRunSqliteMigrations = mock(() => {});

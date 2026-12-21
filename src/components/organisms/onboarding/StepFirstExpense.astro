@@ -282,7 +282,6 @@ import Button from '@/components/atoms/Button.astro';
       const description = (formData.get('description') as string).trim();
       const transactionDate = formData.get('transactionDate') as string;
 
-      // Get currency from the selected account option
       const selectedOption = accountSelect?.selectedOptions[0];
       const rawCurrency = selectedOption?.dataset.currency || '';
       const currency: Currency = isValidCurrency(rawCurrency) ? rawCurrency : 'IDR';

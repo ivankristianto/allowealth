@@ -35,12 +35,10 @@ export const summaryToneFill: Record<SummaryTone, string> = {
   info: 'bg-info',
 };
 
-/** Positive and zero read as success, negative as danger. */
 export function signTone(amount: number): SummaryTone {
   return amount < 0 ? 'danger' : 'success';
 }
 
-/** Four figures wrap to two rows of two; up to three share one row. */
 export function summaryPhoneColumns(count: number): string {
   if (count >= 4 || count === 2) return 'grid-cols-2';
   if (count === 3) return 'grid-cols-3';

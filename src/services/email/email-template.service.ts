@@ -1,28 +1,13 @@
-/**
- * Email Template Service
- *
- * Generates consistent HTML email templates with shared styling.
- */
-
-/**
- * Email template result
- */
 export interface EmailTemplate {
   subject: string;
   html: string;
 }
 
-/**
- * Password reset template options
- */
 export interface PasswordResetOptions {
   resetUrl: string;
   expiresIn: string;
 }
 
-/**
- * Workspace invitation template options
- */
 export interface WorkspaceInvitationOptions {
   inviteUrl: string;
   inviterName: string;
@@ -30,9 +15,6 @@ export interface WorkspaceInvitationOptions {
   expiresIn: string;
 }
 
-/**
- * Email change verification template options
- */
 export interface EmailChangeVerificationOptions {
   verificationUrl: string;
   userName: string;
@@ -48,9 +30,6 @@ export interface EmailChangeNoticeOptions {
   securityUrl: string;
 }
 
-/**
- * Email Template Service
- */
 /** Escape HTML special characters to prevent injection */
 function escapeHtml(str: string): string {
   return str
@@ -70,9 +49,6 @@ export class EmailTemplateService {
   private readonly primaryColor = '#2563eb';
   private readonly appName = 'Expenses App';
 
-  /**
-   * Generate wrapper HTML with consistent styling
-   */
   private wrap(content: string): string {
     const year = new Date().getFullYear();
 
@@ -130,9 +106,6 @@ export class EmailTemplateService {
 `.trim();
   }
 
-  /**
-   * Generate email change verification template
-   */
   emailChangeVerification(options: EmailChangeVerificationOptions): EmailTemplate {
     const { verificationUrl, userName, newEmail } = options;
 
@@ -186,9 +159,6 @@ ${this.button('Review Security Settings', securityUrl)}
     };
   }
 
-  /**
-   * Generate password reset email template
-   */
   passwordReset(options: PasswordResetOptions): EmailTemplate {
     const { resetUrl, expiresIn } = options;
 
@@ -214,9 +184,6 @@ ${this.button('Reset Password', resetUrl)}
     };
   }
 
-  /**
-   * Generate workspace invitation email template
-   */
   workspaceInvitation(options: WorkspaceInvitationOptions): EmailTemplate {
     const { inviteUrl, inviterName, workspaceName, expiresIn } = options;
 

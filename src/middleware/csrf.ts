@@ -30,7 +30,6 @@ export const csrf: MiddlewareHandler = async (context, next) => {
   const isApiRequest = pathname.startsWith('/api/');
   const isAuthenticated = !!context.locals.session;
 
-  // Validate CSRF token on state-changing API requests for authenticated users
   if (
     isAuthenticated &&
     isApiRequest &&
@@ -57,7 +56,6 @@ export const csrf: MiddlewareHandler = async (context, next) => {
     }
   }
 
-  // Ensure CSRF cookie exists for authenticated page loads
   if (isAuthenticated && !isApiRequest) {
     const existingToken = getCsrfTokenFromCookie(context.cookies);
     if (existingToken) {

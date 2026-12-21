@@ -1,9 +1,3 @@
-/**
- * Cache Tags
- *
- * Tag constants and builders for cache invalidation.
- */
-
 export const CacheTags = {
   /** Workspace-scoped tag: workspace:{id} */
   workspace: (id: string): string => `workspace:${id}`,

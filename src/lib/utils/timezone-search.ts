@@ -79,7 +79,6 @@ export function modernTimeZoneName(timeZone: string): string {
   return MODERN_ZONE_NAMES[timeZone] ?? timeZone;
 }
 
-/** True when both IDs name the same zone, under either spelling. */
 export function isSameTimeZone(a: string, b: string): boolean {
   return a === b || modernTimeZoneName(a) === modernTimeZoneName(b);
 }

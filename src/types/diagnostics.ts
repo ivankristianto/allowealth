@@ -59,7 +59,6 @@ export interface DiagnosticsData {
   timestamp: string; // ISO 8601
 }
 
-// Sensitive variable patterns (passwords, keys, secrets)
 export const SENSITIVE_PATTERNS = [
   /password/i,
   /secret/i,

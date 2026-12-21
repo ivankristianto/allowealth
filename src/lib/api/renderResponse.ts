@@ -20,13 +20,10 @@ export const HTML_RENDER_REQUEST_REQUIRED_MESSAGE =
   'HTML partial requests require X-Requested-With: XMLHttpRequest.';
 
 export interface RenderHelper {
-  /** Check if the request wants HTML response */
   wantsHtml: () => boolean;
   /** Check if the request wants JSON response (default) */
   wantsJson: () => boolean;
-  /** Get the requested format */
   getFormat: () => RenderFormat;
-  /** Return an HTML response */
   html: (content: string, status?: number) => Response;
   /** Return a JSON response (uses successResponse wrapper) */
   json: (data: unknown, status?: number) => Response;
@@ -89,7 +86,6 @@ export function createRenderHelper(url: URL, request?: Request): RenderHelper {
 
     error: (message: string, status = 400) => {
       if (format === 'html') {
-        // Return error as HTML alert
         const errorHtml = `
           <div class="alert alert-danger rounded-xl" role="alert">
             <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">

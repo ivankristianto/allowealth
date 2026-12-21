@@ -34,7 +34,6 @@ export function stripAmountFormatting(value: string, currency: Currency = 'IDR')
   // For currencies where thousands separator is '.' and decimal is ','
   // (e.g., IDR: 2.400.000,50 → 2400000.50)
   if (meta.thousandsSeparator === '.' && meta.decimalSeparator === ',') {
-    // Find last comma — if it exists and has digits after it, treat as decimal
     const lastComma = cleaned.lastIndexOf(',');
     if (lastComma !== -1) {
       const afterLastComma = cleaned.substring(lastComma + 1);
@@ -48,7 +47,6 @@ export function stripAmountFormatting(value: string, currency: Currency = 'IDR')
       if (!hasDots && (commaCount > 1 || afterLastComma.length >= 3)) {
         cleaned = cleaned.replace(/,/g, '');
       } else {
-        // Comma is decimal separator: remove dots (thousands), replace comma with dot
         const beforeDecimal = cleaned.substring(0, lastComma).replace(/\./g, '');
         cleaned = `${beforeDecimal}.${afterLastComma}`;
       }
@@ -65,7 +63,6 @@ export function stripAmountFormatting(value: string, currency: Currency = 'IDR')
         // Single dot with 1-2 digits after → treat as decimal point
         // e.g., '2400000.50' → '2400000.50' (no change needed)
       } else {
-        // Multiple dots or dot with 3+ digits → thousands separators
         cleaned = cleaned.replace(/\./g, '');
       }
     }
@@ -95,7 +92,6 @@ export function formatAmountForDisplay(value: string, currency: Currency = 'IDR'
 
   const meta = CURRENCY_META[currency];
 
-  // Use Intl.NumberFormat for proper locale-aware formatting
   const formatter = new Intl.NumberFormat(meta.locale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: meta.decimals,
@@ -286,7 +282,6 @@ export function attachAmountFormatter(
   input.addEventListener('input', handleInput);
   input.addEventListener('blur', handleBlur);
 
-  // Format the initial value if present
   if (input.value) {
     input.value = formatAmountForTyping(input.value, currentCurrency);
   }

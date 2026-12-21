@@ -45,7 +45,6 @@ afterEach(() => {
   memory.raw.close();
 });
 
-/** Requests a reset and returns the raw token from the emailed link. */
 async function requestToken(email = EMAIL): Promise<string> {
   await service.requestPasswordReset(email);
   return new URL(sentEmails.at(-1)!.resetUrl).searchParams.get('token')!;

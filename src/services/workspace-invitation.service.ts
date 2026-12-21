@@ -41,14 +41,8 @@ import { hashOpaqueToken } from '@/lib/crypto/token-hash';
 
 const workspaceInvitationEmailService = new EmailService();
 
-/**
- * Invitation expiration time in days
- */
 const INVITATION_EXPIRY_DAYS = 7;
 
-/**
- * Invitation expiration time in milliseconds
- */
 const INVITATION_EXPIRY_MS = INVITATION_EXPIRY_DAYS * 24 * 60 * 60 * 1000;
 
 /**
@@ -75,19 +69,10 @@ export const createInvitationSchema = object({
   role: picklist(['admin', 'member']),
 });
 
-/**
- * Input types inferred from validation schema
- */
 export type CreateInvitationInput = InferInput<typeof createInvitationSchema>;
 
-/**
- * Invitation type inferred from schema
- */
 export type WorkspaceInvitation = typeof workspaceInvitationsSchema.$inferSelect;
 
-/**
- * Workspace Invitation Service
- */
 export class WorkspaceInvitationService {
   private get schema() {
     return getActiveSchema();
@@ -109,10 +94,8 @@ export class WorkspaceInvitationService {
    * @throws {WorkspaceInvitationServiceError} If workspace not found or validation fails
    */
   async create(input: CreateInvitationInput): Promise<WorkspaceInvitation> {
-    // Validate input using the service schema
     const validated = parse(createInvitationSchema, input);
 
-    // Check if workspace exists
     await this.ensureWorkspaceExists(validated.workspaceId);
 
     const id = nanoid();
@@ -136,7 +119,6 @@ export class WorkspaceInvitationService {
       })
       .returning();
 
-    // Send invitation email
     await this.sendInvitationEmail(invitation, token);
 
     return invitation;
@@ -183,7 +165,6 @@ export class WorkspaceInvitationService {
    * @throws {WorkspaceInvitationServiceError} If workspace not found
    */
   async findPendingByWorkspace(workspaceId: string): Promise<WorkspaceInvitation[]> {
-    // Check if workspace exists
     await this.ensureWorkspaceExists(workspaceId);
 
     const now = new Date();
@@ -211,7 +192,6 @@ export class WorkspaceInvitationService {
    * @throws {WorkspaceInvitationServiceError} If invitation not found, expired, or already accepted
    */
   async accept(token: string): Promise<void> {
-    // Find invitation
     const invitation = await this.findByToken(token);
 
     if (!invitation) {
@@ -222,7 +202,6 @@ export class WorkspaceInvitationService {
       );
     }
 
-    // Check if already accepted
     if (invitation.accepted_at !== null) {
       throw new WorkspaceInvitationServiceError(
         ServiceErrorCode.INVITATION_ALREADY_ACCEPTED,
@@ -231,7 +210,6 @@ export class WorkspaceInvitationService {
       );
     }
 
-    // Check if expired
     const now = new Date();
     if (invitation.expires_at < now) {
       throw new WorkspaceInvitationServiceError(
@@ -241,7 +219,6 @@ export class WorkspaceInvitationService {
       );
     }
 
-    // Mark as accepted
     const tokenHash = await hashOpaqueToken(token);
     await this.db
       .update(this.schema.workspaceInvitations)
@@ -258,7 +235,6 @@ export class WorkspaceInvitationService {
    * @throws {WorkspaceInvitationServiceError} If invitation not found
    */
   async cancel(id: string): Promise<void> {
-    // Check if invitation exists
     const invitation = await this.findById(id);
 
     if (!invitation) {
@@ -269,7 +245,6 @@ export class WorkspaceInvitationService {
       );
     }
 
-    // Delete invitation
     await this.db
       .delete(this.schema.workspaceInvitations)
       .where(eq(this.schema.workspaceInvitations.id, id));
@@ -284,7 +259,6 @@ export class WorkspaceInvitationService {
    * @throws {WorkspaceInvitationServiceError} If invitation not found or already accepted
    */
   async resend(id: string): Promise<void> {
-    // Check if invitation exists
     const invitation = await this.findById(id);
 
     if (!invitation) {
@@ -295,7 +269,6 @@ export class WorkspaceInvitationService {
       );
     }
 
-    // Check if already accepted
     if (invitation.accepted_at !== null) {
       throw new WorkspaceInvitationServiceError(
         ServiceErrorCode.INVITATION_ALREADY_ACCEPTED,
@@ -316,7 +289,6 @@ export class WorkspaceInvitationService {
       })
       .where(eq(this.schema.workspaceInvitations.id, id));
 
-    // Send invitation email
     await this.sendInvitationEmail(
       {
         ...invitation,
@@ -338,7 +310,6 @@ export class WorkspaceInvitationService {
    * @throws {WorkspaceInvitationServiceError} If invitation not found, expired, or already accepted
    */
   async validateAndGet(token: string): Promise<WorkspaceInvitation> {
-    // Find invitation
     const invitation = await this.findByToken(token);
 
     if (!invitation) {
@@ -349,7 +320,6 @@ export class WorkspaceInvitationService {
       );
     }
 
-    // Check if already accepted
     if (invitation.accepted_at !== null) {
       throw new WorkspaceInvitationServiceError(
         ServiceErrorCode.INVITATION_ALREADY_ACCEPTED,
@@ -358,7 +328,6 @@ export class WorkspaceInvitationService {
       );
     }
 
-    // Check if expired
     const now = new Date();
     if (invitation.expires_at < now) {
       throw new WorkspaceInvitationServiceError(
@@ -372,12 +341,8 @@ export class WorkspaceInvitationService {
   }
 
   // ============================================================================
-  // Private helpers
   // ============================================================================
 
-  /**
-   * Check if workspace exists, throw if not
-   */
   private async ensureWorkspaceExists(workspaceId: string): Promise<void> {
     const workspace = await this.db.query.workspaces.findFirst({
       where: eq(this.schema.workspaces.id, workspaceId),
@@ -392,21 +357,16 @@ export class WorkspaceInvitationService {
     }
   }
 
-  /**
-   * Send invitation email to the invitee
-   */
   private async sendInvitationEmail(
     invitation: WorkspaceInvitation,
     plaintextToken: string
   ): Promise<void> {
     try {
-      // Get workspace name
       const workspace = await this.db.query.workspaces.findFirst({
         where: eq(this.schema.workspaces.id, invitation.workspace_id),
       });
       const workspaceName = workspace?.name || 'Unknown Workspace';
 
-      // Get inviter name
       const inviter = invitation.invited_by_user_id
         ? await this.db.query.users.findFirst({
             where: eq(this.schema.users.id, invitation.invited_by_user_id),
@@ -414,11 +374,9 @@ export class WorkspaceInvitationService {
         : null;
       const inviterName = inviter?.name || 'Workspace administrator';
 
-      // Build invite URL
       const baseUrl = getBaseUrl();
       const inviteUrl = `${baseUrl}/signup?token=${plaintextToken}`;
 
-      // Calculate expiration time
       const expiresIn = `${INVITATION_EXPIRY_DAYS} days`;
 
       await workspaceInvitationEmailService.sendWorkspaceInvitation({

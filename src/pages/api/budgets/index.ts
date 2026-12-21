@@ -25,7 +25,6 @@ export const GET: APIRoute = async (context) => {
     const yearParam = context.url.searchParams.get('year');
     const currency = context.url.searchParams.get('currency');
 
-    // Validate required params
     if (!monthParam || !yearParam) {
       return errorResponse('month and year are required query parameters', 400, 'MISSING_PARAMS');
     }
@@ -33,7 +32,6 @@ export const GET: APIRoute = async (context) => {
     const month = parseInt(monthParam, 10);
     const year = parseInt(yearParam, 10);
 
-    // Validate month and year
     if (isNaN(month) || month < 1 || month > 12) {
       return errorResponse('month must be between 1 and 12', 400, 'INVALID_MONTH');
     }

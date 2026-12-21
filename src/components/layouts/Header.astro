@@ -23,17 +23,13 @@ import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
 import { isNavPathActive } from './nav-path';
 
 interface Props {
-  /** Page title displayed in header (required) */
   title: string;
-  /** Optional page subtitle */
   subtitle?: string;
   /** Authenticated user object */
   user?: User | null;
   /** Current URL path (passed through from layout) */
   currentPath?: string;
-  /** Workspace primary currency */
   primaryCurrency?: Currency;
-  /** Workspace secondary currency */
   secondaryCurrency?: Currency | null;
   /** User name for warm greeting */
   userName?: string;

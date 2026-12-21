@@ -470,7 +470,6 @@ export default defineCommand({
               return;
             }
 
-            // Delete in batches of 1000
             const BATCH_SIZE = 1000;
             let deleted = 0;
 

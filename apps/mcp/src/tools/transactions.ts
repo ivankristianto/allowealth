@@ -226,7 +226,6 @@ export async function handleAddTransaction(
   const { workspaceId, userId } = ctx.auth;
   const input = parse(addTransactionSchema, args);
 
-  // Resolve category
   const categoryResult = await resolveCategory(input.category_name, type, workspaceId, ctx);
   if ('error' in categoryResult) {
     return {
@@ -243,7 +242,6 @@ export async function handleAddTransaction(
     };
   }
 
-  // Resolve account
   const accountResult = await resolveAccount(input.account_name, workspaceId, ctx);
   if ('error' in accountResult) {
     return {

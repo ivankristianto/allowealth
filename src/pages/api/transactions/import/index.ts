@@ -17,7 +17,6 @@ export const POST: APIRoute = async (context) => {
     const auth = getWorkspaceUser(context);
     const { request } = context;
 
-    // Parse form data with file
     const formData = await request.formData();
     const file = formData.get('csv_file') as File;
 
@@ -29,7 +28,6 @@ export const POST: APIRoute = async (context) => {
       return errorResponse('File must be a CSV', 400);
     }
 
-    // Check file size
     if (file.size > MAX_FILE_SIZE_BYTES) {
       return errorResponse(
         `File size exceeds maximum limit of ${MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB`,
@@ -37,7 +35,6 @@ export const POST: APIRoute = async (context) => {
       );
     }
 
-    // Read file content
     const text = await file.text();
 
     // Parse CSV — strip BOM, normalize line endings for cross-platform support
@@ -59,7 +56,6 @@ export const POST: APIRoute = async (context) => {
       );
     }
 
-    // Parse header
     const headers = parseCSVLine(lines[0] ?? '');
 
     // Get column mapping from form data
@@ -125,11 +121,9 @@ function parseCSVLine(line: string): string[] {
         current += '"';
         i++; // Skip next quote
       } else {
-        // Toggle quote mode
         inQuotes = !inQuotes;
       }
     } else if (char === ',' && !inQuotes) {
-      // Field separator
       result.push(current);
       current = '';
     } else {
@@ -137,7 +131,6 @@ function parseCSVLine(line: string): string[] {
     }
   }
 
-  // Add last field
   result.push(current);
 
   return result;

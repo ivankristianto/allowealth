@@ -93,10 +93,8 @@ const filteredAccounts = accountsForEntry(sortedAccounts, type);
 const today = getCurrentDateISO(timeZone);
 const yesterday = addDaysISO(today, -1);
 
-// Filter categories by type
 const typeCategories = categories.filter((c) => c.type === type);
 
-// Sort categories by usage frequency, then alphabetically
 const usageMap = new Map(categoryUsageCounts.map((u) => [u.category_id, u.count]));
 const sortedCategories = [...typeCategories].sort((a, b) => {
   const countA = usageMap.get(a.id) || 0;
@@ -110,11 +108,9 @@ const INITIAL_CHIP_COUNT = 8;
 const visibleCategories = sortedCategories.slice(0, INITIAL_CHIP_COUNT);
 const hiddenCategories = sortedCategories.slice(INITIAL_CHIP_COUNT);
 const hasHiddenCategories = hiddenCategories.length > 0;
-// If the selected category is in the hidden set, start expanded
 const selectedInHidden =
   hasHiddenCategories && hiddenCategories.some((c) => c.id === values.category_id);
 
-// Serialize data for client-side JavaScript
 const categoriesJson = JSON.stringify(
   typeCategories.map((c) => ({
     id: c.id,
@@ -137,7 +133,6 @@ const currencyMeta = CURRENCY_META[defaultCurrency];
 // Generate unique form ID
 const formId = propFormId || `transaction-entry-form-${type}`;
 
-// Determine default date state
 const defaultDate = values.transaction_date || today;
 const defaultDatePick =
   defaultDate === today ? 'today' : defaultDate === yesterday ? 'yesterday' : 'custom';

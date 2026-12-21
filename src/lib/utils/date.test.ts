@@ -149,7 +149,7 @@ describe('month name constants', () => {
 describe('date utilities', () => {
   describe('formatDate', () => {
     test('formats date in short format', () => {
-      const date = new Date(2026, 0, 15); // January 15, 2026
+      const date = new Date(2026, 0, 15);
       const result = formatDate(date, 'short');
       expect(result).toContain('Jan');
       expect(result).toContain('15');
@@ -295,7 +295,7 @@ describe('date utilities', () => {
     });
 
     test('handles leap year February', () => {
-      const date = new Date(2024, 1, 15); // February 2024 (leap year)
+      const date = new Date(2024, 1, 15);
       const end = getEndOfMonth(date);
       expect(end.getDate()).toBe(29);
     });
@@ -387,7 +387,7 @@ describe('month key utilities', () => {
       expect(result!.start.getFullYear()).toBe(2026);
       expect(result!.start.getMonth()).toBe(0); // January
       expect(result!.start.getDate()).toBe(1);
-      expect(result!.end.getDate()).toBe(31); // Last day of January
+      expect(result!.end.getDate()).toBe(31);
     });
 
     test('sets end date to end of day for inclusive range filters', () => {
@@ -403,20 +403,20 @@ describe('month key utilities', () => {
     test('parses December correctly', () => {
       const result = parseMonthKey('12-2025');
       expect(result).not.toBeNull();
-      expect(result!.start.getMonth()).toBe(11); // December
+      expect(result!.start.getMonth()).toBe(11);
       expect(result!.end.getDate()).toBe(31);
     });
 
     test('returns null for invalid format', () => {
       expect(parseMonthKey('2026-01')).toBeNull(); // Wrong format
-      expect(parseMonthKey('1-2026')).toBeNull(); // Missing leading zero
+      expect(parseMonthKey('1-2026')).toBeNull();
       expect(parseMonthKey('invalid')).toBeNull();
       expect(parseMonthKey('')).toBeNull();
     });
 
     test('returns null for invalid month', () => {
-      expect(parseMonthKey('13-2026')).toBeNull(); // Month > 12
-      expect(parseMonthKey('00-2026')).toBeNull(); // Month < 1
+      expect(parseMonthKey('13-2026')).toBeNull();
+      expect(parseMonthKey('00-2026')).toBeNull();
     });
   });
 
@@ -465,12 +465,12 @@ describe('month key utilities', () => {
 
   describe('createMonthKey', () => {
     test('creates month key from date', () => {
-      const date = new Date(2026, 0, 15); // January 15, 2026
+      const date = new Date(2026, 0, 15);
       expect(createMonthKey(date)).toBe('01-2026');
     });
 
     test('pads single digit months', () => {
-      const date = new Date(2026, 8, 1); // September
+      const date = new Date(2026, 8, 1);
       expect(createMonthKey(date)).toBe('09-2026');
     });
 
@@ -497,7 +497,7 @@ describe('month key utilities', () => {
       const transactions = [
         { transaction_date: '2026-01-15' },
         { transaction_date: '2026-02-20' },
-        { transaction_date: '2026-01-05' }, // Duplicate month
+        { transaction_date: '2026-01-05' },
       ];
 
       const result = extractAvailableMonths(transactions);
@@ -527,7 +527,7 @@ describe('month key utilities', () => {
     test('handles Date objects as transaction_date', () => {
       const transactions = [
         { transaction_date: new Date(2026, 0, 15) }, // January
-        { transaction_date: new Date(2026, 1, 20) }, // February
+        { transaction_date: new Date(2026, 1, 20) },
       ];
 
       const result = extractAvailableMonths(transactions);

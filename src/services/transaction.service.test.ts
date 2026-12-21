@@ -24,7 +24,6 @@ describe('TransactionService', () => {
   const mockTransaction = createMockTransaction();
 
   beforeEach(() => {
-    // Create fresh mock database and service for each test
     mockDb = createMockDatabase();
     transactionService = new TransactionService(mockDb);
     resetMockDatabase(mockDb);
@@ -44,18 +43,15 @@ describe('TransactionService', () => {
         description: 'Lunch',
       };
 
-      // Mock category and account lookup
       (mockDb.query.categories.findFirst as any).mockResolvedValue(mockCategory);
       (mockDb.query.accounts.findFirst as any).mockResolvedValue(mockAccount);
 
-      // Mock insert returning the created transaction
       (mockDb.insert as any).mockReturnValueOnce({
         values: mock(() => ({
           returning: mock(() => Promise.resolve([mockTransaction])),
         })),
       });
 
-      // Mock findById to return the transaction with relations
       const transactionWithRelations = createMockTransactionWithRelations(
         { id: 'txn-1' },
         mockCategory,
@@ -82,7 +78,6 @@ describe('TransactionService', () => {
         transaction_date: new Date('2026-01-05'),
       };
 
-      // Mock category as not found
       (mockDb.query.categories.findFirst as any).mockResolvedValue(undefined);
 
       await expect(transactionService.create(input)).rejects.toThrow('Category not found');
@@ -137,7 +132,6 @@ describe('TransactionService', () => {
         transaction_date: new Date('2026-01-05'),
       };
 
-      // Mock category as found but account as not found
       (mockDb.query.categories.findFirst as any).mockResolvedValue(mockCategory);
       (mockDb.query.accounts.findFirst as any).mockResolvedValue(undefined);
 
@@ -158,7 +152,6 @@ describe('TransactionService', () => {
         transaction_date: new Date('2026-01-05'),
       };
 
-      // Mock inactive category
       (mockDb.query.categories.findFirst as any).mockResolvedValue(inactiveCategory);
 
       await expect(transactionService.create(input)).rejects.toThrow('Category is inactive');
@@ -408,9 +401,7 @@ describe('TransactionService', () => {
     });
 
     it('should validate category on update', async () => {
-      // Mock findById returning existing transaction
       (mockDb.query.transactions.findFirst as any).mockResolvedValueOnce(mockTransaction);
-      // Mock category as not found
       (mockDb.query.categories.findFirst as any).mockResolvedValue(undefined);
 
       await expect(
@@ -421,9 +412,7 @@ describe('TransactionService', () => {
     });
 
     it('should validate account on update', async () => {
-      // Mock findById returning existing transaction
       (mockDb.query.transactions.findFirst as any).mockResolvedValueOnce(mockTransaction);
-      // Mock category as found but account as not found
       (mockDb.query.categories.findFirst as any).mockResolvedValue(mockCategory);
       (mockDb.query.accounts.findFirst as any).mockResolvedValue(undefined);
 
@@ -437,9 +426,7 @@ describe('TransactionService', () => {
     it('should validate inactive category on update', async () => {
       const inactiveCategory = createMockCategory({ is_active: false });
 
-      // Mock findById returning existing transaction
       (mockDb.query.transactions.findFirst as any).mockResolvedValueOnce(mockTransaction);
-      // Mock inactive category
       (mockDb.query.categories.findFirst as any).mockResolvedValue(inactiveCategory);
 
       await expect(
@@ -525,7 +512,6 @@ describe('TransactionService', () => {
         mockAccount
       );
 
-      // Mock findById returning existing transaction
       (mockDb.query.transactions.findFirst as any).mockResolvedValueOnce(transactionWithRelations);
 
       const result = await transactionService.delete('txn-1', 'user-1');
@@ -535,7 +521,6 @@ describe('TransactionService', () => {
     });
 
     it('should throw error if transaction not found', async () => {
-      // Mock findById returning undefined
       (mockDb.query.transactions.findFirst as any).mockResolvedValueOnce(undefined);
 
       await expect(transactionService.delete('non-existent', 'user-1')).rejects.toThrow(

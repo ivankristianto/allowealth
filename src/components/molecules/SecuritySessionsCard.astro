@@ -137,7 +137,6 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
 
       if (!listContainer || !revokeModal || !revokeLabelEl || !confirmRevokeBtn) return;
 
-      // Delegate revoke button clicks
       card.addEventListener('click', (e) => {
         const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-revoke-session]');
         if (!btn) return;
@@ -150,7 +149,6 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
         revokeModal.showModal();
       });
 
-      // Confirm revoke single session
       confirmRevokeBtn.addEventListener('click', async () => {
         const sessionId = confirmRevokeBtn.getAttribute('data-revoking-id');
         if (!sessionId) return;
@@ -176,7 +174,6 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
           addToast('Session revoked', 'success');
           revokeModal.close();
 
-          // Remove the row from DOM
           const row = listContainer.querySelector(
             `[data-session-item][data-session-id="${CSS.escape(sessionId)}"]`
           );
@@ -195,7 +192,6 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
         }
       });
 
-      // Revoke all others button
       if (revokeAllBtn && revokeAllModal && confirmRevokeAllBtn) {
         revokeAllBtn.addEventListener('click', () => {
           revokeAllModal.showModal();

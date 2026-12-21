@@ -85,7 +85,6 @@ export const POST: APIRoute = async (context) => {
       });
     }
 
-    // Calculate totals
     const totalInterest = yearlyData.reduce((sum, res) => sum + res.interest, 0);
     const finalBalance = yearlyData[yearlyData.length - 1].closingBalance;
 

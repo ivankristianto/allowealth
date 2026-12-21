@@ -1,6 +1,3 @@
-// Navigation client-side initialization
-// Handles sidebar collapse
-
 const STORAGE_KEY = 'ff.sidebar.collapsed';
 const CONTROLLER_KEY = '__navigationController';
 
@@ -12,7 +9,6 @@ declare global {
 }
 
 function initNavigation() {
-  // Cleanup previous listeners
   window[CONTROLLER_KEY]?.abort();
 
   const controller = new AbortController();
@@ -69,12 +65,10 @@ function initSidebarCollapse(signal: AbortSignal) {
   });
 }
 
-// Initialize on initial page load
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initNavigation, { once: true });
 } else {
   initNavigation();
 }
 
-// Re-initialize after ViewTransitions navigation
 document.addEventListener('astro:page-load', initNavigation);

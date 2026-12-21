@@ -205,9 +205,6 @@ export function createMockDatabaseWithQueryCounter(): MockDatabaseWithQueryCount
   return db as MockDatabaseWithQueryCounter;
 }
 
-/**
- * Creates a mock category for testing
- */
 export function createMockCategory(
   overrides: Partial<Category> & { icon?: string; color?: string } = {}
 ): Category {
@@ -227,9 +224,6 @@ export function createMockCategory(
   };
 }
 
-/**
- * Creates a mock budget for testing
- */
 export function createMockBudget(overrides: Partial<Budget> = {}): Budget {
   return {
     id: 'budget-1',
@@ -275,9 +269,6 @@ export function createMockBudgetWithCategory(
   };
 }
 
-/**
- * Creates a mock account for testing
- */
 export function createMockAccount(overrides: Partial<Account> = {}): Account {
   return {
     id: 'account-1',
@@ -305,9 +296,6 @@ export function createMockAccount(overrides: Partial<Account> = {}): Account {
   };
 }
 
-/**
- * Creates a mock transaction for testing
- */
 export function createMockTransaction(overrides: Partial<Transaction> = {}): Transaction {
   return {
     id: 'txn-1',
@@ -330,9 +318,6 @@ export function createMockTransaction(overrides: Partial<Transaction> = {}): Tra
   };
 }
 
-/**
- * Creates a mock transaction with relations for testing
- */
 export function createMockTransactionWithRelations(
   overrides: Partial<Transaction> = {},
   category?: Category,

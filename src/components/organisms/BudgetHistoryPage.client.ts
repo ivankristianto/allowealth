@@ -38,7 +38,6 @@ const islands = createIslandGroup({
   currency: () => currency.get(),
 });
 
-// SSR data interface
 interface SSRData {
   selectedYear: number;
   availableYears: number[];
@@ -47,15 +46,11 @@ interface SSRData {
   monthRange?: 3 | 6 | 12;
 }
 
-/**
- * Initialize the budget history page
- */
 export function initBudgetHistoryPage(): void {
   cleanupBudgetHistoryPage();
   controller = new AbortController();
   const { signal } = controller;
 
-  // Get SSR data from the page container
   // astro:page-load runs this on every page once the module has loaded
   const pageContainer = document.getElementById('budget-history-page');
   if (!pageContainer) return;
@@ -83,12 +78,10 @@ export function initBudgetHistoryPage(): void {
     monthRange: ssrData.monthRange,
   });
 
-  // Set up event listeners (all use AbortController signal for cleanup)
   setupYearToggleListeners(signal);
   setupViewTabListeners(signal);
   setupMonthRangeListeners(signal);
 
-  // Subscribe to store changes
   unsubscribeSelectedYear = selectedYear.subscribe((year) => {
     updateYearToggleState(year);
     updateUrlState();
@@ -108,9 +101,6 @@ export function initBudgetHistoryPage(): void {
   });
 }
 
-/**
- * Set up event listeners for year toggle buttons
- */
 function setupYearToggleListeners(signal: AbortSignal): void {
   const buttons = document.querySelectorAll('[data-year-option]');
 
@@ -137,9 +127,6 @@ function setupYearToggleListeners(signal: AbortSignal): void {
   });
 }
 
-/**
- * Set up event listeners for view mode tab buttons
- */
 function setupViewTabListeners(signal: AbortSignal): void {
   const tabs = document.querySelectorAll('[data-view-tab]');
   tabs.forEach((tab) => {
@@ -161,9 +148,6 @@ function setupViewTabListeners(signal: AbortSignal): void {
   });
 }
 
-/**
- * Set up event listeners for month range selector buttons
- */
 function setupMonthRangeListeners(signal: AbortSignal): void {
   const buttons = document.querySelectorAll('[data-month-range]');
   buttons.forEach((btn) => {
@@ -180,13 +164,9 @@ function setupMonthRangeListeners(signal: AbortSignal): void {
   });
 }
 
-/**
- * Update the UI when view mode changes
- */
 function updateViewMode(mode: 'monthly' | 'trends'): void {
   const isTrends = mode === 'trends';
 
-  // Update tab visual state
   document.querySelectorAll('[data-view-tab]').forEach((tab) => {
     const isActive = tab.getAttribute('data-view-tab') === mode;
     tab.setAttribute('aria-pressed', isActive ? 'true' : 'false');
@@ -197,7 +177,6 @@ function updateViewMode(mode: 'monthly' | 'trends'): void {
     tab.classList.toggle('hover:text-ink/70', !isActive);
   });
 
-  // Toggle year toggle vs month range visibility
   const yearToggle = document.querySelector('[data-year-toggle-group]');
   const monthRangeGroup = document.querySelector('[data-month-range-group]');
   const monthlyHeader = document.querySelector('[data-monthly-header]');

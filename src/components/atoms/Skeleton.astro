@@ -32,36 +32,31 @@ const {
   className = '',
 } = Astro.props;
 
-// Size classes for different variants
 const sizeClasses: Record<string, string> = {
   sm: 'h-4 w-16', // Small text/button
   md: 'h-6 w-24', // Medium text/button
-  lg: 'h-8 w-32', // Large text/button
+  lg: 'h-8 w-32',
 };
 
-// Variant-specific styles
 const variantClasses: Record<string, string> = {
   text: 'rounded h-4 w-full', // Single line of text
-  heading: 'rounded-lg h-8 w-3/4', // Heading
-  button: 'rounded-lg h-10 w-24', // Button
-  card: 'rounded-xl w-full h-32', // Card placeholder
+  heading: 'rounded-lg h-8 w-3/4',
+  button: 'rounded-lg h-10 w-24',
+  card: 'rounded-xl w-full h-32',
   circular: 'rounded-full aspect-square', // Circular avatar/image
-  rectangular: 'rounded-lg', // Generic rectangular
+  rectangular: 'rounded-lg',
 };
 
-// Base skeleton classes with pulse animation
 const baseClasses = [
-  'bg-surface-strong', // Theme-aware skeleton color
-  animate && 'animate-pulse', // Pulse animation
+  'bg-surface-strong',
+  animate && 'animate-pulse',
   variantClasses[variant],
-  // Apply size-specific dimensions if width/height not provided
   !width && !height && sizeClasses[size],
   className,
 ]
   .filter(Boolean)
   .join(' ');
 
-// Inline styles for custom width/height
 const customStyles: Record<string, string> = {};
 if (width) customStyles.width = width;
 if (height) customStyles.height = height;

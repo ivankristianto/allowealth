@@ -161,13 +161,10 @@ import Button from '@/components/atoms/Button.astro';
   import { getCsrfHeaders } from '@/lib/csrf-client';
   import { ACCOUNT_CATEGORIES_CHANGED } from '@/lib/accounts/category-events';
 
-  // Track which modal containers have been initialized
   const initializedContainers = new WeakSet<Element>();
 
-  // Initialize account category modal containers
   function initAccountCategoryModals() {
     document.querySelectorAll('[data-account-category-modal-container]').forEach((container) => {
-      // Skip if already initialized
       if (initializedContainers.has(container)) return;
       initializedContainers.add(container);
 
@@ -184,7 +181,6 @@ import Button from '@/components/atoms/Button.astro';
 
       if (!modal || !form) return;
 
-      // Reset form state
       const resetForm = () => {
         form.reset();
         const idInput = form.querySelector('[name="id"]') as HTMLInputElement | null;
@@ -192,7 +188,6 @@ import Button from '@/components/atoms/Button.astro';
         errorDiv?.classList.add('hidden');
         if (errorDiv) errorDiv.textContent = '';
 
-        // Reset mode to create
         if (titleEl) titleEl.textContent = 'Add Category';
         if (subtitleEl)
           subtitleEl.textContent = 'Create a new category for your accounts or liabilities.';
@@ -200,18 +195,15 @@ import Button from '@/components/atoms/Button.astro';
         container.setAttribute('data-mode', 'create');
       };
 
-      // Cancel button - reset and close
       cancelBtn?.addEventListener('click', () => {
         resetForm();
         modal.close();
       });
 
-      // Reset form when modal closes
       modal.addEventListener('close', () => {
         resetForm();
       });
 
-      // Form submission
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
@@ -219,7 +211,6 @@ import Button from '@/components/atoms/Button.astro';
         const originalText = submitText?.textContent || 'Save';
         const mode = container.getAttribute('data-mode') as 'create' | 'edit';
 
-        // Clear errors
         errorDiv?.classList.add('hidden');
         if (errorDiv) errorDiv.textContent = '';
 
@@ -229,7 +220,6 @@ import Button from '@/components/atoms/Button.astro';
         const description = (formData.get('description') as string) || '';
         const type = (formData.get('type') as string) || 'account';
 
-        // Validate
         if (!name.trim()) {
           if (errorDiv) {
             errorDiv.textContent = 'Category name is required.';
@@ -260,7 +250,6 @@ import Button from '@/components/atoms/Button.astro';
           isLiability: type === 'liability',
         };
 
-        // Show loading state
         if (submitBtn) {
           submitBtn.disabled = true;
           if (submitText) submitText.textContent = 'Saving...';
@@ -286,7 +275,6 @@ import Button from '@/components/atoms/Button.astro';
             throw new Error(errorMessage);
           }
 
-          // Success
           addToast(
             mode === 'edit' ? 'Category updated successfully!' : 'Category created successfully!',
             'success'
@@ -302,7 +290,6 @@ import Button from '@/components/atoms/Button.astro';
             errorDiv.classList.remove('hidden');
           }
         } finally {
-          // Reset button state
           if (submitBtn) {
             submitBtn.disabled = false;
             if (submitText) submitText.textContent = originalText;
@@ -312,13 +299,11 @@ import Button from '@/components/atoms/Button.astro';
     });
   }
 
-  // Initialize on DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initAccountCategoryModals);
   } else {
     initAccountCategoryModals();
   }
 
-  // Re-initialize on Astro page transitions
   document.addEventListener('astro:page-load', initAccountCategoryModals);
 </script>

@@ -91,7 +91,6 @@ export class SwipeGesture {
     } else if (direction === 'right') {
       return Math.max(0, clientX - this.startX);
     } else {
-      // left: delta is negative
       return Math.min(0, clientX - this.startX);
     }
   }

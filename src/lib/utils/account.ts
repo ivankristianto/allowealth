@@ -1,7 +1,3 @@
-/**
- * Account utilities for portfolio calculation and visualization
- */
-
 import type { AccountOutput, AccountClass, ReconciliationCurrencyRow } from '@/lib/types/account';
 import type { Currency } from '@/lib/constants/currency';
 
@@ -40,7 +36,6 @@ const DEFAULT_COLOR = '#6b7280'; // gray-500
  * @returns Hex color string
  */
 export function getAccountTypeColor(type: string, index?: number): string {
-  // Check predefined colors first
   if (ACCOUNT_TYPE_COLORS[type]) {
     return ACCOUNT_TYPE_COLORS[type];
   }
@@ -53,9 +48,6 @@ export function getAccountTypeColor(type: string, index?: number): string {
   return DEFAULT_COLOR;
 }
 
-/**
- * Account allocation distribution item
- */
 export interface AccountAllocationItem {
   type: string;
   percentage: number;
@@ -108,7 +100,6 @@ export function calculateAccountAllocation(
     return [];
   }
 
-  // Group accounts by type and calculate total in IDR
   const typeGroups: Record<
     string,
     { key: string; label: string; totalIdr: number; accounts: AccountOutput[] }
@@ -141,7 +132,6 @@ export function calculateAccountAllocation(
     typeGroups[groupKey].accounts.push(account);
   }
 
-  // Calculate total portfolio value in IDR
   const totalAccountsIdr = Object.values(typeGroups).reduce(
     (sum, group) => sum + group.totalIdr,
     0
@@ -151,7 +141,6 @@ export function calculateAccountAllocation(
     return [];
   }
 
-  // Calculate percentages and assign colors
   const allocation = Object.values(typeGroups)
     .map((group, index) => ({
       type: group.label,
@@ -199,9 +188,6 @@ export function groupAccountsByType(accounts: AccountOutput[]): Record<string, A
   );
 }
 
-/**
- * Group accounts by account class (liquid, non_liquid, debt)
- */
 export function groupAccountsByClass<T extends AccountOutput>(
   accounts: T[]
 ): Record<AccountClass, T[]> {
@@ -219,9 +205,6 @@ export function groupAccountsByClass<T extends AccountOutput>(
   return groups;
 }
 
-/**
- * Calculate total by currency for a group of accounts
- */
 export interface AccountGroupTotals {
   idr: number;
   usd: number;
@@ -294,9 +277,6 @@ export function calculateDebtTotalsByCurrency(
   );
 }
 
-/**
- * Calculate group totals by currency.
- */
 export function calculateGroupTotalsByCurrency(
   accounts: AccountOutput[],
   currencyOrder: Currency[] = []
@@ -407,7 +387,6 @@ export function calculatePortfolioTotals(accounts: AccountOutput[]): PortfolioTo
   let totalUsd = 0;
 
   for (const account of accounts) {
-    // Exclude debt accounts from total accounts
     if (account.account_class === 'debt') continue;
 
     const balance = parseFloat(account.balance || '0');
@@ -451,9 +430,6 @@ export function calculateDebtTotals(accounts: AccountOutput[]): DebtTotals {
   return { debtIdr, debtUsd };
 }
 
-/**
- * Account type order for display
- */
 export const ACCOUNT_TYPE_ORDER: Record<string, number> = {
   stock: 1,
   bank_account: 2,
@@ -463,9 +439,6 @@ export const ACCOUNT_TYPE_ORDER: Record<string, number> = {
   other: 6,
 };
 
-/**
- * Sort account types by predefined order
- */
 export function sortAccountTypes(types: string[]): string[] {
   return types.sort((a, b) => (ACCOUNT_TYPE_ORDER[a] || 99) - (ACCOUNT_TYPE_ORDER[b] || 99));
 }

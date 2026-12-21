@@ -113,7 +113,6 @@ export function markExpanded(trigger: HTMLElement): void {
   trigger.setAttribute('aria-expanded', 'true');
 }
 
-/** Fills the modal row sheet from the tapped row and opens it. */
 export function openRowSheet(trigger: HTMLElement): void {
   const sheet = document.getElementById(ROW_SHEET_ID) as HTMLDialogElement | null;
   if (sheet?.tagName !== 'DIALOG' || sheet.hasAttribute('open')) return;

@@ -1,9 +1,3 @@
-/**
- * Account Utilities Unit Tests
- * ===========================
- * Tests for account calculation and visualization utilities
- */
-
 import { describe, it, expect } from 'bun:test';
 import {
   getAccountTypeColor,
@@ -29,7 +23,6 @@ import type {
   ReconciliationCurrencyRow,
 } from '@/lib/types/account';
 
-// Helper to create mock account
 const createMockAccount = (overrides: Partial<AccountOutput> = {}): AccountOutput => ({
   id: 'test-id',
   name: 'Test Account',
@@ -105,7 +98,7 @@ describe('Account Utils - calculateAccountAllocation', () => {
     const allocation = calculateAccountAllocation(accounts);
 
     expect(allocation).toHaveLength(2);
-    expect(allocation[0].type).toBe('Stock'); // Formatted
+    expect(allocation[0].type).toBe('Stock');
     expect(allocation[0].percentage).toBe(75);
     expect(allocation[1].type).toBe('Bank Account');
     expect(allocation[1].percentage).toBe(25);
@@ -133,7 +126,6 @@ describe('Account Utils - calculateAccountAllocation', () => {
 
     const allocation = calculateAccountAllocation(accounts);
 
-    // Both should be 50% each
     expect(allocation).toHaveLength(2);
     expect(allocation[0].percentage).toBe(50);
     expect(allocation[1].percentage).toBe(50);
@@ -397,7 +389,7 @@ describe('Account Utils - Edge Cases', () => {
 
   it('should handle very large balances', () => {
     const accounts: AccountOutput[] = [
-      createMockAccount({ balance: '1000000000000', currency: 'IDR' }), // 1 trillion
+      createMockAccount({ balance: '1000000000000', currency: 'IDR' }),
     ];
 
     const allocation = calculateAccountAllocation(accounts);
@@ -416,7 +408,7 @@ describe('Account Utils - Edge Cases', () => {
     const totals = calculatePortfolioTotals(accounts);
 
     expect(totals.totalIdr).toBe(0); // No IDR accounts
-    expect(totals.totalUsd).toBe(1500); // Sum of USD accounts
+    expect(totals.totalUsd).toBe(1500);
   });
 });
 

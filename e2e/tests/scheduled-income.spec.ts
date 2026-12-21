@@ -106,7 +106,6 @@ for (const size of SIZES) {
     ).toBeLessThanOrEqual(0);
     await queue.screenshot({ path: testInfo.outputPath(`scheduled-income-${size.name}.png`) });
 
-    // The Expenses filter hides it like any income occurrence
     await queue.locator('[data-pending-filter="expense"]').click();
     await expect(row).toBeHidden();
     await queue.locator('[data-pending-filter="all"]').click();

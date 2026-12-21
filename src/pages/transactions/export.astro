@@ -26,7 +26,6 @@ const workspaceCurrencies = [
   ...(workspaceCurrencyConfig.secondary ? [workspaceCurrencyConfig.secondary] : []),
 ];
 
-// Get current filters from query params
 const url = new URL(Astro.url);
 const currentFilters = {
   search: url.searchParams.get('search') || '',
@@ -42,7 +41,6 @@ const currentFilters = {
   end_date: url.searchParams.get('end_date') || '',
 };
 
-// Build export URL with current filters
 const buildExportUrl = () => {
   const params = new URLSearchParams();
   Object.entries(currentFilters).forEach(([key, value]) => {
