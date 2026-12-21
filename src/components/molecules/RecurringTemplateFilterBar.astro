@@ -6,9 +6,11 @@ import type { RecurringScheduleTab } from '@/lib/recurring/overview-params';
 export interface Props {
   type?: RecurringScheduleTab;
   search?: string;
+  cancelledCount?: number;
+  showCancelled?: boolean;
 }
 
-const { type = 'income', search = '' } = Astro.props;
+const { type = 'income', search = '', cancelledCount = 0, showCancelled = false } = Astro.props;
 
 const tabs: Array<{ value: RecurringScheduleTab; label: string }> = [
   { value: 'income', label: 'Income' },
@@ -29,25 +31,47 @@ const searchInputClass = [
   role="search"
   aria-label="Filter recurring transactions"
 >
-  <div
-    class="inline-flex items-center gap-1 rounded-xl border border-edge bg-surface p-1"
-    role="group"
-    aria-label="Filter by recurring type"
-  >
-    {tabs.map((tab) => (
-      <Button
-        data-filter-type={tab.value}
-        type="button"
-        variant="ghost"
-        size="sm"
-        className={[filterButtonClass, type === tab.value && 'button-active']
-          .filter(Boolean)
-          .join(' ')}
-        aria-pressed={type === tab.value}
-      >
-        {tab.label}
-      </Button>
-    ))}
+  <div class="flex items-center gap-2">
+    <div
+      class="inline-flex items-center gap-1 rounded-xl border border-edge bg-surface p-1"
+      role="group"
+      aria-label="Filter by recurring type"
+    >
+      {tabs.map((tab) => (
+        <Button
+          data-filter-type={tab.value}
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={[filterButtonClass, type === tab.value && 'button-active']
+            .filter(Boolean)
+            .join(' ')}
+          aria-pressed={type === tab.value}
+        >
+          {tab.label}
+        </Button>
+      ))}
+    </div>
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className={[
+        'min-h-11 shrink-0 gap-1 rounded-lg px-3 text-sm font-semibold sm:rounded-xl',
+        showCancelled && 'button-active',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-pressed={showCancelled}
+      hidden={!showCancelled && cancelledCount === 0}
+      data-toggle-cancelled
+    >
+      <span class="sm:hidden">Cancelled</span>
+      <span class="hidden sm:inline">Show cancelled</span>
+      <span class="tabular-nums text-ink-muted" data-cancelled-count-label>
+        ({cancelledCount})
+      </span>
+    </Button>
   </div>
 
   <SearchInput

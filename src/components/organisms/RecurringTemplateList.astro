@@ -30,6 +30,8 @@ export interface Props {
   currency?: string;
   showOwner?: boolean;
   cards?: CardCycleOverview[];
+  cancelledCount?: number;
+  showCancelled?: boolean;
 }
 
 const {
@@ -42,7 +44,11 @@ const {
   currency = DEFAULT_CURRENCY,
   showOwner = false,
   cards = [],
+  cancelledCount = 0,
+  showCancelled = false,
 } = Astro.props;
+const onlyCancelledLeft = !showCancelled && cancelledCount > 0;
+const cancelledNoun = cancelledCount === 1 ? 'schedule is' : 'schedules are';
 const primary = isValidCurrency(currency) ? currency : DEFAULT_CURRENCY;
 const holdingRows = holdings.map((holding) => holdingListRow(holding, primary, showOwner));
 
@@ -66,20 +72,36 @@ function daySuffix(day: number): string {
 const menuUid = Math.random().toString(36).slice(2, 7);
 ---
 
-<section class="space-y-3 sm:space-y-4" data-testid="recurring-template-list">
+<section
+  class="space-y-3 sm:space-y-4"
+  data-testid="recurring-template-list"
+  data-cancelled-count={cancelledCount}
+>
   <RecurringCardCycles cards={cards} />
   {templates.length === 0 && holdingRows.length === 0 ? (
     <div class="rounded-2xl border border-edge bg-surface shadow-sm">
-      <EmptyState
-        title="No recurring transactions found"
-        message={
-          search
-            ? `No results for "${search}".`
-            : 'Set up recurring bills or income to automate your tracking.'
-        }
-        iconName="receipt"
-        variant="centered"
-      />
+      {onlyCancelledLeft ? (
+        <EmptyState
+          title="No open recurring transactions"
+          message={`${cancelledCount} cancelled ${cancelledNoun} hidden${search ? ` for "${search}"` : ''}.`}
+          iconName="receipt"
+          variant="centered"
+          actionLabel="Show cancelled"
+          actionClassName="min-h-11 rounded-xl"
+          actionAttributes={{ type: 'button', 'data-show-cancelled': true }}
+        />
+      ) : (
+        <EmptyState
+          title="No recurring transactions found"
+          message={
+            search
+              ? `No results for "${search}".`
+              : 'Set up recurring bills or income to automate your tracking.'
+          }
+          iconName="receipt"
+          variant="centered"
+        />
+      )}
     </div>
   ) : (
     <>

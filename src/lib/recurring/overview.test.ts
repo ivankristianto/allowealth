@@ -5,19 +5,34 @@ import { parseRecurringOverviewParams } from './overview-params';
 
 const TOTAL = 14;
 const requestedTypes: Array<string | undefined> = [];
-const findAll = mock(
-  (_workspaceId: string, filters: { offset: number; limit: number; type?: string }) => {
+interface FindAllFilters {
+  offset?: number;
+  limit: number;
+  type?: string;
+  status?: string;
+  hideCancelled?: boolean;
+}
+let listCalls = 0;
+const OPEN_IDS = Array.from({ length: TOTAL }, (_, i) => `t${i}`);
+const findAll = mock((_workspaceId: string, filters: FindAllFilters) => {
+  const ids =
+    filters.status === 'cancelled'
+      ? ['c0']
+      : filters.hideCancelled
+        ? OPEN_IDS
+        : [...OPEN_IDS, 'c0'];
+  if (filters.status !== 'cancelled') {
+    listCalls += 1;
     requestedTypes.push(filters.type);
-    const start = filters.offset;
-    const count = Math.max(0, Math.min(filters.limit, TOTAL - start));
-    return Promise.resolve({
-      templates: Array.from({ length: count }, (_, i) => ({ id: `t${start + i}` })),
-      total: TOTAL,
-      page: 1,
-      limit: filters.limit,
-    });
   }
-);
+  const start = filters.offset ?? 0;
+  return Promise.resolve({
+    templates: ids.slice(start, start + filters.limit).map((id) => ({ id })),
+    total: ids.length,
+    page: 1,
+    limit: filters.limit,
+  });
+});
 
 const HOLDINGS = [
   'Alpha Bond',
@@ -129,6 +144,7 @@ describe('loadRecurringOverview templates', () => {
 
   beforeEach(() => {
     findAll.mockClear();
+    listCalls = 0;
     listNextHoldingPayments.mockClear();
   });
 
@@ -145,7 +161,7 @@ describe('loadRecurringOverview templates', () => {
     expect(templateIds(data)).toEqual(['t0', 't1']);
     expect(data.templates?.total).toBe(22);
     expect(data.templates?.showOwner).toBe(true);
-    expect(findAll).toHaveBeenCalledTimes(1);
+    expect(listCalls).toBe(1);
   });
 
   it('asks for income templates on a plain load and on an old type=all link', async () => {
@@ -212,7 +228,21 @@ describe('loadRecurringOverview templates', () => {
     const data = await load('page=99');
     expect(data.templates?.page).toBe(3);
     expect(templateIds(data)).toEqual(['t12', 't13']);
-    expect(findAll).toHaveBeenCalledTimes(2);
+    expect(listCalls).toBe(2);
+  });
+
+  it('leaves cancelled templates out by default and lists them when the filter shows them', async () => {
+    const hidden = await load('page=3');
+    expect(templateIds(hidden)).toEqual(['t12', 't13']);
+    expect(hidden.templates?.total).toBe(22);
+    expect(hidden.templates?.cancelledCount).toBe(1);
+    expect(hidden.templates?.showCancelled).toBe(false);
+
+    const shown = await load('page=3&cancelled=show');
+    expect(templateIds(shown)).toEqual(['t12', 't13', 'c0']);
+    expect(shown.templates?.total).toBe(23);
+    expect(shown.templates?.cancelledCount).toBe(1);
+    expect(shown.templates?.showCancelled).toBe(true);
   });
 
   it('loads nothing else when only the templates are asked for', async () => {

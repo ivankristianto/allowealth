@@ -49,9 +49,13 @@ export const CacheKeys = {
   recurringOccurrences: (workspaceId: string, filtersHash: string): string =>
     `${PREFIX}:recurring-occurrences:${workspaceId}:${filtersHash}`,
 
-  /** Recurring calendar: cache:recurring-calendar:{workspaceId}:{year}:{month} */
-  recurringCalendar: (workspaceId: string, year: number, month: number): string =>
-    `${PREFIX}:recurring-calendar:${workspaceId}:${year}:${month}`,
+  recurringCalendar: (
+    workspaceId: string,
+    year: number,
+    month: number,
+    hideCancelled = false
+  ): string =>
+    `${PREFIX}:recurring-calendar:${workspaceId}:${year}:${month}${hideCancelled ? ':hide-cancelled' : ''}`,
 
   /** Recurring forecast: cache:recurring-forecast:{workspaceId}:{filtersHash} */
   recurringForecast: (workspaceId: string, filtersHash: string): string =>

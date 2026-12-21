@@ -550,12 +550,13 @@ export class RecurringOccurrenceService {
   async getCalendarData(
     workspaceId: string,
     year: number,
-    month: number
+    month: number,
+    { hideCancelled = false }: { hideCancelled?: boolean } = {}
   ): Promise<RecurringCalendarDay[]> {
     const { timeZone, todayIso } = await this.getWorkspaceDay(workspaceId);
     await this.topUpOccurrences(workspaceId, todayIso, timeZone);
     const cache = getCacheManager();
-    const cacheKey = CacheKeys.recurringCalendar(workspaceId, year, month);
+    const cacheKey = CacheKeys.recurringCalendar(workspaceId, year, month, hideCancelled);
 
     try {
       const cached = await cache.get<RecurringCalendarDay[]>(cacheKey);
@@ -569,11 +570,15 @@ export class RecurringOccurrenceService {
     const monthStart = toIsoDate(new Date(Date.UTC(year, month - 1, 1)));
     const monthEnd = toIsoDate(new Date(Date.UTC(year, month, 0)));
 
+    const occurrence = this.schema.recurringOccurrences;
     const occurrences = await this.db.query.recurringOccurrences.findMany({
       where: and(
         eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
         gte(this.schema.recurringOccurrences.due_date, monthStart),
-        lte(this.schema.recurringOccurrences.due_date, monthEnd)
+        lte(this.schema.recurringOccurrences.due_date, monthEnd),
+        hideCancelled
+          ? sql`(${occurrence.status} = 'confirmed' OR NOT EXISTS (SELECT 1 FROM ${this.schema.recurringTemplates} AS cancelled_template WHERE cancelled_template.id = ${occurrence.template_id} AND cancelled_template.status = 'cancelled'))`
+          : undefined
       ),
       with: {
         template: {
