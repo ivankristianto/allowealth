@@ -14,11 +14,13 @@ import {
   getOccurrenceDateLabel,
 } from '@/components/organisms/recurring-ui';
 import { createIslandGroup } from '@/lib/islands/island-group.client';
+import { afterOverlayHistory } from '@/lib/ui/overlay-history.client';
 import {
   parseRecurringOverviewParams,
+  parseScheduleTab,
   writeRecurringOverviewParams,
   type RecurringOverviewParams,
-  type RecurringTypeFilter,
+  type RecurringScheduleTab,
   type RecurringView,
 } from '@/lib/recurring/overview-params';
 import { bindOccurrenceActions, parseApiError } from './recurring-occurrence-actions.client';
@@ -133,6 +135,13 @@ function syncTemplateTypeButtons(): void {
     button.classList.toggle('button-active', isActive);
     button.setAttribute('aria-pressed', String(isActive));
   });
+}
+
+function showScheduleTab(type: RecurringScheduleTab): void {
+  state.type = type;
+  state.page = 1;
+  syncTemplateTypeButtons();
+  updateUrl();
 }
 
 function setView(view: RecurringView): void {
@@ -473,15 +482,10 @@ function initRecurringPage(): void {
       const filterButton = (event.target as HTMLElement).closest<HTMLElement>('[data-filter-type]');
       if (!filterButton) return;
 
-      const requested = filterButton.dataset.filterType;
-      const type: RecurringTypeFilter =
-        requested === 'income' || requested === 'expense' ? requested : 'all';
+      const type = parseScheduleTab(filterButton.dataset.filterType);
       if (type === state.type) return;
 
-      state.type = type;
-      state.page = 1;
-      syncTemplateTypeButtons();
-      updateUrl();
+      showScheduleTab(type);
       void reload('templates', 'Failed to filter recurring transactions');
     },
     { signal }
@@ -539,7 +543,21 @@ function initRecurringPage(): void {
 
   window.addEventListener(
     'recurring:templates-updated',
-    () => void reload('all', 'Failed to refresh recurring data'),
+    async (event) => {
+      // A saved template opens its own tab, so an expense saved from Income is not out of sight
+      const saved = (event as CustomEvent<{ type?: string } | null>).detail?.type;
+      if ((saved === 'income' || saved === 'expense') && saved !== state.type) {
+        // The drawer steps back off its history entry as it closes, which would undo the URL
+        await afterOverlayHistory();
+        if (signal.aborted) return;
+        // A search left over from the other tab could hide the template just saved
+        state.search = '';
+        const search = document.querySelector<HTMLInputElement>('[data-template-search]');
+        if (search) search.value = '';
+        showScheduleTab(saved);
+      }
+      void reload('all', 'Failed to refresh recurring data');
+    },
     { signal }
   );
 }

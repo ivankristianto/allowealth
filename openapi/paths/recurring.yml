@@ -864,11 +864,13 @@ paths:
             pattern: '^\d{4}-(0[1-9]|1[0-2])$'
         - name: type
           in: query
-          description: Template list type filter. Anything else reads as `all`.
+          description: >-
+            Schedules list tab. Anything other than `expense` (including the retired `all`)
+            reads as `income`.
           schema:
             type: string
-            enum: [all, income, expense]
-            default: all
+            enum: [income, expense]
+            default: income
         - name: search
           in: query
           description: Template list name search.

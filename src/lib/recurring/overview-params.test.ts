@@ -13,7 +13,7 @@ describe('parseRecurringOverviewParams', () => {
     expect(parse('')).toEqual({
       view: 'list',
       month: '2026-12',
-      type: 'all',
+      type: 'income',
       search: '',
       page: 1,
       pending: 'all',
@@ -38,6 +38,13 @@ describe('parseRecurringOverviewParams', () => {
     expect(parse('month=03-2026&page=-2').month).toBe('2026-12');
     expect(parse('page=abc').page).toBe(1);
   });
+
+  it('opens the Schedules list on Income, including old links that ask for all', () => {
+    expect(parse('').type).toBe('income');
+    expect(parse('type=all').type).toBe('income');
+    expect(parse('type=expense').type).toBe('expense');
+    expect(parse('type=all&pending=all').pending).toBe('all');
+  });
 });
 
 describe('writeRecurringOverviewParams', () => {
@@ -54,7 +61,7 @@ describe('writeRecurringOverviewParams', () => {
   });
 
   it('removes a control that went back to its default and keeps unrelated params', () => {
-    const params = new URLSearchParams('type=income&page=2&convert=1');
+    const params = new URLSearchParams('type=expense&page=2&convert=1');
     writeRecurringOverviewParams(params, parse(''));
     expect(params.has('type')).toBe(false);
     expect(params.has('page')).toBe(false);

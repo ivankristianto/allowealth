@@ -121,6 +121,26 @@ describe('overlay history', () => {
     expect(closed).toBe(0);
   });
 
+  it('waits for a closing overlay to step back before the page writes its URL', async () => {
+    const { afterOverlayHistory, claimOverlayEntry } = await import('./overlay-history.client');
+    const release = claimOverlayEntry(() => {});
+    release();
+    let position = -1;
+    await afterOverlayHistory().then(() => (position = fake.position()));
+    expect(position).toBe(0);
+    // Nothing pending: it resolves before a timer could run
+    const order: string[] = [];
+    const timer = new Promise<void>((resolve) =>
+      setTimeout(() => {
+        order.push('timer');
+        resolve();
+      }, 0)
+    );
+    await afterOverlayHistory().then(() => order.push('settled'));
+    await timer;
+    expect(order).toEqual(['settled', 'timer']);
+  });
+
   it('hands the entry to an overlay that opens as another closes', async () => {
     const { claimOverlayEntry } = await import('./overlay-history.client');
     const releaseSheet = claimOverlayEntry(() => {});
