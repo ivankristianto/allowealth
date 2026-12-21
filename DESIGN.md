@@ -164,7 +164,7 @@ Every colour is a token with a light and a dark value; the token table in sectio
 - **Warning** (`warning`: `#b45309` / `#fbbf24`): Budget caution (80–99% spent).
 - **Danger** (`danger`: `#e11d48` / `#f87171`): Over budget (≥100%), destructive actions, invalid fields.
 - **Info** (`info`: `#0369a1` / `#38bdf8`): Neutral information, USD currency. Kept visually distinct from Forest Signal.
-- **Category series** (`series-1` to `series-5`: blue, olive, slate, plum, teal): markers and faint row tints that tell groups of data apart on the schedule pages. They carry no status meaning and always come with a shape or a label. Section 7 lists the values.
+- **Category series** (`series-1` to `series-5`: blue, olive, slate, plum, teal): markers and faint row tints that tell groups of data apart on the schedule pages, and the icon circles of account types on the Accounts list. They carry no status meaning and always come with a shape or a label. Section 7 lists the values.
 - **Currency:** IDR renders in emerald (`#047857`), USD in sky (`#0369a1`), so currency is legible at a glance without reading the symbol.
 
 ### Named Rules
@@ -334,6 +334,7 @@ Rules for the series:
 - Body text on a row tint is `ink` or `ink-muted` (6.8 / 5.5 or better). `warning` on a row tint is 4.48 to 4.54 in light mode, under the 4.5 that text needs, so use it there for icons only (3:1) and set the figure beside it in `ink`. Hover a tinted cell with a ring, not a fill, so its text keeps these ratios.
 - A tint marks rows that belong to a category. Leave a cell on plain `surface` when it means "nothing here", for example a month a holding was not held.
 - `src/lib/schedule/category-marks.ts` owns the mapping from category to series and shape.
+- `src/lib/utils/account-row.ts` owns the mapping from account type to icon colour. An account circle is a 14% tint of its colour on `surface`, the transaction category formula, with the type's icon on it and the type label beside it. A series hue there says nothing about the same hue on the schedule pages.
 
 Rules of thumb:
 
