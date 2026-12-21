@@ -57,7 +57,7 @@ const searchInputClass = [
       variant="outline"
       size="sm"
       className={[
-        'min-h-11 gap-1.5 rounded-lg px-3 text-sm font-semibold sm:rounded-xl',
+        'min-h-11 shrink-0 gap-1 rounded-lg px-3 text-sm font-semibold sm:rounded-xl',
         showCancelled && 'button-active',
       ]
         .filter(Boolean)
@@ -66,7 +66,8 @@ const searchInputClass = [
       hidden={!showCancelled && cancelledCount === 0}
       data-toggle-cancelled
     >
-      Show cancelled
+      <span class="sm:hidden">Cancelled</span>
+      <span class="hidden sm:inline">Show cancelled</span>
       <span class="tabular-nums text-ink-muted" data-cancelled-count>
         ({cancelledCount})
       </span>
