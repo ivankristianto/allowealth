@@ -2,7 +2,6 @@
 paths:
   - '**/*.test.ts'
   - 'e2e/**/*.ts'
-  - 'playwright.config.ts'
 ---
 
 # Testing Patterns
@@ -32,7 +31,7 @@ Use test scope, not personal preference, to decide placement.
 - ✅ **Default to colocated `*.test.ts`** for single-module Bun tests
 - ✅ **Use top-level `tests/` scope folders** for cross-cutting Bun tests
 - ✅ **Use `.test.ts` for Bun and `.spec.ts` for Playwright** to make runner intent obvious
-- ✅ **Mirror the runtime path where practical** - prefer `tests/integration/api/budgets/initialize.test.ts` over flattened names
+- Place new integration API suites under `tests/integration/api/` by route. Keep the location of an existing suite when adding cases.
 - ✅ **Keep non-test support code in explicit helper folders** - `tests/helpers/**` or `src/**/test-helpers/**`
 - ❌ **Create new `src/**/**tests**` directories\*\* - migrate legacy ones toward the scope-based layout instead
 - ❌ **Store non-test files in test folders without a `helpers` segment**
@@ -80,26 +79,7 @@ E2E answers one question: can a user still sign in and manage their money? The C
 
 ### Configuration
 
-```typescript
-// playwright.config.ts
-export default defineConfig({
-  workers: 1, // Shared database tests - prevents race conditions
-  use: {
-    baseURL: 'http://localhost:4321',
-  },
-  webServer: {
-    command: 'bun run dev',
-    url: 'http://localhost:4321',
-    reuseExistingServer: true,
-  },
-});
-```
-
-**Rules:**
-
-- ✅ **Set Playwright workers=1 for shared database tests** - prevents race conditions
-- ✅ **Run E2E against the production build** - the default `webServer` runs `bun run build` then `bun --bun ./dist/server/entry.mjs`, as Docker does; `E2E_SERVER=dev` switches to `astro dev` for a faster local loop
-- ❌ **Rely on Playwright's `webServer.env`** when `reuseExistingServer: true` - env block is not applied to already-running server
+Use [the checked-in Playwright configuration](../../e2e/playwright.config.ts). Keep one worker for the shared test database and keep `reuseExistingServer: false` so the configured test environment and server startup are exercised. The default launches the production build as Docker does. `E2E_SERVER=dev` selects Astro's development server for local iteration.
 
 ### Waiting Patterns
 
@@ -371,5 +351,5 @@ bun run test:e2e --grep @mobile
 
 - ✅ **Use Bun subprocess for E2E helpers needing bun:sqlite** - Playwright runs in Node.js, shell out to Bun for SQLite access
 - ❌ **Over-engineer E2E test helpers with production-grade error handling** - YAGNI for test code; keep subprocess helpers simple
-- ✅ **Verify E2E failures are pre-existing before investigating** - `git stash` and test on prior code to isolate regressions
+- To classify an E2E failure as pre-existing, reproduce it at the base revision in a separate checkout.
 - ❌ **Trust `reuseExistingServer: true` E2E results as proof of correctness** - a running dev server masks startup failures

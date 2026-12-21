@@ -47,7 +47,7 @@ apps/site/
 
 3. **External Links**: All "Sign In" / "Get Started" links point to `PUBLIC_APP_URL` (configured in Cloudflare Pages environment).
 
-4. **Performance**: Keep bundle size minimal. Landing page should load in < 1.5s.
+4. **Performance**: If a change adds JavaScript to the landing page, compare the built client assets before and after and record the size difference.
 
 5. **Platform First**: Prefer native HTML/CSS over client JavaScript — `<details name>` for accordions, `popover`/`popovertarget` for menus, scroll-driven animations for reveals, `@starting-style` for entry transitions. Content must be visible and usable without JavaScript; never hide content with `opacity-0` waiting for a script.
 
@@ -79,7 +79,11 @@ bun run preview
 
 ## Deployment to Cloudflare Pages
 
+Follow the [static CSP rules](../../.claude/rules/backend/deployment.md#content-security-policy).
+
 ### Manual Deployment
+
+Run the manual deploy only with approval for the target Pages project.
 
 ```bash
 # 1. Build the site
@@ -155,5 +159,5 @@ Before deploying changes:
 ## Related Documentation
 
 - Root README: `../../README.md`
-- Main app docs: `../docs/`
+- [Documentation site](../docs/)
 - Design system: `../../design-system/`

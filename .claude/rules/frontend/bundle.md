@@ -2,16 +2,13 @@
 paths:
   - 'src/**/*.ts'
   - 'src/**/*.astro'
-  - 'astro.config.mjs'
+  - 'astro.config.ts'
 ---
 
 # Bundle Performance
 
-**Budget:** 250 kB gzipped client JS
-
 ## Rules
 
-- ✅ **Check bundle budget after every dependency change** - `bun run build` and verify size
 - ✅ **Use specific imports** - Import only what you need
 - ✅ **Type-only imports for server libraries** - Prevent bundling server code in client
 - ❌ **Use barrel exports** (`@/lib/utils`) - imports everything, breaks tree-shaking
@@ -86,20 +83,7 @@ export default defineConfig({
 
 ## Checking Bundle Size
 
-```bash
-# Build and check size
-bun run build
-
-# Output shows chunk sizes
-dist/_astro/page-chunk.hash.js   45.2 kB │ gzip: 12.8 kB
-```
-
-**After adding dependencies:**
-
-1. Run `bun run build`
-2. Check `dist/_astro/` sizes
-3. Verify total gzipped < 250 kB
-4. If over budget, audit imports and consider code splitting
+The [verify skill](../../skills/verify/SKILL.md) runs `scripts/analyze-bundle.ts` on the production build. After a client or dependency change, require the analyzer to exit 0. It fails if any page loads more than 250 KiB of gzipped JavaScript on first paint. Check `dist/client/_astro/` and the analyzer report to trace over-budget chunks.
 
 ## Common Issues
 
@@ -144,8 +128,5 @@ bun dedupe
 
 Before committing dependency changes:
 
-- [ ] Run `bun run build`
-- [ ] Check `dist/_astro/` chunk sizes
-- [ ] Verify gzipped total < 250 kB
-- [ ] Test page load performance
-- [ ] Document if trading perf for functionality
+- [ ] Record the result of the bundle check above.
+- [ ] For a change that affects page load, record measurements for the affected routes.

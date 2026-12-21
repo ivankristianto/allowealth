@@ -13,9 +13,9 @@ runs on **Bun**. There is a single build target: `bun run build`.
 Cloudflare **Pages** still hosts the two static sites — `apps/docs` and
 `apps/site`. Each has its own `wrangler.toml` and its own `wrangler`
 dependency, deployed via `bun run docs:deploy` / `bun run landing:deploy` and
-the `deploy-docs-site.yml` / `deploy-site.yml` workflows. Cloudflare
-**Turnstile** is also still in use for CAPTCHA. Neither is affected by the
-removal of the Workers SSR target.
+the `deploy-docs-site.yml` / `deploy-site.yml` workflows. Cloudflare **Turnstile** is also in use for CAPTCHA.
+
+Run dev and preview via the repository scripts, which select Bun for the SSR app. Read runtime environment variables through `getEnv()`.
 
 ## Password Hashing
 
@@ -132,18 +132,9 @@ logger.info('Budget created', { budgetId, userId });
 
 ## Content Security Policy
 
-`astro.config.ts` sets `security: { csp: true }` (hash-based), but
-`src/middleware/security-headers.ts` overwrites the response header with a
-nonce-based policy, so that middleware is the runtime source of truth today.
-See `TODO(ALL-62)` in that file for the migration path.
+`astro.config.ts` enables [Astro CSP](https://docs.astro.build/en/reference/configuration-reference/#securitycsp). In the SSR app, `src/middleware/security-headers.ts` still writes the runtime nonce header. Keep that path until a production build without it emits the intended policy and a browser confirms required scripts run on each affected SSR page kind.
 
-Static Pages output needs its own static CSP strategy — it cannot depend on
-per-request nonces.
-
-**Rules:**
-
-- ✅ **Keep nonce middleware until the SSR app no longer needs it** — response headers from middleware take precedence
-- ❌ **Use `script-src 'unsafe-inline'` for CSP** — prefer hashes or nonces
+For shared prerendered layouts, use external scripts under the corresponding site's `public/scripts/`. Cloudflare Pages serves static HTML outside Astro middleware. Define the policy in each site's [Cloudflare Pages `public/_headers` file](https://developers.cloudflare.com/pages/configuration/headers/) and require the built-site header assertions in the [verify skill](../../skills/verify/SKILL.md) to pass on CSP changes. Any inline scripts already emitted by the build must match the static policy. Keep `script-src 'unsafe-inline'` out of production CSP.
 
 ## Database URL
 
@@ -186,5 +177,5 @@ Before deploying:
 
 - [ ] Audit `import.meta.env` usage (use `getEnv()` for runtime secrets)
 - [ ] Verify environment variables are set in the target environment
-- [ ] Check CSP headers are correct
+- [ ] Verify affected policies against the [CSP rules above](#content-security-policy).
 - [ ] Test cache fallback behavior

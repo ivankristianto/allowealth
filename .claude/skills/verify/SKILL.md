@@ -5,7 +5,7 @@ description: Verify each change through its normal entry point before committing
 
 # Verify
 
-1. Run `bash scripts/check.sh` from the repository root with Node 24 and the Bun version in `.bun-version`. For a tooling change, use a disposable clone of the branch and exercise the actual command or hook.
+1. Run `bash scripts/check.sh` from the repository root with Node 24 and the Bun version in `.bun-version`. Require exit 0. The checker uses scratch databases and can install dependencies and generate build output. Its lint, style, format, and Astro typecheck steps check tracked source without applying fixes. For a tooling change, use a disposable clone and exercise the actual command or hook.
 2. For app changes, run these commands from a fresh clone on Linux or macOS with `lsof` available. Use a separate clone per concurrent run. Use only the seeded test data in the disposable SQLite database.
 
 ```bash
@@ -80,7 +80,6 @@ description: Verify each change through its normal entry point before committing
   require_status 200 'Accounts with session' -b "$verify_dir/cookies" "$PUBLIC_URL/api/accounts"
   require_status 401 'Accounts without session' "$PUBLIC_URL/api/accounts"
 
-  # Run the changed flow here while the server is running.
 )
 ```
 

@@ -20,22 +20,20 @@ When activating this skill, ensure you have the following context from the user.
 ### 1. Verification & Strategy
 
 - Verify the `Source Images Folder` and the `Markdown Files` exist in the local filesystem.
-- List the images in the source folder to determine the scope of work.
+- List the exact files, destination keys, and public URLs as a dry run. Check the images for private data and obtain explicit authorization for that upload before writing to R2.
 
 ### 2. File Upload
 
 - Upload the files from the source images folder to the specified Cloudflare R2 bucket.
-- **Suggested Tools:** Use `run_shell_command` with an available CLI tool in the environment. For example:
-  - Wrangler CLI: `wrangler r2 object put <bucket_name>/<destination_path>/<filename> --file <local_path>`
-  - AWS CLI (if configured for R2): `aws s3 cp <local_path> s3://<bucket_name>/<destination_path>/<filename> --endpoint-url <cloudflare_r2_endpoint>`
+- For this project’s docs screenshots, use the [Pages docs upload procedure](../../../apps/docs/AGENTS.md#screenshots-and-images). For other buckets, use the authorized R2 client for that destination.
 - Wait for all uploads to complete and ensure they are successful before proceeding.
 
 ### 3. Update Markdown Files
 
 - For each uploaded image, construct its new public URL: `https://<public_domain>/<destination_path>/<filename>`.
-- Search the provided `Markdown Files` for the old local paths of the uploaded images (e.g., using `grep_search`).
+- Search the provided `Markdown Files` for every old image path with `rg`.
 - Update the Markdown files to replace the local paths with the new R2 public URLs. You can use the `replace` tool, `sed` in `run_shell_command`, or write a small Node/Python script if there are many replacements.
-- _Ensure the updated paths correctly resolve and the Markdown syntax (`![alt text](url)`) remains valid._
+- Open each public HTTPS URL and confirm it serves the expected image. Verify the rendered Markdown shows it with descriptive alt text.
 
 ### 4. Finalization
 

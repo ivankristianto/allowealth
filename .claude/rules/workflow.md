@@ -1,47 +1,19 @@
 # Workflow & Quality Gates
 
-## Session Behavior
+## Session behavior
 
-- ✅ Follow implementation order: UI → Service → API → CLI → Seeder
-- ✅ **Create GitHub issues, not Linear tickets** — GitHub is the source of truth; Linear syncs externally; always use `gh issue create` or the `github-issue-creation` skill
-- ❌ **Create Linear issues when asked to create a ticket** — use GitHub instead
-- ✅ Run quality gates before committing (lint, stylelint, format, typecheck)
-- ✅ Update OpenAPI docs when modifying API endpoints
-- ✅ Update `COMMANDS.md` when adding or modifying `package.json` scripts or CLI tools
-- ✅ Create a plan before coding
-- ✅ Deliver a written plan in the first response (not after extensive exploration)
-- ✅ Run `bun run build` after bug fixes to verify no new errors
-- ✅ Run relevant tests related to the fix, check all usages of changed code
-- ✅ Understand all requirements before implementing — clarify unclear items upfront
-- ✅ Push back with technical reasoning if reviewer is wrong — technical correctness > comfort
-- ✅ Admit when you're wrong quickly — state the correction and reason, move on
-- ❌ Suggest fixes without verification or claim bugs are fixed without running tests
-- ❌ Spend entire session reading without producing a plan
-- ❌ Implement partial lists — complete all items or clarify first
-- ❌ Use gratitude expressions — no "Thanks!", "Great point!", "You're absolutely right!"
-- ❌ Apologize excessively — just fix and move on
-- ❌ Defend why you pushed back — state technical facts only
-- ❌ **Revert or `git checkout` files outside the scope of the current task** — other files may have been intentionally changed by the user or other processes; NEVER assume unrecognized changes are "unrelated" or accidental; always ask before reverting any file you didn't modify yourself
+- When issue creation is authorized, file it in GitHub. Check existing behavior and search for an open duplicate before filing. Linear receives synced GitHub issues.
+- Before implementation, write a plan tied to the requested outcome. Resolve missing requirements that affect the implementation or its acceptance checks.
+- Update `COMMANDS.md` when adding or modifying a package script or CLI command.
+- Obtain approval before reverting changes you did not make.
 
-## Quality Gates
+## Verification and PR readiness
 
-**Before every commit:**
+Before a commit, follow the [verify skill](../skills/verify/SKILL.md) and record the check result. The staged Husky hook runs lint-staged fixes, conditionally runs typecheck, and runs the parallel tests. CI runs its own check-only gates. A successful hook or session stop does not establish that the full local check passed.
 
-```bash
-# Run quality gates (all must pass)
-bun run lint:fix          # ESLint (blocking)
-bun run stylelint:fix     # Stylelint (blocking)
-bun run format:fix        # Prettier (blocking)
-bun run typecheck         # TypeScript (blocking)
-```
+When a PR is opened or inherited, immediately arrange an independent review of the actual diff, including context rot. Record the reviewed commit, findings, and verdict on the PR or tracking item. Resolve findings and have the resulting commit re-reviewed before marking it ready. The opener owns readiness through that review.
 
-### Runtime Notes
-
-The app runs on **Bun** and builds with the `@astrojs/node` adapter.
-
-- Environment variables: Use the `getEnv()` helper, not `import.meta.env` (build-time only)
-- Dev/preview scripts: Must use `bun --bun` flag to ensure Bun runtime (Astro CLI defaults to Node.js)
-- `apps/docs` and `apps/site` deploy to Cloudflare Pages as static output. Prerendered HTML there bypasses Astro middleware, so those routes must keep scripts external and define their security headers in `public/_headers` rather than relying on per-request CSP nonces
+For runtime and static hosting constraints, read the [deployment rules](backend/deployment.md). For API changes, read the [OpenAPI rules](backend/api.md).
 
 ## Debugging Process
 
@@ -52,7 +24,6 @@ The app runs on **Bun** and builds with the `@astrojs/node` adapter.
 - ❌ Use backwards-compatibility hacks (delete unused code completely)
 - ❌ Suppress warnings with `@ts-expect-error` or `eslint-disable`
 - ❌ Remove `await` just because TypeScript says "no effect" (runtime differs)
-- ❌ Attempt fix #4 without questioning architecture - 3+ failures = wrong approach
 - ❌ Fix multiple things at once - changes must be isolated
 - ❌ **Wrap service code in silent catch blocks returning `[]`** - masks real errors, makes debugging impossible; surface or log actual errors
 
@@ -65,10 +36,8 @@ The app runs on **Bun** and builds with the `@astrojs/node` adapter.
 - ✅ **Update tests to match user intent, not broken implementation**
 - ✅ **Verify feature requests against existing codebase before creating issues**
 - ✅ **Confirm with user before deleting "dead" code** - endpoints may be used externally
-- ✅ **Check bundle budget after every dependency change**
 - ❌ **Claim "done" without verifying all render paths**
 - ❌ **Guess at fixes** - use systematic debugging immediately
-- ❌ **Thrash method signatures** - if you edit 3x and end at the original, you didn't think first
 - ❌ **Forget cross-session context** - if user asked to remove something prior, don't leave it
 - ❌ **Delete tests without replacing coverage**
 - ❌ **Assume endpoints are "dead" because grep finds no client references**
@@ -77,30 +46,21 @@ The app runs on **Bun** and builds with the `@astrojs/node` adapter.
 
 ## CLI Conventions
 
-- ❌ **Create standalone scripts in `src/cli/` or `scripts/`** — use `aw` subcommands instead; the `aw` CLI (`bun run aw`) is the single entry point
-
-- The sole bootstrap exception is `scripts/check.sh`. The Claude Code Stop hook needs it before dependencies are installed. Keep application commands in `aw`.
+For new commands, follow the [CLI rules](cli.md).
 
 ## Subprocess Patterns
 
 - ✅ **Use `execFileSync` with argv array for subprocess calls** - avoids shell injection and special character issues in parameters
 - ❌ **Use `execSync` with string interpolation** - `execSync(\`bun run ${script} ${param}\`)` breaks on shell metacharacters and is a command injection vector
 
-## Subagent Patterns
+## Delegated work
 
-- ✅ **Check `git log` after subagent connection errors** - ConnectionRefused errors may occur after the subagent already committed; always verify with `git log` before assuming work was lost
-- ✅ **Verify file state after subagent completes** - subagents may make partial changes; always read files and run typecheck before trusting their report
-- ✅ **Commit files manually if subagent skipped the commit step** - check `git status` after every subagent returns
-- ❌ **Trust subagent "all checks passed" reports without independent verification** - subagents may report success while leaving partial changes
-- ✅ **Group parallel subagents by file dependency** - Wave 1 (services + utils + seeders), then Wave 2 (components + pages that consume them); prevents merge conflicts
-- ✅ **Run full quality gates after ALL parallel agents complete** - individual agents pass in isolation but combined state may conflict (e.g., both agents editing same file)
-- ✅ **Use parallel code review agents for thorough coverage** - two independent reviewers catch different issues; triage findings together before fixing
-- ✅ **Parallel subagents on independent files are safe** - if each agent modifies different files (e.g., separate command modules), they can run in parallel without git conflicts
-- ✅ **Subagents may create stubs beyond spec to pass typecheck** - this is correct behavior when the plan acknowledges a module won't exist yet; later tasks replace the stub
-- ❌ **Trust IDE diagnostics over actual `astro check`** - citty's lazy-loaded subcommands (`() => import(...)`) trigger false "Cannot find module" diagnostics in the editor; run `bun run typecheck` to verify
-- ✅ **Always strip quotes in custom .env parsers** - `.env` files use `KEY="value"` syntax; a naive parser that doesn't strip quotes produces values with literal quote characters, breaking connection strings and tokens
+- After a worker returns or its connection fails, check the worktree diff, status, and recent commits for changes it left. Read the changes and run the applicable checks.
+- Inspect the worker diff and the user's commit authorization before making any commit.
+- When delegation is authorized, assign disjoint paths to simultaneous writers. Run the full verification after their changes are combined.
+- When writing a custom environment parser, verify that quoted values are parsed without their surrounding quotes.
 
 ## Dependency Changes
 
 - ✅ **Grep ALL file types when removing a dependency** - comments, docs, rules, and config files reference dependencies too
-- ✅ **Check dev server port when using worktrees** - multiple worktrees run dev servers on different ports (4321, 4322, 4323...); use `lsof -i -P | grep LISTEN | grep 432` to find the correct port for your worktree before browser testing
+- Before browser testing in a worktree, confirm that the process started there owns the listener. Use the procedure in the verify skill.
