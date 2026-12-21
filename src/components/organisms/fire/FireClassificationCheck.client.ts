@@ -120,6 +120,7 @@ function setExpanded(button: HTMLButtonElement, expanded: boolean): void {
   if (text) button.textContent = text;
 }
 
+/** Unfolds the list holding `element`, so it can take focus. */
 function reveal(element: HTMLElement): void {
   const list = element.closest<HTMLElement>('ul[hidden]');
   if (!list?.id) return;

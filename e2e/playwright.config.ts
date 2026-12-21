@@ -52,6 +52,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   // Use 1 worker to prevent database race conditions between parallel tests
+  // Tests share the same database, so parallel execution causes interference
   workers: 1,
   reporter: [
     ['html', { outputFolder: '../test-results/playwright-report' }],

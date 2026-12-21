@@ -88,6 +88,7 @@ import { DEMO_ADMIN, DEMO_MEMBER, DEMO_SUPER_ADMIN, setSeederConfig } from './co
 import { getTrailingMonths } from './lib/dates';
 
 // ============================================================================
+// PRODUCTION GUARD
 // ============================================================================
 
 // `import.meta.env.MODE` is undefined under Bun, so use `process.env.NODE_ENV`,

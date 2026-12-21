@@ -23,6 +23,7 @@ function initProgressBar() {
   });
 }
 
+// Guard against duplicate event listener registration in SPA sessions
 const INITIALIZED_KEY = '__progressBarInitialized';
 if (!(window as unknown as Record<string, boolean>)[INITIALIZED_KEY]) {
   (window as unknown as Record<string, boolean>)[INITIALIZED_KEY] = true;
