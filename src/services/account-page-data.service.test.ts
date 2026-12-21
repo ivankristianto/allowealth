@@ -97,6 +97,13 @@ describe('account mapping', () => {
     ).toBeNull();
   });
 
+  it('keeps a credit card statement day and due day for the edit form', () => {
+    const card = account({ type: 'credit_card', statement_day: 31, due_day: 25 });
+    const mapped = fromCurrentAccount(card as any, names);
+    expect([mapped.statement_day, mapped.due_day]).toEqual([31, 25]);
+    expect(fromSnapshot(snapshot({ statement_day: 17, due_day: 2 }), names).statement_day).toBe(17);
+  });
+
   it('reads snapshot balance and date, and derives a missing account class', () => {
     const mapped = fromSnapshot(snapshot({ type: 'credit_card' }), names);
 

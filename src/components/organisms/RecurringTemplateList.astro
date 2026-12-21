@@ -14,6 +14,8 @@ import { DEFAULT_CURRENCY, isValidCurrency } from '@/lib/constants/currency';
 import type { NextHoldingPayment } from '@/lib/contracts/schedule';
 import { holdingListRow } from '@/lib/recurring/holding-rows';
 import EmptyState from '@/components/atoms/EmptyState.astro';
+import RecurringCardCycles from '@/components/molecules/RecurringCardCycles.astro';
+import type { CardCycleOverview } from '@/lib/recurring/card-bills';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import type { RecurringTemplateOutput } from '@/lib/types/recurring';
 
@@ -27,6 +29,7 @@ export interface Props {
   holdings?: NextHoldingPayment[];
   currency?: string;
   showOwner?: boolean;
+  cards?: CardCycleOverview[];
 }
 
 const {
@@ -38,6 +41,7 @@ const {
   holdings = [],
   currency = DEFAULT_CURRENCY,
   showOwner = false,
+  cards = [],
 } = Astro.props;
 const primary = isValidCurrency(currency) ? currency : DEFAULT_CURRENCY;
 const holdingRows = holdings.map((holding) => holdingListRow(holding, primary, showOwner));
@@ -63,6 +67,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
 ---
 
 <section class="space-y-3 sm:space-y-4" data-testid="recurring-template-list">
+  <RecurringCardCycles cards={cards} />
   {templates.length === 0 && holdingRows.length === 0 ? (
     <div class="rounded-2xl border border-edge bg-surface shadow-sm">
       <EmptyState

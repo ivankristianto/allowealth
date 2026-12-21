@@ -11,6 +11,7 @@ import RecurringTemplateForm from '@/components/organisms/RecurringTemplateForm.
 import RecurringConfirmModal from '@/components/organisms/RecurringConfirmModal.astro';
 import RecurringSkipModal from '@/components/organisms/RecurringSkipModal.astro';
 import ScheduledPaymentModal from '@/components/organisms/ScheduledPaymentModal.astro';
+import CardBillPayModal from '@/components/organisms/CardBillPayModal.astro';
 import RecurringStatsPartial from '@/components/partials/RecurringStatsPartial.astro';
 import ScheduledIncomeDuplicates from '@/components/molecules/ScheduledIncomeDuplicates.astro';
 import RecurringTemplateFilterBar from '@/components/molecules/RecurringTemplateFilterBar.astro';
@@ -215,6 +216,7 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
           <RecurringPendingList
             occurrences={pending.occurrences}
             scheduled={pending.scheduled}
+            cardBills={pending.cardBills}
             hasTemplates={pending.hasTemplates}
             monthLabel={selectedMonthLabel}
             todayIso={todayIso}
@@ -290,6 +292,7 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
   />
   <RecurringSkipModal />
   {pending.scheduled.has_holdings && <ScheduledPaymentModal choices={paymentChoices} />}
+  <CardBillPayModal accounts={accounts} />
 
   <ConfirmationModal
     id="recurring-cancel-modal"

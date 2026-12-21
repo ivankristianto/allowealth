@@ -1,0 +1,84 @@
+---
+import { CreditCard } from '@lucide/astro';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import type { CardCycleOverview } from '@/lib/recurring/card-bills';
+import { cardBillView } from '@/lib/recurring/card-bill-view';
+
+export interface Props {
+  cards: CardCycleOverview[];
+}
+
+const { cards } = Astro.props;
+const shortDate = (isoDate: string) =>
+  new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+const rows = cards.map((card) => {
+  const nextBill = card.unpaid[0] ?? null;
+  return {
+    key: card.accountId,
+    name: card.accountName,
+    soFar: formatExactCurrency(card.spentSoFar, card.currency),
+    cycleLabel: `So far this cycle · statement ${shortDate(card.openStatementDate)}, due ${shortDate(card.openDueDate)}`,
+    nextBill: nextBill
+      ? {
+          view: cardBillView(nextBill),
+          payload: JSON.stringify(nextBill),
+          more: card.unpaid.length - 1,
+        }
+      : null,
+  };
+});
+---
+
+{rows.length > 0 && (
+  <section
+    aria-labelledby="recurring-card-cycles-title"
+    class="space-y-2"
+    data-testid="recurring-card-cycles"
+  >
+    <h3 id="recurring-card-cycles-title" class="text-sm font-semibold text-ink">
+      Credit cards
+    </h3>
+    <ul class="divide-y divide-edge-subtle overflow-hidden rounded-xl border border-edge bg-surface">
+      {rows.map((row) => (
+        <li
+          class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 px-3 py-2 text-sm"
+          data-testid="recurring-card-cycle"
+        >
+          <p class="flex min-w-0 items-center gap-1.5 font-medium text-ink">
+            <CreditCard size={14} class="shrink-0 text-ink-muted" aria-hidden="true" />
+            <span class="truncate">{row.name}</span>
+          </p>
+          <p class="text-right font-semibold whitespace-nowrap text-ink tabular-nums">
+            {row.soFar}
+          </p>
+          <p class="col-span-2 text-xs text-ink-muted">{row.cycleLabel}</p>
+          {row.nextBill ? (
+            <div class="col-span-2 mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+              <p class="text-ink-muted">
+                <span class="font-semibold text-danger tabular-nums">
+                  {row.nextBill.view.remaining}
+                </span>
+                {` to pay by ${row.nextBill.view.dueLabel} (statement ${row.nextBill.view.statementLabel})`}
+                {row.nextBill.more > 0 && ` · ${row.nextBill.more} older unpaid`}
+              </p>
+              <button
+                type="button"
+                class="button button-outline button-xs min-h-11 rounded-lg"
+                data-pay-card-bill={row.nextBill.payload}
+                aria-label={row.nextBill.view.payLabel}
+              >
+                Pay
+              </button>
+            </div>
+          ) : (
+            <p class="col-span-2 text-xs text-ink-muted">No unpaid bill.</p>
+          )}
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
