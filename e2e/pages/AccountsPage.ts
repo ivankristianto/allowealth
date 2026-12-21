@@ -136,10 +136,6 @@ export class AccountsPage extends BasePage {
     }
   }
 
-  /**
-   * Submit the account form.
-   * The account form reloads the page after a 500ms delay on success.
-   */
   async submitAccountForm(): Promise<void> {
     // Scope within the account form modal dialog
     const modal = this.page.locator('dialog#account-form-modal');
@@ -151,16 +147,15 @@ export class AccountsPage extends BasePage {
     await expect(submitBtn).toBeVisible();
     await expect(submitBtn).toBeEnabled();
 
-    // Click submit and wait for the page to reload (triggered by setTimeout 500ms after success)
-    await Promise.all([this.page.waitForNavigation({ timeout: 15000 }), submitBtn.click()]);
-
-    // Wait for the page to be fully loaded after reload
-    await this.waitForPageLoad();
-
-    // The header menu trigger is on the page whether or not the list is empty
-    await expect(this.page.locator('[data-testid="account-page-actions"]')).toBeVisible({
-      timeout: 10000,
-    });
+    const refreshed = this.page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/accounts?') &&
+        response.url().includes('_render=html') &&
+        response.ok()
+    );
+    await submitBtn.click();
+    await refreshed;
+    await expect(modal).not.toHaveAttribute('open');
   }
 
   /**
@@ -174,6 +169,11 @@ export class AccountsPage extends BasePage {
     await this.fillAccountForm(data);
     await this.submitAccountForm();
     // submitAccountForm already ensures the page is ready for next operation
+  }
+
+  async openAccountDetails(accountItem: Locator): Promise<void> {
+    await accountItem.getByTestId('account-row-open').click();
+    await expect(this.page.locator('[data-account-panel]')).toBeVisible();
   }
 
   /**
@@ -190,9 +190,8 @@ export class AccountsPage extends BasePage {
     const accountItem = this.getAccountItem(accountId);
     await this.waitForVisible(accountItem);
 
-    // Desktop shows Edit on hover; the swipe copy of the button stays hidden off-screen
-    await accountItem.hover();
-    await accountItem.locator('[data-row-actions] > [data-edit-account]').click();
+    await this.openAccountDetails(accountItem);
+    await this.page.locator('[data-account-panel] [data-account-action="edit"]').click();
 
     // Wait for edit modal dialog to have the 'open' attribute (native dialog API)
     const modal = this.page.locator('dialog#account-form-modal[open]');

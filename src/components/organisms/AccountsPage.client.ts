@@ -9,7 +9,8 @@ import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 import { reapplyAccountSearch } from './AccountSearch.client';
-import { closeAccountPanel } from '@/components/molecules/AccountRowPanel.client';
+import { closeAccountPanel, syncAccountPanel } from '@/components/molecules/AccountRowPanel.client';
+import { ACCOUNTS_CHANGED } from '@/lib/accounts/accounts-changed.client';
 import { pageQueryFor, requestQueryFor } from './accounts-page-query';
 
 const islands = createIslandGroup({
@@ -87,6 +88,21 @@ async function showMonth(period: string): Promise<void> {
   }
 }
 
+async function reloadInPlace(): Promise<void> {
+  try {
+    const result = await islands.refresh(
+      requestQueryFor(new URLSearchParams(window.location.search))
+    );
+    if (result.status === 'rendered') {
+      reapplyAccountSearch();
+      syncAccountPanel();
+    }
+  } catch {
+    addToast("Couldn't refresh in place. Loading the page again.", 'error');
+    window.location.reload();
+  }
+}
+
 export function initAccountsPage(): void {
   onPageReady((signal) => {
     if (!document.getElementById('accounts-page')) return;
@@ -99,6 +115,9 @@ export function initAccountsPage(): void {
       { signal }
     );
     document.addEventListener('formdata', omitEmptyOwner, { signal });
+    for (const name of [ACCOUNTS_CHANGED, 'transactions-changed']) {
+      document.addEventListener(name, () => void reloadInPlace(), { signal });
+    }
     signal.addEventListener('abort', () => islands.abort());
   });
 }

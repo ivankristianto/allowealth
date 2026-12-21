@@ -4,8 +4,14 @@ import { CURRENCY_META, DEFAULT_CURRENCY } from '@/lib/constants/currency';
 import type { Currency } from '@/lib/constants/currency';
 import { renderTransactionDate } from '@/lib/ui/transaction-date.client';
 import { showEntryAccounts } from '@/lib/accounts/entry-account-options.client';
+import {
+  initTransferForm,
+  prefillTransfer,
+  type TransferPrefill,
+} from '@/components/molecules/TransferEntryForm.client';
 
 type TransactionType = 'expense' | 'income';
+type DrawerTab = TransactionType | 'transfer';
 
 interface SubmittedTransaction {
   type: TransactionType;
@@ -17,8 +23,8 @@ interface SubmittedTransaction {
   currency?: string;
 }
 
-interface OpenDrawerDetail {
-  type?: TransactionType;
+interface OpenDrawerDetail extends TransferPrefill {
+  type?: DrawerTab;
 }
 
 interface EditDrawerDetail {
@@ -49,50 +55,38 @@ function initTransactionDrawer(): void {
   // Typed binding so the hoisted helper functions below see a non-null drawer.
   const drawer: HTMLElement = drawerEl;
 
-  const expenseBtn = drawer.querySelector('[data-tab="expense"]') as HTMLButtonElement | null;
-  const incomeBtn = drawer.querySelector('[data-tab="income"]') as HTMLButtonElement | null;
-  const expenseForm = document.getElementById('drawer-expense-form');
-  const incomeForm = document.getElementById('drawer-income-form');
+  const tabs = (['expense', 'income', 'transfer'] as const).map((type) => ({
+    type,
+    button: drawer.querySelector<HTMLButtonElement>(`[data-tab="${type}"]`),
+    panel: document.getElementById(`drawer-${type}-form`),
+  }));
+  if (tabs.some((tab) => !tab.button || !tab.panel)) return;
 
-  if (!expenseBtn || !incomeBtn || !expenseForm || !incomeForm) return;
-
-  const setActiveTab = (type: TransactionType): void => {
-    if (type === 'expense') {
-      expenseBtn.classList.remove(...INACTIVE_TAB_CLASSES, 'bg-surface-strong');
-      expenseBtn.classList.add(...ACTIVE_TAB_CLASSES);
-      expenseBtn.setAttribute('aria-selected', 'true');
-      expenseBtn.setAttribute('tabindex', '0');
-
-      incomeBtn.classList.remove(...ACTIVE_TAB_CLASSES);
-      incomeBtn.classList.add(...INACTIVE_TAB_CLASSES);
-      incomeBtn.setAttribute('aria-selected', 'false');
-      incomeBtn.setAttribute('tabindex', '-1');
-
-      expenseForm.classList.remove('hidden');
-      expenseForm.setAttribute('aria-hidden', 'false');
-      incomeForm.classList.add('hidden');
-      incomeForm.setAttribute('aria-hidden', 'true');
-      return;
+  const setActiveTab = (type: DrawerTab): void => {
+    for (const tab of tabs) {
+      const active = tab.type === type;
+      tab.button?.classList.remove(
+        ...(active ? [...INACTIVE_TAB_CLASSES, 'bg-surface-strong'] : ACTIVE_TAB_CLASSES)
+      );
+      tab.button?.classList.add(...(active ? ACTIVE_TAB_CLASSES : INACTIVE_TAB_CLASSES));
+      tab.button?.setAttribute('aria-selected', String(active));
+      tab.button?.setAttribute('tabindex', active ? '0' : '-1');
+      tab.panel?.classList.toggle('hidden', !active);
+      tab.panel?.setAttribute('aria-hidden', String(!active));
     }
-
-    incomeBtn.classList.remove(...INACTIVE_TAB_CLASSES, 'bg-surface-strong');
-    incomeBtn.classList.add(...ACTIVE_TAB_CLASSES);
-    incomeBtn.setAttribute('aria-selected', 'true');
-    incomeBtn.setAttribute('tabindex', '0');
-
-    expenseBtn.classList.remove(...ACTIVE_TAB_CLASSES);
-    expenseBtn.classList.add(...INACTIVE_TAB_CLASSES);
-    expenseBtn.setAttribute('aria-selected', 'false');
-    expenseBtn.setAttribute('tabindex', '-1');
-
-    incomeForm.classList.remove('hidden');
-    incomeForm.setAttribute('aria-hidden', 'false');
-    expenseForm.classList.add('hidden');
-    expenseForm.setAttribute('aria-hidden', 'true');
   };
 
-  expenseBtn.addEventListener('click', () => setActiveTab('expense'), { signal });
-  incomeBtn.addEventListener('click', () => setActiveTab('income'), { signal });
+  for (const tab of tabs) {
+    tab.button?.addEventListener('click', () => setActiveTab(tab.type), { signal });
+  }
+
+  const transferForm = drawer.querySelector<HTMLFormElement>('[data-transfer-form]');
+  if (transferForm) {
+    initTransferForm(transferForm, signal, () => {
+      drawer.dispatchEvent(new CustomEvent('drawer:close'));
+      document.dispatchEvent(new CustomEvent('transactions-changed'));
+    });
+  }
 
   const list = document.getElementById('drawer-recent-list') as HTMLUListElement | null;
   const recentSection = drawer.querySelector<HTMLElement>('[data-recent-section]');
@@ -220,12 +214,31 @@ function initTransactionDrawer(): void {
     'open-transaction-drawer',
     ((event: CustomEvent<OpenDrawerDetail>) => {
       resetEditMode();
-      const requestedType: TransactionType | undefined = event.detail?.type;
-      if (requestedType === 'expense' || requestedType === 'income') {
-        setActiveTab(requestedType);
-      }
+      const requestedType = event.detail?.type;
+      if (requestedType) setActiveTab(requestedType);
+      if (requestedType === 'transfer' && transferForm) prefillTransfer(transferForm, event.detail);
       drawer.dispatchEvent(new CustomEvent('drawer:open'));
     }) as EventListener,
+    { signal }
+  );
+
+  document.addEventListener(
+    'click',
+    (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const trigger = target?.closest<HTMLElement>('[data-transfer-to], [data-transfer-from]');
+      if (!trigger) return;
+      event.preventDefault();
+      document.dispatchEvent(
+        new CustomEvent<OpenDrawerDetail>('open-transaction-drawer', {
+          detail: {
+            type: 'transfer',
+            toAccountId: trigger.dataset.transferTo,
+            fromAccountId: trigger.dataset.transferFrom,
+          },
+        })
+      );
+    },
     { signal }
   );
 
@@ -246,7 +259,7 @@ function initTransactionDrawer(): void {
       syncRecentSection();
 
       // Get the active form
-      const formContainer = type === 'expense' ? expenseForm : incomeForm;
+      const formContainer = tabs.find((tab) => tab.type === type)?.panel;
       const form = formContainer?.querySelector(
         'form[data-transaction-form]'
       ) as HTMLFormElement | null;

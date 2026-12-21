@@ -559,8 +559,9 @@ test.describe('FIRE report', () => {
     );
 
     await page.locator('[data-fire-range-custom]').click();
-    await page.getByLabel('From').selectOption(monthKey(-2));
-    await page.getByLabel('To', { exact: true }).selectOption(monthKey(-1));
+    const customRange = page.getByLabel('Custom range');
+    await customRange.getByLabel('From').selectOption(monthKey(-2));
+    await customRange.getByLabel('To', { exact: true }).selectOption(monthKey(-1));
     await page.getByRole('button', { name: 'Show range' }).click();
     await expect(report).toHaveAttribute('data-range-start', monthKey(-2));
     await expect(report).toHaveAttribute('data-range-end', monthKey(-1));

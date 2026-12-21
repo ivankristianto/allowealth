@@ -77,7 +77,7 @@ Keep your financial data accurate by recording balance changes as they happen.
 ![Update Balance](https://images.allowealth.io/accounts-update-balance.png)
 
 <Steps>
-1. Locate the account in the list and click the **Update** icon (pencil).
+1. Click the account in the list to open its details, then click **Update**. On a computer you can also hover the row and click **Update**.
 2. Select the **Date** the new balance was recorded.
 3. Enter the **New Balance**.
 4. Add an optional **Note** to document the reason for the change.
@@ -88,7 +88,7 @@ Keep your financial data accurate by recording balance changes as they happen.
 
 ![Account History](https://images.allowealth.io/accounts-history.png)
 
-To see how an account balance has changed over time, click **Timeline** from the account's "More actions" menu. This displays a chronological list of all recorded balance updates and transfers.
+To see how an account balance has changed over time, click the account to open its details, then click **Timeline**. This displays a chronological list of all recorded balance updates and transfers.
 
 ### Edit Account Details
 
@@ -97,8 +97,8 @@ To see how an account balance has changed over time, click **Timeline** from the
 You can modify an account's name, category, or owner at any time:
 
 <Steps>
-1. Click the **More actions** (ellipsis) icon on the account.
-2. Select **Edit Details**.
+1. Click the account to open its details.
+2. Click **Edit**.
 3. Update the information in the modal.
 4. Click **Save Changes**.
 </Steps>
@@ -116,7 +116,7 @@ Record money moving between your own accounts without affecting your income or e
 ![Transfer Between Accounts](https://images.allowealth.io/accounts-transfer.png)
 
 <Steps>
-1. Click **Transfer between accounts** in the action bar.
+1. Click **New Transaction** (the **+** button on a phone) and choose **Transfer**. To start from one account, open its details and click **Transfer**.
 2. Select the source account in the **From** field.
 3. Select the destination account in the **To** field.
 4. Enter the **Amount** to move.
@@ -124,7 +124,11 @@ Record money moving between your own accounts without affecting your income or e
 6. Click **Transfer**.
 </Steps>
 
-_Note: Both accounts must use the same currency to perform a direct transfer._
+_Note: Both accounts must use the same currency to perform a direct transfer. The transfer is dated today._
+
+### Pay a Credit Card
+
+Hover a credit card row and click **Pay**, or open the card's details and click **Pay**. When the card has an unpaid statement, this opens **Pay card bill** with the amount still due on the oldest one. Otherwise it opens a transfer to the card.
 
 ## Organize with Categories
 

@@ -17,11 +17,11 @@ import AccountListPartial from '@/components/partials/AccountListPartial.astro';
 import AccountRowPanel from '@/components/molecules/AccountRowPanel.astro';
 import AccountRowSheet from '@/components/molecules/AccountRowSheet.astro';
 import AccountFormModal from '@components/organisms/AccountFormModal.astro';
-import AccountTransferModal from '@components/organisms/AccountTransferModal.astro';
 import AccountDeleteConfirmModal from '@components/organisms/AccountDeleteConfirmModal.astro';
 import AccountHistoryModal from '@components/organisms/AccountHistoryModal.astro';
 import AccountUpdateValueModal from '@components/organisms/AccountUpdateValueModal.astro';
 import AccountCategoryModal from '@components/organisms/AccountCategoryModal.astro';
+import CardBillPayModal from '@components/organisms/CardBillPayModal.astro';
 import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
 import Button from '@/components/atoms/Button.astro';
 import { ListPlus, Plus, X } from '@lucide/astro';
@@ -132,6 +132,7 @@ const workspaceMembers = view.members.map((member) => ({ id: member.id, name: me
             clearFiltersHref={view.clearFiltersHref}
             defaultCategoryId={view.defaultCategoryId}
             checks={view.checks}
+            payBills={view.payBills}
           />
         </IslandRegion>
       </div>
@@ -174,7 +175,7 @@ const workspaceMembers = view.members.map((member) => ({ id: member.id, name: me
       </IslandRegion>
     </div>
   </dialog>
-  <AccountTransferModal id="account-transfer-modal" accounts={view.transferAccounts} />
+  {view.payingAccounts.length > 0 && <CardBillPayModal accounts={view.payingAccounts} />}
   <AccountFormModal
     id="account-form-modal"
     mode="add"

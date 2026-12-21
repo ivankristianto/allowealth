@@ -1,14 +1,8 @@
 ---
-/**
- * Transaction Drawer Component
- *
- * Provides a bulk entry interface for transactions using a side drawer.
- * Features tabs for toggling between expense and income, and a live list of added items.
- */
-
 import Drawer from '../molecules/Drawer.astro';
 import TransactionEntryForm from '../molecules/TransactionEntryForm.astro';
-import { CircleMinus, CirclePlus } from '@lucide/astro';
+import TransferEntryForm from '../molecules/TransferEntryForm.astro';
+import { ArrowRightLeft, CircleMinus, CirclePlus } from '@lucide/astro';
 import type { Currency } from '@/lib/constants/currency';
 
 export interface Props {
@@ -26,7 +20,7 @@ const { categories, accounts, categoryUsageCounts = [], activeCurrency, timeZone
 <Drawer id="transaction-drawer" title="Add Transaction" width="w-full sm:max-w-md">
   <!-- Tabs -->
   <div
-    class="grid grid-cols-2 gap-1 p-1 bg-surface-raised rounded-lg mb-5"
+    class="grid grid-cols-3 gap-1 p-1 bg-surface-raised rounded-lg mb-5"
     role="tablist"
     aria-label="Transaction type"
   >
@@ -55,6 +49,19 @@ const { categories, accounts, categoryUsageCounts = [], activeCurrency, timeZone
     >
       <CirclePlus size={15} class="text-success" />
       <span>Income</span>
+    </button>
+    <button
+      id="drawer-tab-transfer"
+      type="button"
+      class="button h-11 min-h-11 rounded-md border-none bg-transparent text-ink/70 font-medium hover:bg-surface-strong transition-all flex gap-1.5 text-xs"
+      data-tab="transfer"
+      role="tab"
+      aria-selected="false"
+      aria-controls="drawer-transfer-form"
+      tabindex="-1"
+    >
+      <ArrowRightLeft size={15} class="text-info" />
+      <span>Transfer</span>
     </button>
   </div>
 
@@ -101,6 +108,16 @@ const { categories, accounts, categoryUsageCounts = [], activeCurrency, timeZone
       bulk={true}
       formId="drawer-form-income"
     />
+  </div>
+
+  <div
+    id="drawer-transfer-form"
+    class="hidden"
+    role="tabpanel"
+    aria-labelledby="drawer-tab-transfer"
+    aria-hidden="true"
+  >
+    <TransferEntryForm formId="drawer-form-transfer" accounts={accounts} />
   </div>
 
   <!-- Recently Added Section: hidden until the first entry of the session -->

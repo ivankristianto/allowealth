@@ -36,4 +36,37 @@ test.describe('Accounts', () => {
     await accountsPage.goto();
     await accountsPage.expectAccountExists(renamed);
   });
+
+  test('a transfer from an account updates both balances in place', async ({
+    request,
+    accountsPage,
+    page,
+  }) => {
+    const testId = generateTestId();
+    const source = `E2E Transfer From ${testId}`;
+    const target = `E2E Transfer To ${testId}`;
+    const { id: sourceId } = await createAccountViaAPI(request, {
+      name: source,
+      type: 'bank_account',
+      balance: 1000000,
+    });
+    await createAccountViaAPI(request, { name: target, type: 'bank_account', balance: 0 });
+
+    await accountsPage.goto();
+    await page.evaluate(() => document.body.setAttribute('data-e2e-same-page', ''));
+    await accountsPage.openAccountDetails(accountsPage.getAccountItemByName(source));
+    await page.locator('[data-account-panel] [data-account-action="transfer"]').click();
+
+    const form = page.getByTestId('transfer-form');
+    await expect(form.getByTestId('transfer-from-select')).toHaveValue(sourceId);
+    await form.getByTestId('transfer-to-select').selectOption({ label: target });
+    await form.getByTestId('transfer-amount-input').fill('250000');
+    await form.getByTestId('transfer-submit-btn').click();
+
+    const balance = (name: string) =>
+      accountsPage.getAccountItemByName(name).getByTestId('account-balance');
+    await expect(balance(target)).toHaveText(/250\.000/);
+    await expect(balance(source)).toHaveText(/750\.000/);
+    await expect(page.locator('body[data-e2e-same-page]')).toHaveCount(1);
+  });
 });

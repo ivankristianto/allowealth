@@ -1,18 +1,5 @@
 ---
-/**
- * The /accounts overflow menu after New Transaction: account setup, transfers and the
- * monthly bookkeeping that used to fill an action bar and the first screen.
- */
-
-import {
-  Archive,
-  ArrowRightLeft,
-  EllipsisVertical,
-  ListPlus,
-  Plus,
-  Scale,
-  Tags,
-} from '@lucide/astro';
+import { Archive, EllipsisVertical, ListPlus, Plus, Scale, Tags } from '@lucide/astro';
 
 export interface Props {
   defaultCategoryId: string;
@@ -69,19 +56,6 @@ const itemClass = 'flex min-h-11 items-center gap-3 rounded-xl text-sm font-medi
       >
         <ListPlus size={18} aria-hidden="true" />
         Add several accounts
-      </button>
-    </li>
-    <li role="none" class:list={[readOnly && 'disabled']}>
-      <button
-        type="button"
-        role="menuitem"
-        class={itemClass}
-        disabled={readOnly}
-        data-open-dialog="account-transfer-modal"
-        data-testid="account-transfer-btn"
-      >
-        <ArrowRightLeft size={18} aria-hidden="true" />
-        Transfer between accounts
       </button>
     </li>
     <li role="none" aria-hidden="true" class="my-1 border-t border-edge-subtle"></li>
