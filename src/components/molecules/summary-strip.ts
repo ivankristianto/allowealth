@@ -12,6 +12,7 @@ export interface SummaryStripItem {
   value?: string;
   tone?: SummaryTone;
   hint?: string;
+  breakdown?: string[];
   info?: string;
   progress?: number;
 }

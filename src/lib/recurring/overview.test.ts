@@ -64,15 +64,46 @@ const listMonthPayments = mock((_workspaceId: string, month: string) =>
       payment('p2', month, '250000.50', 'due'),
     ],
     duplicate_templates: [],
+    received: [
+      { account_id: 'r0', currency: 'IDR', month: '2026-11', amount: '90000' },
+      { account_id: 'r1', currency: 'IDR', month, amount: '200000' },
+    ],
   })
 );
 const findPending = mock(() =>
   Promise.resolve({
     occurrences: [
-      { id: 'o1', templateType: 'income', templateAmount: '1000000', currency: 'IDR' },
-      { id: 'o2', templateType: 'expense', templateAmount: '300000', currency: 'IDR' },
+      {
+        id: 'o1',
+        status: 'pending',
+        templateType: 'income',
+        templateAmount: '1000000',
+        currency: 'IDR',
+      },
+      {
+        id: 'o2',
+        status: 'pending',
+        templateType: 'expense',
+        templateAmount: '300000',
+        currency: 'IDR',
+      },
+      {
+        id: 'o3',
+        status: 'confirmed',
+        templateType: 'expense',
+        templateAmount: '100000',
+        confirmed_amount: '120000',
+        currency: 'IDR',
+      },
+      {
+        id: 'o4',
+        status: 'skipped',
+        templateType: 'expense',
+        templateAmount: '50000',
+        currency: 'IDR',
+      },
     ],
-    total: 2,
+    total: 4,
   })
 );
 
@@ -214,14 +245,17 @@ describe('loadRecurringOverview month', () => {
     ]);
     // Last month's payment is due in November, so it stays out of December's calendar and totals
     expect(data.calendar?.scheduled.payments.map((row) => row.account_id)).toEqual(['p1', 'p2']);
-    expect(data.summary?.incomeByCurrency).toEqual([{ currency: 'IDR', amount: '1750000.5' }]);
-    expect(data.summary?.scheduledIncomeByCurrency).toEqual([
-      { currency: 'IDR', amount: '750000.5' },
+    expect(data.summary?.income).toEqual([
+      { currency: 'IDR', total: '1950000.5', settled: '200000', pending: '1750000.5' },
     ]);
-    expect(data.summary?.netByCurrency).toEqual([
-      { currency: 'IDR', income: '1750000.5', expenses: '300000', net: '1450000.5' },
+    expect(data.summary?.expenses).toEqual([
+      { currency: 'IDR', total: '420000', settled: '120000', pending: '300000' },
     ]);
-    expect(data.summary?.upcomingIncomeCount).toBe(3);
+    expect(data.summary?.net).toEqual([
+      { currency: 'IDR', total: '1530000.5', settled: '80000', pending: '1450000.5' },
+    ]);
+    expect(data.summary?.scheduledIncomeCount).toBe(3);
+    expect(data.pending?.occurrences.map((row) => row.id)).toEqual(['o1', 'o2']);
   });
 
   it('asks for the month the period navigator moved to', async () => {

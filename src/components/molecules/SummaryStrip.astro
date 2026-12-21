@@ -164,6 +164,18 @@ const formatAmounts = (
             </dd>
           )}
           {!dense && item.hint && <dd class="truncate text-xs text-ink/70">{item.hint}</dd>}
+          {!dense &&
+            item.breakdown?.map((line) => (
+              <dd
+                class:list={[
+                  'text-xs text-ink-muted tabular-nums wrap-anywhere',
+                  exactAmounts && 'col-start-2 text-right',
+                ]}
+                data-summary-breakdown
+              >
+                {line}
+              </dd>
+            ))}
         </div>
       );
     })}
@@ -212,6 +224,17 @@ const formatAmounts = (
             >
               {item.value ?? (full.length > 0 ? full.join(' · ') : '0')}
             </dd>
+            {item.breakdown?.map((line) => (
+              <dd
+                class:list={[
+                  'text-xs text-ink-muted tabular-nums wrap-anywhere',
+                  !slimStacked && 'basis-full text-right',
+                ]}
+                data-summary-breakdown
+              >
+                {line}
+              </dd>
+            ))}
           </div>
         );
       })}

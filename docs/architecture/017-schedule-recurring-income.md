@@ -152,9 +152,9 @@ occurrence has Confirm. Payments in later months show as upcoming with no Record
 current-month payment whose expected day has passed reads "Not in yet". The calendar puts each
 on its expected day; a payment with no expected day is listed above the grid. Record opens the
 same dialog and posts to `POST /api/schedule/payments`; the page then reloads its regions, and
-the month drops out once its receipt counts. Pending totals add the viewed month's expected
-payments to Income in their own currency, with a hint counting them, because the strip is
-counted from the queue; last month's carried payment stays out of this month's totals. The
+the month drops out once its receipt counts. The month totals add the viewed month's
+payments to Income in their own currency, with a hint counting them; last month's carried
+payment stays out of this month's totals. The
 duplicate template warning has its own island region above the Queue and Calendar switch, so it
 shows in both views and stays out of the totals' live region.
 
@@ -165,7 +165,10 @@ a late payment shows on the day it arrived as well as under the month it paid. T
 shows them as confirmed on that day (a late one names its month), or above the grid, dated, when
 the money came after the viewed month. The queue leaves them out, the way it leaves out a
 confirmed occurrence: it lists only what is still to act on, so a received payment, late or
-not, is not in its rows, its counts, its Income and Expenses filters or the pending totals.
+not, is not in its rows, its counts or its Income and Expenses filters. The month totals
+count it as received income: they cover every recurring item and holding payment due in the
+viewed month, split into received or paid and still pending, leave skipped occurrences and
+credit card bills out (the card's purchases are already expenses), and keep each currency apart.
 Recording one twice is still refused by `recordPayment`. On the schedule page each month
 carries `receipts` (`all`, `some`, `none`), so an open month whose payments have all arrived is
 labelled Received (Partly received while some are still to come), and a received cell carries

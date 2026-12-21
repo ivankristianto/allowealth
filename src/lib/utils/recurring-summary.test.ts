@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
-import { buildRecurringMonthlySummary } from './recurring-summary';
+import { buildRecurringMonthTotals, buildRecurringMonthlySummary } from './recurring-summary';
 
 function createOccurrence(
   id: string,
@@ -75,5 +75,32 @@ describe('buildRecurringMonthlySummary', () => {
     expect(summary.incomeByCurrency).toEqual([]);
     expect(summary.expenseByCurrency).toEqual([]);
     expect(summary.netByCurrency).toEqual([]);
+  });
+});
+
+describe('buildRecurringMonthTotals', () => {
+  it('counts received and pending items in full totals, split by state', () => {
+    const received = {
+      ...createOccurrence('salary', 'income', '10000000', 'IDR'),
+      status: 'confirmed' as const,
+      confirmed_amount: '10500000',
+    };
+    const pending = createOccurrence('rent', 'expense', '2000000', 'IDR');
+    const skipped = {
+      ...createOccurrence('gym', 'expense', '300000', 'IDR'),
+      status: 'skipped' as const,
+    };
+
+    const totals = buildRecurringMonthTotals({ occurrences: [received, pending, skipped] });
+
+    expect(totals.income).toEqual([
+      { currency: 'IDR', total: '10500000', settled: '10500000', pending: '0' },
+    ]);
+    expect(totals.expenses).toEqual([
+      { currency: 'IDR', total: '2000000', settled: '0', pending: '2000000' },
+    ]);
+    expect(totals.net).toEqual([
+      { currency: 'IDR', total: '8500000', settled: '10500000', pending: '-2000000' },
+    ]);
   });
 });

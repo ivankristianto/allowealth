@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 import type { Currency } from '@/lib/constants/currency';
-import type { OpenPayment } from '@/lib/contracts/schedule';
+import type { OpenPayment, ReceivedPayment } from '@/lib/contracts/schedule';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
 import type { UpcomingCardBill } from '@/lib/recurring/card-bills';
 
@@ -92,5 +92,94 @@ export function buildRecurringMonthlySummary(
     netByCurrency,
     scheduledIncomeByCurrency: mapAmounts(scheduled),
     scheduledIncomeCount: scheduledPayments.length,
+  };
+}
+
+export interface CurrencySplit {
+  currency: Currency;
+  total: string;
+  settled: string;
+  pending: string;
+}
+
+export interface RecurringMonthTotals {
+  income: CurrencySplit[];
+  expenses: CurrencySplit[];
+  net: CurrencySplit[];
+  scheduledIncomeCount: number;
+}
+
+export interface RecurringMonthItems {
+  occurrences: RecurringOccurrenceOutput[];
+  openPayments?: OpenPayment[];
+  receivedPayments?: ReceivedPayment[];
+}
+
+interface SplitTotals {
+  settled: Totals;
+  pending: Totals;
+}
+
+function splitAmounts({ settled, pending }: SplitTotals): CurrencySplit[] {
+  const currencies = new Set([...settled.keys(), ...pending.keys()]);
+  return Array.from(currencies)
+    .map((currency) => {
+      const done = settled.get(currency) ?? new Decimal(0);
+      const open = pending.get(currency) ?? new Decimal(0);
+      return {
+        currency,
+        total: done.plus(open).toString(),
+        settled: done.toString(),
+        pending: open.toString(),
+      };
+    })
+    .sort((a, b) => a.currency.localeCompare(b.currency));
+}
+
+function netSplit(income: SplitTotals, expenses: SplitTotals): CurrencySplit[] {
+  const minus = (a: Totals, b: Totals): Totals => {
+    const result: Totals = new Map();
+    for (const currency of new Set([...a.keys(), ...b.keys()])) {
+      result.set(
+        currency,
+        (a.get(currency) ?? new Decimal(0)).minus(b.get(currency) ?? new Decimal(0))
+      );
+    }
+    return result;
+  };
+  return splitAmounts({
+    settled: minus(income.settled, expenses.settled),
+    pending: minus(income.pending, expenses.pending),
+  });
+}
+
+export function buildRecurringMonthTotals({
+  occurrences,
+  openPayments = [],
+  receivedPayments = [],
+}: RecurringMonthItems): RecurringMonthTotals {
+  const income: SplitTotals = { settled: new Map(), pending: new Map() };
+  const expenses: SplitTotals = { settled: new Map(), pending: new Map() };
+
+  for (const occurrence of occurrences) {
+    const side = occurrence.templateType === 'income' ? income : expenses;
+    if (occurrence.status === 'confirmed') {
+      add(
+        side.settled,
+        occurrence.currency,
+        occurrence.confirmed_amount ?? occurrence.templateAmount
+      );
+    } else if (occurrence.status === 'pending') {
+      add(side.pending, occurrence.currency, occurrence.templateAmount);
+    }
+  }
+  for (const payment of openPayments) add(income.pending, payment.currency, payment.amount);
+  for (const payment of receivedPayments) add(income.settled, payment.currency, payment.amount);
+
+  return {
+    income: splitAmounts(income),
+    expenses: splitAmounts(expenses),
+    net: netSplit(income, expenses),
+    scheduledIncomeCount: openPayments.length + receivedPayments.length,
   };
 }
