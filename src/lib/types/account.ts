@@ -89,6 +89,9 @@ export interface Account {
   initial_balance: string | null;
   currency: Currency;
   credit_limit: string | null;
+  statement_day: number | null;
+  due_day: number | null;
+  card_bills_from: string | null;
   is_cash_account: boolean;
   status: AccountStatus;
   closed_at: Date | null;
@@ -114,6 +117,8 @@ export interface AccountOutput {
   initial_balance?: string | null;
   currency: Currency;
   credit_limit?: string | null;
+  statement_day?: number | null;
+  due_day?: number | null;
   is_cash_account?: boolean;
   status: AccountStatus;
   closed_at: Date | null;

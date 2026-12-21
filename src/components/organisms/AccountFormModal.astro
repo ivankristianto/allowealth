@@ -18,6 +18,7 @@ import { Store } from '@lucide/astro';
 import { DEFAULT_ACCOUNT_CATEGORIES } from '@/lib/constants';
 import {
   categoryAcceptsExplicitType,
+  deriveAccountTypeFromCategory,
   EXPLICIT_ACCOUNT_TYPES,
 } from '@/lib/constants/account-categories';
 import { ACCOUNT_TYPE_LABELS } from '@/lib/types/account';
@@ -65,6 +66,7 @@ const categoryOptions = categories.length
       value: category.id,
       label: category.name,
       acceptsType: categoryAcceptsExplicitType(category),
+      accountType: deriveAccountTypeFromCategory(category),
     }))
   : DEFAULT_ACCOUNT_CATEGORIES.map((category) => ({
       value: category.legacyType,
@@ -74,6 +76,7 @@ const categoryOptions = categories.length
         is_system: true,
         is_liability: category.isLiability,
       }),
+      accountType: category.legacyType,
     }));
 import Button from '@/components/atoms/Button.astro';
 ---
@@ -165,6 +168,7 @@ import Button from '@/components/atoms/Button.astro';
               <option
                 value={category.value}
                 data-accepts-type={category.acceptsType ? '' : undefined}
+                data-account-type={category.accountType}
               >
                 {category.label}
               </option>
@@ -206,6 +210,59 @@ import Button from '@/components/atoms/Button.astro';
           <p id={`${id}-report-as-hint`} class="ml-1 text-sm text-ink-muted" data-report-as-hint>
             This category has no asset type of its own. Gold counts as investable net worth in the
             FIRE report. Choose From category to go back to Other.
+          </p>
+        </div>
+
+        <div class="hidden space-y-2" data-card-terms-field>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <label
+                for={`${id}-statement-day`}
+                class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
+              >
+                Statement day
+              </label>
+              <input
+                id={`${id}-statement-day`}
+                name="statementDay"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="31"
+                step="1"
+                placeholder="e.g. 17"
+                aria-describedby={`${id}-card-terms-hint`}
+                class="input input-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
+                data-statement-day-input
+                data-testid="account-statement-day-input"
+              />
+            </div>
+            <div class="space-y-2">
+              <label
+                for={`${id}-due-day`}
+                class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
+              >
+                Due day
+              </label>
+              <input
+                id={`${id}-due-day`}
+                name="dueDay"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="31"
+                step="1"
+                placeholder="e.g. 2"
+                aria-describedby={`${id}-card-terms-hint`}
+                class="input input-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
+                data-due-day-input
+                data-testid="account-due-day-input"
+              />
+            </div>
+          </div>
+          <p id={`${id}-card-terms-hint`} class="ml-1 text-sm text-ink-muted">
+            Purchases up to the statement day go on that bill. A due day on or before the statement
+            day falls in the next month. Day 31 means the last day of shorter months.
           </p>
         </div>
 
@@ -327,6 +384,8 @@ import Button from '@/components/atoms/Button.astro';
     ownerId?: string;
     currency: Currency;
     balance: string;
+    statementDay?: string;
+    dueDay?: string;
   }
 
   function initAccountFormModal() {
@@ -378,6 +437,17 @@ import Button from '@/components/atoms/Button.astro';
         reportAsSelect.value = accepts && explicit ? storedType : '';
       };
       categorySelect?.addEventListener('change', syncReportAs);
+      const cardTermsField = container.querySelector<HTMLElement>('[data-card-terms-field]');
+      const statementDayInput = container.querySelector<HTMLInputElement>(
+        '[data-statement-day-input]'
+      );
+      const dueDayInput = container.querySelector<HTMLInputElement>('[data-due-day-input]');
+      const isCardSelected = () =>
+        categorySelect?.selectedOptions[0]?.dataset.accountType === 'credit_card';
+      const syncCardTerms = () => {
+        cardTermsField?.classList.toggle('hidden', !isCardSelected());
+      };
+      categorySelect?.addEventListener('change', syncCardTerms);
       // A choice made by hand is what a later category change should keep
       reportAsSelect?.addEventListener('change', () => {
         storedType = reportAsSelect.value;
@@ -432,6 +502,9 @@ import Button from '@/components/atoms/Button.astro';
         }
         storedType = data.type ?? '';
         syncReportAs();
+        if (statementDayInput) statementDayInput.value = data.statementDay ?? '';
+        if (dueDayInput) dueDayInput.value = data.dueDay ?? '';
+        syncCardTerms();
         if (currencySelect) currencySelect.value = data.currency || 'IDR';
         if (balanceInput) balanceInput.value = data.balance || '';
         balanceFormatterHandle?.updateCurrency((currencySelect?.value || 'IDR') as Currency);
@@ -463,6 +536,7 @@ import Button from '@/components/atoms/Button.astro';
         form.reset();
         storedType = '';
         syncReportAs();
+        syncCardTerms();
         if (accountIdInput) accountIdInput.value = '';
         if (originalOwnerInput) originalOwnerInput.value = '';
         if (errorDiv) {
@@ -585,7 +659,7 @@ import Button from '@/components/atoms/Button.astro';
           const method = isEdit ? 'PUT' : 'POST';
 
           // For edit, we need to update balance separately if it changed
-          const payload: Record<string, string> = {
+          const payload: Record<string, string | number | null> = {
             name,
             currency,
           };
@@ -601,6 +675,16 @@ import Button from '@/components/atoms/Button.astro';
           // so what the select shows is what gets stored.
           if (reportAsSelect && !reportAsField?.classList.contains('hidden')) {
             payload.type = reportAsSelect.value || 'other';
+          }
+
+          if (isCardSelected()) {
+            const statementDay = statementDayInput?.value ?? '';
+            const dueDay = dueDayInput?.value ?? '';
+            if ((statementDay === '') !== (dueDay === '')) {
+              throw new Error('Set both the statement day and the due day, or neither.');
+            }
+            payload.statementDay = statementDay === '' ? null : Number(statementDay);
+            payload.dueDay = dueDay === '' ? null : Number(dueDay);
           }
 
           // For create, include balance (stripped of formatting); for update, use balance endpoint

@@ -114,6 +114,57 @@ describe('account route validation', () => {
     expect(createdAccountInput.currency).toBe('IDR');
   });
 
+  it('rejects a statement day without a due day', async () => {
+    const response = await POST_ACCOUNTS(
+      createApiContext('http://localhost/api/accounts', 'POST', {
+        name: 'Test Card',
+        type: 'credit_card',
+        balance: '0',
+        currency: 'IDR',
+        statementDay: 17,
+      })
+    );
+    const payload = await response.json();
+
+    expect(response.status).toBe(400);
+    expectNormalizedIssue(payload.error.details[0], ['dueDay']);
+  });
+
+  it('rejects a card day outside 1 to 31', async () => {
+    const response = await PUT_ACCOUNT(
+      createApiContext(
+        'http://localhost/api/accounts/account-1',
+        'PUT',
+        { statementDay: 32, dueDay: 5 },
+        { id: 'account-1' }
+      )
+    );
+    const payload = await response.json();
+
+    expect(response.status).toBe(400);
+    expectNormalizedIssue(payload.error.details[0], ['statementDay']);
+  });
+
+  it('passes card days through to the new account', async () => {
+    accountCategoryService.findByName = mock(async () => null) as any;
+    accountService.create = mock(async (input) => ({ id: 'account-2', ...input })) as any;
+
+    const response = await POST_ACCOUNTS(
+      createApiContext('http://localhost/api/accounts', 'POST', {
+        name: 'Test Card',
+        type: 'credit_card',
+        balance: '0',
+        currency: 'IDR',
+        statementDay: 31,
+        dueDay: 20,
+      })
+    );
+
+    expect(response.status).toBe(201);
+    const input = (accountService.create as any).mock.calls[0][0];
+    expect([input.statement_day, input.due_day]).toEqual([31, 20]);
+  });
+
   it('returns normalized validation details for invalid account updates', async () => {
     const response = await PUT_ACCOUNT(
       createApiContext(

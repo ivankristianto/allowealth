@@ -212,6 +212,8 @@ const tabClass =
           data-account-category-id={account.category_id || ''}
           data-account-category-name={categoryName || typeLabel}
           data-account-owner-id={account.created_by_user_id || ''}
+          data-account-statement-day={account.statement_day ?? ''}
+          data-account-due-day={account.due_day ?? ''}
           data-testid="account-edit-btn"
         >
           <Pencil size={18} aria-hidden="true" />

@@ -20,12 +20,65 @@ import { deriveAccountClass } from '@/lib/types/account';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { decimalAdd, decimalCompare, decimalSubtract } from '@/lib/utils/decimal';
+import { isStatementDate } from '@/lib/finance/card-cycles';
+import { CARD_TERMS_PAIR_MESSAGE } from '@/lib/validation/card-terms';
 import { CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
 import { cacheOrFetch } from '@/lib/cache/cache-or-fetch';
 import { createLogger } from '@/lib/logger';
 import { assertCategoriesAllowed } from '@/lib/token-write-limits';
 
 const log = createLogger('account');
+
+interface CardTermsColumns {
+  statement_day: number | null;
+  due_day: number | null;
+  card_bills_from: string | null;
+}
+
+function cardTermsFor(
+  type: AccountType,
+  statementDay: number | null | undefined,
+  dueDay: number | null | undefined,
+  billsFrom: string | null,
+  todayIso: string
+): CardTermsColumns {
+  const statement = type === 'credit_card' ? (statementDay ?? null) : null;
+  const due = type === 'credit_card' ? (dueDay ?? null) : null;
+  if ((statement === null) !== (due === null)) {
+    throw new AccountServiceError(ServiceErrorCode.VALIDATION_ERROR, CARD_TERMS_PAIR_MESSAGE, 400);
+  }
+  if (statement === null) return { statement_day: null, due_day: null, card_bills_from: null };
+  return { statement_day: statement, due_day: due, card_bills_from: billsFrom ?? todayIso };
+}
+
+function assertPayableStatement(
+  card: Pick<AccountRow, 'type' | 'statement_day' | 'due_day'>,
+  statementDate: string,
+  transferDate: Date
+): string {
+  const terms =
+    card.type === 'credit_card' && card.statement_day && card.due_day
+      ? { statementDay: card.statement_day, dueDay: card.due_day }
+      : null;
+  if (!terms) {
+    throw new AccountServiceError(
+      ServiceErrorCode.VALIDATION_ERROR,
+      'Only a credit card with a statement day and due day has bills to pay',
+      400
+    );
+  }
+  if (
+    !isStatementDate(statementDate, terms) ||
+    statementDate >= transferDate.toISOString().slice(0, 10)
+  ) {
+    throw new AccountServiceError(
+      ServiceErrorCode.VALIDATION_ERROR,
+      'The bill must be a closed statement of this card',
+      400
+    );
+  }
+  return statementDate;
+}
 
 /** Inferred row type for an account record */
 export type AccountRow = typeof accountsTable.$inferSelect;
@@ -43,6 +96,7 @@ export interface TransferRecordInput {
   createdByUserId: string;
   description?: string;
   transactionDate?: Date;
+  cardStatementDate?: string;
 }
 
 export interface TransferResult {
@@ -60,6 +114,8 @@ export interface CreateAccountInput {
   balance: string;
   currency: Currency;
   credit_limit?: string | null;
+  statement_day?: number | null;
+  due_day?: number | null;
   is_cash_account?: boolean;
   /**
    * When the opening balance was true. Dates the first history entry and
@@ -75,6 +131,8 @@ export interface UpdateAccountInput {
   balance?: string;
   currency?: Currency;
   credit_limit?: string | null;
+  statement_day?: number | null;
+  due_day?: number | null;
   is_cash_account?: boolean;
 }
 
@@ -180,6 +238,13 @@ export class AccountService {
     const id = nanoid();
     const now = new Date();
     const openedAt = input.opened_at ?? now;
+    const cardTerms = cardTermsFor(
+      input.type,
+      input.statement_day,
+      input.due_day,
+      null,
+      await this.workspaceMetaService.getWorkspaceToday(input.workspace_id)
+    );
 
     // Insert the account
     const [account] = await (this.db as any)
@@ -195,6 +260,7 @@ export class AccountService {
         balance: input.balance,
         initial_balance: input.balance,
         currency: input.currency,
+        ...cardTerms,
         last_updated: openedAt,
         created_at: now,
         updated_at: now,
@@ -354,6 +420,23 @@ export class AccountService {
     if (input.type !== undefined) {
       updateData.type = input.type;
       updateData.account_class = deriveAccountClass(input.type);
+    }
+    const nextType = input.type ?? currentAccount.type;
+    if (
+      input.statement_day !== undefined ||
+      input.due_day !== undefined ||
+      nextType !== 'credit_card'
+    ) {
+      Object.assign(
+        updateData,
+        cardTermsFor(
+          nextType,
+          input.statement_day !== undefined ? input.statement_day : currentAccount.statement_day,
+          input.due_day !== undefined ? input.due_day : currentAccount.due_day,
+          currentAccount.card_bills_from,
+          await this.workspaceMetaService.getWorkspaceToday(workspaceId)
+        )
+      );
     }
     if (input.category_id !== undefined) updateData.category_id = input.category_id;
     if (input.currency !== undefined) updateData.currency = input.currency;
@@ -560,6 +643,9 @@ export class AccountService {
           );
         }
         const transfer = parsed.output;
+        const cardStatementDate = record.cardStatementDate
+          ? assertPayableStatement(toAccount, record.cardStatementDate, transferDate)
+          : null;
 
         // Debt balances are stored as positive amounts owed: moving money out of a debt
         // account (a cash advance) adds to it, and paying one off subtracts.
@@ -615,6 +701,7 @@ export class AccountService {
             to_account_id: toId,
             transaction_date: transfer.transaction_date,
             description: transfer.description,
+            card_statement_date: cardStatementDate,
             created_at: now,
             updated_at: now,
           })
@@ -638,6 +725,7 @@ export class AccountService {
             to_account_id: toId,
             description: transfer.description || null,
             transaction_date: transfer.transaction_date.toISOString(),
+            card_statement_date: cardStatementDate,
           },
         };
       });

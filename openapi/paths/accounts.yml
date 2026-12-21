@@ -277,6 +277,15 @@ paths:
                   type: string
                   maxLength: 500
                   description: Optional transfer notes
+                cardStatementDate:
+                  type: string
+                  format: date
+                  description: >-
+                    Records the transfer as a payment of this credit card bill, named by its
+                    statement date (YYYY-MM-DD). The destination must be a credit card with a
+                    statement day and due day, and the statement must have closed before today;
+                    otherwise 400 `VALIDATION_ERROR`. A payment to a card without it settles the
+                    oldest unpaid bill that had closed by the payment date.
       responses:
         '201':
           description: Transfer completed successfully

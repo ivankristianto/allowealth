@@ -9,7 +9,17 @@ import {
 } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
 import { ServiceError } from '@/services/service-errors';
-import { check, forward, maxLength, minLength, object, optional, pipe, string } from 'valibot';
+import {
+  check,
+  forward,
+  isoDate,
+  maxLength,
+  minLength,
+  object,
+  optional,
+  pipe,
+  string,
+} from 'valibot';
 import { positiveAmountSchema } from '@/lib/validation/amount';
 
 const transferSchema = pipe(
@@ -18,6 +28,7 @@ const transferSchema = pipe(
     toAccountId: pipe(string(), minLength(1)),
     amount: positiveAmountSchema(),
     notes: optional(pipe(string(), maxLength(500))),
+    cardStatementDate: optional(pipe(string(), isoDate('Bill must be a YYYY-MM-DD date'))),
   }),
   forward(
     check(
@@ -41,13 +52,13 @@ export const POST: APIRoute = async (context) => {
       return errorResponse('Validation failed', 400, 'VALIDATION_ERROR', validation.error.issues);
     }
 
-    const { fromAccountId, toAccountId, amount, notes } = validation.data;
+    const { fromAccountId, toAccountId, amount, notes, cardStatementDate } = validation.data;
     const { transactionId } = await accountService.transfer(
       fromAccountId,
       toAccountId,
       amount,
       auth.workspaceId,
-      { createdByUserId: auth.userId, description: notes }
+      { createdByUserId: auth.userId, description: notes, cardStatementDate }
     );
 
     return successResponse({ fromAccountId, toAccountId, amount, transactionId }, 201);

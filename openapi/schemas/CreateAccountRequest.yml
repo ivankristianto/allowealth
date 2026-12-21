@@ -32,6 +32,23 @@ CreateAccountRequest:
           description: >-
             When the opening balance was true, as an ISO 8601 timestamp with a timezone.
             Dates the first balance-history entry and last_updated. Defaults to now.
+        statementDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+          nullable: true
+          description: >-
+            Credit cards only: the day the statement closes. Purchases up to and including this
+            day go on that month's bill; 31 closes shorter months on their last day. Send with
+            `dueDay`, or leave both out. Ignored for other types.
+        dueDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+          nullable: true
+          description: >-
+            Credit cards only: the day the bill is due. On or before `statementDay` it falls in
+            the month after the statement. Send with `statementDay`, or leave both out.
     - type: object
       required: [name, type, balance, currency]
       properties:
@@ -55,3 +72,20 @@ CreateAccountRequest:
           description: >-
             When the opening balance was true, as an ISO 8601 timestamp with a timezone.
             Dates the first balance-history entry and last_updated. Defaults to now.
+        statementDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+          nullable: true
+          description: >-
+            Credit cards only: the day the statement closes. Purchases up to and including this
+            day go on that month's bill; 31 closes shorter months on their last day. Send with
+            `dueDay`, or leave both out. Ignored for other types.
+        dueDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+          nullable: true
+          description: >-
+            Credit cards only: the day the bill is due. On or before `statementDay` it falls in
+            the month after the statement. Send with `statementDay`, or leave both out.
