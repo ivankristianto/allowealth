@@ -106,10 +106,10 @@ export async function loadRecurringOverview(
     wants('pending') ||
     wants('upcoming') ||
     (wants('templates') && params.type === 'expense');
-  const cardStatements = wantsCards
-    ? await creditCardBillService.listStatements(workspaceId, perf)
-    : undefined;
-  const unpaidBills = unpaidCardBills(cardStatements?.cards ?? []);
+  const cardStatementsLoad = wantsCards
+    ? creditCardBillService.listStatements(workspaceId, perf)
+    : Promise.resolve(undefined);
+  const unpaidBillsLoad = cardStatementsLoad.then((loaded) => unpaidCardBills(loaded?.cards ?? []));
   const [pendingResult, hasTemplates, calendar, scheduled, nextPayments, upcoming] =
     await Promise.all([
       wants('stats') || wants('pending')
@@ -130,8 +130,9 @@ export async function loadRecurringOverview(
       wants('templates') && params.type !== 'expense'
         ? scheduleService.listNextHoldingPayments(workspaceId)
         : undefined,
-      wants('upcoming') ? loadUpcoming(workspaceId, unpaidBills, perf) : undefined,
+      wants('upcoming') ? loadUpcoming(workspaceId, unpaidBillsLoad, perf) : undefined,
     ]);
+  const [cardStatements, unpaidBills] = await Promise.all([cardStatementsLoad, unpaidBillsLoad]);
   // The template slice depends on how many holdings fill the page first
   const templates = wants('templates')
     ? await loadTemplatePage(workspaceId, params, nextPayments, perf)
@@ -176,12 +177,12 @@ export async function loadRecurringOverview(
 
 async function loadUpcoming(
   workspaceId: string,
-  cardBills: UpcomingCardBill[],
+  cardBillsLoad: Promise<UpcomingCardBill[]>,
   perf?: PerfCollector
 ): Promise<NonNullable<RecurringOverviewData['upcoming']>> {
   const todayIso = await workspaceMetaService.getWorkspaceToday(workspaceId);
   const months = upcomingMonths(todayIso.slice(0, 7));
-  const [pending, payments] = await Promise.all([
+  const [pending, payments, cardBills] = await Promise.all([
     recurringOccurrenceService.findPending(
       workspaceId,
       {
@@ -192,6 +193,7 @@ async function loadUpcoming(
       perf
     ),
     scheduleService.listUpcomingPayments(workspaceId),
+    cardBillsLoad,
   ]);
   return {
     months: groupUpcomingByMonth(
