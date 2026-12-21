@@ -59,6 +59,7 @@ function summary(overrides: Partial<FireSummaryResponse> = {}): FireSummaryRespo
     monthly: [],
     categories: [],
     allocation: { total_assets: '0', by_asset_class: [], by_currency: [] },
+    investment_performance: [],
     installment_rolloffs: [],
     installment_totals: {
       in_burn: { count: 0, monthly_amount: '0', freed_annual_burn: '0', unconverted: 0 },

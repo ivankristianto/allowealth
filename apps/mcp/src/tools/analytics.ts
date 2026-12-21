@@ -33,7 +33,7 @@ const currencyProperty = (description: string) => ({
 
 export const fireSummaryTool: Tool = {
   name: 'get_fire_summary',
-  description: `FIRE summary computed on the server: savings rate, monthly burn, net worth, runway, FIRE numbers, monthly rows, expense categories, allocation, installment roll-offs and their totals in and outside net burn. Send both dates or neither; with neither the range is the 12 full months before the current month. Same JSON as GET /api/reports/fire. ${DECIMALS_NOTE}`,
+  description: `FIRE summary computed on the server: savings rate, monthly burn, net worth, runway, FIRE numbers, monthly rows, expense categories, allocation, cost basis with unrealized gain and XIRR per investment asset class (investment_performance), installment roll-offs and their totals in and outside net burn. Send both dates or neither; with neither the range is the 12 full months before the current month. Same JSON as GET /api/reports/fire. ${DECIMALS_NOTE}`,
   inputSchema: {
     type: 'object',
     properties: {
@@ -58,7 +58,7 @@ export const monthlySummaryTool: Tool = {
 
 export const netWorthBreakdownTool: Tool = {
   name: 'get_net_worth_breakdown',
-  description: `Current balances grouped by asset class and by currency at the latest exchange rate, with net worth, liquid cash, investable assets and the accounts whose balance is more than 30 days old. The stale accounts are listed only for a token that also holds accounts:read; without it account_rows_withheld is true. Same JSON as GET /api/reports/net-worth-breakdown. ${DECIMALS_NOTE}`,
+  description: `Current balances grouped by asset class and by currency at the latest exchange rate, with net worth, liquid cash, investable assets, cost basis with unrealized gain and XIRR per investment asset class (investment_performance; gain and XIRR are null while a class holds an account with no recorded contribution or withdrawal) and the accounts whose balance is more than 30 days old. The stale accounts are listed only for a token that also holds accounts:read; without it account_rows_withheld is true. Same JSON as GET /api/reports/net-worth-breakdown. ${DECIMALS_NOTE}`,
   inputSchema: { type: 'object', properties: {} },
 };
 

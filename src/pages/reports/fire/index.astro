@@ -1,14 +1,11 @@
 ---
-/**
- * FIRE report: headline figures, the simulator, cash flow, categories, allocation,
- * installments and sinking funds, all from the analytics services for one date range.
- */
 import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 import FireAllocation from '@/components/organisms/fire/FireAllocation.astro';
 import FireCashflow from '@/components/organisms/fire/FireCashflow.astro';
 import FireClassificationCheck from '@/components/organisms/fire/FireClassificationCheck.astro';
 import FireCategories from '@/components/organisms/fire/FireCategories.astro';
 import FireInstallments from '@/components/organisms/fire/FireInstallments.astro';
+import FireInvestmentReturns from '@/components/organisms/fire/FireInvestmentReturns.astro';
 import FireKpiStrip from '@/components/organisms/fire/FireKpiStrip.astro';
 import FireNotices from '@/components/organisms/fire/FireNotices.astro';
 import FireRangeControl from '@/components/organisms/fire/FireRangeControl.astro';
@@ -63,10 +60,12 @@ const [summary, safeToSpend, netWorth, otherAccounts, activeCategoryIds] = await
     log.error('Safe-to-spend failed', error);
     return null;
   }),
-  analyticsService.getNetWorthBreakdown(user.workspaceId).catch((error: unknown) => {
-    log.error('Net worth breakdown failed', error);
-    return null;
-  }),
+  analyticsService
+    .getNetWorthBreakdown(user.workspaceId, undefined, { investmentPerformance: false })
+    .catch((error: unknown) => {
+      log.error('Net worth breakdown failed', error);
+      return null;
+    }),
   Promise.all([
     accountService.findAll(user.workspaceId, { type: 'other' }),
     accountCategoryService.findAll(user.workspaceId),
@@ -213,6 +212,11 @@ const fundsHref = settingsSection('sinking-funds').href;
             <FireSinkingFunds safeToSpend={safeToSpend} manageHref={fundsHref} />
           </div>
         </div>
+        <FireInvestmentReturns
+          rows={summary.investment_performance}
+          currency={summary.currency}
+          accountsHref="/accounts"
+        />
       </>
     )}
   </div>

@@ -1,13 +1,9 @@
 ---
-/**
- * One account: its balance and the month's money in and out, a line when they don't add up,
- * then the account's ledger (the Transactions list in ledger mode) or its balance history.
- */
-
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
 import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import AccountReturns from '@/components/molecules/AccountReturns.astro';
 import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
 import TransactionRowPanel from '@/components/molecules/TransactionRowPanel.astro';
 import TransactionDeleteDialog from '@/components/molecules/TransactionDeleteDialog.astro';
@@ -15,6 +11,7 @@ import AccountUpdateValueModal from '@components/organisms/AccountUpdateValueMod
 import AccountFormModal from '@components/organisms/AccountFormModal.astro';
 import AccountDeleteConfirmModal from '@components/organisms/AccountDeleteConfirmModal.astro';
 import {
+  accountCashflowService,
   accountCategoryService,
   accountService,
   transactionService,
@@ -94,6 +91,7 @@ const [
   previousMonthBalance,
   categories,
   currencyConfig,
+  performance,
 ] = await Promise.all([
   isAdmin ? workspaceService.getMembers(user.workspaceId) : Promise.resolve([]),
   transactionService.getTransactionsByAccount(id, user.workspaceId, selected.year, selected.month),
@@ -107,6 +105,9 @@ const [
   accountService.getLastBalanceBefore(id, user.workspaceId, selected.year, selected.month),
   accountCategoryService.findAll(user.workspaceId),
   workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
+  account.account_class === 'non_liquid'
+    ? accountCashflowService.getAccountPerformance(user.workspaceId, account.id)
+    : Promise.resolve(null),
 ]);
 const currencies = [currencyConfig.primary, currencyConfig.secondary].filter(
   (value): value is NonNullable<typeof value> => Boolean(value)
@@ -290,6 +291,8 @@ const tabClass =
       testId="account-detail-strip"
       slim
     />
+
+    {performance && <AccountReturns performance={performance} />}
 
     {gap !== 0 && calculatedBalance !== null && (
       <div

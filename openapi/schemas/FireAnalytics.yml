@@ -472,6 +472,7 @@ NetWorthBreakdown:
       stale_threshold_days,
       stale_accounts,
       account_rows_withheld,
+      investment_performance,
       missing_fx,
     ]
   properties:
@@ -547,6 +548,11 @@ NetWorthBreakdown:
     stale_threshold_days:
       type: integer
       example: 30
+    investment_performance:
+      type: array
+      description: Cost basis, unrealized gain and XIRR per investment asset class.
+      items:
+        $ref: '#/AssetClassPerformance'
     account_rows_withheld:
       type: boolean
       description: >-
@@ -662,6 +668,7 @@ FireSummary:
       monthly,
       categories,
       allocation,
+      investment_performance,
       installment_rolloffs,
       installment_totals,
       missing_fx,
@@ -759,6 +766,11 @@ FireSummary:
                 $ref: '#/NullableDecimalString'
               pct:
                 $ref: '#/NullableDecimalString'
+    investment_performance:
+      type: array
+      description: Cost basis, unrealized gain and XIRR per investment asset class.
+      items:
+        $ref: '#/AssetClassPerformance'
     installment_rolloffs:
       type: array
       description: Active installments, soonest end date first.
@@ -1194,7 +1206,53 @@ AccountCashflowsListResponse:
 
 XirrStatus:
   type: string
-  enum: [ok, no_cashflows, insufficient_cashflows, no_sign_change, not_converged]
+  description: >-
+    Why `xirr_pct` is null. `flows_not_recorded` means the account holds an opening balance or a
+    value but no transfer or ledger contribution or withdrawal is recorded, so the gain and XIRR
+    would count every top-up made through a balance update as return.
+  enum:
+    [ok, flows_not_recorded, no_cashflows, insufficient_cashflows, no_sign_change, not_converged]
+
+AssetClassPerformance:
+  type: object
+  description: One investment asset class. Amounts are in the primary currency.
+  required:
+    [
+      asset_class,
+      account_count,
+      accounts_without_flows,
+      net_invested,
+      current_value,
+      unrealized_gain,
+      unrealized_gain_pct,
+      xirr_pct,
+      xirr_status,
+    ]
+  properties:
+    asset_class:
+      $ref: '#/AssetClass'
+    account_count:
+      type: integer
+      minimum: 0
+    accounts_without_flows:
+      type: integer
+      minimum: 0
+      description: >-
+        Accounts in the class with an opening balance or a value but no recorded contribution or
+        withdrawal. When it is above zero the class gain and XIRR are null and `xirr_status` is
+        `flows_not_recorded`. Empty accounts are not counted.
+    net_invested:
+      $ref: '#/DecimalString'
+    current_value:
+      $ref: '#/DecimalString'
+    unrealized_gain:
+      $ref: '#/NullableDecimalString'
+    unrealized_gain_pct:
+      $ref: '#/NullableDecimalString'
+    xirr_pct:
+      $ref: '#/NullableDecimalString'
+    xirr_status:
+      $ref: '#/XirrStatus'
 
 InvestmentPerformance:
   type: object
@@ -1221,6 +1279,7 @@ InvestmentPerformance:
             type,
             asset_class,
             currency,
+            flows_recorded,
             net_invested,
             current_value,
             unrealized_gain,
@@ -1239,12 +1298,15 @@ InvestmentPerformance:
             $ref: '#/AssetClass'
           currency:
             $ref: '#/Currency'
+          flows_recorded:
+            type: boolean
+            description: False when no transfer or ledger contribution or withdrawal is recorded.
           net_invested:
             $ref: '#/DecimalString'
           current_value:
             $ref: '#/DecimalString'
           unrealized_gain:
-            $ref: '#/DecimalString'
+            $ref: '#/NullableDecimalString'
           unrealized_gain_pct:
             $ref: '#/NullableDecimalString'
           xirr_pct:
@@ -1256,36 +1318,7 @@ InvestmentPerformance:
       type: array
       description: One row per asset class. Amounts are in the primary currency.
       items:
-        type: object
-        required:
-          [
-            asset_class,
-            account_count,
-            net_invested,
-            current_value,
-            unrealized_gain,
-            unrealized_gain_pct,
-            xirr_pct,
-            xirr_status,
-          ]
-        properties:
-          asset_class:
-            $ref: '#/AssetClass'
-          account_count:
-            type: integer
-            minimum: 0
-          net_invested:
-            $ref: '#/DecimalString'
-          current_value:
-            $ref: '#/DecimalString'
-          unrealized_gain:
-            $ref: '#/DecimalString'
-          unrealized_gain_pct:
-            $ref: '#/NullableDecimalString'
-          xirr_pct:
-            $ref: '#/NullableDecimalString'
-          xirr_status:
-            $ref: '#/XirrStatus'
+        $ref: '#/AssetClassPerformance'
     missing_fx:
       type: array
       items:

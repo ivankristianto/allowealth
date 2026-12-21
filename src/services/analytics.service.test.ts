@@ -10,6 +10,7 @@ import {
 } from '@/lib/contracts/fire-analytics';
 import { AccountService } from './account.service';
 import { AnalyticsService } from './analytics.service';
+import { AccountCashflowService } from './account-cashflow.service';
 import { ExchangeRateService } from './exchange-rate.service';
 import { FireSettingsService } from './fire-settings.service';
 import { ServiceError } from './service-errors';
@@ -301,6 +302,34 @@ describe('AnalyticsService', () => {
         investable: '312400000',
         missing_fx: [],
       });
+    });
+
+    test('carries the investment asset class performance, and the FIRE summary the same rows', async () => {
+      const expected = (await new AccountCashflowService(fixture.memory.db).getPerformance(ws, NOW))
+        .asset_classes;
+
+      const breakdown = await service.getNetWorthBreakdown(ws, NOW);
+      const summary = await service.getFireSummary(ws, {}, NOW);
+
+      expect(expected.map((row) => [row.asset_class, row.xirr_status])).toContainEqual([
+        'mutual_fund',
+        'flows_not_recorded',
+      ]);
+      expect(breakdown.investment_performance).toEqual(expected);
+      expect(summary.investment_performance).toEqual(expected);
+    });
+
+    test('leaves investment performance out when a caller does not need it', async () => {
+      const options = { investmentPerformance: false };
+
+      const breakdown = await service.getNetWorthBreakdown(ws, NOW, options);
+      const summary = await service.getFireSummary(ws, {}, NOW, options);
+
+      expect(breakdown.investment_performance).toEqual([]);
+      expect(summary.investment_performance).toEqual([]);
+      expect(breakdown.total_assets).toBe(
+        (await service.getNetWorthBreakdown(ws, NOW)).total_assets
+      );
     });
 
     test('splits exposure by currency in native and converted amounts', async () => {

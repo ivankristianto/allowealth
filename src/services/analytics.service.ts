@@ -60,6 +60,7 @@ import type { AccountType } from '@/lib/types/account';
 import { getCurrentDateISO } from '@/lib/utils/date';
 import { parseInput } from './base/parse-input';
 import { sumExactMoneyCents } from './base/money-sql';
+import { AccountCashflowService } from './account-cashflow.service';
 import { ExchangeRateService, type FxConverter } from './exchange-rate.service';
 import { FireSettingsService } from './fire-settings.service';
 import { WorkspaceMetaService } from './workspace-meta.service';
@@ -81,6 +82,10 @@ interface CurrencyTotals {
   debt_converted: Decimal | null;
 }
 
+export interface AnalyticsOptions {
+  investmentPerformance?: boolean;
+}
+
 /**
  * Read-only aggregations behind the FIRE report and the analytics MCP tools. REST routes and
  * MCP tools call the same methods and return what they return, unchanged.
@@ -89,11 +94,13 @@ export class AnalyticsService {
   private meta: WorkspaceMetaService;
   private exchangeRates: ExchangeRateService;
   private fireSettings: FireSettingsService;
+  private cashflows: AccountCashflowService;
 
   constructor(private db: IDatabase) {
     this.meta = new WorkspaceMetaService(db);
     this.exchangeRates = new ExchangeRateService(db);
     this.fireSettings = new FireSettingsService(db);
+    this.cashflows = new AccountCashflowService(db);
   }
 
   private get schema() {
@@ -194,39 +201,52 @@ export class AnalyticsService {
   /** Balances by asset class and currency at the latest spot rate, with stale-account flags. */
   async getNetWorthBreakdown(
     workspaceId: string,
-    now: Date = new Date()
+    now: Date = new Date(),
+    { investmentPerformance = true }: AnalyticsOptions = {}
   ): Promise<NetWorthBreakdownResponse> {
     const [timeZone, converter] = await Promise.all([
       this.meta.getTimezone(workspaceId),
       this.exchangeRates.getConverter(workspaceId),
     ]);
-    return this.buildNetWorth(workspaceId, getCurrentDateISO(timeZone, now), timeZone, converter);
+    return this.buildNetWorth(
+      workspaceId,
+      getCurrentDateISO(timeZone, now),
+      timeZone,
+      converter,
+      investmentPerformance
+    );
   }
 
   private async buildNetWorth(
     workspaceId: string,
     today: string,
     timeZone: string,
-    converter: FxConverter
+    converter: FxConverter,
+    investmentPerformance: boolean
   ): Promise<NetWorthBreakdownResponse> {
     const { accounts } = this.schema;
-    const rows = await this.typedDb
-      .select({
-        id: accounts.id,
-        name: accounts.name,
-        type: accounts.type,
-        currency: accounts.currency,
-        balance: accounts.balance,
-        last_updated: accounts.last_updated,
-      })
-      .from(accounts)
-      .where(
-        and(
-          eq(accounts.workspace_id, workspaceId),
-          eq(accounts.status, 'active'),
-          isNull(accounts.deleted_at)
-        )
-      );
+    const [rows, performance] = await Promise.all([
+      this.typedDb
+        .select({
+          id: accounts.id,
+          name: accounts.name,
+          type: accounts.type,
+          currency: accounts.currency,
+          balance: accounts.balance,
+          last_updated: accounts.last_updated,
+        })
+        .from(accounts)
+        .where(
+          and(
+            eq(accounts.workspace_id, workspaceId),
+            eq(accounts.status, 'active'),
+            isNull(accounts.deleted_at)
+          )
+        ),
+      investmentPerformance
+        ? this.cashflows.buildPerformance(workspaceId, { today, timeZone, converter })
+        : null,
+    ]);
 
     const primary = converter.primary;
     const currentMonth = monthOfDate(today);
@@ -376,7 +396,8 @@ export class AnalyticsService {
       stale_threshold_days: STALE_ACCOUNT_DAYS,
       stale_accounts: stale.sort((a, b) => b.days_since_update - a.days_since_update),
       account_rows_withheld: false,
-      missing_fx: [...missing].sort(),
+      investment_performance: performance?.asset_classes ?? [],
+      missing_fx: [...new Set([...missing, ...(performance?.missing_fx ?? [])])].sort(),
     };
   }
 
@@ -477,7 +498,8 @@ export class AnalyticsService {
     const summary = await this.getFireSummary(
       workspaceId,
       { start_date: valid.start_date, end_date: valid.end_date },
-      now
+      now,
+      { investmentPerformance: false }
     );
     return buildFireProjection(summary, {
       realReturnPct: valid.real_return_pct,
@@ -491,7 +513,8 @@ export class AnalyticsService {
   async getFireSummary(
     workspaceId: string,
     request: FireSummaryRequest = {},
-    now: Date = new Date()
+    now: Date = new Date(),
+    { investmentPerformance = true }: AnalyticsOptions = {}
   ): Promise<FireSummaryResponse> {
     const validRequest = parseInput(fireSummaryRequestSchema, request);
     const [timeZone, converter, settings] = await Promise.all([
@@ -512,7 +535,7 @@ export class AnalyticsService {
 
     const [summary, netWorth, installmentRolloffs] = await Promise.all([
       this.summarizeRange(workspaceId, range, converter),
-      this.buildNetWorth(workspaceId, today, timeZone, converter),
+      this.buildNetWorth(workspaceId, today, timeZone, converter, investmentPerformance),
       this.loadInstallmentRolloffs(workspaceId, today, converter),
     ]);
 
@@ -555,6 +578,7 @@ export class AnalyticsService {
           pct: entry.pct_of_assets,
         })),
       },
+      investment_performance: netWorth.investment_performance,
       installment_rolloffs: installmentRolloffs,
       installment_totals: installmentTotals(installmentRolloffs, converter.primary),
       missing_fx: [...missing].sort(),

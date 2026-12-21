@@ -42,7 +42,8 @@ export async function loadPassiveCoverage(
       .getFireSummary(
         workspaceId,
         { start_date: spendingRange.start_date, end_date: spendingRange.end_date },
-        now
+        now,
+        { investmentPerformance: false }
       )
       .catch((error: unknown) => {
         log.error('FIRE summary for passive coverage failed', error);

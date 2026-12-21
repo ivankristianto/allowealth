@@ -1,0 +1,79 @@
+---
+import type { Currency } from '@/lib/constants/currency';
+import type { AccountPerformance } from '@/lib/contracts/fire-analytics';
+import { performanceFigures, type GainTone } from '@/lib/fire/investment-performance';
+
+interface Props {
+  performance: AccountPerformance;
+}
+
+const { performance } = Astro.props;
+const figures = performanceFigures(performance, performance.currency as Currency);
+const toneClass: Record<GainTone, string> = {
+  gain: 'text-success',
+  loss: 'text-danger',
+  flat: 'text-ink',
+};
+const tiles = [
+  { key: 'cost-basis', label: 'Cost basis', value: figures.costBasis, sub: null, tone: 'text-ink' },
+  {
+    key: 'market-value',
+    label: 'Market value',
+    value: figures.marketValue,
+    sub: null,
+    tone: 'text-ink',
+  },
+  {
+    key: 'gain',
+    label: 'Unrealized gain',
+    value: figures.gain?.amount ?? 'Not tracked',
+    sub: figures.gain?.pct ?? null,
+    tone: figures.gain ? toneClass[figures.gain.tone] : null,
+  },
+  {
+    key: 'xirr',
+    label: 'XIRR',
+    value: figures.xirr.text,
+    sub: null,
+    tone: figures.xirr.computed ? 'text-ink' : null,
+  },
+];
+---
+
+<section
+  class="rounded-card border border-edge bg-surface"
+  aria-labelledby="account-returns-title"
+  data-testid="account-returns"
+  data-flows-recorded={String(performance.flows_recorded)}
+>
+  <h2 id="account-returns-title" class="px-4 pt-3 text-sm font-semibold text-ink-muted">
+    Returns to date
+  </h2>
+  <dl class="grid grid-cols-2 gap-x-4 gap-y-2 px-4 pt-2 pb-3 md:grid-cols-4">
+    {tiles.map((tile) => (
+      <div class="min-w-0" data-account-returns={tile.key}>
+        <dt class="text-xs text-ink-muted">{tile.label}</dt>
+        <dd
+          class:list={[
+            'text-sm wrap-anywhere',
+            tile.tone ? ['font-mono font-semibold tabular-nums', tile.tone] : 'text-ink-muted',
+          ]}
+        >
+          {tile.value}
+          {tile.sub && <span class="ml-1 text-xs font-normal">{tile.sub}</span>}
+        </dd>
+      </div>
+    ))}
+  </dl>
+  {!performance.flows_recorded && (
+    <p
+      class="border-t border-edge-subtle px-4 py-2.5 text-sm text-ink-muted"
+      data-account-returns-note
+    >
+      {performance.xirr_status === 'no_cashflows'
+        ? 'No opening balance, contribution or withdrawal is recorded yet.'
+        : 'No contribution or withdrawal is recorded, and balance updates mix new money with growth, so no gain or XIRR is shown.'}{' '}
+      Record contributions and withdrawals as transfers to track returns.
+    </p>
+  )}
+</section>
