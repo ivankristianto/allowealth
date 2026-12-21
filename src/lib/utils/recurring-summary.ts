@@ -109,7 +109,7 @@ export interface RecurringMonthTotals {
   scheduledIncomeCount: number;
 }
 
-export interface RecurringMonthItems {
+interface RecurringMonthItems {
   occurrences: RecurringOccurrenceOutput[];
   openPayments?: OpenPayment[];
   receivedPayments?: ReceivedPayment[];
