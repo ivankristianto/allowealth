@@ -24,7 +24,12 @@ import {
   TrendingUp,
   Wallet,
 } from '@lucide/astro';
-import { accountSheetData, type AccountRowView } from '@/lib/utils/account-row';
+import {
+  accountIconColors,
+  accountIconType,
+  accountSheetData,
+  type AccountRowView,
+} from '@/lib/utils/account-row';
 import type { AccountType } from '@/lib/types/account';
 
 export interface Props {
@@ -64,7 +69,10 @@ const TYPE_ICONS = {
   retirement: PiggyBank,
   other: CircleDashed,
 } satisfies Record<AccountType, unknown>;
-const TypeIcon = TYPE_ICONS[type] ?? CircleDashed;
+const iconType = accountIconType(type, categoryName);
+const TypeIcon = TYPE_ICONS[iconType] ?? CircleDashed;
+const { iconColor, iconFill } = accountIconColors(iconType);
+const iconStyle = `color: ${iconColor}; background-color: ${iconFill}`;
 
 const canChange = !readOnly;
 const categoryLabel = categoryName || row.typeLabel;
@@ -187,7 +195,9 @@ const balanceWidthClass =
         data-account-sheet={JSON.stringify(sheetData)}
       >
         <span
-          class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-raised text-ink-muted @min-[39rem]:size-8"
+          class="flex size-10 shrink-0 items-center justify-center rounded-full @min-[39rem]:size-8"
+          style={iconStyle}
+          data-account-icon
           aria-hidden="true"
         >
           <TypeIcon size={20} class="@min-[39rem]:size-4" aria-hidden="true" />

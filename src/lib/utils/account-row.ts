@@ -1,5 +1,6 @@
 import { formatCurrency } from '@/lib/formatting/currency-core';
-import { ACCOUNT_TYPE_LABELS, type AccountOutput } from '@/lib/types/account';
+import { ACCOUNT_TYPE_LABELS, type AccountOutput, type AccountType } from '@/lib/types/account';
+import { ICON_TYPE_BY_DEFAULT_CATEGORY_NAME } from '@/lib/constants/account-categories';
 import type { Currency } from '@/lib/constants/currency';
 import { MINUS_SIGN } from './transaction-row';
 
@@ -36,6 +37,38 @@ export function formatUpdatedDate(date: Date, todayIso: string): string {
     month: 'short',
     ...(sameYear ? {} : { year: 'numeric' }),
   });
+}
+
+export function accountIconType(
+  type: AccountType,
+  categoryName: string | null | undefined
+): AccountType {
+  if (type !== 'other' || !categoryName) return type;
+  return ICON_TYPE_BY_DEFAULT_CATEGORY_NAME.get(categoryName) ?? type;
+}
+
+const ICON_COLOR_BY_TYPE = {
+  cash: 'var(--color-success)',
+  bank_account: 'var(--color-info)',
+  e_wallet: 'var(--color-accent)',
+  credit_card: 'var(--color-primary)',
+  loan: 'var(--color-ink-muted)',
+  stock: 'var(--color-series-1)',
+  gold: 'var(--color-series-2)',
+  bond: 'var(--color-series-3)',
+  crypto: 'var(--color-series-4)',
+  mutual_fund: 'var(--color-series-5)',
+  insurance_cash_value: 'var(--color-accent)',
+  retirement: 'var(--color-success)',
+  other: null,
+} as const satisfies Record<AccountType, string | null>;
+
+export function accountIconColors(iconType: AccountType): { iconColor: string; iconFill: string } {
+  const iconColor = ICON_COLOR_BY_TYPE[iconType];
+  if (!iconColor) {
+    return { iconColor: 'var(--color-ink-muted)', iconFill: 'var(--color-surface-strong)' };
+  }
+  return { iconColor, iconFill: `color-mix(in srgb, ${iconColor} 14%, var(--color-surface))` };
 }
 
 export function buildAccountRow(
