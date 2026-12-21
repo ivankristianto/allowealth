@@ -11,6 +11,7 @@ const loadAccountsView = mock(async (input: { query: URLSearchParams }) => ({
   currentMonthHref: '/accounts',
   isPersonalView: false,
   allAccountsHref: '/accounts',
+  clearFiltersHref: '/accounts',
   accountTotalsByCurrency: [],
   debtTotalsByCurrency: [],
   sortedGroups: [],

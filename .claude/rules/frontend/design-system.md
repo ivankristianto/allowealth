@@ -165,7 +165,7 @@ Use shared class presets from `@/lib/ui/action-button-classes` for ActionBar/too
 | `link`                      | `link-{quiet,primary,accent,info}`                                                                                               |
 | `menu`                      | `li.disabled`; `[aria-current]` marks the current choice                                                                         |
 | `modal`                     | `modal-body`, `modal-footer`, `modal-blur`, `modal-sheet` (docked to the bottom edge, for phone menus and filters)               |
-| `popover-panel`             | placement via `data-placement` / `data-placement-sm`                                                                             |
+| `popover-panel`             | placement via `data-placement`                                                                                                   |
 
 - ✅ **Button sizes work at breakpoints** (`button-sm md:button-md`): they are `@utility` rules that only set custom properties
 - ❌ **Use a breakpoint prefix on any other component class** (`md:badge-lg`) - Tailwind v4 generates no variants for plain CSS classes; use utilities

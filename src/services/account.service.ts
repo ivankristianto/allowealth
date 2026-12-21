@@ -30,6 +30,15 @@ const log = createLogger('account');
 /** Inferred row type for an account record */
 export type AccountRow = typeof accountsTable.$inferSelect;
 
+export type AccountListFilters = {
+  type?: AccountType;
+  category_id?: string;
+  category_ids?: string[];
+  currency?: Currency;
+  currencies?: Currency[];
+  owner_user_id?: string;
+};
+
 export interface TransferRecordInput {
   createdByUserId: string;
   description?: string;
@@ -236,13 +245,7 @@ export class AccountService {
    */
   async findAll(
     workspaceId: string,
-    filters?: {
-      type?: AccountType;
-      category_id?: string;
-      currency?: Currency;
-      includeInactive?: boolean;
-      owner_user_id?: string;
-    },
+    filters?: AccountListFilters & { includeInactive?: boolean },
     perf?: PerfCollector
   ) {
     const filtersHashValue = hashFilters(filters || {});
@@ -268,6 +271,14 @@ export class AccountService {
 
     if (filters?.currency) {
       conditions.push(eq(this.schema.accounts.currency, filters.currency));
+    }
+
+    if (filters?.category_ids?.length) {
+      conditions.push(inArray(this.schema.accounts.category_id, filters.category_ids));
+    }
+
+    if (filters?.currencies?.length) {
+      conditions.push(inArray(this.schema.accounts.currency, filters.currencies));
     }
 
     if (filters?.owner_user_id) {
@@ -776,12 +787,7 @@ export class AccountService {
     workspaceId: string,
     year: number,
     month: number,
-    filters?: {
-      type?: AccountType;
-      category_id?: string;
-      currency?: Currency;
-      owner_user_id?: string;
-    },
+    filters?: AccountListFilters,
     perf?: PerfCollector
   ) {
     const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);

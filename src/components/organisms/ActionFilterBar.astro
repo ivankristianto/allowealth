@@ -1,5 +1,11 @@
 ---
-import { Search, Users, ChevronDown, X } from '@lucide/astro';
+import { Search, ListFilter, ChevronDown, X } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+
+interface FilterOption {
+  value: string;
+  label: string;
+}
 
 export interface Props {
   searchValue?: string;
@@ -9,6 +15,12 @@ export interface Props {
   currentSearchParams?: string;
   baseUrl?: string;
   className?: string;
+  currencyOptions?: FilterOption[];
+  categoryOptions?: FilterOption[];
+  selectedCurrencies?: string[];
+  selectedCategoryIds?: string[];
+  activeFilterCount?: number;
+  clearFiltersHref?: string;
 }
 
 const {
@@ -19,33 +31,30 @@ const {
   currentSearchParams = '',
   baseUrl = '/accounts',
   className = '',
+  currencyOptions = [],
+  categoryOptions = [],
+  selectedCurrencies = [],
+  selectedCategoryIds = [],
+  activeFilterCount = 0,
+  clearFiltersHref = baseUrl,
 } = Astro.props;
 
-const buildFilterUrl = (updates: Record<string, string>) => {
-  const params = new URLSearchParams(currentSearchParams);
-
-  Object.entries(updates).forEach(([key, value]) => {
-    if (value) {
-      params.set(key, value);
-    } else {
-      params.delete(key);
-    }
-  });
-
-  params.delete('view');
-
-  const queryString = params.toString();
-  return queryString ? `${baseUrl}?${queryString}` : baseUrl;
-};
-
-const isPersonalView = userId === currentUserId && userId !== '';
-const currentOwnerName = isPersonalView
-  ? 'My Accounts'
-  : userId
-    ? members.find((m) => m.id === userId)?.name || 'All Accounts'
-    : 'All Accounts';
-import Button from '@/components/atoms/Button.astro';
-const menuUid = Math.random().toString(36).slice(2, 7);
+const FORM_FIELDS = new Set(['user_id', 'view', 'currency', 'categoryId']);
+const carriedParams = [...new URLSearchParams(currentSearchParams)].filter(
+  ([key]) => !FORM_FIELDS.has(key) && !key.startsWith('_')
+);
+const ownerOptions = [
+  { value: '', label: 'All accounts' },
+  ...(currentUserId ? [{ value: currentUserId, label: 'My accounts' }] : []),
+  ...members
+    .filter((member) => member.id !== currentUserId)
+    .map((member) => ({ value: member.id, label: member.name })),
+];
+const triggerLabel = activeFilterCount > 0 ? `Filter (${activeFilterCount})` : 'Filter';
+const panelId = `account-filter-${Math.random().toString(36).slice(2, 7)}`;
+const legendClass = 'px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-ink/50';
+const optionClass =
+  'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm font-medium text-ink hover:bg-surface-raised';
 ---
 
 <div class:list={['flex flex-wrap gap-2 sm:flex-nowrap sm:gap-3 w-full', className]}>
@@ -59,66 +68,103 @@ const menuUid = Math.random().toString(36).slice(2, 7);
     <Button
       type="button"
       variant="ghost"
-      popovertarget={`owner-filter-menu-${menuUid}`}
-      className="min-w-40 h-auto justify-between rounded-xl bg-surface px-4 py-3 text-sm font-semibold shadow-sm hover:border-ink/30 hover:bg-surface"
-      aria-label={`${currentOwnerName}, filter by account owner`}
-      aria-haspopup="menu"
+      popovertarget={panelId}
+      className="min-w-32 h-auto justify-between gap-2 rounded-xl bg-surface px-4 py-3 text-sm font-semibold shadow-sm hover:border-ink/30 hover:bg-surface"
+      aria-haspopup="dialog"
+      data-account-filter-trigger
     >
       <span class="flex items-center gap-2">
-        <Users size={16} class="stroke-current text-ink/40" aria-hidden="true" />
-        <span class="truncate">{currentOwnerName}</span>
+        <ListFilter size={16} class="stroke-current text-ink/40" aria-hidden="true" />
+        <span class="truncate">{triggerLabel}</span>
       </span>
       <ChevronDown size={14} class="stroke-current text-ink/40 shrink-0" aria-hidden="true" />
     </Button>
-    <ul
-      id={`owner-filter-menu-${menuUid}`}
+    <form
+      id={panelId}
       popover
+      method="get"
+      action={baseUrl}
+      data-keep-open
+      data-account-filter-form
       data-placement="bottom-start"
-      data-placement-sm="bottom-end"
-      class="popover-panel menu p-2 shadow-lg bg-surface rounded-xl w-56 border border-edge mt-2"
-      role="menu"
-      aria-label="Account owner options"
+      aria-label="Filter accounts"
+      class="popover-panel mt-2 flex max-h-[min(36rem,calc(100dvh-15rem))] w-[min(20rem,calc(100vw-1rem))] flex-col rounded-xl border border-edge bg-surface shadow-lg"
     >
-      <li role="none">
-        <a
-          role="menuitem"
-          data-owner-filter-link
-          aria-current={!userId ? 'page' : undefined}
-          href={buildFilterUrl({ user_id: '' })}
-          class:list={['rounded-lg', !userId && 'active']}
-        >
-          All Accounts
-        </a>
-      </li>
-      {currentUserId && (
-        <li role="none">
+      {carriedParams.map(([key, value]) => (
+        <input type="hidden" name={key} value={value} data-filter-carried={key} />
+      ))}
+      <div class="flex items-center justify-between gap-2 border-b border-edge-subtle px-3 py-2">
+        <span class="text-sm font-semibold text-ink">Filter accounts</span>
+        {activeFilterCount > 0 && (
           <a
-            role="menuitem"
-            data-owner-filter-link
-            aria-current={isPersonalView ? 'page' : undefined}
-            href={buildFilterUrl({ user_id: currentUserId })}
-            class:list={['rounded-lg', isPersonalView && 'active']}
+            href={clearFiltersHref}
+            class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-accent hover:bg-accent/10"
+            data-filter-link
+            data-testid="account-filter-clear"
           >
-            My Accounts
+            Clear all
           </a>
-        </li>
-      )}
-      {members
-        .filter((member) => member.id !== currentUserId)
-        .map((member) => (
-          <li role="none">
-            <a
-              role="menuitem"
-              data-owner-filter-link
-              aria-current={userId === member.id ? 'page' : undefined}
-              href={buildFilterUrl({ user_id: member.id })}
-              class:list={['rounded-lg', userId === member.id && 'active']}
-            >
-              {member.name}
-            </a>
-          </li>
-        ))}
-    </ul>
+        )}
+      </div>
+      <div class="flex-1 space-y-3 overflow-y-auto overscroll-contain p-2">
+        <fieldset>
+          <legend class={legendClass}>Owner</legend>
+          {ownerOptions.map((option) => (
+            <label class={optionClass}>
+              <input
+                type="radio"
+                name="user_id"
+                value={option.value}
+                checked={option.value === userId}
+                class="size-5 shrink-0 cursor-pointer accent-accent"
+              />
+              <span class="truncate">{option.label}</span>
+            </label>
+          ))}
+        </fieldset>
+        {currencyOptions.length > 0 && (
+          <fieldset>
+            <legend class={legendClass}>Currency</legend>
+            <div class="grid grid-cols-2 gap-x-1">
+              {currencyOptions.map((option) => (
+                <label class={optionClass}>
+                  <input
+                    type="checkbox"
+                    name="currency"
+                    value={option.value}
+                    checked={selectedCurrencies.includes(option.value)}
+                    class="size-5 shrink-0 cursor-pointer accent-accent"
+                  />
+                  <span class="truncate">{option.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {categoryOptions.length > 0 && (
+          <fieldset>
+            <legend class={legendClass}>Category</legend>
+            {categoryOptions.map((option) => (
+              <label class={optionClass}>
+                <input
+                  type="checkbox"
+                  name="categoryId"
+                  value={option.value}
+                  checked={selectedCategoryIds.includes(option.value)}
+                  class="size-5 shrink-0 cursor-pointer accent-accent"
+                />
+                <span class="truncate">{option.label}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+      </div>
+      <div class="border-t border-edge-subtle p-2">
+        <Button type="submit" variant="primary" className="w-full min-h-11 rounded-lg">
+          Show accounts
+        </Button>
+      </div>
+    </form>
   </div>
 
   <div class="relative basis-full sm:basis-auto sm:flex-1">

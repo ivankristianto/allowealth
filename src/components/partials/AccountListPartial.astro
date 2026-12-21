@@ -26,9 +26,8 @@ export interface Props {
   /** Today (YYYY-MM-DD) in the workspace zone */
   todayIso: string;
   readOnly?: boolean;
-  /** For the empty state: filters on point to "View all", none to adding a first account */
   hasActiveFilters?: boolean;
-  allAccountsHref?: string;
+  clearFiltersHref?: string;
   defaultCategoryId?: string;
   /** This month's "Needs a look" checks; each row's panel repeats its own */
   checks?: AccountCheck[];
@@ -41,7 +40,7 @@ const {
   todayIso,
   readOnly = false,
   hasActiveFilters = false,
-  allAccountsHref = '/accounts',
+  clearFiltersHref = '/accounts',
   defaultCategoryId = '',
   checks = [],
 } = Astro.props;
@@ -75,15 +74,20 @@ const amountChars = Math.max(
       title={hasActiveFilters ? 'No accounts match these filters' : 'No accounts yet'}
       message={
         hasActiveFilters
-          ? 'Try another owner, or clear the filters to see every account.'
+          ? 'Change the filter, or clear it to see every account.'
           : 'Add your first account to start tracking what you have and what you owe.'
       }
       variant="centered"
       className="py-0"
     />
     {hasActiveFilters ? (
-      <a href={allAccountsHref} class="button button-outline mt-6 gap-2 rounded-xl">
-        View all accounts
+      <a
+        href={clearFiltersHref}
+        class="button button-outline mt-6 gap-2 rounded-xl"
+        data-filter-link
+        data-testid="accounts-empty-clear"
+      >
+        Clear filters
       </a>
     ) : (
       !readOnly && (

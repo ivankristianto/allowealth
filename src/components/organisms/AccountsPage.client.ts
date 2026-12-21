@@ -27,17 +27,36 @@ const islands = createIslandGroup({
   currency: () => 'IDR',
 });
 
-/** Owner links keep the month on screen, which the server rendered before the reload. */
-function syncOwnerLinks(pageQuery: URLSearchParams): void {
-  document.querySelectorAll<HTMLAnchorElement>('[data-owner-filter-link]').forEach((link) => {
+const PERIOD_KEYS = ['year', 'month'] as const;
+
+function syncFilterControls(pageQuery: URLSearchParams): void {
+  document.querySelectorAll<HTMLAnchorElement>('[data-filter-link]').forEach((link) => {
     const url = new URL(link.href, window.location.origin);
-    for (const key of ['year', 'month']) {
+    for (const key of PERIOD_KEYS) {
       const value = pageQuery.get(key);
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
     link.href = `${url.pathname}${url.search}`;
   });
+  document.querySelectorAll<HTMLFormElement>('[data-account-filter-form]').forEach((form) => {
+    for (const key of PERIOD_KEYS) {
+      form.querySelectorAll(`[data-filter-carried="${key}"]`).forEach((input) => input.remove());
+      const value = pageQuery.get(key);
+      if (!value) continue;
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = key;
+      input.value = value;
+      input.dataset.filterCarried = key;
+      form.prepend(input);
+    }
+  });
+}
+
+function omitEmptyOwner(event: FormDataEvent): void {
+  if (!(event.target as Element).matches('[data-account-filter-form]')) return;
+  if (!event.formData.get('user_id')) event.formData.delete('user_id');
 }
 
 async function showMonth(period: string): Promise<void> {
@@ -52,7 +71,7 @@ async function showMonth(period: string): Promise<void> {
     '',
     search ? `/accounts?${search}` : '/accounts'
   );
-  syncOwnerLinks(pageQuery);
+  syncFilterControls(pageQuery);
   try {
     const result = await islands.refresh(requestQueryFor(pageQuery));
     if (result.status === 'rendered') {
@@ -79,6 +98,7 @@ export function initAccountsPage(): void {
       },
       { signal }
     );
+    document.addEventListener('formdata', omitEmptyOwner, { signal });
     signal.addEventListener('abort', () => islands.abort());
   });
 }

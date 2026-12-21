@@ -8,7 +8,7 @@ import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { PERIOD_SELECTOR_MONTH_LIMIT } from '@/lib/constants/period';
 import { formatMonthYear, getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
-import { getAccountsPageData } from './account-page-data.service';
+import { getAccountsPageData, type AccountsPageFilters } from './account-page-data.service';
 import { accountChecks, type AccountCheck } from '@/lib/accounts/account-checks';
 import {
   accountCategoryService,
@@ -71,6 +71,42 @@ export function monthOptions(
   return options;
 }
 
+export interface FilterOption {
+  value: string;
+  label: string;
+}
+
+export function selectedFiltersFrom(
+  query: URLSearchParams,
+  categoryIds: ReadonlySet<string>
+): { currencies: Currency[]; categoryIds: string[] } {
+  return {
+    currencies: [...new Set(query.getAll('currency'))].filter(isValidCurrency),
+    categoryIds: [...new Set(query.getAll('categoryId'))].filter((id) => categoryIds.has(id)),
+  };
+}
+
+export function filterOptionsFrom(
+  accounts: Array<{ currency: string; category_id: string | null }>,
+  categories: Array<{ id: string; name: string }>,
+  selected: { currencies: string[]; categoryIds: string[] }
+): { currencies: FilterOption[]; categories: FilterOption[] } {
+  const currencies = new Set([
+    ...accounts.map((account) => account.currency),
+    ...selected.currencies,
+  ]);
+  const categoryIds = new Set([
+    ...accounts.map((account) => account.category_id),
+    ...selected.categoryIds,
+  ]);
+  return {
+    currencies: [...currencies].sort().map((currency) => ({ value: currency, label: currency })),
+    categories: categories
+      .filter((category) => categoryIds.has(category.id))
+      .map((category) => ({ value: category.id, label: category.name })),
+  };
+}
+
 function hrefWithout(basePath: string, query: URLSearchParams, keys: string[]): string {
   const next = new URLSearchParams(query);
   for (const key of keys) next.delete(key);
@@ -130,19 +166,15 @@ export async function loadAccountsView(input: AccountsViewInput) {
   const ownerParam = query.get('user_id') || (query.get('view') === 'mine' ? userId : '');
   const ownerUserId = members.some((member) => member.id === ownerParam) ? ownerParam : undefined;
 
-  const filters: {
-    user_id: string;
-    type?: AccountType;
-    category_id?: string;
-    currency?: Currency;
-    owner_user_id?: string;
-  } = { user_id: workspaceId };
+  const filters: AccountsPageFilters = { user_id: workspaceId };
   const type = query.get('type');
   if (type && VALID_ACCOUNT_TYPES.includes(type as AccountType)) filters.type = type as AccountType;
-  const categoryId = query.get('categoryId');
-  if (categoryId) filters.category_id = categoryId;
-  const currency = query.get('currency');
-  if (currency && isValidCurrency(currency)) filters.currency = currency;
+  const selectedFilters = selectedFiltersFrom(
+    query,
+    new Set(categories.map((category) => category.id))
+  );
+  if (selectedFilters.currencies.length > 0) filters.currencies = selectedFilters.currencies;
+  if (selectedFilters.categoryIds.length > 0) filters.category_ids = selectedFilters.categoryIds;
   if (ownerUserId) filters.owner_user_id = ownerUserId;
 
   const today = getDatePartsInTimeZone(timeZone, now);
@@ -152,7 +184,7 @@ export async function loadAccountsView(input: AccountsViewInput) {
     (value): value is Currency => Boolean(value) && isValidCurrency(value as string)
   );
 
-  const [pageData, closedCount, liveAccounts] = await Promise.all([
+  const [pageData, closedCount, liveAccounts, ownerAccounts] = await Promise.all([
     getAccountsPageData(
       {
         workspaceId,
@@ -171,6 +203,11 @@ export async function loadAccountsView(input: AccountsViewInput) {
     accountService.countClosed(workspaceId, ownerUserId),
     // A past month lists snapshots; transfers always move today's accounts
     selected.isCurrent ? null : accountService.findAll(workspaceId, filters, perf),
+    accountService.findAll(
+      workspaceId,
+      { owner_user_id: ownerUserId, includeInactive: true },
+      perf
+    ),
   ]);
 
   return {
@@ -204,9 +241,26 @@ export async function loadAccountsView(input: AccountsViewInput) {
       categories.find((category) => category.is_system && !category.is_liability)?.id ||
       categories[0]?.id ||
       '',
+    filterOptions: filterOptionsFrom(ownerAccounts, categories, selectedFilters),
+    selectedFilters,
+    activeFilterCount:
+      (ownerUserId ? 1 : 0) +
+      selectedFilters.currencies.length +
+      selectedFilters.categoryIds.length,
     hasActiveFilters: Boolean(
-      query.get('search') || filters.type || filters.category_id || filters.currency || ownerParam
+      query.get('search') ||
+      filters.type ||
+      filters.currencies ||
+      filters.category_ids ||
+      ownerParam
     ),
+    clearFiltersHref: hrefWithout(basePath, query, [
+      'user_id',
+      'view',
+      'currency',
+      'categoryId',
+      'type',
+    ]),
     currentMonthHref: hrefWithout(basePath, query, ['year', 'month']),
     allAccountsHref: hrefWithout(basePath, query, ['user_id', 'view']),
   };

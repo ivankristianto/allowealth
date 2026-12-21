@@ -76,8 +76,9 @@ async function renderAccountsPartials(
   // The island group sends its own `currency`; the page's currency filter travels as `account_currency`
   const query = new URLSearchParams(url.searchParams);
   query.delete('currency');
-  const accountCurrency = url.searchParams.get('account_currency');
-  if (accountCurrency) query.set('currency', accountCurrency);
+  for (const currency of url.searchParams.getAll('account_currency')) {
+    query.append('currency', currency);
+  }
 
   const view = await loadAccountsView({
     workspaceId: auth.workspaceId,
@@ -111,7 +112,7 @@ async function renderAccountsPartials(
         todayIso: view.todayIso,
         readOnly: !view.isCurrentMonth,
         hasActiveFilters: view.hasActiveFilters,
-        allAccountsHref: view.allAccountsHref,
+        clearFiltersHref: view.clearFiltersHref,
         defaultCategoryId: view.defaultCategoryId,
         checks: view.checks,
       },
