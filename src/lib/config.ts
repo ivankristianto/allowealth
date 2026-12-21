@@ -1,15 +1,6 @@
-/**
- * Application Configuration
- *
- * Centralized configuration for environment-specific settings.
- * Uses Astro's `import.meta.env` for runtime environment variables.
- *
- * Environment Variables:
- * - PUBLIC_API_URL: Base URL for API endpoints (default: /api)
- *   - Development: /api (relative to dev server)
- *   - Production: https://api.example.com (absolute URL)
- *
+/** Base API URL from Astro’s build-time PUBLIC_API_URL, with /api as the default.
  * @module config
+ * @see https://docs.astro.build/en/guides/environment-variables/
  */
 
 /**

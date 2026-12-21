@@ -1,11 +1,6 @@
 /**
- * Bun SQLite Driver
- *
- * Database driver implementation using Bun's native bun:sqlite.
- * This driver is used in API routes and server contexts where
- * the application runs in the Bun runtime.
- *
- * @see https://bun.sh/docs/api/sqlite
+ * SQLite driver for server code running under Bun.
+ * @see https://bun.com/docs/runtime/sqlite
  */
 
 import fs from 'node:fs';

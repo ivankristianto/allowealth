@@ -1,8 +1,6 @@
 /**
- * SendGrid Email Provider
- *
- * Sends emails via SendGrid's v3 Mail Send API.
- * @see https://docs.sendgrid.com/api-reference/mail-send/mail-send
+ * Sends email through SendGrid’s POST /v3/mail/send endpoint.
+ * @see https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send
  */
 
 import type { EmailProvider, SendEmailOptions, SendEmailResult } from './types';

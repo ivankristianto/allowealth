@@ -165,8 +165,8 @@ const ID_PLACEHOLDER = /^\{\w+\}$/;
 const ID_SEGMENT = /^[A-Za-z0-9_-]+$/;
 
 /**
- * Static routes that sit next to an `[id]` route. Astro routes these ahead of `[id]`, so an
- * `{id}` rule must not match them (`/api/transactions/{id}` must not open `/api/transactions/bulk`).
+ * Exclude these static siblings from ID rules so permission checks follow Astro’s route priority.
+ * @see https://docs.astro.build/en/guides/routing/#route-priority-order
  */
 const STATIC_SIBLING_SEGMENTS: ReadonlySet<string> = new Set([
   'bulk',

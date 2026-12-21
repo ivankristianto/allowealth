@@ -16,9 +16,8 @@ apps/docs/
 apps/site/
 
 # NOTE: apps/mcp/ must NOT be excluded — imported by astro.config.ts as @mcp-server
-# NOTE: patches/ must NOT be excluded — Bun applies patches during bun install
 
-# Environment files (injected at runtime via docker-compose env_file)
+# Compose supplies these files to the container via env_file. https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/#use-the-env_file-attribute
 .env
 .env.*
 !docker/.env.example

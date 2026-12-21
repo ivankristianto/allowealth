@@ -174,7 +174,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       # --parallel runs one worker per core, each with its own test database.
-      # It implies --isolate, so a file that leaks a global can't break the next one here.
+      # --parallel implies --isolate, which gives every test file a fresh global. https://bun.com/docs/test/parallel#every-file-is-isolated-unless-you-opt-out
       - name: Run unit tests
         run: bun test --randomize --parallel
 

@@ -41,18 +41,13 @@ const buildServer = {
   env: { ...serverEnv, HOST: 'localhost', PUBLIC_URL: E2E_BASE_URL },
 };
 
-/**
- * Playwright configuration for E2E testing.
- *
- * @see https://playwright.dev/docs/test-configuration
- */
+/** @see https://playwright.dev/docs/api/class-testconfig */
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // Use 1 worker to prevent database race conditions between parallel tests
-  // Tests share the same database, so parallel execution causes interference
+  // Use one Playwright worker because the tests share a database. https://playwright.dev/docs/api/class-testconfig#test-config-workers
   workers: 1,
   reporter: [
     ['html', { outputFolder: '../test-results/playwright-report' }],

@@ -204,7 +204,7 @@ import Button from '@/components/atoms/Button.astro';
 
         const strippedAmount = stripAmountFormatting(budgetAmount, currencyValue);
         const parsedAmount = Number(strippedAmount);
-        // Number('') is 0, so an empty field must be caught before the range check.
+        // Reject blank input explicitly because Number('') returns zero. https://tc39.es/ecma262/multipage/abstract-operations.html#sec-tonumber-applied-to-the-string-type
         if (strippedAmount.trim() === '' || isNaN(parsedAmount) || parsedAmount < 0) {
           if (errorDiv) {
             errorDiv.textContent = 'Budget amount must be zero or a positive number';

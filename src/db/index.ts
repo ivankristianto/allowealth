@@ -1,9 +1,6 @@
 /**
- * Database connection configuration
- *
- * Uses bun:sqlite with drizzle-orm/bun-sqlite.
- *
- * @see https://bun.sh/docs/api/sqlite
+ * Connects Drizzle through Bun’s SQLite driver.
+ * @see https://orm.drizzle.team/docs/get-started/bun-sqlite-new
  */
 import type { Database as SqliteClient } from 'bun:sqlite';
 import { createRequire } from 'node:module';
