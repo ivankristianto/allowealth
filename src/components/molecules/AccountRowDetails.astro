@@ -1,6 +1,16 @@
 ---
 /** An account row's details and actions, shared by the phone sheet and the docked panel. */
-import { ArrowRight, Clock, Pencil, PowerOff, TrendingUp, TriangleAlert, X } from '@lucide/astro';
+import {
+  ArrowRight,
+  ArrowRightLeft,
+  Banknote,
+  Clock,
+  Pencil,
+  PowerOff,
+  TrendingUp,
+  TriangleAlert,
+  X,
+} from '@lucide/astro';
 
 export interface Props {
   /** Prefixes the ids inside, so the sheet and the panel can share a page */
@@ -51,10 +61,18 @@ const closeClass =
   <span data-account-field="check"></span>
 </p>
 
-<div class="grid grid-cols-3 gap-2" data-account-changes>
+<div class="grid grid-cols-4 gap-2" data-account-changes>
+  <button type="button" class={actionClass} data-account-action="pay">
+    <Banknote size={20} aria-hidden="true" />
+    Pay
+  </button>
   <button type="button" class={actionClass} data-account-action="update">
     <TrendingUp size={20} aria-hidden="true" />
     Update
+  </button>
+  <button type="button" class={actionClass} data-account-action="transfer">
+    <ArrowRightLeft size={20} aria-hidden="true" />
+    Transfer
   </button>
   <button type="button" class={actionClass} data-account-action="edit">
     <Pencil size={20} aria-hidden="true" />
@@ -73,6 +91,15 @@ const closeClass =
   Open account and transactions
   <ArrowRight size={18} aria-hidden="true" />
 </a>
+
+<button
+  type="button"
+  class="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium text-ink hover:bg-surface-raised"
+  data-account-action="opening"
+>
+  <TrendingUp size={18} aria-hidden="true" />
+  Set opening balance
+</button>
 
 <button
   type="button"

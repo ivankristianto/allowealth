@@ -6,12 +6,19 @@
 
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import type { AccountSheetData } from '@/lib/utils/account-row';
+import type { AccountRowActions } from '@/lib/accounts/row-actions';
+
+export type AccountDetailsData = AccountSheetData & AccountRowActions;
+
+const ACTION_TARGETS = ['data-pay-card-bill', 'data-transfer-to'];
+const GRID_COLUMNS = ['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4'];
 
 export const ACCOUNT_PANEL_ID = 'account-row-panel';
 export const ACCOUNT_SHEET_ID = 'account-row-sheet';
 const DOCK_QUERY = '(min-width: 64rem)';
 
 let activeTrigger: HTMLElement | null = null;
+let openAccountId: string | null = null;
 
 function field(root: HTMLElement, name: string): HTMLElement | null {
   return root.querySelector<HTMLElement>(`[data-account-field="${name}"]`);
@@ -23,7 +30,7 @@ function setAttributes(element: HTMLElement | null, attributes: Record<string, s
 }
 
 /** Fills a details host (panel or sheet) with one account. */
-export function fillAccountDetails(root: HTMLElement, data: AccountSheetData): void {
+export function fillAccountDetails(root: HTMLElement, data: AccountDetailsData): void {
   const name = field(root, 'name');
   if (name) name.textContent = data.name;
   const meta = field(root, 'meta');
@@ -44,7 +51,18 @@ export function fillAccountDetails(root: HTMLElement, data: AccountSheetData): v
   };
   const action = (kind: string) =>
     root.querySelector<HTMLElement>(`[data-account-action="${kind}"]`);
-  setAttributes(action('update'), { ...shared, 'data-update-value-account': data.id });
+  const updateAttributes = { ...shared, 'data-update-value-account': data.id };
+  setAttributes(action('update'), updateAttributes);
+  setAttributes(action('opening'), updateAttributes);
+  const pay = action('pay');
+  for (const name of ACTION_TARGETS) pay?.removeAttribute(name);
+  setAttributes(
+    pay,
+    data.payBill
+      ? { 'data-pay-card-bill': JSON.stringify(data.payBill) }
+      : { 'data-transfer-to': data.id }
+  );
+  setAttributes(action('transfer'), { 'data-transfer-from': data.id });
   setAttributes(action('edit'), {
     ...shared,
     'data-edit-account': data.id,
@@ -52,6 +70,8 @@ export function fillAccountDetails(root: HTMLElement, data: AccountSheetData): v
     'data-account-category-id': data.categoryId,
     'data-account-category-name': data.categoryLabel,
     'data-account-owner-id': data.ownerId,
+    'data-account-statement-day': data.statementDay,
+    'data-account-due-day': data.dueDay,
   });
   setAttributes(action('history'), {
     ...shared,
@@ -65,12 +85,26 @@ export function fillAccountDetails(root: HTMLElement, data: AccountSheetData): v
   });
 
   // Past months are snapshots: no changes, but the timeline and the account page stay
-  const changes = root.querySelector<HTMLElement>('[data-account-changes]');
-  for (const kind of ['update', 'edit', 'close']) {
+  const isCard = data.primary === 'pay';
+  const shown: Record<string, boolean> = {
+    pay: data.canChange && isCard,
+    update: data.canChange && !isCard,
+    transfer: data.canChange && !isCard,
+    edit: data.canChange,
+    history: true,
+    opening: data.canChange && isCard,
+    close: data.canChange,
+  };
+  for (const [kind, visible] of Object.entries(shown)) {
     const button = action(kind);
-    if (button) button.hidden = !data.canChange;
+    if (button) button.hidden = !visible;
   }
-  if (changes) changes.classList.toggle('grid-cols-3', data.canChange);
+  const changes = root.querySelector<HTMLElement>('[data-account-changes]');
+  if (changes) {
+    const columns = ['pay', 'update', 'transfer', 'edit', 'history'].filter((kind) => shown[kind]);
+    changes.classList.remove(...GRID_COLUMNS);
+    changes.classList.add(GRID_COLUMNS[columns.length - 1]);
+  }
 }
 
 function panel(): HTMLElement | null {
@@ -79,6 +113,7 @@ function panel(): HTMLElement | null {
 
 /** Shuts the docked panel; after a reload the rows are new, so focus has nowhere to go back to. */
 export function closeAccountPanel({ restoreFocus = true } = {}): void {
+  openAccountId = null;
   const docked = panel();
   if (!docked || docked.hidden) return;
   docked.hidden = true;
@@ -87,9 +122,26 @@ export function closeAccountPanel({ restoreFocus = true } = {}): void {
   activeTrigger = null;
 }
 
-function readData(trigger: HTMLElement): AccountSheetData | null {
+export function syncAccountPanel(): void {
+  const docked = panel();
+  if (!docked || docked.hidden || !openAccountId) return;
+  const trigger = document.querySelector<HTMLElement>(
+    `[data-account-row="${openAccountId}"] [data-account-open]`
+  );
+  const data = trigger ? readData(trigger) : null;
+  if (!trigger || !data) {
+    closeAccountPanel({ restoreFocus: false });
+    return;
+  }
+  fillAccountDetails(docked, data);
+  trigger.setAttribute('aria-controls', ACCOUNT_PANEL_ID);
+  trigger.setAttribute('aria-expanded', 'true');
+  activeTrigger = trigger;
+}
+
+function readData(trigger: HTMLElement): AccountDetailsData | null {
   try {
-    return JSON.parse(trigger.dataset.accountSheet ?? '') as AccountSheetData;
+    return JSON.parse(trigger.dataset.accountSheet ?? '') as AccountDetailsData;
   } catch {
     return null;
   }
@@ -110,6 +162,7 @@ function open(trigger: HTMLElement): void {
     trigger.setAttribute('aria-controls', ACCOUNT_PANEL_ID);
     trigger.setAttribute('aria-expanded', 'true');
     activeTrigger = trigger;
+    openAccountId = data.id;
     docked.focus({ preventScroll: true });
     return;
   }
@@ -124,6 +177,7 @@ function open(trigger: HTMLElement): void {
 export function initAccountRowPanel(): void {
   onPageReady((signal) => {
     activeTrigger = null;
+    openAccountId = null;
     document.addEventListener(
       'click',
       (event) => {

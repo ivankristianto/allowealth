@@ -63,6 +63,7 @@ const { id } = Astro.props;
   import { addToast } from '@lib/stores/toastStore';
   import { formatCurrency } from '@/lib/formatting/currency-client';
   import { getCsrfHeaders } from '@/lib/csrf-client';
+  import { announceAccountsChanged } from '@/lib/accounts/accounts-changed.client';
   import {
     clearConfirmError,
     closeConfirmationModal,
@@ -208,15 +209,7 @@ const { id } = Astro.props;
           addToast('Account deactivated successfully', 'success');
           closeConfirmationModal(modal);
 
-          // Dispatch event for page update
-          document.dispatchEvent(
-            new CustomEvent('account-closed', {
-              detail: { accountId: currentAccountId },
-            })
-          );
-
-          // Reload page to show updated data
-          setTimeout(() => window.location.reload(), 500);
+          announceAccountsChanged();
         } catch (err) {
           const message = err instanceof Error ? err.message : 'Failed to deactivate account';
           showConfirmError(errorElement, message);

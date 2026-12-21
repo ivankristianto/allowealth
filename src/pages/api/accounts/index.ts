@@ -126,6 +126,7 @@ async function renderAccountsPartials(
         clearFiltersHref: view.clearFiltersHref,
         defaultCategoryId: view.defaultCategoryId,
         checks: view.checks,
+        payBills: view.payBills,
       },
     }),
     container.renderToString(AccountReconciliationPartial, {

@@ -656,3 +656,43 @@ paths:
           $ref: '../responses/common.yml#/TooManyRequests'
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/entry-accounts:
+    get:
+      tags: [Accounts]
+      summary: Account options for the transaction drawer
+      description: >-
+        The workspace's live accounts as the `<option>` elements the transaction drawer's
+        expense, income and transfer forms choose from. Each option carries `data-entry-types`,
+        `data-currency` and `data-liquid`. Used by the web UI after an account changes on
+        /accounts; app passwords cannot call it.
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: _render
+          in: query
+          required: true
+          description: >-
+            Must be `html`, with the header `X-Requested-With: XMLHttpRequest`; otherwise the
+            request fails with 403.
+          schema:
+            type: string
+            enum: [html]
+        - name: currency
+          in: query
+          description: Lists accounts in this currency first, as the drawer does for the header currency.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The account options
+          content:
+            text/html:
+              schema:
+                type: string
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

@@ -1,18 +1,16 @@
 ---
 /**
  * One account row for every width: two lines on phones, one line with columns from a 39rem list.
- * Swipes on touch to Update, Edit and Deactivate; shows the same actions on hover from @lg.
  */
 
 import {
+  Banknote,
   Bitcoin,
   ChartLine,
   ChartPie,
-  Clock,
   CircleDashed,
   Coins,
   CreditCard,
-  Ellipsis,
   HandCoins,
   Landmark,
   Pencil,
@@ -31,6 +29,8 @@ import {
   type AccountRowView,
 } from '@/lib/utils/account-row';
 import type { AccountType } from '@/lib/types/account';
+import type { UpcomingCardBill } from '@/lib/recurring/card-bills';
+import { accountRowActions } from '@/lib/accounts/row-actions';
 
 export interface Props {
   row: AccountRowView;
@@ -44,6 +44,7 @@ export interface Props {
   readOnly?: boolean;
   /** What needs a look about this account this month, in words; shown in its panel */
   check?: string | null;
+  payBill?: UpcomingCardBill | null;
 }
 
 const {
@@ -56,6 +57,7 @@ const {
   dueDay = null,
   readOnly,
   check = null,
+  payBill = null,
 } = Astro.props;
 
 const TYPE_ICONS = {
@@ -80,13 +82,17 @@ const iconStyle = `color: ${iconColor}; background-color: ${iconFill}`;
 
 const canChange = !readOnly;
 const categoryLabel = categoryName || row.typeLabel;
-const sheetData = accountSheetData(
-  row,
-  { type, category_id: categoryId, created_by_user_id: ownerUserId },
-  categoryLabel,
-  canChange,
-  check
-);
+const actions = accountRowActions(type, payBill, { statementDay, dueDay });
+const sheetData = {
+  ...accountSheetData(
+    row,
+    { type, category_id: categoryId, created_by_user_id: ownerUserId },
+    categoryLabel,
+    canChange,
+    check
+  ),
+  ...actions,
+};
 // The modals read these from whichever button opened them
 const accountData = {
   'data-account-name': row.name,
@@ -118,19 +124,20 @@ const closeAttributes = {
   'aria-label': `Deactivate ${row.name}`,
   'data-testid': 'account-close-btn',
 };
-const historyAttributes = {
-  ...accountData,
-  'data-history-account': row.id,
-  'data-account-type': categoryLabel,
-  'aria-label': `View ${row.name} timeline`,
-  'data-testid': 'account-history-btn',
-};
-const menuId = `account-row-menu-${row.id}-${Math.random().toString(36).slice(2, 7)}`;
+const payAttributes = actions.payBill
+  ? { 'data-pay-card-bill': JSON.stringify(actions.payBill) }
+  : { 'data-transfer-to': row.id };
+const primaryAttributes =
+  actions.primary === 'pay'
+    ? { ...payAttributes, 'aria-label': `Pay ${row.name}`, 'data-testid': 'account-pay-btn' }
+    : updateAttributes;
+const PrimaryIcon = actions.primary === 'pay' ? Banknote : TrendingUp;
+const primaryLabel = actions.primary === 'pay' ? 'Pay' : 'Update';
 
 const swipeActionClass =
   'flex w-18 shrink-0 flex-col items-center justify-center gap-0.5 text-xs font-semibold';
 const hoverActionClass =
-  'button button-ghost button-square size-9 min-h-9 rounded-lg invisible pointer-events-auto group-hover/row:visible has-[+[popover]:popover-open]:visible';
+  'button button-ghost h-9 min-h-9 gap-1.5 rounded-lg border border-edge bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-raised invisible pointer-events-auto group-hover/row:visible';
 const typeColumnClass = 'w-32 @min-[52rem]:w-40';
 const updatedColumnClass = 'w-20';
 // `--amount-chars` is the list's longest balance, so every row's balance column lines up
@@ -161,10 +168,10 @@ const balanceWidthClass =
           type="button"
           class:list={[swipeActionClass, 'bg-primary text-on-primary']}
           tabindex="-1"
-          {...updateAttributes}
+          {...primaryAttributes}
         >
-          <TrendingUp size={18} aria-hidden="true" />
-          Update
+          <PrimaryIcon size={18} aria-hidden="true" />
+          {primaryLabel}
         </button>
         <button
           type="button"
@@ -264,76 +271,10 @@ const balanceWidthClass =
           class="hidden shrink-0 items-center gap-1 pr-3 @lg:pointer-fine:flex @min-[39rem]:pointer-events-none @min-[39rem]:absolute @min-[39rem]:inset-y-0 @min-[39rem]:right-[calc(var(--amount-w)+1.5rem)] @min-[39rem]:pr-0 @min-[39rem]:pl-10 @min-[39rem]:group-hover/row:[background:linear-gradient(to_right,transparent,var(--color-surface-raised)_2rem)] @min-[52rem]:right-[calc(var(--amount-w)+2rem)]"
           data-row-actions
         >
-          <button type="button" class={hoverActionClass} tabindex="-1" {...updateAttributes}>
-            <TrendingUp size={16} aria-hidden="true" />
+          <button type="button" class={hoverActionClass} tabindex="-1" {...primaryAttributes}>
+            <PrimaryIcon size={16} aria-hidden="true" />
+            {primaryLabel}
           </button>
-          <button type="button" class={hoverActionClass} tabindex="-1" {...editAttributes}>
-            <Pencil size={16} aria-hidden="true" />
-          </button>
-          {/* The row's one keyboard way to its actions; swipe and the hover buttons are mouse and touch shortcuts */}
-          <button
-            type="button"
-            class="button button-ghost button-square size-9 min-h-9 rounded-lg pointer-events-auto opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 has-[+[popover]:popover-open]:opacity-100"
-            popovertarget={menuId}
-            aria-haspopup="menu"
-            aria-label={`More actions for ${row.name}`}
-          >
-            <Ellipsis size={16} aria-hidden="true" />
-          </button>
-          <ul
-            id={menuId}
-            popover
-            data-placement="bottom-end"
-            role="menu"
-            class="popover-panel menu pointer-events-auto mt-2 w-48 rounded-xl border border-edge bg-surface p-2 shadow-lg"
-          >
-            <li role="none">
-              <button
-                type="button"
-                role="menuitem"
-                class="flex items-center gap-2 rounded-xl"
-                {...updateAttributes}
-                data-testid="account-menu-update"
-              >
-                <TrendingUp size={16} aria-hidden="true" />
-                Update balance
-              </button>
-            </li>
-            <li role="none">
-              <button
-                type="button"
-                role="menuitem"
-                class="flex items-center gap-2 rounded-xl"
-                {...editAttributes}
-                data-testid="account-menu-edit"
-              >
-                <Pencil size={16} aria-hidden="true" />
-                Edit details
-              </button>
-            </li>
-            <li role="none">
-              <button
-                type="button"
-                role="menuitem"
-                class="flex items-center gap-2 rounded-xl"
-                {...historyAttributes}
-              >
-                <Clock size={16} aria-hidden="true" />
-                Timeline
-              </button>
-            </li>
-            <li role="none">
-              <button
-                type="button"
-                role="menuitem"
-                class="flex items-center gap-2 rounded-xl text-warning"
-                {...closeAttributes}
-              >
-                <PowerOff size={16} aria-hidden="true" />
-                Deactivate
-              </button>
-            </li>
-          </ul>
         </div>
       )}
     </div>

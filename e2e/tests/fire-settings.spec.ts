@@ -238,9 +238,8 @@ test.describe('FIRE settings', () => {
     const openEdit = async () => {
       await page.goto('/accounts');
       const row = page.locator('[data-account-row]', { hasText: name }).first();
-      // Desktop shows Edit on hover
-      await row.hover();
-      await row.locator('[data-row-actions] > [data-edit-account]').click();
+      await row.getByTestId('account-row-open').click();
+      await page.locator('[data-account-panel] [data-account-action="edit"]').click();
       await expect(form.getByTestId('account-name-input')).toHaveValue(name);
     };
 

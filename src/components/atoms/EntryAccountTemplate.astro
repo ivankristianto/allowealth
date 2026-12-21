@@ -1,18 +1,20 @@
 ---
-import { entryTypesFor } from '@/lib/accounts/entry-accounts';
+import EntryAccountOptions from './EntryAccountOptions.astro';
 
 export interface Props {
   id: string;
-  accounts: Array<{ id: string; name: string; type: string; account_class: string }>;
+  accounts: Array<{
+    id: string;
+    name: string;
+    type: string;
+    account_class: string;
+    currency?: string;
+  }>;
 }
 
 const { id, accounts } = Astro.props;
 ---
 
-<template id={id}>
-  {accounts.map((account) => (
-    <option value={account.id} data-entry-types={entryTypesFor(account).join(' ')}>
-      {account.name}
-    </option>
-  ))}
+<template id={id} data-entry-account-choices>
+  <EntryAccountOptions accounts={accounts} />
 </template>

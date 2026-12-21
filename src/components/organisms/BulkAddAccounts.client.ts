@@ -9,6 +9,7 @@
 
 import { csrfFetch } from '@/lib/csrf-client';
 import { addToast } from '@/lib/stores/toastStore';
+import { announceAccountsChanged } from '@/lib/accounts/accounts-changed.client';
 
 export const VALID_ACCOUNT_TYPES = [
   'cash',
@@ -374,9 +375,7 @@ export function initBulkAddAccounts() {
       );
       modal.close();
       resetModal();
-      const currentUrl = new URL(window.location.href);
-      const { navigate } = await import('astro:transitions/client');
-      navigate(currentUrl.pathname + currentUrl.search);
+      announceAccountsChanged();
     } else if (apiErrors.length > 0) {
       if (successCount > 0) {
         addToast(`${successCount} created, ${apiErrors.length} failed`, 'warning');

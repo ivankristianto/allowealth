@@ -371,6 +371,7 @@ import Button from '@/components/atoms/Button.astro';
   import { navigate } from 'astro:transitions/client';
   import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
   import type { Currency } from '@/lib/constants/currency';
+  import { announceAccountsChanged } from '@/lib/accounts/accounts-changed.client';
 
   // Track initialized modals to avoid duplicate handlers
   const initializedModals = new WeakSet<Element>();
@@ -729,15 +730,7 @@ import Button from '@/components/atoms/Button.astro';
           resetForm();
           modal.close();
 
-          // Dispatch event for page refresh
-          document.dispatchEvent(
-            new CustomEvent('account-saved', {
-              detail: { accountId, name, categoryId, currency, balance, isEdit },
-            })
-          );
-
-          // Reload page to show updated data
-          setTimeout(() => window.location.reload(), 500);
+          announceAccountsChanged();
         } catch (err) {
           const message = err instanceof Error ? err.message : 'An error occurred';
           if (errorDiv) {

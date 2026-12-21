@@ -37,17 +37,52 @@ test.describe('Accounts', () => {
     await accountsPage.expectAccountExists(renamed);
   });
 
-  test('a row menu item acts on its own account', async ({ request, accountsPage, page }) => {
-    const name = `E2E Menu ${generateTestId()}`;
-    await createAccountViaAPI(request, { name, type: 'bank_account', balance: 1000000 });
+  test('a transfer from an account updates both balances in place', async ({
+    request,
+    accountsPage,
+    page,
+  }) => {
+    const testId = generateTestId();
+    const source = `E2E Transfer From ${testId}`;
+    const target = `E2E Transfer To ${testId}`;
+    const { id: sourceId } = await createAccountViaAPI(request, {
+      name: source,
+      type: 'bank_account',
+      balance: 1000000,
+    });
+    await createAccountViaAPI(request, { name: target, type: 'bank_account', balance: 0 });
 
     await accountsPage.goto();
-    const row = accountsPage.getAccountItemByName(name);
-    await row.hover();
-    await row.getByRole('button', { name: `More actions for ${name}` }).click();
-    await row.getByRole('menuitem', { name: `Edit ${name} details` }).click();
+    await page.evaluate(() => document.body.setAttribute('data-e2e-same-page', ''));
+    await accountsPage.openAccountDetails(accountsPage.getAccountItemByName(source));
+    await page.locator('[data-account-panel] [data-account-action="transfer"]').click();
 
-    const modal = page.locator('dialog#account-form-modal[open]');
-    await expect(modal.locator('[name="name"]').first()).toHaveValue(name);
+    const form = page.getByTestId('transfer-form');
+    await expect(form.getByTestId('transfer-from-select')).toHaveValue(sourceId);
+    await form.getByTestId('transfer-to-select').selectOption({ label: target });
+    await form.getByTestId('transfer-amount-input').fill('250000');
+    await form.getByTestId('transfer-submit-btn').click();
+
+    const balance = (name: string) =>
+      accountsPage.getAccountItemByName(name).getByTestId('account-balance');
+    await expect(balance(target)).toHaveText(/250\.000/);
+    await expect(balance(source)).toHaveText(/750\.000/);
+    await expect(page.locator('body[data-e2e-same-page]')).toHaveCount(1);
+  });
+
+  test('an account added in place can start a transfer', async ({ accountsPage, page }) => {
+    const name = `E2E New Source ${generateTestId()}`;
+    await accountsPage.goto();
+    await accountsPage.createAccount({
+      name,
+      type: 'bank_account',
+      currency: 'IDR',
+      initialBalance: 100000,
+    });
+
+    await accountsPage.openAccountDetails(accountsPage.getAccountItemByName(name));
+    await page.locator('[data-account-panel] [data-account-action="transfer"]').click();
+    const from = page.getByTestId('transfer-form').getByTestId('transfer-from-select');
+    await expect(from.locator('option:checked')).toHaveText(name);
   });
 });

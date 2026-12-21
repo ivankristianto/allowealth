@@ -8,12 +8,13 @@ import {
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
 import type { UpcomingCardBill } from '@/lib/recurring/card-bills';
+import { announceAccountsChanged } from '@/lib/accounts/accounts-changed.client';
 
 function afterPayment(): void {
   if (document.getElementById('recurring-page')) {
     window.dispatchEvent(new CustomEvent('recurring:templates-updated'));
   } else {
-    window.location.reload();
+    announceAccountsChanged();
   }
 }
 

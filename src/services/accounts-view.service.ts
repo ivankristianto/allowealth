@@ -10,13 +10,23 @@ import { PERIOD_SELECTOR_MONTH_LIMIT } from '@/lib/constants/period';
 import { formatMonthYear, getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
 import { getAccountsPageData, type AccountsPageFilters } from './account-page-data.service';
 import { accountChecks, type AccountCheck } from '@/lib/accounts/account-checks';
+import { unpaidCardBills, type UpcomingCardBill } from '@/lib/recurring/card-bills';
+import { billToPayByCard } from '@/lib/accounts/row-actions';
 import {
   accountCategoryService,
   accountService,
+  creditCardBillService,
   transactionService,
   workspaceMetaService,
   workspaceService,
 } from '@/services';
+
+export interface PayingAccount {
+  id: string;
+  name: string;
+  currency: string;
+  account_class: string;
+}
 
 export interface PeriodOption {
   value: string;
@@ -150,6 +160,29 @@ async function loadChecks(
   return accountChecks(accounts, startBalances, netFlows, now);
 }
 
+async function loadPayBills(
+  workspaceId: string,
+  accounts: Array<{ type: string }>,
+  perf?: PerfCollector
+): Promise<Record<string, UpcomingCardBill>> {
+  if (!accounts.some((account) => account.type === 'credit_card')) return {};
+  const statements = await creditCardBillService.listStatements(workspaceId, perf);
+  return billToPayByCard(unpaidCardBills(statements.cards));
+}
+
+export async function loadPayingAccounts(
+  workspaceId: string,
+  perf?: PerfCollector
+): Promise<PayingAccount[]> {
+  const live = await accountService.findAll(workspaceId, undefined, perf);
+  return live.map((account) => ({
+    id: account.id,
+    name: account.name,
+    currency: account.currency,
+    account_class: account.account_class,
+  }));
+}
+
 export async function loadAccountsView(input: AccountsViewInput) {
   const { workspaceId, userId, query, perf } = input;
   const basePath = input.basePath ?? '/accounts';
@@ -184,7 +217,7 @@ export async function loadAccountsView(input: AccountsViewInput) {
     (value): value is Currency => Boolean(value) && isValidCurrency(value as string)
   );
 
-  const [pageData, closedCount, liveAccounts, ownerAccounts] = await Promise.all([
+  const [pageData, closedCount, ownerAccounts] = await Promise.all([
     getAccountsPageData(
       {
         workspaceId,
@@ -201,8 +234,6 @@ export async function loadAccountsView(input: AccountsViewInput) {
       { accountService, transactionService }
     ),
     accountService.countClosed(workspaceId, ownerUserId),
-    // A past month lists snapshots; transfers always move today's accounts
-    selected.isCurrent ? null : accountService.findAll(workspaceId, filters, perf),
     accountService.findAll(
       workspaceId,
       { owner_user_id: ownerUserId, includeInactive: true },
@@ -210,17 +241,17 @@ export async function loadAccountsView(input: AccountsViewInput) {
     ),
   ]);
 
+  const [checks, payBills] = selected.isCurrent
+    ? await Promise.all([
+        loadChecks(workspaceId, pageData.accounts, filters, selected, now, perf),
+        loadPayBills(workspaceId, pageData.accounts, perf),
+      ])
+    : [[], {}];
+
   return {
     ...pageData,
-    checks: selected.isCurrent
-      ? await loadChecks(workspaceId, pageData.accounts, filters, selected, now, perf)
-      : [],
-    transferAccounts: (liveAccounts ?? pageData.accounts).map((account) => ({
-      id: account.id,
-      name: account.name,
-      currency: account.currency,
-      balance: account.balance,
-    })),
+    checks,
+    payBills,
     members,
     categories,
     currencies,

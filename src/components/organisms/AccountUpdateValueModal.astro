@@ -157,6 +157,7 @@ import Button from '@/components/atoms/Button.astro';
   import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
   import { isValidCurrency, type Currency } from '@/lib/constants/currency';
   import { getWorkspaceToday } from '@/lib/utils/workspace-time.client';
+  import { announceAccountsChanged } from '@/lib/accounts/accounts-changed.client';
 
   const initializedModals = new WeakSet<Element>();
 
@@ -336,7 +337,7 @@ import Button from '@/components/atoms/Button.astro';
             resetForm();
             modal.close();
 
-            setTimeout(() => window.location.reload(), 500);
+            announceAccountsChanged();
           } catch (err) {
             const message = err instanceof Error ? err.message : 'An error occurred';
             if (errorDiv) {
