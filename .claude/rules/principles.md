@@ -27,8 +27,7 @@ Build what users see and touch first.
 
 This is a **TypeScript-primary codebase**:
 
-- ✅ Write TypeScript with strict type checking, use `tsc --noEmit` to verify
-- ✅ Define explicit types instead of using `any`, use type inference where appropriate
+- Use strict TypeScript and explicit types for external inputs and public boundaries. The [verify skill](../skills/verify/SKILL.md) runs the repository typecheck, including Astro.
 - ✅ Import project types from `@/lib/auth/types` etc., not library packages directly
 - ❌ Use `any` type without justification or skip typecheck
 
@@ -38,7 +37,7 @@ Performance is a feature, not an afterthought.
 
 - **Targets upfront**: Define before implementation (e.g., <200ms p95)
 - **Profile hot paths**: Measure, don't guess
-- **Bundle budget**: 250 kB gzipped client JS
+- Apply the [per-page bundle budget](frontend/bundle.md#checking-bundle-size) to changes in client code or dependencies.
 - **Justify tradeoffs**: Document if trading perf for convenience
 
 ## Continuous Refactoring

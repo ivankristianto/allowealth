@@ -1,33 +1,15 @@
 ---
 paths:
   - 'src/pages/api/**/*.ts'
-  - 'openapi/**/*.yaml'
+  - 'openapi.yml'
+  - 'openapi/**/*.yml'
 ---
 
 # API Patterns
 
 ## OpenAPI Documentation
 
-**Update `openapi/` files when modifying API endpoints.**
-
-```bash
-openapi/
-├── README.md              # Documentation structure
-├── openapi.yaml           # Main entry point
-├── paths/                 # Endpoint definitions
-│   ├── budgets.yaml
-│   └── transactions.yaml
-└── components/
-    ├── schemas/           # Data models
-    └── responses/         # Response templates
-```
-
-**Rules:**
-
-- ✅ **Update OpenAPI files when modifying API endpoints** - keep docs in sync
-- ❌ **Use comments only** - OpenAPI provides structured, machine-readable docs
-
-See `openapi/README.md` for full structure.
+When an API endpoint changes, update the matching path and any affected request or response schemas in `openapi/`. The [OpenAPI index](../../../openapi/README.md) identifies the spec entry point and file layout.
 
 ## Endpoint Naming
 

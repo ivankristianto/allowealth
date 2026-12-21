@@ -325,5 +325,5 @@ return transactions.map((tx) => ({
 
 ## Schema & Calculation Checklist
 
-- ✅ **Update OpenAPI schemas when adding new DB columns** - if a column is returned in API responses, the schema must include it
+- When a new database column changes an API response, follow the [OpenAPI rules](api.md#openapi-documentation).
 - ✅ **Exclude debt from account allocation charts** - when adding account classification, ensure allocation/distribution calculations exclude debt consistently (same as portfolio totals)

@@ -1,5 +1,7 @@
 # Performance Rules Addition
 
+This is a historical record of the 2025 rollout. Use the [current performance rules](rules/performance.md) for metrics and commands. The original FID target below is retained as rollout evidence. [Current Core Web Vitals](https://web.dev/articles/vitals#core-web-vitals) use INP.
+
 **Date:** 2025-02-12
 **Added:** `.claude/rules/performance.md`
 

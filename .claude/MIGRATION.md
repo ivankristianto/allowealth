@@ -1,5 +1,7 @@
 # Claude Code Configuration Migration
 
+This is a historical record of the 2025 reorganization. Use the [current instruction map](README.md) for loading, editing, and verification.
+
 ## What Changed
 
 Successfully reorganized Claude Code configuration from a monolithic `CLAUDE.md` (315 lines) into a modular, well-organized structure in `.claude/` directory.
