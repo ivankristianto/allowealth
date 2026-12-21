@@ -211,6 +211,23 @@ const queueRows: QueueRow[] = shownOccurrences.map((occurrence) => {
   };
 });
 
+const queueRowById = new Map(queueRows.map((row) => [row.occurrence.id, row]));
+const billRowByKey = new Map(
+  billRows.map((row) => [`${row.bill.accountId}:${row.bill.statementDate}`, row])
+);
+type DisplayRow =
+  { kind: 'bill'; bill: (typeof billRows)[number] } | { kind: 'occurrence'; row: QueueRow };
+const displayRows: DisplayRow[] = [];
+for (const item of shownItems) {
+  if ('bill' in item) {
+    const bill = billRowByKey.get(`${item.bill.accountId}:${item.bill.statementDate}`);
+    if (bill) displayRows.push({ kind: 'bill', bill });
+  } else {
+    const row = queueRowById.get(item.occurrence.id);
+    if (row) displayRows.push({ kind: 'occurrence', row });
+  }
+}
+
 const widgetClass = [className, '!p-0', 'overflow-hidden'].filter(Boolean).join(' ');
 import Button from '@/components/atoms/Button.astro';
 const menuUid = Math.random().toString(36).slice(2, 7);
@@ -258,46 +275,52 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       role="list"
       aria-label="Upcoming recurring bills"
     >
-      {billRows.map((row) => (
-        <li data-card-bill-row>
-          <article class="border-l-4 border-l-transparent bg-surface px-4 py-2.5 transition-colors hover:border-l-danger/35 hover:bg-surface-raised/30">
-            <div class="flex items-start gap-2.5">
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-bold tracking-tight leading-tight text-ink">
-                  {row.view.title}
-                </p>
-                <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink/60">
-                  <span class="whitespace-nowrap font-medium text-ink/85">{row.view.dueLabel}</span>
-                  <span aria-hidden="true">&middot;</span>
-                  <span class:list={['whitespace-nowrap font-semibold', row.dueStateClass]}>
-                    {row.dueStateLabel}
-                  </span>
-                  <span aria-hidden="true">&middot;</span>
-                  <span class="text-ink/80">{`Statement ${row.view.statementLabel}`}</span>
-                  {row.view.paidNote && (
-                    <>
+      {displayRows.map((entry) => {
+        if (entry.kind === 'bill') {
+          const billRow = entry.bill;
+          return (
+            <li data-card-bill-row>
+              <article class="border-l-4 border-l-transparent bg-surface px-4 py-2.5 transition-colors hover:border-l-danger/35 hover:bg-surface-raised/30">
+                <div class="flex items-start gap-2.5">
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-bold tracking-tight leading-tight text-ink">
+                      {billRow.view.title}
+                    </p>
+                    <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink/60">
+                      <span class="whitespace-nowrap font-medium text-ink/85">
+                        {billRow.view.dueLabel}
+                      </span>
                       <span aria-hidden="true">&middot;</span>
-                      <span class="text-ink/80">{row.view.paidNote}</span>
-                    </>
-                  )}
+                      <span class:list={['whitespace-nowrap font-semibold', billRow.dueStateClass]}>
+                        {billRow.dueStateLabel}
+                      </span>
+                      <span aria-hidden="true">&middot;</span>
+                      <span class="text-ink/80">{`Statement ${billRow.view.statementLabel}`}</span>
+                      {billRow.view.paidNote && (
+                        <>
+                          <span aria-hidden="true">&middot;</span>
+                          <span class="text-ink/80">{billRow.view.paidNote}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <p class="shrink-0 text-sm font-bold tracking-tight text-danger tabular-nums">
+                    {billRow.view.remaining}
+                  </p>
+                  <button
+                    type="button"
+                    class="button button-outline button-xs min-h-11 shrink-0 rounded-lg"
+                    data-pay-card-bill={billRow.payload}
+                    aria-label={billRow.view.payLabel}
+                  >
+                    Pay
+                  </button>
                 </div>
-              </div>
-              <p class="shrink-0 text-sm font-bold tracking-tight text-danger tabular-nums">
-                {row.view.remaining}
-              </p>
-              <button
-                type="button"
-                class="button button-outline button-xs min-h-11 shrink-0 rounded-lg"
-                data-pay-card-bill={row.payload}
-                aria-label={row.view.payLabel}
-              >
-                Pay
-              </button>
-            </div>
-          </article>
-        </li>
-      ))}
-      {queueRows.map((row) => {
+              </article>
+            </li>
+          );
+        }
+        const row = entry.row;
         const isExpense = row.occurrence.templateType === 'expense';
         const amountValue = Number.parseFloat(row.occurrence.templateAmount);
         const resolvedAmount = Number.isFinite(amountValue) ? amountValue : 0;
