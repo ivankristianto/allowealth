@@ -54,7 +54,7 @@ If a recurring income in a passive category pays into the same account as a hold
 
 ## Recurring Templates
 
-The bottom section lists your active and paused recurring schedules in two tabs: **Income** and **Expenses**. The page opens on Income. Switching tabs goes back to the first page, and the search applies to whichever tab is open. When you save a template, the list switches to the tab for its type so you can see it.
+The bottom section lists your active and paused recurring schedules in two tabs: **Income** and **Expenses**. The page opens on Income. Switching tabs goes back to the first page, and the search applies to whichever tab is open. When you save a template of the other type, the list switches to its tab and clears the search so you can see it.
 
 The Income tab also lists each holding whose schedule still has a payment ahead, marked **From schedule**, before your recurring templates. The row shows the next payment month and expected date (or last month's payment, marked not received, while it is still open), the amount (for a USD holding, with the rupiah amount for reference), how often it pays, and the account it pays into: the payout account set on the holding, or else the account its last payment landed in. These rows come from the Schedule page, so they cannot be edited, paused or cancelled here. Select one to open its month on the Schedule page, scrolled to that holding. Record the payment from the queue above when the money arrives. A holding that has matured, been sold or closed with nothing left to pay is not listed.
 
