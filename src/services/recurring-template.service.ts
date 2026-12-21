@@ -239,7 +239,7 @@ export class RecurringTemplateService {
         if (plan.rows.length > 0) {
           tx.insert(this.schema.recurringOccurrences).values(plan.rows).onConflictDoNothing().run();
         }
-        if (plan.exhausted) {
+        if (isSettled(plan, false)) {
           tx.update(this.schema.recurringTemplates)
             .set({ status: 'completed', updated_at: new Date() })
             .where(eq(this.schema.recurringTemplates.id, template.id))

@@ -82,6 +82,27 @@ describe('RecurringTemplateService.generateOccurrences() lookahead', () => {
     ]);
   });
 
+  it('keeps a new installment active while its planned items are pending', async () => {
+    const created = await new RecurringTemplateService(memory.db).create({
+      workspace_id: FIXTURE_WORKSPACE,
+      created_by_user_id: FIXTURE_USER,
+      name: 'Sample installment',
+      type: 'expense',
+      amount: '250',
+      currency: 'USD',
+      category_id: 'food',
+      account_id: 'acc',
+      day_of_month: 15,
+      start_date: '2031-01-15',
+      total_occurrences: 3,
+      is_installment: true,
+      starting_occurrence_number: 1,
+    });
+
+    expect(dueDates(memory.raw, created.id)).toEqual(['2031-01-15', '2031-02-15', '2031-03-15']);
+    expect(templateStatus(memory.raw, created.id)).toBe('active');
+  });
+
   it('plans quarterly and yearly schedules inside the same window', () => {
     expect(dueDates(memory.raw, 'quarterly')).toEqual(['2030-11-15', '2031-02-15', '2031-05-15']);
     expect(dueDates(memory.raw, 'yearly')).toEqual(['2030-03-01', '2031-03-01']);
