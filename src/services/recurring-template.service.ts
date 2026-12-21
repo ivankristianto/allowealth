@@ -971,8 +971,9 @@ export class RecurringTemplateService {
 
     const rows: Array<typeof recurringOccurrences.$inferInsert> = [];
     let exhausted = false;
+    const maxPositions = 240 + Math.max(0, planThroughNumber - occurrenceNumber + 1);
 
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < maxPositions; i++) {
       const dueDate = calculateDueDate(
         template.start_date,
         template.day_of_month,
@@ -1032,8 +1033,11 @@ export class RecurringTemplateService {
       tx.delete(occurrences)
         .where(and(ofTemplate, eq(occurrences.status, 'pending')))
         .run();
-      if (rows.length > 0) {
-        tx.insert(occurrences).values(rows).run();
+      for (let i = 0; i < rows.length; i += OCCURRENCE_INSERT_CHUNK) {
+        tx.insert(occurrences)
+          .values(rows.slice(i, i + OCCURRENCE_INSERT_CHUNK))
+          .onConflictDoNothing()
+          .run();
       }
       if (settled) {
         tx.update(this.schema.recurringTemplates)

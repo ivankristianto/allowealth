@@ -148,7 +148,7 @@ describe('RecurringTemplateService.update() schedule change', () => {
     );
   });
 
-  it('replaces pending items from the old schedule when the start moves forward', async () => {
+  it('replaces pending items from the old schedule when the start moves forward, a skipped item keeping its position', async () => {
     const updated = await new RecurringTemplateService(memory.db).update(
       'moved',
       FIXTURE_WORKSPACE,
@@ -177,6 +177,7 @@ describe('RecurringTemplateService.update() schedule change', () => {
       '2031-11-02',
     ]);
     expect(updated.skippedCount).toBe(1);
+    expect(pending).not.toContain('2031-12-02');
   });
 
   it('plans from a lowered starting number in the same edit', async () => {

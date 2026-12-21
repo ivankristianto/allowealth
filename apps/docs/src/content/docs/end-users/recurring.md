@@ -84,7 +84,7 @@ _The New Recurring form simplifies scheduling regular payments and income._
 
 Find any template in the list and click the **Actions** button (three dots) to manage it:
 
-- **Edit** - Modify the schedule, amount, or details. On an active template, a schedule change (day, frequency, start, end or count) replaces every pending occurrence, overdue ones included, with dates on the new schedule. Confirmed and skipped occurrences stay as they are.
+- **Edit** - Modify the schedule, amount, or details. On an active template, a schedule change (day, frequency, start, end or count) replaces every pending occurrence, overdue ones included, with dates on the new schedule. Confirmed and skipped occurrences stay as they are and keep their place in the count: after the start date moves, the new schedule has one date fewer for each of them, and the first pending date can match one they already show.
 - **Pause** - Stop generating occurrences temporarily. Resume anytime.
 - **Delete** - Remove the template and cancel its pending occurrences. Confirmed past transactions remain intact.
 
