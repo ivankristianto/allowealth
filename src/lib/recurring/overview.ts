@@ -48,7 +48,7 @@ export interface RecurringOverviewData {
     scheduled: OpenPaymentsResponse;
   };
   calendar?: { days: RecurringCalendarDay[]; scheduled: MonthPaymentsResponse };
-  upcoming?: { months: UpcomingMonth[]; currency: string };
+  upcoming?: { months: UpcomingMonth[] };
   templates?: RecurringTemplatePage;
 }
 
@@ -164,7 +164,6 @@ async function loadUpcoming(
   ]);
   return {
     months: groupUpcomingByMonth(months, pending.occurrences, payments.payments, todayIso),
-    currency: payments.currency,
   };
 }
 

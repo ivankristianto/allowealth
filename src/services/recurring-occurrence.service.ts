@@ -90,10 +90,6 @@ export class RecurringOccurrenceService {
     return { timeZone, todayIso: getCurrentDateISO(timeZone) };
   }
 
-  /**
-   * Skipped for token-authenticated requests so read routes stay read-only.
-   * The daily marker lives in CacheManager (ADR 008) with TTL until the end of the workspace day.
-   */
   private async topUpOccurrences(
     workspaceId: string,
     todayIso: string,

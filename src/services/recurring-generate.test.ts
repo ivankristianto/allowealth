@@ -60,10 +60,16 @@ function seedFixture(memory: MemoryDb) {
   seedTemplate(raw, 'quarterly', { startDate: isoMonthsAgo(7), interval: 3 });
   seedTemplate(raw, 'weekly', { startDate: isoMonthsAgo(1), frequency: 'weekly' });
   seedTemplate(raw, 'installment', { startDate: isoMonthsAgo(6), total: 2 });
+  seedTemplate(raw, 'settled', { startDate: isoMonthsAgo(6), total: 2 });
   seedTemplate(raw, 'ending', { startDate: isoMonthsAgo(4), endDate: isoMonthsAgo(1, 20) });
   seedTemplate(raw, 'resumed', { startDate: isoMonthsAgo(5) });
   seedTemplate(raw, 'paused', { startDate: isoMonthsAgo(2), status: 'paused' });
   for (const n of [1, 2]) {
+    raw.run(
+      `INSERT INTO recurring_occurrences (id, template_id, workspace_id, due_date, occurrence_number, status)
+       VALUES (?, 'settled', ?, ?, ?, 'confirmed')`,
+      [`occ-settled-${n}`, FIXTURE_WORKSPACE, isoMonthsAgo(7 - n), n]
+    );
     raw.run(
       `INSERT INTO recurring_occurrences (id, template_id, workspace_id, due_date, occurrence_number)
        VALUES (?, 'resumed', ?, ?, ?)`,
@@ -128,7 +134,8 @@ describe('RecurringTemplateService.generateOccurrences()', () => {
     expect(result.created).toBeGreaterThan(10);
     expect(occurrences(batched.raw)).toEqual(occurrences(reference.raw));
     expect(statuses(batched.raw)).toEqual(statuses(reference.raw));
-    expect(statuses(batched.raw)).toContainEqual({ id: 'installment', status: 'completed' });
+    expect(statuses(batched.raw)).toContainEqual({ id: 'settled', status: 'completed' });
+    expect(statuses(batched.raw)).toContainEqual({ id: 'installment', status: 'active' });
   });
 
   it('is idempotent', async () => {

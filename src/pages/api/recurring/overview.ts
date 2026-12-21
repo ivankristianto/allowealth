@@ -26,7 +26,7 @@ import RecurringUpcomingListPartial from '@/components/partials/RecurringUpcomin
  * The /recurring page's regions in one response, for its island group. Browser-only: there is
  * no JSON form, since /api/recurring, /occurrences, /calendar and /stats already serve the data.
  * Query: view, month (YYYY-MM), type, search, page, pending, as on the page's URL, and
- * _partial: all (default, adds upcoming) | month (stats, duplicates, pending, calendar) | templates.
+ * _partial: all (default) | month (stats, duplicates, pending, calendar) | templates.
  */
 export const GET: APIRoute = async (context) => {
   const { url } = context;

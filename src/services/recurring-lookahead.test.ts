@@ -43,6 +43,12 @@ function dueDates(raw: MemoryDb['raw'], templateId: string): string[] {
     .map((row) => row.due_date);
 }
 
+function templateStatus(raw: MemoryDb['raw'], templateId: string): string | undefined {
+  return raw
+    .query<{ status: string }, [string]>('SELECT status FROM recurring_templates WHERE id = ?')
+    .get(templateId)?.status;
+}
+
 describe('RecurringTemplateService.generateOccurrences() lookahead', () => {
   let memory: MemoryDb;
 
@@ -81,7 +87,7 @@ describe('RecurringTemplateService.generateOccurrences() lookahead', () => {
     expect(dueDates(memory.raw, 'yearly')).toEqual(['2030-03-01', '2031-03-01']);
   });
 
-  it('stops at the end date and completes the template', () => {
+  it('stops at the end date and completes the template only after its items are settled', async () => {
     expect(dueDates(memory.raw, 'ending')).toEqual([
       '2030-12-10',
       '2031-01-10',
@@ -89,9 +95,14 @@ describe('RecurringTemplateService.generateOccurrences() lookahead', () => {
       '2031-03-10',
       '2031-04-10',
     ]);
-    const status = memory.raw
-      .query<{ status: string }, []>("SELECT status FROM recurring_templates WHERE id = 'ending'")
-      .get();
-    expect(status?.status).toBe('completed');
+    expect(templateStatus(memory.raw, 'ending')).toBe('active');
+
+    memory.raw.run(
+      "UPDATE recurring_occurrences SET status = 'skipped' WHERE template_id = 'ending'"
+    );
+    resetCacheManager();
+    await new RecurringTemplateService(memory.db).generateOccurrences(FIXTURE_WORKSPACE);
+    expect(templateStatus(memory.raw, 'ending')).toBe('completed');
+    expect(dueDates(memory.raw, 'ending')).toHaveLength(5);
   });
 });
