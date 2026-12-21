@@ -229,6 +229,8 @@ export interface ScheduleCell {
   /** For a month that shows the schedule: when the payment should land. An estimate. */
   estimated_date: string | null;
   estimated_date_source: 'terms' | 'last_receipt' | null;
+  /** For a received month: the date of its latest counting receipt. */
+  received_date: string | null;
   /** Linked transactions that no longer count: not income, not passive, a gain or another currency. */
   unmatched_receipts: number;
 }
@@ -266,8 +268,16 @@ export interface ScheduleYearResponse {
   year: number;
   currency: Currency;
   current_month: string;
-  /** `before_records`: a past month from before the workspace's first record. */
-  months: Array<{ month: string; closed: boolean; before_records: boolean }>;
+  /**
+   * `before_records`: a past month from before the workspace's first record. `receipts`: whether
+   * the month's paying cells are all received, some of them, or none.
+   */
+  months: Array<{
+    month: string;
+    closed: boolean;
+    before_records: boolean;
+    receipts: 'all' | 'some' | 'none';
+  }>;
   owner_id: string | null;
   owners: Array<{ id: string; name: string }>;
   holdings: ScheduleHolding[];
@@ -425,6 +435,30 @@ export interface OpenPaymentsResponse {
   has_holdings: boolean;
   payments: OpenPayment[];
   duplicate_templates: DuplicateIncomeTemplate[];
+}
+
+/** A holding's payment month with a counting receipt, for Recurring's calendar. */
+export interface ReceivedPayment {
+  account_id: string;
+  name: string;
+  owner_name: string;
+  instrument_group: InstrumentGroup;
+  currency: Currency;
+  month: string;
+  /** Sum of the month's counting receipts, in the holding's currency. */
+  amount: string;
+  /** `amount` in the primary currency, at the month's rate; null when no rate is known. */
+  converted: string | null;
+  /** Date of the month's latest counting receipt; in the next month when it came late. */
+  received_date: string;
+}
+
+/**
+ * The viewed month on Recurring: payments still open, and those already received, including
+ * last month's whose money arrived in the viewed month. The queue lists only the open ones.
+ */
+export interface MonthPaymentsResponse extends OpenPaymentsResponse {
+  received: ReceivedPayment[];
 }
 
 /** Choices for the record payment form; accounts grouped like the holding's "Pays into" list. */

@@ -37,9 +37,11 @@ Every cell shows one amount:
 
 A month counts as over once it has passed and falls inside the period you have recorded transactions for. Months before your first recorded transaction show the computed amount under "Before records".
 
+The current month is labelled by what has arrived: **Received** once every payment due in it is linked, **Partly received** while some are still to come, and **Scheduled** before any arrive. The month's figure in the summary says the same.
+
 Bonds pay equal amounts each period. Time deposits, payments at maturity and a short last period are worked out by the actual number of days.
 
-For the current month on, a scheduled payment shows an estimated date, marked `~` in the grid and "est." on a phone. The day comes from the first payment date, or from the last payment you linked.
+For the current month on, a scheduled payment shows an estimated date, marked `~` in the grid and "est." on a phone. The day comes from the first payment date, or from the last payment you linked. A payment that has arrived shows the day it arrived instead, without the `~` (in the grid for the current month only, on a phone for every month).
 
 ## Record a payment
 

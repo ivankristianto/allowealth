@@ -40,6 +40,7 @@ const cell = (patch: Partial<ScheduleCell>): ScheduleCell => ({
   payment_dates: [],
   estimated_date: null,
   estimated_date_source: null,
+  received_date: null,
   unmatched_receipts: 0,
   ...patch,
 });
@@ -92,6 +93,12 @@ describe('schedule view helpers', () => {
     expect(
       cellLabel(
         HOLDING,
+        cell({ basis: 'received', amount: '2100000', received_date: '2026-04-09' })
+      )
+    ).toBe('Gov Bond A, Ayu, April 2026: Rp2.100.000 received 9 Apr 2026');
+    expect(
+      cellLabel(
+        HOLDING,
         cell({ basis: 'scheduled', amount: '2100000', estimated_date: '2026-04-12' })
       )
     ).toBe('Gov Bond A, Ayu, April 2026: Rp2.100.000 scheduled, estimated 12 Apr 2026');
@@ -136,5 +143,15 @@ describe('schedule view helpers', () => {
     expect(monthPhase({ closed: true, before_records: false })).toBe('received');
     expect(monthPhase({ closed: false, before_records: true })).toBe('before_records');
     expect(monthPhase({ closed: false })).toBe('scheduled');
+  });
+
+  test('an open month reads as received once its payments have all arrived', () => {
+    expect(monthPhase({ closed: false, before_records: false, receipts: 'all' })).toBe('received');
+    expect(monthPhase({ closed: false, before_records: false, receipts: 'some' })).toBe(
+      'partly_received'
+    );
+    expect(monthPhase({ closed: false, before_records: false, receipts: 'none' })).toBe(
+      'scheduled'
+    );
   });
 });

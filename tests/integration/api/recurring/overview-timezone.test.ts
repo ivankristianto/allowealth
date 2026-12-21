@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import type { APIContext } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { parsePartials } from '@/lib/islands/partials';
+import type { ReceivedPayment } from '@/lib/contracts/schedule';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
 import {
   accountService,
@@ -56,14 +57,42 @@ function pendingOccurrence(dueDate: string): RecurringOccurrenceOutput {
   };
 }
 
+function between(html: string, start: string, end: string): string {
+  const from = html.indexOf(start);
+  const to = html.indexOf(end, from);
+  expect(from).toBeGreaterThan(-1);
+  expect(to).toBeGreaterThan(from);
+  return html.slice(from, to);
+}
+
+function pickPartials(partials: Record<string, string>) {
+  return { queueHtml: partials.pending, calendarHtml: partials.calendar };
+}
+
+function receivedPayment(name: string, month: string, receivedDate: string): ReceivedPayment {
+  return {
+    account_id: `holding-${name}`,
+    name,
+    owner_name: 'Fixture owner',
+    instrument_group: 'bond',
+    currency: 'USD',
+    month,
+    amount: '25',
+    converted: '25',
+    received_date: receivedDate,
+  };
+}
+
 async function renderRecurring({
   instant,
   timeZone,
   dueDates = [],
+  received = [],
 }: {
   instant: string;
   timeZone: string;
   dueDates?: string[];
+  received?: ReceivedPayment[];
 }) {
   setSystemTime(new Date(instant));
   try {
@@ -92,6 +121,7 @@ async function renderRecurring({
       today: instant.slice(0, 10),
       has_holdings: false,
       payments: [],
+      received,
       duplicate_templates: [],
     });
     paymentChoices.mockResolvedValue({ account_groups: [], categories: [] });
@@ -116,7 +146,7 @@ async function renderRecurring({
     expect(overview.status).toBe(200);
     return {
       pageHtml: await page.text(),
-      queueHtml: parsePartials(await overview.text()).pending,
+      ...pickPartials(parsePartials(await overview.text())),
       queriedMonths: findPending.mock.calls.map(([workspaceId, filters]) => ({
         workspaceId,
         month: filters?.month,
@@ -170,6 +200,32 @@ describe('Recurring overview workspace dates', () => {
       expect(html).toContain('1 overdue');
       expect(html).toContain('1 due today');
       expect(html).toContain('1 scheduled');
+    }
+  });
+});
+
+describe('Recurring overview received holding payments', () => {
+  test('leaves received payments out of the queue and shows them on the calendar', async () => {
+    const { pageHtml, queueHtml, calendarHtml } = await renderRecurring({
+      timeZone: 'UTC',
+      instant: '2026-03-15T10:00:00Z',
+      dueDates: ['2026-03-20'],
+      received: [
+        receivedPayment('Fixture bond on time', '2026-03', '2026-03-10'),
+        receivedPayment('Fixture bond late', '2026-02', '2026-03-04'),
+      ],
+    });
+
+    const pageQueue = between(pageHtml, 'id="recurring-list-view"', 'id="recurring-calendar-view"');
+    const pageCalendar = pageHtml.slice(pageHtml.indexOf('id="recurring-calendar-view"'));
+    for (const html of [pageQueue, queueHtml]) {
+      expect(html).toContain('1 scheduled');
+      expect(html).not.toContain('Fixture bond');
+      expect(html).not.toMatch(/\d+ received/);
+    }
+    for (const html of [pageCalendar, calendarHtml]) {
+      expect(html).toContain('Fixture bond on time');
+      expect(html).toContain('Fixture bond late');
     }
   });
 });

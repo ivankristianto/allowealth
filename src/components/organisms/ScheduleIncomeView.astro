@@ -100,8 +100,11 @@ const widths = gridWidths(
   state.exact
 );
 // Only the current month names its date: every other month would double the row height
-const dueDate = (cell: ScheduleCell) =>
-  cell.month === data.current_month && cell.estimated_date ? shortDay(cell.estimated_date) : null;
+const cellDate = (cell: ScheduleCell) => {
+  if (cell.month !== data.current_month) return null;
+  if (cell.received_date) return shortDay(cell.received_date);
+  return cell.estimated_date ? `~${shortDay(cell.estimated_date)}` : null;
+};
 const rowCell = 'border-b border-edge';
 const groupCell = 'border-b border-edge pt-2';
 const totalCell = 'border-t border-edge bg-surface-raised';
@@ -447,12 +450,15 @@ const realizedSections = [
                                     : grid(cell.amount)}
                                 </span>
                                 {/* Two lines at most: in the current month the date takes the rupiah line */}
-                                {dueDate(cell) ? (
+                                {cellDate(cell) ? (
                                   <span
                                     class="font-sans text-xs text-ink-muted"
-                                    data-estimated-date={cell.estimated_date}
+                                    data-estimated-date={
+                                      cell.received_date ? undefined : cell.estimated_date
+                                    }
+                                    data-received-date={cell.received_date ?? undefined}
                                   >
-                                    ~{dueDate(cell)}
+                                    {cellDate(cell)}
                                   </span>
                                 ) : (
                                   foreign && (
@@ -656,7 +662,10 @@ const realizedSections = [
         <TriangleAlert size={13} class="text-warning" aria-hidden="true" /> Expected, nothing
         received, or a linked transaction that no longer counts
       </span>
-      <span>A date with ~ under a scheduled amount is the estimated payment date.</span>
+      <span>
+        Under this month's amounts, a date with ~ is the estimated payment date; one without, the
+        day the payment arrived.
+      </span>
     </div>
   </div>
 </div>
@@ -797,11 +806,18 @@ const realizedSections = [
                             {CELL_STATE_LABELS[cell.basis]}
                           </span>
                         )}
-                        {cell.estimated_date && (
-                          <span data-estimated-date={cell.estimated_date}>
+                        {cell.received_date ? (
+                          <span data-received-date={cell.received_date}>
                             {' '}
-                            · est. {shortDay(cell.estimated_date)}
+                            · {shortDay(cell.received_date)}
                           </span>
+                        ) : (
+                          cell.estimated_date && (
+                            <span data-estimated-date={cell.estimated_date}>
+                              {' '}
+                              · est. {shortDay(cell.estimated_date)}
+                            </span>
+                          )
                         )}
                         {cell.matures && ' · matures'}
                         {cell.unmatched_receipts > 0 && (

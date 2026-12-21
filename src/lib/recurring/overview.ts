@@ -14,6 +14,7 @@ import {
 import type {
   DuplicateIncomeTemplate,
   NextHoldingPayment,
+  MonthPaymentsResponse,
   NextHoldingPaymentsResponse,
   OpenPaymentsResponse,
 } from '@/lib/contracts/schedule';
@@ -38,7 +39,7 @@ export interface RecurringOverviewData {
     hasTemplates: boolean;
     scheduled: OpenPaymentsResponse;
   };
-  calendar?: { days: RecurringCalendarDay[]; scheduled: OpenPaymentsResponse };
+  calendar?: { days: RecurringCalendarDay[]; scheduled: MonthPaymentsResponse };
   templates?: RecurringTemplatePage;
 }
 
@@ -65,6 +66,11 @@ function filterHoldings(
   return needle === ''
     ? payments
     : payments.filter((payment) => payment.name.toLocaleLowerCase().includes(needle));
+}
+
+/** The queue's share of the month: a received payment is done, like a confirmed occurrence. */
+function openPayments({ received, ...open }: MonthPaymentsResponse): OpenPaymentsResponse {
+  return open;
 }
 
 export async function loadRecurringOverview(
@@ -115,7 +121,7 @@ export async function loadRecurringOverview(
         ? {
             occurrences: pendingResult.occurrences,
             hasTemplates: hasTemplates ?? false,
-            scheduled,
+            scheduled: openPayments(scheduled),
           }
         : undefined,
     calendar:

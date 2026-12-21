@@ -115,6 +115,28 @@ describe('scheduled income', () => {
       expect(await inMonth('2026-12')).toEqual([]);
       expect(await inMonth('2026-11')).toEqual([]);
     });
+
+    test('a recorded month comes back as received, dated by its receipt', async () => {
+      await record('2026-12', '2026-12-08');
+      await record('2026-11', '2026-12-03');
+      const december = await service.listMonthPayments(ws, '2026-12', NOW);
+      expect(december.payments).toEqual([]);
+      // Last month's late payment also shows in the month its money arrived
+      expect(
+        december.received.map((row) => [row.month, row.received_date, row.amount, row.name])
+      ).toEqual([
+        ['2026-11', '2026-12-03', '500000', 'Retail Bond'],
+        ['2026-12', '2026-12-08', '500000', 'Retail Bond'],
+      ]);
+      // A late payment belongs to the month it paid, dated when it arrived
+      const november = await service.listMonthPayments(ws, '2026-11', NOW);
+      expect(november.received.map((row) => [row.month, row.received_date])).toEqual([
+        ['2026-11', '2026-12-03'],
+      ]);
+      // One paid in its own month does not repeat in the next
+      expect((await service.listMonthPayments(ws, '2027-01', NOW)).received).toEqual([]);
+      expect(await refusal(() => record('2026-12', '2026-12-09'))).toBeInstanceOf(ServiceError);
+    });
   });
 
   describe('open payments', () => {

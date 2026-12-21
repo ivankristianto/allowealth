@@ -23,6 +23,7 @@ import {
   type ExpenseScheduleResponse,
   type ExpenseScheduleRow,
   type LinkReceiptInput,
+  type MonthPaymentsResponse,
   type NextHoldingPayment,
   type NextHoldingPaymentsResponse,
   type ScheduleFrequency,
@@ -34,6 +35,7 @@ import {
   type RateStep,
   type ReceiptCandidate,
   type ReceiptIssue,
+  type ReceivedPayment,
   type ScheduleCell,
   type ScheduleHolding,
   type ScheduleMonthRange,
@@ -85,6 +87,23 @@ interface FutureFx {
   /** The stored month the rate came from; null for the workspace default. */
   month: string | null;
   source: 'latest_month_end' | 'workspace_default';
+}
+
+/** Whether a month's paying cells, across the shown holdings, are all received, some, or none. */
+function monthReceipts(
+  holdings: readonly ScheduleHolding[],
+  index: number
+): 'all' | 'some' | 'none' {
+  let received = 0;
+  let awaited = 0;
+  for (const holding of holdings) {
+    const cell = holding.cells[index];
+    if (!cell || cell.amount === null) continue;
+    if (cell.basis === 'received') received += 1;
+    else if (cell.basis === 'missed' || toDecimal(cell.amount).greaterThan(0)) awaited += 1;
+  }
+  if (received === 0) return 'none';
+  return awaited === 0 ? 'all' : 'some';
 }
 
 function toSchedule(row: ScheduleRow): AccountSchedule {
@@ -909,20 +928,96 @@ export class ScheduleService {
     workspaceId: string,
     month: string,
     now: Date = new Date()
-  ): Promise<OpenPaymentsResponse> {
-    const { open } = await this.openPaymentsIn(
-      workspaceId,
-      undefined,
-      (current) => [month === current ? addMonths(current, -1) : month, month],
-      now
-    );
+  ): Promise<MonthPaymentsResponse> {
+    const [{ open }, received] = await Promise.all([
+      this.openPaymentsIn(
+        workspaceId,
+        undefined,
+        (current) => [month === current ? addMonths(current, -1) : month, month],
+        now
+      ),
+      this.receivedPaymentsIn(workspaceId, month),
+    ]);
     const oldestRecordable = addMonths(open.current_month, -1);
     return {
       ...open,
       payments: open.payments.map((payment) =>
         payment.month < oldestRecordable ? { ...payment, recordable: false } : payment
       ),
+      received,
     };
+  }
+
+  /**
+   * Each holding's counting receipts for `month`, summed and dated by the latest one. Last month's
+   * payments whose latest receipt arrived in `month` come too, so a late one shows on its day.
+   */
+  private async receivedPaymentsIn(workspaceId: string, month: string): Promise<ReceivedPayment[]> {
+    const { accountSchedules, scheduleReceipts, transactions, categories, users } = this.schema;
+    const holding = this.holdingAccounts;
+    const [converter, settings] = await Promise.all([
+      this.exchangeRates.getConverter(workspaceId),
+      this.getSettings(workspaceId),
+    ]);
+    const previous = addMonths(month, -1);
+    const receiptMonth = sql<string>`COALESCE(${scheduleReceipts.due_month}, strftime('%Y-%m', ${transactions.transaction_date}, 'unixepoch'))`;
+    const rows = await this.typedDb
+      .select({
+        account_id: scheduleReceipts.account_id,
+        month: receiptMonth,
+        name: holding.name,
+        currency: holding.currency,
+        owner_name: users.name,
+        instrument_group: accountSchedules.instrument_group,
+        cents: sumExactMoneyCents(transactions.amount),
+        received_date: sql<string>`strftime('%Y-%m-%d', MAX(${transactions.transaction_date}), 'unixepoch')`,
+      })
+      .from(scheduleReceipts)
+      .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
+      .innerJoin(holding, eq(holding.id, scheduleReceipts.account_id))
+      .innerJoin(accountSchedules, eq(accountSchedules.account_id, scheduleReceipts.account_id))
+      .leftJoin(users, eq(users.id, holding.created_by_user_id))
+      .leftJoin(categories, eq(categories.id, transactions.category_id))
+      .where(
+        and(
+          eq(scheduleReceipts.workspace_id, workspaceId),
+          isNull(transactions.deleted_at),
+          isNull(holding.deleted_at),
+          sql`${this.countsAsReceipt(settings.capital_gain_category_ids)} = 1`,
+          inArray(receiptMonth, [previous, month])
+        )
+      )
+      .groupBy(scheduleReceipts.account_id, receiptMonth);
+
+    return rows
+      .filter((row) => row.month === month || monthOfDate(row.received_date) === month)
+      .map((row): ReceivedPayment => {
+        const currency = row.currency as Currency;
+        const amount = toDecimal(row.cents).dividedBy(100);
+        const rate =
+          currency === converter.primary
+            ? null
+            : (converter.rateFor(currency, row.month)?.rate ??
+              this.futureRateFor(currency, converter, row.month)?.rate ??
+              null);
+        return {
+          account_id: row.account_id,
+          name: row.name,
+          owner_name: row.owner_name ?? 'Former member',
+          instrument_group: row.instrument_group,
+          currency,
+          month: row.month,
+          amount: moneyString(amount, currency),
+          converted:
+            rate === null
+              ? null
+              : moneyString(roundMoney(amount.times(rate), converter.primary), converter.primary),
+          received_date: row.received_date,
+        };
+      })
+      .sort(
+        (a, b) => a.received_date.localeCompare(b.received_date) || a.name.localeCompare(b.name)
+      );
   }
 
   /**
@@ -1690,6 +1785,7 @@ export class ScheduleService {
             counts,
             cents: sumExactMoneyCents(transactions.amount),
             links: sql<number>`COUNT(*)`,
+            last_date: sql<string>`strftime('%Y-%m-%d', MAX(${transactions.transaction_date}), 'unixepoch')`,
           })
           .from(scheduleReceipts)
           .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
@@ -1802,6 +1898,11 @@ export class ScheduleService {
           .map((receipt) => [receipt.month, receipt.links])
       );
       const lastReceiptDate = lastReceiptByAccount.get(accountId) ?? null;
+      const receivedDateByMonth = new Map(
+        receipts
+          .filter((receipt) => receipt.account_id === accountId && receipt.counts === 1)
+          .map((receipt) => [receipt.month, receipt.last_date])
+      );
       const serialized = cells.map((cell, index): ScheduleCell => {
         if (cell.basis === 'missed') missedCount += 1;
         // An estimate is for a payment still to come: scheduled, from the current month on
@@ -1850,6 +1951,8 @@ export class ScheduleService {
           payment_dates: cell.payment_dates,
           estimated_date: estimate?.date ?? null,
           estimated_date_source: estimate?.source ?? null,
+          received_date:
+            cell.basis === 'received' ? (receivedDateByMonth.get(cell.month) ?? null) : null,
           unmatched_receipts: unmatchedByMonth.get(cell.month) ?? 0,
         };
       });
@@ -1888,10 +1991,11 @@ export class ScheduleService {
       year,
       currency: primary,
       current_month: recorded.current,
-      months: months.map((month) => ({
+      months: months.map((month, index) => ({
         month,
         closed: isMonthClosed(month, recorded),
         before_records: isBeforeRecords(month, recorded),
+        receipts: monthReceipts(holdings, index),
       })),
       owner_id: request.ownerId ?? null,
       owners,
