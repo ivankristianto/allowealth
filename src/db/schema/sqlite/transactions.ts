@@ -23,6 +23,7 @@ export const transactions = sqliteTable(
     amount: text('amount').notNull(), // Stored as string for decimal precision
     currency: text('currency').notNull(),
     description: text('description'),
+    card_statement_date: text('card_statement_date'),
     transaction_date: integer('transaction_date', { mode: 'timestamp' }).notNull(),
     updated_by_user_id: text('updated_by_user_id').references(() => users.id),
     deleted_by_user_id: text('deleted_by_user_id').references(() => users.id),

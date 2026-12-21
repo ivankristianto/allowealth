@@ -38,6 +38,8 @@ export interface Props {
   categoryId?: string | null;
   categoryName?: string | null;
   ownerUserId?: string;
+  statementDay?: number | null;
+  dueDay?: number | null;
   /** Past months show snapshots, so nothing on the row can change */
   readOnly?: boolean;
   /** What needs a look about this account this month, in words; shown in its panel */
@@ -50,6 +52,8 @@ const {
   categoryId = null,
   categoryName = null,
   ownerUserId = '',
+  statementDay = null,
+  dueDay = null,
   readOnly,
   check = null,
 } = Astro.props;
@@ -102,6 +106,8 @@ const editAttributes = {
   'data-account-category-id': categoryId || '',
   'data-account-category-name': categoryLabel,
   'data-account-owner-id': ownerUserId,
+  'data-account-statement-day': statementDay ?? '',
+  'data-account-due-day': dueDay ?? '',
   'aria-label': `Edit ${row.name} details`,
   'data-testid': 'account-edit-btn',
 };

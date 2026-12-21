@@ -32,6 +32,11 @@ import {
 import { getCacheManager, CacheTags } from '@/lib/cache';
 import { AVAILABLE_CURRENCIES, isValidCurrency } from '@/lib/constants/currency';
 import {
+  CARD_TERMS_PAIR_MESSAGE,
+  cardTermsEntries,
+  hasCardTermsPair,
+} from '@/lib/validation/card-terms';
+import {
   HTML_RENDER_REQUEST_REQUIRED_MESSAGE,
   createRenderHelper,
   isRejectedHtmlRenderRequest,
@@ -60,10 +65,15 @@ const createAccountSchema = pipe(
     currency: picklist(AVAILABLE_CURRENCIES),
     // When the opening balance was true, for accounts recorded after the fact.
     opened_at: optional(pipe(string(), isoTimestamp('Invalid datetime format'))),
+    ...cardTermsEntries,
   }),
   forward(
     check((data) => Boolean(data.categoryId || data.type), 'Category or type is required'),
     ['categoryId'] as const
+  ),
+  forward(
+    check((data) => hasCardTermsPair(data), CARD_TERMS_PAIR_MESSAGE),
+    ['dueDay'] as const
   )
 );
 
@@ -255,6 +265,8 @@ export const POST: APIRoute = async (context) => {
       balance: validation.data.balance,
       currency: validation.data.currency,
       opened_at: validation.data.opened_at ? new Date(validation.data.opened_at) : undefined,
+      statement_day: validation.data.statementDay,
+      due_day: validation.data.dueDay,
     });
 
     // Invalidate layout cache since accounts changed (best-effort)

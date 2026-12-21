@@ -78,8 +78,8 @@ describe(`${TAG} migration`, () => {
 
     const after = new Database(dbPath);
     try {
-      expect(after.query('SELECT * FROM accounts ORDER BY id').all()).toEqual(accountsBefore);
-      expect(after.query('SELECT * FROM transactions ORDER BY id').all()).toEqual(
+      expect(after.query('SELECT * FROM accounts ORDER BY id').all()).toMatchObject(accountsBefore);
+      expect(after.query('SELECT * FROM transactions ORDER BY id').all()).toMatchObject(
         transactionsBefore
       );
       expect(after.query('SELECT id, intent FROM budget_categories ORDER BY id').all()).toEqual([

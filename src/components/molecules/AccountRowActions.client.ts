@@ -36,6 +36,8 @@ export function accountActionEvent(
     detail.categoryId = button.dataset.accountCategoryId || '';
     detail.categoryName = button.dataset.accountCategoryName || '';
     detail.ownerId = button.dataset.accountOwnerId || '';
+    detail.statementDay = button.dataset.accountStatementDay || '';
+    detail.dueDay = button.dataset.accountDueDay || '';
   }
   return { name, detail };
 }

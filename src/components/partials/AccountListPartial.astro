@@ -141,6 +141,8 @@ const amountChars = Math.max(
             categoryId={account.category_id}
             categoryName={account.category_name}
             ownerUserId={account.created_by_user_id}
+            statementDay={account.statement_day}
+            dueDay={account.due_day}
             readOnly={readOnly}
             check={checkByAccount.get(account.id) ?? null}
           />

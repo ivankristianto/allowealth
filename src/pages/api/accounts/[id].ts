@@ -1,5 +1,20 @@
 import type { APIRoute } from 'astro';
-import { maxLength, minLength, object, optional, picklist, pipe, string } from 'valibot';
+import {
+  check,
+  forward,
+  maxLength,
+  minLength,
+  object,
+  optional,
+  picklist,
+  pipe,
+  string,
+} from 'valibot';
+import {
+  CARD_TERMS_PAIR_MESSAGE,
+  cardTermsEntries,
+  hasCardTermsPair,
+} from '@/lib/validation/card-terms';
 import { accountService, accountCategoryService } from '@/services';
 import {
   successResponse,
@@ -24,12 +39,19 @@ import { AVAILABLE_CURRENCIES } from '@/lib/constants/currency';
 
 // Validation schemas
 
-const updateAccountSchema = object({
-  name: optional(pipe(string(), minLength(1), maxLength(255))),
-  categoryId: optional(pipe(string(), minLength(1))),
-  type: optional(picklist(Object.keys(ACCOUNT_TYPE_LABELS) as [AccountType, ...AccountType[]])),
-  currency: optional(picklist(AVAILABLE_CURRENCIES)),
-});
+const updateAccountSchema = pipe(
+  object({
+    name: optional(pipe(string(), minLength(1), maxLength(255))),
+    categoryId: optional(pipe(string(), minLength(1))),
+    type: optional(picklist(Object.keys(ACCOUNT_TYPE_LABELS) as [AccountType, ...AccountType[]])),
+    currency: optional(picklist(AVAILABLE_CURRENCIES)),
+    ...cardTermsEntries,
+  }),
+  forward(
+    check((data) => hasCardTermsPair(data), CARD_TERMS_PAIR_MESSAGE),
+    ['dueDay'] as const
+  )
+);
 
 /**
  * GET /api/accounts/:id
@@ -139,6 +161,8 @@ export const PUT: APIRoute = async (context) => {
       currency: validation.data.currency,
       type: resolvedType,
       category_id: resolvedCategoryId,
+      statement_day: validation.data.statementDay,
+      due_day: validation.data.dueDay,
     });
 
     if (!account) {

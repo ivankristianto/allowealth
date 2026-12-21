@@ -111,6 +111,7 @@ erDiagram
 | `amount` | decimal as text | no |  |  |
 | `currency` | text | no |  |  |
 | `description` | text | yes |  |  |
+| `card_statement_date` | text | yes |  |  |
 | `transaction_date` | timestamp | no |  |  |
 | `updated_by_user_id` | text | yes |  | FK → `users` |
 | `deleted_by_user_id` | text | yes |  | FK → `users` |
@@ -266,6 +267,8 @@ erDiagram
 | `initial_balance` | decimal as text | yes |  |  |
 | `currency` | text | no |  |  |
 | `credit_limit` | decimal as text | yes |  |  |
+| `statement_day` | integer | yes |  |  |
+| `due_day` | integer | yes |  |  |
 | `is_cash_account` | boolean | no | false |  |
 | `status` | active \| closed | no | "active" |  |
 | `closed_at` | timestamp | yes |  |  |
