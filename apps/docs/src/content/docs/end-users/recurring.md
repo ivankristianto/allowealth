@@ -40,6 +40,10 @@ When a scheduled transaction does not happen:
 
 **Example:** Skip a gym membership charge for a month you paused service.
 
+## Next 6 Months
+
+Below the queue, **Next 6 months** lists what is coming in each of the six months after this one: recurring items and the payments your holdings' schedules expect. Each month is a row you can open or close, with its item count and its income and expense totals. A month with nothing due still shows, marked **Nothing scheduled**. To act on an item, wait for its month and use the queue. The month selector reaches six months ahead, so the queue and calendar can show those months too.
+
 ## Scheduled Income
 
 When a holding has a schedule (see [Schedule](/end-users/schedule/)), its coupon and interest payments for the month you are viewing appear in the queue next to your recurring items, marked **From the schedule**. The amounts come from the schedule: a hand-edited month or a rate change shows here too. The calendar shows each payment on its expected date; one with no expected date is listed above the calendar. Once a payment is recorded or linked, it leaves the queue, the same as a confirmed recurring item, and shows on the calendar as **Received** on the day it arrived. Last month's payment recorded this month shows on this month's calendar on the day it arrived, marked with the month it paid (for example "Nov received"), and in its own month above the calendar, with its date. The queue's counts and the **Income** filter include only payments still to act on, and the pending totals add the month's expected payments to Income, with a note counting them.

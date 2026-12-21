@@ -19,6 +19,7 @@ import ScheduledIncomeDuplicates from '@/components/molecules/ScheduledIncomeDup
 import RecurringPendingListPartial from '@/components/partials/RecurringPendingListPartial.astro';
 import RecurringCalendarPartial from '@/components/partials/RecurringCalendarPartial.astro';
 import RecurringTemplateListPartial from '@/components/partials/RecurringTemplateListPartial.astro';
+import RecurringUpcomingListPartial from '@/components/partials/RecurringUpcomingListPartial.astro';
 
 /**
  * GET /api/recurring/overview?_render=html
@@ -84,6 +85,11 @@ export const GET: APIRoute = async (context) => {
           month,
           todayIso,
         },
+      });
+    }
+    if (data.upcoming) {
+      html.upcoming = await container.renderToString(RecurringUpcomingListPartial, {
+        props: { months: data.upcoming.months },
       });
     }
     if (data.templates) {

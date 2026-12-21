@@ -6,6 +6,7 @@ import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
 import RecurringPendingList from '@/components/organisms/RecurringPendingList.astro';
 import RecurringTemplateList from '@/components/organisms/RecurringTemplateList.astro';
 import RecurringCalendar from '@/components/organisms/RecurringCalendar.astro';
+import RecurringUpcomingList from '@/components/organisms/RecurringUpcomingList.astro';
 import RecurringTemplateForm from '@/components/organisms/RecurringTemplateForm.astro';
 import RecurringConfirmModal from '@/components/organisms/RecurringConfirmModal.astro';
 import RecurringSkipModal from '@/components/organisms/RecurringSkipModal.astro';
@@ -17,6 +18,7 @@ import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import Button from '@/components/atoms/Button.astro';
 import { CalendarDays, List, Plus, TrendingUp } from '@lucide/astro';
 import { DEFAULT_CURRENCY, isValidCurrency } from '@/lib/constants/currency';
+import { RECURRING_LOOKAHEAD_MONTHS } from '@/lib/recurring/lookahead';
 import { loadRecurringOverview } from '@/lib/recurring/overview';
 import {
   formatRecurringMonthLabel,
@@ -39,7 +41,7 @@ const { view, month: safeMonth } = overviewParams;
 const [year, month] = safeMonth.split('-').map(Number);
 
 const periodOptions: PeriodOption[] = [];
-for (let offset = -1; offset <= 18; offset += 1) {
+for (let offset = -RECURRING_LOOKAHEAD_MONTHS; offset <= 18; offset += 1) {
   const date = new Date(currentYearNum, currentMonthNum - 1 - offset, 1);
   const value = `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
   const label = date.toLocaleDateString('en-US', {
@@ -111,14 +113,14 @@ const [overview, categories, accounts, paymentChoices] = await Promise.all([
   loadRecurringOverview(
     user.workspaceId,
     overviewParams,
-    ['stats', 'pending', 'calendar', 'templates'],
+    ['stats', 'pending', 'calendar', 'upcoming', 'templates'],
     perf
   ),
   categoryService.findAll(user.workspaceId, { is_active: true }, perf),
   accountService.findAll(user.workspaceId, undefined, perf),
   scheduleService.paymentFormChoices(user.workspaceId),
 ]);
-const { summary, pending, calendar, templates } = overview as Required<typeof overview>;
+const { summary, pending, calendar, upcoming, templates } = overview as Required<typeof overview>;
 
 const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value ?? '';
 const activeCurrency = isValidCurrency(activeCurrencyCookie)
@@ -240,6 +242,10 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
         </IslandRegion>
       </div>
     </section>
+
+    <IslandRegion name="upcoming" id="recurring-upcoming-container" class="inert:opacity-50">
+      <RecurringUpcomingList months={upcoming.months} />
+    </IslandRegion>
 
     <section
       id="recurring-schedules"

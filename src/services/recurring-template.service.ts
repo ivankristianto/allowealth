@@ -1,4 +1,3 @@
-import { getISODateParts } from '@/lib/utils/date';
 import { and, desc, eq, gt, gte, inArray, like, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
@@ -17,6 +16,7 @@ import {
   type UpdateRecurringTemplateInput,
 } from '@/lib/validation/recurring';
 import { calculateDueDate, shouldGenerateOccurrence } from '@/lib/utils/recurring-dates';
+import { occurrenceLookaheadEnd } from '@/lib/recurring/lookahead';
 import { RecurringServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import {
@@ -47,11 +47,8 @@ interface FindAllRecurringTemplatesResult {
   limit: number;
 }
 
-function toIsoDate(date: Date): string {
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+function isSettled(plan: { rows: unknown[]; exhausted: boolean }, hasPending: boolean): boolean {
+  return plan.exhausted && plan.rows.length === 0 && !hasPending;
 }
 
 export class RecurringTemplateService {
@@ -242,7 +239,7 @@ export class RecurringTemplateService {
         if (plan.rows.length > 0) {
           tx.insert(this.schema.recurringOccurrences).values(plan.rows).onConflictDoNothing().run();
         }
-        if (plan.exhausted) {
+        if (isSettled(plan, false)) {
           tx.update(this.schema.recurringTemplates)
             .set({ status: 'completed', updated_at: new Date() })
             .where(eq(this.schema.recurringTemplates.id, template.id))
@@ -888,10 +885,13 @@ export class RecurringTemplateService {
 
     const occurrences = this.schema.recurringOccurrences;
     const templateTable = this.schema.recurringTemplates;
-    const latestRows: Array<{ template_id: string; latest: number }> = await (this.db as any)
+    const latestRows: Array<{ template_id: string; latest: number; pending: number }> = await (
+      this.db as any
+    )
       .select({
         template_id: occurrences.template_id,
         latest: sql<number>`MAX(${occurrences.occurrence_number})`,
+        pending: sql<number>`SUM(CASE WHEN ${occurrences.status} = 'pending' THEN 1 ELSE 0 END)`,
       })
       .from(occurrences)
       .where(
@@ -905,6 +905,9 @@ export class RecurringTemplateService {
       )
       .groupBy(occurrences.template_id);
     const latestByTemplate = new Map(latestRows.map((row) => [row.template_id, row.latest]));
+    const templatesWithPending = new Set(
+      latestRows.filter((row) => Number(row.pending) > 0).map((row) => row.template_id)
+    );
 
     const todayIso = await this.workspaceMetaService.getWorkspaceToday(workspaceId);
     const plans = templates.map((template) =>
@@ -915,7 +918,9 @@ export class RecurringTemplateService {
       )
     );
     const rows = plans.flatMap((plan) => plan.rows);
-    const exhaustedIds = templates.filter((_, i) => plans[i]!.exhausted).map((t) => t.id);
+    const exhaustedIds = templates
+      .filter((template, i) => isSettled(plans[i]!, templatesWithPending.has(template.id)))
+      .map((template) => template.id);
 
     if (rows.length > 0 || exhaustedIds.length > 0) {
       const now = new Date();
@@ -944,7 +949,6 @@ export class RecurringTemplateService {
     return { created: rows.length };
   }
 
-  /** Plans pending rows up to the end of next month, counted from the workspace's `todayIso`. */
   private planOccurrences(
     template: RecurringTemplate,
     latestOccurrenceNumber: number | null,
@@ -954,9 +958,7 @@ export class RecurringTemplateService {
     let occurrenceNumber =
       latestOccurrenceNumber !== null ? latestOccurrenceNumber + 1 : startOccurrence;
 
-    const { year: todayYear, month: todayMonth } = getISODateParts(todayIso);
-    const lookaheadEndDate = new Date(Date.UTC(todayYear, todayMonth + 1, 0));
-    const lookaheadEnd = toIsoDate(lookaheadEndDate);
+    const lookaheadEnd = occurrenceLookaheadEnd(todayIso);
 
     const rows: Array<typeof recurringOccurrences.$inferInsert> = [];
     let exhausted = false;
@@ -1019,8 +1021,17 @@ export class RecurringTemplateService {
       await this.db.insert(this.schema.recurringOccurrences).values(rows).onConflictDoNothing();
     }
 
+    const pendingOccurrence = await this.db.query.recurringOccurrences.findFirst({
+      where: and(
+        eq(this.schema.recurringOccurrences.template_id, template.id),
+        eq(this.schema.recurringOccurrences.workspace_id, template.workspace_id),
+        eq(this.schema.recurringOccurrences.status, 'pending')
+      ),
+      columns: { id: true },
+    });
+
     let completedTransition = false;
-    if (exhausted) {
+    if (isSettled({ rows, exhausted }, pendingOccurrence !== undefined)) {
       await this.db
         .update(this.schema.recurringTemplates)
         .set({ status: 'completed', updated_at: new Date() })

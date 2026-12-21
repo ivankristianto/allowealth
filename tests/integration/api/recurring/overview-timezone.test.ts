@@ -106,6 +106,7 @@ async function renderRecurring({
     using monthPayments = spyOn(scheduleService, 'listMonthPayments');
     using paymentChoices = spyOn(scheduleService, 'paymentFormChoices');
     using nextPayments = spyOn(scheduleService, 'listNextHoldingPayments');
+    using upcomingPayments = spyOn(scheduleService, 'listUpcomingPayments');
 
     const occurrences = dueDates.map(pendingOccurrence);
     getTimezone.mockResolvedValue(timeZone);
@@ -126,6 +127,14 @@ async function renderRecurring({
     });
     paymentChoices.mockResolvedValue({ account_groups: [], categories: [] });
     nextPayments.mockResolvedValue({ currency: 'IDR', current_month: '2026-01', payments: [] });
+    upcomingPayments.mockResolvedValue({
+      currency: 'USD',
+      current_month: instant.slice(0, 7),
+      today: instant.slice(0, 10),
+      has_holdings: false,
+      payments: [],
+      duplicate_templates: [],
+    });
 
     const locals = {
       user: { id: 'user-fixture', workspaceId: WORKSPACE_ID, role: 'member' },
@@ -147,10 +156,10 @@ async function renderRecurring({
     return {
       pageHtml: await page.text(),
       ...pickPartials(parsePartials(await overview.text())),
-      queriedMonths: findPending.mock.calls.map(([workspaceId, filters]) => ({
-        workspaceId,
-        month: filters?.month,
-      })),
+      queriedMonths: findPending.mock.calls
+        .filter(([, filters]) => filters?.month !== undefined)
+        .map(([workspaceId, filters]) => ({ workspaceId, month: filters?.month })),
+      upcomingFrom: findPending.mock.calls.flatMap(([, filters]) => filters?.due_from ?? []),
     };
   } finally {
     setSystemTime();
@@ -164,21 +173,24 @@ describe('Recurring overview workspace dates', () => {
       instant: '2026-10-31T10:15:00Z',
       month: '2026-11',
       monthLabel: 'November 2026',
+      nextMonth: '2026-12',
     },
     {
       timeZone: 'Pacific/Pago_Pago',
       instant: '2026-11-01T10:45:00Z',
       month: '2026-10',
       monthLabel: 'October 2026',
+      nextMonth: '2026-11',
     },
   ])('defaults to the workspace month at $instant in $timeZone', async (fixture) => {
-    const { month, monthLabel } = fixture;
-    const { pageHtml, queueHtml, queriedMonths } = await renderRecurring(fixture);
+    const { month, monthLabel, nextMonth } = fixture;
+    const { pageHtml, queueHtml, queriedMonths, upcomingFrom } = await renderRecurring(fixture);
 
     expect(pageHtml).toContain(`data-initial-month="${month}"`);
     expect(queueHtml).toContain(`Pending items in ${monthLabel}`);
     const query = { workspaceId: WORKSPACE_ID, month };
     expect(queriedMonths).toEqual([query, query]);
+    expect(upcomingFrom).toEqual([`${nextMonth}-01`]);
   });
 
   test.each([

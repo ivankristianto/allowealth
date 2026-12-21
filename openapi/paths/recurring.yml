@@ -519,6 +519,10 @@ paths:
         does not compute "today" for this filter.
 
 
+        Pending occurrences are generated through the end of the sixth month after the current
+        one (workspace timezone), so `due_before` or `due_within` reach no further than that.
+
+
         Pending occurrences of templates that are not active are left out.
       x-required-permission: recurring:read
       security:
@@ -849,7 +853,7 @@ paths:
           in: query
           description: |
             Which regions to render.
-            - all: stats, pending, calendar and templates (default)
+            - all: stats, pending, calendar, the next six months and templates (default)
             - month: stats, pending and calendar, the regions that follow the month
             - templates: the template list
           schema:

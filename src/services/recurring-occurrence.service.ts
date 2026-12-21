@@ -35,6 +35,7 @@ interface PendingFilters {
   due_within?: string;
   /** Inclusive YYYY-MM-DD upper bound on due_date; without `month` it spans every month. */
   due_before?: string;
+  due_from?: string;
 }
 
 function toIsoDate(date: Date): string {
@@ -89,11 +90,6 @@ export class RecurringOccurrenceService {
     return { timeZone, todayIso: getCurrentDateISO(timeZone) };
   }
 
-  /**
-   * Generates pending occurrences up to the end of next month, once per workspace day.
-   * Skipped for token-authenticated requests so read routes stay read-only.
-   * The daily marker lives in CacheManager (ADR 008) with TTL until the end of the workspace day.
-   */
   private async topUpOccurrences(
     workspaceId: string,
     todayIso: string,
@@ -176,6 +172,7 @@ export class RecurringOccurrenceService {
       due_within: filters.due_within ?? null,
       today: todayIso,
       due_before: filters.due_before ?? null,
+      due_from: filters.due_from ?? null,
     };
 
     const cache = getCacheManager();
@@ -214,6 +211,9 @@ export class RecurringOccurrenceService {
       }
       if (filters.due_before) {
         conditions.push(lte(this.schema.recurringOccurrences.due_date, filters.due_before));
+      }
+      if (filters.due_from) {
+        conditions.push(gte(this.schema.recurringOccurrences.due_date, filters.due_from));
       }
 
       const occurrences = await this.db.query.recurringOccurrences.findMany({

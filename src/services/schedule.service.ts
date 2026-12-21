@@ -69,6 +69,7 @@ import {
   type RecordedMonths,
 } from '@/lib/finance/schedule';
 import { calculateDueDate, shouldGenerateOccurrence } from '@/lib/utils/recurring-dates';
+import { RECURRING_LOOKAHEAD_MONTHS } from '@/lib/recurring/lookahead';
 import { groupPayoutAccounts } from '@/lib/schedule/payout-accounts';
 import { assertCategoriesAllowed, assertOwnTransaction } from '@/lib/token-write-limits';
 import { normalizeAmount } from '@/lib/validation/amount';
@@ -914,6 +915,19 @@ export class ScheduleService {
       workspaceId,
       request.accountId,
       (current) => [addMonths(current, -1), addMonths(current, 1)],
+      now
+    );
+    return open;
+  }
+
+  async listUpcomingPayments(
+    workspaceId: string,
+    now: Date = new Date()
+  ): Promise<OpenPaymentsResponse> {
+    const { open } = await this.openPaymentsIn(
+      workspaceId,
+      undefined,
+      (current) => [addMonths(current, 1), addMonths(current, RECURRING_LOOKAHEAD_MONTHS)],
       now
     );
     return open;
