@@ -2,13 +2,15 @@
 
 export type RecurringView = 'list' | 'calendar';
 export type RecurringTypeFilter = 'all' | 'income' | 'expense';
+/** The Schedules list has no All tab: it opens on Income. */
+export type RecurringScheduleTab = 'income' | 'expense';
 
 export interface RecurringOverviewParams {
   view: RecurringView;
   /** YYYY-MM */
   month: string;
   /** Template list filters */
-  type: RecurringTypeFilter;
+  type: RecurringScheduleTab;
   search: string;
   page: number;
   /** Upcoming queue filter */
@@ -23,6 +25,11 @@ function parseTypeFilter(value: string | null): RecurringTypeFilter {
   return value === 'income' || value === 'expense' ? value : 'all';
 }
 
+// Old links may still carry type=all, from before the list dropped that tab
+export function parseScheduleTab(value: string | null | undefined): RecurringScheduleTab {
+  return value === 'expense' ? 'expense' : 'income';
+}
+
 export function parseRecurringOverviewParams(
   params: URLSearchParams,
   currentMonth: string
@@ -32,7 +39,7 @@ export function parseRecurringOverviewParams(
   return {
     view: params.get('view') === 'calendar' ? 'calendar' : 'list',
     month: MONTH_PATTERN.test(month) ? month : currentMonth,
-    type: parseTypeFilter(params.get('type')),
+    type: parseScheduleTab(params.get('type')),
     search: params.get('search')?.trim() ?? '',
     page: Number.isFinite(page) && page > 0 ? page : 1,
     pending: parseTypeFilter(params.get('pending')),
@@ -47,7 +54,7 @@ export function writeRecurringOverviewParams(
   params.set('view', state.view);
   params.set('month', state.month);
   const optional: Array<[string, string, boolean]> = [
-    ['type', state.type, state.type !== 'all'],
+    ['type', state.type, state.type !== 'income'],
     ['search', state.search, state.search !== ''],
     ['page', String(state.page), state.page > 1],
     ['pending', state.pending, state.pending !== 'all'],

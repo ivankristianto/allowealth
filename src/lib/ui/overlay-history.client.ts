@@ -33,6 +33,25 @@ const state = {
   boundWindow: null as Window | null,
 };
 
+const settleWaiters: Array<() => void> = [];
+
+function isSettled(): boolean {
+  return state.releaseTimer === null && state.selfPops.length === 0;
+}
+
+function notifySettled(): void {
+  if (isSettled()) settleWaiters.splice(0).forEach((resolve) => resolve());
+}
+
+/**
+ * Resolves once a closing overlay has stepped back off its entry. A page that writes its URL
+ * with replaceState as an overlay closes waits for this, or the step back restores the old URL.
+ */
+export function afterOverlayHistory(): Promise<void> {
+  if (isSettled()) return Promise.resolve();
+  return new Promise((resolve) => settleWaiters.push(resolve));
+}
+
 /** A release timer may fire after a test swapped `window` out. */
 function hostWindow(): Window {
   return state.boundWindow ?? window;
@@ -53,6 +72,7 @@ function pushEntry(): void {
 function cancelRelease(): void {
   if (state.releaseTimer !== null) clearTimeout(state.releaseTimer);
   state.releaseTimer = null;
+  notifySettled();
 }
 
 /** Steps back off the overlay entry; resolves once that popstate has been swallowed. */
@@ -63,6 +83,7 @@ function popEntry(): Promise<void> {
       const index = state.selfPops.indexOf(done);
       if (index !== -1) state.selfPops.splice(index, 1);
       resolve();
+      notifySettled();
     };
     state.selfPops.push(done);
     hostWindow().history.back();
@@ -164,6 +185,7 @@ export function claimOverlayEntry(close: () => void): () => void {
     state.releaseTimer = setTimeout(() => {
       state.releaseTimer = null;
       if (!state.openOverlay && state.onOverlayEntry) void popEntry();
+      else notifySettled();
     }, 0);
   };
 }

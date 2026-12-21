@@ -245,12 +245,12 @@ const RECURRING_STEPS: Step[] = [
   { name: 'period: previous', run: (p) => visible(p, '[data-period-nav="prev"]').click() },
   { name: 'view: list', run: (p) => visible(p, '[data-recurring-view="list"]').click() },
   { name: 'queue: all', run: (p) => visible(p, '[data-pending-filter="all"]').click() },
-  { name: 'templates: income', run: (p) => visible(p, '[data-filter-type="income"]').click() },
+  { name: 'templates: expense', run: (p) => visible(p, '[data-filter-type="expense"]').click() },
   {
     name: 'templates: search "a"',
     run: (p) => visible(p, 'input[data-template-search]').fill('a'),
   },
-  { name: 'templates: all', run: (p) => visible(p, '[data-filter-type="all"]').click() },
+  { name: 'templates: income', run: (p) => visible(p, '[data-filter-type="income"]').click() },
   {
     name: 'templates: search cleared',
     run: (p) => visible(p, 'input[data-template-search]').fill(''),
@@ -940,7 +940,8 @@ test('/recurring: a held template reload dims only the template list', async ({ 
   await settle(page, inflight);
 
   const hold = await holdRequests(page, '**/api/recurring/overview?*_render=html*');
-  await visible(page, '[data-filter-type="income"]').click();
+  // The list opens on Income, so Expenses is the tab that reloads it
+  await visible(page, '[data-filter-type="expense"]').click();
   await expect.poll(hold.count).toBe(1);
   // The list fades over 200ms (transition-opacity)
   await expect

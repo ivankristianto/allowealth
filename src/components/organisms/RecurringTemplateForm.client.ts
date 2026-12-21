@@ -681,7 +681,9 @@ function initRecurringTemplateForm(): void {
         }
 
         closeDrawer();
-        window.dispatchEvent(new CustomEvent('recurring:templates-updated'));
+        window.dispatchEvent(
+          new CustomEvent('recurring:templates-updated', { detail: { type: payload.type } })
+        );
         addToast(
           templateId ? 'Recurring transaction updated' : 'Recurring transaction created',
           'success'

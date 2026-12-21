@@ -134,7 +134,7 @@ or link insert leaves no row), two submits racing past the open check, and the d
 one e2e flow records a
 payment on Recurring and reads it as received on the schedule.
 
-Later, Recurring's Schedules list (All and Income tabs) also shows one read-only row per holding
+Later, Recurring's Schedules list (Income tab, the one it opens on) also shows one read-only row per holding
 with a payment ahead: its first open month from last month on, from
 `ScheduleService.listNextHoldingPayments` (the same computation as the open payments, over a
 window that runs to the latest maturity, first payment or hand edit any schedule names, from one

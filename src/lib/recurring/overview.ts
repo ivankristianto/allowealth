@@ -55,7 +55,7 @@ export interface RecurringTemplatePage {
   showOwner: boolean;
 }
 
-/** Holdings the list's filters let through: the Income tab and All, matched by name like templates. */
+/** Holdings the list's filters let through: the Income tab only, matched by name like templates. */
 function filterHoldings(
   payments: NextHoldingPayment[],
   params: RecurringOverviewParams
@@ -153,7 +153,7 @@ async function loadTemplatePage(
       workspaceId,
       {
         status: 'all',
-        type: params.type === 'all' ? undefined : params.type,
+        type: params.type,
         search: params.search || undefined,
         offset: view.offset,
         // A page full of holdings still needs the template total
