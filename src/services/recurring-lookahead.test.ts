@@ -171,7 +171,39 @@ describe('RecurringTemplateService.update() schedule change', () => {
       '2031-05-02',
       '2031-06-02',
       '2031-07-02',
+      '2031-08-02',
+      '2031-09-02',
+      '2031-10-02',
+      '2031-11-02',
     ]);
     expect(updated.skippedCount).toBe(1);
+  });
+
+  it('plans from a lowered starting number in the same edit', async () => {
+    memory.raw.run(
+      `INSERT INTO recurring_templates (id, workspace_id, created_by_user_id, name, type, amount, currency,
+         category_id, account_id, day_of_month, frequency, interval_count, start_date, total_occurrences,
+         is_installment, installment_label, starting_occurrence_number, status)
+       VALUES ('plan', ?, ?, 'Sample plan', 'expense', '100', 'USD', 'food', 'acc', 1, 'monthly', 1,
+         '2031-01-01', 12, 1, 'Plan', 5, 'active')`,
+      [FIXTURE_WORKSPACE, FIXTURE_USER]
+    );
+    const service = new RecurringTemplateService(memory.db);
+    await service.generateOccurrences(FIXTURE_WORKSPACE);
+
+    await service.update('plan', FIXTURE_WORKSPACE, {
+      workspace_id: FIXTURE_WORKSPACE,
+      starting_occurrence_number: 1,
+    });
+
+    expect(dueDates(memory.raw, 'plan')).toEqual([
+      '2031-01-01',
+      '2031-02-01',
+      '2031-03-01',
+      '2031-04-01',
+      '2031-05-01',
+      '2031-06-01',
+      '2031-07-01',
+    ]);
   });
 });
