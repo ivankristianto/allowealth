@@ -110,29 +110,38 @@ export async function loadRecurringOverview(
     ? creditCardBillService.listStatements(workspaceId, perf)
     : Promise.resolve(undefined);
   const unpaidBillsLoad = cardStatementsLoad.then((loaded) => unpaidCardBills(loaded?.cards ?? []));
-  const [pendingResult, hasTemplates, calendar, scheduled, nextPayments, upcoming] =
-    await Promise.all([
-      wants('stats') || wants('pending')
-        ? recurringOccurrenceService.findPending(
-            workspaceId,
-            { month: params.month, status: 'pending' },
-            perf
-          )
-        : undefined,
-      // The filtered template total says nothing about whether the workspace has any
-      wants('pending') ? recurringTemplateService.hasTemplates(workspaceId) : undefined,
-      wants('calendar')
-        ? recurringOccurrenceService.getCalendarData(workspaceId, year, month)
-        : undefined,
-      wants('stats') || wants('pending') || wants('calendar')
-        ? scheduleService.listMonthPayments(workspaceId, params.month)
-        : undefined,
-      wants('templates') && params.type !== 'expense'
-        ? scheduleService.listNextHoldingPayments(workspaceId)
-        : undefined,
-      wants('upcoming') ? loadUpcoming(workspaceId, unpaidBillsLoad, perf) : undefined,
-    ]);
-  const [cardStatements, unpaidBills] = await Promise.all([cardStatementsLoad, unpaidBillsLoad]);
+  const [
+    pendingResult,
+    hasTemplates,
+    calendar,
+    scheduled,
+    nextPayments,
+    upcoming,
+    cardStatements,
+    unpaidBills,
+  ] = await Promise.all([
+    wants('stats') || wants('pending')
+      ? recurringOccurrenceService.findPending(
+          workspaceId,
+          { month: params.month, status: 'pending' },
+          perf
+        )
+      : undefined,
+    // The filtered template total says nothing about whether the workspace has any
+    wants('pending') ? recurringTemplateService.hasTemplates(workspaceId) : undefined,
+    wants('calendar')
+      ? recurringOccurrenceService.getCalendarData(workspaceId, year, month)
+      : undefined,
+    wants('stats') || wants('pending') || wants('calendar')
+      ? scheduleService.listMonthPayments(workspaceId, params.month)
+      : undefined,
+    wants('templates') && params.type !== 'expense'
+      ? scheduleService.listNextHoldingPayments(workspaceId)
+      : undefined,
+    wants('upcoming') ? loadUpcoming(workspaceId, unpaidBillsLoad, perf) : undefined,
+    cardStatementsLoad,
+    unpaidBillsLoad,
+  ]);
   // The template slice depends on how many holdings fill the page first
   const templates = wants('templates')
     ? await loadTemplatePage(workspaceId, params, nextPayments, perf)
