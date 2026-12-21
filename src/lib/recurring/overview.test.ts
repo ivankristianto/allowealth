@@ -4,16 +4,20 @@ import * as realServices from '@/services';
 import { parseRecurringOverviewParams } from './overview-params';
 
 const TOTAL = 14;
-const findAll = mock((_workspaceId: string, filters: { offset: number; limit: number }) => {
-  const start = filters.offset;
-  const count = Math.max(0, Math.min(filters.limit, TOTAL - start));
-  return Promise.resolve({
-    templates: Array.from({ length: count }, (_, i) => ({ id: `t${start + i}` })),
-    total: TOTAL,
-    page: 1,
-    limit: filters.limit,
-  });
-});
+const requestedTypes: Array<string | undefined> = [];
+const findAll = mock(
+  (_workspaceId: string, filters: { offset: number; limit: number; type?: string }) => {
+    requestedTypes.push(filters.type);
+    const start = filters.offset;
+    const count = Math.max(0, Math.min(filters.limit, TOTAL - start));
+    return Promise.resolve({
+      templates: Array.from({ length: count }, (_, i) => ({ id: `t${start + i}` })),
+      total: TOTAL,
+      page: 1,
+      limit: filters.limit,
+    });
+  }
+);
 
 const HOLDINGS = [
   'Alpha Bond',
@@ -111,6 +115,14 @@ describe('loadRecurringOverview templates', () => {
     expect(data.templates?.total).toBe(22);
     expect(data.templates?.showOwner).toBe(true);
     expect(findAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for income templates on a plain load and on an old type=all link', async () => {
+    for (const query of ['', 'type=all']) {
+      requestedTypes.length = 0;
+      await load(query);
+      expect(requestedTypes).toEqual(['income']);
+    }
   });
 
   it('later pages continue the templates where the first page stopped', async () => {

@@ -128,8 +128,17 @@ describe('overlay history', () => {
     let position = -1;
     await afterOverlayHistory().then(() => (position = fake.position()));
     expect(position).toBe(0);
-    // Nothing pending: it resolves straight away
-    await afterOverlayHistory();
+    // Nothing pending: it resolves before a timer could run
+    const order: string[] = [];
+    const timer = new Promise<void>((resolve) =>
+      setTimeout(() => {
+        order.push('timer');
+        resolve();
+      }, 0)
+    );
+    await afterOverlayHistory().then(() => order.push('settled'));
+    await timer;
+    expect(order).toEqual(['settled', 'timer']);
   });
 
   it('hands the entry to an overlay that opens as another closes', async () => {

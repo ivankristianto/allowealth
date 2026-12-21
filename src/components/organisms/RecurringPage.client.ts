@@ -549,6 +549,11 @@ function initRecurringPage(): void {
       if ((saved === 'income' || saved === 'expense') && saved !== state.type) {
         // The drawer steps back off its history entry as it closes, which would undo the URL
         await afterOverlayHistory();
+        if (signal.aborted) return;
+        // A search left over from the other tab could hide the template just saved
+        state.search = '';
+        const search = document.querySelector<HTMLInputElement>('[data-template-search]');
+        if (search) search.value = '';
         showScheduleTab(saved);
       }
       void reload('all', 'Failed to refresh recurring data');
