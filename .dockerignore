@@ -17,7 +17,8 @@ apps/site/
 
 # NOTE: apps/mcp/ must NOT be excluded — imported by astro.config.ts as @mcp-server
 
-# Compose supplies these files to the container via env_file. https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/#use-the-env_file-attribute
+# Exclude matching environment files from the build context. https://docs.docker.com/build/concepts/context/#dockerignore-files
+# Both Compose app services use env_file to populate the container environment from the root .env. https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/#use-the-env_file-attribute
 .env
 .env.*
 !docker/.env.example
