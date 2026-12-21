@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  accountIconType,
   accountSheetData,
   buildAccountRow,
   formatAccountBalance,
@@ -75,5 +76,19 @@ describe('accountSheetData', () => {
       ownerId: 'u1',
       check: null,
     });
+  });
+});
+
+describe('accountIconType', () => {
+  it('shows gold for an other account filed under the default commodities category', () => {
+    expect(accountIconType('other', 'Commodities & Precious Metals')).toBe('gold');
+  });
+
+  it('keeps the stored type when it has its own icon or the category is not a default one', () => {
+    expect(accountIconType('insurance_cash_value', 'Policies')).toBe('insurance_cash_value');
+    expect(accountIconType('gold', null)).toBe('gold');
+    expect(accountIconType('other', 'Policies')).toBe('other');
+    expect(accountIconType('other', 'Other')).toBe('other');
+    expect(accountIconType('bank_account', 'Commodities & Precious Metals')).toBe('bank_account');
   });
 });

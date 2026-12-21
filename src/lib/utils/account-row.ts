@@ -1,5 +1,6 @@
 import { formatCurrency } from '@/lib/formatting/currency-core';
-import { ACCOUNT_TYPE_LABELS, type AccountOutput } from '@/lib/types/account';
+import { ACCOUNT_TYPE_LABELS, type AccountOutput, type AccountType } from '@/lib/types/account';
+import { ICON_TYPE_BY_DEFAULT_CATEGORY_NAME } from '@/lib/constants/account-categories';
 import type { Currency } from '@/lib/constants/currency';
 import { MINUS_SIGN } from './transaction-row';
 
@@ -36,6 +37,14 @@ export function formatUpdatedDate(date: Date, todayIso: string): string {
     month: 'short',
     ...(sameYear ? {} : { year: 'numeric' }),
   });
+}
+
+export function accountIconType(
+  type: AccountType,
+  categoryName: string | null | undefined
+): AccountType {
+  if (type !== 'other' || !categoryName) return type;
+  return ICON_TYPE_BY_DEFAULT_CATEGORY_NAME.get(categoryName) ?? type;
 }
 
 export function buildAccountRow(

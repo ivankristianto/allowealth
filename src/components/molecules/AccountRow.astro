@@ -24,7 +24,7 @@ import {
   TrendingUp,
   Wallet,
 } from '@lucide/astro';
-import { accountSheetData, type AccountRowView } from '@/lib/utils/account-row';
+import { accountIconType, accountSheetData, type AccountRowView } from '@/lib/utils/account-row';
 import type { AccountType } from '@/lib/types/account';
 
 export interface Props {
@@ -64,7 +64,7 @@ const TYPE_ICONS = {
   retirement: PiggyBank,
   other: CircleDashed,
 } satisfies Record<AccountType, unknown>;
-const TypeIcon = TYPE_ICONS[type] ?? CircleDashed;
+const TypeIcon = TYPE_ICONS[accountIconType(type, categoryName)] ?? CircleDashed;
 
 const canChange = !readOnly;
 const categoryLabel = categoryName || row.typeLabel;

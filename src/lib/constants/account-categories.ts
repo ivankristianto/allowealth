@@ -6,6 +6,7 @@ export interface DefaultAccountCategory {
   isLiability: boolean;
   sortOrder: number;
   legacyType: AccountType;
+  iconType?: AccountType;
 }
 
 export const DEFAULT_ACCOUNT_CATEGORIES: DefaultAccountCategory[] = [
@@ -64,6 +65,7 @@ export const DEFAULT_ACCOUNT_CATEGORIES: DefaultAccountCategory[] = [
     isLiability: false,
     sortOrder: 8,
     legacyType: 'other',
+    iconType: 'gold',
   },
   {
     name: 'Credit Card',
@@ -84,6 +86,12 @@ export const DEFAULT_ACCOUNT_CATEGORIES: DefaultAccountCategory[] = [
 /** Default category name → its account type. Names are unique. */
 export const DEFAULT_TYPE_BY_CATEGORY_NAME: ReadonlyMap<string, AccountType> = new Map(
   DEFAULT_ACCOUNT_CATEGORIES.map((category) => [category.name, category.legacyType])
+);
+
+export const ICON_TYPE_BY_DEFAULT_CATEGORY_NAME: ReadonlyMap<string, AccountType> = new Map(
+  DEFAULT_ACCOUNT_CATEGORIES.flatMap((category) =>
+    category.iconType ? [[category.name, category.iconType] as const] : []
+  )
 );
 
 /**
