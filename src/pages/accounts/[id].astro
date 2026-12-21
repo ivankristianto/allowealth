@@ -24,7 +24,7 @@ import { formatCurrency } from '@/lib/formatting';
 import { formatMonthYear, getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
 import { transformTransaction } from '@/lib/utils/transaction';
 import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
-import { formatAccountBalance, formatUpdatedDate } from '@/lib/utils/account-row';
+import { cardInCredit, formatAccountBalance, formatUpdatedDate } from '@/lib/utils/account-row';
 import {
   accountDetailItems,
   balanceGap,
@@ -123,15 +123,17 @@ const recordedBalance = isCurrentMonth
   : parseFloat(endOfMonthBalance ?? account.balance ?? '0');
 const moneyIn = parseFloat(summary.totalIncome) + parseFloat(summary.totalTransfersIn);
 const moneyOut = parseFloat(summary.totalExpenses) + parseFloat(summary.totalTransfersOut);
-// Transactions never move a balance; it is true as of its last update. So compare it with last
-// month's close plus this month's transactions up to that update, and only for an update this month.
+const balanceFollowsLedger = account.type === 'credit_card';
 const balanceAsOf = isCurrentMonth
   ? new Date(account.last_updated)
   : (balanceHistory
       .map((entry: { recorded_at: Date | string }) => new Date(entry.recorded_at))
       .find((recordedAt: Date) => recordedAt <= monthEnd) ?? null);
 const canCheckGap =
-  balanceAsOf !== null && balanceAsOf >= monthStart && ledgerCount <= ledger.length;
+  !balanceFollowsLedger &&
+  balanceAsOf !== null &&
+  balanceAsOf >= monthStart &&
+  ledgerCount <= ledger.length;
 const calculatedBalance = canCheckGap
   ? expectedBalance(
       previousMonthBalance !== null ? parseFloat(previousMonthBalance) : null,
@@ -288,7 +290,14 @@ const tabClass =
     )}
 
     <SummaryStrip
-      items={accountDetailItems(recordedBalance, moneyIn, moneyOut, account.currency, isDebt)}
+      items={accountDetailItems(
+        recordedBalance,
+        moneyIn,
+        moneyOut,
+        account.currency,
+        isDebt,
+        cardInCredit(account.type as AccountType, recordedBalance)
+      )}
       ariaLabel={`${account.name} in ${periodLabel}`}
       testId="account-detail-strip"
       slim
@@ -430,11 +439,9 @@ const tabClass =
                     {entry.notes || ''}
                   </span>
                   <span class="wrap-anywhere text-right text-sm font-semibold tabular-nums text-ink">
-                    {formatAccountBalance(
-                      parseFloat(entry.balance || '0'),
-                      account.currency,
-                      isDebt
-                    )}
+                    {formatCurrency(Math.abs(parseFloat(entry.balance || '0')), account.currency, {
+                      trimZeroFraction: true,
+                    })}
                   </span>
                 </li>
               )

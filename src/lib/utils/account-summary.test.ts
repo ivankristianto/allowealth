@@ -42,13 +42,18 @@ describe('balanceGap', () => {
 });
 
 describe('accountDetailItems', () => {
-  it('signs money out and a debt balance', () => {
+  it('shows what a debt owes as a positive amount and signs money out', () => {
     const items = accountDetailItems(425_000_000, 1_000, 9_000, 'IDR', true);
     expect(items.map((item) => [item.label, item.amounts?.[0].amount])).toEqual([
-      ['Owed', -425_000_000],
+      ['Owed', 425_000_000],
       ['Money in', 1_000],
       ['Money out', -9_000],
     ]);
+  });
+
+  it('labels a card that holds a credit instead of calling it owed', () => {
+    const [balance] = accountDetailItems(-100_000, 0, 0, 'IDR', true, true);
+    expect([balance?.label, balance?.amounts?.[0].amount]).toEqual(['In credit', 100_000]);
   });
 });
 

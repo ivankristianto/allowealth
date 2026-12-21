@@ -2,10 +2,6 @@
 
 Personal and family financial application for expense tracking, budgeting, account management, and financial forecasting.
 
-## Astro 7 Note
-
-The main SSR app enables `security: { csp: true }`, but `src/middleware/security-headers.ts` still writes the runtime CSP header until the nonce path is removed.
-
 ## ADR Quick Reference
 
 | Category                | Use This ✅                                            | Not This ❌                                  | Reference                         |
@@ -25,7 +21,7 @@ The main SSR app enables `security: { csp: true }`, but `src/middleware/security
 | **Schema Selection**    | `getActiveSchema()` in services                        | Direct table imports                         | Shared SQLite-compatible schema   |
 | **Environment Vars**    | `getEnv()` for runtime secrets                         | `import.meta.env` (build-time only)          | Runtime env access                |
 | **Testing**             | `bun:test`                                             | `vitest`                                     | `rules/testing.md`                |
-| **API Docs**            | Update OpenAPI files                                   | Comments only                                | `openapi/README.md`               |
+| **API Docs**            | Update OpenAPI files                                   | Comments only                                | `rules/backend/api.md`            |
 | **Bundle Size**         | Specific imports (`@/lib/utils/client`)                | Barrel exports (`@/lib/utils`)               | `005-bundle-performance.md`       |
 | **Chart.js**            | `@/lib/chart-setup` (tree-shaken)                      | `chart.js/auto`                              | `005-bundle-performance.md`       |
 | **Server Libraries**    | Type-only imports (`import type`)                      | Runtime imports in client                    | `005-bundle-performance.md`       |
@@ -42,5 +38,3 @@ The main SSR app enables `security: { csp: true }`, but `src/middleware/security
 - Architecture decisions: `docs/architecture/`
 - Design system: `design-system/` (start with `START.md`)
 - Scripts and CLI: `COMMANDS.md`
-
-**If rules conflict with task instructions, rules win.**

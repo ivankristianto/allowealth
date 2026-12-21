@@ -71,16 +71,13 @@ Content here...
 
 ### 2. Update the sidebar
 
-If the page needs to appear in the sidebar, edit `astro.config.mjs`:
+When adding an explicit sidebar entry, edit `astro.config.mjs`:
 
 ```javascript
 sidebar: [
   {
     label: 'Guides: End Users',
-    items: [
-      // Add your new page here
-      { slug: 'end-users/your-new-page' },
-    ],
+    items: [{ slug: 'end-users/your-new-page' }],
   },
 ];
 ```
@@ -115,8 +112,9 @@ All screenshots **must** be hosted on Cloudflare R2 bucket (`allowealth-docs-scr
 
 ### Uploading Images
 
+Before uploading, confirm authorization for the exact files and destination. Check that the screenshots contain only demo data. Keep captures outside the worktree.
+
 ```bash
-# Upload to R2
 bunx wrangler r2 object put "allowealth-docs-screenshots/<filename>" \
   --file "<path-to-local-file>" \
   --remote
@@ -128,7 +126,7 @@ bunx wrangler r2 object put "allowealth-docs-screenshots/<filename>" \
 ![Description](https://images.allowealth.io/filename.png)
 ```
 
-**Do not** commit screenshots to git. Delete local files after uploading.
+Keep screenshots out of Git. Verify the HTTPS image URL and confirm it renders in the built guide before cleaning up temporary captures. Leave user-provided source files in place.
 
 ## Development Commands
 
@@ -148,7 +146,11 @@ bun run preview
 
 ## Deployment to Cloudflare Pages
 
+Follow the [static CSP rules](../../.claude/rules/backend/deployment.md#content-security-policy).
+
 ### Manual Deployment
+
+Run the manual deploy only with approval for the target Pages project.
 
 ```bash
 # Build the site
@@ -230,7 +232,7 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 1. **Audience-first**: Write for the specific audience (end-user, admin, or developer)
 2. **Action-oriented**: Start with verbs ("Click", "Run", "Configure")
 3. **Code examples**: Include copy-paste ready commands
-4. **Screenshots**: Use sparingly, update when UI changes
+4. **Screenshots**: Update any screenshot that depicts a changed control or step in the guide
 5. **Cross-links**: Link to related pages using relative paths
 
 ## Testing Checklist
@@ -238,7 +240,7 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 Before deploying changes:
 
 - [ ] Site builds without errors (`bun run build`)
-- [ ] New pages appear in sidebar (if applicable)
+- [ ] For navigation changes, open the built page and verify the expected sidebar route
 - [ ] All internal links work
 - [ ] Images load correctly from R2
 - [ ] Mobile navigation works

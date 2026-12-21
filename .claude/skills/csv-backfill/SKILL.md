@@ -53,8 +53,7 @@ month behind the target that is not loaded.
 
 ## 2. The three parsing defects
 
-The exports carry three defects the parser works around. **The parser is
-positional by necessity. Do not "simplify" it to read by header name.**
+Keep account and transaction rows positional and preserve the cases in the [parser fixtures](../../../src/cli/lib/backfill/parse.test.ts) when changing the parser.
 
 1. **Blank `No` column.** Account rows past the numbered block have an empty
    row-number cell. The account table therefore terminates on footnote markers

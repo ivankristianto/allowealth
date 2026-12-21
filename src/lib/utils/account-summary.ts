@@ -63,13 +63,14 @@ export function accountDetailItems(
   moneyIn: number,
   moneyOut: number,
   currency: Currency,
-  isDebt: boolean
+  isDebt: boolean,
+  inCredit = false
 ): SummaryStripItem[] {
   return [
     {
       key: 'balance',
-      label: isDebt ? 'Owed' : 'Balance',
-      amounts: [{ currency, amount: isDebt ? -Math.abs(balance) : balance }],
+      label: inCredit ? 'In credit' : isDebt ? 'Owed' : 'Balance',
+      amounts: [{ currency, amount: isDebt ? Math.abs(balance) : balance }],
     },
     { key: 'in', label: 'Money in', shortLabel: 'In', amounts: [{ currency, amount: moneyIn }] },
     {

@@ -10,11 +10,14 @@ paths:
 
 ## Performance Targets
 
-### Core Web Vitals (WCAG 2.1 AAA)
+### Core Web Vitals
 
-- **LCP (Largest Contentful Paint):** < 2.5s
-- **FID (First Input Delay):** < 100ms
-- **CLS (Cumulative Layout Shift):** < 0.1
+At the 75th percentile, target LCP at or below 2.5 s, INP at or below 200 ms, and CLS at or below 0.1. These are field targets. [Web Vitals thresholds](https://web.dev/articles/vitals#core-web-vitals)
+
+### Other timing targets
+
+The local and PR bundle gate does not enforce these timings.
+
 - **FCP (First Contentful Paint):** < 1.5s
 - **TTFB (Time to First Byte):** < 200ms (edge) / < 500ms (origin)
 
@@ -27,7 +30,7 @@ paths:
 
 ### Bundle Budget
 
-- **Total Client JS:** < 250 kB gzipped
+- The [bundle analyzer](frontend/bundle.md#checking-bundle-size) enforces the per-page client JS budget. The individual library sizes below are targets.
 - **Chart.js:** < 180 kB (tree-shaken)
 - **Motion:** < 10 kB (motion/mini only)
 - **No server libraries** in client bundle (Decimal.js, database drivers)
@@ -373,7 +376,7 @@ See `.claude/rules/frontend/bundle.md` for detailed bundle optimization rules.
 - ✅ **Optimize images** - WebP format, responsive sizes
 - ❌ **Large unoptimized images** - compress and resize
 
-### FID (First Input Delay) < 100ms
+### Interaction to Next Paint (INP)
 
 ```typescript
 // ✅ Correct: Debounce expensive operations
@@ -446,7 +449,7 @@ export const prerender = true;
 - ✅ **Prerender public pages** - landing, pricing, about
 - ✅ **Client-side auth detection** for conditional UI
 - ✅ **Use `public/_headers` for prerendered page security headers on Cloudflare Pages** - static hosting serves prerendered HTML outside Astro middleware
-- ✅ **Keep shared prerendered-page scripts external** - static HTML cannot safely depend on per-request CSP nonces
+- For shared prerendered scripts, follow the [deployment CSP rules](backend/deployment.md#content-security-policy).
 - ❌ **SSR for static content** - slower, no CDN caching
 
 ### Lazy Loading Charts
@@ -473,8 +476,7 @@ Before committing changes that affect performance:
 
 - [ ] Profile query performance (log duration > 200ms)
 - [ ] Check cache strategy (service layer, proper tags)
-- [ ] Verify bundle size (< 250 kB gzipped)
-- [ ] Test Core Web Vitals (LCP < 2.5s, FID < 100ms, CLS < 0.1)
+- [ ] Record the bundle check result and compare measured Core Web Vitals to the targets above.
 - [ ] Add performance logging for new operations
 - [ ] Use bulk operations for batch processing
 - [ ] Avoid N+1 queries (use subqueries/JOINs)
@@ -483,17 +485,7 @@ Before committing changes that affect performance:
 
 ## Performance Monitoring
 
-```bash
-# Check bundle size
-bun run build:analyze
-open dist/stats.html
-
-# Profile database queries (add to service)
-log.info('query executed', { duration, rows, query });
-
-# Test Core Web Vitals
-# Use Lighthouse or WebPageTest
-```
+Review `dist/stats.html` to trace module sizes in the production build. Use field data to evaluate Core Web Vitals at the 75th percentile. For a local regression, record the route, device profile, and observed measurements.
 
 **Monitor in production:**
 
