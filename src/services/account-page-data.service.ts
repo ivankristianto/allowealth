@@ -60,6 +60,8 @@ function toPageAccount(
     balance: overrides.balance,
     initial_balance: account.initial_balance || null,
     currency: account.currency,
+    statement_day: account.statement_day ?? null,
+    due_day: account.due_day ?? null,
     status: account.status ?? 'active',
     closed_at: account.closed_at ?? null,
     closed_by_user_id: account.closed_by_user_id ?? null,
