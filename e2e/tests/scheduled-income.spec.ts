@@ -171,6 +171,12 @@ test('Recording a scheduled payment on Recurring shows it received on the schedu
 
   await expect(dialog).toBeHidden();
   await expect(row).toHaveCount(0);
+  // It stays in the month as received, with nothing left to record
+  const received = page
+    .locator('#recurring-list-view [data-testid="recurring-received-payment"]:visible')
+    .filter({ hasText: holding.name });
+  await expect(received).toContainText('Received');
+  await expect(received.getByRole('button', { name: /^Record / })).toHaveCount(0);
 
   const year = await page.request.get(`/api/schedule?year=${month.slice(0, 4)}`);
   const schedule = ((await year.json()) as { data: ScheduleYearResponse }).data;

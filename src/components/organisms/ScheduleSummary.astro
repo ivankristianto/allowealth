@@ -6,7 +6,7 @@
 import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
 import type { SummaryStripItem } from '@/components/molecules/summary-strip';
 import type { ScheduleYearResponse } from '@/lib/contracts/schedule';
-import { longMonth, shortDay } from '@/lib/schedule/view';
+import { MONTH_PHASE_LABELS, longMonth, monthPhase, shortDay } from '@/lib/schedule/view';
 
 export interface Props {
   data: ScheduleYearResponse;
@@ -43,11 +43,9 @@ const items: SummaryStripItem[] = [
         key: 'current-month',
         label: longMonth(currentMonth.month).split(' ')[0]!,
         amounts: amount(summary.current_month),
-        hint: currentMonth.closed
-          ? 'received'
-          : summary.next_payment_date
-            ? `next est. ${shortDay(summary.next_payment_date)}`
-            : 'scheduled',
+        hint: summary.next_payment_date
+          ? `next est. ${shortDay(summary.next_payment_date)}`
+          : MONTH_PHASE_LABELS[monthPhase(currentMonth)].words,
       }
     : {
         key: 'monthly-average',

@@ -1,0 +1,90 @@
+---
+/** A holding payment already received for the month, as a queue row. Nothing left to record. */
+import { CalendarClock, CircleCheck } from '@lucide/astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { ReceivedPayment } from '@/lib/contracts/schedule';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+
+export interface Props {
+  payment: ReceivedPayment;
+  /** Primary currency, for the converted amount. */
+  primaryCurrency: Currency;
+  hidden: boolean;
+  tableRow?: boolean;
+}
+
+const { payment, primaryCurrency, hidden, tableRow = false } = Astro.props;
+
+const figure = 'tabular-nums';
+const amount = formatExactCurrency(payment.amount, payment.currency);
+const converted =
+  payment.converted === null ? null : formatExactCurrency(payment.converted, primaryCurrency);
+// Same "Dec 15" form as the queue's other rows
+const dateLabel = new Date(`${payment.received_date}T00:00:00Z`).toLocaleDateString('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+const details = `Income · ${payment.owner_name}`;
+
+const rowAttributes = {
+  'data-testid': 'recurring-received-payment',
+  'data-account-id': payment.account_id,
+  'data-month': payment.month,
+  'data-occurrence-type': 'income',
+  hidden,
+  'aria-hidden': hidden,
+};
+---
+
+{tableRow ? (
+  <tr {...rowAttributes}>
+    <td class="wrap-anywhere">
+      <p class="font-semibold text-ink">{payment.name}</p>
+      <p class="text-xs text-ink-muted">{details}</p>
+      <p class="flex items-center gap-1 text-xs text-ink-muted">
+        <CalendarClock size={12} class="shrink-0" aria-hidden="true" />
+        From the schedule
+      </p>
+    </td>
+    <td class="whitespace-nowrap">
+      <time datetime={payment.received_date}>{dateLabel}</time>
+      <p class="flex items-center gap-1 text-xs font-semibold text-success">
+        <CircleCheck size={12} class="shrink-0" aria-hidden="true" />
+        Received
+      </p>
+    </td>
+    <td class="text-right whitespace-nowrap">
+      <p class:list={['font-semibold text-success', figure]}>{amount}</p>
+      {converted && <p class:list={['text-xs text-ink-muted', figure]}>{converted}</p>}
+    </td>
+    <td></td>
+  </tr>
+) : (
+  <article {...rowAttributes} class="px-3 py-2.5">
+    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 text-sm">
+      <h3 class="font-semibold wrap-anywhere text-ink">{payment.name}</h3>
+      <p class:list={['text-right font-semibold whitespace-nowrap text-success', figure]}>
+        {amount}
+      </p>
+      <p class="flex min-w-0 items-center gap-1 text-xs wrap-anywhere text-ink-muted">
+        <CalendarClock size={12} class="shrink-0" aria-hidden="true" />
+        <span>{details} · From the schedule</span>
+      </p>
+      {converted ? (
+        <p class:list={['text-right text-xs whitespace-nowrap text-ink-muted', figure]}>
+          {converted}
+        </p>
+      ) : (
+        <span />
+      )}
+      <p class="col-span-2 mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
+        <time datetime={payment.received_date}>{dateLabel}</time>
+        <span class="inline-flex items-center gap-1 font-semibold text-success">
+          <CircleCheck size={12} class="shrink-0" aria-hidden="true" />
+          Received
+        </span>
+      </p>
+    </div>
+  </article>
+)}

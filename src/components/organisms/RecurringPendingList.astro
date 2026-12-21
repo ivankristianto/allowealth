@@ -2,8 +2,9 @@
 import EmptyState from '@/components/atoms/EmptyState.astro';
 import Button from '@/components/atoms/Button.astro';
 import RecurringPendingCard from '@/components/molecules/RecurringPendingCard.astro';
+import RecurringReceivedPaymentRow from '@/components/molecules/RecurringReceivedPaymentRow.astro';
 import RecurringScheduledPaymentRow from '@/components/molecules/RecurringScheduledPaymentRow.astro';
-import type { OpenPaymentsResponse } from '@/lib/contracts/schedule';
+import type { MonthPaymentsResponse } from '@/lib/contracts/schedule';
 import { formatCurrency } from '@/lib/formatting';
 import { buildQueueRows, countQueueTimings } from '@/lib/recurring/queue-rows';
 import { formatRecurringFrequencyLabel } from '@/lib/utils/recurring-frequency';
@@ -11,8 +12,8 @@ import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
 
 export interface Props {
   occurrences: RecurringOccurrenceOutput[];
-  /** Payments holdings' schedules expect in the month, plus last month's unpaid ones. */
-  scheduled: OpenPaymentsResponse;
+  /** Holding payments of the month: expected, received, and last month's unpaid ones. */
+  scheduled: MonthPaymentsResponse;
   hasTemplates?: boolean;
   monthLabel: string;
   todayIso: string;
@@ -28,12 +29,15 @@ const {
   typeFilter = 'all',
 } = Astro.props;
 
-const rows = buildQueueRows(occurrences, scheduled.payments, todayIso);
-const timingCounts = countQueueTimings(rows);
+const rows = buildQueueRows(occurrences, scheduled.payments, todayIso, scheduled.received);
+// Received rows are done, so their count shows only when there are some
+const timingCounts = Object.entries(countQueueTimings(rows)).filter(
+  ([label, count]) => label !== 'Received' || count > 0
+);
 const queueRows = rows.map((row) => {
-  const type = row.kind === 'scheduled' ? 'income' : row.occurrence.templateType;
+  const type = row.kind === 'occurrence' ? row.occurrence.templateType : 'income';
   const hidden = typeFilter !== 'all' && type !== typeFilter;
-  if (row.kind === 'scheduled') return { ...row, hidden };
+  if (row.kind !== 'occurrence') return { ...row, hidden };
 
   const { occurrence } = row;
   const isExpense = occurrence.templateType === 'expense';
@@ -83,9 +87,9 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <ul
           class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium tabular-nums"
-          aria-label="Pending items by due date"
+          aria-label="Queue items by status"
         >
-          {Object.entries(timingCounts).map(([label, count]) => (
+          {timingCounts.map(([label, count]) => (
             <li
               class:list={[
                 'whitespace-nowrap',
@@ -93,7 +97,9 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
                   ? 'font-semibold text-danger'
                   : count > 0 && label === 'Due today'
                     ? 'font-semibold text-warning'
-                    : 'text-ink-muted',
+                    : count > 0 && label === 'Received'
+                      ? 'text-success'
+                      : 'text-ink-muted',
               ]}
             >
               {count} {label.toLowerCase()}
@@ -134,7 +140,13 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
         hidden={!hasMatches}
       >
         {queueRows.map((row) =>
-          row.kind === 'scheduled' ? (
+          row.kind === 'received' ? (
+            <RecurringReceivedPaymentRow
+              payment={row.payment}
+              primaryCurrency={scheduled.currency}
+              hidden={row.hidden}
+            />
+          ) : row.kind === 'scheduled' ? (
             <RecurringScheduledPaymentRow
               payment={row.payment}
               primaryCurrency={scheduled.currency}
@@ -172,7 +184,14 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
           </thead>
           <tbody>
             {queueRows.map((row) =>
-              row.kind === 'scheduled' ? (
+              row.kind === 'received' ? (
+                <RecurringReceivedPaymentRow
+                  payment={row.payment}
+                  primaryCurrency={scheduled.currency}
+                  hidden={row.hidden}
+                  tableRow
+                />
+              ) : row.kind === 'scheduled' ? (
                 <RecurringScheduledPaymentRow
                   payment={row.payment}
                   primaryCurrency={scheduled.currency}

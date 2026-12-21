@@ -14,8 +14,8 @@ import {
 import type {
   DuplicateIncomeTemplate,
   NextHoldingPayment,
+  MonthPaymentsResponse,
   NextHoldingPaymentsResponse,
-  OpenPaymentsResponse,
 } from '@/lib/contracts/schedule';
 import { recurringOccurrenceService, recurringTemplateService, scheduleService } from '@/services';
 import { RECURRING_TEMPLATE_LIMIT, type RecurringOverviewParams } from './overview-params';
@@ -36,9 +36,9 @@ export interface RecurringOverviewData {
   pending?: {
     occurrences: RecurringOccurrenceOutput[];
     hasTemplates: boolean;
-    scheduled: OpenPaymentsResponse;
+    scheduled: MonthPaymentsResponse;
   };
-  calendar?: { days: RecurringCalendarDay[]; scheduled: OpenPaymentsResponse };
+  calendar?: { days: RecurringCalendarDay[]; scheduled: MonthPaymentsResponse };
   templates?: RecurringTemplatePage;
 }
 

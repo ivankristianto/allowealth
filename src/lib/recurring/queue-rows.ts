@@ -1,10 +1,10 @@
 /** Rows of Recurring's queue: template occurrences and the payments holdings' schedules expect. */
-import type { OpenPayment } from '@/lib/contracts/schedule';
+import type { OpenPayment, ReceivedPayment } from '@/lib/contracts/schedule';
 import { lastDayOfMonth } from '@/lib/finance/months';
 import { shortMonth } from '@/lib/schedule/view';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
 
-export type QueueTiming = 'Overdue' | 'Due today' | 'Scheduled';
+export type QueueTiming = 'Overdue' | 'Due today' | 'Scheduled' | 'Received';
 
 interface QueueRowBase {
   /** Where the row sorts: the due date, or the expected date of a payment. */
@@ -17,12 +17,14 @@ interface QueueRowBase {
 
 export type QueueRow =
   | (QueueRowBase & { kind: 'occurrence'; occurrence: RecurringOccurrenceOutput; canAct: boolean })
-  | (QueueRowBase & { kind: 'scheduled'; payment: OpenPayment });
+  | (QueueRowBase & { kind: 'scheduled'; payment: OpenPayment })
+  | (QueueRowBase & { kind: 'received'; payment: ReceivedPayment });
 
 const TIMING_CLASS: Record<QueueTiming, string> = {
   Overdue: 'text-danger',
   'Due today': 'text-warning',
   Scheduled: 'text-ink-muted',
+  Received: 'text-success',
 };
 
 function occurrenceRow(occurrence: RecurringOccurrenceOutput, todayIso: string): QueueRow {
@@ -66,15 +68,28 @@ function scheduledRow(payment: OpenPayment, todayIso: string): QueueRow {
   };
 }
 
-/** Both kinds in one list, by date; occurrences keep their order on a shared day. */
+function receivedRow(payment: ReceivedPayment): QueueRow {
+  return {
+    kind: 'received',
+    payment,
+    sortDate: payment.received_date,
+    timing: 'Received',
+    timingLabel: 'Received',
+    timingClass: TIMING_CLASS.Received,
+  };
+}
+
+/** Every kind in one list, by date; occurrences keep their order on a shared day. */
 export function buildQueueRows(
   occurrences: RecurringOccurrenceOutput[],
   payments: OpenPayment[],
-  todayIso: string
+  todayIso: string,
+  received: ReceivedPayment[] = []
 ): QueueRow[] {
   const rows = [
     ...occurrences.map((occurrence) => occurrenceRow(occurrence, todayIso)),
     ...payments.map((payment) => scheduledRow(payment, todayIso)),
+    ...received.map(receivedRow),
   ];
   return rows
     .map((row, index) => ({ row, index }))
@@ -84,7 +99,12 @@ export function buildQueueRows(
 
 /** Counts by timing, for the strip above the queue. */
 export function countQueueTimings(rows: QueueRow[]): Record<QueueTiming, number> {
-  const counts: Record<QueueTiming, number> = { Overdue: 0, 'Due today': 0, Scheduled: 0 };
+  const counts: Record<QueueTiming, number> = {
+    Overdue: 0,
+    'Due today': 0,
+    Scheduled: 0,
+    Received: 0,
+  };
   for (const row of rows) counts[row.timing] += 1;
   return counts;
 }

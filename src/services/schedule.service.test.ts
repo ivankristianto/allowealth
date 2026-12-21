@@ -334,6 +334,36 @@ describe('ScheduleService', () => {
     expect((await service.getYear(ws, { year: 2027 }, NOW)).summary.current_month).toBeNull();
   });
 
+  test('the current month reads as received once every payment in it has arrived', async () => {
+    const second = fixture.addAccount({ name: 'Gov Bond B', type: 'bond', balance: '500000000' });
+    const december = { ...GOV_BOND, first_payment_date: '2025-06-15' };
+    await service.upsert(ws, user, bond, december);
+    await service.upsert(ws, user, second, december);
+    const monthOf = async (index: number) =>
+      (await service.getYear(ws, { year: 2026 }, NOW)).months[index];
+    expect((await monthOf(11))!.receipts).toBe('none');
+
+    const first = receipt('2026-12-14', '16500000');
+    await service.linkReceipt(ws, user, { transaction_id: first, account_id: bond });
+    const partly = await service.getYear(ws, { year: 2026 }, NOW);
+    expect(partly.months[11]!.receipts).toBe('some');
+    expect(partly.holdings[0]!.cells[11]).toMatchObject({
+      basis: 'received',
+      received_date: '2026-12-14',
+      estimated_date: null,
+    });
+    expect(partly.holdings[1]!.cells[11]).toMatchObject({
+      basis: 'scheduled',
+      received_date: null,
+      estimated_date: '2026-12-15',
+    });
+
+    const other = receipt('2026-12-16', '16500000');
+    await service.linkReceipt(ws, user, { transaction_id: other, account_id: second });
+    expect((await monthOf(11))!.receipts).toBe('all');
+    expect((await monthOf(10))!.receipts).toBe('none');
+  });
+
   test('a USD holding with no rate at all is reported and left out of the totals', async () => {
     const usdBond = fixture.addAccount({
       name: 'USD Bond',

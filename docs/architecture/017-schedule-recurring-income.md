@@ -158,6 +158,16 @@ counted from the queue; last month's carried payment stays out of this month's t
 duplicate template warning has its own island region above the Queue and Calendar switch, so it
 shows in both views and stays out of the totals' live region.
 
+Later again, a received month stays visible. `listMonthPayments` also returns `received`: per
+holding, the viewed month's counting receipts summed, dated by the latest one (a late payment
+sits under the month it paid, dated the month after). The queue lists them as Received on that
+date with no Record, counted apart from the pending timings and left out of the pending totals;
+the calendar shows them as confirmed on that day, or above the grid when they came the month
+after. Recording one twice is still refused by `recordPayment`. On the schedule page each month
+carries `receipts` (`all`, `some`, `none`), so an open month whose payments have all arrived is
+labelled Received (Partly received while some are still to come), and a received cell carries
+`received_date`, which the current month's column shows where an estimate would be.
+
 ## Related
 
 - [ADR 014](014-recurring-frequency-forecast.md): recurring frequencies and the forecast

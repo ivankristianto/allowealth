@@ -79,6 +79,7 @@ export const GET: APIRoute = async (context) => {
         props: {
           calendarData: data.calendar.days,
           scheduledPayments: data.calendar.scheduled.payments,
+          receivedPayments: data.calendar.scheduled.received,
           year,
           month,
           todayIso,

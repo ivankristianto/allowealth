@@ -1,0 +1,41 @@
+---
+/** A received holding payment on Recurring's calendar, styled like a confirmed occurrence. */
+import { CircleCheck } from '@lucide/astro';
+import type { ReceivedPayment } from '@/lib/contracts/schedule';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+
+export interface Props {
+  payment: ReceivedPayment;
+  /** The desktop grid's small chip; the phone list gets the roomier one. */
+  compact?: boolean;
+}
+
+const { payment, compact = false } = Astro.props;
+const amount = formatExactCurrency(payment.amount, payment.currency);
+const iconSize = compact ? 11 : 14;
+---
+
+<div
+  class:list={[
+    'w-full border border-success/30 bg-success/5',
+    compact ? 'space-y-1 rounded-lg px-2 py-1.5 text-xs' : 'space-y-2 rounded-xl px-3 py-2.5',
+  ]}
+  data-testid="recurring-calendar-received-payment"
+  data-month={payment.month}
+>
+  <div class:list={[!compact && 'flex items-center justify-between gap-2']}>
+    <div class="flex min-w-0 items-center gap-1">
+      <CircleCheck size={iconSize} class="shrink-0 text-success" aria-hidden="true" />
+      <span class:list={['font-medium wrap-anywhere', !compact && 'text-sm']}>{payment.name}</span>
+    </div>
+    <span
+      class:list={[
+        'font-medium wrap-anywhere tabular-nums',
+        compact ? 'block text-xs text-ink-muted' : 'text-xs font-bold whitespace-nowrap',
+      ]}
+    >
+      {amount}
+    </span>
+  </div>
+  <p class="text-xs text-ink-muted">From the schedule · Received</p>
+</div>
