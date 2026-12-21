@@ -117,7 +117,11 @@ const { categories, accounts, categoryUsageCounts = [], activeCurrency, timeZone
     aria-labelledby="drawer-tab-transfer"
     aria-hidden="true"
   >
-    <TransferEntryForm formId="drawer-form-transfer" accounts={accounts} />
+    <TransferEntryForm
+      formId="drawer-form-transfer"
+      accounts={accounts}
+      activeCurrency={activeCurrency}
+    />
   </div>
 
   <!-- Recently Added Section: hidden until the first entry of the session -->

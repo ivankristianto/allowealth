@@ -2,14 +2,23 @@
 import Button from '../atoms/Button.astro';
 import AmountInput from '../atoms/AmountInput.astro';
 import { ArrowUpDown } from '@lucide/astro';
-import { CURRENCY_META, DEFAULT_CURRENCY, isValidCurrency } from '@/lib/constants/currency';
+import {
+  CURRENCY_META,
+  DEFAULT_CURRENCY,
+  isValidCurrency,
+  type Currency,
+} from '@/lib/constants/currency';
 
 export interface Props {
   formId: string;
   accounts: Array<{ id: string; name: string; currency?: string; account_class?: string }>;
+  activeCurrency?: Currency;
 }
 
-const { formId, accounts } = Astro.props;
+const { formId, accounts: givenAccounts, activeCurrency } = Astro.props;
+const accounts = [...givenAccounts].sort(
+  (a, b) => Number(b.currency === activeCurrency) - Number(a.currency === activeCurrency)
+);
 const firstCurrency = accounts[0]?.currency;
 const currency = firstCurrency && isValidCurrency(firstCurrency) ? firstCurrency : DEFAULT_CURRENCY;
 const labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-muted';

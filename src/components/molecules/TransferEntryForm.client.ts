@@ -32,6 +32,10 @@ function fieldsOf(form: HTMLFormElement): TransferFields | null {
   };
 }
 
+function selectedOption(select: HTMLSelectElement): HTMLOptionElement | undefined {
+  return select.options[select.selectedIndex];
+}
+
 function currencyOf(option: HTMLOptionElement | undefined): Currency {
   const value = option?.dataset.currency;
   return value && isValidCurrency(value) ? value : 'IDR';
@@ -40,14 +44,14 @@ function currencyOf(option: HTMLOptionElement | undefined): Currency {
 export function syncTransferTargets(form: HTMLFormElement): Currency | null {
   const fields = fieldsOf(form);
   if (!fields) return null;
-  const currency = currencyOf(fields.from.selectedOptions[0]);
+  const currency = currencyOf(selectedOption(fields.from));
   for (const option of Array.from(fields.to.options)) {
     if (!option.value) continue;
     const usable = option.value !== fields.from.value && currencyOf(option) === currency;
     option.hidden = !usable;
     option.disabled = !usable;
   }
-  if (fields.to.selectedOptions[0]?.disabled) fields.to.value = '';
+  if (selectedOption(fields.to)?.disabled) fields.to.value = '';
   return currency;
 }
 
@@ -63,16 +67,17 @@ export function prefillTransfer(form: HTMLFormElement, prefill: TransferPrefill)
   const toOption = optionIn(fields.to, prefill.toAccountId);
   if (toOption) {
     const currency = currencyOf(toOption);
-    const fits = (option: HTMLOptionElement) =>
-      option.value !== toOption.value && currencyOf(option) === currency;
-    if (!fits(fields.from.selectedOptions[0])) {
+    const fits = (option: HTMLOptionElement | undefined) =>
+      option !== undefined && option.value !== toOption.value && currencyOf(option) === currency;
+    if (!fits(selectedOption(fields.from))) {
       const sources = Array.from(fields.from.options).filter(fits);
       const source = sources.find((option) => option.dataset.liquid === 'true') ?? sources[0];
       if (source) fields.from.value = source.value;
     }
   }
-  form.dispatchEvent(new Event('change'));
+  syncTransferTargets(form);
   if (toOption && !toOption.disabled) fields.to.value = toOption.value;
+  form.dispatchEvent(new Event('change'));
 }
 
 export function initTransferForm(
@@ -127,7 +132,7 @@ export function initTransferForm(
     async (event) => {
       event.preventDefault();
       showError(null);
-      const currency = currencyOf(fields.from.selectedOptions[0]);
+      const currency = currencyOf(selectedOption(fields.from));
       const amount = stripAmountFormatting(fields.amount.value, currency);
       if (!fields.to.value) return showError('Choose the account to transfer to.');
       if (!(Number(amount) > 0)) return showError('Enter an amount above zero.');
