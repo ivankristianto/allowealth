@@ -59,16 +59,12 @@ const rowAttributes = {
       <p class="text-right font-semibold whitespace-nowrap text-danger tabular-nums">
         {view.remaining}
       </p>
-      <p class="flex min-w-0 items-center gap-1 text-xs wrap-anywhere text-ink-muted">
+      <p class="col-span-2 flex min-w-0 items-center gap-1 text-xs wrap-anywhere text-ink-muted">
         <CreditCard size={12} class="shrink-0" aria-hidden="true" />
         <span>{view.details}</span>
       </p>
-      {view.paidNote ? (
-        <p class="text-right text-xs whitespace-nowrap text-ink-muted tabular-nums">
-          {view.paidNote}
-        </p>
-      ) : (
-        <span />
+      {view.paidNote && (
+        <p class="col-span-2 text-xs text-ink-muted tabular-nums">{view.paidNote}</p>
       )}
       <p class="col-span-2 mt-1 flex flex-wrap gap-x-2 text-xs text-ink-muted">
         <time datetime={bill.dueDate}>{view.dueLabel}</time>
