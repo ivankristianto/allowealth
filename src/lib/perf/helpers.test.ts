@@ -1,13 +1,3 @@
-/**
- * Performance Helpers Tests
- *
- * Tests for the timing helper functions including:
- * - trackQuery for async DB operations
- * - trackService for async service operations
- * - trackQuerySync for sync DB operations
- * - trackServiceSync for sync service operations
- */
-
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { PerfCollector } from './collector';
 import {

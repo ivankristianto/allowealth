@@ -32,7 +32,6 @@ function initForm(form: HTMLFormElement) {
     currency?: Currency;
   }>;
 
-  // === Category chip handlers ===
   const categoryChips = form.querySelectorAll<HTMLButtonElement>('[data-category-chip]');
   const categorySelect = form.querySelector(
     'select[name="category_id"]'
@@ -63,7 +62,6 @@ function initForm(form: HTMLFormElement) {
     });
   });
 
-  // === Category expand/collapse toggle ===
   const overflowChips = form.querySelectorAll<HTMLButtonElement>('[data-category-overflow]');
   const toggleBtn = form.querySelector('[data-category-toggle]') as HTMLButtonElement | null;
 
@@ -71,13 +69,11 @@ function initForm(form: HTMLFormElement) {
     toggleBtn.addEventListener('click', () => {
       const isExpanded = toggleBtn.getAttribute('aria-expanded') === 'true';
       if (isExpanded) {
-        // Collapsing: hide overflow chips except the active one
         overflowChips.forEach((chip) => {
           const isActive = chip.getAttribute('aria-checked') === 'true';
           chip.classList.toggle('hidden', !isActive);
         });
       } else {
-        // Expanding: show all overflow chips
         overflowChips.forEach((chip) => chip.classList.remove('hidden'));
       }
       toggleBtn.setAttribute('aria-expanded', isExpanded ? 'false' : 'true');
@@ -102,7 +98,6 @@ function initForm(form: HTMLFormElement) {
     }
   }
 
-  // === Date quick-pick handlers ===
   const datePickBtns = form.querySelectorAll<HTMLElement>('[data-date-pick]');
   const dateCustomInput = form.querySelector('[data-date-custom]') as HTMLInputElement | null;
   const dateError = form.querySelector<HTMLElement>('[data-date-error]');
@@ -179,7 +174,6 @@ function initForm(form: HTMLFormElement) {
     applyCurrency(currency);
   }
 
-  // === Validation ===
   const validators: Record<string, { validate: (value: string) => string | null }> = {
     title: {
       validate: (value) => {
@@ -352,7 +346,6 @@ function initForm(form: HTMLFormElement) {
     fieldContainer.appendChild(errorDiv);
   }
 
-  // Attach validation listeners
   function attachValidationListeners() {
     const titleInput = form.querySelector('input[name="title"]');
     titleInput?.addEventListener('input', (e: Event) => {
@@ -375,7 +368,6 @@ function initForm(form: HTMLFormElement) {
     });
   }
 
-  // Close modal or drawer helper
   function closeModal() {
     if (modalId) {
       const modal = document.getElementById(modalId) as HTMLDialogElement | null;
@@ -390,7 +382,6 @@ function initForm(form: HTMLFormElement) {
     }
   }
 
-  // Handle form submission
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
@@ -506,12 +497,10 @@ function initForm(form: HTMLFormElement) {
               currencyBadge.textContent = `${meta.symbol} ${prevCurrency}`;
             }
           }
-          // Sync amount formatter locale with restored currency
           amountFormatter?.updateCurrency(prevCurrency as Currency);
 
           isResetting = false;
 
-          // Clear field error state and UI after reset
           Object.keys(fieldErrors).forEach((k) => {
             fieldErrors[k] = null;
           });
@@ -539,7 +528,6 @@ function initForm(form: HTMLFormElement) {
     }
   });
 
-  // Initialize
   attachValidationListeners();
   updateSubmitButton();
 

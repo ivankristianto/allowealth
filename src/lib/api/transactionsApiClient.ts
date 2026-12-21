@@ -33,7 +33,6 @@ export function buildTransactionParams(
     params.set('category_id', filters.category_id);
   }
 
-  // Handle multiple category IDs (array)
   if (filters.category_ids && filters.category_ids.length > 0) {
     params.set('category_ids', filters.category_ids.join(','));
   }
@@ -50,7 +49,6 @@ export function buildTransactionParams(
     params.set('currency', filters.currency);
   }
 
-  // Convert month filter to start_date/end_date
   // Month filter takes precedence over explicit date filters
   if (filters.month) {
     const dateRange = parseMonthKeyToISO(filters.month);
@@ -59,7 +57,6 @@ export function buildTransactionParams(
       params.set('end_date', dateRange.endDate);
     }
   } else {
-    // Use explicit date filters if no month filter
     if (filters.start_date) {
       params.set('start_date', filters.start_date);
     }
@@ -69,7 +66,6 @@ export function buildTransactionParams(
     }
   }
 
-  // Pagination
   const page = filters.page || 1;
   const offset = (page - 1) * pageSize;
   params.set('limit', String(pageSize));
@@ -114,9 +110,6 @@ export interface BulkActionResult {
   errors?: Array<{ id: string; error: string }>;
 }
 
-/**
- * Execute a bulk action on multiple transactions.
- */
 export async function bulkTransactionAction(payload: BulkActionPayload): Promise<BulkActionResult> {
   const response = await fetch('/api/transactions/bulk', {
     method: 'POST',

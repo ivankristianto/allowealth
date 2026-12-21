@@ -1,10 +1,4 @@
 ---
-/**
- * Login Page
- *
- * User authentication page for signing in to the Finance Manager application.
- */
-
 import AuthLayout from '../layouts/AuthLayout.astro';
 import LoginForm from '../components/molecules/LoginForm.astro';
 import {
@@ -16,7 +10,6 @@ import {
 import { sanitizePostAuthRedirect } from '@/lib/auth/redirect';
 import { getGoogleAuthErrorMessage } from '@/services/auth.service';
 
-// Get error message and redirect from query params (if any)
 const url = new URL(Astro.request.url);
 const error = url.searchParams.get('error');
 const redirect = sanitizePostAuthRedirect(url.searchParams.get('redirect'));
@@ -52,7 +45,6 @@ const errorMessage = oauthErrorMessage
     ? errorMessages[error]
     : '';
 
-// Determine banner for verification status
 let bannerMessage = '';
 let bannerType: 'info' | 'success' | 'error' = 'info';
 

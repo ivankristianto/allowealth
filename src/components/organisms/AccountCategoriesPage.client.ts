@@ -16,16 +16,12 @@ const islands = createIslandGroup<RegionName>({
   currency: () => 'IDR',
 });
 
-// Store current filter state
 let currentTypeFilter: 'account' | 'liability' = 'account';
 
 // Prevent duplicate listener attachment
 let listenersAttached = false;
 let controller: AbortController | null = null;
 
-/**
- * Get current type filter from URL or default
- */
 function getTypeFilter(): 'account' | 'liability' {
   const url = new URL(window.location.href);
   const type = url.searchParams.get('type');
@@ -136,9 +132,6 @@ async function refreshTable(regions?: RegionName[]): Promise<void> {
   }
 }
 
-/**
- * Initialize the categories page
- */
 function initAccountCategoriesPage(): void {
   // Always update filter state from URL
   currentTypeFilter = getTypeFilter();
@@ -183,7 +176,6 @@ function initAccountCategoriesPage(): void {
         row.classList.toggle('hidden', row.dataset.categoryType !== activeType);
       });
 
-      // Update the hidden type input in the search form
       const hiddenTypeInput = document.querySelector<HTMLInputElement>(
         '#account-category-search-form input[name="type"]'
       );
@@ -192,7 +184,6 @@ function initAccountCategoriesPage(): void {
     { signal }
   );
 
-  // Create category button
   document.querySelectorAll('[data-action="create-account-category"]').forEach((btn) => {
     btn.addEventListener(
       'click',
@@ -207,7 +198,6 @@ function initAccountCategoriesPage(): void {
   // Edit & delete — event delegation on document
   // (needed because AJAX injection replaces table rows)
 
-  // Edit category
   document.addEventListener(
     'click',
     (event: Event) => {
@@ -231,7 +221,6 @@ function initAccountCategoriesPage(): void {
     { signal }
   );
 
-  // Delete category
   document.addEventListener(
     'click',
     (event: Event) => {
@@ -261,13 +250,11 @@ function cleanupAccountCategoriesPage(): void {
   listenersAttached = false;
 }
 
-// Initialize on DOM ready
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initAccountCategoriesPage);
 } else {
   initAccountCategoriesPage();
 }
 
-// Re-initialize on Astro page navigation (updates filter state from URL)
 document.addEventListener('astro:page-load', initAccountCategoriesPage);
 document.addEventListener('astro:before-swap', cleanupAccountCategoriesPage);

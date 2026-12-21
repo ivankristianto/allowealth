@@ -1,10 +1,6 @@
 import { SEEDER_CONFIG } from '../config';
 /* eslint-disable no-console -- Console output is intentional for seeder progress feedback */
 
-/**
- * Transactions Seeder
- */
-
 import { db } from '@/db';
 import { accounts, categories, transactions } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -119,9 +115,6 @@ async function ensureIncomeCategory(
   return newId;
 }
 
-/**
- * Seed income transactions
- */
 export async function seedIncomeTransactions(
   workspaceId: string,
   dadUserId: string,
@@ -212,9 +205,6 @@ function buildDailyExpenseAllocations(
   return amounts.filter((amount) => amount > 0);
 }
 
-/**
- * Seed expense transactions
- */
 export async function seedExpenseTransactions(
   workspaceId: string,
   userId: string,

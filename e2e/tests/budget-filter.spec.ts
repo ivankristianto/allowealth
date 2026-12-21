@@ -72,7 +72,6 @@ test.describe('Budget category filter', () => {
       expect(totalRows).toBeGreaterThan(1);
 
       const filterInput = page.getByTestId('budget-filter-input');
-      // Mixed case checks the filter ignores case
       await filterInput.fill(matchName.toUpperCase());
 
       await expect(visibleRows).toHaveCount(1);

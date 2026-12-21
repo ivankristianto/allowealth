@@ -27,7 +27,6 @@ let testOverrides: Record<string, string | undefined> | null = null;
  * @returns The value or undefined if not set
  */
 export function getEnv(key: string): string | undefined {
-  // Check test overrides first (for unit tests)
   if (testOverrides && key in testOverrides) {
     return testOverrides[key];
   }

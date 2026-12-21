@@ -3,13 +3,6 @@ import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 
 const getWorkspaceYear = (): number => Number(getWorkspaceMonth().slice(0, 4));
 
-/**
- * Budget History Store
- *
- * Client-side state management for the budget history page.
- * Uses Nano Stores for reactive state.
- */
-
 export type HistoryViewMode = 'monthly' | 'trends';
 
 export interface BudgetHistoryState {
@@ -57,9 +50,6 @@ export function setSelectedYear(year: number): void {
   }
 }
 
-/**
- * Set the view mode (monthly overview or category trends)
- */
 export function setViewMode(mode: HistoryViewMode): void {
   viewMode.set(mode);
 }
@@ -71,9 +61,6 @@ export function setMonthRange(range: 3 | 6 | 12): void {
   monthRange.set(range);
 }
 
-/**
- * Get the current state as an object
- */
 export function getState(): BudgetHistoryState {
   return {
     selectedYear: selectedYear.get(),

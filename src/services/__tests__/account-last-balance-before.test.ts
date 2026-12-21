@@ -75,7 +75,6 @@ describe('AccountService.getLastBalanceBefore()', () => {
 
     await accountService.getLastBalanceBefore('account-1', 'workspace-1', 2026, 3);
 
-    // Should have queried accountHistory.findFirst
     expect(mockDb.query.accountHistory.findFirst).toHaveBeenCalledTimes(1);
   });
 

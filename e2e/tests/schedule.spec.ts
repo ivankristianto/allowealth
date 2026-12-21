@@ -119,7 +119,6 @@ for (const size of SIZES) {
       );
       await expect(cell).toHaveText('1.650.000.000');
 
-      // The year total stays pinned inside the card while the months scroll under it
       const scroller = page.locator('[data-schedule-scroll]');
       const total = page.locator('[data-year-total]');
       const [frame, pinned] = [await scroller.boundingBox(), await total.boundingBox()];
@@ -129,7 +128,6 @@ for (const size of SIZES) {
       await expect(page.getByTestId('schedule-month-view')).toContainText('Rp1.650.000.000');
     }
 
-    // One line each, and inside the cell that holds it
     const broken = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>('[data-amount], [data-summary-value]'))
         .filter((element) => element.offsetParent !== null && element.textContent?.trim())
@@ -445,7 +443,6 @@ test('An invalid amount keeps the month dialog open with the error and what was 
   await expect(input).toBeFocused();
   await expect(input).toHaveAttribute('aria-invalid', 'true');
 
-  // Rejected by the server
   await input.fill('abc');
   await Promise.all([
     page.waitForResponse(
@@ -481,7 +478,6 @@ test('A rejected holding form stays open with its message and the typed terms', 
   const modal = page.locator('#schedule-terms-modal');
   const error = modal.locator('[data-terms-error]');
 
-  // A new holding with no account chosen
   await page.getByTestId('schedule-add').click();
   await expect(modal).toBeVisible();
   await modal.locator('[name="principal"]').fill('123456789');
@@ -544,7 +540,6 @@ test('Collapsing a group never strands the grid tab stop', async ({ page, holdin
     expect(state.showing).toBeGreaterThan(0);
     expect(state).toMatchObject({ stops: 1, showingStops: 1 });
   }
-  // The stop is reachable with the keyboard and opens a month
   await page.locator('[data-schedule-table] [data-schedule-cell][tabindex="0"]').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('schedule-cell-modal')).toBeVisible();
@@ -749,7 +744,6 @@ test('The month dialog scrolls in one place, keeps its close button and returns 
     const dialog = page.getByTestId('schedule-cell-modal');
     await expect(dialog.getByTestId('cell-editor-title')).toBeVisible();
 
-    // One scroller, and it is the body under the dialog header
     expect(await innerVerticalScrollers(page, '#schedule-cell-modal')).toEqual([
       'cell-editor-scroll',
     ]);
@@ -907,7 +901,6 @@ test('A terms popover taller than its cap says it scrolls and scrolls from the k
   await page.keyboard.press('Tab');
   await expect(panel.locator('[data-schedule-edit]')).toBeFocused();
 
-  // A tall window shows everything, so no hint
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1280, height: 1400 });
   await name.click();

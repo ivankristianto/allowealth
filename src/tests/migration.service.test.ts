@@ -49,7 +49,7 @@ describe('MigrationService.isMigrationPending', () => {
     await MigrationService.isMigrationPending(mockDb); // caches _notPending = true
     mockCount = EXPECTED_MIGRATION_COUNT - 1; // simulate change (shouldn't matter)
     const result = await MigrationService.isMigrationPending(mockDb);
-    expect(result).toBe(false); // still cached as not pending
+    expect(result).toBe(false);
     expect(mockDb.all).toHaveBeenCalledTimes(1);
   });
 });

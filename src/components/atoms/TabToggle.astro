@@ -115,23 +115,19 @@ const {
 
     // Client-filter mode: update visual state + dispatch event, no server round-trip
     if (container.hasAttribute('data-client-filter')) {
-      // Update active tab visual state and roving tabindex
       container.querySelectorAll('button[data-tab-value]').forEach((btn) => {
         const isActive = btn.getAttribute('data-tab-value') === value;
         btn.setAttribute('data-active', String(isActive));
         btn.setAttribute('aria-selected', String(isActive));
         btn.setAttribute('tabindex', isActive ? '0' : '-1');
-        // Swap active/inactive classes
         ACTIVE_CLASSES.forEach((c) => btn.classList.toggle(c, isActive));
         INACTIVE_CLASSES.forEach((c) => btn.classList.toggle(c, !isActive));
       });
 
-      // Update URL without navigation
       const url = new URL(window.location.href);
       url.searchParams.set(name, value);
       window.history.replaceState({}, '', url.toString());
 
-      // Dispatch event for page-specific filtering
       document.dispatchEvent(new CustomEvent('tab-toggle-change', { detail: { name, value } }));
       return;
     }
@@ -167,7 +163,6 @@ const {
     } else if (e.key === 'Home') {
       nextIndex = 0;
     } else {
-      // End
       nextIndex = buttons.length - 1;
     }
 
@@ -177,7 +172,6 @@ const {
     e.preventDefault();
     nextButton.focus();
 
-    // In client-filter mode, auto-activate the focused tab
     if (container.hasAttribute('data-client-filter')) {
       const value = nextButton.getAttribute('data-tab-value');
       const name = container.getAttribute('data-name');
@@ -197,7 +191,6 @@ const {
       window.history.replaceState({}, '', url.toString());
       document.dispatchEvent(new CustomEvent('tab-toggle-change', { detail: { name, value } }));
     } else {
-      // For non-client-filter mode (navigate-on-click), sync visual state and activate
       container.querySelectorAll<HTMLElement>('button[data-tab-value]').forEach((btn) => {
         const isActive = btn === nextButton;
         btn.setAttribute('data-active', String(isActive));
@@ -207,7 +200,6 @@ const {
         INACTIVE_CLASSES.forEach((c) => btn.classList.toggle(c, !isActive));
       });
 
-      // Navigate to the selected tab
       const value = nextButton.getAttribute('data-tab-value');
       const name = container.getAttribute('data-name');
       if (value && name) {

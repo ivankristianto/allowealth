@@ -18,13 +18,11 @@ import { Moon, Sun } from '@lucide/astro';
 interface Props {
   /** Button size: 'sm' for header, 'md' for floating (default) */
   size?: 'sm' | 'md';
-  /** Additional CSS classes */
   className?: string;
 }
 
 const { size = 'md', className = '' } = Astro.props;
 
-// Size-specific classes
 const sizeClasses = {
   sm: {
     button: 'p-3 rounded-full shadow-sm',

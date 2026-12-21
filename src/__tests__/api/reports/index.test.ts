@@ -4,7 +4,6 @@ import { reportService, accountService, workspaceMetaService, workspaceService }
 
 let GET: any;
 
-// Save originals for restore
 const originalGetOverview = reportService.getOverviewReport;
 const originalGetTotalByClass = accountService.getTotalByClass;
 const originalGetWorkspaceCurrencies = workspaceMetaService.getWorkspaceCurrencies;
@@ -97,7 +96,6 @@ describe('/api/reports overview contract', () => {
     expect(html).toContain('<!-- PARTIAL:summary -->');
     expect(html).toContain('<!-- PARTIAL:charts -->');
     expect(html).toContain('<!-- PARTIAL:previews -->');
-    // Overview should NOT have table or members
     expect(html).not.toContain('<!-- PARTIAL:table -->');
     expect(html).not.toContain('<!-- PARTIAL:members -->');
   });

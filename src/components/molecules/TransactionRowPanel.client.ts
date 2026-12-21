@@ -52,7 +52,6 @@ export function openRowPanel(trigger: HTMLElement): boolean {
   return true;
 }
 
-/** Opens a row's details: the docked panel beside the Transactions list, else the modal sheet. */
 export function openRowDetails(trigger: HTMLElement): void {
   if (!openRowPanel(trigger)) openRowSheet(trigger);
 }
@@ -170,7 +169,6 @@ export function syncRowPanel(): void {
     if (!row) {
       const index = Number(panel.dataset.rowIndex ?? 0);
       closeRowPanel(panel, { returnFocus: false });
-      // A delete from the panel: the row that took its place gets focus, not the page
       if (hadFocus) {
         const rows = panelRows(panel);
         rows[Math.min(index, rows.length - 1)]?.focus();
@@ -199,7 +197,6 @@ function hasOpenPopover(): boolean {
   }
 }
 
-/** Whether Escape on `target` is someone else's: an overlay on top, or a field that uses it. */
 export function escapeBelongsElsewhere(target: Element): boolean {
   if (document.querySelector('dialog[open], .drawer-open') || hasOpenPopover()) return true;
   // A hand-rolled menu or listbox closes itself first, so its trigger already reads collapsed

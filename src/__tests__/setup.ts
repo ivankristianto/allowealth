@@ -37,6 +37,5 @@ function setupTestDatabase() {
 setupTestDatabase();
 installCheapPasswordHasher();
 
-// Replace console.error with a no-op during tests
 // This prevents noisy output when testing error handling paths
 console.error = () => {};

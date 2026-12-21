@@ -25,14 +25,12 @@ describe('AccountService.findAllWithHistory N+1 fix', () => {
   it('should use bulk query instead of per-account queries', async () => {
     const workspaceId = 'workspace-1';
 
-    // Create 10 mock accounts
     const accounts = Array.from({ length: 10 }, (_, i) =>
       createMockAccount({ id: `account-${i}`, workspace_id: workspaceId })
     );
 
     (mockDb.query.accounts.findMany as any).mockResolvedValue(accounts);
 
-    // Mock bulk history query
     const histories = accounts.flatMap((account) => [
       { account_id: account.id, balance: '1000', recorded_at: new Date('2026-01-01') },
       { account_id: account.id, balance: '2000', recorded_at: new Date('2026-02-01') },

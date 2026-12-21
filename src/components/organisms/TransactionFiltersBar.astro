@@ -43,11 +43,9 @@ const {
   selectedMonth = '',
 } = Astro.props;
 
-// Build URL with current filters
 const buildFilterUrl = (updates: Record<string, string>) => {
   const params = new URLSearchParams();
 
-  // Add current filters
   params.set('type', typeFilter);
   if (searchValue) params.set('search', searchValue);
   if (categoryIds.length > 0) params.set('category_ids', categoryIds.join(','));
@@ -55,7 +53,6 @@ const buildFilterUrl = (updates: Record<string, string>) => {
   if (userId) params.set('user_id', userId);
   if (selectedMonth) params.set('month', selectedMonth);
 
-  // Add updates
   Object.entries(updates).forEach(([key, value]) => {
     if (value) {
       params.set(key, value);

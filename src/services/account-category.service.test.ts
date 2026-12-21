@@ -1,7 +1,3 @@
-/**
- * Unit tests for AccountCategoryService
- */
-
 import { describe, it, expect, mock } from 'bun:test';
 import { AccountCategoryService } from './account-category.service';
 import type { AccountCategory } from '@/lib/types/account';

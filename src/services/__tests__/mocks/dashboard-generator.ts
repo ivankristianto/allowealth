@@ -13,39 +13,24 @@ import type {
   AccountReminder,
 } from '../../dashboard.service';
 
-/**
- * Mock total accounts data
- */
 export interface MockTotalAccounts extends TotalAccounts {
   userId: string;
 }
 
-/**
- * Mock monthly spent data
- */
 export interface MockMonthlySpent extends MonthlySpent {
   userId: string;
   month: number;
   year: number;
 }
 
-/**
- * Mock budget health data
- */
 export interface MockBudgetHealth extends BudgetHealth {
   userId: string;
   month: number;
   year: number;
 }
 
-/**
- * Mock account reminder data
- */
 export type MockAccountReminder = AccountReminder;
 
-/**
- * Mock transaction data
- */
 export interface MockTransaction {
   id: string;
   userId: string;
@@ -62,9 +47,6 @@ export interface MockTransaction {
   updatedAt: Date;
 }
 
-/**
- * Complete mock dashboard data
- */
 export interface MockDashboardData {
   userId: string;
   totalAccounts: MockTotalAccounts;
@@ -81,7 +63,6 @@ class SeededRandom {
   private seed: number;
 
   constructor(seed: string) {
-    // Convert string seed to numeric seed
     this.seed = this.hashString(seed);
   }
 
@@ -106,12 +87,10 @@ class SeededRandom {
     return Math.floor(this.next() * (max - min + 1)) + min;
   }
 
-  // Returns random float between min and max
   nextFloat(min: number, max: number): number {
     return this.next() * (max - min) + min;
   }
 
-  // Returns random item from array
   nextItem<T>(array: T[]): T | undefined {
     if (array.length === 0) return undefined;
     const index = this.nextInt(0, array.length - 1);
@@ -119,9 +98,6 @@ class SeededRandom {
   }
 }
 
-/**
- * Generate mock total accounts data
- */
 function generateMockTotalAccounts(userId: string, rng: SeededRandom): MockTotalAccounts {
   const idr = rng.nextFloat(10_000_000, 100_000_000);
   const usd = rng.nextFloat(1_000, 10_000);
@@ -135,9 +111,6 @@ function generateMockTotalAccounts(userId: string, rng: SeededRandom): MockTotal
   };
 }
 
-/**
- * Generate mock monthly spent data
- */
 function generateMockMonthlySpent(
   userId: string,
   month: number,
@@ -145,7 +118,7 @@ function generateMockMonthlySpent(
   rng: SeededRandom
 ): MockMonthlySpent {
   const budget = rng.nextFloat(5_000_000, 15_000_000);
-  const percentage = rng.nextFloat(0.4, 1.3); // 40% to 130%
+  const percentage = rng.nextFloat(0.4, 1.3);
   const total = budget * percentage;
   const remaining = budget - total;
 
@@ -156,14 +129,11 @@ function generateMockMonthlySpent(
     total: String(Math.round(total)),
     budgetedTotal: String(Math.round(total)),
     budget: String(Math.round(budget)),
-    percentage: Math.round(percentage * 100 * 10) / 10, // Round to 1 decimal
+    percentage: Math.round(percentage * 100 * 10) / 10,
     remaining: String(Math.round(remaining)),
   };
 }
 
-/**
- * Generate mock budget health data
- */
 function generateMockBudgetHealth(
   userId: string,
   month: number,
@@ -184,7 +154,7 @@ function generateMockBudgetHealth(
 
   for (let i = 0; i < numAlerts; i++) {
     const budget = rng.nextFloat(500_000, 3_000_000);
-    const percentage = rng.nextFloat(0.8, 1.5); // 80% to 150%
+    const percentage = rng.nextFloat(0.8, 1.5);
     const spent = budget * percentage;
     const category = categories[i % categories.length];
 
@@ -201,7 +171,6 @@ function generateMockBudgetHealth(
     }
   }
 
-  // Sort by percentage descending
   alerts.sort((a, b) => b.percentage - a.percentage);
 
   const hasExceeded = alerts.some((a) => a.status === 'exceeded');
@@ -223,9 +192,6 @@ function generateMockBudgetHealth(
   };
 }
 
-/**
- * Generate mock account reminders
- */
 function generateMockAccountReminders(userId: string, rng: SeededRandom): MockAccountReminder[] {
   const accountTypes = ['bank_account', 'mutual_fund', 'bond', 'crypto', 'stock', 'other'] as const;
   const accountNames = [
@@ -274,16 +240,12 @@ function generateMockAccountReminders(userId: string, rng: SeededRandom): MockAc
     }
   }
 
-  // Sort by priority (high to low)
   const priorityValue = { high: 3, medium: 2, low: 1 };
   reminders.sort((a, b) => priorityValue[b.priority] - priorityValue[a.priority]);
 
   return reminders;
 }
 
-/**
- * Generate mock recent transactions
- */
 function generateMockRecentTransactions(userId: string, rng: SeededRandom): MockTransaction[] {
   const categories = [
     { id: 'cat-1', name: 'Food & Dining' },
@@ -362,7 +324,6 @@ function generateMockRecentTransactions(userId: string, rng: SeededRandom): Mock
     }
   }
 
-  // Sort by date descending
   transactions.sort((a, b) => b.transactionDate.getTime() - a.transactionDate.getTime());
 
   return transactions;
@@ -405,9 +366,6 @@ export function generateMockDashboardData(
   };
 }
 
-/**
- * Generate mock accounts array
- */
 export function generateMockAccounts(userId: string, count: number = 5) {
   const rng = new SeededRandom(userId);
   const accountTypes = ['bank_account', 'mutual_fund', 'bond', 'crypto', 'stock', 'other'] as const;
@@ -436,9 +394,6 @@ export function generateMockAccounts(userId: string, count: number = 5) {
   }));
 }
 
-/**
- * Generate mock exchange rate
- */
 export function generateMockExchangeRate(from: Currency, to: Currency) {
   return {
     id: `rate-${from}-${to}-${Date.now()}`,

@@ -1,7 +1,3 @@
-/**
- * Unit tests for EmailVerificationService
- */
-
 import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { EmailVerificationService } from './email-verification.service';
 import { db } from '@/db/index';
@@ -50,7 +46,6 @@ describe('EmailVerificationService', () => {
     testWorkspaceId = nanoid();
     testUserId = nanoid();
 
-    // Create test workspace
     await db.insert(workspaces).values({
       id: testWorkspaceId,
       name: 'Test Workspace',
@@ -59,7 +54,6 @@ describe('EmailVerificationService', () => {
       updated_at: new Date(),
     });
 
-    // Create test user
     await db.insert(users).values({
       id: testUserId,
       email: `test-${nanoid(8)}@example.com`,
@@ -96,7 +90,6 @@ describe('EmailVerificationService', () => {
       expect(token).toBeTruthy();
       expect(token.length).toBe(64);
 
-      // Verify token in database
       const dbToken = await db
         .select()
         .from(emailVerificationTokens)
@@ -107,7 +100,6 @@ describe('EmailVerificationService', () => {
       expect(dbToken[0].token).not.toBe(token);
       expect(dbToken[0].token).toBe(await hashOpaqueToken(token));
 
-      // Check expiration is ~24 hours from now
       const expiresIn = dbToken[0].expires_at.getTime() - Date.now();
       expect(expiresIn).toBeGreaterThan(23 * 60 * 60 * 1000);
       expect(expiresIn).toBeLessThan(25 * 60 * 60 * 1000);
@@ -353,10 +345,8 @@ describe('EmailVerificationService', () => {
     it('should be idempotent for already verified users', async () => {
       const token = await service.createVerificationToken(testUserId);
 
-      // Verify once
       await service.verifyEmail(token);
 
-      // Create new token and verify again
       const token2 = await service.createVerificationToken(testUserId);
       const result = await service.verifyEmail(token2);
 
@@ -370,7 +360,6 @@ describe('EmailVerificationService', () => {
 
       await service.verifyEmail(token2);
 
-      // All tokens should be deleted
       const remainingTokens = await db
         .select()
         .from(emailVerificationTokens)

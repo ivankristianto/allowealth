@@ -469,7 +469,6 @@ for (const { path, steps, widths = WIDTHS } of PAGES) {
   }
 }
 
-/** Holds every matching request until release() is called. */
 async function holdRequests(page: Page, pattern: string) {
   const held: Route[] = [];
   let holding = true;
@@ -620,7 +619,6 @@ for (const width of WIDTHS) {
       emptyState: !!document.getElementById('empty-state')?.getClientRects().length,
     }));
 
-    // With no rows to keep, the skeleton takes the empty state's place instead of stacking on it
     const pass = held.skeleton && !held.emptyState && !after.skeleton && after.emptyState;
     record(`loading empty ${width}`, {
       checks: [

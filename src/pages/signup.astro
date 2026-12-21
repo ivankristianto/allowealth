@@ -23,7 +23,6 @@ import { getGoogleAuthErrorMessage } from '@/services/auth.service';
 import { spinnerClass } from '@/lib/ui/spinner';
 import { divider } from '@/lib/ui/divider';
 
-// Get query params
 const url = new URL(Astro.request.url);
 const token = url.searchParams.get('token');
 const error = url.searchParams.get('error');
@@ -31,7 +30,6 @@ const signupMode = getSignupMode();
 const registrationPaused = Boolean(getMfaGeneration());
 const isPublicSignupEnabled = signupMode === 'public';
 
-// Error messages mapping
 const errorMessages: Record<string, string> = {
   account_not_linked:
     'Sign in with your existing method first, then connect Google from Settings > Security.',
@@ -106,7 +104,6 @@ if (token && !registrationPaused) {
   } catch (err: unknown) {
     const errorCode = getInvitationErrorCode(err);
 
-    // Handle specific error codes
     if (errorCode === 'INVITATION_NOT_FOUND') {
       invitationError = 'This invitation link is invalid or has been revoked.';
     } else if (errorCode === 'INVITATION_EXPIRED') {
@@ -119,7 +116,6 @@ if (token && !registrationPaused) {
   }
 }
 
-// Get CSP nonce from middleware
 const cspNonce = Astro.locals.cspNonce || '';
 
 const isMissingInvitationToken = !token;

@@ -4,11 +4,9 @@
  * status line and the Budget Allocations bar, which opens itself on wide containers.
  */
 
-// Internal aliases - lib
 import { getBudgetStatus, sanitizeColor } from '@/lib/utils/budget';
 import { getRemainingBudgetMetric } from '@/lib/utils/budget-summary';
 
-// Internal aliases - components
 import StatLabel from '@components/atoms/StatLabel.astro';
 import AllocationBar from '@components/molecules/AllocationBar.astro';
 import SummaryStrip from '@components/molecules/SummaryStrip.astro';
@@ -50,7 +48,6 @@ const {
   criticalCount = 0,
 } = Astro.props;
 
-// Calculate derived values
 const overallUsage = totalAllocated > 0 ? (totalSpent / totalAllocated) * 100 : 0;
 const usageStatus = getBudgetStatus(overallUsage);
 const remainingMetric = getRemainingBudgetMetric(totalAllocated, totalSpent);
@@ -83,15 +80,12 @@ const summaryItems: SummaryStripItem[] = [
   },
 ];
 
-// Sort distribution by weight (largest first)
 const sortedDistribution = [...distribution].sort((a, b) => b.weight - a.weight);
 
-// Take top N for legend display, combine rest as "Others"
 const topCategories = sortedDistribution.slice(0, MAX_LEGEND_ITEMS);
 const remainingCategories = sortedDistribution.slice(MAX_LEGEND_ITEMS);
 const othersWeight = remainingCategories.reduce((sum, item) => sum + item.weight, 0);
 
-// Build display distribution with "Others" if there are remaining categories
 const displayDistribution: DistributionItem[] =
   othersWeight > 0
     ? [...topCategories, { name: 'Others', weight: othersWeight, color: OTHERS_COLOR }]

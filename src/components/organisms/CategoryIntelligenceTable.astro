@@ -52,7 +52,6 @@ const {
   currency = 'IDR',
 } = Astro.props;
 
-// Calculate percentage for each category
 const categoriesWithPercentage = categories.map((cat) => {
   const budget = cat.budgetLimit == null ? null : String(cat.budgetLimit);
   const status = budget === null ? null : calculateBudgetStatus(budget, String(cat.spent));

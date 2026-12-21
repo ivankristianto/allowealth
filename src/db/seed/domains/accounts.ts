@@ -1,10 +1,6 @@
 import { SEEDER_CONFIG } from '../config';
 /* eslint-disable no-console -- Console output is intentional for seeder progress feedback */
 
-/**
- * Accounts Seeder
- */
-
 import { db } from '@/db';
 import {
   accounts,
@@ -30,7 +26,6 @@ const MEMBER_OWNED_ACCOUNTS = new Set([
   'Car Loan - Innova',
 ]);
 
-// Combined list of all accounts for lookup
 const getAllAccounts = () => [...getPaymentAccounts(), ...getLoanAccounts(), ...getAccountTypes()];
 
 function calculateHistoricalBalance(
@@ -67,7 +62,6 @@ export async function seedAccounts(
 
   const ownerFor = (name: string) => (MEMBER_OWNED_ACCOUNTS.has(name) ? memberUserId : userId);
 
-  // First, seed payment accounts (cash, bank accounts, credit cards, e-wallets)
   for (const account of getPaymentAccounts()) {
     const id = nanoid();
     const categoryId = accountCategoryMap.get(account.type) || null;
@@ -98,7 +92,6 @@ export async function seedAccounts(
     accountMap.set(account.name, id);
   }
 
-  // Then, seed investment accounts
   for (const account of getAccountTypes()) {
     const id = nanoid();
     const categoryId = accountCategoryMap.get(account.type) || null;
@@ -125,7 +118,6 @@ export async function seedAccounts(
     accountMap.set(account.name, id);
   }
 
-  // Seed loan accounts (debt class)
   for (const loan of getLoanAccounts()) {
     const id = nanoid();
     const categoryId = accountCategoryMap.get(loan.type) || null;
@@ -197,7 +189,6 @@ export async function seedAccountHistory(accountMap: Map<string, string>): Promi
       const monthDate = new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1);
 
       if (monthsAgo <= 2) {
-        // Recent months: biweekly entries (1st and 15th)
         for (const day of [1, 15]) {
           const recordedAt = new Date(
             monthDate.getFullYear(),
@@ -227,7 +218,6 @@ export async function seedAccountHistory(accountMap: Map<string, string>): Promi
           historyCount++;
         }
       } else {
-        // Older months: just month-end entry
         const lastDay = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
         const recordedAt = new Date(
           monthDate.getFullYear(),
@@ -263,9 +253,6 @@ export async function seedAccountHistory(accountMap: Map<string, string>): Promi
   return historyCount;
 }
 
-/**
- * Seed account update reminders
- */
 export async function seedAccountUpdateReminders(
   workspaceId: string,
   userId: string,
@@ -276,7 +263,6 @@ export async function seedAccountUpdateReminders(
   const now = new Date();
   let reminderCount = 0;
 
-  // Create update reminders for savings and investment accounts
   const investmentAccountIds = [
     'Jenius - 8812',
     'CIMB - 4410',
@@ -307,7 +293,6 @@ export async function seedAccountUpdateReminders(
     reminderCount++;
   }
 
-  // Create update reminders for loan accounts
   const loanAccountIds = ['Home Mortgage - BSD', 'Car Loan - Innova']
     .map((name) => accountMap.get(name))
     .filter((id): id is string => !!id);
@@ -365,7 +350,6 @@ export async function seedAccountSnapshots(
     // Get market growth factor (simulated - older months have lower values)
     const monthsAgo = (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month);
     for (const accountId of snapshotAccountIds) {
-      // Find account balance
       const accountName = [...accountMap.entries()].find(([, id]) => id === accountId)?.[0];
       const accountConfig = getAllAccounts().find((a) => a.name === accountName);
       if (!accountConfig) continue;

@@ -26,9 +26,6 @@ export const USER_META_KEYS = {
   PENDING_EMAIL: 'pending_email',
 } as const;
 
-/**
- * Type for valid meta key values
- */
 export type UserMetaKey = (typeof USER_META_KEYS)[keyof typeof USER_META_KEYS];
 
 /**
@@ -95,17 +92,11 @@ const META_KEY_OPTIONS = [
 
 const INVALID_META_KEY_MESSAGE = `Invalid meta key. Must be one of: ${VALID_META_KEYS.join(', ')}`;
 
-/**
- * Schema to validate meta key
- */
 export const metaKeySchema = pipe(
   string(INVALID_META_KEY_MESSAGE),
   picklist(META_KEY_OPTIONS, INVALID_META_KEY_MESSAGE)
 );
 
-/**
- * Check if a string is a valid meta key
- */
 export function isValidMetaKey(key: string): key is UserMetaKey {
   return VALID_META_KEYS.includes(key as UserMetaKey);
 }
@@ -117,7 +108,6 @@ export function isValidMetaKey(key: string): key is UserMetaKey {
  * @returns The validated value or throws when validation fails
  */
 export function validateMetaValue(key: UserMetaKey, value: string): string {
-  // Check value size limit using actual byte length (not character count)
   const byteLength = new TextEncoder().encode(value).length;
   if (byteLength > META_VALUE_MAX_SIZE) {
     throw new Error(`Meta value exceeds maximum size of ${META_VALUE_MAX_SIZE} bytes`);
@@ -137,9 +127,6 @@ export interface UserSettings {
   theme: string;
 }
 
-/**
- * Default user settings
- */
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   showConvertedTotals: true,
   showIndividualCurrencies: true,
@@ -147,9 +134,6 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   theme: 'system',
 };
 
-/**
- * Convert string meta value to boolean
- */
 export function metaValueToBoolean(
   value: string | null | undefined,
   defaultValue: boolean
@@ -158,9 +142,6 @@ export function metaValueToBoolean(
   return value === 'true';
 }
 
-/**
- * Convert boolean to meta value string
- */
 export function booleanToMetaValue(value: boolean): string {
   return value ? 'true' : 'false';
 }

@@ -62,16 +62,10 @@ export class PerfCollector {
     this.startTime = performance.now();
   }
 
-  /**
-   * Record a cache hit
-   */
   cacheHit(): void {
     this.cacheHits++;
   }
 
-  /**
-   * Record a cache miss
-   */
   cacheMiss(): void {
     this.cacheMisses++;
   }
@@ -112,16 +106,10 @@ export class PerfCollector {
     return /(?:accountCount|chunkCount|historyRowsFetched)$/.test(name);
   }
 
-  /**
-   * Get all recorded processing phases
-   */
   getPhases(): readonly TimedOperation[] {
     return this.phases;
   }
 
-  /**
-   * Get total duration of all recorded phases
-   */
   getTotalPhaseTime(): number {
     return this.phases.reduce((sum, phase) => {
       return this.isCounterPhase(phase.name) ? sum : sum + phase.durationMs;
@@ -139,9 +127,6 @@ export class PerfCollector {
     this.milestones.push({ name, durationMs: this.getTotalTime() });
   }
 
-  /**
-   * Get all recorded milestones
-   */
   getMilestones(): readonly TimedOperation[] {
     return this.milestones;
   }
@@ -162,9 +147,6 @@ export class PerfCollector {
     this.dialect = dialect;
   }
 
-  /**
-   * Get the database dialect
-   */
   getDialect(): string {
     return this.dialect;
   }
@@ -178,58 +160,34 @@ export class PerfCollector {
     this.cacheDriver = driver;
   }
 
-  /**
-   * Mark the start of rendering phase
-   */
   startRender(): void {
     this.renderStartTime = performance.now();
   }
 
-  /**
-   * Mark the end of rendering phase
-   */
   endRender(): void {
     this.renderEndTime = performance.now();
   }
 
-  /**
-   * Get the total number of cache hits
-   */
   getCacheHits(): number {
     return this.cacheHits;
   }
 
-  /**
-   * Get the total number of cache misses
-   */
   getCacheMisses(): number {
     return this.cacheMisses;
   }
 
-  /**
-   * Get all recorded database queries
-   */
   getDbQueries(): readonly TimedOperation[] {
     return this.dbQueries;
   }
 
-  /**
-   * Get all recorded service operations
-   */
   getServices(): readonly TimedOperation[] {
     return this.services;
   }
 
-  /**
-   * Get the route
-   */
   getRoute(): string {
     return this.route;
   }
 
-  /**
-   * Get the cache driver name
-   */
   getCacheDriver(): string {
     return this.cacheDriver;
   }
@@ -262,16 +220,10 @@ export class PerfCollector {
     return this.getTotalDbTime();
   }
 
-  /**
-   * Get total duration of all DB queries
-   */
   getTotalDbTime(): number {
     return this.dbQueries.reduce((sum, q) => sum + q.durationMs, 0);
   }
 
-  /**
-   * Get render duration in milliseconds
-   */
   getRenderTime(): number | null {
     if (this.renderStartTime === null || this.renderEndTime === null) {
       return null;
@@ -334,7 +286,7 @@ export class PerfCollector {
   private sanitizeCommentField(value: string): string {
     return value
       .replace(/-->/g, '==>') // Prevent comment close
-      .replace(/--/g, '- -') // Break double-dash sequences
+      .replace(/--/g, '- -')
       .replace(/</g, '&lt;') // Prevent tag injection
       .replace(/>/g, '&gt;'); // Prevent any remaining close sequences
   }
@@ -363,7 +315,6 @@ export class PerfCollector {
   toHtmlComment(): string {
     const lines: string[] = [];
 
-    // Header
     lines.push('');
     lines.push(`[PERF DEBUG] ${this.formatTimestamp()}`);
 
@@ -372,7 +323,6 @@ export class PerfCollector {
       lines.push(`Route: ${this.sanitizeCommentField(this.route)}`);
     }
 
-    // Database dialect
     if (this.dialect) {
       lines.push(`Dialect: ${this.sanitizeCommentField(this.dialect)}`);
     }
@@ -437,13 +387,11 @@ export class PerfCollector {
       }
     }
 
-    // Render time
     const renderTime = this.getRenderTime();
     if (renderTime !== null) {
       lines.push(`Render: ${this.formatDuration(renderTime)}`);
     }
 
-    // Memory usage
     const memoryMb = this.getMemoryUsage();
     if (memoryMb !== null) {
       lines.push(`Memory: ${memoryMb} MB`);

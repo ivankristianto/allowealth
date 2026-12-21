@@ -28,9 +28,6 @@ type BunDatabase = any;
  */
 type BunStatement = any;
 
-/**
- * Ensure the database directory exists
- */
 function ensureDatabaseDir(dbPath: string): void {
   const dir = path.dirname(dbPath);
   if (!fs.existsSync(dir)) {
@@ -45,7 +42,6 @@ function ensureDatabaseDir(dbPath: string): void {
  * @returns DatabaseDriver instance with raw SQLite connection
  */
 export function createBunDriver(dbPath: string): DatabaseDriver & { _raw: BunDatabase } {
-  // Ensure the database directory exists
   ensureDatabaseDir(dbPath);
 
   // Load bun:sqlite via createRequire to work in Vite SSR context

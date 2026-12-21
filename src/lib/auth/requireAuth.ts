@@ -52,7 +52,6 @@ export type AuthCheckResult = Response | null;
  * ```
  */
 export function requireAuth(astro: any, redirectTo: string = '/login'): AuthCheckResult {
-  // Check if user is authenticated
   if (!astro.locals?.user) {
     // User is not authenticated - redirect to login
     const returnUrl = astro.url.pathname + astro.url.search;
@@ -172,7 +171,6 @@ export function requireAdmin(astro: any): AuthCheckResult {
   const authResult = requireAuth(astro);
   if (authResult) return authResult;
 
-  // Check if user has admin role
   if (astro.locals?.user?.role !== 'admin') {
     return new Response(JSON.stringify({ error: 'Admin access required' }), {
       status: 403,

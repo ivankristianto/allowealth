@@ -44,9 +44,6 @@ export interface Props {
    * Use with <slot name="icon"> in the component usage
    */
   icon?: boolean;
-  /**
-   * Test ID for E2E testing
-   */
   'data-testid'?: string;
   /**
    * Optional current email marker used by profile form change-detection logic.
@@ -77,26 +74,23 @@ const {
   'data-current-email': dataCurrentEmail = '',
 } = Astro.props;
 
-// Check if input has an icon slot
 const hasIcon = icon || Astro.slots.has('icon');
 
 // Base input styles aligned with Allowealth v1.0.0 design system
 // Height: 2.5rem (40px), Font size: 0.75rem (12px)
 const inputClasses = [
   'input w-full h-10 rounded-lg border border-edge',
-  // Adjust padding based on icon presence
   hasIcon ? 'pt-2 pb-2 pl-10 pr-3' : 'pt-2 pb-2 pl-3 pr-10',
-  'text-xs', // Font size: 0.75rem (12px)
-  'bg-surface-raised', // Theme-aware background
+  'text-xs',
+  'bg-surface-raised',
   'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
-  error && 'input-invalid border-danger', // Error state with border-danger
+  error && 'input-invalid border-danger',
   disabled && 'opacity-50 cursor-not-allowed',
   className,
 ]
   .filter(Boolean)
   .join(' ');
 
-// Build aria-describedby value: combine inline error ID with external describedBy IDs
 const ariaDescribeIds = [error && errorMessage && id ? `${id}-error` : null, describedBy]
   .filter(Boolean)
   .join(' ')

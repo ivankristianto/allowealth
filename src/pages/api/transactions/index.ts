@@ -153,7 +153,6 @@ export const GET: APIRoute = async (context) => {
     const rawTransactions = await transactionService.findAll(filters, perf);
     const total = await transactionService.count(filters, perf);
 
-    // Transform to TransactionOutput format
     const transactions = rawTransactions.map(transformTransaction);
 
     // JSON callers get the summary narrowed by account and member, as before
@@ -172,7 +171,6 @@ export const GET: APIRoute = async (context) => {
     }
 
     if (render.wantsHtml()) {
-      // Render HTML fragments using Astro Container API
       const container = await AstroContainer.create();
 
       // Get the requested partial (_partial param: list, summary, chips, pagination, or all)
@@ -300,7 +298,6 @@ export const GET: APIRoute = async (context) => {
       return render.html(renderPartials(parts));
     }
 
-    // Default: Return JSON response
     return successResponse({
       transactions,
       pagination: {

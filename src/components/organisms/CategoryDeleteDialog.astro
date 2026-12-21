@@ -64,16 +64,12 @@ const { id } = Astro.props;
     showConfirmError,
   } from '@/components/molecules/ConfirmationModal.client';
 
-  // Track which dialog containers have been initialized
   const initializedContainers = new WeakSet<Element>();
 
-  // Store current category ID for deletion
   let currentCategoryId = '';
 
-  // Initialize category delete dialog containers
   function initCategoryDeleteDialogs() {
     document.querySelectorAll('[data-category-delete-dialog-container]').forEach((container) => {
-      // Skip if already initialized
       if (initializedContainers.has(container)) return;
       initializedContainers.add(container);
 
@@ -89,20 +85,16 @@ const { id } = Astro.props;
 
       if (!modal || !confirmButton) return;
 
-      // Cancel button - close dialog
       cancelButton?.addEventListener('click', () => {
         resetConfirmationModal(confirmButton, errorElement);
         closeConfirmationModal(modal);
       });
 
-      // Confirm delete button
       confirmButton.addEventListener('click', async () => {
         if (!currentCategoryId) return;
 
-        // Clear errors
         clearConfirmError(errorElement);
 
-        // Show loading state
         setConfirmLoading(confirmButton, true);
 
         try {
@@ -116,23 +108,19 @@ const { id } = Astro.props;
             throw new Error(result.error?.message || 'Failed to delete category');
           }
 
-          // Success
           addToast('Category deleted successfully!', 'success');
           closeConfirmationModal(modal);
 
-          // Reload page to show updated categories
           const url = new URL(window.location.href);
           navigate(url.pathname + url.search);
         } catch (err) {
           const message = err instanceof Error ? err.message : 'Failed to delete category';
           showConfirmError(errorElement, message);
         } finally {
-          // Reset button state
           setConfirmLoading(confirmButton, false);
         }
       });
 
-      // Expose function to open dialog with category info
       (window as any).openDeleteCategoryDialog = (
         categoryId: string,
         categoryName: string,
@@ -142,7 +130,6 @@ const { id } = Astro.props;
         currentCategoryId = categoryId;
         clearConfirmError(errorElement);
 
-        // Populate category info
         if (categoryNameEl) {
           categoryNameEl.textContent = categoryName;
         }
@@ -186,13 +173,11 @@ const { id } = Astro.props;
     });
   }
 
-  // Initialize on DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initCategoryDeleteDialogs);
   } else {
     initCategoryDeleteDialogs();
   }
 
-  // Re-initialize on Astro page transitions
   document.addEventListener('astro:page-load', initCategoryDeleteDialogs);
 </script>

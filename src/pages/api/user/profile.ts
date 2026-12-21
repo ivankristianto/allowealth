@@ -59,7 +59,6 @@ export const GET: APIRoute = async (context) => {
       return errorResponse('User not found', 404, 'USER_NOT_FOUND');
     }
 
-    // Get user settings from meta
     const settings = await userMetaService.getUserSettings(auth.userId);
     const pendingEmail = await emailVerificationService.getPendingEmailChange(auth.userId);
 

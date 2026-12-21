@@ -1,4 +1,3 @@
-/** Saves the FIRE plan form through PUT /api/settings/fire. */
 import { setButtonLoading } from '@/lib/client-utils';
 import type { UpdateFireSettingsInput } from '@/lib/contracts/fire-analytics';
 import { REAL_RETURN_RANGE, TARGET_AGE_RANGE } from '@/lib/fire/plan-limits';
@@ -50,7 +49,6 @@ function initFirePlanForm(): void {
       await sendJson('/api/settings/fire', 'PUT', readFirePlan(data));
       addToast('FIRE plan saved', 'success');
     } catch (error) {
-      // The server names the field when it can; anything else goes in the form's own alert
       const fields = error instanceof SettingsRequestError ? error.fields : {};
       if (showFieldErrors(form, fields)) return;
       if (errorBox) {

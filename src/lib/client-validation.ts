@@ -17,9 +17,6 @@
 
 import { PASSWORD_MIN_LENGTH, PASSWORD_REGEX_SOURCES } from './validation';
 
-/**
- * Result of form validation
- */
 export interface ValidationResult {
   isValid: boolean;
   errors: string[];
@@ -123,25 +120,21 @@ export function validateRegistrationForm(
 ): ValidationResult {
   const errors: string[] = [];
 
-  // Validate name
   const nameError = validateName(data.name);
   if (nameError) {
     errors.push(nameError);
   }
 
-  // Validate email format
   const emailError = validateEmail(data.email, emailInput);
   if (emailError) {
     errors.push(emailError);
   }
 
-  // Validate password requirements
   const passwordError = validatePassword(data.password);
   if (passwordError) {
     errors.push(passwordError);
   }
 
-  // Validate password match
   const matchError = validatePasswordMatch(data.password, data['confirm-password']);
   if (matchError) {
     errors.push(matchError);
@@ -216,5 +209,4 @@ declare global {
   }
 }
 
-// Ensure this is treated as a module
 export {};

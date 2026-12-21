@@ -56,7 +56,6 @@ export abstract class BasePage {
    * @returns Parsed number (0 if parsing fails)
    */
   protected parseCurrency(text: string): number {
-    // Strip currency symbols and whitespace, keep digits, dots, commas, minus
     let cleaned = text.replace(/[^0-9.,\-]/g, '');
     if (!cleaned) return 0;
 

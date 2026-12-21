@@ -20,9 +20,9 @@ export interface TransactionFilters {
   search: string;
   user_id: string;
   category_id: string;
-  category_ids: string[]; // Support multiple categories
+  category_ids: string[];
   account_id: string;
-  account_ids: string[]; // Support multiple accounts
+  account_ids: string[];
   currency: Currency | '';
   start_date: string;
   end_date: string;
@@ -30,7 +30,6 @@ export interface TransactionFilters {
   month: string;
 }
 
-// Initial filter state
 const initialFilters: TransactionFilters = {
   type: 'expense',
   search: '',
@@ -46,7 +45,6 @@ const initialFilters: TransactionFilters = {
   month: '',
 };
 
-// Filter state map
 export const transactionFiltersStore = map<TransactionFilters>(initialFilters);
 
 /**
@@ -63,9 +61,6 @@ export function initFiltersFromSSR(filters: Partial<TransactionFilters>): void {
   transactionFiltersStore.set(newFilters);
 }
 
-/**
- * Reset all filters to initial values
- */
 export function resetFilters(): void {
   const resetState = {
     ...initialFilters,

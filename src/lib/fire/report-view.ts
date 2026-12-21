@@ -246,7 +246,6 @@ export function buildFireSimulator(summary: FireSummaryResponse): FireSimulatorM
   };
 }
 
-/** Runs the projection for a summary and shapes it as the projection route's response. */
 export function buildFireProjection(
   summary: FireSummaryResponse,
   options: ProjectionOptions
@@ -332,7 +331,6 @@ export function groupFireCategories(
   };
 }
 
-/** True when the range has any income or spending the totals could count. */
 export function hasCashflow(summary: Pick<FireSummaryResponse, 'monthly'>): boolean {
   return summary.monthly.some((row) => /[1-9]/.test(row.income) || /[1-9]/.test(row.gross_expense));
 }

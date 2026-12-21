@@ -20,7 +20,6 @@ export interface CategoryIconOption {
   value: string;
   /** Display label for the dropdown */
   label: string;
-  /** Category grouping for better UX */
   group: 'expense' | 'income' | 'general';
 }
 
@@ -28,12 +27,10 @@ export interface CategoryIconOption {
  * Supported icons organized by category type
  */
 export const SUPPORTED_CATEGORY_ICONS = [
-  // Expense - Housing & Home
   { value: 'house', label: 'House', group: 'expense' },
   { value: 'home', label: 'Home', group: 'expense' },
   { value: 'hammer', label: 'Hammer (Renovation)', group: 'expense' },
 
-  // Expense - Food & Groceries
   { value: 'shopping-cart', label: 'Shopping Cart', group: 'expense' },
   { value: 'shopping-basket', label: 'Shopping Basket', group: 'expense' },
   { value: 'utensils', label: 'Utensils (Dining)', group: 'expense' },
@@ -42,16 +39,13 @@ export const SUPPORTED_CATEGORY_ICONS = [
   { value: 'car', label: 'Car', group: 'expense' },
   { value: 'plane', label: 'Plane (Travel)', group: 'expense' },
 
-  // Expense - Entertainment
   { value: 'film', label: 'Film (Entertainment)', group: 'expense' },
   { value: 'smile', label: 'Smile (Entertainment)', group: 'expense' },
   { value: 'tv', label: 'TV (Entertainment)', group: 'expense' },
 
-  // Expense - Utilities & Bills
   { value: 'zap', label: 'Zap (Utilities)', group: 'expense' },
   { value: 'shield', label: 'Shield (Insurance)', group: 'expense' },
 
-  // Expense - Work & Business
   { value: 'briefcase', label: 'Briefcase (Work)', group: 'expense' },
   { value: 'user', label: 'User (Personal)', group: 'expense' },
   { value: 'users', label: 'Users (Family/Staff)', group: 'expense' },
@@ -70,7 +64,6 @@ export const SUPPORTED_CATEGORY_ICONS = [
   { value: 'wallet', label: 'Wallet', group: 'expense' },
   { value: 'repeat', label: 'Repeat (Recurring)', group: 'expense' },
 
-  // Income icons
   { value: 'banknote', label: 'Banknote (Income)', group: 'income' },
   { value: 'trending-up', label: 'Trending Up (Investment)', group: 'income' },
   { value: 'circle-dollar-sign', label: 'Dollar Sign', group: 'income' },
@@ -111,9 +104,6 @@ export function resolveCategoryIcon(stored: string | null | undefined): Category
   return isCategoryIconKey(key) ? key : DEFAULT_CATEGORY_ICON;
 }
 
-/**
- * Get default icon for a category type
- */
 export function getDefaultIconForType(type: 'expense' | 'income'): CategoryIconKey {
   return type === 'expense' ? 'tag' : 'banknote';
 }

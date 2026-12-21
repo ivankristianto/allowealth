@@ -38,14 +38,12 @@ let migrationInFlight: Promise<void> | null = null;
 export const installerGuard: MiddlewareHandler = async (context, next) => {
   const { pathname } = context.url;
 
-  // Skip static assets
   if (isStaticAssetPath(pathname)) {
     return next();
   }
 
   // Fast path: if we already confirmed setup is complete this process, skip checks
   if (setupComplete) {
-    // Still redirect /installer to /login
     if (pathname === '/installer' || pathname.startsWith('/api/installer/')) {
       return context.redirect('/login', 302);
     }
@@ -84,14 +82,12 @@ export const installerGuard: MiddlewareHandler = async (context, next) => {
 
   // Step 2: Check users. The open connection sees the tables the migrator just created.
   if (!hasUsers(db)) {
-    // Allow installer routes through
     if (INSTALLER_PATHS.some((p) => pathname === p || pathname.startsWith(p))) {
       return next();
     }
     return context.redirect('/installer', 302);
   }
 
-  // Setup is complete — set flag and redirect away from installer
   setupComplete = true;
 
   if (pathname === '/installer' || pathname.startsWith('/api/installer/')) {

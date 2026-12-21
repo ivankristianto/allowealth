@@ -21,10 +21,8 @@ export function buildReportUrl(basePath: string, state: ReportState): string {
   return `${basePath}?${params.toString()}`;
 }
 
-/** Report section identifiers. */
 export type ReportSection = 'overview' | 'expenses' | 'income';
 
-/** Map section → base path. */
 export const REPORT_SECTION_PATHS: Record<ReportSection, string> = {
   overview: '/reports',
   expenses: '/reports/expenses',

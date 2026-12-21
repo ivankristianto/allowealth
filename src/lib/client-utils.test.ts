@@ -93,7 +93,6 @@ describe('setButtonLoading', () => {
   let button: HTMLButtonElement;
 
   beforeEach(() => {
-    // Create a mock button element for testing
     button = {
       disabled: false,
       innerHTML: 'Submit',
@@ -161,7 +160,6 @@ describe('setButtonLoading', () => {
     button.innerHTML = 'Changed Content';
     setButtonLoading(button, true);
 
-    // Should keep the first stored content
     expect(button.dataset.originalContent).toBe('First Content');
   });
 
@@ -184,22 +182,18 @@ describe('setButtonLoading', () => {
   it('should handle multiple loading state toggles', () => {
     button.innerHTML = 'Submit';
 
-    // First toggle
     setButtonLoading(button, true);
     expect(button.disabled).toBe(true);
     expect(button.innerHTML).toContain('animate-spin');
 
-    // Second toggle (restore)
     setButtonLoading(button, false);
     expect(button.disabled).toBe(false);
     expect(button.innerHTML).toBe('Submit');
 
-    // Third toggle (loading again)
     setButtonLoading(button, true);
     expect(button.disabled).toBe(true);
     expect(button.innerHTML).toContain('animate-spin');
 
-    // Fourth toggle (restore again)
     setButtonLoading(button, false);
     expect(button.disabled).toBe(false);
     expect(button.innerHTML).toBe('Submit');
@@ -210,19 +204,16 @@ describe('setButtonLoading', () => {
     button.innerHTML = originalContent;
     setButtonLoading(button, true);
 
-    // Simulate external code modifying the button
     button.innerHTML = 'Modified';
 
     setButtonLoading(button, false);
 
-    // Should restore to original, not modified
     expect(button.innerHTML).toBe(originalContent);
   });
 
   it('should use current innerHTML as fallback if no original content stored', () => {
     button.innerHTML = 'Fallback Test';
 
-    // Directly restore without setting loading first
     setButtonLoading(button, false);
 
     expect(button.disabled).toBe(false);

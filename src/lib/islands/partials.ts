@@ -9,7 +9,6 @@ export function partialMarker(name: string): string {
   return `<!-- PARTIAL:${name} -->`;
 }
 
-/** Joins rendered partials into one response body; undefined entries are left out. */
 export function renderPartials(parts: Record<string, string | undefined>): string {
   return Object.entries(parts)
     .filter((entry): entry is [string, string] => entry[1] !== undefined)

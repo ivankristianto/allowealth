@@ -51,7 +51,6 @@ function initAccountSearch(): void {
     { signal }
   );
 
-  // Support clearing via Escape key
   input.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {

@@ -28,7 +28,6 @@ export const DEMO_SUPER_ADMIN = {
   role: 'super_admin' as const,
 };
 
-// Snapshot growth rate
 export const SNAPSHOT_GROWTH_RATE = 0.05; // 5% growth per month for snapshots
 
 // Global seeder configuration

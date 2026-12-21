@@ -42,18 +42,15 @@ import { isValidCurrency } from '@/lib/constants/currency';
 const user = Astro.locals.user;
 const currentPath = '/budget';
 
-// Early guard clause - redirect to login if user is not authenticated
 // This should never happen due to ProtectedLayout, but provides type safety
 if (!hasWorkspace(user)) {
   return Astro.redirect('/login');
 }
 
-// Get query parameters for month/year selection
 const url = new URL(Astro.request.url);
 const yearParam = url.searchParams.get('year');
 const monthParam = url.searchParams.get('month');
 
-// Parse and validate year/month parameters with strict numeric validation
 const { year: currentYear, month: currentMonth } = await workspaceMetaService.getWorkspaceDateParts(
   user.workspaceId
 );
@@ -86,7 +83,6 @@ const selectedCurrency =
     ? activeCurrencyCookie
     : workspaceCurrencyConfig.primary;
 
-// Canonicalize URL if invalid params were provided
 const hasInvalidParams =
   (yearParam !== null && !isValidYear) || (monthParam !== null && !isValidMonth);
 
@@ -97,7 +93,6 @@ if (hasInvalidParams) {
   return Astro.redirect(canonicalUrl.pathname + '?' + canonicalUrl.searchParams.toString());
 }
 
-// Get budget data from service
 let budgetData: BudgetSummaryType | null = null;
 let error: string | null = null;
 
@@ -122,11 +117,9 @@ const nextMonthDate = new Date(selectedYear, selectedMonth, 1);
 const nextMonthYear = nextMonthDate.getFullYear();
 const nextMonth = nextMonthDate.getMonth() + 1;
 
-// Check if next month is in the future
 const isNextMonthInFuture =
   nextMonthYear > currentYear || (nextMonthYear === currentYear && nextMonth > currentMonth);
 
-// Check whether next month already has budgets.
 let hasNextMonthBudgets = false;
 try {
   hasNextMonthBudgets = await budgetService.hasBudgetsForMonth(
@@ -166,7 +159,6 @@ const existingBudgets = await budgetService.findAllBudgets(
   selectedCurrency
 );
 
-// Map budgets to the format needed by SetNewBudgetModal
 const budgetsForModal = existingBudgets.map((b) => ({
   id: b.id,
   category_id: b.category_id,
@@ -185,10 +177,8 @@ const expenseCategoriesWithBudgets = expenseCategories.map((cat) => ({
   budget_id: budgetIdsByCategory.get(cat.id) || '',
 }));
 
-// Calculate uninitialized categories (expense categories without budgets for this month)
 const uninitializedCategories = expenseCategories.filter((cat) => !budgetIdsByCategory.has(cat.id));
 
-// Count budgets with actual limits set
 const budgetCount = budgetData?.categories.filter((c) => Number(c.budget_amount) > 0).length || 0;
 
 const copyBudgetAvailability = getCopyBudgetAvailability({
@@ -278,7 +268,6 @@ const copyDisabledTooltip =
     )}
   </div>
 
-  {/* Set New Budget Modal */}
   <SetNewBudgetModal
     id="set-new-budget-modal"
     categories={expenseCategories}
@@ -288,7 +277,6 @@ const copyDisabledTooltip =
     budgets={budgetsForModal}
   />
 
-  {/* Copy Budget Modal */}
   <CopyBudgetModal
     id="copy-budget-modal"
     sourceMonth={selectedMonth}
@@ -298,7 +286,6 @@ const copyDisabledTooltip =
     budgetCount={budgetCount}
   />
 
-  {/* Budget Import Modal */}
   <BudgetImportModal
     id="budget-import-modal"
     month={selectedMonth}
@@ -309,7 +296,6 @@ const copyDisabledTooltip =
   {/* Category Drilldown Modal (reused from reports page) */}
   <CategoryDrillDownModal id="budget-category-drilldown-modal" />
 
-  {/* Initialize Budgets Modal */}
   {uninitializedCategories.length > 0 && (
     <InitializeBudgetsModal
       id="initialize-budgets-modal"
@@ -527,7 +513,6 @@ const copyDisabledTooltip =
     initBudgetFileActions();
   }
 
-  // Initialize the budget page orchestrator
   initBudgetFeaturesForCurrentPage();
 
   // Register cleanup handler (must re-register after each page load since it's once)

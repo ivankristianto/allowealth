@@ -3,7 +3,6 @@ import { getWorkspaceToday } from '@/lib/utils/workspace-time.client';
 
 async function exportTransactions(): Promise<void> {
   try {
-    // The export follows the filters in the current URL.
     const params = new URLSearchParams(window.location.search);
     const response = await fetch(`/api/transactions/export?${params.toString()}`);
     if (!response.ok) {

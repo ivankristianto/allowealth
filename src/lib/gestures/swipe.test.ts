@@ -270,7 +270,6 @@ describe('SwipeGesture', () => {
           touches: [new Touch({ identifier: 0, target: element, clientX: 100, clientY: 100 })],
         })
       );
-      // Move mostly horizontal (perpendicular to down)
       element.dispatchEvent(
         new TouchEvent('touchmove', {
           touches: [new Touch({ identifier: 0, target: element, clientX: 200, clientY: 105 })],
@@ -428,7 +427,6 @@ describe('SwipeGesture', () => {
         onCancel,
       });
 
-      // Touch starts on the input
       input.dispatchEvent(
         new TouchEvent('touchstart', {
           bubbles: true,
@@ -495,7 +493,6 @@ describe('SwipeGesture', () => {
 
       gesture.destroy();
 
-      // After destroy, touch events should not trigger callbacks
       element.dispatchEvent(
         new TouchEvent('touchstart', {
           touches: [new Touch({ identifier: 0, target: element, clientX: 100, clientY: 100 })],
@@ -531,7 +528,6 @@ describe('SwipeGesture', () => {
         onCancel,
       });
 
-      // Simulate a partial drag
       target.style.transform = 'translateY(100px)';
       target.style.transition = 'none';
 
@@ -570,7 +566,6 @@ describe('SwipeGesture', () => {
 
   describe('prefers-reduced-motion', () => {
     it('skips transform tracking when reduced motion is preferred', () => {
-      // Mock matchMedia to return prefers-reduced-motion: reduce
       window.matchMedia = mock((query: string) => ({
         matches: query === '(prefers-reduced-motion: reduce)',
         media: query,
@@ -603,7 +598,6 @@ describe('SwipeGesture', () => {
         })
       );
 
-      // With reduced motion, transform should NOT be applied during drag
       expect(target.style.transform).toBe('');
       // onMove should still be called (for backdrop fading etc.)
       expect(onMove).toHaveBeenCalled();

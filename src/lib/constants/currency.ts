@@ -55,13 +55,9 @@ export type Currency = (typeof AVAILABLE_CURRENCIES)[number];
 
 // ==================== TYPES ====================
 
-/**
- * Currency metadata information.
- */
 export interface CurrencyInfo {
   /** ISO 4217 currency code */
   code: Currency;
-  /** Currency symbol */
   symbol: string;
   /** Locale for formatting */
   locale: string;
@@ -69,33 +65,20 @@ export interface CurrencyInfo {
   name: string;
   /** Number of decimal places */
   decimals: 0 | 1 | 2;
-  /** Position of currency symbol */
   symbolPosition: 'before' | 'after';
-  /** Thousands separator character */
   thousandsSeparator: string;
-  /** Decimal separator character */
   decimalSeparator: string;
-  /** Flag emoji for visual display */
   flagEmoji: string;
 }
 
-/**
- * Currency option type for select dropdowns.
- *
- * Used in form selects and UI components.
- */
 export interface CurrencyOption {
   /** Currency code (ISO 4217) */
   value: Currency;
   /** Display label (e.g., "IDR - Indonesian Rupiah") */
   label: string;
-  /** Currency symbol */
   symbol: string;
 }
 
-/**
- * Currency symbol position type.
- */
 export type CurrencySymbolPosition = 'before' | 'after';
 
 // ==================== CONSTANTS ====================

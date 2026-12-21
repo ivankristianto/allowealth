@@ -16,7 +16,6 @@ import { hasUsers } from '@/lib/installer/detection';
 import { getDb } from '@/db';
 import { divider } from '@/lib/ui/divider';
 
-// Server-side guard: redirect if already set up
 if (hasUsers(getDb())) {
   return Astro.redirect('/login', 302);
 }

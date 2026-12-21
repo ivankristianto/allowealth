@@ -55,12 +55,12 @@ describe('validatePasswordClient', () => {
   });
 
   test('handles edge case of exactly 12 characters with all requirements', () => {
-    const password = 'abcdefgh1234'; // exactly 12 chars, has letters and numbers
+    const password = 'abcdefgh1234';
     expect(isPasswordValid(password)).toBe(true);
   });
 
   test('rejects password with 11 characters even if it has letter and number', () => {
-    const password = 'abcdefgh123'; // 11 chars
+    const password = 'abcdefgh123';
     expect(isPasswordValid(password)).toBe(false);
     expect(validatePasswordClient(password)).toContain('Password must be at least 12 characters');
   });

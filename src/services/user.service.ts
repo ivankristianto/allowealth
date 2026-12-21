@@ -23,9 +23,6 @@ import {
   PASSWORD_ERROR_MESSAGES,
 } from '@/lib/validation';
 
-/**
- * Validation schemas for user service input
- */
 const updateProfileSchema = object({
   name: pipe(
     string(),
@@ -44,14 +41,8 @@ export const updatePasswordSchema = object({
   ),
 });
 
-/**
- * Input type inferred from validation schema
- */
 export type UpdatePasswordInput = InferInput<typeof updatePasswordSchema>;
 
-/**
- * User Service
- */
 export class UserService {
   private get schema() {
     return getActiveSchema();
@@ -86,10 +77,8 @@ export class UserService {
    * @throws {UserServiceError} If user not found or validation fails
    */
   async updateProfile(userId: string, input: { name: string }) {
-    // Validate input using the service schema
     const validated = parse(updateProfileSchema, input);
 
-    // Check if user exists
     const user = await this.db.query.users.findFirst({
       where: eq(this.schema.users.id, userId),
     });
@@ -98,7 +87,6 @@ export class UserService {
       throw new UserServiceError(ServiceErrorCode.USER_NOT_FOUND, 'User not found', 404);
     }
 
-    // Update user
     await this.db
       .update(this.schema.users)
       .set({
@@ -107,7 +95,6 @@ export class UserService {
       })
       .where(eq(this.schema.users.id, userId));
 
-    // Return updated user
     const updatedUser = await this.db.query.users.findFirst({
       where: eq(this.schema.users.id, userId),
     });
@@ -122,7 +109,6 @@ export class UserService {
    * @throws {UserServiceError} If user not found
    */
   async softDelete(userId: string): Promise<void> {
-    // Check if user exists
     const user = await this.db.query.users.findFirst({
       where: eq(this.schema.users.id, userId),
     });
@@ -131,7 +117,6 @@ export class UserService {
       throw new UserServiceError(ServiceErrorCode.USER_NOT_FOUND, 'User not found', 404);
     }
 
-    // If already deleted, just return
     if (user.deleted_at !== null) {
       return;
     }

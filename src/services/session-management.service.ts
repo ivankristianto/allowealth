@@ -35,7 +35,6 @@ export class SessionManagementService {
       expiresAt: s.expiresAt,
     }));
 
-    // Current session first
     return normalized.sort((a, b) => {
       if (a.isCurrent) return -1;
       if (b.isCurrent) return 1;
@@ -43,7 +42,6 @@ export class SessionManagementService {
     });
   }
 
-  /** Throw if the caller tries to revoke their own session. */
   static validateRevoke(tokenToRevoke: string, currentToken: string): void {
     if (tokenToRevoke === currentToken) {
       throw new Error('Cannot revoke the current session');
@@ -52,7 +50,6 @@ export class SessionManagementService {
 }
 
 // ---------------------------------------------------------------------------
-// User-agent parsing
 // ---------------------------------------------------------------------------
 
 const BROWSER_PATTERNS: [RegExp, string][] = [

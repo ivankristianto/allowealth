@@ -83,7 +83,6 @@ export function findLegacyTokens(source: string): LegacyHit[] {
   for (const [label, pattern] of LEGACY_PATTERNS) {
     for (const match of source.matchAll(new RegExp(pattern.source, pattern.flags))) {
       const hit = { line: lineAt(source, match.index ?? 0), label, text: match[0] };
-      // A pattern hit inside a token the codemod already renames is the same finding
       const covered = renames.some(
         (rename) => rename.line === hit.line && rename.text.includes(bare(hit.text))
       );

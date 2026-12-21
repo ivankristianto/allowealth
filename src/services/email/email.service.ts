@@ -1,10 +1,3 @@
-/**
- * Email Service
- *
- * Main entry point for sending emails. Handles configuration loading,
- * provider selection, and graceful degradation.
- */
-
 import { getEnv } from '@/lib/env';
 import { createLogger } from '@/lib/logger';
 
@@ -18,18 +11,12 @@ import {
 import { emailTemplateService } from './email-template.service';
 import { EmailServiceError, EmailErrorCode } from './email-errors';
 
-/**
- * Password reset email options
- */
 export interface SendPasswordResetOptions {
   to: string;
   resetUrl: string;
   expiresIn: string;
 }
 
-/**
- * Workspace invitation email options
- */
 export interface SendWorkspaceInvitationOptions {
   to: string;
   inviterName: string;
@@ -38,9 +25,6 @@ export interface SendWorkspaceInvitationOptions {
   expiresIn: string;
 }
 
-/**
- * Email change verification options
- */
 export interface SendEmailChangeVerificationOptions {
   to: string;
   userName: string;
@@ -106,9 +90,6 @@ export class EmailService {
     return isDevelopmentLikeEmailRuntime();
   }
 
-  /**
-   * Send a password reset email
-   */
   async sendPasswordReset(options: SendPasswordResetOptions): Promise<SendEmailResult> {
     const { to, resetUrl, expiresIn } = options;
     const template = emailTemplateService.passwordReset({ resetUrl, expiresIn });
@@ -120,9 +101,6 @@ export class EmailService {
     });
   }
 
-  /**
-   * Send a workspace invitation email
-   */
   async sendWorkspaceInvitation(options: SendWorkspaceInvitationOptions): Promise<SendEmailResult> {
     const { to, inviterName, workspaceName, inviteUrl, expiresIn } = options;
     const template = emailTemplateService.workspaceInvitation({
@@ -139,9 +117,6 @@ export class EmailService {
     });
   }
 
-  /**
-   * Send an email change verification email
-   */
   async sendEmailChangeVerification(
     options: SendEmailChangeVerificationOptions
   ): Promise<SendEmailResult> {
@@ -225,7 +200,6 @@ export class EmailService {
       });
     }
 
-    // Get provider
     let provider: EmailProvider;
     try {
       provider = getEmailProvider(config.provider);
@@ -238,7 +212,6 @@ export class EmailService {
       );
     }
 
-    // Send email
     const result = await provider.send({
       apiKey: config.apiKey,
       from: {
@@ -250,11 +223,9 @@ export class EmailService {
       html,
     });
 
-    // Log failures
     if (!result.success) {
       log.error('send failed:', result.error);
 
-      // Check for API key errors
       if (result.error?.toLowerCase().includes('api key')) {
         throw new EmailServiceError(EmailErrorCode.INVALID_API_KEY, result.error, 401);
       }

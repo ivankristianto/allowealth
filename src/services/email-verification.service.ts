@@ -72,9 +72,6 @@ export class EmailVerificationService {
     return token;
   }
 
-  /**
-   * Get pending email change value for a user
-   */
   async getPendingEmailChange(userId: string): Promise<string | null> {
     if (this.userMetaSvc) {
       try {
@@ -237,7 +234,6 @@ export class EmailVerificationService {
       );
     }
 
-    // Delete old tokens and create a fresh one
     await this.db
       .delete(this.schema.emailVerificationTokens)
       .where(eq(this.schema.emailVerificationTokens.user_id, userId));
@@ -271,7 +267,6 @@ export class EmailVerificationService {
   async verifyEmail(token: string): Promise<VerifyEmailResult> {
     const tokenHash = await hashOpaqueToken(token);
 
-    // Look up token
     const tokenRecord = await this.db.query.emailVerificationTokens.findFirst({
       where: eq(this.schema.emailVerificationTokens.token, tokenHash),
     });
@@ -283,11 +278,9 @@ export class EmailVerificationService {
 
     const { user_id: userId, expires_at: expiresAt } = tokenRecord;
 
-    // Check expiration
     if (expiresAt < new Date()) {
       log.warn('Expired verification token attempted', { userId });
 
-      // Clean up expired token
       await this.db
         .delete(this.schema.emailVerificationTokens)
         .where(eq(this.schema.emailVerificationTokens.token, tokenHash));
@@ -304,7 +297,6 @@ export class EmailVerificationService {
       };
     }
 
-    // Get user
     const user = await this.db.query.users.findFirst({
       where: eq(this.schema.users.id, userId),
     });
@@ -418,7 +410,6 @@ export class EmailVerificationService {
       .set({ email_verified_at: verifiedAt })
       .where(eq(this.schema.users.id, userId));
 
-    // Delete all verification tokens for this user
     await this.db
       .delete(this.schema.emailVerificationTokens)
       .where(eq(this.schema.emailVerificationTokens.user_id, userId));

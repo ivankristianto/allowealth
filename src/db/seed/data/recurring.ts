@@ -1,7 +1,3 @@
-/**
- * Recurring Template Data Templates
- */
-
 export interface RecurringTemplateSeed {
   name: string;
   type: 'expense' | 'income';

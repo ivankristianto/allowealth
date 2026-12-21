@@ -1,9 +1,3 @@
-/**
- * Budget Utils Tests
- * ==================
- * Tests for shared budget status helpers.
- */
-
 import { describe, it, expect } from 'bun:test';
 import {
   calculateAllocationDistribution,
@@ -195,7 +189,6 @@ describe('calculateAllocationDistribution', () => {
     const distribution = calculateAllocationDistribution(categories);
     const totalWeight = distribution.reduce((sum, item) => sum + item.weight, 0);
 
-    // Weights should sum to 100%
     expect(Math.round(totalWeight)).toBe(100);
   });
 });
@@ -210,9 +203,9 @@ describe('isValidHexColor', () => {
 
   it('should reject invalid color formats', () => {
     expect(isValidHexColor('')).toBe(false);
-    expect(isValidHexColor('ea580c')).toBe(false); // Missing #
+    expect(isValidHexColor('ea580c')).toBe(false);
     expect(isValidHexColor('#fff')).toBe(false); // 3-char shorthand
-    expect(isValidHexColor('#gggggg')).toBe(false); // Invalid hex chars
+    expect(isValidHexColor('#gggggg')).toBe(false);
     expect(isValidHexColor('#ea580c; xss')).toBe(false); // XSS attempt
     expect(isValidHexColor('javascript:alert(1)')).toBe(false); // XSS attempt
   });

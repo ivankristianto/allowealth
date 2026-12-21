@@ -316,9 +316,6 @@ export class AuditLogService {
     return [header, ...csvRows].map((cols) => cols.map(csvEscape).join(',')).join('\n');
   }
 
-  /**
-   * Format a human-readable label for an audit event.
-   */
   static formatLabel(action: string, entityType: string): string {
     const actionLabel = ACTION_LABELS[action] ?? action;
     if (SELF_DESCRIBING_ACTIONS.has(action)) {
@@ -352,9 +349,6 @@ export class AuditLogService {
     });
   }
 
-  /**
-   * Return the UI tone for a given action.
-   */
   static getTone(action: string): SecurityEventTone {
     return ACTION_TONES[action] ?? 'info';
   }
@@ -383,9 +377,6 @@ export class AuditLogService {
   }
 }
 
-/**
- * Escape a value for CSV output.
- */
 function csvEscape(value: string): string {
   if (/[",\r\n]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;

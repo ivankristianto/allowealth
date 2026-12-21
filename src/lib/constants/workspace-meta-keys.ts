@@ -9,7 +9,6 @@ import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from './currency';
 
 export const DEFAULT_WORKSPACE_TIMEZONE = 'UTC';
 
-/** Allowed keys for workspace_meta. */
 export const WORKSPACE_META_KEYS = {
   CURRENCY: 'currency',
   SECONDARY_CURRENCY: 'secondary_currency',
@@ -23,9 +22,6 @@ export const WORKSPACE_META_KEYS = {
   SCHEDULE_SETTINGS: 'schedule_settings',
 } as const;
 
-/**
- * Type for valid workspace meta key values
- */
 export type WorkspaceMetaKey = (typeof WORKSPACE_META_KEYS)[keyof typeof WORKSPACE_META_KEYS];
 
 /**
@@ -44,21 +40,12 @@ export const WORKSPACE_META_DEFAULTS: Record<WorkspaceMetaKey, string> = {
   [WORKSPACE_META_KEYS.SCHEDULE_SETTINGS]: '',
 };
 
-/**
- * Array of all valid workspace meta keys for validation
- */
 export const ALLOWED_WORKSPACE_META_KEYS = Object.values(WORKSPACE_META_KEYS);
 
-/**
- * Check if a string is a valid workspace meta key
- */
 export function isValidWorkspaceMetaKey(key: string): key is WorkspaceMetaKey {
   return ALLOWED_WORKSPACE_META_KEYS.includes(key as WorkspaceMetaKey);
 }
 
-/**
- * Supported week start values
- */
 export const WEEK_START_VALUES = ['monday', 'sunday'] as const;
 export type WeekStart = (typeof WEEK_START_VALUES)[number];
 export type MonthlyIncomeMap = Partial<Record<Currency, string>>;
@@ -122,9 +109,6 @@ export interface WorkspaceSettings {
   timezone: string;
 }
 
-/**
- * Default workspace settings
- */
 export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
   currency: DEFAULT_CURRENCY,
   secondaryCurrency: '',

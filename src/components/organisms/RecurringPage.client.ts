@@ -65,7 +65,6 @@ const islands = createIslandGroup<RegionName>({
 });
 
 function parseMonthToYearMonth(period: string): string | null {
-  // Converts MM-YYYY to YYYY-MM
   const match = period.match(/^(\d{2})-(\d{4})$/);
   return match ? `${match[2]}-${match[1]}` : null;
 }
@@ -496,7 +495,6 @@ function initRecurringPage(): void {
     { signal }
   );
 
-  // Template type filter
   document.addEventListener(
     'click',
     (event) => {
@@ -532,7 +530,6 @@ function initRecurringPage(): void {
     { signal }
   );
 
-  // Template search, debounced
   document.addEventListener(
     'input',
     (event) => {
@@ -553,7 +550,6 @@ function initRecurringPage(): void {
     { signal }
   );
 
-  // Template pagination
   document.addEventListener(
     'click',
     (event) => {

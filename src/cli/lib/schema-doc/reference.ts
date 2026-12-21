@@ -107,7 +107,6 @@ const MONEY_COLUMNS = new Set([
   'confirmed_amount',
 ]);
 
-/** Collect every Drizzle table from the given schema modules, keyed by SQL table name. */
 export function collectTables(modules: Record<string, unknown>[]): Map<string, SQLiteTable> {
   const tables = new Map<string, SQLiteTable>();
   for (const module of modules) {

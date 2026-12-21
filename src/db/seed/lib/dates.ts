@@ -1,13 +1,5 @@
-/**
- * Date Utility Functions for Seeder
- */
-
-// Seeding configuration constants
 export const SEED_TIME_HOUR = 10; // 10 AM to avoid timezone boundary issues
 
-/**
- * Generate a date N days ago
- */
 export function daysAgo(days: number): Date {
   const date = new Date();
   date.setDate(date.getDate() - days);

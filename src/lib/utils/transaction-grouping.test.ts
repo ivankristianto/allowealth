@@ -7,7 +7,6 @@ import {
 } from './transaction-grouping';
 import type { TransactionOutput } from '@/lib/types/transaction';
 
-// Helper to create a minimal TransactionOutput for testing
 function makeTx(
   overrides: Partial<TransactionOutput> & { transaction_date: Date }
 ): TransactionOutput {
@@ -29,7 +28,6 @@ function makeTx(
 }
 
 describe('groupTransactionsByDate', () => {
-  // Fix "now" for deterministic tests
   let realDate: typeof Date;
 
   beforeEach(() => {

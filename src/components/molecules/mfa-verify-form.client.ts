@@ -4,7 +4,7 @@ import { onPageReady } from '@/lib/page-lifecycle.client';
 
 function initMfaVerifyForm() {
   const form = document.getElementById('mfa-form') as HTMLFormElement | null;
-  if (!form) return; // This page does not render the form
+  if (!form) return;
   const messagesContainer = document.getElementById('mfa-messages');
   const errorAlert = messagesContainer?.querySelector('[data-mfa-error-alert]');
   const errorText = messagesContainer?.querySelector('[data-mfa-error-text]');

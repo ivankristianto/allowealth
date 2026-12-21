@@ -1,9 +1,5 @@
 /* eslint-disable no-console -- Console output is intentional for seeder progress feedback */
 
-/**
- * Audit Logs Seeder
- */
-
 import { db } from '@/db';
 import { transactions, auditLogs } from '@/db/schema';
 import { eq, sql } from 'drizzle-orm';
@@ -27,7 +23,6 @@ export async function seedTransactionAuditLogs(
 }> {
   console.log('📝 Seeding transaction audit logs...');
 
-  // Get recent transactions to add audit history to
   const recentTransactions = await db.query.transactions.findMany({
     where: eq(transactions.workspace_id, workspaceId),
     orderBy: [sql`${transactions.created_at} DESC`],
@@ -46,7 +41,6 @@ export async function seedTransactionAuditLogs(
   let updateCount = 0;
   let deleteCount = 0;
 
-  // Create "create" audit entries for all selected transactions
   for (const t of recentTransactions) {
     await db.insert(auditLogs).values({
       id: nanoid(),
@@ -96,7 +90,6 @@ export async function seedTransactionAuditLogs(
       created_at: editDate,
     });
 
-    // Persist the amount change to the transaction row
     await db
       .update(transactions)
       .set({ amount: newAmount, updated_at: editDate, updated_by_user_id: memberUserId })
@@ -104,7 +97,6 @@ export async function seedTransactionAuditLogs(
 
     updateCount++;
 
-    // Add a second edit for some transactions
     if (Math.random() > 0.5) {
       const secondEditDate = new Date(editDate);
       secondEditDate.setHours(secondEditDate.getHours() + 2);
@@ -122,7 +114,6 @@ export async function seedTransactionAuditLogs(
         created_at: secondEditDate,
       });
 
-      // Persist the description change to the transaction row
       await db
         .update(transactions)
         .set({ description: newDesc, updated_at: secondEditDate, updated_by_user_id: adminUserId })
@@ -132,7 +123,6 @@ export async function seedTransactionAuditLogs(
     }
   }
 
-  // Add "delete" events for 2 transactions and soft-delete them
   const deleteCandidates = recentTransactions.slice(10, 12);
   for (const t of deleteCandidates) {
     const deleteDate = new Date(
@@ -159,7 +149,6 @@ export async function seedTransactionAuditLogs(
       created_at: deleteDate,
     });
 
-    // Soft-delete the transaction
     await db
       .update(transactions)
       .set({

@@ -28,7 +28,6 @@ function getDatabaseUrl(): string {
     );
   }
 
-  // Log warning if we're falling back to SQLite in a non-dev environment
   if (import.meta.env.PROD) {
     log.warn(
       'DATABASE_URL not found in runtime env or import.meta.env. ' +

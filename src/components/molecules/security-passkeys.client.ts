@@ -118,7 +118,6 @@ function initSecurityPasskeys() {
     { signal }
   );
 
-  // Attach delete listeners to server-rendered passkey items
   const list = document.getElementById('passkeys-list');
   if (list) {
     attachDeleteListeners(list, signal);

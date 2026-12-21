@@ -69,5 +69,4 @@ document.addEventListener('astro:page-load', initScrollHints);
 // Re-init after HTML partial refresh (e.g., budget table sort/filter)
 document.addEventListener('budget-content-updated', initScrollHints);
 document.addEventListener('scroll-hints:reinit', initScrollHints);
-// Disconnect observers before Astro page transitions
 document.addEventListener('astro:before-swap', cleanupObservers);

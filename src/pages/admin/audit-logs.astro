@@ -221,7 +221,6 @@ function actionBadgeClass(action: string): string {
   return 'badge-info';
 }
 
-// Parse query params
 const url = Astro.url;
 const search = (url.searchParams.get('search') || '').trim();
 const actionFilter = (url.searchParams.get('action') || '').trim();

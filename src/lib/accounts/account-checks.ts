@@ -44,7 +44,6 @@ export const STALE_AFTER_DAYS: Record<AccountClass, number> = {
   non_liquid: 90,
 };
 
-/** Whether a gap is worth a look: at least the currency's floor and 1% of the balance. */
 export function isNotableGap(gap: number, currency: Currency, balance: number): boolean {
   const floor = Math.max(
     GAP_FLOOR[currency] ?? GAP_FLOOR.default,

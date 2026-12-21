@@ -57,13 +57,11 @@ test.describe('Overlays', () => {
     // Docked, not modal: the list behind stays live
     expect(await page.evaluate(() => document.querySelector('dialog:modal'))).toBeNull();
 
-    // A click on another row shows that row
     await secondRow.click();
     await expect(title).toHaveText(`E2E overlay second ${id}`);
     await expect(secondRow).toHaveAttribute('aria-expanded', 'true');
     await expect(firstRow).toHaveAttribute('aria-expanded', 'false');
 
-    // Up and Down walk the rows from inside the panel
     await expect(panel).toBeFocused();
     const order = await page
       .locator('#transaction-list [data-row-open]')
@@ -80,7 +78,6 @@ test.describe('Overlays', () => {
     await expect(firstRow).toBeFocused();
     await expect(firstRow).toHaveAttribute('aria-expanded', 'false');
 
-    // Reduced motion: the panel appears with no fade
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.keyboard.press('Enter');
     await expect(panel).toBeVisible();
@@ -170,7 +167,6 @@ test.describe('Overlays', () => {
     await expect(sheet).toHaveJSProperty('open', false);
     expect(await trigger.evaluate((el) => el === document.activeElement)).toBe(true);
 
-    // A tap on the row text opens it too, and a tap on the dimmed page closes it
     await card.locator('[data-row-title]:visible').click();
     await expect(sheet).toHaveJSProperty('open', true);
     await page.mouse.click(5, 5);

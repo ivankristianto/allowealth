@@ -72,9 +72,6 @@ export function setSelectMode(on: boolean, options: { focusSelectAll?: boolean }
   });
 }
 
-/**
- * Initialize bulk selection/action listeners.
- */
 export function initBulkActions(signal: AbortSignal): void {
   document.addEventListener(
     'change',
@@ -181,9 +178,6 @@ export function initBulkActions(signal: AbortSignal): void {
   syncCheckboxUI();
 }
 
-/**
- * Initialize bulk delete confirmation behavior.
- */
 export function initBulkDeleteConfirmation(signal: AbortSignal): void {
   const dialog = document.getElementById('bulk-delete-dialog') as HTMLDialogElement | null;
   if (!dialog) return;
@@ -248,9 +242,6 @@ function syncRowPressed(scope: HTMLElement, on: boolean): void {
   });
 }
 
-/**
- * Sync checkbox UI state with current store selection.
- */
 export function syncCheckboxUI(): void {
   const selected = selectedTransactionIds.get();
   const checkboxes = selectableCheckboxes();

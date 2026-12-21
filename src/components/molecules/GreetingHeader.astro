@@ -1,17 +1,8 @@
 ---
-/**
- * GreetingHeader Component
- *
- * Displays a warm, personalized greeting based on time of day
- * with the user's name and current date.
- */
-
 import { Sun, Sunset, Sparkles } from '@lucide/astro';
 
 export interface Props {
-  /** User name to display in greeting */
   userName?: string;
-  /** Current date */
   currentDate?: Date;
   /** IANA zone the hour and date are shown in; the server's zone when omitted */
   timeZone?: string;
@@ -48,7 +39,6 @@ const formatFullDate = (date: Date | undefined): string => {
 
 const dateDisplay = formatFullDate(currentDate);
 
-// Icon mapping for each greeting
 const greetingIcons: Record<string, typeof Sun> = {
   'Good morning': Sun,
   'Good afternoon': Sun,

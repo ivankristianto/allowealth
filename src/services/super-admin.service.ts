@@ -16,8 +16,6 @@ import { SuperAdminServiceError, ServiceErrorCode } from './service-errors';
 import { softDeleteUserAndRevokeMcpTokens } from './mcp-token-revocation.service';
 import { countActiveWorkspaceAdmins } from './workspace.service';
 
-// === Interfaces ===
-
 export interface WorkspaceStats {
   id: string;
   name: string;
@@ -84,8 +82,6 @@ export interface ListUsersParams {
   offset?: number;
 }
 
-// === Service ===
-
 export class SuperAdminService {
   private get schema() {
     return getActiveSchema();
@@ -144,7 +140,6 @@ export class SuperAdminService {
       offset = 0,
     } = params;
 
-    // Build filter conditions
     const conditions = [];
     if (search) {
       conditions.push(like(schema.workspaces.name, `%${search}%`));
@@ -154,7 +149,6 @@ export class SuperAdminService {
     }
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    // Get total count
     const countQuery = (this.db as any)
       .select({ count: sql<number>`count(*)` })
       .from(schema.workspaces);
@@ -203,9 +197,7 @@ export class SuperAdminService {
       return { workspaces: [], total };
     }
 
-    // Batch-fetch counts for all visible workspaces using grouped queries
     const [transactionCounts, accountCounts, budgetCounts, categoryCounts] = await Promise.all([
-      // Transaction counts per workspace (exclude soft-deleted)
       (this.db as any)
         .select({
           workspace_id: schema.transactions.workspace_id,
@@ -225,7 +217,6 @@ export class SuperAdminService {
         .where(isNull(schema.accounts.deleted_at))
         .groupBy(schema.accounts.workspace_id),
 
-      // Budget counts per workspace
       (this.db as any)
         .select({
           workspace_id: schema.budgets.workspace_id,
@@ -234,7 +225,6 @@ export class SuperAdminService {
         .from(schema.budgets)
         .groupBy(schema.budgets.workspace_id),
 
-      // Category counts per workspace
       (this.db as any)
         .select({
           workspace_id: schema.categories.workspace_id,
@@ -250,7 +240,6 @@ export class SuperAdminService {
     const budgetMap = toCountMap(budgetCounts);
     const categoryMap = toCountMap(categoryCounts);
 
-    // Assemble results
     const workspaces: WorkspaceStats[] = workspaceRows.map((w) => ({
       id: w.id,
       name: w.name,
@@ -275,7 +264,6 @@ export class SuperAdminService {
   async getWorkspaceDetails(workspaceId: string): Promise<WorkspaceStatsDetailed> {
     const schema = this.schema;
 
-    // Get workspace
     const workspace = await this.db.query.workspaces.findFirst({
       where: eq(schema.workspaces.id, workspaceId),
     });
@@ -288,7 +276,6 @@ export class SuperAdminService {
       );
     }
 
-    // Fetch members, counts, and settings in parallel
     const [
       members,
       transactionCountResult,
@@ -297,7 +284,6 @@ export class SuperAdminService {
       categoryCountResult,
       metaRecords,
     ] = await Promise.all([
-      // Members (non-deleted, non-super_admin)
       (this.db as any)
         .select({
           id: schema.users.id,
@@ -315,7 +301,6 @@ export class SuperAdminService {
           )
         ),
 
-      // Transaction count
       (this.db as any)
         .select({ count: sql<number>`count(*)` })
         .from(schema.transactions)
@@ -326,7 +311,6 @@ export class SuperAdminService {
           )
         ),
 
-      // Account count
       (this.db as any)
         .select({ count: sql<number>`count(*)` })
         .from(schema.accounts)
@@ -334,25 +318,21 @@ export class SuperAdminService {
           and(eq(schema.accounts.workspace_id, workspaceId), isNull(schema.accounts.deleted_at))
         ),
 
-      // Budget count
       (this.db as any)
         .select({ count: sql<number>`count(*)` })
         .from(schema.budgets)
         .where(eq(schema.budgets.workspace_id, workspaceId)),
 
-      // Category count
       (this.db as any)
         .select({ count: sql<number>`count(*)` })
         .from(schema.categories)
         .where(eq(schema.categories.workspace_id, workspaceId)),
 
-      // Settings from workspace_meta
       this.db.query.workspaceMeta.findMany({
         where: eq(schema.workspaceMeta.workspace_id, workspaceId),
       }),
     ]);
 
-    // Build settings map
     const settings: Record<string, string> = {};
     for (const meta of metaRecords) {
       if (!isValidWorkspaceMetaKey(meta.meta_key)) {
@@ -460,8 +440,6 @@ export class SuperAdminService {
     await this.db.delete(schema.workspaces).where(eq(schema.workspaces.id, workspaceId));
     forgetWorkspace(this.db, workspaceId);
   }
-
-  // === User Management ===
 
   /**
    * List all users across all workspaces with filtering, sorting, and pagination
@@ -738,11 +716,6 @@ export class SuperAdminService {
   }
 }
 
-// === Helpers ===
-
-/**
- * Convert grouped count query results into a Map<workspace_id, count>
- */
 function toCountMap(rows: Array<{ workspace_id: string; count: number }>): Map<string, number> {
   const map = new Map<string, number>();
   for (const row of rows) {

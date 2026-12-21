@@ -55,7 +55,6 @@ export class FireSettingsService {
     this.meta = new WorkspaceMetaService(db);
   }
 
-  /** Stored settings with defaults for anything unset. */
   async get(workspaceId: string): Promise<FireSettings> {
     const stored = await this.meta.get(workspaceId, WORKSPACE_META_KEYS.FIRE_SETTINGS);
     if (!stored) return defaults();

@@ -13,7 +13,6 @@ import type { Database } from '@/db';
  * change to the production code should also be reflected here.
  */
 
-// --- Inline implementations matching src/lib/installer/detection.ts ---
 import { sql } from 'drizzle-orm';
 
 function isMigrationApplied(db: Database): boolean {
@@ -39,8 +38,6 @@ function hasUsers(db: Database): boolean {
     throw error;
   }
 }
-
-// --- Tests ---
 
 const mockAll = mock(() => [] as Array<{ count?: number; one?: number }>);
 

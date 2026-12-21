@@ -82,7 +82,6 @@ export const GET: APIRoute = async (context) => {
       return errorResponse('Workspace not found', 404, 'WORKSPACE_NOT_FOUND');
     }
 
-    // Get workspace settings from meta
     const settings = await workspaceMetaService.getSettings(auth.workspaceId);
 
     return successResponse({

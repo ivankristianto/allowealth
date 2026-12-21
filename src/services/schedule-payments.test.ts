@@ -121,7 +121,6 @@ describe('scheduled income', () => {
       await record('2026-11', '2026-12-03');
       const december = await service.listMonthPayments(ws, '2026-12', NOW);
       expect(december.payments).toEqual([]);
-      // Last month's late payment also shows in the month its money arrived
       expect(
         december.received.map((row) => [row.month, row.received_date, row.amount, row.name])
       ).toEqual([

@@ -1,13 +1,3 @@
-/**
- * PerfCollector Tests
- *
- * Tests for the performance collector class including:
- * - Cache hit/miss tracking
- * - Database query recording
- * - Service operation recording
- * - HTML comment output formatting
- */
-
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { PerfCollector } from './collector';
 
@@ -146,7 +136,6 @@ describe('PerfCollector', () => {
 
     test('tracks render time', async () => {
       perf.startRender();
-      // Small delay to ensure measurable time
       await new Promise((resolve) => setTimeout(resolve, 5));
       perf.endRender();
 
@@ -158,7 +147,6 @@ describe('PerfCollector', () => {
 
   describe('total timing', () => {
     test('tracks total elapsed time', async () => {
-      // Small delay to ensure measurable time
       await new Promise((resolve) => setTimeout(resolve, 5));
 
       const totalTime = perf.getTotalTime();
@@ -240,7 +228,6 @@ describe('PerfCollector', () => {
       perf.endRender();
       const output = perf.toHtmlComment();
 
-      // Render time can be <1ms or a number like 5ms
       expect(output).toMatch(/Render: (<1ms|\d+ms)/);
     });
 
@@ -279,7 +266,6 @@ describe('PerfCollector', () => {
 
       const output = perf.toHtmlComment();
 
-      // Verify structure
       expect(output).toMatch(/^<!--\n/);
       expect(output).toMatch(/\n-->$/);
       expect(output).toContain('[PERF DEBUG]');
@@ -295,7 +281,6 @@ describe('PerfCollector', () => {
     });
 
     test('sanitizes comment-breaking sequences in untrusted fields', () => {
-      // Inject malicious values that could break HTML comments
       perf.setRoute('/test-->injection<script>');
       perf.setCacheDriver('evil--driver');
       perf.recordDbQuery('query-->name', 5);
@@ -303,20 +288,17 @@ describe('PerfCollector', () => {
 
       const output = perf.toHtmlComment();
 
-      // Should not contain unescaped comment-breaking sequences
       expect(output).not.toContain('-->injection');
       expect(output).not.toContain('<script>');
       expect(output).not.toContain('evil--driver');
       expect(output).not.toContain('query-->name');
       expect(output).not.toContain('service--<name>');
 
-      // Should contain sanitized versions
       expect(output).toContain('Route: /test==&gt;injection&lt;script&gt;');
       expect(output).toContain('(evil- -driver)');
       expect(output).toContain('query==&gt;name');
       expect(output).toContain('service- -&lt;name&gt;');
 
-      // Comment structure should still be valid
       expect(output).toMatch(/^<!--\n/);
       expect(output).toMatch(/\n-->$/);
     });
@@ -479,7 +461,6 @@ describe('PerfCollector', () => {
 
     test('CPU time floors at 0 when parallel DB queries exceed wall-clock', () => {
       perf.setRuntime('bun');
-      // Simulate concurrent queries whose summed duration exceeds wall-clock
       perf.recordDbQuery('parallel1', 50000);
       perf.recordDbQuery('parallel2', 50000);
 

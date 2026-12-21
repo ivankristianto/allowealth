@@ -72,7 +72,6 @@ function isOn(value: string | string[] | undefined): boolean {
   return Array.isArray(value) ? value.length > 0 : Boolean(value);
 }
 
-/** How many of the Filters sheet's groups (search, categories, accounts, member) are on. */
 export function countActiveSheetFilters(values: {
   search: string;
   categories: string;

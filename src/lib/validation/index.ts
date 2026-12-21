@@ -52,7 +52,6 @@ export {
   type ValidationResult,
 } from '../client-validation';
 
-// Shared enums (export once from central location)
 export {
   currencyEnum,
   transactionTypeEnum,
@@ -62,7 +61,6 @@ export {
   type CategoryType,
 } from '@/lib/enums';
 
-// Categories
 export {
   createCategorySchema,
   updateCategorySchema,
@@ -74,7 +72,6 @@ export {
   type CategoryFilter,
 } from './categories';
 
-// Account Categories
 export {
   createAccountCategorySchema,
   updateAccountCategorySchema,
@@ -86,7 +83,6 @@ export {
   type AccountCategoryFilter,
 } from './account-categories';
 
-// Transactions
 export {
   createTransactionSchema,
   createTransactionSchemaNoFutureDate,
@@ -99,7 +95,6 @@ export {
   type TransactionFilter,
 } from './transactions';
 
-// Budgets
 export {
   createBudgetSchema,
   updateBudgetSchema,
@@ -121,7 +116,6 @@ export {
   type BudgetFilter,
 } from './budgets';
 
-// Recurring
 export {
   createRecurringTemplateSchema,
   updateRecurringTemplateSchema,

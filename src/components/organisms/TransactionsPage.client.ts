@@ -39,7 +39,6 @@ import { setMemberFilterUI, updateFilterBadges } from './TransactionFilterSheet.
 import { monthNavState } from './transactions-month-nav';
 import { isValidCurrency } from '@/lib/constants/currency';
 
-// Debounce timer for search
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 // Pagination was never marked busy during a reload, so it stays clickable.
 const islands = createIslandGroup({
@@ -70,13 +69,9 @@ window.addEventListener('filterChange', ((e: CustomEvent) => {
     return;
   }
 
-  // Process the event
   processFilterChangeEvent(e);
 }) as EventListener);
 
-/**
- * Process a filterChange event
- */
 function processFilterChangeEvent(e: CustomEvent): void {
   const { type, value } = e.detail;
   if (type === 'category') {
@@ -232,7 +227,6 @@ function syncPaginationStateFromDOM(): void {
  * Re-attach pagination event listeners after HTML replacement
  */
 function reattachPaginationListeners(): void {
-  // Sync store pagination state from the freshly rendered DOM
   syncPaginationStateFromDOM();
 
   const prevBtn = document.querySelector('[data-pagination-prev]');
@@ -253,9 +247,6 @@ function reattachPaginationListeners(): void {
   }
 }
 
-/**
- * Handle type filter changes
- */
 function handleTypeFilterChange(type: 'income' | 'expense'): void {
   transactionFiltersStore.setKey('type', type);
   transactionFiltersStore.setKey('page', 1);
@@ -275,9 +266,6 @@ function handleTypeFilterChange(type: 'income' | 'expense'): void {
   fetchAndRender();
 }
 
-/**
- * Update type filter button UI
- */
 function updateTypeFilterUI(activeType: string): void {
   const hiddenInput = document.getElementById('type-filter-hidden') as HTMLInputElement | null;
   if (hiddenInput) hiddenInput.value = activeType;
@@ -392,9 +380,6 @@ function applyFilterEdit(): void {
   fetchAndRender();
 }
 
-/**
- * Handle month filter changes
- */
 function handleMonthFilterChange(month: string): void {
   transactionFiltersStore.setKey('month', month);
   transactionFiltersStore.setKey('page', 1);
@@ -540,9 +525,6 @@ function cleanupTransactionsPage(): void {
   liveRegion?.remove();
 }
 
-/**
- * Set up event listeners
- */
 function setupEventListeners(): void {
   eventController?.abort();
   eventController = new AbortController();
@@ -569,7 +551,6 @@ function setupEventListeners(): void {
   // 'filterChange' events handled by the global listener above.
   // No duplicate handler needed here.
 
-  // Search input
   const searchInput = document.getElementById('search-input');
   if (searchInput) {
     searchInput.addEventListener(
@@ -630,7 +611,6 @@ function setupEventListeners(): void {
     );
   }
 
-  // Bulk actions
   initBulkActions(signal);
   initBulkDeleteConfirmation(signal);
   setOnBulkActionComplete(() => fetchAndRender());
@@ -762,7 +742,6 @@ export function initTransactionsPage(): void {
     initFiltersFromSSR(ssrData.filters);
   }
 
-  // Set up event listeners
   setupEventListeners();
 
   // Re-register cleanup listeners for each initialization cycle.

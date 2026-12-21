@@ -54,7 +54,6 @@ function initStepAllocate() {
     input.addEventListener('input', updateAllocation, { signal });
   });
 
-  // Initial calculation
   updateAllocation();
 }
 

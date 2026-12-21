@@ -60,7 +60,6 @@ const {
 
 const inputId = id || `${name}-select`;
 
-// Build aria-describedby value: combine inline error ID with external describedBy IDs
 const ariaDescribeIds = [error && errorMessage && inputId ? `${inputId}-error` : null, describedBy]
   .filter(Boolean)
   .join(' ')

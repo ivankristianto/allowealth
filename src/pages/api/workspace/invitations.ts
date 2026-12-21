@@ -31,7 +31,6 @@ export const GET: APIRoute = async (context) => {
   try {
     const auth = getWorkspaceUser(context);
 
-    // Get pending invitations
     const invitations = await workspaceInvitationService.findPendingByWorkspace(auth.workspaceId);
 
     // Map to safe response format
@@ -79,7 +78,6 @@ export const POST: APIRoute = async (context) => {
       return errorResponse('Validation failed', 400, 'VALIDATION_ERROR', validation.error.issues);
     }
 
-    // Create invitation
     const invitation = await workspaceInvitationService.create({
       workspaceId: auth.workspaceId,
       email: validation.data.email,
@@ -136,7 +134,6 @@ export const DELETE: APIRoute = async (context) => {
       return errorResponse('Admin access required', 403, 'ADMIN_REQUIRED');
     }
 
-    // Get invitation ID from query params
     const invitationId = url.searchParams.get('invitationId');
     if (!invitationId) {
       return errorResponse('Invitation ID is required', 400, 'MISSING_INVITATION_ID');

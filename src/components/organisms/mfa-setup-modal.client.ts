@@ -214,7 +214,6 @@ function initMfaSetupModal(signal: AbortSignal) {
 
           manualCode.textContent = getSecretFromTotpUri(totpURI);
 
-          // Generate QR code from TOTP URI
           if (qrCodeImg) {
             try {
               const qrDataUrl = await QRCode.toDataURL(totpURI, {

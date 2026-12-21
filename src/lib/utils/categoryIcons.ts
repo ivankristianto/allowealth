@@ -26,7 +26,6 @@ export const categoryIconMap: Record<string, string> = {
   rent: 'House',
   home: 'House',
 
-  // Groceries/Food
   groceries: 'ShoppingCart',
   grocery: 'ShoppingCart',
   food: 'Utensils',
@@ -39,7 +38,6 @@ export const categoryIconMap: Record<string, string> = {
   cafe: 'Utensils',
   coffee: 'Utensils',
 
-  // Transportation
   transport: 'Car',
   transportation: 'Car',
   car: 'Car',
@@ -56,7 +54,6 @@ export const categoryIconMap: Record<string, string> = {
   games: 'Film',
   streaming: 'Film',
 
-  // Utilities/Bills
   utilities: 'Zap',
   utility: 'Zap',
   bills: 'Zap',
@@ -65,7 +62,6 @@ export const categoryIconMap: Record<string, string> = {
   internet: 'Zap',
   phone: 'Zap',
 
-  // Work/Business
   work: 'Briefcase',
   business: 'Briefcase',
   office: 'Briefcase',
@@ -85,7 +81,6 @@ export const categoryIconMap: Record<string, string> = {
   tuition: 'GraduationCap',
   books: 'GraduationCap',
 
-  // Clothing/Shopping
   clothing: 'Shirt',
   apparel: 'Shirt',
   fashion: 'Shirt',
@@ -97,13 +92,11 @@ export const categoryIconMap: Record<string, string> = {
   charity: 'Gift',
   donation: 'Gift',
 
-  // Travel/Vacation
   travel: 'Plane',
   vacation: 'Plane',
   flight: 'Plane',
   hotel: 'Plane',
 
-  // Finance/Investment
   finance: 'CircleDollarSign',
   investment: 'CircleDollarSign',
   savings: 'CircleDollarSign',
@@ -129,14 +122,12 @@ export const categoryIconMap: Record<string, string> = {
  * getIconForCategory('Housing', 'Building') // Returns 'Building' (explicit override)
  */
 export function getIconForCategory(categoryName: string, explicitIcon: string = ''): string {
-  // If explicit icon is provided, use it immediately (override behavior)
   if (explicitIcon) {
     return explicitIcon;
   }
 
   const lowerName = categoryName.toLowerCase();
 
-  // Check for partial matches
   for (const [key, icon] of Object.entries(categoryIconMap)) {
     if (lowerName.includes(key)) {
       return icon;

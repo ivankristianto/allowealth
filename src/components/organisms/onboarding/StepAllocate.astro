@@ -31,7 +31,6 @@ const { categories, income, currencies } = Astro.props;
 const primaryCurrency = currencies[0];
 const totalIncome = parseFloat(income[primaryCurrency] || '0');
 
-// Build default amounts from category percentages
 const defaultAmounts = new Map<string, string>();
 for (const cat of categories) {
   const defaultCat = DEFAULT_EXPENSE_CATEGORIES.find((d) => d.name === cat.name);

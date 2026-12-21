@@ -19,13 +19,11 @@ import type { AmountFormatterHandle } from '@/lib/formatting/amount-input';
 import type { Currency } from '@/lib/constants/currency';
 
 // =============================================================================
-// STATE
 // =============================================================================
 
 /** Currently active edit (only one at a time) */
 let activeEditCategoryId: string | null = null;
 
-/** Reference to the active popover element */
 let activePopover: HTMLElement | null = null;
 
 /** Reference to the trigger button for focus restoration */
@@ -62,20 +60,14 @@ export function validateBudgetAmount(value: string): { valid: boolean; error?: s
 }
 
 // =============================================================================
-// CURRENCY LOOKUP
 // =============================================================================
 
-/**
- * Read the budget page's active currency from `data-currency` on the container.
- * Falls back to 'IDR' if not set.
- */
 function getBudgetCurrency(): Currency {
   const container = document.querySelector('[data-budget-container]');
   return (container?.getAttribute('data-currency') as Currency) || 'IDR';
 }
 
 // =============================================================================
-// BUDGET ID LOOKUP
 // =============================================================================
 
 /**
@@ -118,16 +110,13 @@ function positionPopover(popover: HTMLElement, trigger: HTMLElement): void {
   const popoverHeight = popover.offsetHeight || 120;
   const gap = 4;
 
-  // Position below trigger, centered horizontally
   let left = rect.left + rect.width / 2 - popoverWidth / 2;
   let top = rect.bottom + gap;
 
-  // Clamp horizontally within viewport
   const viewportWidth = window.innerWidth;
   if (left < 8) left = 8;
   if (left + popoverWidth > viewportWidth - 8) left = viewportWidth - popoverWidth - 8;
 
-  // If popover overflows below viewport, position above the trigger instead
   const viewportHeight = window.innerHeight;
   if (top + popoverHeight > viewportHeight - 8) {
     top = rect.top - popoverHeight - gap;
@@ -144,10 +133,8 @@ function positionPopover(popover: HTMLElement, trigger: HTMLElement): void {
 }
 
 // =============================================================================
-// POPOVER EDIT UI
 // =============================================================================
 
-/** Counter for unique popover IDs */
 let popoverCounter = 0;
 
 /**
@@ -171,15 +158,12 @@ function openEditPopover(trigger: HTMLElement, categoryId: string): void {
     return;
   }
 
-  // Store state
   activeEditCategoryId = categoryId;
   activeTrigger = trigger;
 
-  // Create unique IDs
   const popoverId = `budget-edit-popover-${++popoverCounter}`;
   const inputId = `budget-edit-input-${popoverCounter}`;
 
-  // Build the popover element
   const popover = document.createElement('div');
   popover.id = popoverId;
   popover.setAttribute('popover', 'auto');
@@ -188,7 +172,6 @@ function openEditPopover(trigger: HTMLElement, categoryId: string): void {
   popover.className = 'bg-surface border border-edge rounded-xl shadow-xl p-3 m-0 w-56';
   popover.dataset.budgetPopover = 'true';
 
-  // Popover content
   const label = document.createElement('label');
   label.className = 'text-xs font-bold text-ink-muted uppercase tracking-widest mb-1.5 block';
   label.textContent = 'Budget Amount';
@@ -204,7 +187,6 @@ function openEditPopover(trigger: HTMLElement, categoryId: string): void {
   });
   input.dataset.inlineEditInput = 'true';
 
-  // Attach amount formatter for thousand separators
   activeFormatter = attachAmountFormatter(input, getBudgetCurrency());
 
   const btnRow = document.createElement('div');
@@ -229,7 +211,6 @@ function openEditPopover(trigger: HTMLElement, categoryId: string): void {
   popover.appendChild(input);
   popover.appendChild(btnRow);
 
-  // Append to body and show
   document.body.appendChild(popover);
   activePopover = popover;
 
@@ -244,11 +225,9 @@ function openEditPopover(trigger: HTMLElement, categoryId: string): void {
   // Position using getBoundingClientRect (cross-browser)
   positionPopover(popover, trigger);
 
-  // Focus the input and select all text
   input.focus();
   input.select();
 
-  // Event handlers
   saveBtn.addEventListener('click', () => {
     handleSave(budgetId, input.value, categoryId);
   });
@@ -276,9 +255,6 @@ function openEditPopover(trigger: HTMLElement, categoryId: string): void {
   }) as EventListener);
 }
 
-/**
- * Remove the active popover from the DOM and reset state.
- */
 function cleanupPopover(): void {
   // Null reference first to prevent re-entrant calls from toggle event
   const popover = activePopover;
@@ -315,11 +291,7 @@ export function cancelEditMode(): void {
   triggerToFocus?.focus();
 }
 
-/**
- * Handle save: validate, call API, refresh page.
- */
 async function handleSave(budgetId: string, value: string, categoryId: string): Promise<void> {
-  // Strip formatting before validation
   const strippedValue = stripAmountFormatting(value, getBudgetCurrency());
   const validation = validateBudgetAmount(strippedValue);
   if (!validation.valid) {
@@ -327,7 +299,6 @@ async function handleSave(budgetId: string, value: string, categoryId: string): 
     return;
   }
 
-  // Show loading state
   const saveBtn = activePopover?.querySelector(
     '[data-inline-edit-save]'
   ) as HTMLButtonElement | null;
@@ -357,7 +328,6 @@ async function handleSave(budgetId: string, value: string, categoryId: string): 
 
     addToast('Budget updated successfully!', 'success');
 
-    // Close the popover before refresh
     cancelEditMode();
 
     // Dispatch event for page orchestrator to refresh all partials
@@ -370,13 +340,11 @@ async function handleSave(budgetId: string, value: string, categoryId: string): 
     const message = err instanceof Error ? err.message : 'Failed to update budget';
     addToast(message, 'error');
 
-    // Close popover on error
     cancelEditMode();
   }
 }
 
 // =============================================================================
-// EVENT SETUP
 // =============================================================================
 
 /**
@@ -397,9 +365,6 @@ export function setupInlineEditHandlers(): void {
   container.addEventListener('keydown', handleEditableKeydown);
 }
 
-/**
- * Handle click on an editable budget edit icon (event delegation).
- */
 function handleEditableClick(e: Event): void {
   const target = (e.target as HTMLElement).closest('[data-budget-editable]') as HTMLElement | null;
   if (!target) return;
@@ -411,9 +376,6 @@ function handleEditableClick(e: Event): void {
   openEditPopover(target, categoryId);
 }
 
-/**
- * Handle keyboard activation (Enter/Space) on editable elements.
- */
 function handleEditableKeydown(e: Event): void {
   const keyEvent = e as KeyboardEvent;
   if (keyEvent.key !== 'Enter' && keyEvent.key !== ' ') return;

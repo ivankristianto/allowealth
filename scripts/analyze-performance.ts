@@ -69,12 +69,10 @@ function analyze(): string {
 
   let report = '## ⚡ DB Performance Report\n\n';
 
-  // Data scale context
   report += `> Benchmark: ${dataScale.transactions.toLocaleString()} transactions, `;
   report += `${dataScale.categories} categories, ${dataScale.accounts} accounts, `;
   report += `${dataScale.recurringTemplates} recurring templates\n\n`;
 
-  // Results table
   report += '### Results\n\n';
   report += '| Method | Queries | Limit | Time | Limit | Status |\n';
   report += '|--------|--------:|------:|-----:|------:|--------|\n';
@@ -97,7 +95,6 @@ function analyze(): string {
     report += `| \`${r.method}\` | ${qStr} | ${qMaxStr} | ${formatMs(r.durationMs)} | < ${r.maxMs} ms | ${displayStatus} |\n`;
   }
 
-  // Summary
   report += '\n### ';
   if (allPassed) {
     report += '✅ All Checks Passed\n\n';
@@ -118,7 +115,6 @@ function analyze(): string {
       '\nN+1 query patterns produce 12-50+ queries per call. If query counts are high, check for loops issuing individual queries instead of SQL aggregation.\n';
   }
 
-  // Footer
   report += '\n---\n';
   const ghUrl = process.env.GITHUB_SERVER_URL || 'https://github.com';
   const ghRepo = process.env.GITHUB_REPOSITORY || 'owner/repo';

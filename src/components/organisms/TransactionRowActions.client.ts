@@ -48,9 +48,6 @@ function isTransactionFormData(value: unknown): value is TransactionFormData {
   );
 }
 
-/**
- * Handle transaction deletion
- */
 async function handleDelete(transactionId: string, details: DeleteDetails): Promise<void> {
   const dialog = document.getElementById('delete-dialog') as HTMLDialogElement | null;
   const deleteDetails = document.getElementById('delete-dialog-details') as HTMLElement | null;
@@ -94,7 +91,6 @@ async function handleDelete(transactionId: string, details: DeleteDetails): Prom
     deleteDetails.classList.remove('hidden');
   }
 
-  // Hide any previous error
   clearConfirmError(deleteError);
 
   dialog.showModal();
@@ -109,9 +105,6 @@ function openEditDrawer(data: TransactionFormData, duplicate = false): void {
   );
 }
 
-/**
- * Execute the confirmed delete action
- */
 async function executeDelete(confirmBtn: HTMLButtonElement): Promise<void> {
   const dialog = document.getElementById('delete-dialog') as HTMLDialogElement | null;
   const deleteError = dialog?.querySelector('[data-confirm-error]') as HTMLElement | null;
@@ -125,12 +118,10 @@ async function executeDelete(confirmBtn: HTMLButtonElement): Promise<void> {
 
     await deleteTransaction(transactionId);
 
-    // Close dialog
     closeConfirmationModal(dialog);
     // Before the reload: if it fails, the panel must not keep offering the deleted row
     closeRowPanelFor(transactionId);
 
-    // Show success toast
     addToast('Transaction deleted successfully', 'success');
 
     // The page refreshes what it shows; Transactions re-renders the list with the row struck through
@@ -190,7 +181,6 @@ export function initTransactionRowActions(
     { signal }
   );
 
-  // Confirm delete button in dialog
   const deleteDialog = document.getElementById('delete-dialog') as HTMLDialogElement | null;
   const confirmDeleteBtn = deleteDialog?.querySelector(
     '[data-confirm-action]'

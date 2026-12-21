@@ -2,9 +2,6 @@ import { expect, type Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export class BudgetPage extends BasePage {
-  /**
-   * Navigate to the budget page.
-   */
   async gotoBudget(): Promise<void> {
     await this.navigateTo('/budget');
   }
@@ -69,15 +66,12 @@ export class BudgetPage extends BasePage {
 
     await budgetEditButton.click();
 
-    // Wait for input to appear
     const input = this.page.locator('[data-inline-edit-input]');
     await expect(input).toBeVisible({ timeout: 10000 });
 
-    // Clear and fill the amount
     await input.clear();
     await input.fill(amount.toString());
 
-    // Click Save
     const saveBtn = this.page.locator('[data-inline-edit-save]');
     await saveBtn.click();
 

@@ -50,17 +50,11 @@ const META_VALUE_MAX_SIZE = 4096;
 const CURRENCY_LOCKED_MESSAGE =
   'Currency settings cannot be changed after creating accounts, budgets, or transactions';
 
-/**
- * Convert string to boolean for meta values
- */
 function metaValueToBoolean(value: string | null, defaultValue: boolean): boolean {
   if (value === null) return defaultValue;
   return value === 'true';
 }
 
-/**
- * Convert boolean to string for meta values
- */
 function booleanToMetaValue(value: boolean): string {
   return value ? 'true' : 'false';
 }
@@ -109,16 +103,10 @@ function validateNumberMetaValue(
   }
 }
 
-/**
- * Validate if a string is a valid week start value
- */
 function isValidWeekStart(value: string): value is WeekStart {
   return WEEK_START_VALUES.includes(value as WeekStart);
 }
 
-/**
- * Validate meta value based on key
- */
 function validateMetaValue(key: WorkspaceMetaKey, value: string): void {
   switch (key) {
     case WORKSPACE_META_KEYS.CURRENCY:
@@ -216,9 +204,6 @@ function validateMetaValue(key: WorkspaceMetaKey, value: string): void {
   }
 }
 
-/**
- * Workspace Meta Service
- */
 export class WorkspaceMetaService {
   private get schema() {
     return getActiveSchema();
@@ -250,7 +235,6 @@ export class WorkspaceMetaService {
    * @throws {WorkspaceMetaServiceError} If workspace not found or invalid key
    */
   async get(workspaceId: string, key: WorkspaceMetaKey): Promise<string | null> {
-    // Validate key
     if (!isValidWorkspaceMetaKey(key)) {
       throw new WorkspaceMetaServiceError(
         ServiceErrorCode.INVALID_META_KEY,
@@ -259,7 +243,6 @@ export class WorkspaceMetaService {
       );
     }
 
-    // Check if workspace exists
     await this.ensureWorkspaceExists(workspaceId);
 
     return this.meta.get(workspaceId, key);
@@ -274,7 +257,6 @@ export class WorkspaceMetaService {
    * @throws {WorkspaceMetaServiceError} If workspace not found, invalid key, invalid value, or value too large
    */
   async set(workspaceId: string, key: WorkspaceMetaKey, value: string): Promise<void> {
-    // Validate key
     if (!isValidWorkspaceMetaKey(key)) {
       throw new WorkspaceMetaServiceError(
         ServiceErrorCode.INVALID_META_KEY,
@@ -283,7 +265,6 @@ export class WorkspaceMetaService {
       );
     }
 
-    // Validate value size using actual byte length (not character count)
     const byteLength = new TextEncoder().encode(value).length;
     if (byteLength > META_VALUE_MAX_SIZE) {
       throw new WorkspaceMetaServiceError(
@@ -293,7 +274,6 @@ export class WorkspaceMetaService {
       );
     }
 
-    // Validate value against key's schema
     try {
       validateMetaValue(key, value);
     } catch (error) {
@@ -301,7 +281,6 @@ export class WorkspaceMetaService {
       throw new WorkspaceMetaServiceError(ServiceErrorCode.INVALID_META_VALUE, message, 400);
     }
 
-    // Check if workspace exists
     await this.ensureWorkspaceExists(workspaceId);
 
     // Use upsert to avoid race condition
@@ -335,7 +314,6 @@ export class WorkspaceMetaService {
    * @throws {WorkspaceMetaServiceError} If workspace not found
    */
   async getAll(workspaceId: string): Promise<Partial<Record<WorkspaceMetaKey, string>>> {
-    // Check if workspace exists
     await this.ensureWorkspaceExists(workspaceId);
 
     return this.meta.getAll(workspaceId);
@@ -349,7 +327,6 @@ export class WorkspaceMetaService {
    * @throws {WorkspaceMetaServiceError} If workspace not found
    */
   async getWithDefaults(workspaceId: string): Promise<Record<WorkspaceMetaKey, string>> {
-    // Check if workspace exists
     await this.ensureWorkspaceExists(workspaceId);
 
     const stored = await this.meta.getAll(workspaceId);
@@ -364,7 +341,6 @@ export class WorkspaceMetaService {
    * @throws {WorkspaceMetaServiceError} If workspace not found, invalid key, or meta not found
    */
   async delete(workspaceId: string, key: WorkspaceMetaKey): Promise<void> {
-    // Validate key
     if (!isValidWorkspaceMetaKey(key)) {
       throw new WorkspaceMetaServiceError(
         ServiceErrorCode.INVALID_META_KEY,
@@ -373,7 +349,6 @@ export class WorkspaceMetaService {
       );
     }
 
-    // Check if workspace exists
     await this.ensureWorkspaceExists(workspaceId);
 
     // Check if meta exists (use !== null to allow empty-string values)
@@ -387,13 +362,11 @@ export class WorkspaceMetaService {
       );
     }
 
-    // Delete
     await this.meta.delete(workspaceId, key);
     if (key === WORKSPACE_META_KEYS.TIMEZONE) forgetWorkspaceTimezone(this.db, workspaceId);
   }
 
   // ============================================================================
-  // Type-safe wrappers for common settings
   // ============================================================================
 
   /**
@@ -459,9 +432,6 @@ export class WorkspaceMetaService {
     await this.set(workspaceId, WORKSPACE_META_KEYS.SECONDARY_CURRENCY, currency);
   }
 
-  /**
-   * Get workspace primary and secondary currencies as a pair
-   */
   async getWorkspaceCurrencies(
     workspaceId: string
   ): Promise<{ primary: Currency; secondary: Currency | null }> {
@@ -657,9 +627,6 @@ export class WorkspaceMetaService {
     await this.set(workspaceId, WORKSPACE_META_KEYS.MONTHLY_INCOME, JSON.stringify(income));
   }
 
-  /**
-   * Get workspace's saved forecast monthly top-up
-   */
   async getForecastMonthlyTopup(workspaceId: string): Promise<number> {
     const value = await this.get(workspaceId, WORKSPACE_META_KEYS.FORECAST_MONTHLY_TOPUP);
     return metaValueToNumber(value, DEFAULT_WORKSPACE_SETTINGS.forecastMonthlyTopup, {
@@ -668,9 +635,6 @@ export class WorkspaceMetaService {
     });
   }
 
-  /**
-   * Set workspace's saved forecast monthly top-up
-   */
   async setForecastMonthlyTopup(workspaceId: string, value: number): Promise<void> {
     await this.set(
       workspaceId,
@@ -679,9 +643,6 @@ export class WorkspaceMetaService {
     );
   }
 
-  /**
-   * Get workspace's saved forecast annual rate
-   */
   async getForecastAnnualRate(workspaceId: string): Promise<number> {
     const value = await this.get(workspaceId, WORKSPACE_META_KEYS.FORECAST_ANNUAL_RATE);
     return metaValueToNumber(value, DEFAULT_WORKSPACE_SETTINGS.forecastAnnualRate, {
@@ -690,9 +651,6 @@ export class WorkspaceMetaService {
     });
   }
 
-  /**
-   * Set workspace's saved forecast annual rate
-   */
   async setForecastAnnualRate(workspaceId: string, value: number): Promise<void> {
     await this.set(workspaceId, WORKSPACE_META_KEYS.FORECAST_ANNUAL_RATE, numberToMetaValue(value));
   }
@@ -795,12 +753,8 @@ export class WorkspaceMetaService {
   }
 
   // ============================================================================
-  // Private helpers
   // ============================================================================
 
-  /**
-   * Validate currency pair values and constraints
-   */
   private assertCurrencyPairValid(primary: string, secondary: string): void {
     try {
       validateMetaValue(WORKSPACE_META_KEYS.CURRENCY, primary);
@@ -833,9 +787,6 @@ export class WorkspaceMetaService {
     }
   }
 
-  /**
-   * Check if workspace exists, throw if not
-   */
   private async ensureWorkspaceExists(workspaceId: string): Promise<void> {
     const workspace = await findWorkspace(this.db, workspaceId);
 

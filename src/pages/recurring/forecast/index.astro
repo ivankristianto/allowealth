@@ -326,7 +326,6 @@ const typeOptions = [
 
     const typeHidden = document.getElementById('forecast-type-hidden') as HTMLInputElement | null;
 
-    // Type filter pill buttons
     document.querySelectorAll<HTMLButtonElement>('[data-filter-type-btn]').forEach((btn) => {
       btn.addEventListener(
         'click',
@@ -334,7 +333,6 @@ const typeOptions = [
           const newType = btn.dataset.filterTypeBtn ?? '';
           if (typeHidden) typeHidden.value = newType;
 
-          // Update visual state
           document.querySelectorAll<HTMLButtonElement>('[data-filter-type-btn]').forEach((b) => {
             const isActive = b.dataset.filterTypeBtn === newType;
             b.setAttribute('aria-pressed', String(isActive));
@@ -351,7 +349,6 @@ const typeOptions = [
       );
     });
 
-    // Include Paused toggle
     const showPausedToggle = document.querySelector<HTMLInputElement>('[data-show-paused]');
     if (showPausedToggle) {
       showPausedToggle.addEventListener(
@@ -375,7 +372,6 @@ const typeOptions = [
       );
     }
 
-    // Account filter change
     const handleFilterChange = (event: Event) => {
       if (!(event instanceof CustomEvent) || !isForecastFilterChangeDetail(event.detail)) return;
       if (event.detail.type === 'accounts') {

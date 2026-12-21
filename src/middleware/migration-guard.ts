@@ -60,6 +60,5 @@ export const migrationGuard: MiddlewareHandler = async (context, next) => {
     return context.redirect('/upgrade', 302);
   }
 
-  // Everyone else sees the maintenance page.
   return maintenancePage();
 };

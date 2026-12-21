@@ -85,7 +85,6 @@ export const workspacesRelations = relations(workspaces, ({ many }) => ({
   auditLogs: many(auditLogs),
 }));
 
-// Workspace meta relations
 export const workspaceMetaRelations = relations(workspaceMeta, ({ one }) => ({
   workspace: one(workspaces, {
     fields: [workspaceMeta.workspace_id],
@@ -93,7 +92,6 @@ export const workspaceMetaRelations = relations(workspaceMeta, ({ one }) => ({
   }),
 }));
 
-// Workspace invitations relations
 export const workspaceInvitationsRelations = relations(workspaceInvitations, ({ one }) => ({
   workspace: one(workspaces, {
     fields: [workspaceInvitations.workspace_id],
@@ -124,7 +122,6 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   oauthAccounts: many(oauthAccounts),
 }));
 
-// User meta relations
 export const userMetaRelations = relations(userMeta, ({ one }) => ({
   user: one(users, {
     fields: [userMeta.user_id],
@@ -132,7 +129,6 @@ export const userMetaRelations = relations(userMeta, ({ one }) => ({
   }),
 }));
 
-// Sessions relations
 export const sessionsRelations = relations(sessions, ({ one }) => ({
   user: one(users, {
     fields: [sessions.userId],
@@ -140,7 +136,6 @@ export const sessionsRelations = relations(sessions, ({ one }) => ({
   }),
 }));
 
-// Categories relations
 export const categoriesRelations = relations(categories, ({ one, many }) => ({
   workspace: one(workspaces, {
     fields: [categories.workspace_id],
@@ -155,7 +150,6 @@ export const categoriesRelations = relations(categories, ({ one, many }) => ({
   budgets: many(budgets),
 }));
 
-// Account categories relations
 export const accountCategoriesRelations = relations(accountCategories, ({ one, many }) => ({
   workspace: one(workspaces, {
     fields: [accountCategories.workspace_id],
@@ -168,7 +162,6 @@ export const accountCategoriesRelations = relations(accountCategories, ({ one, m
   accounts: many(accounts),
 }));
 
-// Transactions relations
 export const transactionsRelations = relations(transactions, ({ one }) => ({
   workspace: one(workspaces, {
     fields: [transactions.workspace_id],
@@ -194,7 +187,6 @@ export const transactionsRelations = relations(transactions, ({ one }) => ({
   }),
 }));
 
-// Recurring templates relations
 export const recurringTemplatesRelations = relations(recurringTemplates, ({ one, many }) => ({
   workspace: one(workspaces, {
     fields: [recurringTemplates.workspace_id],
@@ -215,7 +207,6 @@ export const recurringTemplatesRelations = relations(recurringTemplates, ({ one,
   occurrences: many(recurringOccurrences),
 }));
 
-// Recurring occurrences relations
 export const recurringOccurrencesRelations = relations(recurringOccurrences, ({ one }) => ({
   template: one(recurringTemplates, {
     fields: [recurringOccurrences.template_id],
@@ -231,7 +222,6 @@ export const recurringOccurrencesRelations = relations(recurringOccurrences, ({ 
   }),
 }));
 
-// Accounts relations
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
   workspace: one(workspaces, {
     fields: [accounts.workspace_id],
@@ -253,7 +243,6 @@ export const accountsRelations = relations(accounts, ({ one, many }) => ({
   recurringTemplates: many(recurringTemplates),
 }));
 
-// Account history relations
 export const accountHistoryRelations = relations(accountHistory, ({ one }) => ({
   account: one(accounts, {
     fields: [accountHistory.account_id],
@@ -261,7 +250,6 @@ export const accountHistoryRelations = relations(accountHistory, ({ one }) => ({
   }),
 }));
 
-// Account update reminders relations
 export const accountUpdateRemindersRelations = relations(accountUpdateReminders, ({ one }) => ({
   workspace: one(workspaces, {
     fields: [accountUpdateReminders.workspace_id],
@@ -277,7 +265,6 @@ export const accountUpdateRemindersRelations = relations(accountUpdateReminders,
   }),
 }));
 
-// Account snapshots relations
 export const accountSnapshotsRelations = relations(accountSnapshots, ({ one, many }) => ({
   workspace: one(workspaces, {
     fields: [accountSnapshots.workspace_id],
@@ -290,7 +277,6 @@ export const accountSnapshotsRelations = relations(accountSnapshots, ({ one, man
   items: many(accountSnapshotItems),
 }));
 
-// Account snapshot items relations
 export const accountSnapshotItemsRelations = relations(accountSnapshotItems, ({ one }) => ({
   snapshot: one(accountSnapshots, {
     fields: [accountSnapshotItems.snapshot_id],
@@ -302,7 +288,6 @@ export const accountSnapshotItemsRelations = relations(accountSnapshotItems, ({ 
   }),
 }));
 
-// Budgets relations
 export const budgetsRelations = relations(budgets, ({ one }) => ({
   workspace: one(workspaces, {
     fields: [budgets.workspace_id],
@@ -318,7 +303,6 @@ export const budgetsRelations = relations(budgets, ({ one }) => ({
   }),
 }));
 
-// Audit logs relations
 export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
   workspace: one(workspaces, {
     fields: [auditLogs.workspace_id],
@@ -330,7 +314,6 @@ export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
   }),
 }));
 
-// OAuth accounts relations
 export const oauthAccountsRelations = relations(oauthAccounts, ({ one }) => ({
   user: one(users, {
     fields: [oauthAccounts.user_id],

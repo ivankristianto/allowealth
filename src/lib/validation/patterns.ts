@@ -47,9 +47,6 @@ export const email = {
    */
   regex: /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/,
 
-  /**
-   * User-friendly error message for validation failures
-   */
   title: 'Please enter a valid email address (e.g., user@example.com)',
 
   /**
@@ -73,27 +70,18 @@ export const email = {
  * as needed. Use these for granular password validation feedback.
  */
 export const password = {
-  /**
-   * Minimum length requirement (12+ characters)
-   */
   minLength: {
     html: '.{12,}',
     regex: /.{12,}/,
     title: 'At least 12 characters',
   },
 
-  /**
-   * Uppercase letter requirement (A-Z)
-   */
   uppercase: {
     html: '[A-Z]',
     regex: /[A-Z]/,
     title: 'At least one uppercase letter (A-Z)',
   },
 
-  /**
-   * Lowercase letter requirement (a-z)
-   */
   lowercase: {
     html: '[a-z]',
     regex: /[a-z]/,
@@ -132,9 +120,6 @@ export const password = {
     title: 'At least 12 characters with letters and numbers/special characters',
   },
 
-  /**
-   * Examples for documentation/testing
-   */
   examples: {
     valid: ['SecureP@ssw0rd', 'MyPassword123!', 'Correct-Horse-Battery'],
     invalid: ['password', 'Password', 'Pass123', 'short1A!'],
@@ -154,20 +139,11 @@ export const url = {
    */
   html: 'https?:\\/\\/(www\\.)?[a-zA-Z0-9@:%._\\+~#=\\-]{1,256}\\.[a-zA-Z0-9\\(\\)]{1,6}\\b([a-zA-Z0-9\\(\\)@:%_\\+.~#?&\\/=\\-]*)',
 
-  /**
-   * RegExp for URL validation
-   */
   regex:
     /https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&\//=]*)/,
 
-  /**
-   * User-friendly error message
-   */
   title: 'Please enter a valid URL (e.g., https://example.com)',
 
-  /**
-   * Examples for documentation/testing
-   */
   examples: {
     valid: [
       'https://example.com',
@@ -192,19 +168,10 @@ export const phone = {
    */
   html: '^\\+?[1-9]\\d{1,14}$|^\\(?[1-9]\\d{2,3}\\)?[\\s.\\-]?\\d{3}[\\s.\\-]?\\d{4}$',
 
-  /**
-   * RegExp for phone validation
-   */
   regex: /^\+?[1-9]\d{1,14}$|^\(?[1-9]\d{2,3}\)?[\s.-]?\d{3}[\s.-]?\d{4}$/,
 
-  /**
-   * User-friendly error message
-   */
   title: 'Please enter a valid phone number',
 
-  /**
-   * Examples for documentation/testing
-   */
   examples: {
     valid: ['+1234567890', '(123) 456-7890', '123-456-7890', '1234567890'],
     invalid: ['123', 'abc-def-ghij', '+0123456789'],
@@ -224,9 +191,6 @@ export const creditCard = {
    */
   html: '[0-9]{13,19}|[0-9]{4}[\\s\\-][0-9]{4}[\\s\\-][0-9]{4}[\\s\\-][0-9]{4,7}',
 
-  /**
-   * RegExp for credit card validation
-   */
   regex: /^[0-9]{13,19}$|^[0-9]{4}[\s-][0-9]{4}[\s-][0-9]{4}[\s-][0-9]{4,7}$/,
   title: 'Please enter a valid credit card number',
   examples: {
@@ -241,27 +205,18 @@ export const creditCard = {
  * Common patterns for US, UK, and Canadian postal codes.
  */
 export const postalCode = {
-  /**
-   * US ZIP code (5 digits or 5+4 format)
-   */
   us: {
     html: '\\d{5}(-\\d{4})?',
     regex: /^\d{5}(-\d{4})?$/,
     title: 'Please enter a valid US ZIP code (e.g., 12345 or 12345-6789)',
   },
 
-  /**
-   * UK postcode pattern
-   */
   uk: {
     html: '[A-Z]{1,2}\\d[A-Z\\d]? ?\\d[A-Z]{2}',
     regex: /^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/i,
     title: 'Please enter a valid UK postcode (e.g., SW1A 1AA)',
   },
 
-  /**
-   * Canadian postal code pattern
-   */
   ca: {
     html: '[A-Z]\\d[A-Z] ?\\d[A-Z]\\d',
     regex: /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i,
@@ -284,9 +239,6 @@ export const numeric = {
     title: 'Please enter a positive number',
   },
 
-  /**
-   * Non-negative integer (0 or greater)
-   */
   nonNegativeInteger: {
     html: '\\d+',
     regex: /^\d+$/,
@@ -363,9 +315,6 @@ export const username = {
   },
 } as const;
 
-/**
- * Export all patterns as a single object for convenience
- */
 export const patterns = {
   email,
   password,
@@ -378,8 +327,5 @@ export const patterns = {
   username,
 } as const;
 
-/**
- * Type exports for TypeScript usage
- */
 export type ValidationPattern = keyof typeof patterns;
 export type PasswordPattern = keyof typeof password;

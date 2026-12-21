@@ -15,9 +15,6 @@ import { nanoid } from 'nanoid';
 // Test workspace for all test users
 const TEST_WORKSPACE_ID = 'test-workspace-user-service';
 
-/**
- * Ensure test workspace exists
- */
 async function ensureTestWorkspace() {
   const existing = await db.query.workspaces.findFirst({
     where: eq(workspaces.id, TEST_WORKSPACE_ID),
@@ -63,7 +60,6 @@ describe('UserService', () => {
 
   // Clean up test database before each test
   beforeEach(async () => {
-    // Delete test users and their meta
     const testUsers = await db.query.users.findMany({
       where: eq(users.email, testEmail1.toLowerCase()),
     });
@@ -151,10 +147,8 @@ describe('UserService', () => {
 
   describe('Integration', () => {
     it('should complete full user profile flow', async () => {
-      // Create user
       const user = await createTestUser(testEmail1, testName);
 
-      // Update profile
       const updatedUser = await userService.updateProfile(user.id, {
         name: 'Updated Name',
       });

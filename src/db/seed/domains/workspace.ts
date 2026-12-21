@@ -1,9 +1,5 @@
 /* eslint-disable no-console -- Console output is intentional for seeder progress feedback */
 
-/**
- * Workspace Seeder
- */
-
 import { db } from '@/db';
 import { workspaces, workspaceMeta } from '@/db/schema';
 import { WORKSPACE_META_KEYS, WORKSPACE_META_DEFAULTS } from '@/lib/constants/workspace-meta-keys';

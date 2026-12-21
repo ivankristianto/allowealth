@@ -12,7 +12,6 @@ import AdminWorkspaceTable from '@/components/organisms/AdminWorkspaceTable.astr
 import { superAdminService } from '@/services';
 import { Search, X } from '@lucide/astro';
 
-// Parse query params for server-side filtering
 const url = Astro.url;
 const search = url.searchParams.get('search') || '';
 const rawStatus = url.searchParams.get('status');

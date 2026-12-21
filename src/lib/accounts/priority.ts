@@ -1,26 +1,11 @@
-/**
- * Account Priority Calculation
- * ==========================
- * Provides utilities for calculating account update priority based on last updated date.
- */
-
-/**
- * Account priority levels
- */
 export type AccountPriority = 'high' | 'medium' | 'low' | 'none';
 
-/**
- * Priority thresholds in days
- */
 export const PRIORITY_THRESHOLDS = {
   HIGH: 30, // >30 days since update
   MEDIUM: 14, // >14 days since update
   LOW: 7, // >7 days since update
 } as const;
 
-/**
- * Priority result with details
- */
 export interface PriorityResult {
   priority: AccountPriority;
   daysSinceUpdate: number;
@@ -45,7 +30,6 @@ export function calculateAccountPriority(
   lastUpdated: Date | null | undefined,
   now: Date = new Date()
 ): PriorityResult {
-  // Handle null or undefined lastUpdated
   if (!lastUpdated) {
     // Treat never-updated accounts as high priority
     return {
@@ -56,12 +40,10 @@ export function calculateAccountPriority(
     };
   }
 
-  // Calculate days since update
   const daysSinceUpdate = Math.floor(
     (now.getTime() - lastUpdated.getTime()) / (1000 * 60 * 60 * 24)
   );
 
-  // Determine priority based on thresholds
   let priority: AccountPriority;
   if (daysSinceUpdate > PRIORITY_THRESHOLDS.HIGH) {
     priority = 'high';
@@ -73,7 +55,6 @@ export function calculateAccountPriority(
     priority = 'none';
   }
 
-  // Accounts need update if priority is not 'none'
   const needsUpdate = priority !== 'none';
 
   return {
@@ -158,7 +139,7 @@ export function sortAccountsByPriority<T extends { lastUpdated: Date | null }>(a
   return [...accounts].sort((a, b) => {
     const priorityA = getPriorityValue(calculateAccountPriority(a.lastUpdated).priority);
     const priorityB = getPriorityValue(calculateAccountPriority(b.lastUpdated).priority);
-    return priorityB - priorityA; // Descending order (highest priority first)
+    return priorityB - priorityA;
   });
 }
 

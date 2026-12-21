@@ -36,7 +36,6 @@ const isValidHexColor = (color: string): boolean => {
 // Only use customColor if it's a valid hex color
 const safeCustomColor = customColor && isValidHexColor(customColor) ? customColor : undefined;
 
-// Size classes: sm (p-3), md (p-4), lg (p-5)
 const sizeClasses: Record<string, string> = {
   sm: 'p-3',
   md: 'p-4',
@@ -47,7 +46,7 @@ const sizeClasses: Record<string, string> = {
 const iconSizeClasses: Record<string, string> = {
   sm: 'text-xl', // fontSizes.xl (1.25rem / 20px)
   md: 'text-2xl', // fontSizes['2xl'] (1.5rem / 24px)
-  lg: 'text-3xl', // fontSizes['3xl'] (1.875rem / 30px)
+  lg: 'text-3xl',
 };
 
 // Variant color classes using semantic theme colors
@@ -64,22 +63,15 @@ const variantClasses: Record<string, { bg: string; text: string; border?: string
 const variantStyle = variantClasses[variant];
 
 const badgeClasses = [
-  // Base rounded container
   'rounded-2xl',
-  // Padding
   sizeClasses[size],
-  // Background
   outlined ? 'bg-surface' : variantStyle.bg,
-  // Text color
   variantStyle.text,
-  // Border (for outlined variant)
   outlined && 'border',
   outlined && variantStyle.border,
-  // Shadow
   !outlined && 'shadow-sm',
   // Prevent shrinking in flex layouts
   'shrink-0',
-  // Additional classes
   className,
 ]
   .filter(Boolean)

@@ -136,7 +136,6 @@ describe('workspace member audit trail', () => {
   });
 });
 
-/** A fresh workspace with one admin, and optionally a second one. */
 async function seedAdminWorkspace(adminCount: 1 | 2) {
   const id = `ws-lone-${nanoid(8)}`;
   loneWorkspaceIds.push(id);

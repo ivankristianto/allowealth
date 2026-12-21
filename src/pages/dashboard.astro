@@ -49,7 +49,6 @@ const todayIso = getCurrentDateISO(workspaceTimezone, now);
 const { year: currentYear, month: currentMonth } = getDatePartsInTimeZone(workspaceTimezone, now);
 const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value;
 
-// Check onboarding status and get currency
 let onboardingStatus: OnboardingStatus | null = null;
 let isOnboardingComplete = false;
 let primaryCurrency: Currency | null = null;
@@ -225,7 +224,6 @@ const periodLabel = `${currentMonthName} ${currentYear}`;
           />
         </div>
 
-        {/* Recent Transactions & Net Worth Widget (side by side) */}
         <div class="grid grid-cols-1 @3xl:grid-cols-3 gap-4 md:gap-8">
           <div class="@3xl:col-span-2">
             <RecentTransactionsList

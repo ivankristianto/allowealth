@@ -217,7 +217,6 @@ const demoMode = isDemoMode();
           scopedWindow.__vtPendingScroll = null;
         }
 
-        // Save the cached scroll position for the page we're leaving.
         sessionStorage.setItem(fromKey, String(scopedWindow.__vtLastScrollTop ?? 0));
       });
 
@@ -229,7 +228,6 @@ const demoMode = isDemoMode();
         const pendingScroll = scopedWindow.__vtPendingScroll;
         scopedWindow.__vtPendingScroll = null;
 
-        // Reset cached scroll for the new page
         scopedWindow.__vtLastScrollTop = 0;
 
         // Re-attach scroll tracker to the (possibly new) container
@@ -263,7 +261,6 @@ const demoMode = isDemoMode();
             }
           };
 
-          // Apply immediately
           applyScroll();
           // Watch for resets caused by async re-renders
           container.addEventListener('scroll', onScroll);

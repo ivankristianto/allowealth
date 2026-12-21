@@ -211,7 +211,6 @@ export function requiredPermission(
     : undefined;
 }
 
-/** The further permissions `method` needs on `route`; empty for most routes. */
 export function alsoRequiredPermissions(
   route: AppPasswordRestRoute,
   method: string

@@ -205,7 +205,6 @@ import Button from '@/components/atoms/Button.astro';
         'IDR') as import('@/lib/constants/currency').Currency;
       const formatter = attachAmountFormatter(balanceInput, initialCurrency);
 
-      // Keep formatter in sync when user changes currency
       currencySelect?.addEventListener('change', () => {
         formatter.updateCurrency(
           currencySelect.value as import('@/lib/constants/currency').Currency
@@ -261,7 +260,6 @@ import Button from '@/components/atoms/Button.astro';
       }
     });
 
-    // Continue button navigates to next step
     continueBtn?.addEventListener('click', () => {
       window.location.href = '/onboarding';
     });

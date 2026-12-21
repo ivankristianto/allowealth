@@ -14,7 +14,6 @@
 
 import { db } from '@/db';
 
-// Import service classes
 import { CategoryService } from './category.service';
 import { TransactionService } from './transaction.service';
 import { AccountService } from './account.service';
@@ -43,7 +42,6 @@ import { AnalyticsService } from './analytics.service';
 import { ScheduleService } from './schedule.service';
 import { CreditCardBillService } from './credit-card-bill.service';
 
-// Re-export types and utilities
 export * from './transaction.service';
 export * from './category.service';
 export * from './account.service';
@@ -76,7 +74,6 @@ export * from './analytics.service';
 export * from './schedule.service';
 export * from './credit-card-bill.service';
 
-// Export singleton instances with real database
 export const categoryService = new CategoryService(db);
 export const transactionService = new TransactionService(db);
 export const accountService = new AccountService(db);

@@ -26,11 +26,6 @@ import { currencyEnum, transactionTypeEnum } from '@/lib/enums';
 import { positiveAmountSchema } from './amount';
 import { getLatestDateISO } from '@/lib/utils/date';
 
-/**
- * Validation schemas for Transaction operations
- */
-
-// Re-export enums from shared location for convenience
 export { currencyEnum, transactionTypeEnum };
 
 const requiredId = (message: string) => pipe(string(), minLength(1, message));
@@ -215,7 +210,6 @@ export const updateTransactionAPISchema = strictObject({
   ),
 });
 
-// Schema for transaction filters
 export const transactionFilterSchema = pipe(
   object({
     type: optional(transactionTypeEnum),

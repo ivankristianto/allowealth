@@ -1,10 +1,6 @@
 import { SEEDER_CONFIG } from '../config';
 /* eslint-disable no-console -- Console output is intentional for seeder progress feedback */
 
-/**
- * Recurring Templates and Occurrences Seeder
- */
-
 import { db } from '@/db';
 import { recurringTemplates, recurringOccurrences, transactions } from '@/db/schema';
 import {

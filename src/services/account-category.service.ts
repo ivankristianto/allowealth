@@ -304,7 +304,6 @@ export class AccountCategoryService {
    * Called after email verification for workspace owner
    */
   async seedDefaultCategories(workspaceId: string, userId: string): Promise<void> {
-    // Idempotency guard: skip if categories already exist for this workspace
     const existing = await this.db.query.accountCategories.findFirst({
       where: eq(this.schema.accountCategories.workspace_id, workspaceId),
     });

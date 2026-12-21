@@ -31,7 +31,6 @@ const user = Astro.locals.user;
 if (!hasWorkspace(user)) return Astro.redirect('/login');
 const currentPath = '/budget/history';
 
-// Get query parameters
 const url = new URL(Astro.request.url);
 const yearParam = url.searchParams.get('year');
 const viewParam = url.searchParams.get('view');
@@ -41,12 +40,10 @@ type MonthRange = (typeof MONTH_RANGES)[number];
 const monthsParam = Number(url.searchParams.get('months'));
 const monthRange: MonthRange = MONTH_RANGES.find((range) => range === monthsParam) ?? 6;
 
-// Current date info
 const { year: currentYear, month: currentMonth } = await workspaceMetaService.getWorkspaceDateParts(
   user.workspaceId
 );
 
-// Default to current year, parse from URL if provided
 const selectedYear = yearParam ? parseInt(yearParam, 10) : currentYear;
 
 const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(user.workspaceId);
@@ -69,7 +66,6 @@ let error: string | null = null;
 try {
   const allHistory = await budgetService.getBudgetHistory(user.workspaceId, selectedCurrency, 24);
 
-  // Filter by selected year
   historyData = allHistory.filter((h) => h.year === selectedYear);
 } catch (err) {
   console.error('Error fetching budget history:', err);
@@ -101,7 +97,6 @@ try {
   allYears.add(currentYear);
 }
 
-// Sort years descending (newest first)
 const availableYears = Array.from(allYears).sort((a, b) => b - a);
 
 // SSR data for client-side hydration

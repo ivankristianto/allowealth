@@ -108,7 +108,6 @@ export function checkWipeGuard({ dbPath, action, yes, force }: WipeGuardOptions)
       };
 }
 
-/** Print the verdict and exit the process when the wipe is not allowed. */
 export function enforceWipeGuard(options: WipeGuardOptions): void {
   const verdict = checkWipeGuard(options);
   if (!verdict.allowed) {

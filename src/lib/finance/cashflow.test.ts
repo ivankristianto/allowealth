@@ -328,7 +328,6 @@ describe('summarizeCashflow', () => {
       ['2025-01', '2025-02']
     );
 
-    // 160 and 660 rupiah
     expect(summary.months.map((month) => month.gross_expense)).toEqual(['160', '660']);
     expect(summary.totals.gross_expense).toBe('820');
   });

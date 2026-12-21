@@ -1,9 +1,3 @@
-/**
- * Category Data Templates
- *
- * Icon, color, and description mapping for categories (Lucide icons + semantic theme color classes)
- */
-
 import type { CategoryColorKey } from '@/lib/category-colors';
 import type { CategoryIntent } from '@/lib/enums';
 import type { CategoryIconKey } from '@/lib/utils/supportedCategoryIcons';
@@ -12,7 +6,6 @@ export const CATEGORY_STYLES: Record<
   string,
   { icon: CategoryIconKey; color: CategoryColorKey; description?: string }
 > = {
-  // Expense categories
   Holiday: {
     icon: 'plane',
     color: 'bg-secondary',
@@ -84,7 +77,6 @@ export const CATEGORY_STYLES: Record<
     color: 'bg-info',
     description: 'Health, life, and property insurance premiums',
   },
-  // Income categories
   'Dad Salary': { icon: 'banknote', color: 'bg-success', description: 'Monthly salary income' },
   'Mom Salary': { icon: 'banknote', color: 'bg-success', description: 'Monthly salary income' },
   Bonds: {
@@ -109,7 +101,6 @@ export const CATEGORY_STYLES: Record<
   },
 };
 
-// Expense categories with their budgets
 export const EXPENSE_CATEGORIES: Array<{ name: string; budget: number; intent?: CategoryIntent }> =
   [
     { name: 'Holiday', budget: 3000000 },
@@ -129,7 +120,6 @@ export const EXPENSE_CATEGORIES: Array<{ name: string; budget: number; intent?: 
     { name: 'Work Support', budget: 1200000, intent: 'pass_through' as const },
   ];
 
-// Income categories
 export const INCOME_CATEGORIES = [
   { name: 'Dad Salary', budget: 0, incomeSourceType: 'active' as const },
   { name: 'Mom Salary', budget: 0, incomeSourceType: 'active' as const },

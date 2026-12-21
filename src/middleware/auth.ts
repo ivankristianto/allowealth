@@ -19,7 +19,7 @@ import { logError } from '@/lib/logger';
 
 /** Non-httpOnly cookie for client-side auth detection on static pages */
 const AUTH_HINT_COOKIE = 'auth_hint';
-const AUTH_HINT_MAX_AGE = 30 * 24 * 60 * 60; // 30 days in seconds
+const AUTH_HINT_MAX_AGE = 30 * 24 * 60 * 60;
 const WORKSPACE_INACTIVE_REDIRECT = '/login?error=workspace_inactive';
 
 export const authentication: MiddlewareHandler = async (context, next) => {

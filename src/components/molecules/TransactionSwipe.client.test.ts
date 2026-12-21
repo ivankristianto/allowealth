@@ -100,7 +100,6 @@ describe('long press', () => {
       row.click();
       expect(clicks).toBe(0);
 
-      // The next tap is a fresh one and gets through
       touch('pointerdown', row);
       touch('pointerup', row);
       row.click();

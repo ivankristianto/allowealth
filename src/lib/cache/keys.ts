@@ -57,7 +57,6 @@ export const CacheKeys = {
   ): string =>
     `${PREFIX}:recurring-calendar:${workspaceId}:${year}:${month}${hideCancelled ? ':hide-cancelled' : ''}`,
 
-  /** Recurring forecast: cache:recurring-forecast:{workspaceId}:{filtersHash} */
   recurringForecast: (workspaceId: string, filtersHash: string): string =>
     `${PREFIX}:recurring-forecast:${workspaceId}:${filtersHash}`,
 
@@ -78,15 +77,12 @@ export const CacheKeys = {
   /** MCP OAuth token auth context: cache:mcptoken:{tokenHash} */
   mcpToken: (tokenHash: string): string => `${PREFIX}:mcptoken:${tokenHash}`,
 
-  /** All accounts: cache:accounts:{workspaceId}:{filtersHash} */
   accounts: (workspaceId: string, filtersHash: string): string =>
     `${PREFIX}:accounts:${workspaceId}:${filtersHash}`,
 
-  /** All categories: cache:categories:{workspaceId}:{filtersHash} */
   categories: (workspaceId: string, filtersHash: string): string =>
     `${PREFIX}:categories:${workspaceId}:${filtersHash}`,
 
-  /** All account categories: cache:account-categories:{workspaceId}:{filtersHash} */
   accountCategories: (workspaceId: string, filtersHash: string): string =>
     `${PREFIX}:account-categories:${workspaceId}:${filtersHash}`,
 

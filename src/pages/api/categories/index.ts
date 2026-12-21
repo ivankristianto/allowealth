@@ -58,7 +58,6 @@ export const POST: APIRoute = async (context) => {
       return errorResponse('Validation failed', 400, 'VALIDATION_ERROR', validation.error.issues);
     }
 
-    // Check if category name already exists
     const exists = await categoryService.existsByName(
       validation.data.name,
       auth.workspaceId,

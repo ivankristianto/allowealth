@@ -15,9 +15,6 @@ const PROJECT_ROOT = path.resolve(__dirname, '../..');
 const E2E_DB_PATH = path.join(PROJECT_ROOT, 'db', '.e2e.db');
 const DB_QUERY_SCRIPT = path.join(__dirname, 'db-query.ts');
 
-/**
- * Run a database query via Bun subprocess
- */
 function runDbQuery(queryType: string, email: string): string {
   return execFileSync('bun', ['run', DB_QUERY_SCRIPT, E2E_DB_PATH, queryType, email], {
     encoding: 'utf-8',
@@ -33,9 +30,6 @@ export function createVerificationToken(email: string): string | null {
   return JSON.parse(runDbQuery('create-token', email)).token ?? null;
 }
 
-/**
- * Insert an already-expired verification token and return the raw token.
- */
 export function createExpiredVerificationToken(email: string): string | null {
   return JSON.parse(runDbQuery('create-expired-token', email)).token ?? null;
 }

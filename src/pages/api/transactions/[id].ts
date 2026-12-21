@@ -22,7 +22,6 @@ export const GET: APIRoute = async (context) => {
     const perf = context.locals.perf;
     const { id } = context.params;
 
-    // Validate transaction ID format
     const idValidation = safeParse(transactionIdSchema, id);
     if (!idValidation.success) {
       return errorResponse('Invalid transaction ID format', 400);
@@ -62,7 +61,6 @@ export const PUT: APIRoute = async (context) => {
     const { id } = context.params;
     const { request } = context;
 
-    // Validate transaction ID format
     const idValidation = safeParse(transactionIdSchema, id);
     if (!idValidation.success) {
       return errorResponse('Invalid transaction ID format', 400);
@@ -131,7 +129,6 @@ export const DELETE: APIRoute = async (context) => {
     const auth = getWorkspaceUser(context);
     const { id } = context.params;
 
-    // Validate transaction ID format
     const idValidation = safeParse(transactionIdSchema, id);
     if (!idValidation.success) {
       return errorResponse('Invalid transaction ID format', 400);

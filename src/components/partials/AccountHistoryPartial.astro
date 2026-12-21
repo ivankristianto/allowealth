@@ -62,7 +62,6 @@ const sparklinePoints = (() => {
     .join(' ');
 })();
 
-// Area fill path: close below the polyline to y=44
 const sparklineArea = (() => {
   if (!showSparkline || balancesOldestFirst.length < 2) return '';
   const n = balancesOldestFirst.length;
@@ -79,7 +78,6 @@ const sparklineArea = (() => {
   return `M${firstX},44 ${pts.map((p) => `L${p}`).join(' ')} L${lastX},44 Z`;
 })();
 
-// Growth annotation
 const oldestBalance = balancesOldestFirst[0] ?? 0;
 const newestBalance = balancesOldestFirst[balancesOldestFirst.length - 1] ?? 0;
 const showGrowthAnnotation = showSparkline && oldestBalance !== 0;
@@ -91,7 +89,6 @@ const growthClass = growthPercent >= 0 ? 'text-success' : 'text-danger';
 const oldestDateLabel =
   entries.length > 0 ? formatDate(entries[entries.length - 1].recorded_at) : '';
 
-// Per-row change and % calculation
 function calculateChange(balance: number, prevBalance: number, isLastEntry: boolean) {
   if (isLastEntry) {
     return { display: '—', className: 'text-ink/50', percent: '—' };

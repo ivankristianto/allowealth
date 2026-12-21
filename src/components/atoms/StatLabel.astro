@@ -26,7 +26,6 @@ const sizeClasses: Record<string, string> = {
   lg: 'text-lg', // 1rem (16px)
 };
 
-// Color classes using semantic theme colors
 const colorClasses: Record<string, string> = {
   neutral: 'text-ink/60',
   primary: 'text-primary',
@@ -39,11 +38,8 @@ const colorClasses: Record<string, string> = {
 const labelClasses = [
   // Uppercase with wide letter spacing for premium look
   'label-caps uppercase tracking-widest font-semibold',
-  // Size
   sizeClasses[size],
-  // Color
   colorClasses[color],
-  // Additional classes
   className,
 ]
   .filter(Boolean)

@@ -57,7 +57,6 @@ const SOURCE_LABELS = {
   last_receipt: 'from the day of past receipts',
 } as const;
 
-/** Where an estimated payment date comes from, in words. */
 export function dateSourceLabel(source: keyof typeof SOURCE_LABELS): string {
   return SOURCE_LABELS[source];
 }

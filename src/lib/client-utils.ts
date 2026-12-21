@@ -86,14 +86,12 @@ export function setButtonLoading(
   if (!button) return;
 
   if (isLoading) {
-    // Store original content before showing loading state
     if (!button.dataset.originalContent) {
       button.dataset.originalContent = button.innerHTML;
     }
     button.disabled = true;
     button.innerHTML = `<span class="${spinnerClass('xs')}"></span>`;
   } else {
-    // Restore original content when done loading
     button.disabled = false;
     button.innerHTML = button.dataset.originalContent ?? button.innerHTML;
     delete button.dataset.originalContent;

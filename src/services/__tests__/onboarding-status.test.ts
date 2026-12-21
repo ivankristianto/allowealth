@@ -44,7 +44,6 @@ describe('WorkspaceService.getOnboardingStatus()', () => {
   it('should detect categories as set when at least one expense category exists', async () => {
     // Currency not set
     (mockDb.query.workspaceMeta.findFirst as any).mockResolvedValueOnce(undefined);
-    // Category exists
     (mockDb.query.categories.findFirst as any).mockResolvedValueOnce({
       id: 'cat-1',
     });
@@ -58,7 +57,6 @@ describe('WorkspaceService.getOnboardingStatus()', () => {
   it('should detect budgets as set when a non-zero budget exists', async () => {
     // Currency not set
     (mockDb.query.workspaceMeta.findFirst as any).mockResolvedValueOnce(undefined);
-    // No categories
     (mockDb.query.categories.findFirst as any).mockResolvedValueOnce(undefined);
     // Budget exists with non-zero amount
     (mockDb.query.budgets.findFirst as any).mockResolvedValueOnce({
@@ -74,11 +72,8 @@ describe('WorkspaceService.getOnboardingStatus()', () => {
   it('should detect accounts as set when at least one non-deleted account exists', async () => {
     // Currency not set
     (mockDb.query.workspaceMeta.findFirst as any).mockResolvedValueOnce(undefined);
-    // No categories
     (mockDb.query.categories.findFirst as any).mockResolvedValueOnce(undefined);
-    // No budgets
     (mockDb.query.budgets.findFirst as any).mockResolvedValueOnce(undefined);
-    // Account exists
     (mockDb.query.accounts.findFirst as any).mockResolvedValueOnce({
       id: 'account-1',
     });
@@ -92,13 +87,9 @@ describe('WorkspaceService.getOnboardingStatus()', () => {
   it('should detect transactions as set when at least one non-deleted transaction exists', async () => {
     // Currency not set
     (mockDb.query.workspaceMeta.findFirst as any).mockResolvedValueOnce(undefined);
-    // No categories
     (mockDb.query.categories.findFirst as any).mockResolvedValueOnce(undefined);
-    // No budgets
     (mockDb.query.budgets.findFirst as any).mockResolvedValueOnce(undefined);
-    // No accounts
     (mockDb.query.accounts.findFirst as any).mockResolvedValueOnce(undefined);
-    // Transaction exists
     (mockDb.query.transactions.findFirst as any).mockResolvedValueOnce({
       id: 'txn-1',
     });

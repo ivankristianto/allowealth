@@ -1,9 +1,3 @@
-/**
- * AuditLogService Tests
- *
- * Tests for static helpers plus database-backed audit log queries.
- */
-
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { Database as SqliteDatabase } from 'bun:sqlite';
@@ -182,7 +176,7 @@ describe('AuditLogService', () => {
     test('handles Date object from timestamp number', () => {
       // Ensure formatTimestamp works correctly when passed a Date
       // created from a millisecond timestamp (as stored in SQLite)
-      const msTimestamp = new Date('2025-01-24T12:00:00Z').getTime(); // ~1740000000000ms
+      const msTimestamp = new Date('2025-01-24T12:00:00Z').getTime();
       const date = new Date(msTimestamp);
       const result = AuditLogService.formatTimestamp(date);
       expect(result).toMatch(/Jan 24, 2025/);
@@ -420,7 +414,6 @@ describe('AuditLogService', () => {
 
       expect(events).toHaveLength(1);
       expect(events[0]?.timestamp).toMatch(/Jan 24, 2025/);
-      // Ensure the timestamp is NOT an absurdly large year like 58170
       expect(events[0]?.timestamp).not.toMatch(/58170/);
     });
 
@@ -436,13 +429,11 @@ describe('AuditLogService', () => {
       const events = await auditLogService.listForUser(USER_ID, WORKSPACE_ID, { limit: 10 });
 
       expect(events).toHaveLength(1);
-      // Should show Mar 14, 2025 (or Today if running on that date)
       expect(events[0]?.timestamp).toMatch(/Mar 14, 2025|Today,/);
       expect(events[0]?.timestamp).not.toMatch(/58170/);
     });
 
     test('createdAt value from database is properly handled', async () => {
-      // Insert an audit log and check the raw value returned from Drizzle
       const testDate = new Date('2025-01-24T12:00:00Z');
       insertAuditLog({
         action: 'login',
@@ -464,7 +455,6 @@ describe('AuditLogService', () => {
       expect(rows).toHaveLength(1);
       const row = rows[0];
 
-      // Log the actual type and value for debugging
       console.log('createdAt type:', typeof row.createdAt);
       console.log('createdAt value:', row.createdAt);
       console.log('createdAt instanceof Date:', row.createdAt instanceof Date);
@@ -475,7 +465,7 @@ describe('AuditLogService', () => {
       // Verify the year is correct (not 58170)
       const dateObj = new Date(row.createdAt);
       expect(dateObj.getFullYear()).toBe(2025);
-      expect(dateObj.getMonth()).toBe(0); // January
+      expect(dateObj.getMonth()).toBe(0);
       expect(dateObj.getDate()).toBe(24);
     });
 

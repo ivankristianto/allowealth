@@ -1,11 +1,3 @@
-/**
- * Audit Logging Tests
- *
- * Tests for the audit logging module including:
- * - Hash functionality
- * - Type definitions
- */
-
 import { describe, test, expect } from 'bun:test';
 import { hashSensitiveValue, type AuditAction, type AuditEntityType } from './audit-log';
 

@@ -37,9 +37,6 @@ import {
 import { UserMetaServiceError, ServiceErrorCode } from './service-errors';
 import { getCacheManager, CacheKeys, CacheTags, invalidateTags } from '@/lib/cache';
 
-/**
- * User Meta Service
- */
 export class UserMetaService {
   private get schema() {
     return getActiveSchema();
@@ -71,7 +68,6 @@ export class UserMetaService {
    * @throws {UserMetaServiceError} If user not found or invalid key
    */
   async getUserMeta(userId: string, key: UserMetaKey): Promise<string | null> {
-    // Validate key
     if (!isValidMetaKey(key)) {
       throw new UserMetaServiceError(
         ServiceErrorCode.INVALID_META_KEY,
@@ -80,7 +76,6 @@ export class UserMetaService {
       );
     }
 
-    // Check if user exists
     await this.ensureUserExists(userId);
 
     return this.meta.get(userId, key);
@@ -94,10 +89,8 @@ export class UserMetaService {
    * @throws {UserMetaServiceError} If user not found
    */
   async getUserMetaAll(userId: string): Promise<Record<UserMetaKey, string>> {
-    // Check if user exists
     await this.ensureUserExists(userId);
 
-    // Get all meta for user, merge with defaults
     const stored = await this.meta.getAll(userId);
     return { ...META_DEFAULTS, ...stored };
   }
@@ -111,7 +104,6 @@ export class UserMetaService {
    * @throws {UserMetaServiceError} If user not found, invalid key, invalid value, or value too large
    */
   async setUserMeta(userId: string, key: UserMetaKey, value: string): Promise<void> {
-    // Validate key
     if (!isValidMetaKey(key)) {
       throw new UserMetaServiceError(
         ServiceErrorCode.INVALID_META_KEY,
@@ -120,7 +112,6 @@ export class UserMetaService {
       );
     }
 
-    // Validate value size using actual byte length (not character count)
     const byteLength = new TextEncoder().encode(value).length;
     if (byteLength > META_VALUE_MAX_SIZE) {
       throw new UserMetaServiceError(
@@ -130,7 +121,6 @@ export class UserMetaService {
       );
     }
 
-    // Validate value against key's schema
     try {
       validateMetaValue(key, value);
     } catch (error) {
@@ -138,7 +128,6 @@ export class UserMetaService {
       throw new UserMetaServiceError(ServiceErrorCode.INVALID_META_VALUE, message, 400);
     }
 
-    // Check if user exists
     await this.ensureUserExists(userId);
 
     // Use upsert to avoid race condition
@@ -173,7 +162,6 @@ export class UserMetaService {
    * @throws {UserMetaServiceError} If user not found, invalid key, or meta not found
    */
   async deleteUserMeta(userId: string, key: UserMetaKey): Promise<void> {
-    // Validate key
     if (!isValidMetaKey(key)) {
       throw new UserMetaServiceError(
         ServiceErrorCode.INVALID_META_KEY,
@@ -182,10 +170,8 @@ export class UserMetaService {
       );
     }
 
-    // Check if user exists
     await this.ensureUserExists(userId);
 
-    // Check if meta exists (use !== null to allow empty-string values)
     const existing = await this.meta.get(userId, key);
 
     if (existing === null) {
@@ -196,10 +182,8 @@ export class UserMetaService {
       );
     }
 
-    // Delete
     await this.meta.delete(userId, key);
 
-    // Invalidate settings cache
     await invalidateTags([CacheTags.user(userId)]);
   }
 
@@ -263,13 +247,11 @@ export class UserMetaService {
     const cache = getCacheManager();
     const cacheKey = CacheKeys.settings(userId);
 
-    // Try cache first
     const cached = await cache.get<UserSettings>(cacheKey);
     if (cached) {
       return cached;
     }
 
-    // Cache miss - fetch from database
     const metaAll = await this.getUserMetaAll(userId);
 
     const result: UserSettings = {
@@ -285,7 +267,6 @@ export class UserMetaService {
       theme: metaAll[USER_META_KEYS.THEME] || DEFAULT_USER_SETTINGS.theme,
     };
 
-    // Cache the result
     await cache.set(cacheKey, result, {
       ttl: 3600,
       tags: [CacheTags.user(userId)],
@@ -295,12 +276,8 @@ export class UserMetaService {
   }
 
   // ============================================================================
-  // Private helpers
   // ============================================================================
 
-  /**
-   * Check if user exists, throw if not
-   */
   private async ensureUserExists(userId: string): Promise<void> {
     const user = await this.db.query.users.findFirst({
       where: eq(this.schema.users.id, userId),

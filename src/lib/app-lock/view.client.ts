@@ -277,7 +277,6 @@ export function initAppLockView() {
         deadline = Date.now() + APP_LOCK_IDLE_MS;
         scheduleIdleCheck();
         navigator.serviceWorker?.controller?.postMessage({ type: 'app-lock-grant', grant });
-        // Send the first input promptly, then coalesce the rest of the burst.
         const wait = 1000 - (Date.now() - lastActivitySent);
         if (wait <= 0) sendActivity();
         else activityTimer ??= setTimeout(sendActivity, wait);

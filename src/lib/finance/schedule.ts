@@ -217,7 +217,6 @@ export interface RecordedMonths {
   last: string | null;
 }
 
-/** A month is closed once it is over and lies between the workspace's first and last record. */
 export function isMonthClosed(month: string, recorded: RecordedMonths): boolean {
   if (recorded.first === null || recorded.last === null) return false;
   return month < recorded.current && month <= recorded.last && month >= recorded.first;
@@ -296,7 +295,6 @@ function yearMonths(year: number): string[] {
   return Array.from({ length: 12 }, (_, index) => addMonths(january, index));
 }
 
-/** The twelve cells of one holding for a calendar year. */
 export function buildHoldingYear(input: HoldingYearInput): HoldingCell[] {
   const months = yearMonths(input.year);
   const payments = computePayments(

@@ -174,7 +174,6 @@ export class BudgetService {
     currency: Currency,
     perf?: PerfCollector
   ): Promise<BudgetSummary> {
-    // Validate inputs first
     if (!Number.isInteger(year) || year < 2000 || year > 2100) {
       throw new Error('Invalid year parameter');
     }
@@ -207,13 +206,11 @@ export class BudgetService {
     month: number,
     currency: Currency
   ): Promise<BudgetSummary> {
-    // Get start and end of month
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59);
     const monthStartIso = `${year}-${String(month).padStart(2, '0')}-01`;
     const monthEndIso = `${year}-${String(month).padStart(2, '0')}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
 
-    // Get all budgets for this month/year with category info
     const monthBudgets = await this.db.query.budgets.findMany({
       where: and(
         eq(this.schema.budgets.workspace_id, workspaceId),
@@ -231,7 +228,6 @@ export class BudgetService {
       (b) => b.category?.type === 'expense' && b.category?.is_active === true
     );
 
-    // Get transactions for the month grouped by category
     const monthTransactions = await (this.db as any)
       .select({
         category_id: this.schema.transactions.category_id,
@@ -250,7 +246,6 @@ export class BudgetService {
       )
       .groupBy(this.schema.transactions.category_id);
 
-    // Create a map of spent amounts by category
     const spentByCategory = new Map<string, string>();
     for (const tx of monthTransactions) {
       spentByCategory.set(tx.category_id, tx.total || '0');
@@ -289,7 +284,6 @@ export class BudgetService {
   ): BudgetSummary {
     const totalBudget = decimalSum(expenseBudgets.map((budget) => budget.budget_amount));
 
-    // Build category overviews from budgets
     const categoryOverviews: BudgetOverview[] = expenseBudgets.map((budget) => {
       const budgetAmount = budget.budget_amount;
       const spentAmount = spentByCategory.get(budget.category_id) || '0';
@@ -327,7 +321,6 @@ export class BudgetService {
       };
     });
 
-    // Calculate totals using decimal arithmetic
     const spentAmounts = categoryOverviews.map((cat) => cat.spent_amount);
 
     const totalSpent = decimalSum(spentAmounts);
@@ -418,16 +411,12 @@ export class BudgetService {
     });
   }
 
-  /**
-   * Get budget history for multiple months
-   */
   async getBudgetHistory(
     workspaceId: string,
     currency: Currency,
     months: number = 12,
     perf?: PerfCollector
   ): Promise<MonthlyBudgetHistory[]> {
-    // Validate months parameter
     if (!Number.isInteger(months) || months < 1 || months > 24) {
       throw new Error('Invalid months parameter (must be 1-24)');
     }
@@ -497,7 +486,6 @@ export class BudgetService {
       }
     >();
 
-    // Oldest month first
     const periods = Array.from({ length: months }, (_, k) => {
       const date = new Date(now.year, now.month - 1 - (months - 1 - k), 1);
       return { year: date.getFullYear(), month: date.getMonth() + 1 };
@@ -542,7 +530,6 @@ export class BudgetService {
       }
     }
 
-    // Fill missing months with zeroes for categories not present every month
     for (const entry of categoryMap.values()) {
       for (const col of monthColumns) {
         const hasMonth = entry.months.some((m) => m.month === col.month && m.year === col.year);
@@ -558,7 +545,6 @@ export class BudgetService {
           });
         }
       }
-      // Sort months chronologically
       entry.months.sort((a, b) => {
         if (a.year !== b.year) return a.year - b.year;
         return a.month - b.month;
@@ -606,7 +592,7 @@ export class BudgetService {
         spent_amount: cat.spent_amount,
         overage:
           cat.status === 'exceeded' && decimalCompare(cat.balance, '0') < 0
-            ? decimalSubtract('0', cat.balance) // Get absolute value using decimal
+            ? decimalSubtract('0', cat.balance)
             : '0',
       }));
 
@@ -636,7 +622,6 @@ export class BudgetService {
     const startDate = new Date(currentYear, currentMonth - 1, 1);
     const endDate = new Date(currentYear, currentMonth, 0, 23, 59, 59);
 
-    // Get budget for current month from budgets table
     const budget = await this.db.query.budgets.findFirst({
       where: and(
         eq(this.schema.budgets.category_id, category_id),
@@ -647,7 +632,6 @@ export class BudgetService {
       ),
     });
 
-    // If no budget set for this month, return zero budget
     const budgetAmount = budget?.budget_amount ?? '0';
 
     const [result] = await (this.db as any)
@@ -713,22 +697,18 @@ export class BudgetService {
     // CSV header — template format for re-import
     const headers = ['budget_id', 'budget_name', 'budget_amount'];
 
-    // Build CSV rows directly from budget records
     const csvRows = activeBudgets.map((b) => [
       b.id,
       b.category?.name ?? 'Unknown',
       b.budget_amount,
     ]);
 
-    // Combine header and rows
     const allRows = [headers, ...csvRows];
 
-    // Convert to CSV string
     return allRows
       .map((row) =>
         row
           .map((cell) => {
-            // Escape quotes and wrap in quotes if contains comma
             const cellStr = sanitizeCellForCsv(cell);
             if (cellStr.includes(',') || cellStr.includes('"') || cellStr.includes('\n')) {
               return `"${cellStr.replace(/"/g, '""')}"`;
@@ -755,7 +735,6 @@ export class BudgetService {
     updated: number;
     errors: Array<{ row: number; message: string }>;
   }> {
-    // Validate inputs
     if (!Number.isInteger(targetYear) || targetYear < 2000 || targetYear > 2100) {
       throw new Error('Invalid year parameter');
     }
@@ -780,7 +759,6 @@ export class BudgetService {
         .map((b: { id: string }) => b.id)
     );
 
-    // Validate rows and prepare updates
     const errors: Array<{ row: number; message: string }> = [];
     const validUpdates: Array<{ id: string; budget_amount: string }> = [];
     const seenIds = new Set<string>();
@@ -836,7 +814,6 @@ export class BudgetService {
       });
     }
 
-    // Execute updates through the shared transaction helper
     let updated = 0;
     if (validUpdates.length > 0) {
       runTransaction(this.db, (tx) => {
@@ -855,7 +832,6 @@ export class BudgetService {
       updated = validUpdates.length;
     }
 
-    // Invalidate budget cache
     const cache = getCacheManager();
     await cache.invalidateByTags([CacheTags.workspace(workspaceId)]);
 
@@ -874,7 +850,6 @@ export class BudgetService {
     const validated = parse(createBudgetSchema, input);
     await this.assertWorkspaceCurrencyAllowed(validated.workspace_id, validated.currency);
 
-    // Check if category exists and belongs to workspace
     const category = await this.db.query.categories.findFirst({
       where: and(
         eq(this.schema.categories.id, validated.category_id),
@@ -891,7 +866,6 @@ export class BudgetService {
       );
     }
 
-    // Check if budget already exists for this category/month/year/currency combination
     const existingBudget = await this.db.query.budgets.findFirst({
       where: and(
         eq(this.schema.budgets.workspace_id, validated.workspace_id),
@@ -926,26 +900,20 @@ export class BudgetService {
       })
       .returning();
 
-    // Invalidate budget cache
     const cache = getCacheManager();
     await cache.invalidateByTags([CacheTags.workspace(validated.workspace_id)]);
 
     return budget as Budget;
   }
 
-  /**
-   * Update an existing budget record
-   */
   async updateBudget(id: string, workspaceId: string, input: UpdateBudgetInput): Promise<Budget> {
     const validated = parse(updateBudgetSchema, input);
 
-    // Check if budget exists and belongs to workspace
     const existingBudget = await this.getBudgetById(id, workspaceId);
     if (!existingBudget) {
       throw new BudgetServiceError(ServiceErrorCode.BUDGET_NOT_FOUND, 'Budget not found', 404);
     }
 
-    // Check if budget is closed
     if (existingBudget.is_closed) {
       throw new BudgetServiceError(
         ServiceErrorCode.BUDGET_CLOSED,
@@ -954,7 +922,6 @@ export class BudgetService {
       );
     }
 
-    // Check that at least one field is being updated
     if (
       validated.budget_amount === undefined &&
       validated.notes === undefined &&
@@ -967,7 +934,6 @@ export class BudgetService {
       );
     }
 
-    // Build update data
     const updateData: Record<string, unknown> = {
       updated_at: new Date(),
     };
@@ -989,7 +955,6 @@ export class BudgetService {
         and(eq(this.schema.budgets.id, id), eq(this.schema.budgets.workspace_id, workspaceId))
       );
 
-    // Invalidate budget cache
     const cache = getCacheManager();
     await cache.invalidateByTags([CacheTags.workspace(workspaceId)]);
 
@@ -1007,7 +972,6 @@ export class BudgetService {
       throw new BudgetServiceError(ServiceErrorCode.BUDGET_NOT_FOUND, 'Budget not found', 404);
     }
 
-    // Check if budget is closed
     if (existingBudget.is_closed) {
       throw new BudgetServiceError(
         ServiceErrorCode.BUDGET_CLOSED,
@@ -1022,23 +986,16 @@ export class BudgetService {
         and(eq(this.schema.budgets.id, id), eq(this.schema.budgets.workspace_id, workspaceId))
       );
 
-    // Invalidate budget cache
     const cache = getCacheManager();
     await cache.invalidateByTags([CacheTags.workspace(workspaceId)]);
 
     return { success: true };
   }
 
-  /**
-   * Get a single budget by ID
-   */
   async getBudgetById(id: string, workspaceId: string): Promise<Budget | null> {
     return this.crud.findById(id, workspaceId);
   }
 
-  /**
-   * Get a budget by category, month, and year
-   */
   async getBudgetByCategory(
     category_id: string,
     workspaceId: string,
@@ -1057,9 +1014,6 @@ export class BudgetService {
     return budget as Budget | null;
   }
 
-  /**
-   * Find all budgets for a workspace with optional filters
-   */
   async findAllBudgets(
     workspaceId: string,
     month: number,
@@ -1131,7 +1085,6 @@ export class BudgetService {
     await this.assertWorkspaceCurrencyAllowed(validated.workspace_id, validated.currency);
 
     const result = runTransaction(this.db, (tx): InitializeBudgetsResult => {
-      // Get all active expense categories for the workspace
       const allCategoriesRaw = tx.query.categories
         .findMany({
           where: and(
@@ -1152,7 +1105,6 @@ export class BudgetService {
         return { initialized_count: 0, categories: [] };
       }
 
-      // Get existing budgets for this month/year/currency
       const existingBudgets = tx.query.budgets
         .findMany({
           where: and(
@@ -1164,7 +1116,6 @@ export class BudgetService {
         })
         .sync();
 
-      // Filter to categories without budgets (Set for O(1) lookup)
       const existingCategoryIds = new Set(
         existingBudgets.map((b: { category_id: string }) => b.category_id)
       );
@@ -1176,7 +1127,6 @@ export class BudgetService {
         return { initialized_count: 0, categories: [] };
       }
 
-      // Bulk insert budget records with amount='0'
       const newBudgets = uninitializedCategories.map((cat: { id: string }) => ({
         id: nanoid(),
         workspace_id: validated.workspace_id,
@@ -1248,7 +1198,6 @@ export class BudgetService {
   async copyBudgetsToMonth(input: CopyBudgetsInput): Promise<CopyBudgetsResult> {
     const validated = parse(copyBudgetsSchema, input);
 
-    // Get all budgets from source month
     const sourceBudgets = await this.db.query.budgets.findMany({
       where: and(
         eq(this.schema.budgets.workspace_id, validated.workspace_id),
@@ -1275,14 +1224,12 @@ export class BudgetService {
     });
 
     // Create composite key (category_id + currency) for duplicate detection
-    // This ensures budgets for the same category but different currencies are handled separately
     const createBudgetKey = (categoryId: string, currency: string) => `${categoryId}:${currency}`;
 
     const existingBudgetKeys = new Set(
       existingTargetBudgets.map((b: Budget) => createBudgetKey(b.category_id, b.currency))
     );
 
-    // Filter out budgets that already exist in target month (same category AND currency)
     const budgetsToCopy = sourceBudgets.filter(
       (b: Budget) => !existingBudgetKeys.has(createBudgetKey(b.category_id, b.currency))
     );
@@ -1317,7 +1264,6 @@ export class BudgetService {
       });
     }
 
-    // Invalidate budget cache for the workspace
     const cache = getCacheManager();
     await cache.invalidateByTags([CacheTags.workspace(validated.workspace_id)]);
 

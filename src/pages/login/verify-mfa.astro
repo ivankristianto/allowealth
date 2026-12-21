@@ -1,11 +1,4 @@
 ---
-/**
- * MFA Verification Page
- *
- * Displayed after successful password login when MFA is enabled.
- * User enters their TOTP code or backup code to complete login.
- */
-
 import AuthLayout from '@/layouts/AuthLayout.astro';
 import MfaVerifyForm from '@/components/molecules/MfaVerifyForm.astro';
 import { sanitizePostAuthRedirect } from '@/lib/auth/redirect';

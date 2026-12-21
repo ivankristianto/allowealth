@@ -13,7 +13,6 @@ import { getCsrfToken } from '@/lib/csrf-client';
 function initCsvImportForm() {
   'use strict';
 
-  // Helper function to clone icon templates
   function cloneIconTemplate(templateId: string): Element {
     const template = document.getElementById(templateId);
     if (!template?.firstElementChild) {
@@ -42,7 +41,6 @@ function initCsvImportForm() {
     return;
   }
 
-  // DOM Elements - Upload Step
   const fileInput = document.getElementById('csv-file-input') as HTMLInputElement | null;
   const fileError = document.getElementById('file-error');
   const dropZone = document.getElementById('csv-drop-zone');
@@ -53,7 +51,6 @@ function initCsvImportForm() {
   const importProgressSection = document.getElementById('import-progress-section');
   const importResultsSection = document.getElementById('import-results-section');
 
-  // DOM Elements - Preview Step
   const previewHeader = document.getElementById('preview-header');
   const previewBody = document.getElementById('preview-body');
   const fileInfoText = document.getElementById('file-info-text');
@@ -64,7 +61,6 @@ function initCsvImportForm() {
     'proceed-to-mapping-button'
   ) as HTMLButtonElement | null;
 
-  // DOM Elements - Mapping Step
   const mappingHeader = document.getElementById('mapping-header');
   const mappingPreviewRow = document.getElementById('mapping-preview-row');
   const mappingFields = document.getElementById('mapping-fields');
@@ -73,7 +69,6 @@ function initCsvImportForm() {
   const confirmImportButton = document.getElementById('confirm-import-button');
   const mappingValidation = document.getElementById('mapping-validation');
 
-  // DOM Elements - Results Step
   const resultSummary = document.getElementById('result-summary');
   const statImported = document.getElementById('stat-imported');
   const statSkipped = document.getElementById('stat-skipped');
@@ -82,14 +77,12 @@ function initCsvImportForm() {
   const errorTableBody = document.getElementById('error-table-body');
   const importAnotherButton = document.getElementById('import-another-button');
 
-  // CSV Data Storage
   let csvData: { file: File | null; headers: string[]; rows: string[][] } = {
     file: null,
     headers: [],
     rows: [],
   };
 
-  // Target fields that need mapping
   const TARGET_FIELDS = [
     { key: 'date', label: 'Date', required: true, helpText: 'Transaction date (YYYY-MM-DD)' },
     { key: 'type', label: 'Type', required: true, helpText: 'Transaction type (expense/income)' },
@@ -105,7 +98,6 @@ function initCsvImportForm() {
     { key: 'description', label: 'Description', required: false, helpText: 'Optional notes' },
   ];
 
-  // Show error message
   function showError(message: string) {
     if (!fileError || !dropZone) return;
     fileError.textContent = message;
@@ -113,7 +105,6 @@ function initCsvImportForm() {
     dropZone.classList.add('border-danger');
   }
 
-  // Hide error message
   function hideError() {
     if (!fileError || !dropZone) return;
     fileError.textContent = '';
@@ -121,7 +112,6 @@ function initCsvImportForm() {
     dropZone.classList.remove('border-danger');
   }
 
-  // CSV Parser
   function parseCSV(text: string): string[][] {
     const lines: string[][] = [];
     let currentLine: string[] = [];
@@ -174,7 +164,6 @@ function initCsvImportForm() {
     return lines;
   }
 
-  // Validate CSV structure
   function validateCSVStructure(
     headers: string[],
     rows: string[][]
@@ -184,17 +173,14 @@ function initCsvImportForm() {
       warnings: [] as string[],
     };
 
-    // Check for empty CSV
     if (headers.length === 0) {
       issues.errors.push('No columns found in CSV file');
     }
 
-    // Check for minimum rows
     if (rows.length === 0) {
       issues.errors.push('No data rows found in CSV file');
     }
 
-    // Warnings for very small CSVs
     if (rows.length < 3) {
       issues.warnings.push(`CSV has only ${rows.length} data row(s)`);
     }
@@ -202,11 +188,9 @@ function initCsvImportForm() {
     return issues;
   }
 
-  // Render preview table
   function renderPreview(headers: string[], rows: string[][]) {
     if (!previewHeader || !previewBody || !rowCount) return;
 
-    // Render header
     previewHeader.innerHTML = '';
     headers.forEach((header) => {
       const th = document.createElement('th');
@@ -231,17 +215,14 @@ function initCsvImportForm() {
     rowCount.textContent = `Showing first ${previewRows.length} of ${rows.length} total rows`;
   }
 
-  // Render validation results
   function renderValidation(issues: { errors: string[]; warnings: string[] }) {
     if (!validationResults || !proceedButton) return;
 
-    // Clear previous results
     while (validationResults.firstChild) {
       validationResults.removeChild(validationResults.firstChild);
     }
 
     if (issues.errors.length === 0 && issues.warnings.length === 0) {
-      // Success message
       const successDiv = document.createElement('div');
       successDiv.className = 'alert alert-success';
 
@@ -257,7 +238,6 @@ function initCsvImportForm() {
       return;
     }
 
-    // Errors
     if (issues.errors.length > 0) {
       const errorDiv = document.createElement('div');
       errorDiv.className = 'alert alert-danger';
@@ -287,7 +267,6 @@ function initCsvImportForm() {
       proceedButton.disabled = true;
     }
 
-    // Warnings
     if (issues.warnings.length > 0) {
       const warningDiv = document.createElement('div');
       warningDiv.className = 'alert alert-warning';
@@ -315,11 +294,9 @@ function initCsvImportForm() {
     }
   }
 
-  // Build mapping interface
   function buildMappingInterface(headers: string[], firstRow: string[]) {
     if (!mappingHeader || !mappingPreviewRow || !mappingFields) return;
 
-    // Render header reference
     mappingHeader.innerHTML = '';
     headers.forEach((header) => {
       const th = document.createElement('th');
@@ -328,7 +305,6 @@ function initCsvImportForm() {
       mappingHeader.appendChild(th);
     });
 
-    // Render preview row reference
     mappingPreviewRow.innerHTML = '';
     firstRow.forEach((cell) => {
       const td = document.createElement('td');
@@ -337,12 +313,10 @@ function initCsvImportForm() {
       mappingPreviewRow.appendChild(td);
     });
 
-    // Build field mapping selects
     mappingFields.innerHTML = '';
     TARGET_FIELDS.forEach((field) => {
       const fieldDiv = document.createElement('div');
 
-      // Label
       const label = document.createElement('label');
       label.className = 'inline-flex items-center gap-1.5 whitespace-nowrap text-current/60';
       label.htmlFor = `map-${field.key}`;
@@ -360,7 +334,6 @@ function initCsvImportForm() {
       label.appendChild(labelHelp);
       fieldDiv.appendChild(label);
 
-      // Select
       const select = document.createElement('select');
       select.id = `map-${field.key}`;
       select.name = `map_${field.key}`;
@@ -368,19 +341,16 @@ function initCsvImportForm() {
       select.required = field.required;
       select.dataset.field = field.key;
 
-      // Default option
       const defaultOption = document.createElement('option');
       defaultOption.value = '';
       defaultOption.textContent = '-- Select column --';
       select.appendChild(defaultOption);
 
-      // Add options for each header
       headers.forEach((header) => {
         const option = document.createElement('option');
         option.value = header;
         option.textContent = header;
 
-        // Auto-suggest based on header name
         const headerLower = header.toLowerCase().replace(/[_\s]/g, '');
         const fieldLower = field.key.toLowerCase().replace(/[_\s]/g, '');
 
@@ -398,7 +368,6 @@ function initCsvImportForm() {
     });
   }
 
-  // Auto-detect mappings
   function autoDetectMappings() {
     TARGET_FIELDS.forEach((field) => {
       const select = document.getElementById(`map-${field.key}`) as HTMLSelectElement | null;
@@ -408,18 +377,15 @@ function initCsvImportForm() {
       let bestMatch: string | null = null;
       let bestScore = 0;
 
-      // Find best matching header
       csvData.headers.forEach((header) => {
         const normalized = header.toLowerCase().replace(/[_\s]/g, '');
 
-        // Exact match
         if (normalized === headerLower) {
           bestMatch = header;
           bestScore = 100;
           return;
         }
 
-        // Contains match
         if (normalized.includes(headerLower) || headerLower.includes(normalized)) {
           if (bestScore < 75) {
             bestMatch = header;
@@ -434,7 +400,6 @@ function initCsvImportForm() {
     });
   }
 
-  // Validate mappings
   function validateMappings(): string[] {
     const errors: string[] = [];
     const mappedColumns = new Set<string>();
@@ -457,7 +422,6 @@ function initCsvImportForm() {
     return errors;
   }
 
-  // Show mapping validation message
   function showMappingValidation(message: string, isError: boolean) {
     if (!mappingValidation) return;
     mappingValidation.className = isError ? 'alert alert-danger' : 'alert alert-success';
@@ -474,7 +438,6 @@ function initCsvImportForm() {
     mappingValidation.classList.remove('hidden');
   }
 
-  // Hide mapping validation
   function hideMappingValidation() {
     if (!mappingValidation) return;
     mappingValidation.classList.add('hidden');
@@ -498,12 +461,10 @@ function initCsvImportForm() {
 
   if (!dropZone || !fileInput) return;
 
-  // Drop zone: click to browse
   dropZone.addEventListener('click', function () {
     fileInput.click();
   });
 
-  // Drop zone: drag events
   dropZone.addEventListener('dragover', function (e) {
     e.preventDefault();
     dropZone.classList.add('border-accent');
@@ -518,7 +479,6 @@ function initCsvImportForm() {
     dropZone.classList.remove('border-accent');
     const file = e.dataTransfer?.files[0];
     if (file) {
-      // Validate file type
       if (!file.name.toLowerCase().endsWith('.csv')) {
         showError('Please select a CSV file');
         return;
@@ -527,7 +487,6 @@ function initCsvImportForm() {
     }
   });
 
-  // Shared file handler
   function handleFile(file: File) {
     hideError();
     loadingState?.classList.remove('hidden');
@@ -575,14 +534,12 @@ function initCsvImportForm() {
       });
   }
 
-  // Handle file selection via input
   fileInput.addEventListener('change', function (e) {
     const target = e.target as HTMLInputElement;
     const file = target.files?.[0];
     if (file) handleFile(file);
   });
 
-  // Reset button
   resetButton?.addEventListener('click', function () {
     fileInput.value = '';
     csvData = { file: null, headers: [], rows: [] };
@@ -590,19 +547,16 @@ function initCsvImportForm() {
     hideError();
   });
 
-  // Proceed to mapping
   proceedButton?.addEventListener('click', function () {
     buildMappingInterface(csvData.headers, csvData.rows[0] || []);
     showStep('mapping');
     hideMappingValidation();
   });
 
-  // Back to preview
   backToPreviewButton?.addEventListener('click', function () {
     showStep('preview');
   });
 
-  // Auto-detect mappings
   autoMapButton?.addEventListener('click', function () {
     autoDetectMappings();
     showMappingValidation('Mappings auto-detected! Please review and confirm.', false);
@@ -610,7 +564,6 @@ function initCsvImportForm() {
     setTimeout(hideMappingValidation, 3000);
   });
 
-  // Confirm import
   confirmImportButton?.addEventListener('click', async function () {
     const errors = validateMappings();
 
@@ -621,7 +574,6 @@ function initCsvImportForm() {
 
     hideMappingValidation();
 
-    // Collect mappings
     const mappings: Record<string, string> = {};
     TARGET_FIELDS.forEach((field) => {
       const select = document.getElementById(`map-${field.key}`) as HTMLSelectElement | null;
@@ -630,25 +582,20 @@ function initCsvImportForm() {
       }
     });
 
-    // Show loading state
     showStep('import');
 
     try {
-      // Create FormData
       const formData = new FormData();
       if (csvData.file) {
         formData.append('csv_file', csvData.file);
       }
 
-      // Add column mappings
       Object.entries(mappings).forEach(([key, value]) => {
         formData.append(`map_${key}`, value);
       });
 
-      // Get CSRF token using shared utility
       const csrfToken = getCsrfToken() || '';
 
-      // Send import request
       const response = await fetch(action, {
         method: 'POST',
         credentials: 'include',
@@ -664,11 +611,9 @@ function initCsvImportForm() {
         throw new Error(result.error?.message || 'Import failed');
       }
 
-      // Show results
       displayImportResults(result.data.result);
       showStep('results');
 
-      // Show toast notification
       if (typeof (window as any).showToast === 'function') {
         const message = `Import complete: ${result.data.result.imported} imported, ${result.data.result.skipped} skipped`;
         (window as any).showToast(
@@ -677,7 +622,6 @@ function initCsvImportForm() {
         );
       }
     } catch (error) {
-      // Show error and go back to mapping step
       const errorMessage = error instanceof Error ? error.message : 'Import failed';
       if (typeof (window as any).showToast === 'function') {
         (window as any).showToast(errorMessage, 'error');
@@ -687,7 +631,6 @@ function initCsvImportForm() {
     }
   });
 
-  // Display import results
   function displayImportResults(result: {
     imported: number;
     skipped: number;
@@ -695,12 +638,10 @@ function initCsvImportForm() {
   }) {
     if (!resultSummary || !statImported || !statSkipped || !statErrors) return;
 
-    // Update stats
     statImported.textContent = String(result.imported || 0);
     statSkipped.textContent = String(result.skipped || 0);
     statErrors.textContent = String(result.errors?.length || 0);
 
-    // Set summary alert style
     resultSummary.className = 'alert';
     resultSummary.innerHTML = '';
 
@@ -715,7 +656,6 @@ function initCsvImportForm() {
       resultSummary.classList.add('alert-danger');
     }
 
-    // Create summary content with Lucide icon templates
     let iconTemplateId: string;
     if (hasErrors && !hasSuccess) {
       iconTemplateId = 'icon-error-template';
@@ -742,7 +682,6 @@ function initCsvImportForm() {
     resultSummary.appendChild(summaryIcon);
     resultSummary.appendChild(summaryDiv);
 
-    // Show error details if there are errors
     if (hasErrors && errorDetailsSection && errorTableBody) {
       errorDetailsSection.classList.remove('hidden');
       errorTableBody.innerHTML = '';
@@ -762,9 +701,7 @@ function initCsvImportForm() {
     }
   }
 
-  // Import another button
   importAnotherButton?.addEventListener('click', function () {
-    // Reset all state
     if (fileInput) fileInput.value = '';
     csvData = { file: null, headers: [], rows: [] };
     hideError();

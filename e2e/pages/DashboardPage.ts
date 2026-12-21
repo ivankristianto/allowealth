@@ -5,11 +5,7 @@ import { BasePage } from './BasePage';
  * Displays financial summary including expenses and income.
  */
 export class DashboardPage extends BasePage {
-  // Locators
   private readonly totalExpenses = '[data-testid="dashboard-total-expenses"]';
-  /**
-   * Navigate to the dashboard page.
-   */
   async gotoDashboard(): Promise<void> {
     await this.navigateTo('/dashboard');
   }

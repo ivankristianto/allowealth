@@ -98,13 +98,11 @@ const {
     });
   }
 
-  // Initialize on DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initDashboardError);
   } else {
     initDashboardError();
   }
 
-  // Re-initialize on Astro page transitions
   document.addEventListener('astro:page-load', initDashboardError);
 </script>

@@ -48,7 +48,6 @@ describe('parseFxCsv', () => {
   });
 
   it('refuses a thousands separator instead of guessing what it means', () => {
-    // "16,250" splits into three cells; "16.250.000" is not a plain number
     expect(parseFxCsv('2026-01,16,250').rows[0]?.error).toBe(
       'Expected two values: a month and a rate.'
     );

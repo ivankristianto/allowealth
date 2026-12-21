@@ -151,9 +151,6 @@ const { id } = Astro.props;
         currentHasMore = hasMoreAttr === 'true';
       }
 
-      /**
-       * Navigate to adjacent category in the modal
-       */
       function navigateToCategory(direction: 'prev' | 'next'): void {
         if (!currentData) return;
         const categories = getOrderedCategories();
@@ -321,7 +318,6 @@ const { id } = Astro.props;
         }
       }) as EventListener;
 
-      // Keyboard navigation
       const handleKeyDown = (e: KeyboardEvent): void => {
         if (!modal.open) return;
         // Don't hijack arrow keys when user is focused on form elements

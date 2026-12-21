@@ -10,10 +10,6 @@ const jsonArg = { type: 'boolean' as const, description: 'Output as JSON' };
 
 type Args = Record<string, unknown>;
 
-/**
- * Every subcommand is the same shape: lazily import its module, run it inside
- * the directive-error handler, and take its exit code.
- */
 function runner<T>(
   load: () => Promise<{ [key: string]: unknown }>,
   pick: (module: Record<string, unknown>) => (args: T) => Promise<number | void>

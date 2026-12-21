@@ -16,7 +16,6 @@ export const GET: APIRoute = async (context) => {
   try {
     const auth = getWorkspaceUser(context);
 
-    // Get workspace members
     const members = await workspaceService.getMembers(auth.workspaceId);
 
     // Map to safe response format (excluding sensitive data)
@@ -57,7 +56,6 @@ export const DELETE: APIRoute = async (context) => {
       return errorResponse('Admin access required', 403, 'ADMIN_REQUIRED');
     }
 
-    // Get member ID from query params
     const memberId = url.searchParams.get('memberId');
     if (!memberId) {
       return errorResponse('Member ID is required', 400, 'MISSING_MEMBER_ID');

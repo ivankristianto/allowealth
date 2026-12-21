@@ -4,7 +4,6 @@
  * Export all utilities for use in services and components
  */
 
-// Currency utilities
 export {
   parseCurrencyInput,
   convertCurrency,
@@ -14,7 +13,6 @@ export {
   divideCurrency,
 } from './currency';
 
-// Budget utilities
 export {
   calculateBudgetStatus,
   getCategoryColor,
@@ -26,7 +24,6 @@ export {
   type AllocationDistribution,
 } from './budget';
 
-// Date utilities
 export {
   formatDate,
   formatMonthYear,
@@ -52,21 +49,18 @@ export {
   type AvailableMonth,
 } from './date';
 
-// Transaction utilities
 export {
   transformTransaction,
   safeParseAmount,
   type DrizzleTransactionResult,
 } from './transaction';
 
-// Recurring transaction utilities
 export {
   calculateDueDate,
   shouldGenerateOccurrence,
   generateInstallmentDescription,
 } from './recurring-dates';
 
-// Decimal utilities
 export {
   decimalMultiply,
   decimalDivide,
@@ -87,5 +81,4 @@ export {
 // Error logging utilities
 export { logError, sanitizeError, getSafeErrorMessage, type SanitizedError } from '@/lib/logger';
 
-// Client-side utilities
 export { debounce, throttle } from './client';

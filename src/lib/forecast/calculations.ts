@@ -1,10 +1,3 @@
-/**
- * Forecast Calculation Utilities
- *
- * Functions for calculating wealth trajectory projections, aggregating
- * historical account data, and merging forecast with real data.
- */
-
 import Decimal from 'decimal.js';
 import type {
   AccountWithHistory,
@@ -186,7 +179,6 @@ export function calculateForecast(
   const months = years * 12;
   const today = new Date();
 
-  // Use Decimal.js for precise financial calculations
   let balance = new Decimal(currentTotal);
 
   for (let i = 0; i <= months; i++) {
@@ -201,10 +193,8 @@ export function calculateForecast(
       year: 'numeric',
     });
 
-    // Calculate interest for this month
     const interest = balance.times(monthlyRate);
 
-    // Update balance: current + interest + topup
     balance = balance.plus(interest).plus(monthlyTopup);
 
     dataPoints.push({
@@ -280,10 +270,8 @@ export function mergeRealAndForecast(
   realData: MonthlyHistoricalData[],
   forecastData: ForecastDataPoint[]
 ): ForecastDataPoint[] {
-  // Create a map of real data by month key
   const realDataMap = new Map(realData.map((d) => [d.key, d]));
 
-  // Merge real data into forecast
   return forecastData.map((point) => {
     const real = realDataMap.get(point.key);
     if (real) {

@@ -31,7 +31,6 @@ describe('AccountService.close()', () => {
       closed_by_user_id: 'user-1',
     });
 
-    // update mock
     (mockDb.update as any).mockReturnValue({
       set: mock(() => ({
         where: mock(() => Promise.resolve()),
@@ -57,7 +56,7 @@ describe('AccountService.close()', () => {
 
     try {
       await accountService.close('account-1', 'workspace-1', 'user-1');
-      expect(true).toBe(false); // Should not reach here
+      expect(true).toBe(false);
     } catch (error: any) {
       expect(error.code).toBe(ServiceErrorCode.BALANCE_NOT_ZERO);
       expect(error.statusCode).toBe(400);

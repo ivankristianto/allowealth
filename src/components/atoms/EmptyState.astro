@@ -41,7 +41,6 @@ export interface Props {
   className?: string;
 }
 
-// Map icon names to Lucide icon components
 const iconMap = {
   search: Search,
   folder: Folder,
@@ -77,7 +76,6 @@ const containerClasses = [
   .filter(Boolean)
   .join(' ');
 
-// Get the Lucide icon component
 const IconComponent = iconName ? iconMap[iconName] : null;
 ---
 

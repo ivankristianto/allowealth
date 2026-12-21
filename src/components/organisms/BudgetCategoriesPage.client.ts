@@ -1,4 +1,3 @@
-// Categories Management Client-side script
 import { getCsrfHeaders } from '@/lib/csrf-client';
 import { addToast } from '@/lib/stores/toastStore';
 import { navigate } from 'astro:transitions/client';
@@ -40,7 +39,6 @@ function initCategories() {
           btn.dataset.type = activeType;
         });
 
-      // Update the hidden type input in the search form
       const hiddenTypeInput = document.querySelector<HTMLInputElement>(
         '#search-form input[name="type"]'
       );
@@ -49,7 +47,6 @@ function initCategories() {
     { signal }
   );
 
-  // Create category button handler
   document.querySelectorAll('[data-action="create-category"]').forEach((btn) => {
     btn.addEventListener(
       'click',
@@ -62,10 +59,8 @@ function initCategories() {
     );
   });
 
-  // Bulk add categories handler
   initBulkAddModal(signal);
 
-  // Search form submit handler
   document.getElementById('search-form')?.addEventListener(
     'submit',
     (e) => {
@@ -113,7 +108,6 @@ function initCategories() {
     );
   });
 
-  // Open category modal
   function openCategoryModal(
     mode: 'create' | 'edit',
     values?: any,
@@ -121,13 +115,11 @@ function initCategories() {
   ) {
     if (!categoryModal || !categoryForm) return;
 
-    // Update modal mode in container
     const container = document.querySelector('[data-category-modal-container]');
     if (container) {
       container.setAttribute('data-mode', mode);
     }
 
-    // Update modal title and subtitle
     const modalTitle = document.querySelector('[data-modal-title]');
     const modalSubtitle = document.querySelector('[data-modal-subtitle]');
     categoryModal.querySelectorAll('[data-category-mode-icon]').forEach((icon) => {
@@ -140,12 +132,10 @@ function initCategories() {
       if (modalSubtitle) modalSubtitle.textContent = 'Create a new category for your transactions.';
       if (submitText) submitText.textContent = 'Save Category';
 
-      // Reset form
       categoryForm.reset();
       const idInput = categoryForm.querySelector('[name="id"]') as HTMLInputElement;
       if (idInput) idInput.value = '';
 
-      // Auto-select type based on current tab
       if (defaultType) {
         const typeSelect = categoryForm.querySelector('[name="type"]') as HTMLSelectElement;
         if (typeSelect) {
@@ -154,7 +144,6 @@ function initCategories() {
         }
       }
 
-      // Show/hide income source field for create mode
       const incomeSourceField = document.querySelector('[data-income-source-field]') as HTMLElement;
       if (incomeSourceField) {
         if (defaultType === 'income') {
@@ -168,7 +157,6 @@ function initCategories() {
       if (modalSubtitle) modalSubtitle.textContent = 'Update the category details.';
       if (submitText) submitText.textContent = 'Update Category';
 
-      // Populate form with values
       (categoryForm.querySelector('[name="id"]') as HTMLInputElement).value = values.id || '';
       (categoryForm.querySelector('[name="name"]') as HTMLInputElement).value = values.name || '';
       (categoryForm.querySelector('[name="description"]') as HTMLInputElement).value =
@@ -211,10 +199,8 @@ function initCategories() {
     categoryModal.showModal();
   }
 
-  // Edit category
   async function editCategory(id: string) {
     try {
-      // Fetch category details from API
       const response = await fetch(`/api/categories/${id}`, {
         headers: getCsrfHeaders(),
       });
@@ -244,7 +230,6 @@ function initCategories() {
     }
   }
 
-  // Bulk Add Modal logic
   function initBulkAddModal(signal: AbortSignal) {
     const bulkModal = document.getElementById('bulk-add-modal') as HTMLDialogElement;
     const textarea = document.getElementById('bulk-categories-input') as HTMLTextAreaElement;
@@ -261,7 +246,6 @@ function initCategories() {
 
     let bulkType: 'expense' | 'income' = 'expense';
 
-    // Open bulk modal
     document.querySelectorAll('[data-action="bulk-add-categories"]').forEach((btn) => {
       btn.addEventListener(
         'click',
@@ -281,7 +265,6 @@ function initCategories() {
       );
     });
 
-    // Update preview on input
     textarea.addEventListener(
       'input',
       () => {
@@ -309,7 +292,6 @@ function initCategories() {
       { signal }
     );
 
-    // Cancel
     cancelBtn?.addEventListener(
       'click',
       () => {
@@ -318,7 +300,6 @@ function initCategories() {
       { signal }
     );
 
-    // Submit
     submitBtn?.addEventListener(
       'click',
       async () => {
@@ -378,7 +359,6 @@ function initCategories() {
         if (submitText) submitText.textContent = 'Create Categories';
 
         if (errors.length === 0 && successCount > 0) {
-          // Full success — close and reload
           addToast(`${successCount} categories created successfully!`, 'success');
           bulkModal.close();
           const urlParams = new URL(window.location.href);

@@ -5,7 +5,6 @@ import { categoryService } from '@/services';
 
 let POST: any;
 
-// Store originals
 const originalCreate = categoryService.create;
 const originalFindAll = categoryService.findAll;
 const originalExistsByName = categoryService.existsByName;

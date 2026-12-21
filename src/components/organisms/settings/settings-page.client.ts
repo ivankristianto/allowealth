@@ -143,7 +143,6 @@ function initSettingsPage(signal: AbortSignal) {
     '[data-confirm-cancel-invitation]'
   ) as HTMLButtonElement | null;
 
-  // Handle cancel invitation button clicks - open modal
   document.querySelectorAll('[data-cancel-invitation]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const invitationId = btn.getAttribute('data-invitation-id');
@@ -163,7 +162,6 @@ function initSettingsPage(signal: AbortSignal) {
     });
   });
 
-  // Handle confirm cancel in modal
   if (confirmCancelBtn && cancelInvitationModal) {
     confirmCancelBtn.addEventListener('click', async () => {
       const invitationId = confirmCancelBtn.getAttribute('data-canceling-invitation-id');
@@ -187,7 +185,6 @@ function initSettingsPage(signal: AbortSignal) {
         addToast('Invitation cancelled', 'success');
         cancelInvitationModal.close();
 
-        // Remove the invitation row from the list
         const invitationRow = document.querySelector(
           `[data-invitation-item][data-invitation-id="${invitationId}"]`
         );
@@ -195,7 +192,6 @@ function initSettingsPage(signal: AbortSignal) {
           invitationRow.remove();
         }
 
-        // Check if there are no more invitations
         const remainingInvitations = document.querySelectorAll('[data-invitation-item]');
         if (remainingInvitations.length === 0) {
           const invitationsList = document.querySelector('[data-invitations-list]');
@@ -220,11 +216,9 @@ function initSettingsPage(signal: AbortSignal) {
     });
   });
 
-  // Listen for new invitations to refresh the page
   document.addEventListener(
     'invitation:created',
     () => {
-      // Reload the page to show the new invitation
       window.location.reload();
     },
     { signal }

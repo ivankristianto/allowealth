@@ -30,7 +30,6 @@
  * ```
  */
 export function getApiUrl(): string {
-  // Default to '/api' if not configured
   // Using relative URL for same-origin requests (same domain, port)
   return import.meta.env.PUBLIC_API_URL || '/api';
 }
@@ -128,10 +127,8 @@ function buildUrl(baseUrl: string, path: string): string {
  * ```
  */
 export const config = {
-  /** Base API URL */
   apiUrl: getApiUrl(),
 
-  /** Auth endpoint URLs */
   auth: {
     signup: getSignupUrl(),
     login: getLoginUrl(),

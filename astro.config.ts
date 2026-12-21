@@ -9,7 +9,6 @@ import { visualizer } from 'rollup-plugin-visualizer';
 const { PORT, DEV_HOST } = loadEnv(process.env.NODE_ENV || 'development', process.cwd(), '');
 
 // DEV_HOST: Set custom hostname (e.g., "k2-expenses.local")
-// Falls back to listening on all interfaces if not set
 const devHost = DEV_HOST || '0.0.0.0';
 const port = parseInt(PORT || '4321', 10);
 

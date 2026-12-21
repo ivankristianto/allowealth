@@ -22,7 +22,6 @@ export const GET: APIRoute = async (context) => {
       return errorResponse('Super admin access required', 403, 'SUPER_ADMIN_REQUIRED');
     }
 
-    // Fetch diagnostics data
     const diagnostics = await diagnosticsService.getDiagnostics();
 
     return successResponse(diagnostics);

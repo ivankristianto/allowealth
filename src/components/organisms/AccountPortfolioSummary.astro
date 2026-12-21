@@ -4,14 +4,11 @@
  * Used by /accounts and the reports overview wealth section.
  */
 
-// External packages
 import { Clock } from '@lucide/astro';
 
-// Internal aliases - lib
 import { sanitizeColor } from '@/lib/utils/budget';
 import type { Currency } from '@/lib/constants/currency';
 
-// Internal aliases - components
 import AllocationBar from '@components/molecules/AllocationBar.astro';
 import SummaryStrip from '@components/molecules/SummaryStrip.astro';
 import type { SummaryStripItem } from '@components/molecules/summary-strip';
@@ -107,7 +104,6 @@ const summaryItems: SummaryStripItem[] = [
   },
 ];
 
-// Format the latest update date if provided
 const formattedLatestUpdate = latestUpdate
   ? new Date(latestUpdate).toLocaleDateString('en-US', {
       month: 'short',
@@ -118,10 +114,8 @@ const formattedLatestUpdate = latestUpdate
     })
   : null;
 
-// Sort distribution by percentage (largest first)
 const sortedDistribution = [...distribution].sort((a, b) => b.percentage - a.percentage);
 
-// Take top N for legend display, combine rest as "Others"
 const topTypes = sortedDistribution.slice(0, MAX_LEGEND_ITEMS);
 const remainingTypes = sortedDistribution.slice(MAX_LEGEND_ITEMS);
 const othersPercentage = remainingTypes.reduce((sum, item) => sum + item.percentage, 0);
@@ -136,7 +130,6 @@ const allocationDescription = sortedDistribution
   .map((item) => `${item.type} ${item.percentage}%`)
   .join(', ');
 
-// Allocation card classes
 const allocationCard = 'bg-surface border border-edge rounded-card shadow-sm p-5 lg:p-6';
 
 const wrapperClasses = [currentWealth ? 'space-y-3' : 'space-y-4', className]

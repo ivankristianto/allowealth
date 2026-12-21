@@ -50,7 +50,6 @@ export class CategoryService {
    * @param perf - Optional performance collector for timing metrics
    */
   async create(input: CreateCategoryInput, perf?: PerfCollector) {
-    // Validate input using the service schema
     const validated = parse(createCategorySchema, input);
 
     const id = nanoid();
@@ -142,7 +141,6 @@ export class CategoryService {
    * @param perf - Optional performance collector for timing metrics
    */
   async update(id: string, workspaceId: string, input: UpdateCategoryInput, perf?: PerfCollector) {
-    // Validate input using the service schema
     const validated = parse(updateCategorySchema, input);
     const existingCategory = await this.findById(id, workspaceId, perf);
     const resolvedCategoryType = validated.type ?? existingCategory?.type;
@@ -199,7 +197,6 @@ export class CategoryService {
    * @param perf - Optional performance collector for timing metrics
    */
   async delete(id: string, workspaceId: string, perf?: PerfCollector) {
-    // Check if category exists
     const category = await this.findById(id, workspaceId, perf);
     if (!category) {
       throw new CategoryServiceError(
@@ -279,7 +276,6 @@ export class CategoryService {
     });
 
     if (existing) {
-      // Return existing categories mapped by name
       const all = await this.findAll(workspaceId, { type: 'expense' });
       const map = new Map<string, string>();
       for (const cat of all) {

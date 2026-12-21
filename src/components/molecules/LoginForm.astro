@@ -198,7 +198,7 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
   function initLoginForm() {
     // Read server values from data attributes
     const loginForm = document.getElementById('login-form');
-    if (!loginForm) return; // This page does not render the form
+    if (!loginForm) return;
     const redirectTo = sanitizePostAuthRedirect(loginForm?.dataset.redirect);
     const twoFactorUrl = `/login/verify-mfa${redirectTo ? `?redirect=${encodeURIComponent(redirectTo)}` : ''}`;
     // A passkey without on-device verification still needs the second step.
@@ -207,7 +207,6 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
         ? twoFactorUrl
         : redirectTo || '/dashboard';
 
-    // Helper function to clone icon from template
     const getIcon = (type: 'error' | 'info') => {
       const templateId = type === 'error' ? 'icon-error-template' : 'icon-info-template';
       const template = document.getElementById(templateId);
@@ -223,7 +222,6 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
     // Backward compatibility: getErrorIcon is now getIcon('error')
     const getErrorIcon = () => getIcon('error');
 
-    // Helper function to show alert messages
     const showErrorAlert = (message: string) => {
       if (!messagesContainer) return;
 
@@ -261,11 +259,9 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
       emailInput.setAttribute('autocomplete', 'username webauthn');
       passwordInput.setAttribute('autocomplete', 'current-password');
 
-      // Add required attributes
       emailInput.required = true;
       passwordInput.required = true;
 
-      // Clear messages on input
       const inputs = form.querySelectorAll('input');
       inputs.forEach((input) => {
         input.addEventListener('input', () => {
@@ -301,16 +297,13 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
           .catch(() => {});
       }
 
-      // Form submission with fetch API
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        // Clear previous messages
         if (messagesContainer) {
           messagesContainer.innerHTML = '';
         }
 
-        // Client-side validation
         const errors = [];
 
         if (!emailInput.value || !emailInput.checkValidity()) {
@@ -326,13 +319,11 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
           errors.push('Please complete the bot protection check');
         }
 
-        // Display validation errors
         if (errors.length > 0) {
           showErrorAlert(errors.join(', '));
           return;
         }
 
-        // Show loading state
         if (buttonText) buttonText.classList.add('hidden');
         if (loadingSpinner) loadingSpinner.classList.remove('hidden');
         if (submitButton) submitButton.disabled = true;
@@ -381,10 +372,8 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
           window.location.href = redirectTo || '/dashboard';
         } catch (error) {
           console.error('Login error:', error);
-          // Show error message
           showErrorAlert('An error occurred. Please try again.');
         } finally {
-          // Reset loading state
           if (buttonText) buttonText.classList.remove('hidden');
           if (loadingSpinner) loadingSpinner.classList.add('hidden');
           if (submitButton) submitButton.disabled = false;
@@ -393,7 +382,6 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
       });
     }
 
-    // Helper: show an info-level alert (non-error feedback)
     const showInfoAlert = (message: string) => {
       if (!messagesContainer) return;
       messagesContainer.replaceChildren();
@@ -410,7 +398,6 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
       messagesContainer.appendChild(alertDiv);
     };
 
-    // Helper: detect if the passkey operation was cancelled by the user
     const isPasskeyCancellation = (err: unknown): boolean => {
       // DOMException: NotAllowedError is thrown when user cancels the WebAuthn ceremony
       if (err instanceof DOMException && err.name === 'NotAllowedError') return true;
@@ -418,7 +405,6 @@ const oauthMessage = oauthError ? oauthErrorMessages[oauthError] || 'An error oc
       return msg.includes('cancel') || msg.includes('abort') || msg.includes('not allowed');
     };
 
-    // Passkey sign-in button handler
     const passkeyBtn = document.getElementById('passkey-signin-btn') as HTMLButtonElement | null;
     if (passkeyBtn) {
       passkeyBtn.addEventListener('click', async () => {

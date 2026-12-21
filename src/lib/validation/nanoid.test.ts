@@ -1,7 +1,3 @@
-/**
- * Nanoid Validation Utility Tests
- */
-
 import { describe, test, expect } from 'bun:test';
 import { isValidNanoid, validateNanoid } from './nanoid';
 
@@ -12,7 +8,7 @@ describe('isValidNanoid', () => {
   });
 
   test('should accept nanoid with all allowed characters', () => {
-    const validId = 'ABC123xyz_-ABC123xyz_'; // 21 chars with all allowed chars
+    const validId = 'ABC123xyz_-ABC123xyz_';
     expect(isValidNanoid(validId)).toBe(true);
   });
 

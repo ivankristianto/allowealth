@@ -17,18 +17,14 @@ const toastActionClasses = 'min-h-11 shrink-0 rounded-lg px-2 font-bold underlin
 
 const focusRestoreMap = new Map<string, HTMLElement>();
 
-// Store unsubscribe function for cleanup
 let unsubscribeFromToasts: (() => void) | null = null;
 
-// Store document event listener abort controllers for cleanup
 let afterSwapAbortController: AbortController | null = null;
 let beforeSwapAbortController: AbortController | null = null;
 
-// Check if user prefers reduced motion for accessibility
 // Use MediaQueryList object to enable dynamic preference changes
 let motionQuery: MediaQueryList | null = null;
 
-// Alert variant class for the toast type
 function getAlertClass(type: string): string {
   const typeClasses: Record<string, string> = {
     success: 'alert-success',
@@ -39,7 +35,6 @@ function getAlertClass(type: string): string {
   return typeClasses[type] || 'alert-info';
 }
 
-// Announce toast to screen readers via separate aria-live regions
 function announceToast(message: string, type: string): void {
   const container = document.getElementById('toast-container');
   const announcerId = type === 'error' ? '#toast-announcer-assertive' : '#toast-announcer-polite';
@@ -89,7 +84,6 @@ function pauseWhileInUse(id: string, toastEl: HTMLElement): void {
 function createToastElement(toast: ToastMessage): HTMLElement {
   const container = document.getElementById('toast-container');
 
-  // Capture currently focused element BEFORE toast appears
   // Only if it's not already focused on a toast element
   const currentFocus = document.activeElement as HTMLElement;
   if (currentFocus && currentFocus !== document.body && !currentFocus.closest('#toast-container')) {
@@ -101,7 +95,6 @@ function createToastElement(toast: ToastMessage): HTMLElement {
   toastEl.id = `toast-${toast.id}`;
   toastEl.setAttribute('data-testid', `toast-${toast.type}`);
 
-  // Message span
   const messageSpan = document.createElement('span');
   messageSpan.textContent = toast.message;
   toastEl.appendChild(messageSpan);
@@ -141,13 +134,11 @@ function createToastElement(toast: ToastMessage): HTMLElement {
   // Announce toast to screen readers
   announceToast(toast.message, toast.type);
 
-  // Append to DOM first, then trigger enter animation
   if (container) {
     container.appendChild(toastEl);
   }
 
   // Enter animation (using shared config from @/lib/animations/toast.ts)
-  // Skip animation if user prefers reduced motion
   if (!motionQuery?.matches) {
     const entry = animate(
       toastEl,
@@ -201,12 +192,10 @@ async function dismissToast(id: string, element: HTMLElement, manual: boolean): 
   if (renderedToasts.get(id) === element) removeToastElement(id, element);
 }
 
-// Reconcile DOM based on store state
 function reconcileDOM(currentToasts: readonly ToastMessage[]): void {
   const currentIds = new Set(currentToasts.map((t) => t.id));
   const renderedIds = new Set(renderedToasts.keys());
 
-  // Remove toasts that are no longer in store
   for (const id of renderedIds) {
     if (!currentIds.has(id) && !dismissing.has(id)) {
       const element = renderedToasts.get(id);
@@ -216,7 +205,6 @@ function reconcileDOM(currentToasts: readonly ToastMessage[]): void {
     }
   }
 
-  // Add new toasts
   for (const toast of currentToasts) {
     if (!renderedToasts.has(toast.id)) {
       const element = createToastElement(toast);
@@ -228,16 +216,13 @@ function reconcileDOM(currentToasts: readonly ToastMessage[]): void {
 // Track if after-swap listener is registered (persist across cleanups)
 let isAfterSwapListenerRegistered = false;
 
-// Initialize toast system
 function initToastSystem(): void {
   // Clean up any existing subscription first (but keep after-swap listener)
   cleanupToastSystem();
 
-  // Initialize motion preference
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   motionQuery.addEventListener('change', handleMotionPreferenceChange);
 
-  // Subscribe to toast store changes
   unsubscribeFromToasts = toasts.subscribe((currentToasts) => {
     reconcileDOM(currentToasts);
   });
@@ -283,5 +268,4 @@ function cleanupToastSystem(): void {
   }
 }
 
-// Initialize on first load
 initToastSystem();

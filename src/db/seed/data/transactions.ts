@@ -1,7 +1,3 @@
-/**
- * Transaction Data Templates
- */
-
 import { CURRENT_ACCOUNT_NAME } from './accounts';
 
 export interface IncomeTransactionTemplate {

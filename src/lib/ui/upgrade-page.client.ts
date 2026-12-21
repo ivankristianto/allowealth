@@ -102,7 +102,6 @@ onPageReady((signal) => {
     }
   })();
 
-  // Button handlers
   document.getElementById('upgrade-run-button')?.addEventListener('click', runUpgrade, { signal });
   document.getElementById('upgrade-retry-button')?.addEventListener(
     'click',

@@ -1,9 +1,3 @@
-/**
- * Transaction transformation utilities
- *
- * Shared utilities for transforming transaction data between different formats.
- */
-
 import type { TransactionOutput } from '@/lib/types/transaction';
 
 /**

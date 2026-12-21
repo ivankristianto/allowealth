@@ -10,7 +10,6 @@ function getCaptchaHeaders(): Record<string, string> {
   return E2E_CAPTCHA_TOKEN ? { 'x-captcha-response': E2E_CAPTCHA_TOKEN } : {};
 }
 
-// Get directory name in ES module context
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
@@ -45,10 +44,6 @@ async function tryLogin(page: Page, email: string, password: string): Promise<bo
   }
 }
 
-/**
- * Reset and seed the E2E database before running tests.
- * This ensures tests start with a clean, consistent database state.
- */
 setup('reset database', async () => {
   // eslint-disable-next-line no-console -- Informational output for test setup
   console.info('🗑️  Resetting E2E database...');
@@ -70,7 +65,6 @@ setup('reset database', async () => {
     stdio: 'inherit',
   });
 
-  // Seed the database with test data
   // eslint-disable-next-line no-console -- Informational output for test setup
   console.info('🌱 Seeding database...');
   execSync('bun run db:seed --yes', {
@@ -130,6 +124,5 @@ setup('authenticate', async ({ page }) => {
     }
   }
 
-  // Save authentication state
   await page.context().storageState({ path: 'e2e/.auth/user.json' });
 });

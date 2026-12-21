@@ -1,12 +1,3 @@
-/**
- * Test data generators for E2E tests.
- * Provides factory functions for creating consistent test data.
- */
-
-/**
- * Generate a unique identifier for test data.
- * Uses timestamp and random string to ensure uniqueness across test runs.
- */
 export function generateTestId(): string {
   return `e2e-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
 }
@@ -16,10 +7,10 @@ export function generateTestId(): string {
  * Use these for consistent, readable test assertions.
  */
 export const TEST_AMOUNTS = {
-  SMALL_EXPENSE: 50000, // 50k
-  MEDIUM_EXPENSE: 250000, // 250k
-  MEDIUM_INCOME: 5000000, // 5M
-  LARGE_INCOME: 15000000, // 15M
-  BUDGET_SMALL: 500000, // 500k
-  BUDGET_MEDIUM: 1500000, // 1.5M
+  SMALL_EXPENSE: 50000,
+  MEDIUM_EXPENSE: 250000,
+  MEDIUM_INCOME: 5000000,
+  LARGE_INCOME: 15000000,
+  BUDGET_SMALL: 500000,
+  BUDGET_MEDIUM: 1500000,
 } as const;

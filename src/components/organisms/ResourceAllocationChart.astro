@@ -57,13 +57,11 @@ const DEFAULT_COLORS = [
   '#ef4444', // red - Entertainment
   '#ec4899', // pink - Other categories
   '#8b5cf6', // purple
-  '#06b6d4', // cyan
+  '#06b6d4',
 ];
 
-// Calculate total for percentages
 const total = data.reduce((sum, item) => sum + item.value, 0);
 
-// Add percentage to each item
 const dataWithPercentage = data.map((item, index) => ({
   ...item,
   percentage: total > 0 ? ((item.value / total) * 100).toFixed(1) : '0',
@@ -80,7 +78,6 @@ const serializedColors = JSON.stringify(DEFAULT_COLORS)
   .replace(/>/g, '\\u003e')
   .replace(/&/g, '\\u0026');
 
-// Generate unique ID for this chart instance
 const chartId = `resource-allocation-chart-${Math.random().toString(36).slice(2, 11)}`;
 ---
 
@@ -230,9 +227,6 @@ const chartId = `resource-allocation-chart-${Math.random().toString(36).slice(2,
   // Store chart instances globally for cleanup
   const charts: Record<string, ChartData> = {};
 
-  /**
-   * Update chart tooltip colors based on current theme
-   */
   function updateChartThemeColors(): void {
     const theme = getChartThemeColors();
 
@@ -246,14 +240,10 @@ const chartId = `resource-allocation-chart-${Math.random().toString(36).slice(2,
     });
   }
 
-  /**
-   * Initialize resource allocation chart with Chart.js
-   */
   function initResourceAllocationChart(chartId: string, data: ExpenseCategory[]): void {
     const canvas = document.getElementById(chartId) as HTMLCanvasElement;
     if (!canvas) return;
 
-    // Destroy existing chart if it exists
     if (charts[chartId]?.chart) {
       charts[chartId].chart.destroy();
     }

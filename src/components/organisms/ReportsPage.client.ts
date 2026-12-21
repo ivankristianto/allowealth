@@ -1,5 +1,3 @@
-/** Expenses report page: summary, charts, category table and member table. */
-
 import {
   renderReportCharts,
   renderReportRegion,

@@ -49,7 +49,6 @@ export const mockSummaryCardsData: SummaryCardsData = {
   },
 };
 
-// Alternative states
 export const mockSummaryCardsHealthy: SummaryCardsData = {
   totalAccounts: {
     byCurrency: [
@@ -178,7 +177,6 @@ export const mockAccountUpdateTodosAllUpdated: AccountUpdateTodoItem[] = [
 ];
 
 // ============================================================================
-// RECENT TRANSACTIONS MOCK DATA
 // ============================================================================
 
 export const mockRecentTransactions: TransactionOutput[] = [
@@ -312,7 +310,6 @@ export const mockRecentTransactions: TransactionOutput[] = [
 export const mockRecentTransactionsEmpty: TransactionOutput[] = [];
 
 // ============================================================================
-// BUDGET HEALTH WIDGET MOCK DATA
 // ============================================================================
 
 export interface BudgetAlertItem {
@@ -436,12 +433,8 @@ export const mockErrorState = {
 };
 
 // ============================================================================
-// UTILITY FUNCTIONS
 // ============================================================================
 
-/**
- * Get account priority based on days since update
- */
 export function getAccountPriority(daysSinceUpdate: number): 'high' | 'medium' | 'low' | 'none' {
   if (daysSinceUpdate > 30) return 'high';
   if (daysSinceUpdate > 14) return 'medium';
@@ -449,18 +442,12 @@ export function getAccountPriority(daysSinceUpdate: number): 'high' | 'medium' |
   return 'none';
 }
 
-/**
- * Get budget status based on percentage
- */
 export function getBudgetStatus(percentage: number): 'ok' | 'warning' | 'exceeded' {
   if (percentage >= 100) return 'exceeded';
   if (percentage >= 80) return 'warning';
   return 'ok';
 }
 
-/**
- * Get budget health overall status from alert count
- */
 export function getBudgetHealthStatus(alertCount: number): 'healthy' | 'warning' | 'exceeded' {
   if (alertCount === 0) return 'healthy';
   if (alertCount >= 3) return 'exceeded';

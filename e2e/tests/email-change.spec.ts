@@ -19,7 +19,6 @@ import { E2E_BASE_URL } from '../helpers/server-url';
 
 const E2E_CAPTCHA_TOKEN = process.env.E2E_TURNSTILE_TOKEN;
 
-// Use unauthenticated browser context for all tests in this file
 test.use({ storageState: { cookies: [], origins: [] } });
 
 let testEmailCounter = 0;
@@ -29,7 +28,6 @@ function uniqueEmail(): string {
   return `e2e-verify-${Date.now()}-${testEmailCounter++}@test.com`;
 }
 
-/** Register a user via the signup API and return the email */
 async function registerUser(
   request: APIRequestContext,
   overrides?: { email?: string; password?: string; name?: string }
