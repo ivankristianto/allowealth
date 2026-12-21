@@ -11,7 +11,7 @@
 
 Before a commit, follow the [verify skill](../skills/verify/SKILL.md) and record the check result. The staged Husky hook runs lint-staged fixes, conditionally runs typecheck, and runs the parallel tests. CI runs its own check-only gates. A successful hook or session stop does not establish that the full local check passed.
 
-When a PR is opened or inherited, immediately arrange an independent review of the actual diff, including context rot. Record the reviewed commit, findings, and verdict on the PR or tracking item. Resolve findings and have the resulting commit re-reviewed before marking it ready. The opener owns readiness through that review.
+When a PR is opened or inherited, and after every change to its head, immediately arrange an independent review of the actual diff, including context rot. Record the reviewed SHA, findings, and verdict on the private tracking item. Obtain authorization before posting review material externally. Before any authorized public post, confirm the target repository's visibility and screen the text for confidential names, URLs, credentials, and machine paths. Resolve findings and confirm that the passing review SHA matches the current PR head before marking it ready. The opener owns readiness through that review.
 
 For runtime and static hosting constraints, read the [deployment rules](backend/deployment.md). For API changes, read the [OpenAPI rules](backend/api.md).
 

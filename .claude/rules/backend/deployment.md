@@ -132,7 +132,7 @@ logger.info('Budget created', { budgetId, userId });
 
 ## Content Security Policy
 
-`astro.config.ts` enables [Astro CSP](https://docs.astro.build/en/reference/configuration-reference/#securitycsp). In the SSR app, `src/middleware/security-headers.ts` still writes the runtime nonce header. Keep that path until a production build without it emits the intended policy and a browser confirms required scripts run on each affected SSR page kind.
+`astro.config.ts` enables [Astro CSP](https://docs.astro.build/en/reference/configuration-reference/#securitycsp). In the SSR app, `src/middleware/security-headers.ts` still writes the runtime nonce policy. Retire only the nonce path, and only after production-build assertions show that the replacement provides equivalent CSP restrictions, including `frame-ancestors 'none'` and `object-src 'none'`. Verify each affected response type, including HTML, API, redirects, and errors, and assert that the separate security headers and cookie handling still match the baseline. For affected HTML, verify in a browser that required scripts run and unapproved scripts are blocked. Run the static Pages policy checks separately.
 
 For shared prerendered layouts, use external scripts under the corresponding site's `public/scripts/`. Cloudflare Pages serves static HTML outside Astro middleware. Define the policy in each site's [Cloudflare Pages `public/_headers` file](https://developers.cloudflare.com/pages/configuration/headers/) and require the built-site header assertions in the [verify skill](../../skills/verify/SKILL.md) to pass on CSP changes. Any inline scripts already emitted by the build must match the static policy. Keep `script-src 'unsafe-inline'` out of production CSP.
 

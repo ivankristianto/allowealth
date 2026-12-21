@@ -70,9 +70,9 @@ Run in all four trees at each step.
 3. Before changing packages, run the [verify skill](../verify/SKILL.md) and record its result and bundle report. Check the MCP lockfile in step 6 as well.
 4. **Record `bun outdated`** per tree into the scratchpad. This table becomes the PR body.
 5. Run `bun update --cwd "$R/$d"` in each tree within the declared ranges. [Bun update documentation](https://github.com/oven-sh/bun/blob/main/docs/pm/cli/update.mdx)
-6. **Verify the lockfile ranges actually synced** — two checks, both must pass in each tree:
+6. Check the lockfile immediately after the update. Bun writes the manifest ranges into the lockfile workspace snapshot during the update. [Bun workspace-range fix](https://github.com/oven-sh/bun/issues/13388)
    - `bun install --frozen-lockfile --cwd "$R/$d"` exits 0, which catches resolution drift.
-   - The range check below exits 0 when the workspace snapshot matches the manifest. The project's range drift in #386 was corrected by `5cdbc9e3`. [Bun's upstream workspace snapshot report](https://github.com/oven-sh/bun/issues/31748) documents related drift with self-referencing overrides.
+   - The range check below exits 0 when the workspace snapshot matches the manifest. If either check fails, stop the sweep and record the failing tree and command output.
 
    ```bash
    for d in . apps/docs apps/site apps/mcp; do
@@ -89,8 +89,6 @@ Run in all four trees at each step.
      echo "$d: ranges in sync"
    done
    ```
-
-   If the range check reports a mismatch, run `bun install --cwd "$R/$d"` in that tree, confirm that resolved versions stayed at the intended sweep targets, and repeat both checks. Retire this reconciliation step when an in-range update with the supported Bun version passes both checks immediately in each tree.
 
 7. **Read release notes for multi-minor jumps** — an in-range minor can still break. Prioritise `better-auth` (auth is the highest-risk surface; 1.6.23 → 1.7.4 is 1 minor but many releases), `drizzle-orm`, `tailwindcss` (visual), `wrangler` (deploy config).
 8. Repeat the verification in step 3 and compare the analyzer report with the baseline. Check changed shared code for `bun:` imports.

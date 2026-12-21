@@ -1,6 +1,7 @@
 ---
 paths:
   - 'src/pages/api/**/*.ts'
+  - 'openapi.yml'
   - 'openapi/**/*.yml'
 ---
 

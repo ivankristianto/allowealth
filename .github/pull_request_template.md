@@ -32,8 +32,8 @@
 
 <!-- All items must be checked before merge -->
 
-- [ ] **Verification passed** using the [local verify skill](../.claude/skills/verify/SKILL.md) and [PR quality gates](workflows/quality-gates.yml).
-- [ ] **Independent diff review recorded** with the commit, context-rot findings, and verdict as required by the [PR readiness rules](../.claude/rules/workflow.md#verification-and-pr-readiness).
+- [ ] **Verification passed** using the [local verify skill](https://github.com/ivankristianto/allowealth/blob/main/.claude/skills/verify/SKILL.md) and [PR quality gates](https://github.com/ivankristianto/allowealth/blob/main/.github/workflows/quality-gates.yml).
+- [ ] **Independent diff review recorded** with the commit, context-rot findings, and verdict as required by the [PR readiness rules](https://github.com/ivankristianto/allowealth/blob/main/.claude/rules/workflow.md#verification-and-pr-readiness).
 - [ ] **Tests added/updated** (unit, E2E, or integration tests)
 - [ ] **Design system compliance** (uses tokens, component classes, accessibility)
 - [ ] **SQLite flow tested** (migrations generated and applied locally if schema changes)

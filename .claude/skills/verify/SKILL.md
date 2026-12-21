@@ -8,6 +8,8 @@ description: Verify each change through its normal entry point before committing
 1. Run `bash scripts/check.sh` from the repository root with Node 24 and the Bun version in `.bun-version`. Require exit 0. The checker uses scratch databases and can install dependencies and generate build output. Its lint, style, format, and Astro typecheck steps check tracked source without applying fixes. For a tooling change, use a disposable clone and exercise the actual command or hook.
 2. For app changes, run these commands from a fresh clone on Linux or macOS with `lsof` available. Use a separate clone per concurrent run. Use only the seeded test data in the disposable SQLite database.
 
+For browser flows, install headless Chromium first with `bunx playwright install --with-deps chromium` on Linux or `bunx playwright install chromium` on macOS. Before running the block below, insert the changed-flow commands after the `Accounts without session` check and before the closing parenthesis. Exercise the real CLI, HTTP endpoint, or browser UI, including a negative case that would catch the regression. Capture the command and output or a screenshot in the same block, while the server and fixture session are still available. Save any evidence files outside the disposable directory so cleanup preserves them.
+
 ```bash
 (
   set -e
@@ -79,9 +81,7 @@ description: Verify each change through its normal entry point before committing
     "$PUBLIC_URL/api/auth/sign-in/email"
   require_status 200 'Accounts with session' -b "$verify_dir/cookies" "$PUBLIC_URL/api/accounts"
   require_status 401 'Accounts without session' "$PUBLIC_URL/api/accounts"
-
 )
 ```
 
-3. Exercise the changed flow through its real CLI, HTTP endpoint, or browser UI. Include a negative case that would catch the regression you care about. For browser flows, install headless Chromium with `bunx playwright install --with-deps chromium` on Linux or `bunx playwright install chromium` on macOS.
-4. Capture the command and observed output or a screenshot of the changed flow. Record any failure already present on the base commit. Keep evidence that contains project data in a private Catatan canvas.
+3. Record any failure already present on the base commit. Keep evidence that contains project data in a private Catatan canvas.
