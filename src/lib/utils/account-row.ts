@@ -16,6 +16,7 @@ export interface AccountRowView {
   balance: number;
   /** "Rp18.450.000", "−Rp431.700.000" for a debt, "$4,500.50" */
   balanceLabel: string;
+  owedLabel: string | null;
   isDebt: boolean;
   /** "10 Dec", or "28 Nov 2025" outside the current year */
   updatedLabel: string;
@@ -95,6 +96,9 @@ export function buildAccountRow(
     currency: account.currency,
     balance,
     balanceLabel,
+    owedLabel: isDebt
+      ? formatCurrency(Math.abs(balance), account.currency, { trimZeroFraction: true })
+      : null,
     isDebt,
     updatedLabel,
     meta: [typeLabel, owner, updatedLabel].filter(Boolean).join(' · '),

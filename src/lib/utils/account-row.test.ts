@@ -57,6 +57,7 @@ describe('buildAccountRow', () => {
     expect(row.balance).toBe(431700000);
     expect(row.meta).toBe('Loan · 10 Dec');
     expect(row.balanceLabel).toBe(`${MINUS_SIGN}Rp431.700.000`);
+    expect(row.owedLabel).toBe('Rp431.700.000');
   });
 });
 

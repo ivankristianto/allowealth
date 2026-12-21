@@ -42,10 +42,10 @@ describe('balanceGap', () => {
 });
 
 describe('accountDetailItems', () => {
-  it('signs money out and a debt balance', () => {
+  it('shows what a debt owes as a positive amount and signs money out', () => {
     const items = accountDetailItems(425_000_000, 1_000, 9_000, 'IDR', true);
     expect(items.map((item) => [item.label, item.amounts?.[0].amount])).toEqual([
-      ['Owed', -425_000_000],
+      ['Owed', 425_000_000],
       ['Money in', 1_000],
       ['Money out', -9_000],
     ]);

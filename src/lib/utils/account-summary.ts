@@ -69,7 +69,7 @@ export function accountDetailItems(
     {
       key: 'balance',
       label: isDebt ? 'Owed' : 'Balance',
-      amounts: [{ currency, amount: isDebt ? -Math.abs(balance) : balance }],
+      amounts: [{ currency, amount: isDebt ? Math.abs(balance) : balance }],
     },
     { key: 'in', label: 'Money in', shortLabel: 'In', amounts: [{ currency, amount: moneyIn }] },
     {
