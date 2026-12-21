@@ -50,6 +50,11 @@ describe('accountDetailItems', () => {
       ['Money out', -9_000],
     ]);
   });
+
+  it('labels a card that holds a credit instead of calling it owed', () => {
+    const [balance] = accountDetailItems(-100_000, 0, 0, 'IDR', true, true);
+    expect([balance?.label, balance?.amounts?.[0].amount]).toEqual(['In credit', 100_000]);
+  });
 });
 
 describe('expectedBalance', () => {

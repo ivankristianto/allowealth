@@ -24,7 +24,7 @@ import { formatCurrency } from '@/lib/formatting';
 import { formatMonthYear, getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
 import { transformTransaction } from '@/lib/utils/transaction';
 import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
-import { formatAccountBalance, formatUpdatedDate } from '@/lib/utils/account-row';
+import { cardInCredit, formatAccountBalance, formatUpdatedDate } from '@/lib/utils/account-row';
 import {
   accountDetailItems,
   balanceGap,
@@ -290,7 +290,14 @@ const tabClass =
     )}
 
     <SummaryStrip
-      items={accountDetailItems(recordedBalance, moneyIn, moneyOut, account.currency, isDebt)}
+      items={accountDetailItems(
+        recordedBalance,
+        moneyIn,
+        moneyOut,
+        account.currency,
+        isDebt,
+        cardInCredit(account.type as AccountType, recordedBalance)
+      )}
       ariaLabel={`${account.name} in ${periodLabel}`}
       testId="account-detail-strip"
       slim
@@ -432,11 +439,9 @@ const tabClass =
                     {entry.notes || ''}
                   </span>
                   <span class="wrap-anywhere text-right text-sm font-semibold tabular-nums text-ink">
-                    {formatAccountBalance(
-                      parseFloat(entry.balance || '0'),
-                      account.currency,
-                      isDebt
-                    )}
+                    {formatCurrency(Math.abs(parseFloat(entry.balance || '0')), account.currency, {
+                      trimZeroFraction: true,
+                    })}
                   </span>
                 </li>
               )

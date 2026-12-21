@@ -57,7 +57,17 @@ describe('buildAccountRow', () => {
     expect(row.balance).toBe(431700000);
     expect(row.meta).toBe('Loan · 10 Dec');
     expect(row.balanceLabel).toBe(`${MINUS_SIGN}Rp431.700.000`);
-    expect(row.owedLabel).toBe('Rp431.700.000');
+    expect(row.spokenDebtLabel).toBe('Owed Rp431.700.000');
+  });
+
+  it('shows a card holding a credit without a minus and says so', () => {
+    const row = buildAccountRow(
+      { ...account, type: 'credit_card', account_class: 'debt', balance: '-100000' },
+      undefined,
+      '2026-12-11'
+    );
+    expect(row.balanceLabel).toBe('Rp100.000');
+    expect(row.spokenDebtLabel).toBe('In credit Rp100.000');
   });
 });
 
