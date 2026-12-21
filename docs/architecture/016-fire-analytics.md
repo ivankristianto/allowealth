@@ -173,6 +173,19 @@ XIRR is actual/365, solved with Newton's method and a bisection fallback between
 1000%. It reports a status instead of a number when there are no cashflows, fewer than two
 dated cashflows, no sign change, or no root in that range.
 
+An account whose only flow is its opening balance (no transfer in or out, no contribution or
+withdrawal row) has `flows_recorded: false`. Its balance updates mix new money with growth, so
+the opening balance is reported as the cost basis while `unrealized_gain`, its percentage and
+`xirr_pct` are null with `xirr_status: opening_balance_only`. An asset class row counts such
+accounts in `accounts_without_flows`, and while any is present its gain and XIRR are null too.
+Accounts created before the cashflow ledger existed are all in this state until a transfer or
+ledger row is recorded, which is why the existing data needs no migration.
+
+Account detail (`AccountReturns`) shows one account's row for every account of class
+`non_liquid`. The FIRE report (`FireInvestmentReturns`) shows the asset class rows, which
+`get_fire_summary` and `get_net_worth_breakdown` also return as `investment_performance`. The
+display strings come from `src/lib/fire/investment-performance.ts`.
+
 ## Sinking funds
 
 A fund reserves `monthly_allocation` for each month since `start_month`, minus expenses in its
@@ -222,7 +235,8 @@ Rows that name an account and its balance need `accounts:read` as well as `analy
 when the caller is an app password or an MCP token: `stale_accounts` in the net worth breakdown
 and `accounts` in investment performance. Without it the totals come back complete, the rows
 come back empty, and `account_rows_withheld` is true. A signed-in session always gets the rows.
-Installment roll-offs name recurring templates, not accounts, and are not withheld.
+Installment roll-offs name recurring templates, not accounts, and are not withheld, and neither
+are the asset class rows in `investment_performance`.
 
 MCP tools `get_fire_summary`, `get_monthly_summary`, `get_net_worth_breakdown` (all
 `analytics:read`) and `list_exchange_rates` (`fx:read`) parse their arguments with the same

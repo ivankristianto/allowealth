@@ -10,22 +10,25 @@ export interface InvestmentFlow {
   amount: DecimalInput;
 }
 
+export type PerformanceXirr = XirrResult | { status: 'opening_balance_only'; rate: null };
+
 export interface InvestmentPerformance {
   net_invested: Decimal;
   current_value: Decimal;
-  unrealized_gain: Decimal;
+  unrealized_gain: Decimal | null;
   unrealized_gain_pct: Decimal | null;
-  xirr: XirrResult;
+  xirr: PerformanceXirr;
 }
 
 /**
- * Cost basis, unrealized gain and XIRR of one holding. Contributions are money put in,
- * withdrawals money taken out, and `currentValue` is what is left on `asOfDate`.
+ * Cost basis, unrealized gain and XIRR of one holding worth `currentValue` on `asOfDate`.
+ * Without `flowsRecorded` the basis is an opening balance alone, so gain and XIRR stay null.
  */
 export function computePerformance(
   flows: readonly InvestmentFlow[],
   currentValue: DecimalInput,
-  asOfDate: string
+  asOfDate: string,
+  { flowsRecorded = true }: { flowsRecorded?: boolean } = {}
 ): InvestmentPerformance {
   const value = toDecimal(currentValue);
   let netInvested = ZERO;
@@ -42,6 +45,18 @@ export function computePerformance(
     }
   }
   if (flows.length > 0) dated.push({ date: asOfDate, amount: value });
+
+  if (!flowsRecorded) {
+    return {
+      net_invested: netInvested,
+      current_value: value,
+      unrealized_gain: null,
+      unrealized_gain_pct: null,
+      xirr: netInvested.isZero()
+        ? { status: 'no_cashflows', rate: null }
+        : { status: 'opening_balance_only', rate: null },
+    };
+  }
 
   const gain = value.minus(netInvested);
   return {

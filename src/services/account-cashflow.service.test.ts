@@ -154,7 +154,7 @@ describe('AccountCashflowService', () => {
   });
 
   describe('getPerformance', () => {
-    test('an opening balance is the cost basis and later growth is unrealized gain', async () => {
+    test('an opening balance alone is the cost basis but gives no gain or XIRR', async () => {
       const fund = fixture.addAccount({
         name: 'Index Fund',
         type: 'mutual_fund',
@@ -163,23 +163,58 @@ describe('AccountCashflowService', () => {
       });
       setBalance(fund, '11000000');
 
-      const { accounts } = await service.getPerformance(ws, NOW);
+      const performance = await service.getPerformance(ws, NOW);
 
-      expect(accounts).toEqual([
+      expect(performance.accounts).toEqual([
         {
           account_id: fund,
           name: 'Index Fund',
           type: 'mutual_fund',
           asset_class: 'mutual_fund',
           currency: 'IDR',
+          flows_recorded: false,
           net_invested: '10000000',
           current_value: '11000000',
-          unrealized_gain: '1000000',
-          unrealized_gain_pct: '10.00',
-          xirr_pct: '10.0000',
-          xirr_status: 'ok',
+          unrealized_gain: null,
+          unrealized_gain_pct: null,
+          xirr_pct: null,
+          xirr_status: 'opening_balance_only',
         },
       ]);
+      expect(performance.asset_classes).toMatchObject([
+        {
+          asset_class: 'mutual_fund',
+          accounts_without_flows: 1,
+          xirr_status: 'opening_balance_only',
+        },
+      ]);
+    });
+
+    test('an opening balance with a recorded contribution counts both in the XIRR', async () => {
+      const fund = fixture.addAccount({
+        name: 'Index Fund',
+        type: 'mutual_fund',
+        balance: '10000000',
+        openedAt: '2024-01-02',
+      });
+      await service.create(ws, user, {
+        account_id: fund,
+        type: 'contribution',
+        amount: '5000000',
+        date: '2024-07-02',
+      });
+      setBalance(fund, '16000000');
+
+      const { accounts } = await service.getPerformance(ws, NOW);
+
+      expect(accounts[0]).toMatchObject({
+        flows_recorded: true,
+        net_invested: '15000000',
+        unrealized_gain: '1000000',
+        unrealized_gain_pct: '6.67',
+        xirr_status: 'ok',
+      });
+      expect(Number(accounts[0]?.xirr_pct)).toBeGreaterThan(6.67);
     });
 
     test('transfers in are contributions and transfers out are withdrawals', async () => {
@@ -302,7 +337,7 @@ describe('AccountCashflowService', () => {
 
       expect(accounts.map((row) => [row.account_id, row.xirr_status, row.xirr_pct])).toEqual([
         [empty, 'no_cashflows', null],
-        [sameDay, 'no_cashflows', null],
+        [sameDay, 'opening_balance_only', null],
       ]);
       expect(accounts[0]?.unrealized_gain_pct).toBeNull();
     });
@@ -327,16 +362,21 @@ describe('AccountCashflowService', () => {
       const usStocks = fixture.addAccount({
         name: 'US Stocks',
         type: 'stock',
-        balance: '1000',
+        balance: '0',
         currency: 'USD',
-        openedAt: '2024-01-02',
       });
-      const localStocks = fixture.addAccount({
-        name: 'Local Stocks',
-        type: 'stock',
-        balance: '10000000',
-        openedAt: '2024-01-02',
-      });
+      const localStocks = fixture.addAccount({ name: 'Local Stocks', type: 'stock', balance: '0' });
+      for (const [account, amount] of [
+        [usStocks, '1000'],
+        [localStocks, '10000000'],
+      ] as const) {
+        await service.create(ws, user, {
+          account_id: account,
+          type: 'contribution',
+          amount,
+          date: '2024-01-02',
+        });
+      }
       setBalance(usStocks, '1100');
       setBalance(localStocks, '10500000');
 
@@ -344,6 +384,7 @@ describe('AccountCashflowService', () => {
 
       expect(performance.accounts.find((row) => row.account_id === usStocks)).toMatchObject({
         currency: 'USD',
+        flows_recorded: true,
         net_invested: '1000.00',
         current_value: '1100.00',
         unrealized_gain: '100.00',
@@ -354,6 +395,7 @@ describe('AccountCashflowService', () => {
         {
           asset_class: 'stock',
           account_count: 2,
+          accounts_without_flows: 0,
           net_invested: '25000000',
           current_value: '28100000',
           unrealized_gain: '3100000',
@@ -363,6 +405,34 @@ describe('AccountCashflowService', () => {
         },
       ]);
       expect(parse(investmentPerformanceResponseSchema, performance)).toEqual(performance);
+    });
+
+    test('one account with only an opening balance withholds its class gain and XIRR', async () => {
+      const tracked = fixture.addAccount({ name: 'Tracked Bond', type: 'bond', balance: '0' });
+      await service.create(ws, user, {
+        account_id: tracked,
+        type: 'contribution',
+        amount: '3000000',
+        date: '2024-01-02',
+      });
+      setBalance(tracked, '3100000');
+      fixture.addAccount({ name: 'Untracked Bond', type: 'bond', balance: '2000000' });
+
+      const { asset_classes } = await service.getPerformance(ws, NOW);
+
+      expect(asset_classes).toEqual([
+        {
+          asset_class: 'bond',
+          account_count: 2,
+          accounts_without_flows: 1,
+          net_invested: '5000000',
+          current_value: '5100000',
+          unrealized_gain: null,
+          unrealized_gain_pct: null,
+          xirr_pct: null,
+          xirr_status: 'opening_balance_only',
+        },
+      ]);
     });
 
     test('keeps an unconvertible account in its own currency and out of the class totals', async () => {

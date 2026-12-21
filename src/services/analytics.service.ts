@@ -60,6 +60,7 @@ import type { AccountType } from '@/lib/types/account';
 import { getCurrentDateISO } from '@/lib/utils/date';
 import { parseInput } from './base/parse-input';
 import { sumExactMoneyCents } from './base/money-sql';
+import { AccountCashflowService } from './account-cashflow.service';
 import { ExchangeRateService, type FxConverter } from './exchange-rate.service';
 import { FireSettingsService } from './fire-settings.service';
 import { WorkspaceMetaService } from './workspace-meta.service';
@@ -89,11 +90,13 @@ export class AnalyticsService {
   private meta: WorkspaceMetaService;
   private exchangeRates: ExchangeRateService;
   private fireSettings: FireSettingsService;
+  private cashflows: AccountCashflowService;
 
   constructor(private db: IDatabase) {
     this.meta = new WorkspaceMetaService(db);
     this.exchangeRates = new ExchangeRateService(db);
     this.fireSettings = new FireSettingsService(db);
+    this.cashflows = new AccountCashflowService(db);
   }
 
   private get schema() {
@@ -210,23 +213,26 @@ export class AnalyticsService {
     converter: FxConverter
   ): Promise<NetWorthBreakdownResponse> {
     const { accounts } = this.schema;
-    const rows = await this.typedDb
-      .select({
-        id: accounts.id,
-        name: accounts.name,
-        type: accounts.type,
-        currency: accounts.currency,
-        balance: accounts.balance,
-        last_updated: accounts.last_updated,
-      })
-      .from(accounts)
-      .where(
-        and(
-          eq(accounts.workspace_id, workspaceId),
-          eq(accounts.status, 'active'),
-          isNull(accounts.deleted_at)
-        )
-      );
+    const [rows, performance] = await Promise.all([
+      this.typedDb
+        .select({
+          id: accounts.id,
+          name: accounts.name,
+          type: accounts.type,
+          currency: accounts.currency,
+          balance: accounts.balance,
+          last_updated: accounts.last_updated,
+        })
+        .from(accounts)
+        .where(
+          and(
+            eq(accounts.workspace_id, workspaceId),
+            eq(accounts.status, 'active'),
+            isNull(accounts.deleted_at)
+          )
+        ),
+      this.cashflows.buildPerformance(workspaceId, { today, timeZone, converter }),
+    ]);
 
     const primary = converter.primary;
     const currentMonth = monthOfDate(today);
@@ -376,7 +382,8 @@ export class AnalyticsService {
       stale_threshold_days: STALE_ACCOUNT_DAYS,
       stale_accounts: stale.sort((a, b) => b.days_since_update - a.days_since_update),
       account_rows_withheld: false,
-      missing_fx: [...missing].sort(),
+      investment_performance: performance.asset_classes,
+      missing_fx: [...new Set([...missing, ...performance.missing_fx])].sort(),
     };
   }
 
@@ -555,6 +562,7 @@ export class AnalyticsService {
           pct: entry.pct_of_assets,
         })),
       },
+      investment_performance: netWorth.investment_performance,
       installment_rolloffs: installmentRolloffs,
       installment_totals: installmentTotals(installmentRolloffs, converter.primary),
       missing_fx: [...missing].sort(),

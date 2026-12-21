@@ -10,6 +10,7 @@ import {
 } from '@/lib/contracts/fire-analytics';
 import { AccountService } from './account.service';
 import { AnalyticsService } from './analytics.service';
+import { AccountCashflowService } from './account-cashflow.service';
 import { ExchangeRateService } from './exchange-rate.service';
 import { FireSettingsService } from './fire-settings.service';
 import { ServiceError } from './service-errors';
@@ -301,6 +302,21 @@ describe('AnalyticsService', () => {
         investable: '312400000',
         missing_fx: [],
       });
+    });
+
+    test('carries the investment asset class performance, and the FIRE summary the same rows', async () => {
+      const expected = (await new AccountCashflowService(fixture.memory.db).getPerformance(ws, NOW))
+        .asset_classes;
+
+      const breakdown = await service.getNetWorthBreakdown(ws, NOW);
+      const summary = await service.getFireSummary(ws, {}, NOW);
+
+      expect(expected.map((row) => [row.asset_class, row.xirr_status])).toContainEqual([
+        'mutual_fund',
+        'opening_balance_only',
+      ]);
+      expect(breakdown.investment_performance).toEqual(expected);
+      expect(summary.investment_performance).toEqual(expected);
     });
 
     test('splits exposure by currency in native and converted amounts', async () => {

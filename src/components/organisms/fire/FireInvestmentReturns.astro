@@ -1,0 +1,144 @@
+---
+/** Cost basis beside market value for each investment asset class, with unrealized gain and XIRR. */
+import FirePanel from './FirePanel.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { AssetClassPerformance } from '@/lib/contracts/fire-analytics';
+import { performanceFigures, type GainTone } from '@/lib/fire/investment-performance';
+import { ASSET_CLASS_LABELS } from '@/lib/fire/report-view';
+
+interface Props {
+  rows: AssetClassPerformance[];
+  currency: Currency;
+  accountsHref: string;
+}
+
+const { rows, currency, accountsHref } = Astro.props;
+const view = rows.map((row) => ({
+  key: row.asset_class,
+  label: ASSET_CLASS_LABELS[row.asset_class],
+  untracked:
+    row.accounts_without_flows === 0
+      ? null
+      : `${row.accounts_without_flows} of ${row.account_count} ${row.account_count === 1 ? 'account' : 'accounts'} not tracked`,
+  ...performanceFigures(row, currency),
+}));
+const untrackedAccounts = rows.reduce((total, row) => total + row.accounts_without_flows, 0);
+const toneClass: Record<GainTone, string> = {
+  gain: 'text-success',
+  loss: 'text-danger',
+  flat: 'text-ink',
+};
+const figureClass = 'font-mono tabular-nums whitespace-nowrap';
+const statusClass = 'whitespace-nowrap text-ink-muted';
+const gainClass = (gain: (typeof view)[number]['gain']) =>
+  gain ? [figureClass, toneClass[gain.tone]] : statusClass;
+const xirrClass = (xirr: (typeof view)[number]['xirr']) =>
+  xirr.computed ? [figureClass, 'text-ink'] : statusClass;
+---
+
+<FirePanel id="fire-investment-returns" title="Investment returns" testId="fire-investment-returns">
+  <Fragment slot="aside">Cost basis and XIRR to date</Fragment>
+
+  {view.length === 0 ? (
+    <p class="border-t border-edge px-3 py-4 text-sm text-ink-muted sm:px-4">
+      No active investment account holds a balance yet.
+    </p>
+  ) : (
+    <>
+      <ul class="divide-y divide-edge-subtle border-t border-edge sm:hidden" data-fire-returns-list>
+        {view.map((row) => (
+          <li class="px-3 py-2.5" data-fire-returns-row={row.key}>
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="min-w-0 text-sm font-semibold">{row.label}</span>
+              <span class:list={[figureClass, 'text-sm font-semibold']}>{row.marketValue}</span>
+            </div>
+            {row.untracked && <p class="text-xs text-ink-muted">{row.untracked}</p>}
+            <dl class="mt-1.5 flex justify-between gap-3 text-xs">
+              <div class="min-w-0">
+                <dt class="text-ink-muted">Cost basis</dt>
+                <dd class:list={[figureClass, 'text-ink']}>{row.costBasis}</dd>
+              </div>
+              <div class="min-w-0">
+                <dt class="text-ink-muted">Gain</dt>
+                <dd class:list={gainClass(row.gain)}>
+                  {row.gain ? row.gain.amount : 'Not tracked'}
+                  {row.gain?.pct && <span class="block">{row.gain.pct}</span>}
+                </dd>
+              </div>
+              <div class="min-w-0 text-right">
+                <dt class="text-ink-muted">XIRR</dt>
+                <dd class:list={xirrClass(row.xirr)}>{row.xirr.text}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ul>
+
+      <div class="max-sm:hidden overflow-x-auto border-t border-edge">
+        <table class="w-full text-sm" data-fire-returns-table>
+          <caption class="sr-only">Investment returns by asset class</caption>
+          <thead>
+            <tr class="text-xs text-ink-muted">
+              <th scope="col" class="px-4 py-2 text-left font-semibold">
+                Asset class
+              </th>
+              <th scope="col" class="px-3 py-2 text-right font-semibold">
+                Cost basis
+              </th>
+              <th scope="col" class="px-3 py-2 text-right font-semibold">
+                Market value
+              </th>
+              <th scope="col" class="px-3 py-2 text-right font-semibold">
+                Unrealized gain
+              </th>
+              <th scope="col" class="px-4 py-2 text-right font-semibold">
+                XIRR
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-edge-subtle">
+            {view.map((row) => (
+              <tr data-fire-returns-row={row.key}>
+                <th scope="row" class="px-4 py-2 text-left font-medium">
+                  {row.label}
+                  {row.untracked && (
+                    <span class="block text-xs font-normal text-ink-muted">{row.untracked}</span>
+                  )}
+                </th>
+                <td class:list={[figureClass, 'px-3 py-2 text-right align-top']}>
+                  {row.costBasis}
+                </td>
+                <td class:list={[figureClass, 'px-3 py-2 text-right align-top']}>
+                  {row.marketValue}
+                </td>
+                <td class:list={['px-3 py-2 text-right align-top', gainClass(row.gain)]}>
+                  {row.gain ? row.gain.amount : 'Not tracked'}
+                  {row.gain?.pct && <span class="block text-xs">{row.gain.pct}</span>}
+                </td>
+                <td class:list={['px-4 py-2 text-right align-top', xirrClass(row.xirr)]}>
+                  {row.xirr.text}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {untrackedAccounts > 0 && (
+        <p
+          class="border-t border-edge px-3 py-3 text-sm text-ink-muted sm:px-4"
+          data-fire-returns-note
+        >
+          {untrackedAccounts === 1 ? 'One account has' : `${untrackedAccounts} accounts have`} only
+          an opening balance. The cost basis is shown, but no gain or XIRR, because a balance update
+          mixes new money with growth. To track returns, record each contribution and withdrawal as
+          a transfer into or out of the account on{' '}
+          <a href={accountsHref} class="font-semibold text-ink underline underline-offset-2">
+            Accounts
+          </a>
+          .
+        </p>
+      )}
+    </>
+  )}
+</FirePanel>

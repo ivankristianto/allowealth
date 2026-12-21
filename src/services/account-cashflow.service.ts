@@ -33,7 +33,7 @@ import type { AccountType } from '@/lib/types/account';
 import { getCurrentDateISO } from '@/lib/utils/date';
 import { normalizeAmount } from '@/lib/validation/amount';
 import { parseInput } from './base/parse-input';
-import { ExchangeRateService } from './exchange-rate.service';
+import { ExchangeRateService, type FxConverter } from './exchange-rate.service';
 import { AnalyticsServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
 
@@ -62,7 +62,10 @@ function serializePerformance(performance: InvestmentPerformance, currency: Curr
   return {
     net_invested: moneyString(performance.net_invested, currency),
     current_value: moneyString(performance.current_value, currency),
-    unrealized_gain: moneyString(performance.unrealized_gain, currency),
+    unrealized_gain:
+      performance.unrealized_gain === null
+        ? null
+        : moneyString(performance.unrealized_gain, currency),
     unrealized_gain_pct:
       performance.unrealized_gain_pct === null
         ? null
@@ -235,6 +238,34 @@ export class AccountCashflowService {
       this.exchangeRates.getConverter(workspaceId),
     ]);
     const today = getCurrentDateISO(timeZone, now);
+    return this.buildPerformance(workspaceId, { today, timeZone, converter });
+  }
+
+  /** One account's row, or null when it is not an active investment account in the workspace. */
+  async getAccountPerformance(
+    workspaceId: string,
+    accountId: string,
+    now: Date = new Date()
+  ): Promise<AccountPerformance | null> {
+    const [timeZone, converter] = await Promise.all([
+      this.meta.getTimezone(workspaceId),
+      this.exchangeRates.getConverter(workspaceId),
+    ]);
+    const performance = await this.buildPerformance(workspaceId, {
+      today: getCurrentDateISO(timeZone, now),
+      timeZone,
+      converter,
+      accountId,
+    });
+    return performance.accounts[0] ?? null;
+  }
+
+  /** `getPerformance` for callers that already hold the workspace time zone and FX converter. */
+  async buildPerformance(
+    workspaceId: string,
+    context: { today: string; timeZone: string; converter: FxConverter; accountId?: string }
+  ): Promise<InvestmentPerformanceResponse> {
+    const { today, timeZone, converter, accountId } = context;
     // Instants (an account's opening, its last balance update) fall on the workspace's day
     const workspaceDay = (instant: Date) => getCurrentDateISO(timeZone, instant);
     const primary = converter.primary;
@@ -260,7 +291,8 @@ export class AccountCashflowService {
           eq(accounts.workspace_id, workspaceId),
           eq(accounts.account_class, INVESTMENT_ACCOUNT_CLASS),
           eq(accounts.status, 'active'),
-          isNull(accounts.deleted_at)
+          isNull(accounts.deleted_at),
+          accountId === undefined ? undefined : eq(accounts.id, accountId)
         )
       )
       .orderBy(asc(accounts.name));
@@ -309,7 +341,12 @@ export class AccountCashflowService {
 
     const perClass = new Map<
       AssetClass,
-      { flows: InvestmentFlow[]; value: Decimal; account_count: number }
+      {
+        flows: InvestmentFlow[];
+        value: Decimal;
+        account_count: number;
+        accounts_without_flows: number;
+      }
     >();
     const missing = new Set<Currency>();
     const accountRows: AccountPerformance[] = [];
@@ -319,6 +356,7 @@ export class AccountCashflowService {
       if (assetClass === 'debt') continue;
       const currency = account.currency as Currency;
       const flows: InvestmentFlow[] = [];
+      let flowsRecorded = false;
 
       const opening = toDecimal(account.initial_balance ?? '0');
       if (opening.greaterThan(0)) {
@@ -330,9 +368,11 @@ export class AccountCashflowService {
         const date = isoDay(transfer.transaction_date);
         if (transfer.to_account_id === account.id) {
           flows.push({ date, type: 'contribution', amount: transfer.amount });
+          flowsRecorded = true;
         }
         if (transfer.from_account_id === account.id) {
           flows.push({ date, type: 'withdrawal', amount: transfer.amount });
+          flowsRecorded = true;
         }
       }
 
@@ -347,6 +387,7 @@ export class AccountCashflowService {
           }
         } else {
           flows.push({ date: row.flow_date, type: row.type, amount: row.amount });
+          flowsRecorded = true;
         }
       }
 
@@ -356,7 +397,11 @@ export class AccountCashflowService {
         type: account.type,
         asset_class: assetClass,
         currency,
-        ...serializePerformance(computePerformance(flows, value, today), currency),
+        flows_recorded: flowsRecorded,
+        ...serializePerformance(
+          computePerformance(flows, value, today, { flowsRecorded }),
+          currency
+        ),
       });
 
       const latest = converter.latestFor(currency, monthOfDate(today));
@@ -374,11 +419,17 @@ export class AccountCashflowService {
         missing.add(currency);
         continue;
       }
-      const classTotals = perClass.get(assetClass) ?? { flows: [], value: ZERO, account_count: 0 };
+      const classTotals = perClass.get(assetClass) ?? {
+        flows: [],
+        value: ZERO,
+        account_count: 0,
+        accounts_without_flows: 0,
+      };
       perClass.set(assetClass, classTotals);
       classTotals.flows.push(...converted);
       classTotals.value = classTotals.value.plus(applyRate(value, latest));
       classTotals.account_count += 1;
+      if (!flowsRecorded) classTotals.accounts_without_flows += 1;
     }
 
     const classRows: AssetClassPerformance[] = ASSET_CLASSES.filter((assetClass) =>
@@ -388,7 +439,13 @@ export class AccountCashflowService {
       return {
         asset_class: assetClass,
         account_count: totals.account_count,
-        ...serializePerformance(computePerformance(totals.flows, totals.value, today), primary),
+        accounts_without_flows: totals.accounts_without_flows,
+        ...serializePerformance(
+          computePerformance(totals.flows, totals.value, today, {
+            flowsRecorded: totals.accounts_without_flows === 0,
+          }),
+          primary
+        ),
       };
     });
 

@@ -14,7 +14,7 @@ describe('computePerformance', () => {
     );
 
     expect(result.net_invested.toFixed()).toBe('13000000');
-    expect(result.unrealized_gain.toFixed()).toBe('1950000');
+    expect(result.unrealized_gain?.toFixed()).toBe('1950000');
     expect(result.unrealized_gain_pct?.toFixed(2)).toBe('15.00');
     expect(result.xirr.status).toBe('ok');
   });
@@ -49,7 +49,7 @@ describe('computePerformance', () => {
       '850.25',
       '2025-01-01'
     );
-    expect(result.unrealized_gain.toFixed()).toBe('-149.75');
+    expect(result.unrealized_gain?.toFixed()).toBe('-149.75');
     expect(result.xirr.status === 'ok' && result.xirr.rate.isNegative()).toBe(true);
   });
 
@@ -74,5 +74,25 @@ describe('computePerformance', () => {
     expect(result.net_invested.toFixed()).toBe('-200');
     expect(result.unrealized_gain_pct).toBeNull();
     expect(result.xirr.status === 'ok' && result.xirr.rate.times(100).toFixed(2)).toBe('19.94');
+  });
+
+  test('an opening balance alone is a cost basis but gives no gain and no XIRR', () => {
+    const result = computePerformance(
+      [{ date: '2024-01-01', type: 'contribution', amount: '1000' }],
+      '1500',
+      '2025-01-01',
+      { flowsRecorded: false }
+    );
+    expect(result.net_invested.toFixed()).toBe('1000');
+    expect(result.current_value.toFixed()).toBe('1500');
+    expect(result.unrealized_gain).toBeNull();
+    expect(result.unrealized_gain_pct).toBeNull();
+    expect(result.xirr).toEqual({ status: 'opening_balance_only', rate: null });
+  });
+
+  test('a holding with neither an opening balance nor flows reports no cashflows', () => {
+    const result = computePerformance([], '0', '2025-01-01', { flowsRecorded: false });
+    expect(result.unrealized_gain).toBeNull();
+    expect(result.xirr).toEqual({ status: 'no_cashflows', rate: null });
   });
 });

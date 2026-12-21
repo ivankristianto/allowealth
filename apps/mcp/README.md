@@ -162,9 +162,9 @@ Allowealth MCP server started (workspace: a1b2c3d4...)
 | `get_dashboard`           | Read   | Get combined financial snapshot: accounts, income, expenses, budget health                     |
 | `get_account_summary`     | Read   | Get account totals grouped by currency and type                                                |
 | `get_token_info`          | Read   | Describe the token in use: name, preset, permissions, limits, expiry and rate limit            |
-| `get_fire_summary`        | Read   | FIRE summary for a date range: savings rate, burn, net worth, runway, FIRE numbers, allocation |
+| `get_fire_summary`        | Read   | FIRE summary for a date range: savings rate, burn, net worth, FIRE numbers, cost basis, XIRR   |
 | `get_monthly_summary`     | Read   | Income, gross expense, pass-through, net burn and savings rate per month                       |
-| `get_net_worth_breakdown` | Read   | Balances by asset class and currency, with accounts not updated for 30 days                    |
+| `get_net_worth_breakdown` | Read   | Balances by asset class and currency, cost basis and XIRR, and accounts not updated in 30 days |
 | `list_exchange_rates`     | Read   | Stored monthly exchange rates, the latest rate and the 12-month median per pair                |
 
 Every tool needs an entry in `TOOL_PERMISSIONS` in `src/tools/index.ts`, naming the registry permissions (`src/lib/permissions/registry.ts`) it requires. An app password sees and calls a tool only when it holds all of them (`get_dashboard` needs `accounts:read`, `transactions:read` and `budgets:read`). A denied call returns an error result naming the missing permissions. OAuth tokens hold the permissions granted on the consent screen (see Security below). A tool without an entry is refused to every token, and a test fails until it has one. `get_token_info` is mapped to `ANY_VALID_TOKEN` instead, so every token may call it. Over stdio its `rate_limit` is `null`, because the local server applies none. The stdio and HTTP servers apply the same check.
