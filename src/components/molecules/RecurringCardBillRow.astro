@@ -1,0 +1,87 @@
+---
+import { CreditCard } from '@lucide/astro';
+import type { UpcomingCardBill } from '@/lib/recurring/card-bills';
+import { cardBillView } from '@/lib/recurring/card-bill-view';
+
+export interface Props {
+  bill: UpcomingCardBill;
+  timingLabel: string;
+  timingClass: string;
+  hidden: boolean;
+  tableRow?: boolean;
+}
+
+const { bill, timingLabel, timingClass, hidden, tableRow = false } = Astro.props;
+const view = cardBillView(bill);
+const payButtonClass = 'button button-accent button-sm min-h-11 rounded-lg';
+const rowAttributes = {
+  'data-testid': 'recurring-card-bill',
+  'data-account-id': bill.accountId,
+  'data-statement-date': bill.statementDate,
+  'data-occurrence-type': 'expense',
+  hidden,
+  'aria-hidden': hidden,
+};
+---
+
+{tableRow ? (
+  <tr {...rowAttributes}>
+    <td class="wrap-anywhere">
+      <p class="font-semibold text-ink">{view.title}</p>
+      <p class="flex items-center gap-1 text-xs text-ink-muted">
+        <CreditCard size={12} class="shrink-0" aria-hidden="true" />
+        <span>{view.details}</span>
+      </p>
+    </td>
+    <td class="whitespace-nowrap">
+      <time datetime={bill.dueDate}>{view.dueLabel}</time>
+      <p class:list={['text-xs font-semibold', timingClass]}>{timingLabel}</p>
+    </td>
+    <td class="text-right whitespace-nowrap">
+      <p class="font-semibold text-danger tabular-nums">{view.remaining}</p>
+      {view.paidNote && <p class="text-xs text-ink-muted tabular-nums">{view.paidNote}</p>}
+    </td>
+    <td>
+      <button
+        type="button"
+        class={payButtonClass}
+        data-pay-card-bill={JSON.stringify(bill)}
+        aria-label={view.payLabel}
+      >
+        Pay
+      </button>
+    </td>
+  </tr>
+) : (
+  <article {...rowAttributes} class="px-3 py-2.5">
+    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 text-sm">
+      <h3 class="font-semibold wrap-anywhere text-ink">{view.title}</h3>
+      <p class="text-right font-semibold whitespace-nowrap text-danger tabular-nums">
+        {view.remaining}
+      </p>
+      <p class="flex min-w-0 items-center gap-1 text-xs wrap-anywhere text-ink-muted">
+        <CreditCard size={12} class="shrink-0" aria-hidden="true" />
+        <span>{view.details}</span>
+      </p>
+      {view.paidNote ? (
+        <p class="text-right text-xs whitespace-nowrap text-ink-muted tabular-nums">
+          {view.paidNote}
+        </p>
+      ) : (
+        <span />
+      )}
+      <p class="col-span-2 mt-1 flex flex-wrap gap-x-2 text-xs text-ink-muted">
+        <time datetime={bill.dueDate}>{view.dueLabel}</time>
+        <span class:list={['font-semibold', timingClass]}>{timingLabel}</span>
+      </p>
+    </div>
+    <button
+      type="button"
+      class={`${payButtonClass} mt-1.5`}
+      data-pay-card-bill={JSON.stringify(bill)}
+      aria-label={view.payLabel}
+    >
+      Pay
+    </button>
+  </article>
+)}

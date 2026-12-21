@@ -9,9 +9,13 @@ import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from '@/lib/constant
 import {
   accountService,
   categoryService,
+  creditCardBillService,
   recurringOccurrenceService,
   workspaceMetaService,
 } from '@/services';
+import CardBillPayModal from '@/components/organisms/CardBillPayModal.astro';
+import { unpaidCardBills, type UpcomingCardBill } from '@/lib/recurring/card-bills';
+import { cardBillView } from '@/lib/recurring/card-bill-view';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
 import {
   CalendarClock,
@@ -64,6 +68,9 @@ let fetchError: string | null = null;
 let pendingOccurrences: RecurringOccurrenceOutput[] = [];
 let categoryOptions: Array<{ id: string; name: string; type: string }> = [];
 let accountOptions: Array<{ id: string; name: string; type: string; currency?: string }> = [];
+let payingAccounts: Array<{ id: string; name: string; currency: string; account_class: string }> =
+  [];
+let cardBills: UpcomingCardBill[] = [];
 let defaultCurrency: Currency = DEFAULT_CURRENCY;
 
 function formatDueDateLabel(isoDate: string): string {
@@ -98,11 +105,13 @@ if (!workspaceId) {
       toMonthKey(new Date(todayYear, todayMonth - 1 + offset, 1))
     );
 
-    const pendingResults = await Promise.all(
-      monthKeys.map((month) =>
+    const [cardStatements, ...pendingResults] = await Promise.all([
+      creditCardBillService.listStatements(workspaceId, perf),
+      ...monthKeys.map((month) =>
         recurringOccurrenceService.findPending(workspaceId, { status: 'pending', month }, perf)
-      )
-    );
+      ),
+    ]);
+    cardBills = unpaidCardBills(cardStatements.cards);
     const [fetchedCategories, fetchedAccounts] = await Promise.all([
       layoutCategories.length === 0
         ? categoryService.findAll(workspaceId, { is_active: true }, perf)
@@ -149,6 +158,12 @@ if (!workspaceId) {
       type: account.type,
       currency: account.currency,
     }));
+    payingAccounts = accountSource.map((account) => ({
+      id: account.id,
+      name: account.name,
+      currency: account.currency ?? '',
+      account_class: account.account_class ?? '',
+    }));
 
     const primaryAccountCurrency = accountSource[0]?.currency;
     if (primaryAccountCurrency && isValidCurrency(primaryAccountCurrency)) {
@@ -161,7 +176,29 @@ if (!workspaceId) {
 }
 
 const sortedPending = [...pendingOccurrences].sort((a, b) => a.due_date.localeCompare(b.due_date));
-const queueRows: QueueRow[] = sortedPending.slice(0, 5).map((occurrence) => {
+const shownItems = [
+  ...sortedPending.map((occurrence) => ({ date: occurrence.due_date, occurrence })),
+  ...cardBills.map((bill) => ({ date: bill.dueDate, bill })),
+]
+  .sort((a, b) => a.date.localeCompare(b.date))
+  .slice(0, 5);
+const billRows = shownItems.flatMap((item) => {
+  if (!('bill' in item)) return [];
+  const dueState = getDueState(item.bill.dueDate);
+  return [
+    {
+      bill: item.bill,
+      view: cardBillView(item.bill),
+      dueStateLabel: dueState.label,
+      dueStateClass: dueState.className,
+      payload: JSON.stringify(item.bill),
+    },
+  ];
+});
+const shownOccurrences = shownItems.flatMap((item) =>
+  'occurrence' in item ? [item.occurrence] : []
+);
+const queueRows: QueueRow[] = shownOccurrences.map((occurrence) => {
   const dueState = getDueState(occurrence.due_date);
 
   return {
@@ -181,7 +218,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
 
 <DashboardWidget
   class={widgetClass}
-  isEmpty={queueRows.length === 0}
+  isEmpty={queueRows.length === 0 && billRows.length === 0}
   error={fetchError ?? undefined}
   ariaLabel="Upcoming recurring bills"
 >
@@ -221,6 +258,45 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       role="list"
       aria-label="Upcoming recurring bills"
     >
+      {billRows.map((row) => (
+        <li data-card-bill-row>
+          <article class="border-l-4 border-l-transparent bg-surface px-4 py-2.5 transition-colors hover:border-l-danger/35 hover:bg-surface-raised/30">
+            <div class="flex items-start gap-2.5">
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-bold tracking-tight leading-tight text-ink">
+                  {row.view.title}
+                </p>
+                <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink/60">
+                  <span class="whitespace-nowrap font-medium text-ink/85">{row.view.dueLabel}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span class:list={['whitespace-nowrap font-semibold', row.dueStateClass]}>
+                    {row.dueStateLabel}
+                  </span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span class="text-ink/80">{`Statement ${row.view.statementLabel}`}</span>
+                  {row.view.paidNote && (
+                    <>
+                      <span aria-hidden="true">&middot;</span>
+                      <span class="text-ink/80">{row.view.paidNote}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <p class="shrink-0 text-sm font-bold tracking-tight text-danger tabular-nums">
+                {row.view.remaining}
+              </p>
+              <button
+                type="button"
+                class="button button-outline button-xs min-h-11 shrink-0 rounded-lg"
+                data-pay-card-bill={row.payload}
+                aria-label={row.view.payLabel}
+              >
+                Pay
+              </button>
+            </div>
+          </article>
+        </li>
+      ))}
       {queueRows.map((row) => {
         const isExpense = row.occurrence.templateType === 'expense';
         const amountValue = Number.parseFloat(row.occurrence.templateAmount);
@@ -351,6 +427,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
     defaultCurrency={defaultCurrency}
   />
   <RecurringSkipModal />
+  {cardBills.length > 0 && <CardBillPayModal accounts={payingAccounts} />}
 </DashboardWidget>
 
 <script>

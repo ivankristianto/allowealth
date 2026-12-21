@@ -2,6 +2,7 @@ import Decimal from 'decimal.js';
 import type { Currency } from '@/lib/constants/currency';
 import type { OpenPayment } from '@/lib/contracts/schedule';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
+import type { UpcomingCardBill } from '@/lib/recurring/card-bills';
 
 interface CurrencyAmount {
   currency: Currency;
@@ -38,10 +39,10 @@ function mapAmounts(totals: Totals): CurrencyAmount[] {
     .sort((a, b) => a.currency.localeCompare(b.currency));
 }
 
-/** Pending totals of a month: template occurrences plus the payments the schedule expects. */
 export function buildRecurringMonthlySummary(
   occurrences: RecurringOccurrenceOutput[],
-  scheduledPayments: OpenPayment[] = []
+  scheduledPayments: OpenPayment[] = [],
+  cardBills: UpcomingCardBill[] = []
 ): RecurringMonthlySummary {
   const income: Totals = new Map();
   const expenses: Totals = new Map();
@@ -58,6 +59,10 @@ export function buildRecurringMonthlySummary(
       upcomingExpenseCount += 1;
       add(expenses, occurrence.currency, occurrence.templateAmount);
     }
+  }
+  for (const bill of cardBills) {
+    upcomingExpenseCount += 1;
+    add(expenses, bill.currency, bill.remaining);
   }
   for (const payment of scheduledPayments) {
     upcomingIncomeCount += 1;

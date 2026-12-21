@@ -1,8 +1,8 @@
-/** Rows of Recurring's queue: template occurrences and the payments holdings' schedules expect. */
 import type { OpenPayment } from '@/lib/contracts/schedule';
 import { lastDayOfMonth } from '@/lib/finance/months';
 import { shortMonth } from '@/lib/schedule/view';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
+import type { UpcomingCardBill } from './card-bills';
 
 export type QueueTiming = 'Overdue' | 'Due today' | 'Scheduled';
 
@@ -17,7 +17,8 @@ interface QueueRowBase {
 
 export type QueueRow =
   | (QueueRowBase & { kind: 'occurrence'; occurrence: RecurringOccurrenceOutput; canAct: boolean })
-  | (QueueRowBase & { kind: 'scheduled'; payment: OpenPayment });
+  | (QueueRowBase & { kind: 'scheduled'; payment: OpenPayment })
+  | (QueueRowBase & { kind: 'cardBill'; bill: UpcomingCardBill });
 
 const TIMING_CLASS: Record<QueueTiming, string> = {
   Overdue: 'text-danger',
@@ -66,15 +67,29 @@ function scheduledRow(payment: OpenPayment, todayIso: string): QueueRow {
   };
 }
 
-/** Both kinds in one list, by date; occurrences keep their order on a shared day. */
+function cardBillRow(bill: UpcomingCardBill, todayIso: string): QueueRow {
+  const timing: QueueTiming =
+    bill.dueDate < todayIso ? 'Overdue' : bill.dueDate === todayIso ? 'Due today' : 'Scheduled';
+  return {
+    kind: 'cardBill',
+    bill,
+    sortDate: bill.dueDate,
+    timing,
+    timingLabel: timing === 'Scheduled' ? 'Due' : timing,
+    timingClass: TIMING_CLASS[timing],
+  };
+}
+
 export function buildQueueRows(
   occurrences: RecurringOccurrenceOutput[],
   payments: OpenPayment[],
-  todayIso: string
+  todayIso: string,
+  cardBills: UpcomingCardBill[] = []
 ): QueueRow[] {
   const rows = [
     ...occurrences.map((occurrence) => occurrenceRow(occurrence, todayIso)),
     ...payments.map((payment) => scheduledRow(payment, todayIso)),
+    ...cardBills.map((bill) => cardBillRow(bill, todayIso)),
   ];
   return rows
     .map((row, index) => ({ row, index }))

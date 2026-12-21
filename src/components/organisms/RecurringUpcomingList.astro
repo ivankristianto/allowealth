@@ -1,9 +1,10 @@
 ---
-import { CalendarClock, ChevronRight } from '@lucide/astro';
+import { CalendarClock, ChevronRight, CreditCard } from '@lucide/astro';
 import type { Currency } from '@/lib/constants/currency';
 import { formatExactCurrency } from '@/lib/formatting/currency';
 import { formatRecurringMonthLabel } from '@/lib/recurring/overview-params';
 import type { UpcomingMonth } from '@/lib/recurring/upcoming';
+import { cardBillView } from '@/lib/recurring/card-bill-view';
 import { shortMonth } from '@/lib/schedule/view';
 import { formatRecurringFrequencyLabel } from '@/lib/utils/recurring-frequency';
 
@@ -39,7 +40,23 @@ const groups = months.map((group) => {
         details: `Income · ${payment.owner_name} · from the schedule`,
         amount: `+${formatExactCurrency(payment.amount, payment.currency)}`,
         amountClass: 'text-success',
-        scheduled: true,
+        icon: 'schedule',
+        pay: null,
+      };
+    }
+    if (row.kind === 'cardBill') {
+      const { bill } = row;
+      const view = cardBillView(bill);
+      return {
+        key: `card-bill-${bill.accountId}-${bill.statementDate}`,
+        date: bill.dueDate,
+        dateLabel: view.dueLabel,
+        name: view.title,
+        details: view.paidNote ? `${view.details} · ${view.paidNote}` : view.details,
+        amount: `−${view.remaining}`,
+        amountClass: 'text-danger',
+        icon: 'card',
+        pay: { payload: JSON.stringify(bill), label: view.payLabel },
       };
     }
     const { occurrence } = row;
@@ -59,7 +76,8 @@ const groups = months.map((group) => {
       details: `${isExpense ? 'Expense' : 'Income'} · ${occurrence.category.name} · ${occurrence.account.name} · ${schedule}`,
       amount: `${isExpense ? '−' : '+'}${formatExactCurrency(occurrence.templateAmount, occurrence.currency)}`,
       amountClass: isExpense ? 'text-danger' : 'text-success',
-      scheduled: false,
+      icon: null,
+      pay: null,
     };
   });
   return {
@@ -114,20 +132,30 @@ const groups = months.map((group) => {
                 <div class="min-w-0">
                   <p class="truncate font-medium text-ink">{row.name}</p>
                   <p class="flex items-center gap-1 text-xs text-ink-muted">
-                    {row.scheduled && (
+                    {row.icon === 'schedule' && (
                       <CalendarClock size={12} class="shrink-0" aria-hidden="true" />
+                    )}
+                    {row.icon === 'card' && (
+                      <CreditCard size={12} class="shrink-0" aria-hidden="true" />
                     )}
                     <span class="truncate">{row.details}</span>
                   </p>
                 </div>
-                <p
-                  class:list={[
-                    'text-right font-semibold whitespace-nowrap tabular-nums',
-                    row.amountClass,
-                  ]}
-                >
-                  {row.amount}
-                </p>
+                <div class="text-right">
+                  <p class:list={['font-semibold whitespace-nowrap tabular-nums', row.amountClass]}>
+                    {row.amount}
+                  </p>
+                  {row.pay && (
+                    <button
+                      type="button"
+                      class="button button-outline button-xs mt-1 min-h-11 rounded-lg"
+                      data-pay-card-bill={row.pay.payload}
+                      aria-label={row.pay.label}
+                    >
+                      Pay
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

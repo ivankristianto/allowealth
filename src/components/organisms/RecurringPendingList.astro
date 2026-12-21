@@ -3,6 +3,8 @@ import EmptyState from '@/components/atoms/EmptyState.astro';
 import Button from '@/components/atoms/Button.astro';
 import RecurringPendingCard from '@/components/molecules/RecurringPendingCard.astro';
 import RecurringScheduledPaymentRow from '@/components/molecules/RecurringScheduledPaymentRow.astro';
+import RecurringCardBillRow from '@/components/molecules/RecurringCardBillRow.astro';
+import type { UpcomingCardBill } from '@/lib/recurring/card-bills';
 import type { OpenPaymentsResponse } from '@/lib/contracts/schedule';
 import { formatCurrency } from '@/lib/formatting';
 import { buildQueueRows, countQueueTimings } from '@/lib/recurring/queue-rows';
@@ -13,6 +15,7 @@ export interface Props {
   occurrences: RecurringOccurrenceOutput[];
   /** Payments holdings' schedules expect in the month, plus last month's unpaid ones. */
   scheduled: OpenPaymentsResponse;
+  cardBills?: UpcomingCardBill[];
   hasTemplates?: boolean;
   monthLabel: string;
   todayIso: string;
@@ -22,18 +25,24 @@ export interface Props {
 const {
   occurrences = [],
   scheduled,
+  cardBills = [],
   hasTemplates = false,
   monthLabel,
   todayIso,
   typeFilter = 'all',
 } = Astro.props;
 
-const rows = buildQueueRows(occurrences, scheduled.payments, todayIso);
+const rows = buildQueueRows(occurrences, scheduled.payments, todayIso, cardBills);
 const timingCounts = countQueueTimings(rows);
 const queueRows = rows.map((row) => {
-  const type = row.kind === 'scheduled' ? 'income' : row.occurrence.templateType;
+  const type =
+    row.kind === 'scheduled'
+      ? 'income'
+      : row.kind === 'cardBill'
+        ? 'expense'
+        : row.occurrence.templateType;
   const hidden = typeFilter !== 'all' && type !== typeFilter;
-  if (row.kind === 'scheduled') return { ...row, hidden };
+  if (row.kind !== 'occurrence') return { ...row, hidden };
 
   const { occurrence } = row;
   const isExpense = occurrence.templateType === 'expense';
@@ -142,6 +151,13 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
               timingClass={row.timingClass}
               hidden={row.hidden}
             />
+          ) : row.kind === 'cardBill' ? (
+            <RecurringCardBillRow
+              bill={row.bill}
+              timingLabel={row.timingLabel}
+              timingClass={row.timingClass}
+              hidden={row.hidden}
+            />
           ) : (
             <RecurringPendingCard {...row.card} />
           )
@@ -176,6 +192,14 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
                 <RecurringScheduledPaymentRow
                   payment={row.payment}
                   primaryCurrency={scheduled.currency}
+                  timingLabel={row.timingLabel}
+                  timingClass={row.timingClass}
+                  hidden={row.hidden}
+                  tableRow
+                />
+              ) : row.kind === 'cardBill' ? (
+                <RecurringCardBillRow
+                  bill={row.bill}
                   timingLabel={row.timingLabel}
                   timingClass={row.timingClass}
                   hidden={row.hidden}

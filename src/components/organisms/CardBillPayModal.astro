@@ -1,0 +1,81 @@
+---
+import Modal from '@/components/molecules/Modal.astro';
+import AmountInput from '@/components/atoms/AmountInput.astro';
+
+interface PayingAccount {
+  id: string;
+  name: string;
+  currency: string;
+  account_class: string;
+}
+
+export interface Props {
+  accounts: PayingAccount[];
+}
+
+const { accounts } = Astro.props;
+const payingAccounts = accounts.filter((account) => account.account_class === 'liquid');
+const fieldClass = 'w-full rounded-lg';
+---
+
+<Modal id="card-bill-pay-modal" title="Pay card bill" size="sm" backdropClose={true}>
+  <form method="post" class="space-y-4" data-card-bill-pay-form>
+    <p class="text-sm text-ink-muted" data-card-bill-summary></p>
+    <input type="hidden" name="toAccountId" />
+    <input type="hidden" name="cardStatementDate" />
+    <div class="space-y-1">
+      <label for="card-bill-pay-from" class="text-sm font-medium text-ink">
+        Pay from
+      </label>
+      <select
+        id="card-bill-pay-from"
+        name="fromAccountId"
+        required
+        class={`select ${fieldClass}`}
+        data-card-bill-from
+      >
+        {payingAccounts.map((account) => (
+          <option value={account.id} data-currency={account.currency}>
+            {account.name}
+          </option>
+        ))}
+      </select>
+      <p class="text-xs text-ink-muted" data-card-bill-no-account hidden>
+        No bank, cash or e-wallet account in this currency.
+      </p>
+    </div>
+    <div class="space-y-1">
+      <label for="card-bill-pay-amount" class="text-sm font-medium text-ink">
+        Amount
+      </label>
+      <AmountInput
+        id="card-bill-pay-amount"
+        name="amount"
+        required
+        className={fieldClass}
+        ariaDescribedBy="card-bill-pay-hint"
+      />
+      <p id="card-bill-pay-hint" class="text-xs text-ink-muted">
+        Recorded today as a transfer to the card, so it does not count as spending. A smaller amount
+        leaves the rest of the bill open.
+      </p>
+    </div>
+    <div class="alert alert-danger text-sm" role="alert" data-card-bill-error hidden></div>
+    <div class="flex flex-wrap justify-end gap-2 pt-1">
+      <button type="button" class="button button-ghost min-h-11 rounded-lg" data-card-bill-cancel>
+        Cancel
+      </button>
+      <button
+        type="submit"
+        class="button button-accent min-h-11 rounded-lg"
+        data-testid="card-bill-pay-submit"
+      >
+        Record payment
+      </button>
+    </div>
+  </form>
+</Modal>
+
+<script>
+  import '@/components/organisms/CardBillPay.client';
+</script>
