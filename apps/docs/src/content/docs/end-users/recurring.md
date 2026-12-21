@@ -73,7 +73,7 @@ _The New Recurring form simplifies scheduling regular payments and income._
    - **Type** - Choose Expense or Income.
    - **Amount** - Enter the fixed amount or expected average.
    - **Category** - Select the appropriate reporting category.
-   - **Account** - Choose where the money moves.
+   - **Account** - Choose where the money moves. Expenses can use a cash, bank or e-wallet account, or a credit card; income uses a cash, bank or e-wallet account.
    - **Schedule** - Set how often it repeats with presets such as Weekly, Monthly, Quarterly, Semi-annual, or Annual.
    - **Start Month** - Pick when the schedule begins.
    - **End** - Leave it on No end for ongoing bills, subscriptions, or salary. Choose **End by count** or **End by date** for temporary schedules.

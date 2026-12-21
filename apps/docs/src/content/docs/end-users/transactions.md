@@ -56,6 +56,8 @@ Toggle between **Expenses** and **Income** using the tabs. The page defaults to 
 
 The transaction appears immediately in the list.
 
+The account list holds only accounts you can pay from or be paid into. An expense can come from a cash, bank or e-wallet account, or a credit card. Income lands in a cash, bank or e-wallet account. Investment, deposit and loan accounts are left out; record money moving into them as a transfer. When you edit a transaction that already sits on one of those accounts, the form keeps it selected.
+
 ## Filtering Transactions
 
 The toolbar above the list holds the **Expenses**/**Income** toggle, a search field and a **Filters** button. On a phone the search field is inside **Filters**.
@@ -98,7 +100,7 @@ Select multiple transactions to apply changes to all:
 2. Tick each transaction, or use **Select all**. With a keyboard, press Enter on a row to tick it. **Done**, or **Done selecting** in the **⋯** menu, leaves select mode, and so does deleting the selection.
 3. Choose an action from the bulk action bar:
    - **Change Category** - Apply a new category to all selected
-   - **Change Account** - Move transactions to a different account
+   - **Change Account** - Move transactions to a cash, bank or e-wallet account, or, for expenses, a credit card
    - **Delete** - Remove all selected transactions
 4. Confirm the action.
 

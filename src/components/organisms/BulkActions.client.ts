@@ -14,6 +14,7 @@ import {
   getSelectedIds,
 } from '@/lib/stores/transactionSelectionStore';
 import { bulkTransactionAction } from '@/lib/api/transactionsApiClient';
+import { transactionFiltersStore } from '@/lib/stores/transactionFiltersStore';
 import { addToast } from '@/lib/stores/toastStore';
 import {
   closeOpenRowPanel,
@@ -162,9 +163,18 @@ export function initBulkActions(signal: AbortSignal): void {
     }
   });
 
+  const unsubscribeAccountChoices = transactionFiltersStore.subscribe(({ type }) => {
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-bulk-account-list] [data-entry-types]')
+      .forEach((button) => {
+        button.hidden = !(button.dataset.entryTypes ?? '').split(' ').includes(type);
+      });
+  });
+
   signal.addEventListener('abort', () => {
     unsubscribeSelection();
     unsubscribeCount();
+    unsubscribeAccountChoices();
     clearSelection();
   });
 

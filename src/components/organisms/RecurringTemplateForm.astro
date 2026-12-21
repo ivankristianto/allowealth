@@ -5,6 +5,8 @@ import AmountInput from '@/components/atoms/AmountInput.astro';
 import { CircleMinus, CirclePlus, CalendarClock, ChevronDown } from '@lucide/astro';
 import type { Currency } from '@/lib/constants/currency';
 import { isValidCurrency } from '@/lib/constants/currency';
+import { accountsForEntry } from '@/lib/accounts/entry-accounts';
+import EntryAccountTemplate from '@/components/atoms/EntryAccountTemplate.astro';
 
 interface CategoryOption {
   id: string;
@@ -16,6 +18,7 @@ interface AccountOption {
   id: string;
   name: string;
   type: string;
+  account_class: string;
 }
 
 export interface Props {
@@ -224,12 +227,14 @@ const typeOptionClass =
         name="account_id"
         class="select h-10 w-full rounded-lg border border-edge bg-surface text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
         required
+        data-entry-account-template="recurring-template-account-choices"
       >
         <option value="">Select account</option>
-        {accounts.map((account) => (
+        {accountsForEntry(accounts, 'expense').map((account) => (
           <option value={account.id}>{account.name}</option>
         ))}
       </select>
+      <EntryAccountTemplate id="recurring-template-account-choices" accounts={accounts} />
     </div>
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

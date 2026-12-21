@@ -28,6 +28,7 @@ import StepCurrency from '@/components/organisms/onboarding/StepCurrency.astro';
 import StepAccounts from '@/components/organisms/onboarding/StepAccounts.astro';
 import StepIncome from '@/components/organisms/onboarding/StepIncome.astro';
 import StepAllocate from '@/components/organisms/onboarding/StepAllocate.astro';
+import { accountsForEntry } from '@/lib/accounts/entry-accounts';
 import StepFirstExpense from '@/components/organisms/onboarding/StepFirstExpense.astro';
 import type { SimpleAccount } from '@/components/organisms/onboarding/StepAccounts.astro';
 import type { CategoryForAllocation } from '@/components/organisms/onboarding/StepAllocate.astro';
@@ -134,7 +135,7 @@ if (currentStep === 5) {
     name: c.name,
   }));
   const allAccounts = await accountService.findAll(workspaceId);
-  step5Accounts = allAccounts.map((a) => ({
+  step5Accounts = accountsForEntry(allAccounts, 'expense').map((a) => ({
     id: a.id,
     name: a.name,
     currency: a.currency,

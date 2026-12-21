@@ -12,6 +12,7 @@ import {
 } from '@/lib/formatting/amount-input';
 import { formatCurrency } from '@/lib/formatting/currency-client';
 import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { showEntryAccounts } from '@/lib/accounts/entry-account-options.client';
 import { getWorkspaceToday } from '@/lib/utils/workspace-time.client';
 import {
   clearConfirmError,
@@ -128,7 +129,9 @@ export function bindOccurrenceActions(options: OccurrenceActionsOptions): void {
       dateInput.max = getWorkspaceToday();
     }
     if (categorySelect) categorySelect.value = occurrence.category.id;
-    if (accountSelect) accountSelect.value = occurrence.account.id;
+    if (accountSelect) {
+      showEntryAccounts(accountSelect, occurrence.templateType ?? 'expense', occurrence.account.id);
+    }
 
     confirmCurrency = isValidCurrency(occurrence.currency) ? occurrence.currency : DEFAULT_CURRENCY;
     if (amountInput) {
