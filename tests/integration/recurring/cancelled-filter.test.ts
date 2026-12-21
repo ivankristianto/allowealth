@@ -62,14 +62,15 @@ describe('cancelled recurring templates', () => {
 
   it('hideCancelled drops the open calendar items of cancelled templates, not their payments', async () => {
     const service = new RecurringOccurrenceService(memory.db);
-    const cancelledItems = async (hideCancelled: boolean) =>
+    const itemsOf = async (templateId: string, hideCancelled: boolean) =>
       (await service.getCalendarData(FIXTURE_WORKSPACE, year, month, { hideCancelled }))
         .flatMap((day) => day.occurrences)
-        .filter((occurrence) => occurrence.template_id === 'cancelled')
+        .filter((occurrence) => occurrence.template_id === templateId)
         .map((occurrence) => occurrence.status)
         .sort();
 
-    expect(await cancelledItems(true)).toEqual(['confirmed']);
-    expect(await cancelledItems(false)).toEqual(['confirmed', 'skipped']);
+    expect(await itemsOf('cancelled', true)).toEqual(['confirmed']);
+    expect(await itemsOf('cancelled', false)).toEqual(['confirmed', 'skipped']);
+    expect(await itemsOf('paused', true)).toContain('skipped');
   });
 });
