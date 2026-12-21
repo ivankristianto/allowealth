@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
-import { type DbTransaction, type IDatabase, getActiveSchema, runTransaction } from '@/db';
+import { type DbTransaction, getActiveSchema } from '@/db';
 import { cardBalanceOn, type CardLedgerRow, type CardOpening } from '@/lib/finance/card-balance';
 import { decimalCompare } from '@/lib/utils/decimal';
 
@@ -112,10 +112,4 @@ export function syncCardBalances(
       .run();
   }
   return balances;
-}
-
-export function syncWorkspaceCardBalances(db: IDatabase, workspaceId: string): void {
-  runTransaction(db, (tx) => {
-    syncCardBalances(tx, workspaceId);
-  });
 }

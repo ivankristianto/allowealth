@@ -256,6 +256,15 @@ export class AccountService {
       null,
       await this.workspaceMetaService.getWorkspaceToday(input.workspace_id)
     );
+    const cardOpening =
+      input.type === 'credit_card' && decimalCompare(input.balance, '0') !== 0
+        ? {
+            card_balance_as_of: await this.workspaceMetaService.getWorkspaceToday(
+              input.workspace_id,
+              openedAt
+            ),
+          }
+        : {};
 
     // Insert the account
     const [account] = await (this.db as any)
@@ -272,6 +281,7 @@ export class AccountService {
         initial_balance: input.balance,
         currency: input.currency,
         ...cardTerms,
+        ...cardOpening,
         last_updated: openedAt,
         created_at: now,
         updated_at: now,

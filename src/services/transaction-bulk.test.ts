@@ -248,7 +248,9 @@ describe('bulk transaction operations', () => {
 
   it('invalidates the caches once per bulk call, and not at all when nothing changed', async () => {
     const invalidate = mock(async () => {});
-    (service as unknown as { afterLedgerChange: typeof invalidate }).afterLedgerChange = invalidate;
+    (
+      service as unknown as { invalidateWorkspaceCaches: typeof invalidate }
+    ).invalidateWorkspaceCaches = invalidate;
 
     await service.bulkUpdateCategory(['t1', 't2', 't3'], 'rent', FIXTURE_WORKSPACE, FIXTURE_USER);
     await service.bulkDelete(['t1', 't2'], FIXTURE_WORKSPACE, FIXTURE_USER);

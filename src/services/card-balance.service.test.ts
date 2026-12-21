@@ -153,26 +153,114 @@ describe('credit card balance follows the card ledger', () => {
     expect(storedBalance(card)).toBe('350000.00');
   });
 
-  it('recomputes card balances from the ledger when the release migration runs', () => {
-    fixture.addTransaction({ type: 'expense', amount: '900000.25', date: today, accountId: card });
-    fixture.addTransaction({ type: 'income', amount: '100000', date: today, accountId: card });
-    fixture.addTransaction({
-      type: 'transfer',
-      amount: '200000',
-      date: today,
-      accountId: bank,
-      toAccountId: card,
+  it('treats a non-zero opening balance on a new card as owed on its opening day', async () => {
+    const lastMonth = addMonths(monthOfDate(today), -1);
+    const opened = await accounts.create({
+      workspace_id: fixture.workspaceId,
+      created_by_user_id: fixture.userId,
+      name: 'Opened Card',
+      type: 'credit_card',
+      balance: '500000',
+      currency: 'IDR',
+      opened_at: utcDay(`${lastMonth}-10`),
     });
-    fixture.memory.raw.run(`UPDATE accounts SET balance = '999' WHERE id = ?`, [card]);
+    card = opened.id;
 
-    fixture.memory.raw.run(
-      readFileSync(
-        resolve(process.cwd(), 'drizzle/sqlite/0020_card_balance_from_ledger.sql'),
-        'utf8'
-      )
+    await spend('70000', `${lastMonth}-03`);
+    await spend('20000', today);
+
+    expect(storedBalance(card)).toBe('520000.00');
+  });
+
+  it('derives month starts and month ends before the opening point', async () => {
+    const lastMonth = addMonths(monthOfDate(today), -1);
+    await spend('100000', `${lastMonth}-04`);
+    await spend('60000', `${lastMonth}-06`);
+    await accounts.updateBalance(card, fixture.workspaceId, {
+      balance: '400000',
+      recorded_at: utcDay(lastDayOfMonth(lastMonth)),
+    });
+    const [year, month] = monthOfDate(today).split('-').map(Number) as [number, number];
+
+    const monthStart = await accounts.getLastBalanceBefore(card, fixture.workspaceId, year, month);
+    const [lastYear, lastMonthNumber] = lastMonth.split('-').map(Number) as [number, number];
+    const lastMonthStart = await accounts.getLastBalanceBefore(
+      card,
+      fixture.workspaceId,
+      lastYear,
+      lastMonthNumber
     );
 
-    expect(storedBalance(card)).toBe('600000.25');
-    expect(storedBalance(bank)).toBe('9000000');
+    expect(monthStart).toBe('400000.00');
+    expect(lastMonthStart).toBe('240000.00');
+  });
+
+  it('keeps the balance when an account becomes a credit card', async () => {
+    const other = fixture.addAccount({ name: 'Old Loan', type: 'other', balance: '750000' });
+    fixture.addTransaction({ type: 'expense', amount: '90000', date: today, accountId: other });
+
+    await accounts.update(other, fixture.workspaceId, { type: 'credit_card' });
+
+    expect(storedBalance(other)).toBe('750000');
+  });
+
+  describe('release migration', () => {
+    const runMigration = () => {
+      const sqlText = readFileSync(
+        resolve(process.cwd(), 'drizzle/sqlite/0020_card_balance_from_ledger.sql'),
+        'utf8'
+      );
+      for (const statement of sqlText.split('--> statement-breakpoint')) {
+        fixture.memory.raw.run(statement);
+      }
+    };
+
+    it('recomputes a card that was never set by hand from its ledger', () => {
+      fixture.addTransaction({
+        type: 'expense',
+        amount: '900000.25',
+        date: today,
+        accountId: card,
+      });
+      fixture.addTransaction({ type: 'income', amount: '100000', date: today, accountId: card });
+      fixture.addTransaction({
+        type: 'transfer',
+        amount: '200000',
+        date: today,
+        accountId: bank,
+        toAccountId: card,
+      });
+      fixture.memory.raw.run(
+        `INSERT INTO account_history (id, account_id, balance, notes, recorded_at)
+         VALUES ('h-transfer', ?, '999', 'Transfer from Checking', unixepoch())`,
+        [card]
+      );
+      fixture.memory.raw.run(`UPDATE accounts SET balance = '999' WHERE id = ?`, [card]);
+
+      runMigration();
+
+      expect(storedBalance(card)).toBe('600000.25');
+      expect(storedBalance(bank)).toBe('9000000');
+    });
+
+    it('keeps a balance set by hand before the release and adds only later purchases', () => {
+      const lastMonth = addMonths(monthOfDate(today), -1);
+      fixture.addTransaction({
+        type: 'expense',
+        amount: '300000',
+        date: `${lastMonth}-05`,
+        accountId: card,
+      });
+      fixture.memory.raw.run(
+        `INSERT INTO account_history (id, account_id, balance, recorded_at)
+         VALUES ('h-manual', ?, '450000', unixepoch(?))`,
+        [card, `${lastMonth}-10 05:00:00`]
+      );
+      fixture.addTransaction({ type: 'expense', amount: '25000', date: today, accountId: card });
+
+      runMigration();
+
+      expect(storedBalance(card)).toBe('475000.00');
+    });
   });
 });
