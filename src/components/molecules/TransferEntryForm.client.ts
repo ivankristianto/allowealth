@@ -1,4 +1,10 @@
-import { CURRENCY_META, isValidCurrency, type Currency } from '@/lib/constants/currency';
+import {
+  CURRENCY_META,
+  DEFAULT_CURRENCY,
+  isValidCurrency,
+  type Currency,
+} from '@/lib/constants/currency';
+import { fillFromChoices } from '@/lib/accounts/account-choices.client';
 import { csrfFetch } from '@/lib/csrf-client';
 import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
 import { addToast } from '@/lib/stores/toastStore';
@@ -38,7 +44,7 @@ function selectedOption(select: HTMLSelectElement): HTMLOptionElement | undefine
 
 function currencyOf(option: HTMLOptionElement | undefined): Currency {
   const value = option?.dataset.currency;
-  return value && isValidCurrency(value) ? value : 'IDR';
+  return value && isValidCurrency(value) ? value : DEFAULT_CURRENCY;
 }
 
 export function syncTransferTargets(form: HTMLFormElement): Currency | null {
@@ -53,6 +59,15 @@ export function syncTransferTargets(form: HTMLFormElement): Currency | null {
   }
   if (selectedOption(fields.to)?.disabled) fields.to.value = '';
   return currency;
+}
+
+export function reloadTransferChoices(form: HTMLFormElement): void {
+  const fields = fieldsOf(form);
+  if (!fields) return;
+  fillFromChoices(fields.from, false);
+  fillFromChoices(fields.to, true);
+  syncTransferTargets(form);
+  form.dispatchEvent(new Event('change'));
 }
 
 export function prefillTransfer(form: HTMLFormElement, prefill: TransferPrefill): void {
@@ -87,7 +102,9 @@ export function initTransferForm(
 ): void {
   const fields = fieldsOf(form);
   if (!fields) return;
-  const formatter = attachAmountFormatter(fields.amount, 'IDR');
+  fillFromChoices(fields.from, false);
+  fillFromChoices(fields.to, true);
+  const formatter = attachAmountFormatter(fields.amount, DEFAULT_CURRENCY);
   signal.addEventListener('abort', () => formatter.cleanup());
 
   const showError = (message: string | null) => {
@@ -97,7 +114,7 @@ export function initTransferForm(
   };
 
   const sync = () => {
-    const currency = syncTransferTargets(form) ?? 'IDR';
+    const currency = syncTransferTargets(form) ?? DEFAULT_CURRENCY;
     formatter.updateCurrency(currency);
     if (fields.currencyBadge) {
       fields.currencyBadge.textContent = `${CURRENCY_META[currency].symbol} ${currency}`;

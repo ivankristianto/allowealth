@@ -164,23 +164,23 @@ async function loadPayBills(
   workspaceId: string,
   accounts: Array<{ type: string }>,
   perf?: PerfCollector
-): Promise<{ payBills: Record<string, UpcomingCardBill>; payingAccounts: PayingAccount[] }> {
-  if (!accounts.some((account) => account.type === 'credit_card')) {
-    return { payBills: {}, payingAccounts: [] };
-  }
-  const [statements, live] = await Promise.all([
-    creditCardBillService.listStatements(workspaceId, perf),
-    accountService.findAll(workspaceId, undefined, perf),
-  ]);
-  return {
-    payBills: billToPayByCard(unpaidCardBills(statements.cards)),
-    payingAccounts: live.map((account) => ({
-      id: account.id,
-      name: account.name,
-      currency: account.currency,
-      account_class: account.account_class,
-    })),
-  };
+): Promise<Record<string, UpcomingCardBill>> {
+  if (!accounts.some((account) => account.type === 'credit_card')) return {};
+  const statements = await creditCardBillService.listStatements(workspaceId, perf);
+  return billToPayByCard(unpaidCardBills(statements.cards));
+}
+
+export async function loadPayingAccounts(
+  workspaceId: string,
+  perf?: PerfCollector
+): Promise<PayingAccount[]> {
+  const live = await accountService.findAll(workspaceId, undefined, perf);
+  return live.map((account) => ({
+    id: account.id,
+    name: account.name,
+    currency: account.currency,
+    account_class: account.account_class,
+  }));
 }
 
 export async function loadAccountsView(input: AccountsViewInput) {
@@ -241,17 +241,17 @@ export async function loadAccountsView(input: AccountsViewInput) {
     ),
   ]);
 
-  const [checks, pay] = selected.isCurrent
+  const [checks, payBills] = selected.isCurrent
     ? await Promise.all([
         loadChecks(workspaceId, pageData.accounts, filters, selected, now, perf),
         loadPayBills(workspaceId, pageData.accounts, perf),
       ])
-    : [[], { payBills: {}, payingAccounts: [] }];
+    : [[], {}];
 
   return {
     ...pageData,
     checks,
-    ...pay,
+    payBills,
     members,
     categories,
     currencies,

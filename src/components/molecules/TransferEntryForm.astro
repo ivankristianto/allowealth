@@ -1,6 +1,7 @@
 ---
 import Button from '../atoms/Button.astro';
 import AmountInput from '../atoms/AmountInput.astro';
+import EntryAccountTemplate from '../atoms/EntryAccountTemplate.astro';
 import { ArrowUpDown } from '@lucide/astro';
 import {
   CURRENCY_META,
@@ -11,7 +12,13 @@ import {
 
 export interface Props {
   formId: string;
-  accounts: Array<{ id: string; name: string; currency?: string; account_class?: string }>;
+  accounts: Array<{
+    id: string;
+    name: string;
+    type: string;
+    account_class: string;
+    currency?: string;
+  }>;
   activeCurrency?: Currency;
 }
 
@@ -19,6 +26,7 @@ const { formId, accounts: givenAccounts, activeCurrency } = Astro.props;
 const accounts = [...givenAccounts].sort(
   (a, b) => Number(b.currency === activeCurrency) - Number(a.currency === activeCurrency)
 );
+const choicesId = `${formId}-account-choices`;
 const firstCurrency = accounts[0]?.currency;
 const currency = firstCurrency && isValidCurrency(firstCurrency) ? firstCurrency : DEFAULT_CURRENCY;
 const labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-muted';
@@ -70,18 +78,9 @@ const selectClass =
       required
       class={selectClass}
       data-transfer-from-select
+      data-entry-account-template={choicesId}
       data-testid="transfer-from-select"
-    >
-      {accounts.map((account) => (
-        <option
-          value={account.id}
-          data-currency={account.currency ?? DEFAULT_CURRENCY}
-          data-liquid={account.account_class === 'liquid' ? 'true' : 'false'}
-        >
-          {account.name}
-        </option>
-      ))}
-    </select>
+    ></select>
   </div>
 
   <div class="-my-1 flex justify-center">
@@ -105,14 +104,10 @@ const selectClass =
       required
       class={selectClass}
       data-transfer-to-select
+      data-entry-account-template={choicesId}
       data-testid="transfer-to-select"
     >
       <option value="">Select account</option>
-      {accounts.map((account) => (
-        <option value={account.id} data-currency={account.currency ?? DEFAULT_CURRENCY}>
-          {account.name}
-        </option>
-      ))}
     </select>
     <p class="mt-1 text-xs text-ink-muted">Only accounts in the same currency.</p>
   </div>
@@ -130,6 +125,8 @@ const selectClass =
       class="input h-11 w-full rounded-lg border border-edge bg-surface px-3 text-sm font-medium placeholder:text-ink/30 focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
     />
   </div>
+
+  <EntryAccountTemplate id={choicesId} accounts={accounts} />
 
   <Button
     type="submit"

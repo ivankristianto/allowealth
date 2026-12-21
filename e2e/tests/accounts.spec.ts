@@ -69,4 +69,20 @@ test.describe('Accounts', () => {
     await expect(balance(source)).toHaveText(/750\.000/);
     await expect(page.locator('body[data-e2e-same-page]')).toHaveCount(1);
   });
+
+  test('an account added in place can start a transfer', async ({ accountsPage, page }) => {
+    const name = `E2E New Source ${generateTestId()}`;
+    await accountsPage.goto();
+    await accountsPage.createAccount({
+      name,
+      type: 'bank_account',
+      currency: 'IDR',
+      initialBalance: 100000,
+    });
+
+    await accountsPage.openAccountDetails(accountsPage.getAccountItemByName(name));
+    await page.locator('[data-account-panel] [data-account-action="transfer"]').click();
+    const from = page.getByTestId('transfer-form').getByTestId('transfer-from-select');
+    await expect(from.locator('option:checked')).toHaveText(name);
+  });
 });

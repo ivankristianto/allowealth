@@ -26,18 +26,21 @@ import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
 import Button from '@/components/atoms/Button.astro';
 import { ListPlus, Plus, X } from '@lucide/astro';
 import { formatAccountType, ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
-import { loadAccountsView } from '@/services/accounts-view.service';
+import { loadAccountsView, loadPayingAccounts } from '@/services/accounts-view.service';
 
 const user = Astro.locals.user;
 if (!hasWorkspace(user)) return Astro.redirect('/login');
 const isAdmin = user.role === 'admin';
 const url = new URL(Astro.url);
-const view = await loadAccountsView({
-  workspaceId: user.workspaceId,
-  userId: user.id,
-  query: url.searchParams,
-  perf: Astro.locals.perf,
-});
+const [view, payingAccounts] = await Promise.all([
+  loadAccountsView({
+    workspaceId: user.workspaceId,
+    userId: user.id,
+    query: url.searchParams,
+    perf: Astro.locals.perf,
+  }),
+  loadPayingAccounts(user.workspaceId, Astro.locals.perf),
+]);
 const VALID_ACCOUNT_TYPES = Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[];
 const workspaceMembers = view.members.map((member) => ({ id: member.id, name: member.name }));
 ---
@@ -175,7 +178,7 @@ const workspaceMembers = view.members.map((member) => ({ id: member.id, name: me
       </IslandRegion>
     </div>
   </dialog>
-  {view.payingAccounts.length > 0 && <CardBillPayModal accounts={view.payingAccounts} />}
+  <CardBillPayModal accounts={payingAccounts} />
   <AccountFormModal
     id="account-form-modal"
     mode="add"

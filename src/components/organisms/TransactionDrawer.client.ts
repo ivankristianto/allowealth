@@ -7,8 +7,13 @@ import { showEntryAccounts } from '@/lib/accounts/entry-account-options.client';
 import {
   initTransferForm,
   prefillTransfer,
+  reloadTransferChoices,
   type TransferPrefill,
 } from '@/components/molecules/TransferEntryForm.client';
+import { applyAccountChoices } from '@/lib/accounts/account-choices.client';
+import { ACCOUNTS_CHANGED } from '@/lib/accounts/accounts-changed.client';
+import { fetchPartial } from '@/lib/islands/fetch-partial.client';
+import { addToast } from '@/lib/stores/toastStore';
 
 type TransactionType = 'expense' | 'income';
 type DrawerTab = TransactionType | 'transfer';
@@ -80,7 +85,48 @@ function initTransactionDrawer(): void {
     tab.button?.addEventListener('click', () => setActiveTab(tab.type), { signal });
   }
 
+  drawer.querySelector('[role="tablist"]')?.addEventListener(
+    'keydown',
+    (event: Event) => {
+      if (!(event instanceof KeyboardEvent)) return;
+      const index = tabs.findIndex((tab) => tab.button === event.target);
+      const moves: Record<string, number> = {
+        ArrowLeft: index - 1,
+        ArrowRight: index + 1,
+        Home: 0,
+        End: tabs.length - 1,
+      };
+      if (index < 0 || !(event.key in moves)) return;
+      event.preventDefault();
+      const next = tabs[(moves[event.key] + tabs.length) % tabs.length];
+      setActiveTab(next.type);
+      next.button?.focus();
+    },
+    { signal }
+  );
+
   const transferForm = drawer.querySelector<HTMLFormElement>('[data-transfer-form]');
+
+  const reloadAccountChoices = async (): Promise<void> => {
+    try {
+      applyAccountChoices(document, await fetchPartial('/api/entry-accounts', { signal }));
+    } catch (error) {
+      if (signal.aborted) return;
+      addToast(error instanceof Error ? error.message : 'Failed to load accounts', 'error');
+      return;
+    }
+    drawer.querySelectorAll<HTMLFormElement>('form[data-transaction-form]').forEach((form) => {
+      const select = form.querySelector<HTMLSelectElement>('select[name="account_id"]');
+      if (select) showEntryAccounts(select, form.dataset.type === 'income' ? 'income' : 'expense');
+    });
+    if (transferForm) reloadTransferChoices(transferForm);
+  };
+  document.addEventListener(ACCOUNTS_CHANGED, () => void reloadAccountChoices(), { signal });
+
+  const listsAccount = (id: string | undefined) =>
+    !id ||
+    Boolean(transferForm?.querySelector(`[data-transfer-from-select] option[value="${id}"]`));
+
   if (transferForm) {
     initTransferForm(transferForm, signal, () => {
       drawer.dispatchEvent(new CustomEvent('drawer:close'));
@@ -214,9 +260,13 @@ function initTransactionDrawer(): void {
     'open-transaction-drawer',
     ((event: CustomEvent<OpenDrawerDetail>) => {
       resetEditMode();
-      const requestedType = event.detail?.type;
-      if (requestedType) setActiveTab(requestedType);
-      if (requestedType === 'transfer' && transferForm) prefillTransfer(transferForm, event.detail);
+      const detail = event.detail ?? {};
+      if (detail.type) setActiveTab(detail.type);
+      if (detail.type === 'transfer' && transferForm) {
+        const prefill = () => prefillTransfer(transferForm, detail);
+        if (listsAccount(detail.fromAccountId) && listsAccount(detail.toAccountId)) prefill();
+        else void reloadAccountChoices().then(prefill);
+      }
       drawer.dispatchEvent(new CustomEvent('drawer:open'));
     }) as EventListener,
     { signal }

@@ -156,8 +156,8 @@ Categories help you group accounts for better reporting and organization.
 If you no longer use an account, you should deactivate it rather than delete it. This preserves your historical financial data.
 
 <Steps>
-1. Click the **More actions** (ellipsis) icon on the account.
-2. Select **Deactivate**.
+1. Click the account to open its details.
+2. Click **Deactivate**.
 3. Confirm that you want to close the account.
 </Steps>
 
