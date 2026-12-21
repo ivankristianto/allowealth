@@ -119,13 +119,17 @@ export function buildCardStatement(input: {
   const oldestFirst = cycles.map((_, index) => index);
 
   const ordered = [...payments].sort((a, b) => a.date.localeCompare(b.date));
-  const unlinked: Decimal[] = [];
+  const unlinked: Array<{ date: string; amount: Decimal }> = [];
   for (const payment of ordered) {
     const named = cycles.findIndex((cycle) => cycle.statementDate === payment.statementDate);
     const amount = new Decimal(payment.amount);
-    unlinked.push(named === -1 ? amount : allocate(owed, paid, [named], amount));
+    const left = named === -1 ? amount : allocate(owed, paid, [named], amount);
+    unlinked.push({ date: payment.date, amount: left });
   }
-  for (const amount of unlinked) allocate(owed, paid, oldestFirst, amount);
+  for (const payment of unlinked) {
+    const closedByThen = oldestFirst.filter((index) => cycles[index]!.statementDate < payment.date);
+    allocate(owed, paid, closedByThen, payment.amount);
+  }
 
   const bills = cycles.flatMap((cycle, index): CardBill[] => {
     const total = owed[index]!;
