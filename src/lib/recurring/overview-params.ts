@@ -15,6 +15,7 @@ export interface RecurringOverviewParams {
   page: number;
   /** Upcoming queue filter */
   pending: RecurringTypeFilter;
+  showCancelled: boolean;
 }
 
 export const RECURRING_TEMPLATE_LIMIT = 10;
@@ -43,6 +44,7 @@ export function parseRecurringOverviewParams(
     search: params.get('search')?.trim() ?? '',
     page: Number.isFinite(page) && page > 0 ? page : 1,
     pending: parseTypeFilter(params.get('pending')),
+    showCancelled: params.get('cancelled') === 'show',
   };
 }
 
@@ -58,6 +60,7 @@ export function writeRecurringOverviewParams(
     ['search', state.search, state.search !== ''],
     ['page', String(state.page), state.page > 1],
     ['pending', state.pending, state.pending !== 'all'],
+    ['cancelled', 'show', state.showCancelled],
   ];
   for (const [key, value, keep] of optional) {
     if (keep) params.set(key, value);

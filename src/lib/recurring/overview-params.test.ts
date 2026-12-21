@@ -17,12 +17,15 @@ describe('parseRecurringOverviewParams', () => {
       search: '',
       page: 1,
       pending: 'all',
+      showCancelled: false,
     });
   });
 
   it('reads every control', () => {
     expect(
-      parse('view=calendar&month=2026-03&type=income&search=%20rent%20&page=3&pending=expense')
+      parse(
+        'view=calendar&month=2026-03&type=income&search=%20rent%20&page=3&pending=expense&cancelled=show'
+      )
     ).toEqual({
       view: 'calendar',
       month: '2026-03',
@@ -30,11 +33,14 @@ describe('parseRecurringOverviewParams', () => {
       search: 'rent',
       page: 3,
       pending: 'expense',
+      showCancelled: true,
     });
   });
 
   it('rejects malformed values', () => {
-    expect(parse('view=grid&month=2026-13&type=transfer&page=0&pending=x')).toEqual(parse(''));
+    expect(parse('view=grid&month=2026-13&type=transfer&page=0&pending=x&cancelled=1')).toEqual(
+      parse('')
+    );
     expect(parse('month=03-2026&page=-2').month).toBe('2026-12');
     expect(parse('page=abc').page).toBe(1);
   });
@@ -55,7 +61,8 @@ describe('writeRecurringOverviewParams', () => {
   });
 
   it('round-trips every control', () => {
-    const query = 'view=calendar&month=2026-03&type=income&search=rent&page=3&pending=expense';
+    const query =
+      'view=calendar&month=2026-03&type=income&search=rent&page=3&pending=expense&cancelled=show';
     const written = writeRecurringOverviewParams(new URLSearchParams(), parse(query));
     expect(parse(written.toString())).toEqual(parse(query));
   });

@@ -49,12 +49,13 @@ let state: RecurringOverviewParams = parseRecurringOverviewParams(
 );
 
 type RegionName = 'stats' | 'duplicates' | 'pending' | 'calendar' | 'upcoming' | 'templates';
-type OverviewPartial = 'all' | 'month' | 'templates';
+type OverviewPartial = 'all' | 'month' | 'templates' | 'cancelled';
 
 const PARTIAL_REGIONS: Record<OverviewPartial, RegionName[]> = {
   all: ['stats', 'duplicates', 'pending', 'calendar', 'upcoming', 'templates'],
   month: ['stats', 'duplicates', 'pending', 'calendar'],
   templates: ['templates'],
+  cancelled: ['calendar', 'templates'],
 };
 
 const islands = createIslandGroup<RegionName>({
@@ -98,6 +99,7 @@ async function reload(partial: OverviewPartial, failure: string): Promise<void> 
     if (result.status === 'superseded') return;
     if (partial !== 'templates') applyPendingQueueFilter();
     syncRenderedPage();
+    syncCancelledToggle();
   } catch (error) {
     addToast(error instanceof Error ? error.message : failure, 'error');
   }
@@ -127,6 +129,20 @@ function applyPendingQueueFilter(): void {
     });
   }
   syncPendingFilterButtons();
+}
+
+function syncCancelledToggle(): void {
+  const toggle = document.querySelector<HTMLButtonElement>('[data-toggle-cancelled]');
+  if (!toggle) return;
+  const list = document.querySelector<HTMLElement>(
+    '#recurring-template-list-container [data-cancelled-count]'
+  );
+  const count = Number(list?.dataset.cancelledCount ?? 0);
+  const label = toggle.querySelector('[data-cancelled-count]');
+  if (label) label.textContent = `(${count})`;
+  toggle.setAttribute('aria-pressed', String(state.showCancelled));
+  toggle.classList.toggle('button-active', state.showCancelled);
+  toggle.hidden = !state.showCancelled && count === 0;
 }
 
 function syncTemplateTypeButtons(): void {
@@ -293,6 +309,7 @@ function initRecurringPage(): void {
   syncRenderedPage();
   applyPendingQueueFilter();
   syncTemplateTypeButtons();
+  syncCancelledToggle();
   bindOccurrenceActions({
     signal,
     onMutated: async (successMessage) => {
@@ -487,6 +504,26 @@ function initRecurringPage(): void {
 
       showScheduleTab(type);
       void reload('templates', 'Failed to filter recurring transactions');
+    },
+    { signal }
+  );
+
+  document.addEventListener(
+    'click',
+    async (event) => {
+      const target = event.target as HTMLElement;
+      const toggle = target.closest('[data-toggle-cancelled]');
+      const emptyStateAction = target.closest('[data-show-cancelled]');
+      if (!toggle && !emptyStateAction) return;
+
+      state.showCancelled = toggle ? !state.showCancelled : true;
+      state.page = 1;
+      updateUrl();
+      syncCancelledToggle();
+      await reload('cancelled', 'Failed to filter recurring transactions');
+      if (emptyStateAction && !signal.aborted) {
+        document.querySelector<HTMLButtonElement>('[data-toggle-cancelled]')?.focus();
+      }
     },
     { signal }
   );

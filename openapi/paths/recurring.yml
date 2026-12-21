@@ -856,9 +856,10 @@ paths:
             - all: stats, pending, calendar, the next six months and templates (default)
             - month: stats, pending and calendar, the regions that follow the month
             - templates: the template list
+            - cancelled: calendar and templates, the regions the `cancelled` filter changes
           schema:
             type: string
-            enum: [all, month, templates]
+            enum: [all, month, templates, cancelled]
             default: all
         - name: month
           in: query
@@ -896,6 +897,14 @@ paths:
             type: string
             enum: [all, income, expense]
             default: all
+        - name: cancelled
+          in: query
+          description: >-
+            `show` lists cancelled templates and puts their occurrences on the calendar. Any
+            other value, or none, leaves them out of both.
+          schema:
+            type: string
+            enum: [show]
         - name: view
           in: query
           description: Page view (`list` or `calendar`). Accepted and ignored; both views render.

@@ -273,7 +273,12 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
       </div>
 
       {/* Keep search focus while the list reloads. */}
-      <RecurringTemplateFilterBar type={overviewParams.type} search={overviewParams.search} />
+      <RecurringTemplateFilterBar
+        type={overviewParams.type}
+        search={overviewParams.search}
+        cancelledCount={templates.cancelledCount}
+        showCancelled={templates.showCancelled}
+      />
       <IslandRegion
         name="templates"
         id="recurring-template-list-container"

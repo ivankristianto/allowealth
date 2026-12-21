@@ -33,6 +33,7 @@ const OCCURRENCE_INSERT_CHUNK = 500;
 
 export interface RecurringTemplateFilters {
   status?: 'active' | 'paused' | 'completed' | 'cancelled' | 'all';
+  hideCancelled?: boolean;
   type?: 'expense' | 'income';
   search?: string;
   page?: number;
@@ -292,6 +293,7 @@ export class RecurringTemplateService {
 
     const normalizedFilters = {
       status: filters.status ?? 'all',
+      hideCancelled: filters.hideCancelled ?? false,
       type: filters.type,
       search: filters.search,
       page,
@@ -315,6 +317,9 @@ export class RecurringTemplateService {
       const conditions = [eq(this.schema.recurringTemplates.workspace_id, workspaceId)];
       if (filters.status && filters.status !== 'all') {
         conditions.push(eq(this.schema.recurringTemplates.status, filters.status));
+      }
+      if (filters.hideCancelled) {
+        conditions.push(ne(this.schema.recurringTemplates.status, 'cancelled'));
       }
       if (filters.type) {
         conditions.push(eq(this.schema.recurringTemplates.type, filters.type));

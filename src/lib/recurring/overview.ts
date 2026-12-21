@@ -45,6 +45,7 @@ export const RECURRING_OVERVIEW_PARTIALS: Record<string, RecurringOverviewPart[]
   all: ['stats', 'pending', 'calendar', 'upcoming', 'templates'],
   month: ['stats', 'pending', 'calendar'],
   templates: ['templates'],
+  cancelled: ['calendar', 'templates'],
 };
 
 export interface RecurringOverviewData {
@@ -68,6 +69,8 @@ export interface RecurringTemplatePage {
   holdings: NextHoldingPayment[];
   /** Templates and holdings together, for the pagination. */
   total: number;
+  cancelledCount: number;
+  showCancelled: boolean;
   page: number;
   limit: number;
   /** Primary currency of the workspace, for converted holding amounts. */
@@ -130,7 +133,9 @@ export async function loadRecurringOverview(
     // The filtered template total says nothing about whether the workspace has any
     wants('pending') ? recurringTemplateService.hasTemplates(workspaceId) : undefined,
     wants('calendar')
-      ? recurringOccurrenceService.getCalendarData(workspaceId, year, month)
+      ? recurringOccurrenceService.getCalendarData(workspaceId, year, month, {
+          hideCancelled: !params.showCancelled,
+        })
       : undefined,
     wants('stats') || wants('pending') || wants('calendar')
       ? scheduleService.listMonthPayments(workspaceId, params.month)
@@ -242,6 +247,7 @@ async function loadTemplatePage(
       workspaceId,
       {
         status: 'all',
+        hideCancelled: !params.showCancelled,
         type: params.type,
         search: params.search || undefined,
         offset: view.offset,
@@ -252,7 +258,20 @@ async function loadTemplatePage(
     );
 
   let view = slice(params.page);
-  let result = await findTemplates(view);
+  const [first, cancelled] = await Promise.all([
+    findTemplates(view),
+    recurringTemplateService.findAll(
+      workspaceId,
+      {
+        status: 'cancelled',
+        type: params.type,
+        search: params.search || undefined,
+        limit: 1,
+      },
+      perf
+    ),
+  ]);
+  let result = first;
   const lastPage = Math.ceil((result.total + holdings.length) / limit);
   if (params.page > lastPage && lastPage > 0) {
     view = slice(lastPage);
@@ -262,6 +281,8 @@ async function loadTemplatePage(
     templates: view.room === 0 ? [] : result.templates,
     holdings: view.shown,
     total: result.total + holdings.length,
+    cancelledCount: cancelled.total,
+    showCancelled: params.showCancelled,
     page: view.page,
     limit,
     currency: all?.currency ?? DEFAULT_CURRENCY,
