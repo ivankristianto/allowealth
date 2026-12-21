@@ -53,7 +53,7 @@ describe('AccountService currency and category filters', () => {
     expect(ids(accounts)).toEqual(['eur-gold', 'idr-cash']);
   });
 
-  it('applies the same filters to a past month snapshot', async () => {
+  it('applies the same filters to a month snapshot', async () => {
     const now = new Date();
     const snapshot = await service.getSnapshotForMonth(
       FIXTURE_WORKSPACE,

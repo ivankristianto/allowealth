@@ -245,6 +245,7 @@ export async function loadAccountsView(input: AccountsViewInput) {
     selectedFilters,
     activeFilterCount:
       (ownerUserId ? 1 : 0) +
+      (filters.type ? 1 : 0) +
       selectedFilters.currencies.length +
       selectedFilters.categoryIds.length,
     hasActiveFilters: Boolean(

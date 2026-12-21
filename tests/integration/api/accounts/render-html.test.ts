@@ -51,7 +51,9 @@ describe('GET /api/accounts?_render=html', () => {
     );
     try {
       const response = await GET(
-        htmlContext('year=2026&month=11&user_id=u2&currency=IDR&account_currency=USD')
+        htmlContext(
+          'year=2026&month=11&user_id=u2&currency=IDR&account_currency=USD&account_currency=EUR'
+        )
       );
       expect(response.status).toBe(200);
       const parts = parsePartials(await response.text());
@@ -73,7 +75,8 @@ describe('GET /api/accounts?_render=html', () => {
       const query = new URLSearchParams(
         (loadAccountsView.mock.calls[0][0] as { query: URLSearchParams }).query
       );
-      expect(query.get('currency')).toBe('USD');
+      expect(query.getAll('currency')).toEqual(['USD', 'EUR']);
+      expect(query.has('account_currency')).toBe(false);
       expect(query.get('user_id')).toBe('u2');
     } finally {
       renderToString.mockRestore();

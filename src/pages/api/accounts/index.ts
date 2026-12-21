@@ -76,6 +76,7 @@ async function renderAccountsPartials(
   // The island group sends its own `currency`; the page's currency filter travels as `account_currency`
   const query = new URLSearchParams(url.searchParams);
   query.delete('currency');
+  query.delete('account_currency');
   for (const currency of url.searchParams.getAll('account_currency')) {
     query.append('currency', currency);
   }
