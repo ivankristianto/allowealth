@@ -127,3 +127,84 @@ describe('RecurringTemplateService.generateOccurrences() lookahead', () => {
     expect(dueDates(memory.raw, 'ending')).toHaveLength(5);
   });
 });
+
+describe('RecurringTemplateService.update() schedule change', () => {
+  let memory: MemoryDb;
+
+  beforeAll(() => setSystemTime(TODAY));
+  afterAll(() => setSystemTime());
+
+  beforeEach(async () => {
+    resetCacheManager();
+    memory = createMemoryDb();
+    const { raw } = memory;
+    seedWorkspaceOwner(raw, FIXTURE_WORKSPACE, FIXTURE_USER);
+    seedAccount(raw, 'acc');
+    seedCategory(raw, 'food');
+    seedTemplate(raw, 'moved', { startDate: '2030-01-01', day: 2 });
+    await new RecurringTemplateService(memory.db).generateOccurrences(FIXTURE_WORKSPACE);
+    raw.run(
+      "UPDATE recurring_occurrences SET status = 'skipped' WHERE template_id = 'moved' AND due_date = '2030-12-02'"
+    );
+  });
+
+  it('replaces pending items from the old schedule when the start moves forward, a skipped item keeping its position', async () => {
+    const updated = await new RecurringTemplateService(memory.db).update(
+      'moved',
+      FIXTURE_WORKSPACE,
+      { workspace_id: FIXTURE_WORKSPACE, start_date: '2031-01-01' }
+    );
+
+    const pending = memory.raw
+      .query<{ due_date: string }, [string]>(
+        "SELECT due_date FROM recurring_occurrences WHERE template_id = ? AND status = 'pending' ORDER BY due_date"
+      )
+      .all('moved')
+      .map((row) => row.due_date);
+
+    expect(updated.nextDueDate).toBe('2031-01-02');
+    expect(pending).toEqual([
+      '2031-01-02',
+      '2031-02-02',
+      '2031-03-02',
+      '2031-04-02',
+      '2031-05-02',
+      '2031-06-02',
+      '2031-07-02',
+      '2031-08-02',
+      '2031-09-02',
+      '2031-10-02',
+      '2031-11-02',
+    ]);
+    expect(updated.skippedCount).toBe(1);
+    expect(pending).not.toContain('2031-12-02');
+  });
+
+  it('plans from a lowered starting number in the same edit', async () => {
+    memory.raw.run(
+      `INSERT INTO recurring_templates (id, workspace_id, created_by_user_id, name, type, amount, currency,
+         category_id, account_id, day_of_month, frequency, interval_count, start_date, total_occurrences,
+         is_installment, installment_label, starting_occurrence_number, status)
+       VALUES ('plan', ?, ?, 'Sample plan', 'expense', '100', 'USD', 'food', 'acc', 1, 'monthly', 1,
+         '2031-01-01', 12, 1, 'Plan', 5, 'active')`,
+      [FIXTURE_WORKSPACE, FIXTURE_USER]
+    );
+    const service = new RecurringTemplateService(memory.db);
+    await service.generateOccurrences(FIXTURE_WORKSPACE);
+
+    await service.update('plan', FIXTURE_WORKSPACE, {
+      workspace_id: FIXTURE_WORKSPACE,
+      starting_occurrence_number: 1,
+    });
+
+    expect(dueDates(memory.raw, 'plan')).toEqual([
+      '2031-01-01',
+      '2031-02-01',
+      '2031-03-01',
+      '2031-04-01',
+      '2031-05-01',
+      '2031-06-01',
+      '2031-07-01',
+    ]);
+  });
+});
