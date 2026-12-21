@@ -170,13 +170,19 @@ test('Recording a scheduled payment on Recurring shows it received on the schedu
   const { data } = (await response.json()) as { data: { transaction_id: string } };
 
   await expect(dialog).toBeHidden();
+  // Received leaves the queue, like a confirmed occurrence, and shows as received on the calendar
   await expect(row).toHaveCount(0);
-  // It stays in the month as received, with nothing left to record
+  await expect(
+    page
+      .locator(`#recurring-list-view [data-month="${month}"]:visible`)
+      .filter({ hasText: holding.name })
+  ).toHaveCount(0);
+  await page.locator('[data-recurring-view="calendar"]').click();
   const received = page
-    .locator('#recurring-list-view [data-testid="recurring-received-payment"]:visible')
-    .filter({ hasText: holding.name });
+    .locator('#recurring-calendar-view [data-testid="recurring-calendar-received-payment"]:visible')
+    .filter({ hasText: holding.name })
+    .first();
   await expect(received).toContainText('Received');
-  await expect(received.getByRole('button', { name: /^Record / })).toHaveCount(0);
 
   const year = await page.request.get(`/api/schedule?year=${month.slice(0, 4)}`);
   const schedule = ((await year.json()) as { data: ScheduleYearResponse }).data;

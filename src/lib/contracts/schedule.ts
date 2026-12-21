@@ -437,7 +437,7 @@ export interface OpenPaymentsResponse {
   duplicate_templates: DuplicateIncomeTemplate[];
 }
 
-/** A holding's payment month with a counting receipt, for Recurring's queue and calendar. */
+/** A holding's payment month with a counting receipt, for Recurring's calendar. */
 export interface ReceivedPayment {
   account_id: string;
   name: string;
@@ -455,7 +455,7 @@ export interface ReceivedPayment {
 
 /**
  * The viewed month on Recurring: payments still open, and those already received, including
- * last month's whose money arrived in the viewed month.
+ * last month's whose money arrived in the viewed month. The queue lists only the open ones.
  */
 export interface MonthPaymentsResponse extends OpenPaymentsResponse {
   received: ReceivedPayment[];
