@@ -982,6 +982,11 @@ export class TransactionService {
     if (validated.category_id !== undefined) updateData.category_id = validated.category_id;
     if (validated.account_id !== undefined) updateData.account_id = validated.account_id;
     if (validated.to_account_id !== undefined) updateData.to_account_id = validated.to_account_id;
+    const leavesCard =
+      (validated.to_account_id !== undefined &&
+        validated.to_account_id !== existingRecord.to_account_id) ||
+      (validated.type !== undefined && validated.type !== 'transfer');
+    if (leavesCard) updateData.card_statement_date = null;
     if (validated.transaction_date !== undefined)
       updateData.transaction_date = validated.transaction_date;
     if (validated.description !== undefined) updateData.description = validated.description;

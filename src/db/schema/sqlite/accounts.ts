@@ -45,6 +45,7 @@ export const accounts = sqliteTable(
     credit_limit: text('credit_limit'), // For credit cards only, stored as string for decimal precision
     statement_day: integer('statement_day'),
     due_day: integer('due_day'),
+    card_bills_from: text('card_bills_from'),
     is_cash_account: integer('is_cash_account', { mode: 'boolean' }).default(false).notNull(), // Flag for cash-type accounts
     status: text('status', { enum: ['active', 'closed'] })
       .notNull()

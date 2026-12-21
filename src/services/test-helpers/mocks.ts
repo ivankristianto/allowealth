@@ -292,6 +292,7 @@ export function createMockAccount(overrides: Partial<Account> = {}): Account {
     credit_limit: null,
     statement_day: null,
     due_day: null,
+    card_bills_from: null,
     is_cash_account: false,
     status: 'active' as const,
     closed_at: null,

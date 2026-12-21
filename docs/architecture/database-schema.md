@@ -269,6 +269,7 @@ erDiagram
 | `credit_limit` | decimal as text | yes |  |  |
 | `statement_day` | integer | yes |  |  |
 | `due_day` | integer | yes |  |  |
+| `card_bills_from` | text | yes |  |  |
 | `is_cash_account` | boolean | no | false |  |
 | `status` | active \| closed | no | "active" |  |
 | `closed_at` | timestamp | yes |  |  |

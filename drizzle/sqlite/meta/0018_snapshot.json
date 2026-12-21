@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "4f7ef48e-0553-4f6a-90cc-05d72141a571",
+  "id": "e1a6e780-1320-43c4-b4fe-4e041068d647",
   "prevId": "f7cd9260-05ee-4495-83ae-776a197f5452",
   "tables": {
     "account_cashflows": {
@@ -1189,6 +1189,13 @@
         "due_day": {
           "name": "due_day",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "card_bills_from": {
+          "name": "card_bills_from",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

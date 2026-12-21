@@ -54,6 +54,7 @@ export class CreditCardBillService {
           currency: accounts.currency,
           statementDay: accounts.statement_day,
           dueDay: accounts.due_day,
+          billsFrom: accounts.card_bills_from,
         })
         .from(accounts)
         .where(
@@ -127,7 +128,13 @@ export class CreditCardBillService {
           accountName: card.name,
           currency: card.currency as Currency,
           terms,
-          ...buildCardStatement({ terms, todayIso, charges, payments }),
+          ...buildCardStatement({
+            terms,
+            todayIso,
+            charges,
+            payments,
+            billsFrom: card.billsFrom ?? undefined,
+          }),
         };
       }),
     };

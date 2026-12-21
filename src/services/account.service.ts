@@ -21,6 +21,7 @@ import { WorkspaceMetaService } from './workspace-meta.service';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { decimalAdd, decimalCompare, decimalSubtract } from '@/lib/utils/decimal';
 import { isStatementDate } from '@/lib/finance/card-cycles';
+import { CARD_TERMS_PAIR_MESSAGE } from '@/lib/validation/card-terms';
 import { CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
 import { cacheOrFetch } from '@/lib/cache/cache-or-fetch';
 import { createLogger } from '@/lib/logger';
@@ -28,13 +29,26 @@ import { assertCategoriesAllowed } from '@/lib/token-write-limits';
 
 const log = createLogger('account');
 
+interface CardTermsColumns {
+  statement_day: number | null;
+  due_day: number | null;
+  card_bills_from: string | null;
+}
+
 function cardTermsFor(
   type: AccountType,
   statementDay: number | null | undefined,
-  dueDay: number | null | undefined
-): { statement_day: number | null; due_day: number | null } {
-  if (type !== 'credit_card') return { statement_day: null, due_day: null };
-  return { statement_day: statementDay ?? null, due_day: dueDay ?? null };
+  dueDay: number | null | undefined,
+  billsFrom: string | null,
+  todayIso: string
+): CardTermsColumns {
+  const statement = type === 'credit_card' ? (statementDay ?? null) : null;
+  const due = type === 'credit_card' ? (dueDay ?? null) : null;
+  if ((statement === null) !== (due === null)) {
+    throw new AccountServiceError(ServiceErrorCode.VALIDATION_ERROR, CARD_TERMS_PAIR_MESSAGE, 400);
+  }
+  if (statement === null) return { statement_day: null, due_day: null, card_bills_from: null };
+  return { statement_day: statement, due_day: due, card_bills_from: billsFrom ?? todayIso };
 }
 
 function assertPayableStatement(
@@ -224,6 +238,13 @@ export class AccountService {
     const id = nanoid();
     const now = new Date();
     const openedAt = input.opened_at ?? now;
+    const cardTerms = cardTermsFor(
+      input.type,
+      input.statement_day,
+      input.due_day,
+      null,
+      await this.workspaceMetaService.getWorkspaceToday(input.workspace_id)
+    );
 
     // Insert the account
     const [account] = await (this.db as any)
@@ -239,7 +260,7 @@ export class AccountService {
         balance: input.balance,
         initial_balance: input.balance,
         currency: input.currency,
-        ...cardTermsFor(input.type, input.statement_day, input.due_day),
+        ...cardTerms,
         last_updated: openedAt,
         created_at: now,
         updated_at: now,
@@ -411,7 +432,9 @@ export class AccountService {
         cardTermsFor(
           nextType,
           input.statement_day !== undefined ? input.statement_day : currentAccount.statement_day,
-          input.due_day !== undefined ? input.due_day : currentAccount.due_day
+          input.due_day !== undefined ? input.due_day : currentAccount.due_day,
+          currentAccount.card_bills_from,
+          await this.workspaceMetaService.getWorkspaceToday(workspaceId)
         )
       );
     }
