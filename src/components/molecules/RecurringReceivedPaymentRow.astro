@@ -4,6 +4,8 @@ import { CalendarClock, CircleCheck } from '@lucide/astro';
 import type { Currency } from '@/lib/constants/currency';
 import type { ReceivedPayment } from '@/lib/contracts/schedule';
 import { formatExactCurrency } from '@/lib/formatting/currency';
+import { monthOfDate } from '@/lib/finance/months';
+import { shortMonth } from '@/lib/schedule/view';
 
 export interface Props {
   payment: ReceivedPayment;
@@ -25,6 +27,8 @@ const dateLabel = new Date(`${payment.received_date}T00:00:00Z`).toLocaleDateStr
   day: 'numeric',
   timeZone: 'UTC',
 });
+const late = monthOfDate(payment.received_date) !== payment.month;
+const status = late ? `${shortMonth(payment.month)} received` : 'Received';
 const details = `Income · ${payment.owner_name}`;
 
 const rowAttributes = {
@@ -51,7 +55,7 @@ const rowAttributes = {
       <time datetime={payment.received_date}>{dateLabel}</time>
       <p class="flex items-center gap-1 text-xs font-semibold text-success">
         <CircleCheck size={12} class="shrink-0" aria-hidden="true" />
-        Received
+        {status}
       </p>
     </td>
     <td class="text-right whitespace-nowrap">
@@ -82,7 +86,7 @@ const rowAttributes = {
         <time datetime={payment.received_date}>{dateLabel}</time>
         <span class="inline-flex items-center gap-1 font-semibold text-success">
           <CircleCheck size={12} class="shrink-0" aria-hidden="true" />
-          Received
+          {status}
         </span>
       </p>
     </div>

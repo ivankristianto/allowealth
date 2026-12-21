@@ -159,14 +159,16 @@ duplicate template warning has its own island region above the Queue and Calenda
 shows in both views and stays out of the totals' live region.
 
 Later again, a received month stays visible. `listMonthPayments` also returns `received`: per
-holding, the viewed month's counting receipts summed, dated by the latest one (a late payment
-sits under the month it paid, dated the month after). The queue lists them as Received on that
-date with no Record, counted apart from the pending timings and left out of the pending totals;
-the calendar shows them as confirmed on that day, or above the grid when they came the month
-after. Recording one twice is still refused by `recordPayment`. On the schedule page each month
-carries `receipts` (`all`, `some`, `none`), so an open month whose payments have all arrived is
-labelled Received (Partly received while some are still to come), and a received cell carries
-`received_date`, which the current month's column shows where an estimate would be.
+holding and payment month, the counting receipts summed and dated by the latest one. That is the
+viewed month's payments, plus last month's whose latest receipt arrived in the viewed month, so
+a late payment shows on the day it arrived as well as under the month it paid. The queue lists
+them as Received on that date (a late one names its month) with no Record, counted apart from
+the pending timings and left out of the pending totals; the calendar shows them as confirmed on
+that day, or above the grid, dated, when the money came after the viewed month. Recording one
+twice is still refused by `recordPayment`. On the schedule page each month carries `receipts`
+(`all`, `some`, `none`), so an open month whose payments have all arrived is labelled Received
+(Partly received while some are still to come), and a received cell carries `received_date`,
+which the current month's column shows where an estimate would be.
 
 ## Related
 

@@ -453,7 +453,10 @@ export interface ReceivedPayment {
   received_date: string;
 }
 
-/** The viewed month on Recurring: payments still open, and those already received. */
+/**
+ * The viewed month on Recurring: payments still open, and those already received, including
+ * last month's whose money arrived in the viewed month.
+ */
 export interface MonthPaymentsResponse extends OpenPaymentsResponse {
   received: ReceivedPayment[];
 }

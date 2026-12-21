@@ -3,14 +3,20 @@
 import { CircleCheck } from '@lucide/astro';
 import type { ReceivedPayment } from '@/lib/contracts/schedule';
 import { formatExactCurrency } from '@/lib/formatting/currency';
+import { monthOfDate } from '@/lib/finance/months';
+import { shortDay, shortMonth } from '@/lib/schedule/view';
 
 export interface Props {
   payment: ReceivedPayment;
   /** The desktop grid's small chip; the phone list gets the roomier one. */
   compact?: boolean;
+  /** Outside the day grid the chip has no day cell, so it names the date itself. */
+  showDate?: boolean;
 }
 
-const { payment, compact = false } = Astro.props;
+const { payment, compact = false, showDate = false } = Astro.props;
+const late = monthOfDate(payment.received_date) !== payment.month;
+const status = late ? `${shortMonth(payment.month)} received` : 'Received';
 const amount = formatExactCurrency(payment.amount, payment.currency);
 const iconSize = compact ? 11 : 14;
 ---
@@ -37,5 +43,13 @@ const iconSize = compact ? 11 : 14;
       {amount}
     </span>
   </div>
-  <p class="text-xs text-ink-muted">From the schedule · Received</p>
+  <p class="text-xs text-ink-muted">
+    From the schedule · {status}
+    {showDate && (
+      <>
+        {' · '}
+        <time datetime={payment.received_date}>{shortDay(payment.received_date)}</time>
+      </>
+    )}
+  </p>
 </div>

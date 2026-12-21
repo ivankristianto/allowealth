@@ -146,7 +146,7 @@ describe('Recurring overview workspace dates', () => {
     const { pageHtml, queueHtml, queriedMonths } = await renderRecurring(fixture);
 
     expect(pageHtml).toContain(`data-initial-month="${month}"`);
-    expect(queueHtml).toContain(`Pending items in ${monthLabel}`);
+    expect(queueHtml).toContain(`Recurring items in ${monthLabel}`);
     const query = { workspaceId: WORKSPACE_ID, month };
     expect(queriedMonths).toEqual([query, query]);
   });

@@ -99,8 +99,7 @@ const widths = gridWidths(
   [data.totals.total, ...data.holdings.map((holding) => holding.total_converted)].map(grid),
   state.exact
 );
-// Only the current month names its date: every other month would double the row height.
-// A received payment shows the day it arrived; one still to come, its estimate with a ~.
+// Only the current month names its date: every other month would double the row height
 const cellDate = (cell: ScheduleCell) => {
   if (cell.month !== data.current_month) return null;
   if (cell.received_date) return shortDay(cell.received_date);

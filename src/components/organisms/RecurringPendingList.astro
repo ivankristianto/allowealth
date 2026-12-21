@@ -79,7 +79,7 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
 
 <section
   class="space-y-2"
-  aria-label={`Pending items in ${monthLabel}`}
+  aria-label={`Recurring items in ${monthLabel}`}
   data-testid="recurring-pending-section"
 >
   {queueRows.length > 0 ? (
@@ -131,7 +131,7 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
         data-pending-filter-empty
         hidden={hasMatches}
       >
-        No pending items for this filter.
+        No items for this filter.
       </p>
 
       <div

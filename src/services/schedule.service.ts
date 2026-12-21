@@ -100,7 +100,7 @@ function monthReceipts(
     const cell = holding.cells[index];
     if (!cell || cell.amount === null) continue;
     if (cell.basis === 'received') received += 1;
-    else if (toDecimal(cell.amount).greaterThan(0)) awaited += 1;
+    else if (cell.basis === 'missed' || toDecimal(cell.amount).greaterThan(0)) awaited += 1;
   }
   if (received === 0) return 'none';
   return awaited === 0 ? 'all' : 'some';
@@ -948,7 +948,10 @@ export class ScheduleService {
     };
   }
 
-  /** Each holding's counting receipts for `month`, summed, dated by the latest one. */
+  /**
+   * Each holding's counting receipts for `month`, summed and dated by the latest one. Last month's
+   * payments whose latest receipt arrived in `month` come too, so a late one shows on its day.
+   */
   private async receivedPaymentsIn(workspaceId: string, month: string): Promise<ReceivedPayment[]> {
     const { accountSchedules, scheduleReceipts, transactions, categories, users } = this.schema;
     const holding = this.holdingAccounts;
@@ -956,10 +959,12 @@ export class ScheduleService {
       this.exchangeRates.getConverter(workspaceId),
       this.getSettings(workspaceId),
     ]);
+    const previous = addMonths(month, -1);
     const receiptMonth = sql<string>`COALESCE(${scheduleReceipts.due_month}, strftime('%Y-%m', ${transactions.transaction_date}, 'unixepoch'))`;
     const rows = await this.typedDb
       .select({
         account_id: scheduleReceipts.account_id,
+        month: receiptMonth,
         name: holding.name,
         currency: holding.currency,
         owner_name: users.name,
@@ -979,20 +984,21 @@ export class ScheduleService {
           isNull(transactions.deleted_at),
           isNull(holding.deleted_at),
           sql`${this.countsAsReceipt(settings.capital_gain_category_ids)} = 1`,
-          sql`${receiptMonth} = ${month}`
+          inArray(receiptMonth, [previous, month])
         )
       )
-      .groupBy(scheduleReceipts.account_id);
+      .groupBy(scheduleReceipts.account_id, receiptMonth);
 
     return rows
+      .filter((row) => row.month === month || monthOfDate(row.received_date) === month)
       .map((row): ReceivedPayment => {
         const currency = row.currency as Currency;
         const amount = toDecimal(row.cents).dividedBy(100);
         const rate =
           currency === converter.primary
             ? null
-            : (converter.rateFor(currency, month)?.rate ??
-              this.futureRateFor(currency, converter, month)?.rate ??
+            : (converter.rateFor(currency, row.month)?.rate ??
+              this.futureRateFor(currency, converter, row.month)?.rate ??
               null);
         return {
           account_id: row.account_id,
@@ -1000,7 +1006,7 @@ export class ScheduleService {
           owner_name: row.owner_name ?? 'Former member',
           instrument_group: row.instrument_group,
           currency,
-          month,
+          month: row.month,
           amount: moneyString(amount, currency),
           converted:
             rate === null
