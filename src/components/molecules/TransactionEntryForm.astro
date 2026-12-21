@@ -80,16 +80,15 @@ const {
 
 const isEditMode = mode === 'edit';
 
-const classFiltered = accountsForEntry(accounts, type);
-
 // Sort: active currency accounts first so the default selection matches the header switcher
-const filteredAccounts = activeCurrency
-  ? [...classFiltered].sort((a, b) => {
+const sortedAccounts = activeCurrency
+  ? [...accounts].sort((a, b) => {
       const aMatch = a.currency === activeCurrency ? 0 : 1;
       const bMatch = b.currency === activeCurrency ? 0 : 1;
       return aMatch - bMatch;
     })
-  : classFiltered;
+  : accounts;
+const filteredAccounts = accountsForEntry(sortedAccounts, type);
 
 const today = getCurrentDateISO(timeZone);
 const yesterday = addDaysISO(today, -1);
@@ -455,7 +454,7 @@ const defaultDatePick =
           </option>
         ))}
       </select>
-      <EntryAccountTemplate id={`${formId}-account-choices`} accounts={accounts} />
+      <EntryAccountTemplate id={`${formId}-account-choices`} accounts={sortedAccounts} />
       {errors.account_id && (
         <span class="text-danger text-sm mt-1" role="alert">
           {errors.account_id}

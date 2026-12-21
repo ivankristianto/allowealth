@@ -8,13 +8,15 @@
 
 import Button from '@/components/atoms/Button.astro';
 import { X, FolderPen, CreditCard, Trash } from '@lucide/astro';
+import type { EntryType } from '@/lib/accounts/entry-accounts';
 
 export interface Props {
   categories: Array<{ id: string; name: string; type: string }>;
-  accounts: Array<{ id: string; name: string }>;
+  accounts: Array<{ id: string; name: string; entryTypes: EntryType[] }>;
+  entryType: EntryType;
 }
 
-const { categories, accounts } = Astro.props;
+const { categories, accounts, entryType } = Astro.props;
 
 const expenseCategories = categories.filter((category) => category.type === 'expense');
 const incomeCategories = categories.filter((category) => category.type === 'income');
@@ -138,6 +140,8 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                 class="w-full text-left text-sm px-3 py-2 rounded-xl hover:bg-surface-raised transition-colors max-lg:min-h-11"
                 data-bulk-action="update_account"
                 data-bulk-value={account.id}
+                data-entry-types={account.entryTypes.join(' ')}
+                hidden={!account.entryTypes.includes(entryType)}
               >
                 {account.name}
               </button>

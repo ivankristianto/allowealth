@@ -100,7 +100,7 @@ Select multiple transactions to apply changes to all:
 2. Tick each transaction, or use **Select all**. With a keyboard, press Enter on a row to tick it. **Done**, or **Done selecting** in the **⋯** menu, leaves select mode, and so does deleting the selection.
 3. Choose an action from the bulk action bar:
    - **Change Category** - Apply a new category to all selected
-   - **Change Account** - Move transactions to a cash, bank or e-wallet account, or a credit card
+   - **Change Account** - Move transactions to a cash, bank or e-wallet account, or, for expenses, a credit card
    - **Delete** - Remove all selected transactions
 4. Confirm the action.
 

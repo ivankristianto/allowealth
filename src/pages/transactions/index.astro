@@ -6,7 +6,7 @@
  * Matches POC design with premium styling.
  */
 
-import { accountsForEntry } from '@/lib/accounts/entry-accounts';
+import { accountsForEntry, entryTypesFor } from '@/lib/accounts/entry-accounts';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
@@ -417,8 +417,13 @@ perf?.recordMilestone('preRender.elapsed');
       type: category.type,
     }))}
     accounts={accountsForEntry(accounts, 'expense').map(
-      (account: { id: string; name: string }) => ({ id: account.id, name: account.name })
+      (account: { id: string; name: string; type: string; account_class: string }) => ({
+        id: account.id,
+        name: account.name,
+        entryTypes: entryTypesFor(account),
+      })
     )}
+    entryType={filters.type}
   />
 
   <ConfirmationModal

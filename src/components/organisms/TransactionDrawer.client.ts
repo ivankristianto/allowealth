@@ -271,10 +271,17 @@ function initTransactionDrawer(): void {
       setInput('currency', detail.currency ?? DEFAULT_CURRENCY);
       setInput('category_id', detail.category_id ?? '');
       const accountSelect = form.querySelector<HTMLSelectElement>('select[name="account_id"]');
+      const accountId = detail.account_id ?? '';
       if (accountSelect) {
-        showEntryAccounts(accountSelect, type, isDuplicate ? '' : (detail.account_id ?? ''));
+        showEntryAccounts(accountSelect, type, isDuplicate ? '' : accountId);
+        const accountListed = Array.from(accountSelect.options).some(
+          (option) => option.value === accountId
+        );
+        if (accountListed) setInput('account_id', accountId);
+        else accountSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        setInput('account_id', accountId);
       }
-      setInput('account_id', detail.account_id ?? '');
       setInput('transaction_date', detail.transaction_date ?? '');
 
       // Update category chip active state

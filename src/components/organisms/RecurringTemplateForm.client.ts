@@ -412,7 +412,6 @@ function initRecurringTemplateForm(): void {
 
   const populateCreatePrefill = (prefill: RecurringTemplatePrefill): void => {
     resetFormState();
-    recordAccountId = prefill.account_id;
 
     setType(prefill.type);
     setFieldValue('name', prefill.name);
@@ -425,6 +424,7 @@ function initRecurringTemplateForm(): void {
 
     setFieldValue('category_id', prefill.category_id);
     setFieldValue('account_id', prefill.account_id);
+    if (accountSelect && accountSelect.selectedIndex === -1) accountSelect.value = '';
     setFieldValue('day_of_month', String(prefill.day_of_month));
     setFieldValue('start_month', prefill.start_month);
     setFieldValue('start_date_input', `${prefill.start_month}-01`);
