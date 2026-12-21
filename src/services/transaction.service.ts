@@ -19,6 +19,7 @@ import {
 } from '@/lib/validation/transactions';
 import { TransactionServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
+import { syncCardBalances } from './card-balance.service';
 import { getCacheManager, CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { auditActorFields } from '@/lib/token-actor';
@@ -191,7 +192,10 @@ export class TransactionService {
   async create(input: CreateTransactionInput, options: { skipDateValidation?: boolean } = {}) {
     const { values, auditValue } = await this.validateCreate(input, options);
 
-    await this.db.insert(this.schema.transactions).values(values).returning();
+    runTransaction(this.db, (tx) => {
+      tx.insert(this.schema.transactions).values(values).run();
+      syncCardBalances(tx, values.workspace_id);
+    });
 
     // Log audit event for transaction creation (fire-and-forget)
     void logAuditEvent({
@@ -237,6 +241,7 @@ export class TransactionService {
   insertPrepared(tx: DbTransaction, prepared: PreparedTransaction): void {
     tx.insert(this.schema.transactions).values(prepared.values).run();
     tx.insert(this.schema.auditLogs).values(prepared.audit).run();
+    syncCardBalances(tx, prepared.values.workspace_id);
   }
 
   private async validateCreate(
@@ -991,15 +996,18 @@ export class TransactionService {
       updateData.transaction_date = validated.transaction_date;
     if (validated.description !== undefined) updateData.description = validated.description;
 
-    await this.db
-      .update(this.schema.transactions)
-      .set(updateData)
-      .where(
-        and(
-          eq(this.schema.transactions.id, id),
-          eq(this.schema.transactions.workspace_id, workspaceId)
+    runTransaction(this.db, (tx) => {
+      tx.update(this.schema.transactions)
+        .set(updateData)
+        .where(
+          and(
+            eq(this.schema.transactions.id, id),
+            eq(this.schema.transactions.workspace_id, workspaceId)
+          )
         )
-      );
+        .run();
+      syncCardBalances(tx, workspaceId);
+    });
 
     // Log audit event only if something actually changed (fire-and-forget)
     if (userId && Object.keys(oldValues).length > 0) {
@@ -1044,15 +1052,18 @@ export class TransactionService {
       deleteData.deleted_by_user_id = userId;
     }
 
-    await this.db
-      .update(this.schema.transactions)
-      .set(deleteData)
-      .where(
-        and(
-          eq(this.schema.transactions.id, id),
-          eq(this.schema.transactions.workspace_id, workspaceId)
+    runTransaction(this.db, (tx) => {
+      tx.update(this.schema.transactions)
+        .set(deleteData)
+        .where(
+          and(
+            eq(this.schema.transactions.id, id),
+            eq(this.schema.transactions.workspace_id, workspaceId)
+          )
         )
-      );
+        .run();
+      syncCardBalances(tx, workspaceId);
+    });
 
     // Log audit event for deletion with full snapshot (fire-and-forget)
     if (userId) {
@@ -1183,6 +1194,7 @@ export class TransactionService {
           .where(and(inArray(tx.id, [...updateIds]), eq(tx.workspace_id, workspaceId)))
           .run();
         if (auditRows.length > 0) dbTx.insert(this.schema.auditLogs).values(auditRows).run();
+        syncCardBalances(dbTx, workspaceId);
       });
       await this.invalidateWorkspaceCaches(workspaceId);
     }
@@ -1323,6 +1335,7 @@ export class TransactionService {
           )
           .run();
         dbTx.insert(this.schema.auditLogs).values(auditRows).run();
+        syncCardBalances(dbTx, workspaceId);
       });
       await this.invalidateWorkspaceCaches(workspaceId);
     }
@@ -1410,6 +1423,9 @@ export class TransactionService {
         ) {
           const chunk = validRows.slice(offset, offset + TransactionService.BULK_INSERT_CHUNK_SIZE);
           tx.insert(this.schema.transactions).values(chunk).run();
+        }
+        for (const workspaceId of new Set(validRows.map((row) => row.workspace_id))) {
+          syncCardBalances(tx, workspaceId);
         }
       });
       return { inserted: validRows.length };
