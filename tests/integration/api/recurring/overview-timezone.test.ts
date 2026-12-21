@@ -66,7 +66,11 @@ function between(html: string, start: string, end: string): string {
 }
 
 function pickPartials(partials: Record<string, string>) {
-  return { queueHtml: partials.pending, calendarHtml: partials.calendar };
+  return {
+    queueHtml: partials.pending,
+    calendarHtml: partials.calendar,
+    statsHtml: partials.stats,
+  };
 }
 
 function receivedPayment(name: string, month: string, receivedDate: string): ReceivedPayment {
@@ -238,6 +242,41 @@ describe('Recurring overview received holding payments', () => {
     for (const html of [pageCalendar, calendarHtml]) {
       expect(html).toContain('Fixture bond on time');
       expect(html).toContain('Fixture bond late');
+    }
+  });
+});
+
+describe('Recurring overview month totals', () => {
+  test('renders the month totals with their received and pending split on both paths', async () => {
+    const { pageHtml, statsHtml } = await renderRecurring({
+      timeZone: 'UTC',
+      instant: '2026-03-15T10:00:00Z',
+      dueDates: ['2026-03-20'],
+      received: [receivedPayment('Fixture bond on time', '2026-03', '2026-03-10')],
+    });
+
+    const pageStats = between(
+      pageHtml,
+      'id="recurring-stats-container"',
+      'data-testid="recurring-summary"'
+    );
+    expect(pageStats).toContain('Recurring · March 2026');
+    for (const html of [pageHtml, statsHtml]) {
+      const splits = [...html.matchAll(/data-summary-breakdown[^>]*>([\s\S]*?)<\/dd>/g)].map(
+        ([, inner]) =>
+          inner
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+      );
+      expect(splits).toEqual([
+        'Received $25 · Pending $0',
+        'Paid $0 · Pending $10',
+        'So far $25 · Pending -$10',
+        'Received $25 Pending $0',
+        'Paid $0 Pending $10',
+        'So far $25 Pending -$10',
+      ]);
     }
   });
 });

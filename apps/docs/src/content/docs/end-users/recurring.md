@@ -17,7 +17,7 @@ _The Recurring page displays pending items and your full template list._
 
 ## Month Totals
 
-At the top, **Recurring** with the month you select shows that month's recurring Income, Expenses and Net. Each total counts every recurring item due that month, whether it is already received or paid or still pending. A smaller line under each total splits it, for example "Rp10.000.000 received · Rp2.000.000 pending". Skipped items are left out. Credit card bills are left out too, because the purchases on the card already count as expenses. Each currency has its own total; amounts are never converted between currencies.
+At the top, **Recurring** with the month you select shows that month's recurring Income, Expenses and Net. Each total counts every recurring item due that month, whether it is already received or paid or still pending. Under each total, a smaller line splits it into what is already received or paid and what is still pending, for example "Received Rp10.000.000 · Pending Rp2.000.000". Skipped items are left out. Credit card bills are left out too, because the purchases on the card already count as expenses. Each currency has its own total; amounts are never converted between currencies.
 
 ## Pending Occurrences
 

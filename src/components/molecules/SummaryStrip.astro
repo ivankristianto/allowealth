@@ -184,9 +184,13 @@ const formatAmounts = (
               ]}
               data-summary-breakdown
             >
-              {item.breakdown
-                .map((part) => `${part.label} ${breakdownValue(part.amounts)}`)
-                .join(' · ')}
+              {item.breakdown.some((part) => part.amounts.length > 1)
+                ? item.breakdown.map((part) => (
+                    <span class="block">{`${part.label} ${breakdownValue(part.amounts)}`}</span>
+                  ))
+                : item.breakdown
+                    .map((part) => `${part.label} ${breakdownValue(part.amounts)}`)
+                    .join(' · ')}
             </dd>
           ) : null}
         </div>
@@ -247,13 +251,13 @@ const formatAmounts = (
             </dd>
             {item.breakdown?.length ? (
               <dd
-                class="grid grid-cols-[auto_auto] justify-start gap-x-3 text-xs leading-5 text-ink-muted tabular-nums"
+                class="grid grid-cols-[minmax(3.75rem,auto)_auto] justify-start gap-x-3 text-xs leading-5 text-ink-muted tabular-nums"
                 data-summary-breakdown
               >
                 {item.breakdown.map((part) => (
                   <>
                     <span>{part.label}</span>
-                    <span class="wrap-anywhere">{breakdownValue(part.amounts)}</span>
+                    <span>{breakdownValue(part.amounts)}</span>
                   </>
                 ))}
               </dd>
