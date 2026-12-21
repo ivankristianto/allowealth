@@ -168,8 +168,8 @@ const formatAmounts = (
             item.breakdown?.map((line) => (
               <dd
                 class:list={[
-                  'text-xs text-ink-muted tabular-nums wrap-anywhere',
-                  exactAmounts && 'col-start-2 text-right',
+                  'text-xs text-ink-muted tabular-nums',
+                  exactAmounts && 'col-span-2 text-right',
                 ]}
                 data-summary-breakdown
               >
@@ -227,7 +227,7 @@ const formatAmounts = (
             {item.breakdown?.map((line) => (
               <dd
                 class:list={[
-                  'text-xs text-ink-muted tabular-nums wrap-anywhere',
+                  'text-xs text-ink-muted tabular-nums',
                   !slimStacked && 'basis-full text-right',
                 ]}
                 data-summary-breakdown
