@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  accountIconColors,
   accountIconType,
   accountSheetData,
   buildAccountRow,
@@ -7,6 +8,7 @@ import {
   formatUpdatedDate,
 } from './account-row';
 import { MINUS_SIGN } from './transaction-row';
+import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 
 const account = {
   id: 'acc-1',
@@ -90,5 +92,28 @@ describe('accountIconType', () => {
     expect(accountIconType('other', 'Policies')).toBe('other');
     expect(accountIconType('other', 'Other')).toBe('other');
     expect(accountIconType('bank_account', 'Commodities & Precious Metals')).toBe('bank_account');
+  });
+});
+
+describe('accountIconColors', () => {
+  it('tints the circle with the type colour, as transaction rows do with a category colour', () => {
+    expect(accountIconColors('gold')).toEqual({
+      iconColor: 'var(--color-series-2)',
+      iconFill: 'color-mix(in srgb, var(--color-series-2) 14%, var(--color-surface))',
+    });
+    expect(accountIconColors('insurance_cash_value').iconColor).toBe('var(--color-accent)');
+  });
+
+  it('keeps an other account on the neutral circle', () => {
+    expect(accountIconColors('other')).toEqual({
+      iconColor: 'var(--color-ink-muted)',
+      iconFill: 'var(--color-surface-strong)',
+    });
+  });
+
+  it('never uses the warning or danger colours', () => {
+    for (const type of Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[]) {
+      expect(accountIconColors(type).iconColor).not.toMatch(/warning|danger/);
+    }
   });
 });
