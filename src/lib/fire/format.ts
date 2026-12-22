@@ -20,9 +20,7 @@ export function formatMoneyString(amount: string, currency: Currency): string {
   const [, sign = '', storedWhole = '0', storedFraction = ''] = match;
   const meta = CURRENCY_META[currency];
   const wholeUnits = hidesDecimals(currency);
-  const whole = wholeUnits
-    ? roundDigitsToWhole(storedWhole, storedFraction, meta.decimals)
-    : storedWhole;
+  const whole = wholeUnits ? roundDigitsToWhole(storedWhole, storedFraction) : storedWhole;
   const fraction = wholeUnits ? '' : storedFraction;
   const cents = /[1-9]/.test(fraction) ? meta.decimalSeparator + fraction : '';
   const isZero = !/[1-9]/.test(whole + fraction);

@@ -28,18 +28,28 @@ describe('hidden decimals', () => {
 
       expect(formatRowAmount(-0.4, 'IDR', false)).toBe('0');
 
-      for (const amount of ['1.495', 1.495]) {
-        expect(formatCurrency(amount, 'IDR')).toBe('Rp2');
+      for (const amount of ['1.495', 1.495, '1.4999']) {
+        expect(formatCurrency(amount, 'IDR')).toBe('Rp1');
       }
-      expect(formatClientCurrency(1.495, 'IDR')).toBe('Rp2');
-      expect(formatExactCurrency('1.495', 'IDR')).toBe('Rp2');
-      expect(formatMoneyString('1.495', 'IDR')).toBe('Rp2');
-      expect(formatBudgetMoney('1.495', 'IDR')).toBe('Rp2');
-      expect(formatMoneyString('1.494', 'IDR')).toBe('Rp1');
+      expect(formatExactCurrency('1.495', 'IDR')).toBe('Rp1');
+      expect(formatMoneyString('1.495', 'IDR')).toBe('Rp1');
+      expect(formatBudgetMoney('1.495', 'IDR')).toBe('Rp1');
+      expect(formatClientCurrency(2.5e21, 'IDR')).toBe('Rp2.500.000.000.000.000.000.000');
 
       expect(formatCurrency('1234.56', 'USD')).toBe('$1,234.56');
       expect(formatExactCurrency('1234.56', 'USD')).toBe('$1,234.56');
       expect(formatMoneyString('1234.56', 'USD')).toBe('$1,234.56');
+    });
+  });
+
+  it('rounds a number the same way on the server and in the browser', () => {
+    withHiddenDecimals(['IDR'], () => {
+      for (let whole = 0; whole < 2000; whole++) {
+        for (const amount of [whole + 0.495, whole + 0.5, whole + 0.505]) {
+          expect(formatClientCurrency(amount, 'IDR')).toBe(formatCurrency(amount, 'IDR'));
+          expect(formatCurrency(amount, 'IDR')).toBe(formatCurrency(String(amount), 'IDR'));
+        }
+      }
     });
   });
 

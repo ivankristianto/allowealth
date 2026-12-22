@@ -59,10 +59,9 @@ UpdateWorkspaceSettingsRequest:
     hideDecimals:
       type: array
       description: >
-        Currencies to show in whole units across the app. Replaces the saved list; send an empty
-        list to show every currency's decimals again.
+        Currencies to show in whole units across the app. Replaces the saved list; duplicates
+        are ignored. Send an empty list to show every currency's decimals again.
       maxItems: 12
-      uniqueItems: true
       items:
         type: string
         enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]

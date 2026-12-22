@@ -75,21 +75,17 @@ export function displayDecimals(currency: Currency): number {
   return hidesDecimals(currency) ? 0 : CURRENCY_META[currency].decimals;
 }
 
-export function roundDigitsToWhole(whole: string, fraction: string, decimals: number): string {
-  const scale = 10n ** BigInt(decimals);
-  const kept = fraction.slice(0, decimals).padEnd(decimals, '0');
-  const units =
-    BigInt(whole || '0') * scale +
-    BigInt(kept || '0') +
-    ((fraction[decimals] ?? '0') >= '5' ? 1n : 0n);
-  return ((units * 2n + scale) / (scale * 2n)).toString();
+export function roundDigitsToWhole(whole: string, fraction: string): string {
+  const roundsUp = (fraction[0] ?? '0') >= '5';
+  return roundsUp ? (BigInt(whole || '0') + 1n).toString() : whole || '0';
 }
 
-function wholeUnitsOf(absolute: number, decimals: number): bigint | number {
-  const [whole = '0', fraction = ''] = absolute.toFixed(decimals).split('.');
-  return /^\d+$/.test(whole)
-    ? BigInt(roundDigitsToWhole(whole, fraction, decimals))
-    : Math.round(absolute);
+const FLOAT_NOISE_DIGITS = 15;
+
+function wholeUnitsOf(absolute: number): bigint | number {
+  const digits = String(Number(absolute.toPrecision(FLOAT_NOISE_DIGITS)));
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(digits);
+  return match ? BigInt(roundDigitsToWhole(match[1]!, match[2] ?? '')) : Math.round(absolute);
 }
 
 function normalizeCurrency(code?: Currency | string): Currency {
@@ -120,7 +116,7 @@ export function formatCurrency(
     : wholeUnits || (options.trimZeroFraction && hasZeroFraction)
       ? wholeNumberFormatters[normalizedCurrency]
       : numberFormatters[normalizedCurrency];
-  const formatted = formatter.format(wholeUnits ? wholeUnitsOf(absolute, meta.decimals) : absolute);
+  const formatted = formatter.format(wholeUnits ? wholeUnitsOf(absolute) : absolute);
   const roundsToZero = wholeUnits && showsAsZero(formatted);
   const sign = safeAmount < 0 && !roundsToZero ? '-' : '';
   const symbol = options.symbol === false ? '' : meta.symbol;

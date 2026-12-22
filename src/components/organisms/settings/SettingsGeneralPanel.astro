@@ -2,12 +2,16 @@
 import Label from '@/components/atoms/Label.astro';
 import Button from '@/components/atoms/Button.astro';
 import { BuildingComplex, Info, Save } from '@lucide/astro';
-import { CURRENCY_META, CURRENCY_OPTIONS } from '@/lib/constants/currency';
+import {
+  CURRENCY_META,
+  CURRENCY_OPTIONS,
+  isValidCurrency,
+  type Currency,
+} from '@/lib/constants/currency';
 import TimezonePicker from '@/components/molecules/TimezonePicker.astro';
 import { switchSmClass } from '@/lib/ui/switch';
 import { formatCurrency } from '@/lib/formatting/currency';
 import { withHiddenDecimals } from '@/lib/formatting/hidden-decimals-context';
-import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 
 export interface Props {
   isAdmin: boolean;

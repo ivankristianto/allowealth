@@ -22,7 +22,7 @@ export function formatBudgetMoney(value: string | number, currency: Currency): s
   const absolute = decimalAbs(signed);
   const [integer = '0', storedFraction = ''] = (
     hidesDecimals(currency)
-      ? decimalRound(decimalRound(absolute, decimals), 0)
+      ? decimalRound(absolute, 0)
       : decimalRound(absolute, Math.max(decimals, 2))
   ).split('.');
   const fraction =

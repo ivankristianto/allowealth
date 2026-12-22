@@ -114,9 +114,10 @@ Things the diagram shows that are easy to miss:
 `workspace_meta` and `user_meta` are key-value stores. Keys are checked against an allowlist in
 the service layer (`src/lib/constants/workspace-meta-keys.ts` for workspaces). Workspace keys:
 `currency`, `secondary_currency`, `week_start`, `monthly_income`, `forecast_monthly_topup`,
-`forecast_annual_rate`, `onboarding_expense_skipped`, `timezone`, `fire_settings` and
-`schedule_settings`. The last two hold one validated JSON record each: the FIRE plan (ADR 016)
-and the schedule's capital gain category list (ADR 018).
+`forecast_annual_rate`, `onboarding_expense_skipped`, `timezone`, `fire_settings`,
+`schedule_settings` and `hide_decimals`. `fire_settings` and `schedule_settings` hold one
+validated JSON record each: the FIRE plan (ADR 016) and the schedule's capital gain category list
+(ADR 018). `hide_decimals` is a JSON list of currency codes shown in whole units.
 
 ## Column conventions
 
