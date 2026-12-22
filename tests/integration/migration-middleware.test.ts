@@ -115,4 +115,12 @@ describe('production middleware chain', () => {
     expect((await route('/admin', 'super_admin')).status).toBe(200);
     expect((await route('/dashboard', 'member')).status).toBe(200);
   });
+
+  it('lets the ready check through without the app middleware', async () => {
+    mockPending = true;
+    const ready = await route('/api/ready');
+    expect(ready.status).toBe(200);
+    expect(ready.headers.get('content-security-policy')).toBeNull();
+    expect((await route('/api/ready/other')).status).toBe(503);
+  });
 });

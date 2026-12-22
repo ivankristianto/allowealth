@@ -317,6 +317,8 @@ paths:
   /api/recurring/stats:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1stats'
 
+  /api/ready:
+    $ref: './openapi/paths/meta.yml#/paths/~1api~1ready'
   /api/openapi.json:
     $ref: './openapi/paths/meta.yml#/paths/~1api~1openapi.json'
   /api/app-password/self:
