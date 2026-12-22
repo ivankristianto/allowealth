@@ -191,9 +191,7 @@ export function formatStoredAmount(stored: string, currency: Currency = 'IDR'): 
 
 /** Handle returned by attachAmountFormatter for cleanup and currency updates. */
 export interface AmountFormatterHandle {
-  /** Remove focus/blur event listeners from the input. */
   cleanup: () => void;
-  /** Update the currency used for formatting (re-formats if input is not focused). */
   updateCurrency: (newCurrency: Currency) => void;
 }
 
