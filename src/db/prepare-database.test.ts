@@ -14,7 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runSqliteMigrations } from './migrate';
-import { prepareDatabase, removeOldBackups } from './prepare-database';
+import { backUpBeforeMigration, prepareDatabase, removeOldBackups } from './prepare-database';
 
 let dir: string;
 let dbPath: string;
@@ -118,6 +118,34 @@ describe('prepareDatabase', () => {
 
     expect(columns(dbPath)).toEqual(['id', 'body']);
     expect(backups()).toEqual([]);
+  });
+
+  it('keeps no copy of a database that another container has just migrated', () => {
+    const now = new Date('2026-01-01T00:00:00Z');
+    runSqliteMigrations(dbPath, oldRelease);
+    const first = backUpBeforeMigration(dbPath, newRelease, now)!;
+    runSqliteMigrations(dbPath, newRelease);
+
+    expect(backUpBeforeMigration(dbPath, newRelease, now)).toBeNull();
+
+    expect(columns(first)).toEqual(['id', 'body']);
+    expect(backups()).toHaveLength(1);
+  });
+
+  it('rolls back every pending migration when one of them fails', () => {
+    const create = 'CREATE TABLE entries (id INTEGER PRIMARY KEY, body TEXT)';
+    const broken = writeRelease('broken', [
+      create,
+      'ALTER TABLE entries ADD note TEXT',
+      "INSERT INTO entries (body) VALUES ('x');--> statement-breakpoint\nINSERT INTO missing VALUES (1)",
+    ]);
+    runSqliteMigrations(dbPath, oldRelease);
+
+    expect(() => prepareDatabase(dbPath, broken)).toThrow('missing');
+
+    expect(columns(dbPath)).toEqual(['id', 'body']);
+    expect(rowCount(dbPath)).toBe(0);
+    expect(rowCount(dbPath, '__drizzle_migrations')).toBe(1);
   });
 
   it('clears a partial backup left by a stopped container', () => {

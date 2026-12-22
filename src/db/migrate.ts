@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 export const MIGRATIONS_DIR = resolve(process.cwd(), 'drizzle/sqlite');
 const DEFAULT_DB_PATH = 'db/.dev.db';
 const DRIZZLE_MIGRATIONS_TABLE = '__drizzle_migrations';
-const WRITE_LOCK_WAIT_MS = 30_000;
+const WRITE_LOCK_WAIT_MS = 5_000;
 
 function getCount(rawDb: Database, query: string): number {
   const row = rawDb.prepare(query).get() as { count: number };
@@ -96,12 +96,16 @@ function applyPendingMigrations(
   }
 }
 
-export function runSqliteMigrations(dbPath?: string, migrationsFolder = MIGRATIONS_DIR): void {
+export function runSqliteMigrations(
+  dbPath?: string,
+  migrationsFolder = MIGRATIONS_DIR,
+  lockWaitMs = WRITE_LOCK_WAIT_MS
+): void {
   const targetPath = dbPath ?? process.env.DATABASE_URL ?? DEFAULT_DB_PATH;
   const rawDb = new Database(targetPath);
 
   try {
-    rawDb.run(`PRAGMA busy_timeout = ${WRITE_LOCK_WAIT_MS}`);
+    rawDb.run(`PRAGMA busy_timeout = ${lockWaitMs}`);
     rawDb
       .transaction(() => applyPendingMigrations(rawDb, targetPath, migrationsFolder))
       .immediate();

@@ -1,12 +1,18 @@
 /* eslint-disable no-console */
 import { existsSync, readdirSync, renameSync, rmSync, statfsSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { backupDatabase, deleteSqliteDatabase, verifyIntegrity } from '@/cli/lib/db-backup';
+import {
+  backupDatabase,
+  deleteSqliteDatabase,
+  removeSqliteSidecars,
+  verifyIntegrity,
+} from '@/cli/lib/db-backup';
 import { hasPendingMigrations, MIGRATIONS_DIR, runSqliteMigrations } from './migrate';
 
 const BACKUPS_TO_KEEP = 5;
 const PARTIAL_SUFFIX = '.partial';
-const ABANDONED_AFTER_MS = 60 * 60 * 1000;
+const ABANDONED_AFTER_MS = 10 * 60 * 1000;
+const WRITE_LOCK_WAIT_MS = 30_000;
 
 function fileSize(path: string): number {
   return existsSync(path) ? statSync(path).size : 0;
@@ -58,11 +64,19 @@ function removeAbandonedBackups(dbPath: string): void {
   for (const file of readdirSync(dirname(dbPath))) {
     if (!file.startsWith(prefix) || !file.endsWith(PARTIAL_SUFFIX)) continue;
     const path = join(dirname(dbPath), file);
-    if (Date.now() - statSync(path).mtimeMs > ABANDONED_AFTER_MS) deleteSqliteDatabase(path);
+    if (
+      Date.now() - (statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? Infinity) >
+      ABANDONED_AFTER_MS
+    )
+      deleteSqliteDatabase(path);
   }
 }
 
-export function backUpBeforeMigration(dbPath: string, now = new Date()): string {
+export function backUpBeforeMigration(
+  dbPath: string,
+  migrationsFolder: string,
+  now = new Date()
+): string | null {
   const backupPath = `${dbPath}.pre-migration-${backupTimestamp(now)}`;
   const partialPath = `${backupPath}.${crypto.randomUUID()}${PARTIAL_SUFFIX}`;
 
@@ -71,6 +85,12 @@ export function backUpBeforeMigration(dbPath: string, now = new Date()): string 
   try {
     backupDatabase(dbPath, partialPath);
     verifyIntegrity(partialPath);
+    const migratedMeanwhile = !hasPendingMigrations(partialPath, migrationsFolder);
+    if (migratedMeanwhile) {
+      deleteSqliteDatabase(partialPath);
+      return null;
+    }
+    removeSqliteSidecars(partialPath);
     renameSync(partialPath, backupPath);
   } catch (error) {
     deleteSqliteDatabase(partialPath);
@@ -87,14 +107,18 @@ export function prepareDatabase(dbPath: string, migrationsFolder = MIGRATIONS_DI
       return;
     }
     const startedAt = performance.now();
-    const backupPath = backUpBeforeMigration(dbPath);
+    const backupPath = backUpBeforeMigration(dbPath, migrationsFolder);
+    if (!backupPath) {
+      console.log('Another container has already migrated the database.');
+      return;
+    }
     console.log(
       `Pre-migration backup verified in ${Math.round(performance.now() - startedAt)} ms: ${backupPath}`
     );
   }
 
   const startedAt = performance.now();
-  runSqliteMigrations(dbPath, migrationsFolder);
+  runSqliteMigrations(dbPath, migrationsFolder, WRITE_LOCK_WAIT_MS);
   console.log(`Migrations applied in ${Math.round(performance.now() - startedAt)} ms.`);
 }
 
