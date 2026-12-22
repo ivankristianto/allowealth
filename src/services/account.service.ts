@@ -31,6 +31,11 @@ import { assertCategoriesAllowed } from '@/lib/token-write-limits';
 
 const log = createLogger('account');
 
+export interface PreparedAccount {
+  account: typeof accountsTable.$inferInsert;
+  history: { id: string; account_id: string; balance: string; recorded_at: Date };
+}
+
 interface CardTermsColumns {
   statement_day: number | null;
   due_day: number | null;
@@ -271,14 +276,14 @@ export class AccountService {
     }
   }
 
-  /**
-   * Create a new account
-   *
-   * Note: Using sequential inserts instead of transaction because
-   * SQLite with Drizzle doesn't support async transaction callbacks.
-   * Includes compensating transaction on failure to maintain data integrity.
-   */
   async create(input: CreateAccountInput) {
+    const prepared = await this.prepareCreate(input);
+    const account = runTransaction(this.db, (tx) => this.insertPrepared(tx, prepared));
+    await invalidateTags([CacheTags.workspace(input.workspace_id)]);
+    return account;
+  }
+
+  async prepareCreate(input: CreateAccountInput): Promise<PreparedAccount> {
     await this.assertWorkspaceCurrencyAllowed(input.workspace_id, input.currency);
 
     const id = nanoid();
@@ -301,10 +306,8 @@ export class AccountService {
           }
         : {};
 
-    // Insert the account
-    const [account] = await (this.db as any)
-      .insert(this.schema.accounts)
-      .values({
+    return {
+      account: {
         id,
         workspace_id: input.workspace_id,
         created_by_user_id: input.created_by_user_id,
@@ -320,29 +323,14 @@ export class AccountService {
         last_updated: openedAt,
         created_at: now,
         updated_at: now,
-      })
-      .returning();
+      },
+      history: { id: nanoid(), account_id: id, balance: input.balance, recorded_at: openedAt },
+    };
+  }
 
-    // Create initial history entry with compensating transaction on failure
-    try {
-      await (this.db as any).insert(this.schema.accountHistory).values({
-        id: nanoid(),
-        account_id: id,
-        balance: input.balance,
-        recorded_at: openedAt,
-      });
-    } catch {
-      // Compensating transaction: delete the orphaned account to maintain data integrity
-      await this.db.delete(this.schema.accounts).where(eq(this.schema.accounts.id, id));
-      throw new AccountServiceError(
-        ServiceErrorCode.ACCOUNT_NOT_FOUND,
-        'Failed to create account: could not create history entry',
-        500
-      );
-    }
-
-    await invalidateTags([CacheTags.workspace(input.workspace_id)]);
-
+  insertPrepared(tx: DbTransaction, prepared: PreparedAccount) {
+    const account = tx.insert(this.schema.accounts).values(prepared.account).returning().get();
+    tx.insert(this.schema.accountHistory).values(prepared.history).run();
     return account;
   }
 
@@ -685,131 +673,15 @@ export class AccountService {
         400
       );
     }
-    const accounts = this.schema.accounts;
-    const findAccount = (tx: DbTransaction, id: string) =>
-      tx
-        .select()
-        .from(accounts)
-        .where(
-          and(
-            eq(accounts.id, id),
-            eq(accounts.workspace_id, workspaceId),
-            isNull(accounts.deleted_at)
-          )
-        )
-        .get();
-
     let result: TransferResult & { auditValue: Record<string, unknown> };
     try {
-      result = runTransaction(this.db, (tx) => {
-        const fromAccount = findAccount(tx, fromId);
-        const toAccount = findAccount(tx, toId);
-
-        if (!fromAccount || !toAccount) {
-          throw new AccountServiceError(
-            ServiceErrorCode.ACCOUNT_NOT_FOUND,
-            'Account not found',
-            404
-          );
-        }
-        if (fromAccount.status === 'closed' || toAccount.status === 'closed') {
-          throw new AccountServiceError(
-            ServiceErrorCode.ACCOUNT_CLOSED,
-            'Cannot transfer — one or both accounts are deactivated',
-            400
-          );
-        }
-        const exchange = exchangeTermsFor(fromAccount, toAccount, record);
-
-        const parsed = safeParse(createTransactionSchema, {
-          workspace_id: workspaceId,
-          created_by_user_id: record.createdByUserId,
-          type: 'transfer',
-          amount,
-          currency: fromAccount.currency,
-          account_id: fromId,
-          to_account_id: toId,
-          transaction_date: transferDate,
-          description: record.description,
-        });
-        if (!parsed.success) {
-          throw new AccountServiceError(
-            ServiceErrorCode.VALIDATION_ERROR,
-            parsed.issues[0]?.message ?? 'Invalid transfer',
-            400
-          );
-        }
-        const transfer = parsed.output;
-        const cardStatementDate = record.cardStatementDate
-          ? assertPayableStatement(toAccount, record.cardStatementDate, transferDate)
-          : null;
-
-        const transactionId = nanoid();
-        tx.insert(this.schema.transactions)
-          .values({
-            id: transactionId,
-            workspace_id: workspaceId,
-            created_by_user_id: transfer.created_by_user_id,
-            type: 'transfer',
-            amount: transfer.amount,
-            currency: transfer.currency,
-            to_amount: exchange?.toAmount ?? null,
-            to_currency: exchange?.toCurrency ?? null,
-            category_id: null,
-            account_id: fromId,
-            to_account_id: toId,
-            transaction_date: transfer.transaction_date,
-            description: transfer.description,
-            card_statement_date: cardStatementDate,
-            created_at: now,
-            updated_at: now,
-          })
-          .run();
-
-        const moved = moveTransferBalances(
-          tx,
-          workspaceId,
-          {
-            apply: {
-              fromId,
-              toId,
-              sent: transfer.amount,
-              received: exchange?.toAmount ?? transfer.amount,
-            },
-          },
-          (id) =>
-            id === fromId ? `Transfer to ${toAccount.name}` : `Transfer from ${fromAccount.name}`,
-          now
-        );
-        const newFromBalance = moved.get(fromId) ?? fromAccount.balance;
-        const newToBalance = moved.get(toId) ?? toAccount.balance;
-
-        return {
-          fromAccount: {
-            ...fromAccount,
-            balance: newFromBalance,
-            last_updated: now,
-            updated_at: now,
-          },
-          toAccount: { ...toAccount, balance: newToBalance, last_updated: now, updated_at: now },
-          transactionId,
-          auditValue: {
-            type: 'transfer',
-            amount: transfer.amount,
-            currency: transfer.currency,
-            category_id: null,
-            account_id: fromId,
-            to_account_id: toId,
-            description: transfer.description || null,
-            transaction_date: transfer.transaction_date.toISOString(),
-            card_statement_date: cardStatementDate,
-            ...(exchange && {
-              to_amount: exchange.toAmount,
-              to_currency: exchange.toCurrency,
-            }),
-          },
-        };
-      });
+      result = runTransaction(this.db, (tx) =>
+        this.transferInTransaction(tx, fromId, toId, amount, workspaceId, {
+          ...record,
+          transactionDate: transferDate,
+          now,
+        })
+      );
     } catch (error) {
       if (error instanceof ServiceError) throw error;
       log.error('transfer failed and was rolled back:', error);
@@ -834,11 +706,164 @@ export class AccountService {
     };
   }
 
+  transferInTransaction(
+    tx: DbTransaction,
+    fromId: string,
+    toId: string,
+    amount: string,
+    workspaceId: string,
+    record: TransferRecordInput & { transactionDate: Date; now: Date }
+  ): TransferResult & { auditValue: Record<string, unknown> } {
+    const { now, transactionDate: transferDate } = record;
+    const accounts = this.schema.accounts;
+    const findAccount = (id: string) =>
+      tx
+        .select()
+        .from(accounts)
+        .where(
+          and(
+            eq(accounts.id, id),
+            eq(accounts.workspace_id, workspaceId),
+            isNull(accounts.deleted_at)
+          )
+        )
+        .get();
+
+    const fromAccount = findAccount(fromId);
+    const toAccount = findAccount(toId);
+
+    if (!fromAccount || !toAccount) {
+      throw new AccountServiceError(ServiceErrorCode.ACCOUNT_NOT_FOUND, 'Account not found', 404);
+    }
+    if (fromAccount.status === 'closed' || toAccount.status === 'closed') {
+      throw new AccountServiceError(
+        ServiceErrorCode.ACCOUNT_CLOSED,
+        'Cannot transfer — one or both accounts are deactivated',
+        400
+      );
+    }
+    const exchange = exchangeTermsFor(fromAccount, toAccount, record);
+
+    const parsed = safeParse(createTransactionSchema, {
+      workspace_id: workspaceId,
+      created_by_user_id: record.createdByUserId,
+      type: 'transfer',
+      amount,
+      currency: fromAccount.currency,
+      account_id: fromId,
+      to_account_id: toId,
+      transaction_date: transferDate,
+      description: record.description,
+    });
+    if (!parsed.success) {
+      throw new AccountServiceError(
+        ServiceErrorCode.VALIDATION_ERROR,
+        parsed.issues[0]?.message ?? 'Invalid transfer',
+        400
+      );
+    }
+    const transfer = parsed.output;
+    const cardStatementDate = record.cardStatementDate
+      ? assertPayableStatement(toAccount, record.cardStatementDate, transferDate)
+      : null;
+
+    const transactionId = nanoid();
+    tx.insert(this.schema.transactions)
+      .values({
+        id: transactionId,
+        workspace_id: workspaceId,
+        created_by_user_id: transfer.created_by_user_id,
+        type: 'transfer',
+        amount: transfer.amount,
+        currency: transfer.currency,
+        to_amount: exchange?.toAmount ?? null,
+        to_currency: exchange?.toCurrency ?? null,
+        category_id: null,
+        account_id: fromId,
+        to_account_id: toId,
+        transaction_date: transfer.transaction_date,
+        description: transfer.description,
+        card_statement_date: cardStatementDate,
+        created_at: now,
+        updated_at: now,
+      })
+      .run();
+
+    const moved = moveTransferBalances(
+      tx,
+      workspaceId,
+      {
+        apply: {
+          fromId,
+          toId,
+          sent: transfer.amount,
+          received: exchange?.toAmount ?? transfer.amount,
+        },
+      },
+      (id) =>
+        id === fromId ? `Transfer to ${toAccount.name}` : `Transfer from ${fromAccount.name}`,
+      now
+    );
+    const newFromBalance = moved.get(fromId) ?? fromAccount.balance;
+    const newToBalance = moved.get(toId) ?? toAccount.balance;
+
+    return {
+      fromAccount: {
+        ...fromAccount,
+        balance: newFromBalance,
+        last_updated: now,
+        updated_at: now,
+      },
+      toAccount: { ...toAccount, balance: newToBalance, last_updated: now, updated_at: now },
+      transactionId,
+      auditValue: {
+        type: 'transfer',
+        amount: transfer.amount,
+        currency: transfer.currency,
+        category_id: null,
+        account_id: fromId,
+        to_account_id: toId,
+        description: transfer.description || null,
+        transaction_date: transfer.transaction_date.toISOString(),
+        card_statement_date: cardStatementDate,
+        ...(exchange && {
+          to_amount: exchange.toAmount,
+          to_currency: exchange.toCurrency,
+        }),
+      },
+    };
+  }
+
   /**
    * Close an account account (requires zero balance)
    */
   async close(id: string, workspaceId: string, closedByUserId: string | null) {
-    const account = await this.findByIdIncludingClosed(id, workspaceId);
+    runTransaction(this.db, (tx) =>
+      this.closeInTransaction(tx, id, workspaceId, closedByUserId, new Date())
+    );
+    await invalidateTags([CacheTags.workspace(workspaceId)]);
+    return this.findByIdIncludingClosed(id, workspaceId);
+  }
+
+  closeInTransaction(
+    tx: DbTransaction,
+    id: string,
+    workspaceId: string,
+    closedByUserId: string | null,
+    now: Date
+  ): void {
+    const accounts = this.schema.accounts;
+    const account = tx
+      .select({ status: accounts.status, balance: accounts.balance, currency: accounts.currency })
+      .from(accounts)
+      .where(
+        and(
+          eq(accounts.id, id),
+          eq(accounts.workspace_id, workspaceId),
+          isNull(accounts.deleted_at)
+        )
+      )
+      .get();
 
     if (!account) {
       throw new AccountServiceError(ServiceErrorCode.ACCOUNT_NOT_FOUND, 'Account not found', 404);
@@ -860,22 +885,15 @@ export class AccountService {
       );
     }
 
-    const now = new Date();
-    await this.db
-      .update(this.schema.accounts)
+    tx.update(accounts)
       .set({
         status: 'closed',
         closed_at: now,
         closed_by_user_id: closedByUserId,
         updated_at: now,
       })
-      .where(
-        and(eq(this.schema.accounts.id, id), eq(this.schema.accounts.workspace_id, workspaceId))
-      );
-
-    await invalidateTags([CacheTags.workspace(workspaceId)]);
-
-    return this.findByIdIncludingClosed(id, workspaceId);
+      .where(and(eq(accounts.id, id), eq(accounts.workspace_id, workspaceId)))
+      .run();
   }
 
   /**

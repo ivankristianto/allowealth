@@ -28,7 +28,7 @@ import { nonNegativeAmountSchema, positiveAmountSchema } from '@/lib/validation/
 export const instrumentGroupSchema = picklist(INSTRUMENT_GROUPS);
 export const scheduleFrequencySchema = picklist(SCHEDULE_FREQUENCIES);
 
-const ratePctSchema = pipe(
+export const ratePctSchema = pipe(
   string(),
   regex(/^\d{1,2}(\.\d{1,4})?$/, 'Rate must be a percentage with up to 4 decimal places'),
   check((value) => Number(value) < 100, 'Rate must be below 100')
@@ -125,7 +125,7 @@ export const linkReceiptSchema = object({
 });
 export type LinkReceiptInput = InferOutput<typeof linkReceiptSchema>;
 
-const idSchema = (label: string) =>
+export const idSchema = (label: string) =>
   pipe(string(), regex(/^[A-Za-z0-9_-]{1,64}$/, `Invalid ${label} id`));
 
 /** POST /api/schedule/payments: record an open payment month as an income transaction. */

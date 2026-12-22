@@ -37,7 +37,7 @@ export interface ScheduledPayment {
 }
 
 /** Shift a date by whole months, keeping the anchor's day where the month has it. */
-function shiftDate(anchor: string, months: number): string {
+export function shiftDate(anchor: string, months: number): string {
   const month = addMonths(monthOfDate(anchor), months);
   const lastDay = lastDayOfMonth(month);
   const wanted = `${month}-${anchor.slice(8, 10)}`;
