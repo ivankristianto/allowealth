@@ -71,6 +71,8 @@ USER bun
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV DATABASE_URL=/data/allowealth.db
+# Bun keeps a resolved address for 30 seconds, and a restarted Redis container can get a new one. https://bun.com/docs/runtime/networking/dns#configuring-dns-cache-ttl
+ENV BUN_CONFIG_DNS_TIME_TO_LIVE_SECONDS=2
 
 EXPOSE 3000
 

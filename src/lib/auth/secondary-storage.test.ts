@@ -95,7 +95,7 @@ describe('Better Auth secondary storage', () => {
     const { RedisDriver } = await import('@/lib/cache/drivers/redis');
     const driver = new RedisDriver('redis://localhost:1', 3600, { strict: true });
     const outage = () => Promise.reject(new Error('Connection closed'));
-    (driver as any).redis = { get: outage, set: outage, del: outage, send: outage };
+    (driver as any).connection = { run: outage };
     const storage = createStrictAuthStorage(async () => driver);
 
     await expect(storage.increment('rate:/sign-in/email', 900)).rejects.toThrow();
@@ -110,7 +110,10 @@ describe('Better Auth secondary storage', () => {
     });
     const setMock = mock(async () => 'OK');
     const delMock = mock(async () => 1);
-    (driver as any).redis = { set: setMock, del: delMock };
+    const client = { set: setMock, del: delMock };
+    (driver as any).connection = {
+      run: (command: (redis: typeof client) => unknown) => command(client),
+    };
     const storage = createStrictAuthStorage(async () => driver);
 
     const sevenDaysSeconds = 60 * 60 * 24 * 7;

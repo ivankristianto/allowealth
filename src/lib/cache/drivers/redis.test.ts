@@ -49,10 +49,6 @@ try {
 // Combine availability and safety checks
 const shouldRunTests = redisAvailable && testSafeRedis;
 
-function getDriverClient(driver: RedisDriver): InstanceType<typeof Bun.RedisClient> {
-  return (driver as any).redis;
-}
-
 describe('RedisDriver', () => {
   let driver: RedisDriver;
   let cleanupClient: InstanceType<typeof Bun.RedisClient>;
@@ -78,7 +74,7 @@ describe('RedisDriver', () => {
       return;
     }
 
-    getDriverClient(driver).close();
+    (driver as any).connection.client.close();
   });
 
   beforeEach(async () => {
@@ -229,8 +225,8 @@ describe('RedisDriver', () => {
   describe('fail-silent', () => {
     it('should return null on get error', async () => {
       const badDriver = new RedisDriver(REDIS_URL);
-      (badDriver as any).redis = {
-        get: async () => {
+      (badDriver as any).connection = {
+        run: async () => {
           throw new Error('Connection failed');
         },
       };

@@ -49,6 +49,12 @@ function failingRedisClient() {
   return { get: fail, set: fail, del: fail, send: fail, sadd: fail, smembers: fail };
 }
 
+function connectTo(driver: RedisDriver, client: object): void {
+  (driver as unknown as { connection: unknown }).connection = {
+    run: (command: (redis: object) => unknown) => command(client),
+  };
+}
+
 describe('cache driver failure logs', () => {
   it('Upstash logs the operation and error but never the key', async () => {
     const driver = new UpstashDriver('https://cache.example.test', 'test-token');
@@ -68,7 +74,7 @@ describe('cache driver failure logs', () => {
 
   it('Redis logs the operation and error but never the key', async () => {
     const driver = new RedisDriver('redis://cache.example.test:6379');
-    (driver as unknown as { redis: unknown }).redis = failingRedisClient();
+    connectTo(driver, failingRedisClient());
 
     await driver.get(SECRET_KEY);
     await driver.set(SECRET_KEY, { token: SECRET_VALUE }, { tags: [SECRET_KEY] });
@@ -84,9 +90,7 @@ describe('cache driver failure logs', () => {
 
   it('Redis does not log a stored value that fails to parse', async () => {
     const driver = new RedisDriver('redis://cache.example.test:6379');
-    (driver as unknown as { redis: unknown }).redis = {
-      get: mock(() => Promise.resolve(SECRET_VALUE)),
-    };
+    connectTo(driver, { get: mock(() => Promise.resolve(SECRET_VALUE)) });
 
     expect(await driver.get(SECRET_KEY)).toBeNull();
 
