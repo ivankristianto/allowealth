@@ -70,7 +70,8 @@ done
 2. Generate a SQLite migration with `bun run db:generate`.
 3. Apply the migration locally with `bun run db:migrate`.
 4. Verify behavior in the app and CLI.
-5. Commit schema files and the `drizzle/sqlite` migration changes together.
+5. Check that the last published release still works on the result with `bun run test:previous-release`. CI runs it on every pull request. See [Compatibility with the previous release](../../.claude/rules/backend/database.md#compatibility-with-the-previous-release).
+6. Commit schema files and the `drizzle/sqlite` migration changes together.
 
 ## Stale Snapshot Remediation (Drizzle Meta Drift)
 

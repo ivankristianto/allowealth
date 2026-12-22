@@ -41,6 +41,16 @@ bun run db:migrate
 - ✅ **Sum money in SQL with `sumAmount()` / `sumMoney(moneyCents(...))` from `@/services/base/money-sql`** - they sum integer cents and divide once; put conditions inside: `sumMoney(sql\`CASE WHEN ... THEN ${moneyCents(amount)} ELSE 0 END\`)`
 - ❌ **`SUM(CAST(amount AS NUMERIC))`** - SQLite turns `'10.10'` into REAL, so `'10.10' + '20.20'` sums to `30.299999999999997`
 
+### Compatibility with the previous release
+
+The previous release can run on a database that the new release has already migrated. When a change touches a migration, the schema or the values the app stores, meet all three conditions:
+
+1. The release only adds: tables, nullable or defaulted columns, indexes. Removing, renaming, tightening (`NOT NULL`, `UNIQUE`, `CHECK`, foreign keys) or writing a value the last published release cannot read ships at least one release after the code that stopped needing the old form.
+2. The new release reads rows that the previous release writes after the migration. A backfill in a migration does not cover those rows.
+3. `bun run test:previous-release` exits 0. It fails when a migration removes a column or requires a new one, and it opens the main pages on the last published release, once on its own data after the new migrations and once on the new release's data. It does not submit forms, so check conditions 1 and 2 against the write paths in the diff.
+
+Record a deliberate exception in `e2e/previous-release/exceptions.ts`: one entry per page and database that breaks, one per removed or newly required column, or one marked `outside this check` for anything else. The repository owner approves it on the pull request that adds it. An entry applies to one previous release and means that the old container must stop before the new one starts. The check prints each active entry as a warning, and fails if a listed page works or a listed column did not change.
+
 ## Service Pattern
 
 Use `getActiveSchema()` to get the shared SQLite-compatible schema.
