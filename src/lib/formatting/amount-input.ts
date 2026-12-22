@@ -1,14 +1,6 @@
 /**
- * Amount Input Formatting
- *
- * Format-on-blur approach for amount inputs:
- * - On focus: show raw number for easy editing
- * - On blur: format with thousand separators via Intl.NumberFormat
- * - On submit: strip formatting before validation/API call
- *
- * Currency-aware: IDR uses '.' for thousands, USD uses ','
- *
- * @module lib/formatting/amount-input
+ * Amount inputs group thousands as you type and on blur in the currency's own separators,
+ * with Intl.NumberFormat: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat
  */
 
 import { CURRENCY_META } from '@/lib/constants/currency';
@@ -186,11 +178,20 @@ export function formatAmountForTyping(value: string, currency: Currency = 'IDR')
   return result;
 }
 
+export function formatStoredAmount(stored: string, currency: Currency = 'IDR'): string {
+  const plain = stored.trim().match(/^(\d+)(?:\.(\d+))?$/);
+  if (!plain) return formatAmountForDisplay(stored, currency);
+  const meta = CURRENCY_META[currency];
+  const grouped = plain[1]!
+    .replace(/^0+(?=\d)/, '')
+    .replace(/\B(?=(\d{3})+(?!\d))/g, meta.thousandsSeparator);
+  const digits = (plain[2] ?? '').replace(/0+$/, '');
+  return digits ? `${grouped}${meta.decimalSeparator}${digits}` : grouped;
+}
+
 /** Handle returned by attachAmountFormatter for cleanup and currency updates. */
 export interface AmountFormatterHandle {
-  /** Remove focus/blur event listeners from the input. */
   cleanup: () => void;
-  /** Update the currency used for formatting (re-formats if input is not focused). */
   updateCurrency: (newCurrency: Currency) => void;
 }
 
@@ -247,13 +248,6 @@ export function configureAmountInputElement(
   }
 }
 
-/**
- * Attach format-on-blur behavior to an amount input element.
- *
- * - On focus: strips formatting to show raw number
- * - On blur: formats with thousand separators
- * - Returns a handle with cleanup() and updateCurrency() methods
- */
 export function attachAmountFormatter(
   input: HTMLInputElement,
   currency: Currency = 'IDR'
@@ -301,4 +295,48 @@ export function attachAmountFormatter(
       }
     },
   };
+}
+
+export interface StoredAmountInput {
+  input: HTMLInputElement;
+  showStored: (plain: string, currency: Currency) => void;
+  retype: (currency: Currency) => void;
+  plain: () => string;
+}
+
+const storedAmountInputs = new WeakMap<HTMLInputElement, StoredAmountInput>();
+
+export function storedAmountInput(input: HTMLInputElement, currency: Currency): StoredAmountInput {
+  const existing = storedAmountInputs.get(input);
+  if (existing) return existing;
+  let shownIn = currency;
+  let shownOnFocus = '';
+  let typed = false;
+  input.addEventListener('focus', () => {
+    shownOnFocus = input.value;
+    typed = false;
+  });
+  input.addEventListener('input', () => {
+    typed ||= input.value.replace(/[^\d.,]/g, '') !== shownOnFocus;
+  });
+  const rendered = input.value;
+  const formatter = attachAmountFormatter(input, currency);
+  input.value = rendered;
+  input.addEventListener('blur', () => {
+    if (!typed) input.value = shownOnFocus;
+  });
+  const showStored = (plain: string, next: Currency) => {
+    shownIn = next;
+    input.value = '';
+    formatter.updateCurrency(next);
+    input.value = formatStoredAmount(plain, next);
+  };
+  const handle: StoredAmountInput = {
+    input,
+    showStored,
+    retype: (next) => showStored(stripAmountFormatting(input.value, shownIn), next),
+    plain: () => stripAmountFormatting(input.value, shownIn),
+  };
+  storedAmountInputs.set(input, handle);
+  return handle;
 }

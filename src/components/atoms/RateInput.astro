@@ -1,0 +1,33 @@
+---
+export interface Props {
+  id: string;
+  name: string;
+  hint?: string;
+  required?: boolean;
+  className?: string;
+  'data-testid'?: string;
+}
+
+const { id, name, hint, required = false, className = '', 'data-testid': testId } = Astro.props;
+const describedBy = [hint ? `${id}-hint` : '', `${id}-error`].filter(Boolean).join(' ');
+---
+
+<input
+  id={id}
+  name={name}
+  type="text"
+  inputmode="decimal"
+  autocomplete="off"
+  required={required}
+  class:list={['input w-full font-mono tabular-nums', className]}
+  aria-describedby={describedBy}
+  aria-invalid="false"
+  data-rate-input
+  data-testid={testId}
+/>
+{hint && (
+  <p id={`${id}-hint`} class="mt-1 text-xs text-ink-muted">
+    {hint}
+  </p>
+)}
+<p id={`${id}-error`} class="mt-1 text-xs text-danger" role="alert" data-rate-error hidden></p>

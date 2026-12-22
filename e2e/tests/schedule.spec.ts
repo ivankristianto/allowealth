@@ -443,7 +443,8 @@ test('An invalid amount keeps the month dialog open with the error and what was 
   await expect(input).toBeFocused();
   await expect(input).toHaveAttribute('aria-invalid', 'true');
 
-  await input.fill('abc');
+  const sixteenDigitsTheApiRefuses = '1234567890123456';
+  await input.fill(sixteenDigitsTheApiRefuses);
   await Promise.all([
     page.waitForResponse(
       (response) =>
@@ -454,7 +455,7 @@ test('An invalid amount keeps the month dialog open with the error and what was 
   await expect(error).toBeVisible();
   await expect(error).not.toHaveText('');
   await expect(dialog).toBeVisible();
-  await expect(input).toHaveValue('abc');
+  await expect(input).toHaveValue('1.234.567.890.123.456');
   await expect(input).toBeFocused();
   await expect(dialog.getByTestId('cell-editor-save')).toBeEnabled();
   // The client router must not have submitted the form as a page navigation
@@ -484,7 +485,7 @@ test('A rejected holding form stays open with its message and the typed terms', 
   await modal.locator('button[type="submit"]').click();
   await expect(error).toBeVisible();
   await expect(modal).toBeVisible();
-  await expect(modal.locator('[name="principal"]')).toHaveValue('123456789');
+  await expect(modal.locator('[name="principal"]')).toHaveValue(/^123[.,]456[.,]789$/);
   // Rejected with the first free account chosen: focus stays in the dialog, on the message
   await expect(error).toBeFocused();
   await page.keyboard.press('Escape');
@@ -506,7 +507,7 @@ test('A rejected holding form stays open with its message and the typed terms', 
   await expect(error).toBeVisible();
   await expect(error).not.toHaveText('');
   await expect(modal).toBeVisible();
-  await expect(modal.locator('[name="principal"]')).toHaveValue('987654321');
+  await expect(modal.locator('[name="principal"]')).toHaveValue('987.654.321');
   // The server does not say which field, so focus lands on the message
   await expect(error).toBeFocused();
   expect(posts).toEqual([]);
