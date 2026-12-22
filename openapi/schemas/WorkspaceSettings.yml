@@ -58,6 +58,9 @@ WorkspaceSettings:
       description: >
         Currencies whose amounts the app shows in whole units, rounded half up. Display only:
         stored values and API amounts keep full precision. Empty by default.
+      maxItems: 12
+      uniqueItems: true
       items:
         type: string
+        enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
       example: ["IDR"]

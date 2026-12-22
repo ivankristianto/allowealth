@@ -26,6 +26,17 @@ describe('hidden decimals', () => {
       expect(formatAccountBalance(1000.5, 'IDR', false)).toBe('Rp1.001');
       expect(formatAccountBalance(0.4, 'IDR', true)).toBe('Rp0');
 
+      expect(formatRowAmount(-0.4, 'IDR', false)).toBe('0');
+
+      for (const amount of ['1.495', 1.495]) {
+        expect(formatCurrency(amount, 'IDR')).toBe('Rp2');
+      }
+      expect(formatClientCurrency(1.495, 'IDR')).toBe('Rp2');
+      expect(formatExactCurrency('1.495', 'IDR')).toBe('Rp2');
+      expect(formatMoneyString('1.495', 'IDR')).toBe('Rp2');
+      expect(formatBudgetMoney('1.495', 'IDR')).toBe('Rp2');
+      expect(formatMoneyString('1.494', 'IDR')).toBe('Rp1');
+
       expect(formatCurrency('1234.56', 'USD')).toBe('$1,234.56');
       expect(formatExactCurrency('1234.56', 'USD')).toBe('$1,234.56');
       expect(formatMoneyString('1234.56', 'USD')).toBe('$1,234.56');

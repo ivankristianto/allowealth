@@ -75,14 +75,21 @@ export function displayDecimals(currency: Currency): number {
   return hidesDecimals(currency) ? 0 : CURRENCY_META[currency].decimals;
 }
 
-export function roundDigitsToWhole(whole: string, fraction: string): string {
-  const roundsUp = (fraction[0] ?? '0') >= '5';
-  return roundsUp ? (BigInt(whole || '0') + 1n).toString() : whole || '0';
+export function roundDigitsToWhole(whole: string, fraction: string, decimals: number): string {
+  const scale = 10n ** BigInt(decimals);
+  const kept = fraction.slice(0, decimals).padEnd(decimals, '0');
+  const units =
+    BigInt(whole || '0') * scale +
+    BigInt(kept || '0') +
+    ((fraction[decimals] ?? '0') >= '5' ? 1n : 0n);
+  return ((units * 2n + scale) / (scale * 2n)).toString();
 }
 
 function wholeUnitsOf(absolute: number, decimals: number): bigint | number {
   const [whole = '0', fraction = ''] = absolute.toFixed(decimals).split('.');
-  return /^\d+$/.test(whole) ? BigInt(roundDigitsToWhole(whole, fraction)) : Math.round(absolute);
+  return /^\d+$/.test(whole)
+    ? BigInt(roundDigitsToWhole(whole, fraction, decimals))
+    : Math.round(absolute);
 }
 
 function normalizeCurrency(code?: Currency | string): Currency {

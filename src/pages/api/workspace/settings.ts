@@ -113,11 +113,6 @@ export const GET: APIRoute = async (context) => {
   }
 };
 
-/**
- * PUT /api/workspace/settings
- *
- * Updates workspace settings. Admin only for name changes.
- */
 export const PUT: APIRoute = async (context) => {
   try {
     const auth = getWorkspaceUser(context);

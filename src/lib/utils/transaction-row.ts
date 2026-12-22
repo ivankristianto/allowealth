@@ -82,13 +82,13 @@ export function formatRowAmount(amount: number, currency: string, isIncome: bool
     trimZeroFraction: true,
     symbol: false,
   });
+  if (showsAsZero(digits)) return digits;
   return `${isIncome ? '+' : MINUS_SIGN}${digits}`;
 }
 
 /** A signed net such as a ledger day total: "+986.917", "−1.514.922", or "0". */
 export function formatNetAmount(total: number, currency: string): string {
-  const signed = formatRowAmount(total, currency, total > 0);
-  return showsAsZero(signed) ? signed.slice(1) : signed;
+  return formatRowAmount(total, currency, total > 0);
 }
 
 /** Characters in a list's longest row amount, so its amount column can be sized to fit. */

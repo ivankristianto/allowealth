@@ -35,11 +35,10 @@ function toNumber(value: string | number, currency: Currency | string): number {
     return decimal.toNumber();
   }
 
-  const displayed =
-    typeof value === 'number'
-      ? decimal.toDecimalPlaces(CURRENCY_META[currency as Currency].decimals)
-      : decimal;
-  return displayed.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber();
+  return decimal
+    .toDecimalPlaces(CURRENCY_META[currency as Currency].decimals, Decimal.ROUND_HALF_UP)
+    .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+    .toNumber();
 }
 
 export function formatCurrency(
@@ -54,10 +53,9 @@ export function formatCurrency(
 export function formatExactCurrency(amount: string, currency: Currency): string {
   const meta = CURRENCY_META[currency];
   const decimals = displayDecimals(currency);
-  const rounded = (safeDecimal(amount) ?? new Decimal(0)).toDecimalPlaces(
-    decimals,
-    Decimal.ROUND_HALF_UP
-  );
+  const rounded = (safeDecimal(amount) ?? new Decimal(0))
+    .toDecimalPlaces(meta.decimals, Decimal.ROUND_HALF_UP)
+    .toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP);
   const [integer, fraction] = rounded.abs().toFixed(decimals).split('.');
   const whole = new Intl.NumberFormat(meta.locale).format(BigInt(integer));
   const fractionLabel = fraction && /[1-9]/.test(fraction) ? meta.decimalSeparator + fraction : '';

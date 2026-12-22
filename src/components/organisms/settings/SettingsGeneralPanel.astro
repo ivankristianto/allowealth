@@ -5,6 +5,8 @@ import { BuildingComplex, Info, Save } from '@lucide/astro';
 import { CURRENCY_META, CURRENCY_OPTIONS } from '@/lib/constants/currency';
 import TimezonePicker from '@/components/molecules/TimezonePicker.astro';
 import { switchSmClass } from '@/lib/ui/switch';
+import { formatCurrency } from '@/lib/formatting/currency';
+import { withHiddenDecimals } from '@/lib/formatting/hidden-decimals-context';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 
 export interface Props {
@@ -35,12 +37,6 @@ const lockedClass = 'cursor-not-allowed bg-surface-raised text-ink';
 const cardClass = 'card rounded-card border border-edge bg-surface shadow-sm';
 
 const SAMPLE_AMOUNT = 1234567.89;
-const sampleAmount = (code: Currency, decimals: number) =>
-  CURRENCY_META[code].symbol +
-  new Intl.NumberFormat(CURRENCY_META[code].locale, {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(SAMPLE_AMOUNT);
 const decimalCurrencies = [settings.currency, settings.secondaryCurrency]
   .filter((code): code is Currency => isValidCurrency(code))
   .filter((code) => CURRENCY_META[code].decimals > 0)
@@ -48,8 +44,8 @@ const decimalCurrencies = [settings.currency, settings.secondaryCurrency]
     code,
     name: CURRENCY_META[code].name,
     hidden: settings.hideDecimals.includes(code),
-    exact: sampleAmount(code, CURRENCY_META[code].decimals),
-    whole: sampleAmount(code, 0),
+    exact: withHiddenDecimals([], () => formatCurrency(SAMPLE_AMOUNT, code)),
+    whole: withHiddenDecimals([code], () => formatCurrency(SAMPLE_AMOUNT, code)),
   }));
 
 const weekStartOptions = [

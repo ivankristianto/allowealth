@@ -19,9 +19,11 @@ export function formatBudgetPercent(value: number): string {
 export function formatBudgetMoney(value: string | number, currency: Currency): string {
   const { decimals, decimalSeparator, locale, symbol } = CURRENCY_META[currency];
   const signed = String(value);
-  const [integer = '0', storedFraction = ''] = decimalRound(
-    decimalAbs(signed),
-    hidesDecimals(currency) ? 0 : Math.max(decimals, 2)
+  const absolute = decimalAbs(signed);
+  const [integer = '0', storedFraction = ''] = (
+    hidesDecimals(currency)
+      ? decimalRound(decimalRound(absolute, decimals), 0)
+      : decimalRound(absolute, Math.max(decimals, 2))
   ).split('.');
   const fraction =
     storedFraction.length > decimals && /^0+$/.test(storedFraction)
