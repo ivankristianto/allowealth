@@ -226,6 +226,8 @@ describe('buildTransactionRow in a ledger', () => {
         });
         expect(destination.title).toBe('USD 1,000.25 → Rp16.300.001');
         expect(destination.signedAmount).toBe('+16.300.001');
+        expect(destination.fullAmount).toBe('Rp16.300.001');
+        expect(destination.ariaLabel).toContain(', Rp16.300.001');
         expect(destination.exchangeRate).toBe('1 USD = 16.295,93 IDR\n1 IDR = 0.0000614 USD');
         expect(destination.editPayload).toMatchObject({
           amount: '1000.25',
