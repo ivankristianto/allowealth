@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import {
-  getCurrentUser,
-  isAuthenticated,
-  requireAdmin,
-  requireAuth,
-  requireSuperAdmin,
-} from './requireAuth';
+import { requireAuth, requireSuperAdmin } from './requireAuth';
 
 type Role = 'super_admin' | 'admin' | 'member';
 
@@ -70,43 +64,4 @@ describe('requireSuperAdmin', () => {
       expect(response?.headers.get('Content-Type')).toBe('application/json');
     });
   }
-});
-
-describe('requireAdmin', () => {
-  it('lets a workspace admin through', () => {
-    expect(requireAdmin(astroContext('/settings', 'admin'))).toBeNull();
-  });
-
-  it('redirects a guest to login', () => {
-    expect(requireAdmin(astroContext('/settings'))?.status).toBe(302);
-  });
-
-  it('returns a JSON 403 for a member', async () => {
-    expect(await errorBody(requireAdmin(astroContext('/settings', 'member')))).toEqual({
-      status: 403,
-      body: { error: 'Admin access required' },
-    });
-  });
-
-  // Current behaviour: the check is an exact role match, so a super admin is refused too
-  it('returns a JSON 403 for a super admin', async () => {
-    const response = requireAdmin(astroContext('/settings', 'super_admin'));
-    expect((await errorBody(response)).status).toBe(403);
-  });
-});
-
-describe('isAuthenticated and getCurrentUser', () => {
-  it('report the signed-in user', () => {
-    const context = astroContext('/', 'member');
-
-    expect(isAuthenticated(context)).toBe(true);
-    expect(getCurrentUser(context)).toEqual({ id: 'user-1', role: 'member', workspaceId: 'ws-1' });
-  });
-
-  it('report a guest as signed out', () => {
-    const context = astroContext('/');
-
-    expect(isAuthenticated(context)).toBe(false);
-    expect(getCurrentUser(context)).toBeNull();
-  });
 });

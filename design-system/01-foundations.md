@@ -221,11 +221,9 @@ const classes = `${tokenClasses.badgePadding} ${tokenClasses.textXs}`;
 ## Budget Status Mapping
 
 ```typescript
-import { type BudgetStatus } from '@/lib/utils/budget';
-import { toBudgetStatusClassName } from '@/lib/tokens';
+import { getBudgetStatus } from '@/lib/utils/budget';
 
-const status: BudgetStatus = 'exceeded';
-const className = toBudgetStatusClassName(status); // status-danger
+const { status, badgeVariant, label } = getBudgetStatus(120); // 'danger', 'exceeded', 'Over Budget'
 ```
 
 ### Full Scale

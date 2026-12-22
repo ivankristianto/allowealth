@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import {
   fireRangeHref,
   fireRangeLabel,
-  fireRangeMonthCount,
   fireRangeMonthOptions,
   resolveFireRange,
 } from './report-range';
@@ -76,9 +75,5 @@ describe('fire range helpers', () => {
     expect(options).toHaveLength(61);
     expect(options[0]).toEqual({ value: '2026-12', label: 'December 2026' });
     expect(options.at(-1)?.value).toBe('2021-12');
-  });
-
-  it('counts the months a range touches', () => {
-    expect(fireRangeMonthCount({ startMonth: '2025-12', endMonth: '2026-11' })).toBe(12);
   });
 });

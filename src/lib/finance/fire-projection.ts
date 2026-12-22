@@ -149,7 +149,3 @@ export function projectPortfolio(inputs: ProjectionInputs, options: ProjectionOp
 
   return { years, reachesPrimary, reachesConservative };
 }
-
-export function yearAtAge(projection: Projection, age: number): ProjectionYear | null {
-  return projection.years.find((year) => year.age === age) ?? null;
-}

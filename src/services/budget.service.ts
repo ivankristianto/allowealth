@@ -125,7 +125,7 @@ export class BudgetService {
     return getActiveSchema();
   }
 
-  private crud: ReturnType<typeof createCrudService<any, any, any>>;
+  private crud: ReturnType<typeof createCrudService<any>>;
   private workspaceMetaService: WorkspaceMetaService;
 
   /**
@@ -133,8 +133,7 @@ export class BudgetService {
    * @param db - Database instance (injected for testability)
    */
   constructor(private db: IDatabase) {
-    this.crud = createCrudService<any, any, any>(db, {
-      getTable: () => getActiveSchema().budgets,
+    this.crud = createCrudService<any>({
       getQuery: () => db.query.budgets,
       getId: () => getActiveSchema().budgets.id,
       getWorkspaceId: () => getActiveSchema().budgets.workspace_id,

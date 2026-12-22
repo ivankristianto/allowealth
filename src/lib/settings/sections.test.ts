@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import {
   SETTINGS_SECTIONS,
   groupsFor,
@@ -115,6 +115,18 @@ describe('legacy settings URLs', () => {
   it('sends /profile to the profile section and keeps the query', () => {
     expect(legacyProfileTarget(new URL('https://x.test/profile?x=1'))).toBe(
       '/settings/profile?x=1'
+    );
+  });
+});
+
+describe('settings area', () => {
+  it('never loads server diagnostics; Server Stats is a planned row there', () => {
+    for (const file of readdirSync('src/pages/settings')) {
+      const source = readFileSync(`src/pages/settings/${file}`, 'utf8');
+      expect(source).not.toContain('DiagnosticsService');
+    }
+    expect(readFileSync('src/pages/settings/data.astro', 'utf8')).toContain(
+      "title: 'Server stats'"
     );
   });
 });

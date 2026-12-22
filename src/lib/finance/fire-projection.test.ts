@@ -3,7 +3,6 @@ import {
   projectionHorizon,
   projectPortfolio,
   targetMultiple,
-  yearAtAge,
   type ProjectionInputs,
   type ProjectionOptions,
 } from './fire-projection';
@@ -166,13 +165,6 @@ describe('projectPortfolio', () => {
 });
 
 describe('projection helpers', () => {
-  it('finds the row for an age', () => {
-    const projection = projectPortfolio(inputs, options);
-
-    expect(yearAtAge(projection, 42)?.portfolio).toBe('1420');
-    expect(yearAtAge(projection, 70)).toBeNull();
-  });
-
   it('projects to the top of the target age range, at least five years', () => {
     expect(projectionHorizon('2026-06-15', 1986)).toBe(20);
     expect(projectionHorizon('2026-06-15', 1968)).toBe(5);

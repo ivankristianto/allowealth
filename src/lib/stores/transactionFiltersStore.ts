@@ -69,23 +69,3 @@ export function resetFilters(): void {
   };
   transactionFiltersStore.set(resetState);
 }
-
-/**
- * Check if any non-default filters are active
- * @returns true if any filter differs from default state
- */
-export function hasActiveFilters(): boolean {
-  const filters = transactionFiltersStore.get();
-  return (
-    filters.type !== 'expense' ||
-    filters.search !== '' ||
-    filters.user_id !== '' ||
-    filters.category_id !== '' ||
-    filters.category_ids.length > 0 ||
-    filters.account_id !== '' ||
-    filters.account_ids.length > 0 ||
-    filters.currency !== '' ||
-    filters.start_date !== '' ||
-    filters.end_date !== ''
-  );
-}

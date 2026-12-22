@@ -84,15 +84,6 @@ export class MemoryDriver implements CacheDriver {
     return value;
   }
 
-  clear(): void {
-    this.store.clear();
-    this.tags.clear();
-  }
-
-  getStats(): { size: number; tagCount: number } {
-    return { size: this.store.size, tagCount: this.tags.size };
-  }
-
   private removeKeyFromTags(key: string): void {
     for (const [tag, keys] of this.tags.entries()) {
       keys.delete(key);

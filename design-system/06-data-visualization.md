@@ -31,32 +31,18 @@ formatPercentage(85.5, 2); // "85.50%"
 
 ## Budget Status
 
-```typescript
-import { getBudgetStatusClass } from '@/lib/tokens';
-
-const budgetStatus = getBudgetStatusClass(percentage);
-// Returns: 'status-ok' | 'status-warning' | 'status-danger'
-```
-
 ```astro
 ---
+import Badge from '@/components/atoms/Badge.astro';
 import ProgressBar from '@/components/atoms/ProgressBar.astro';
-import { getBudgetStatusClass } from '@/lib/tokens';
+import { getBudgetStatus } from '@/lib/utils/budget';
 
-const budgetStatus = getBudgetStatusClass(percentage);
-const progressStatus =
-  budgetStatus === 'status-danger'
-    ? 'danger'
-    : budgetStatus === 'status-warning'
-      ? 'warning'
-      : 'ok';
+const budget = getBudgetStatus(percentage); // status: 'ok' | 'warning' | 'danger'
 ---
 
-<span class={getBudgetStatusClass(percentage)}>
-  {percentage < 80 ? 'Under budget' : percentage < 100 ? 'Near limit' : 'Over budget'}
-</span>
+<Badge variant={budget.badgeVariant}>{budget.label}</Badge>
 
-<ProgressBar value={percentage} status={progressStatus} showLabel ariaLabel="Budget usage" />
+<ProgressBar value={percentage} status={budget.status} showLabel ariaLabel="Budget usage" />
 ```
 
 ## Tables

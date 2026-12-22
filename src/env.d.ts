@@ -59,8 +59,6 @@ declare global {
 
   /// <reference types="vite/client" />
   interface ImportMetaEnv {
-    /** Base URL for API endpoints (default: /api) */
-    readonly PUBLIC_API_URL?: string;
     /** Public application origin used for auth redirects and email links */
     readonly PUBLIC_URL?: string;
     /** Public marketing site origin used for legal and marketing links */

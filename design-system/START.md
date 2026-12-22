@@ -174,18 +174,14 @@ sm: 640px   md: 768px   lg: 1024px   xl: 1280px   2xl: 1536px
 ```typescript
 formatCurrency(150000, 'IDR'); // "Rp150.000"
 formatPercentage(85.5, 2); // "85.50%"
-getBudgetStatusClass(percentage); // 'status-ok' | 'status-warning' | 'status-danger'
+getBudgetStatus(percentage).status; // 'ok' | 'warning' | 'danger'
 ```
 
 ### Status Helpers
 
 ```typescript
-import {
-  getBudgetStatusClass,
-  getProgressBarStatusColors,
-  getStatusBadgeClasses,
-  toBudgetStatusClassName,
-} from '@/lib/tokens';
+import { getProgressBarStatusColors } from '@/lib/tokens';
+import { getBudgetStatus } from '@/lib/utils/budget';
 ```
 
 ## Component Pattern
@@ -329,10 +325,10 @@ import { animate } from 'motion/mini';
 
 ### Budget Status
 
-```html
-<span class="{getBudgetStatusClass(percentage)}">
-  {percentage < 80 ? 'Under budget' : percentage < 100 ? 'Near limit' : 'Over budget'}
-</span>
+```astro
+<Badge variant={getBudgetStatus(percentage).badgeVariant}>
+  {getBudgetStatus(percentage).label}
+</Badge>
 ```
 
 ### Currency Display

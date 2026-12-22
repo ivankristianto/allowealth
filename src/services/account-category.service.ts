@@ -23,11 +23,10 @@ export class AccountCategoryService {
     return getActiveSchema();
   }
 
-  private crud: ReturnType<typeof createCrudService<any, any, any>>;
+  private crud: ReturnType<typeof createCrudService<any>>;
 
   constructor(private db: IDatabase) {
-    this.crud = createCrudService<any, any, any>(db, {
-      getTable: () => getActiveSchema().accountCategories,
+    this.crud = createCrudService<any>({
       getQuery: () => db.query.accountCategories,
       getId: () => getActiveSchema().accountCategories.id,
       getWorkspaceId: () => getActiveSchema().accountCategories.workspace_id,

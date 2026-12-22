@@ -22,11 +22,6 @@ describe('CacheKeys', () => {
     const key = CacheKeys.settings('user_456');
     expect(key).toBe('cache:settings:user_456');
   });
-
-  it('should build session key correctly', () => {
-    const key = CacheKeys.session('sid_789');
-    expect(key).toBe('cache:session:sid_789');
-  });
 });
 
 describe('hashFilters', () => {
@@ -62,9 +57,5 @@ describe('CacheTags', () => {
 
   it('should build user tag correctly', () => {
     expect(CacheTags.user('user_456')).toBe('user:user_456');
-  });
-
-  it('should build session tag correctly', () => {
-    expect(CacheTags.session('sid_789')).toBe('session:sid_789');
   });
 });

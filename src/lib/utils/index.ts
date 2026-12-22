@@ -30,30 +30,17 @@ export {
   formatPeriodLabel,
   formatDateTime,
   formatRelativeDate,
-  isFutureDate,
-  isPastDate,
   isToday,
-  getStartOfDay,
-  getEndOfDay,
-  getStartOfMonth,
-  getEndOfMonth,
-  getDaysBetween,
   getCurrentDateISO,
   // Month key utilities (MM-YYYY format)
   parseMonthKey,
   parseMonthKeyToISO,
   formatMonthKey,
-  createMonthKey,
   getCurrentMonthKey,
-  extractAvailableMonths,
   type AvailableMonth,
 } from './date';
 
-export {
-  transformTransaction,
-  safeParseAmount,
-  type DrizzleTransactionResult,
-} from './transaction';
+export { transformTransaction, type DrizzleTransactionResult } from './transaction';
 
 export {
   calculateDueDate,
@@ -79,6 +66,6 @@ export {
 } from './decimal';
 
 // Error logging utilities
-export { logError, sanitizeError, getSafeErrorMessage, type SanitizedError } from '@/lib/logger';
+export { logError } from '@/lib/logger';
 
 export { debounce, throttle } from './client';

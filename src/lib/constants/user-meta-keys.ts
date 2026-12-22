@@ -82,21 +82,6 @@ export const META_VALUE_SCHEMAS: Record<
   ),
 };
 
-const META_KEY_OPTIONS = [
-  USER_META_KEYS.SHOW_CONVERTED_TOTALS,
-  USER_META_KEYS.SHOW_INDIVIDUAL_CURRENCIES,
-  USER_META_KEYS.PHONE,
-  USER_META_KEYS.THEME,
-  USER_META_KEYS.PENDING_EMAIL,
-] as const;
-
-const INVALID_META_KEY_MESSAGE = `Invalid meta key. Must be one of: ${VALID_META_KEYS.join(', ')}`;
-
-export const metaKeySchema = pipe(
-  string(INVALID_META_KEY_MESSAGE),
-  picklist(META_KEY_OPTIONS, INVALID_META_KEY_MESSAGE)
-);
-
 export function isValidMetaKey(key: string): key is UserMetaKey {
   return VALID_META_KEYS.includes(key as UserMetaKey);
 }

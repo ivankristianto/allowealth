@@ -68,15 +68,14 @@ Three factories eliminate repetitive CRUD boilerplate:
 
 | Factory                | Purpose           | Example Use                           |
 | ---------------------- | ----------------- | ------------------------------------- |
-| `createCrudService()`  | Standard CRUD     | CategoryService, AccountService       |
+| `createCrudService()`  | Lookup by id      | CategoryService, BudgetService        |
 | `createMetaService()`  | Key-value storage | UserMetaService, WorkspaceMetaService |
-| `createTokenService()` | Token lifecycle   | Email verification, password reset    |
+| `createTokenService()` | Token lifecycle   | Email verification                    |
 
 Factories are configured per-entity:
 
 ```typescript
-this.crud = createCrudService<any, any, any>(db, {
-  getTable: () => getActiveSchema().categories,
+this.crud = createCrudService<any>({
   getQuery: () => db.query.categories,
   getId: () => getActiveSchema().categories.id,
   getWorkspaceId: () => getActiveSchema().categories.workspace_id,

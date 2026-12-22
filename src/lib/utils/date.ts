@@ -67,16 +67,9 @@ export function shortPeriodLabel(label: string): string {
     : `${MONTH_NAMES_SHORT[monthIndex]}${label.slice(MONTH_NAMES[monthIndex].length)}`;
 }
 
-/**
- * Format a date for display
- * @param date - Date to format
- * @param format - Format style ('short', 'long', 'iso', 'relative')
- * @param locale - Locale for formatting (default: 'en-US')
- * @returns Formatted date string
- */
 export function formatDate(
   date: Date | string,
-  format: 'short' | 'long' | 'iso' | 'relative' = 'short',
+  format: 'short' | 'relative' = 'short',
   locale: string = 'en-US'
 ): string {
   const dateObj = typeof date === 'string' ? new Date(date) : date;
@@ -94,17 +87,6 @@ export function formatDate(
           day: 'numeric',
         }) ?? dateObj.toLocaleDateString()
       );
-    case 'long':
-      return (
-        dateObj.toLocaleDateString(locale, {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        }) ?? dateObj.toLocaleDateString()
-      );
-    case 'iso':
-      return dateObj.toISOString().split('T')[0] ?? '';
     case 'relative':
       return formatRelativeDate(dateObj);
     default:
@@ -191,26 +173,6 @@ export function formatRelativeDate(date: Date): string {
 }
 
 /**
- * Check if a date is in the future
- * @param date - Date to check
- * @returns True if date is in the future
- */
-export function isFutureDate(date: Date | string): boolean {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  return dateObj > new Date();
-}
-
-/**
- * Check if a date is in the past
- * @param date - Date to check
- * @returns True if date is in the past
- */
-export function isPastDate(date: Date | string): boolean {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  return dateObj < new Date();
-}
-
-/**
  * Check if a date is today
  * @param date - Date to check
  * @returns True if date is today
@@ -223,59 +185,6 @@ export function isToday(date: Date | string): boolean {
     dateObj.getMonth() === today.getMonth() &&
     dateObj.getFullYear() === today.getFullYear()
   );
-}
-
-/**
- * Get the start of a date (midnight)
- * @param date - Date
- * @returns New date set to midnight of the given date
- */
-export function getStartOfDay(date: Date | string = new Date()): Date {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-}
-
-/**
- * Get the end of a date (end of day)
- * @param date - Date
- * @returns New date set to end of day of the given date
- */
-export function getEndOfDay(date: Date | string = new Date()): Date {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 23, 59, 59, 999);
-}
-
-/**
- * Get the start of a month
- * @param date - Date
- * @returns New date set to first day of the month at midnight
- */
-export function getStartOfMonth(date: Date | string = new Date()): Date {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  return new Date(dateObj.getFullYear(), dateObj.getMonth(), 1);
-}
-
-/**
- * Get the end of a month
- * @param date - Date
- * @returns New date set to last day of the month at end of day
- */
-export function getEndOfMonth(date: Date | string = new Date()): Date {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  return new Date(dateObj.getFullYear(), dateObj.getMonth() + 1, 0, 23, 59, 59, 999);
-}
-
-/**
- * Get days between two dates
- * @param startDate - Start date
- * @param endDate - End date
- * @returns Number of days between dates
- */
-export function getDaysBetween(startDate: Date | string, endDate: Date | string): number {
-  const start = typeof startDate === 'string' ? new Date(startDate) : startDate;
-  const end = typeof endDate === 'string' ? new Date(endDate) : endDate;
-  const diffMs = end.getTime() - start.getTime();
-  return Math.floor(diffMs / (1000 * 60 * 60 * 24));
 }
 
 // IANA names only; Intl also accepts raw offsets like "+07:00", which we don't want to store.
@@ -472,19 +381,6 @@ export function formatMonthKey(monthKey: string, locale: string = 'en-US'): stri
   return parsed.start.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
 }
 
-/**
- * Create a month key from a Date object
- *
- * @param date - Date object
- * @returns Month key in MM-YYYY format
- *
- * @example
- * createMonthKey(new Date(2026, 0, 15)) // "01-2026"
- */
-export function createMonthKey(date: Date): string {
-  return `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
-}
-
 /** The current month key (MM-YYYY) in `timeZone` (runtime zone if omitted). */
 export function getCurrentMonthKey(
   timeZone: string = getRuntimeTimeZone(),
@@ -500,58 +396,4 @@ export function getCurrentMonthKey(
 export interface AvailableMonth {
   key: string; // MM-YYYY format
   label: string; // Human-readable format (e.g., "January 2026")
-}
-
-/**
- * Extract available months from an array of items with transaction_date field.
- *
- * Used to build month selector dropdowns for filtering transactions.
- * Returns unique months sorted chronologically (oldest first).
- *
- * @param items - Array of objects with transaction_date property
- * @param locale - Locale for formatting labels (default: 'en-US')
- * @returns Array of available months with keys and labels, sorted chronologically
- *
- * @example
- * const transactions = [
- *   { transaction_date: '2026-01-15' },
- *   { transaction_date: '2026-02-20' },
- *   { transaction_date: '2026-01-05' }
- * ];
- * extractAvailableMonths(transactions);
- * // [
- * //   { key: '01-2026', label: 'January 2026' },
- * //   { key: '02-2026', label: 'February 2026' }
- * // ]
- */
-export function extractAvailableMonths<T extends { transaction_date: string | Date }>(
-  items: T[],
-  locale: string = 'en-US'
-): AvailableMonth[] {
-  const monthMap = new Map<string, string>();
-
-  items.forEach((item) => {
-    const date =
-      item.transaction_date instanceof Date
-        ? item.transaction_date
-        : new Date(item.transaction_date);
-
-    if (isNaN(date.getTime())) return;
-
-    const key = createMonthKey(date);
-    if (!monthMap.has(key)) {
-      monthMap.set(key, formatMonthKey(key, locale));
-    }
-  });
-
-  const sortedKeys = Array.from(monthMap.keys()).sort((a, b) => {
-    const [monthA, yearA] = a.split('-').map(Number);
-    const [monthB, yearB] = b.split('-').map(Number);
-    return yearA !== yearB ? yearA - yearB : monthA - monthB;
-  });
-
-  return sortedKeys.map((key) => ({
-    key,
-    label: monthMap.get(key) || key,
-  }));
 }

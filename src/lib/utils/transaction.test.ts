@@ -4,11 +4,7 @@
  */
 
 import { describe, test, expect } from 'bun:test';
-import {
-  transformTransaction,
-  safeParseAmount,
-  type DrizzleTransactionResult,
-} from './transaction';
+import { transformTransaction, type DrizzleTransactionResult } from './transaction';
 
 describe('transaction utilities', () => {
   describe('transformTransaction', () => {
@@ -114,49 +110,6 @@ describe('transaction utilities', () => {
       const result = transformTransaction(usdTransaction);
       expect(result.currency).toBe('USD');
       expect(result.amount).toBe('100.50');
-    });
-  });
-
-  describe('safeParseAmount', () => {
-    test('parses valid string amount', () => {
-      expect(safeParseAmount('100.50')).toBe(100.5);
-      expect(safeParseAmount('50000')).toBe(50000);
-      expect(safeParseAmount('0')).toBe(0);
-    });
-
-    test('handles number input', () => {
-      expect(safeParseAmount(100.5)).toBe(100.5);
-      expect(safeParseAmount(0)).toBe(0);
-      expect(safeParseAmount(-50)).toBe(-50);
-    });
-
-    test('returns 0 for invalid string', () => {
-      expect(safeParseAmount('invalid')).toBe(0);
-      expect(safeParseAmount('')).toBe(0);
-      expect(safeParseAmount('abc123')).toBe(0);
-    });
-
-    test('returns 0 for NaN', () => {
-      expect(safeParseAmount(NaN)).toBe(0);
-    });
-
-    test('handles negative amounts', () => {
-      expect(safeParseAmount('-100.50')).toBe(-100.5);
-      expect(safeParseAmount(-50)).toBe(-50);
-    });
-
-    test('handles decimal amounts', () => {
-      expect(safeParseAmount('99.99')).toBe(99.99);
-      expect(safeParseAmount('0.01')).toBe(0.01);
-    });
-
-    test('handles large numbers', () => {
-      expect(safeParseAmount('1000000000')).toBe(1000000000);
-      expect(safeParseAmount(1000000000)).toBe(1000000000);
-    });
-
-    test('handles scientific notation', () => {
-      expect(safeParseAmount('1e6')).toBe(1000000);
     });
   });
 });

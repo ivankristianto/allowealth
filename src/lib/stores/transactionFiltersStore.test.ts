@@ -3,7 +3,6 @@ import {
   transactionFiltersStore,
   initFiltersFromSSR,
   resetFilters,
-  hasActiveFilters,
   type TransactionFilters,
 } from './transactionFiltersStore';
 
@@ -88,69 +87,6 @@ describe('transactionFiltersStore', () => {
       expect(filters.category_ids).toEqual([]);
       expect(filters.account_ids).toEqual([]);
       expect(filters.page).toBe(1);
-    });
-  });
-
-  describe('hasActiveFilters', () => {
-    it('should return false when all filters are at default values', () => {
-      expect(hasActiveFilters()).toBe(false);
-    });
-
-    it('should return true when type is not expense', () => {
-      transactionFiltersStore.setKey('type', 'income');
-      expect(hasActiveFilters()).toBe(true);
-    });
-
-    it('should return true when search has a value', () => {
-      transactionFiltersStore.setKey('search', 'test');
-      expect(hasActiveFilters()).toBe(true);
-    });
-
-    it('should return true when user_id has a value', () => {
-      transactionFiltersStore.setKey('user_id', 'user-1');
-      expect(hasActiveFilters()).toBe(true);
-    });
-
-    it('should return true when category_id has a value', () => {
-      transactionFiltersStore.setKey('category_id', 'cat-1');
-      expect(hasActiveFilters()).toBe(true);
-    });
-
-    it('should return true when category_ids has values', () => {
-      transactionFiltersStore.setKey('category_ids', ['cat-1', 'cat-2']);
-      expect(hasActiveFilters()).toBe(true);
-    });
-
-    it('should return true when account_id has a value', () => {
-      transactionFiltersStore.setKey('account_id', 'account-1');
-      expect(hasActiveFilters()).toBe(true);
-    });
-
-    it('should return true when account_ids has values', () => {
-      transactionFiltersStore.setKey('account_ids', ['account-1', 'account-2']);
-      expect(hasActiveFilters()).toBe(true);
-    });
-
-    it('should return true when currency has a value', () => {
-      transactionFiltersStore.setKey('currency', 'IDR');
-      expect(hasActiveFilters()).toBe(true);
-    });
-
-    it('should return true when start_date has a value', () => {
-      transactionFiltersStore.setKey('start_date', '2024-01-01');
-      expect(hasActiveFilters()).toBe(true);
-    });
-
-    it('should return true when end_date has a value', () => {
-      transactionFiltersStore.setKey('end_date', '2024-12-31');
-      expect(hasActiveFilters()).toBe(true);
-    });
-
-    it('should return false when only page or month changes (non-filter state)', () => {
-      transactionFiltersStore.setKey('page', 5);
-      transactionFiltersStore.setKey('month', '2024-01');
-      // These are not considered "filters" as they don't filter the data set
-      expect(hasActiveFilters()).toBe(false);
     });
   });
 

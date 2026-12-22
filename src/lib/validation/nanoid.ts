@@ -14,40 +14,10 @@
  * - URL-safe, collision-resistant
  */
 
-/**
- * Validate nanoid format
- *
- * @param id - ID to validate
- * @param length - Expected length (default: 21)
- * @returns true if valid nanoid format
- *
- * @example
- * isValidNanoid('V1StGXR8_Z5jdHi6B-myT'); // true
- * isValidNanoid('invalid@id'); // false
- * isValidNanoid('short'); // false
- */
-export function isValidNanoid(id: string, length: number = 21): boolean {
+export function isValidNanoid(id: string): boolean {
   if (!id || typeof id !== 'string') {
     return false;
   }
 
-  const pattern = new RegExp(`^[A-Za-z0-9_-]{${length}}$`);
-  return pattern.test(id);
-}
-
-/**
- * Validate and throw error if invalid
- *
- * @param id - ID to validate
- * @param fieldName - Field name for error message (default: 'ID')
- * @throws Error if invalid nanoid format
- *
- * @example
- * validateNanoid('V1StGXR8_Z5jdHi6B-myT', 'Category ID'); // passes
- * validateNanoid('invalid', 'Category ID'); // throws: "Invalid Category ID format. Expected 21-character nanoid."
- */
-export function validateNanoid(id: string, fieldName: string = 'ID'): void {
-  if (!isValidNanoid(id)) {
-    throw new Error(`Invalid ${fieldName} format. Expected 21-character nanoid.`);
-  }
+  return /^[A-Za-z0-9_-]{21}$/.test(id);
 }

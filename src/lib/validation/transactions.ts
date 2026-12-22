@@ -2,21 +2,14 @@ import {
   check,
   date,
   forward,
-  integer,
   maxLength,
-  maxValue,
   minLength,
-  minValue,
   nullable,
-  number,
-  object,
   optional,
   pipe,
   regex,
   strictObject,
   string,
-  transform,
-  union,
   type BaseIssue,
   type BaseSchema,
   type InferInput,
@@ -49,50 +42,6 @@ export const dateStringValidation = pipe(
     const parsedDate = new Date(`${value}T00:00:00.000Z`);
     return !Number.isNaN(parsedDate.getTime()) && value <= getLatestDateISO();
   }, 'Invalid date or date cannot be in the future')
-);
-
-const limitValidation = optional(
-  pipe(
-    union([
-      number(),
-      pipe(
-        string(),
-        regex(/^-?\d+$/, 'Limit must be an integer'),
-        transform((value) => Number(value))
-      ),
-    ]),
-    integer('Limit must be an integer'),
-    minValue(1, 'Limit must be at least 1'),
-    maxValue(100, 'Limit cannot exceed 100')
-  )
-);
-
-const offsetValidation = optional(
-  pipe(
-    union([
-      number(),
-      pipe(
-        string(),
-        regex(/^-?\d+$/, 'Offset must be an integer'),
-        transform((value) => Number(value))
-      ),
-    ]),
-    integer('Offset must be an integer'),
-    minValue(0, 'Offset must be non-negative')
-  )
-);
-
-const filterDateValidation = optional(
-  pipe(
-    union([
-      date(),
-      pipe(
-        string(),
-        transform((value) => new Date(value))
-      ),
-    ]),
-    check((value) => !Number.isNaN(value.getTime()), 'Invalid date')
-  )
 );
 
 function buildCreateTransactionSchema<TSchema extends BaseSchema<Date, Date, BaseIssue<unknown>>>(
@@ -209,28 +158,3 @@ export const updateTransactionAPISchema = strictObject({
     pipe(string(), maxLength(500, 'Description must not exceed 500 characters'))
   ),
 });
-
-export const transactionFilterSchema = pipe(
-  object({
-    type: optional(transactionTypeEnum),
-    category_id: optional(string()),
-    account_id: optional(string()),
-    currency: optional(currencyEnum),
-    start_date: filterDateValidation,
-    end_date: filterDateValidation,
-    limit: limitValidation,
-    offset: offsetValidation,
-  }),
-  forward(
-    check(
-      (data) =>
-        data.start_date === undefined ||
-        data.end_date === undefined ||
-        data.end_date >= data.start_date,
-      'End date must be after start date'
-    ),
-    ['end_date'] as const
-  )
-);
-
-export type TransactionFilter = InferOutput<typeof transactionFilterSchema>;

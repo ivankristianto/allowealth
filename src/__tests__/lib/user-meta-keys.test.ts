@@ -5,7 +5,6 @@ import {
   META_VALUE_SCHEMAS,
   META_DEFAULTS,
   VALID_META_KEYS,
-  metaKeySchema,
   validateMetaValue,
 } from '@/lib/constants/user-meta-keys';
 
@@ -16,10 +15,6 @@ describe('USER_META_KEYS.THEME', () => {
 
   it('THEME is in VALID_META_KEYS', () => {
     expect(VALID_META_KEYS).toContain('theme');
-  });
-
-  it('metaKeySchema accepts "theme"', () => {
-    expect(parse(metaKeySchema, 'theme')).toBe('theme');
   });
 
   it('META_VALUE_SCHEMAS.theme accepts all four valid values', () => {

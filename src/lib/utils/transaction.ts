@@ -93,14 +93,3 @@ export function transformTransaction(t: DrizzleTransactionResult): TransactionOu
     created_by_user_name: t.createdBy?.name,
   };
 }
-
-/**
- * Safely parse an amount value to number
- *
- * @param amount - Amount value (string or number)
- * @returns Parsed number, or 0 if invalid
- */
-export function safeParseAmount(amount: string | number): number {
-  const parsed = typeof amount === 'string' ? parseFloat(amount) : amount;
-  return isNaN(parsed) ? 0 : parsed;
-}

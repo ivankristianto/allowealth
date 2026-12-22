@@ -38,7 +38,6 @@ export { invalidateTags } from './invalidate';
 
 // Type exports
 export type { CacheDriver, CacheSetOptions, CacheConfig } from './types';
-export { DEFAULT_CACHE_CONFIG } from './types';
 
 // Driver exports (for testing/custom usage)
 export { MemoryDriver } from './drivers/memory';

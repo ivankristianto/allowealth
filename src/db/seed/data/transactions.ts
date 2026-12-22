@@ -510,20 +510,5 @@ export function getExpensePlanForMonth(monthIndex: number) {
   };
 }
 
-export function calculatePlannedMonthlyCashflow(monthIndex: number) {
-  const incomeTotal = getIncomeTemplateForMonth(monthIndex).reduce(
-    (sum, entry) => sum + entry.amount,
-    0
-  );
-  const expensePlan = getExpensePlanForMonth(monthIndex);
-
-  return {
-    incomeTotal,
-    expenseTotal: expensePlan.totalPlannedExpenses,
-    netSavings: incomeTotal - expensePlan.totalPlannedExpenses,
-    profileLabel: expensePlan.profile.label,
-  };
-}
-
 // Backwards-compatible export used by benchmark seeding.
 export const INCOME_TEMPLATES = INCOME_PATTERNS;

@@ -32,11 +32,7 @@ export { formatAccountType, getAccountTypeLabel, ACCOUNT_TYPE_LABELS } from './a
 // Re-export Input/Update/Filter types from validation (single source of truth)
 export type { CreateCategoryInput, UpdateCategoryInput, CategoryFilter } from '@/lib/validation';
 
-export type {
-  CreateTransactionInput,
-  UpdateTransactionInput,
-  TransactionFilter,
-} from '@/lib/validation';
+export type { CreateTransactionInput, UpdateTransactionInput } from '@/lib/validation';
 
 // Recurring
 export type {

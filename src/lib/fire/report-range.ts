@@ -5,7 +5,6 @@ import {
   isMonthKey,
   lastDayOfMonth,
   monthRange,
-  monthsBetween,
 } from '@/lib/finance/months';
 import { formatPeriodLabel, shortPeriodLabel } from '@/lib/utils/date';
 
@@ -104,8 +103,4 @@ export function fireRangeMonthOptions(
   return monthRange(addMonths(currentMonth, -FIRE_RANGE_HISTORY_MONTHS), currentMonth)
     .reverse()
     .map((value) => ({ value, label: formatPeriodLabel(value) }));
-}
-
-export function fireRangeMonthCount(range: Pick<FireRange, 'startMonth' | 'endMonth'>): number {
-  return monthsBetween(range.startMonth, range.endMonth) + 1;
 }

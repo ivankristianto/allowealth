@@ -101,24 +101,4 @@ describe('MemoryDriver', () => {
       expect(await driver.getAndDelete('missing')).toBeNull();
     });
   });
-
-  describe('clear', () => {
-    it('should clear all entries', async () => {
-      await driver.set('key1', 'value1');
-      await driver.set('key2', 'value2');
-      driver.clear();
-      expect(await driver.get('key1')).toBeNull();
-      expect(await driver.get('key2')).toBeNull();
-    });
-  });
-
-  describe('getStats', () => {
-    it('should return cache statistics', async () => {
-      await driver.set('key1', 'value1');
-      await driver.set('key2', 'value2');
-      const stats = driver.getStats();
-      expect(stats.size).toBe(2);
-      expect(stats.tagCount).toBe(0);
-    });
-  });
 });

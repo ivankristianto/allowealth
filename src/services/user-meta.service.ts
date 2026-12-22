@@ -192,17 +192,6 @@ export class UserMetaService {
   // ============================================================================
 
   /**
-   * Get whether to show converted totals
-   *
-   * @param userId - User ID
-   * @returns Boolean (default true)
-   */
-  async getShowConvertedTotals(userId: string): Promise<boolean> {
-    const value = await this.getUserMeta(userId, USER_META_KEYS.SHOW_CONVERTED_TOTALS);
-    return metaValueToBoolean(value, true);
-  }
-
-  /**
    * Set whether to show converted totals
    *
    * @param userId - User ID

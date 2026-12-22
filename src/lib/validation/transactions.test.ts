@@ -3,7 +3,6 @@ import { parse } from 'valibot';
 import {
   createTransactionAPISchema,
   createTransactionSchema,
-  transactionFilterSchema,
   updateTransactionAPISchema,
   updateTransactionSchema,
 } from './transactions';
@@ -44,20 +43,6 @@ describe('transaction validation', () => {
         transaction_date: '2099-03-10',
       })
     ).toThrow();
-  });
-
-  it('coerces filter inputs for dates, limit, and offset', () => {
-    const parsed = parse(transactionFilterSchema, {
-      limit: '10',
-      offset: '5',
-      start_date: '2020-01-01',
-      end_date: '2020-01-15',
-    });
-
-    expect(parsed.limit).toBe(10);
-    expect(parsed.offset).toBe(5);
-    expect(parsed.start_date).toBeInstanceOf(Date);
-    expect(parsed.end_date).toBeInstanceOf(Date);
   });
 
   describe('amount', () => {

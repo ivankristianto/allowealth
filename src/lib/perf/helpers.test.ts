@@ -1,13 +1,6 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { PerfCollector } from './collector';
-import {
-  trackQuery,
-  trackService,
-  trackQuerySync,
-  trackServiceSync,
-  trackPhase,
-  trackPhaseSync,
-} from './helpers';
+import { trackQuery, trackService, trackPhase, trackPhaseSync } from './helpers';
 
 describe('helpers', () => {
   // Callers pass Astro.locals.perf, which is absent outside a request
@@ -15,8 +8,6 @@ describe('helpers', () => {
     ['trackQuery', (perf) => trackQuery('q', perf, async () => 'result')],
     ['trackService', (perf) => trackService('S', perf, async () => 'result')],
     ['trackPhase', (perf) => trackPhase('p', perf, async () => 'result')],
-    ['trackQuerySync', (perf) => trackQuerySync('q', perf, () => 'result')],
-    ['trackServiceSync', (perf) => trackServiceSync('S', perf, () => 'result')],
     ['trackPhaseSync', (perf) => trackPhaseSync('p', perf, () => 'result')],
   ];
   for (const [name, run] of WITHOUT_COLLECTOR) {
@@ -124,101 +115,6 @@ describe('helpers', () => {
         await trackService('FailingService', perf, async () => {
           await new Promise((resolve) => setTimeout(resolve, 5));
           throw new Error('Service failed');
-        });
-      } catch {
-        // Expected error
-      }
-
-      const services = perf.getServices();
-      expect(services).toHaveLength(1);
-      expect(services[0].name).toBe('FailingService');
-    });
-  });
-
-  describe('trackQuerySync', () => {
-    test('executes sync function and returns result', () => {
-      const result = trackQuerySync('syncQuery', perf, () => {
-        return 42;
-      });
-
-      expect(result).toBe(42);
-    });
-
-    test('records query timing', () => {
-      // Do some computation to ensure measurable time
-      trackQuerySync('computeQuery', perf, () => {
-        let sum = 0;
-        for (let i = 0; i < 10000; i++) {
-          sum += i;
-        }
-        return sum;
-      });
-
-      const queries = perf.getDbQueries();
-      expect(queries).toHaveLength(1);
-      expect(queries[0].name).toBe('computeQuery');
-      expect(queries[0].durationMs).toBeGreaterThanOrEqual(0);
-    });
-
-    test('propagates errors', () => {
-      expect(() =>
-        trackQuerySync('failingQuery', perf, () => {
-          throw new Error('Sync query failed');
-        })
-      ).toThrow('Sync query failed');
-    });
-
-    test('records timing even when error thrown', () => {
-      try {
-        trackQuerySync('failingQuery', perf, () => {
-          throw new Error('Sync query failed');
-        });
-      } catch {
-        // Expected error
-      }
-
-      const queries = perf.getDbQueries();
-      expect(queries).toHaveLength(1);
-      expect(queries[0].name).toBe('failingQuery');
-    });
-  });
-
-  describe('trackServiceSync', () => {
-    test('executes sync function and returns result', () => {
-      const result = trackServiceSync('SyncService', perf, () => {
-        return { formatted: 'value' };
-      });
-
-      expect(result).toEqual({ formatted: 'value' });
-    });
-
-    test('records service timing', () => {
-      trackServiceSync('ComputeService', perf, () => {
-        let sum = 0;
-        for (let i = 0; i < 10000; i++) {
-          sum += i;
-        }
-        return sum;
-      });
-
-      const services = perf.getServices();
-      expect(services).toHaveLength(1);
-      expect(services[0].name).toBe('ComputeService');
-      expect(services[0].durationMs).toBeGreaterThanOrEqual(0);
-    });
-
-    test('propagates errors', () => {
-      expect(() =>
-        trackServiceSync('FailingService', perf, () => {
-          throw new Error('Sync service failed');
-        })
-      ).toThrow('Sync service failed');
-    });
-
-    test('records timing even when error thrown', () => {
-      try {
-        trackServiceSync('FailingService', perf, () => {
-          throw new Error('Sync service failed');
         });
       } catch {
         // Expected error

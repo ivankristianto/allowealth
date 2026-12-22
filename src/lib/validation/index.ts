@@ -26,18 +26,7 @@ export {
   PASSWORD_REQUIREMENTS,
   PASSWORD_REGEX_SOURCES,
   PASSWORD_ERROR_MESSAGES,
-  PASSWORD_VALID_REGEX,
-  isPasswordValid,
-  getPasswordValidation,
-  getPasswordStrength,
-  PASSWORD_EXAMPLES,
 } from './password';
-
-// Client-side password validation (matches server-side validation)
-export {
-  validatePasswordClient,
-  isPasswordValid as isPasswordValidClient,
-} from './client-password';
 
 // Client-side form validation (shared validation for registration and other forms)
 export {
@@ -89,10 +78,8 @@ export {
   updateTransactionSchema,
   createTransactionAPISchema,
   updateTransactionAPISchema,
-  transactionFilterSchema,
   type CreateTransactionInput,
   type UpdateTransactionInput,
-  type TransactionFilter,
 } from './transactions';
 
 export {

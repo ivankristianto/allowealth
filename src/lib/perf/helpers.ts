@@ -82,41 +82,6 @@ export async function trackService<T>(
 }
 
 /**
- * Wrap a synchronous operation and record its timing as a DB query
- *
- * Useful for synchronous database operations that don't use async/await.
- *
- * @param name - Query identifier
- * @param perf - PerfCollector instance (nullable)
- * @param fn - Synchronous function to execute and time
- * @returns The result of the function
- *
- * @example
- * ```typescript
- * const count = trackQuerySync('countUsers', perf, () => {
- *   return db.prepare('SELECT COUNT(*) FROM users').get();
- * });
- * ```
- */
-export function trackQuerySync<T>(
-  name: string,
-  perf: PerfCollector | null | undefined,
-  fn: () => T
-): T {
-  if (!perf) {
-    return fn();
-  }
-
-  const start = performance.now();
-  try {
-    return fn();
-  } finally {
-    const duration = performance.now() - start;
-    perf.recordDbQuery(name, duration);
-  }
-}
-
-/**
  * Wrap an async page-level processing phase and record its timing.
  * Use for non-DB, non-service CPU work like data transforms,
  * serialization, or complex computations.
@@ -183,40 +148,5 @@ export function trackPhaseSync<T>(
   } finally {
     const duration = performance.now() - start;
     perf.recordPhase(name, duration);
-  }
-}
-
-/**
- * Wrap a synchronous service operation and record its timing
- *
- * Useful for synchronous service operations.
- *
- * @param name - Service operation name
- * @param perf - PerfCollector instance (nullable)
- * @param fn - Synchronous function to execute and time
- * @returns The result of the function
- *
- * @example
- * ```typescript
- * const formatted = trackServiceSync('FormatService.format', perf, () => {
- *   return formatService.formatCurrency(amount);
- * });
- * ```
- */
-export function trackServiceSync<T>(
-  name: string,
-  perf: PerfCollector | null | undefined,
-  fn: () => T
-): T {
-  if (!perf) {
-    return fn();
-  }
-
-  const start = performance.now();
-  try {
-    return fn();
-  } finally {
-    const duration = performance.now() - start;
-    perf.recordService(name, duration);
   }
 }

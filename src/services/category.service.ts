@@ -27,15 +27,14 @@ export class CategoryService {
     return getActiveSchema();
   }
 
-  private crud: ReturnType<typeof createCrudService<any, any, any>>;
+  private crud: ReturnType<typeof createCrudService<any>>;
 
   /**
    * Create a new CategoryService with database injection
    * @param db - Database instance (injected for testability)
    */
   constructor(private db: IDatabase) {
-    this.crud = createCrudService<any, any, any>(db, {
-      getTable: () => getActiveSchema().categories,
+    this.crud = createCrudService<any>({
       getQuery: () => db.query.categories,
       getId: () => getActiveSchema().categories.id,
       getWorkspaceId: () => getActiveSchema().categories.workspace_id,

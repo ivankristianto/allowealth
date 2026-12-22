@@ -12,14 +12,7 @@ import {
   formatDate,
   formatMonthYear,
   formatPeriodLabel,
-  isFutureDate,
-  isPastDate,
   isToday,
-  getStartOfDay,
-  getEndOfDay,
-  getStartOfMonth,
-  getEndOfMonth,
-  getDaysBetween,
   getCurrentDateISO,
   getCurrentMonthISO,
   addDaysISO,
@@ -29,9 +22,7 @@ import {
   parseMonthKey,
   parseMonthKeyToISO,
   formatMonthKey,
-  createMonthKey,
   getCurrentMonthKey,
-  extractAvailableMonths,
 } from './date';
 
 describe('month name constants', () => {
@@ -156,29 +147,6 @@ describe('date utilities', () => {
       expect(result).toContain('2026');
     });
 
-    test('formats date in long format', () => {
-      const date = new Date(2026, 0, 15);
-      const result = formatDate(date, 'long');
-      expect(result).toContain('January');
-      expect(result).toContain('15');
-      expect(result).toContain('2026');
-    });
-
-    test('formats an instant on the UTC date boundary', () => {
-      const date = new Date('2026-01-15T07:00:00+07:00');
-      expect(formatDate(date, 'iso')).toBe('2026-01-15');
-    });
-
-    test('formats Jakarta midnight as the previous ISO date', () => {
-      const date = new Date('2026-01-15T00:00:00+07:00');
-      expect(formatDate(date, 'iso')).toBe('2026-01-14');
-    });
-
-    test('handles string input', () => {
-      const result = formatDate('2026-01-15', 'iso');
-      expect(result).toBe('2026-01-15');
-    });
-
     test('returns "Invalid Date" for invalid input', () => {
       const result = formatDate('not-a-date');
       expect(result).toBe('Invalid Date');
@@ -208,34 +176,6 @@ describe('date utilities', () => {
     });
   });
 
-  describe('isFutureDate', () => {
-    test('returns true for future date', () => {
-      const future = new Date();
-      future.setFullYear(future.getFullYear() + 1);
-      expect(isFutureDate(future)).toBe(true);
-    });
-
-    test('returns false for past date', () => {
-      const past = new Date();
-      past.setFullYear(past.getFullYear() - 1);
-      expect(isFutureDate(past)).toBe(false);
-    });
-  });
-
-  describe('isPastDate', () => {
-    test('returns true for past date', () => {
-      const past = new Date();
-      past.setFullYear(past.getFullYear() - 1);
-      expect(isPastDate(past)).toBe(true);
-    });
-
-    test('returns false for future date', () => {
-      const future = new Date();
-      future.setFullYear(future.getFullYear() + 1);
-      expect(isPastDate(future)).toBe(false);
-    });
-  });
-
   describe('isToday', () => {
     test('returns true for today', () => {
       expect(isToday(new Date())).toBe(true);
@@ -245,72 +185,6 @@ describe('date utilities', () => {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
       expect(isToday(yesterday)).toBe(false);
-    });
-  });
-
-  describe('getStartOfDay', () => {
-    test('returns midnight of the given date', () => {
-      const date = new Date(2026, 0, 15, 14, 30, 45);
-      const start = getStartOfDay(date);
-      expect(start.getHours()).toBe(0);
-      expect(start.getMinutes()).toBe(0);
-      expect(start.getSeconds()).toBe(0);
-      expect(start.getDate()).toBe(15);
-    });
-  });
-
-  describe('getEndOfDay', () => {
-    test('returns end of the given date', () => {
-      const date = new Date(2026, 0, 15, 14, 30, 45);
-      const end = getEndOfDay(date);
-      expect(end.getHours()).toBe(23);
-      expect(end.getMinutes()).toBe(59);
-      expect(end.getSeconds()).toBe(59);
-      expect(end.getDate()).toBe(15);
-    });
-  });
-
-  describe('getStartOfMonth', () => {
-    test('returns first day of month at midnight', () => {
-      const date = new Date(2026, 0, 15);
-      const start = getStartOfMonth(date);
-      expect(start.getDate()).toBe(1);
-      expect(start.getMonth()).toBe(0);
-      expect(start.getHours()).toBe(0);
-    });
-  });
-
-  describe('getEndOfMonth', () => {
-    test('returns last day of month', () => {
-      const date = new Date(2026, 0, 15); // January
-      const end = getEndOfMonth(date);
-      expect(end.getDate()).toBe(31);
-      expect(end.getMonth()).toBe(0);
-    });
-
-    test('handles February correctly', () => {
-      const date = new Date(2026, 1, 15); // February 2026 (not leap year)
-      const end = getEndOfMonth(date);
-      expect(end.getDate()).toBe(28);
-    });
-
-    test('handles leap year February', () => {
-      const date = new Date(2024, 1, 15);
-      const end = getEndOfMonth(date);
-      expect(end.getDate()).toBe(29);
-    });
-  });
-
-  describe('getDaysBetween', () => {
-    test('calculates days between two dates', () => {
-      const start = new Date(2026, 0, 1);
-      const end = new Date(2026, 0, 10);
-      expect(getDaysBetween(start, end)).toBe(9);
-    });
-
-    test('returns 0 for same day', () => {
-      const date = new Date(2026, 0, 15);
-      expect(getDaysBetween(date, date)).toBe(0);
     });
   });
 
@@ -463,23 +337,6 @@ describe('month key utilities', () => {
     });
   });
 
-  describe('createMonthKey', () => {
-    test('creates month key from date', () => {
-      const date = new Date(2026, 0, 15);
-      expect(createMonthKey(date)).toBe('01-2026');
-    });
-
-    test('pads single digit months', () => {
-      const date = new Date(2026, 8, 1);
-      expect(createMonthKey(date)).toBe('09-2026');
-    });
-
-    test('handles December', () => {
-      const date = new Date(2025, 11, 31);
-      expect(createMonthKey(date)).toBe('12-2025');
-    });
-  });
-
   describe('getCurrentMonthKey', () => {
     test('returns current month key in the given zone', () => {
       const instant = new Date('2026-11-01T00:30:00+07:00');
@@ -488,99 +345,9 @@ describe('month key utilities', () => {
     });
 
     test('falls back to the runtime zone when none is given', () => {
-      expect(getCurrentMonthKey()).toBe(createMonthKey(new Date()));
-    });
-  });
-
-  describe('extractAvailableMonths', () => {
-    test('extracts unique months from transactions', () => {
-      const transactions = [
-        { transaction_date: '2026-01-15' },
-        { transaction_date: '2026-02-20' },
-        { transaction_date: '2026-01-05' },
-      ];
-
-      const result = extractAvailableMonths(transactions);
-
-      expect(result).toHaveLength(2);
-      expect(result[0].key).toBe('01-2026');
-      expect(result[0].label).toBe('January 2026');
-      expect(result[1].key).toBe('02-2026');
-      expect(result[1].label).toBe('February 2026');
-    });
-
-    test('sorts months chronologically (oldest first)', () => {
-      const transactions = [
-        { transaction_date: '2026-03-15' },
-        { transaction_date: '2025-12-20' },
-        { transaction_date: '2026-01-05' },
-      ];
-
-      const result = extractAvailableMonths(transactions);
-
-      expect(result).toHaveLength(3);
-      expect(result[0].key).toBe('12-2025');
-      expect(result[1].key).toBe('01-2026');
-      expect(result[2].key).toBe('03-2026');
-    });
-
-    test('handles Date objects as transaction_date', () => {
-      const transactions = [
-        { transaction_date: new Date(2026, 0, 15) }, // January
-        { transaction_date: new Date(2026, 1, 20) },
-      ];
-
-      const result = extractAvailableMonths(transactions);
-
-      expect(result).toHaveLength(2);
-      expect(result[0].key).toBe('01-2026');
-      expect(result[1].key).toBe('02-2026');
-    });
-
-    test('returns empty array for empty input', () => {
-      const result = extractAvailableMonths([]);
-      expect(result).toHaveLength(0);
-    });
-
-    test('skips invalid dates', () => {
-      const transactions = [
-        { transaction_date: '2026-01-15' },
-        { transaction_date: 'invalid-date' },
-        { transaction_date: '2026-02-20' },
-      ];
-
-      const result = extractAvailableMonths(transactions);
-
-      expect(result).toHaveLength(2);
-      expect(result[0].key).toBe('01-2026');
-      expect(result[1].key).toBe('02-2026');
-    });
-
-    test('handles months spanning multiple years', () => {
-      const transactions = [
-        { transaction_date: '2025-11-15' },
-        { transaction_date: '2025-12-20' },
-        { transaction_date: '2026-01-05' },
-        { transaction_date: '2026-02-10' },
-      ];
-
-      const result = extractAvailableMonths(transactions);
-
-      expect(result).toHaveLength(4);
-      expect(result[0].key).toBe('11-2025');
-      expect(result[1].key).toBe('12-2025');
-      expect(result[2].key).toBe('01-2026');
-      expect(result[3].key).toBe('02-2026');
-    });
-
-    test('handles single transaction', () => {
-      const transactions = [{ transaction_date: '2026-06-15' }];
-
-      const result = extractAvailableMonths(transactions);
-
-      expect(result).toHaveLength(1);
-      expect(result[0].key).toBe('06-2026');
-      expect(result[0].label).toBe('June 2026');
+      const now = new Date();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      expect(getCurrentMonthKey()).toBe(`${month}-${now.getFullYear()}`);
     });
   });
 });

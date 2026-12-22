@@ -56,9 +56,3 @@ export interface CacheConfig {
   /** Default TTL in seconds (default: 3600) */
   defaultTtl?: number;
 }
-
-/** Default cache configuration */
-export const DEFAULT_CACHE_CONFIG: CacheConfig = {
-  driver: 'memory',
-  defaultTtl: 3600,
-};

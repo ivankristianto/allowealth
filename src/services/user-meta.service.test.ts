@@ -285,57 +285,6 @@ describe('UserMetaService', () => {
   });
 
   describe('Type-safe wrappers', () => {
-    describe('getShowConvertedTotals', () => {
-      it('should return boolean true when set to "true"', async () => {
-        const mockDb = createMockDb({
-          userMeta: {
-            findFirst: mock(() =>
-              Promise.resolve({
-                ...mockMeta,
-                meta_key: USER_META_KEYS.SHOW_CONVERTED_TOTALS,
-                meta_value: 'true',
-              })
-            ),
-            findMany: mock(() => Promise.resolve([])),
-          },
-        });
-
-        const service = new UserMetaService(mockDb as any);
-        const result = await service.getShowConvertedTotals('user-1');
-
-        expect(result).toBe(true);
-      });
-
-      it('should return boolean false when set to "false"', async () => {
-        const mockDb = createMockDb({
-          userMeta: {
-            findFirst: mock(() =>
-              Promise.resolve({
-                ...mockMeta,
-                meta_key: USER_META_KEYS.SHOW_CONVERTED_TOTALS,
-                meta_value: 'false',
-              })
-            ),
-            findMany: mock(() => Promise.resolve([])),
-          },
-        });
-
-        const service = new UserMetaService(mockDb as any);
-        const result = await service.getShowConvertedTotals('user-1');
-
-        expect(result).toBe(false);
-      });
-
-      it('should return default true when not set', async () => {
-        const mockDb = createMockDb();
-
-        const service = new UserMetaService(mockDb as any);
-        const result = await service.getShowConvertedTotals('user-1');
-
-        expect(result).toBe(true);
-      });
-    });
-
     describe('getUserSettings', () => {
       it('should return all settings as typed object', async () => {
         const mockDb = createMockDb({

@@ -66,9 +66,6 @@ export const CacheKeys = {
   /** User settings: cache:settings:{userId} */
   settings: (userId: string): string => `${PREFIX}:settings:${userId}`,
 
-  /** Session: cache:session:{sessionId} */
-  session: (sessionId: string): string => `${PREFIX}:session:${sessionId}`,
-
   /** Layout data (categories, accounts, settings): cache:layout:{workspaceId}:{userId} */
   layout: (workspaceId: string, userId: string): string =>
     `${PREFIX}:layout:${workspaceId}:${userId}`,

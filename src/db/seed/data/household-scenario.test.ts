@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { DEMO_ADMIN, DEMO_MEMBER } from '../config';
 import { getAccountTypes, getLoanAccounts, getPaymentAccounts } from './accounts';
 import { INCOME_CATEGORIES } from './categories';
-import { calculatePlannedMonthlyCashflow, getIncomeTemplateForMonth } from './transactions';
+import { getIncomeTemplateForMonth } from './transactions';
 
 describe('default household seed scenario', () => {
   it('keeps access limited to dad and mom in the default seed', () => {
@@ -45,16 +45,6 @@ describe('default household seed scenario', () => {
     ] as const) {
       expect(incomeCategoryNames.includes(name)).toBe(true);
     }
-  });
-
-  it('cycles through months with both surplus and deficit household cashflow', () => {
-    const nets = Array.from({ length: 6 }, (_, monthIndex) => {
-      const monthlyCashflow = calculatePlannedMonthlyCashflow(monthIndex);
-      return monthlyCashflow.netSavings;
-    });
-
-    expect(nets.some((value) => value > 0)).toBe(true);
-    expect(nets.some((value) => value < 0)).toBe(true);
   });
 
   it('pays both parents and passive income sources into the BCA - 2332 plan', () => {

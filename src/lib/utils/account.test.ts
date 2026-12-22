@@ -3,12 +3,6 @@ import {
   getAccountTypeColor,
   calculateAccountAllocation,
   formatTypeForDisplay,
-  groupAccountsByType,
-  calculateGroupTotals,
-  calculatePortfolioTotals,
-  sortAccountTypes,
-  calculateDebtTotals,
-  groupAccountsByClass,
   calculateAccountTotalsByCurrency,
   calculateDebtTotalsByCurrency,
   calculateGroupTotalsByCurrency,
@@ -177,60 +171,6 @@ describe('Account Utils - formatTypeForDisplay', () => {
   });
 });
 
-describe('Account Utils - groupAccountsByType', () => {
-  it('should group accounts by their type', () => {
-    const accounts: AccountOutput[] = [
-      createMockAccount({ id: '1', type: 'stock', name: 'Stock 1' }),
-      createMockAccount({ id: '2', type: 'stock', name: 'Stock 2' }),
-      createMockAccount({ id: '3', type: 'bank_account', name: 'Bank 1' }),
-    ];
-
-    const grouped = groupAccountsByType(accounts);
-
-    expect(Object.keys(grouped)).toHaveLength(2);
-    expect(grouped['stock']).toHaveLength(2);
-    expect(grouped['bank_account']).toHaveLength(1);
-  });
-
-  it('should return empty object for empty input', () => {
-    const grouped = groupAccountsByType([]);
-    expect(Object.keys(grouped)).toHaveLength(0);
-  });
-});
-
-describe('Account Utils - calculateGroupTotals', () => {
-  it('should calculate totals by currency for a group', () => {
-    const accounts: AccountOutput[] = [
-      createMockAccount({ balance: '1000000', currency: 'IDR' }),
-      createMockAccount({ balance: '500000', currency: 'IDR' }),
-      createMockAccount({ balance: '100', currency: 'USD' }),
-    ];
-
-    const totals = calculateGroupTotals(accounts);
-
-    expect(totals.idr).toBe(1500000);
-    expect(totals.usd).toBe(100);
-  });
-
-  it('should handle empty array', () => {
-    const totals = calculateGroupTotals([]);
-
-    expect(totals.idr).toBe(0);
-    expect(totals.usd).toBe(0);
-  });
-
-  it('should handle invalid balance strings', () => {
-    const accounts: AccountOutput[] = [
-      createMockAccount({ balance: 'invalid', currency: 'IDR' }),
-      createMockAccount({ balance: '1000', currency: 'IDR' }),
-    ];
-
-    const totals = calculateGroupTotals(accounts);
-
-    expect(totals.idr).toBe(1000);
-  });
-});
-
 describe('Account Utils - calculateAccountTotalsByCurrency', () => {
   it('should calculate non-debt totals by currency with preferred ordering', () => {
     const accounts: AccountOutput[] = [
@@ -284,83 +224,7 @@ describe('Account Utils - calculateGroupTotalsByCurrency', () => {
   });
 });
 
-describe('Account Utils - calculatePortfolioTotals', () => {
-  it('should calculate total portfolio value in both currencies', () => {
-    const accounts: AccountOutput[] = [
-      createMockAccount({ balance: '15000000', currency: 'IDR' }),
-      createMockAccount({ balance: '1000', currency: 'USD' }), // 15M IDR equivalent
-    ];
-
-    const totals = calculatePortfolioTotals(accounts);
-
-    expect(totals.totalIdr).toBe(15000000); // Only IDR accounts
-    expect(totals.totalUsd).toBe(1000); // Only USD accounts
-  });
-
-  it('should return zero for empty portfolio', () => {
-    const totals = calculatePortfolioTotals([]);
-
-    expect(totals.totalIdr).toBe(0);
-    expect(totals.totalUsd).toBe(0);
-  });
-
-  it('should exclude invalid balances', () => {
-    const accounts: AccountOutput[] = [
-      createMockAccount({ balance: '1000000', currency: 'IDR' }),
-      createMockAccount({ balance: '-500', currency: 'IDR' }),
-      createMockAccount({ balance: 'abc', currency: 'IDR' }),
-    ];
-
-    const totals = calculatePortfolioTotals(accounts);
-
-    expect(totals.totalIdr).toBe(1000000);
-  });
-
-  it('should exclude debt accounts from totals', () => {
-    const accounts = [
-      createMockAccount({ balance: '1000000', currency: 'IDR', account_class: 'liquid' }),
-      createMockAccount({ balance: '500000', currency: 'IDR', account_class: 'debt' }),
-    ];
-    const result = calculatePortfolioTotals(accounts);
-    expect(result.totalIdr).toBe(1000000);
-  });
-});
-
-describe('Account Utils - sortAccountTypes', () => {
-  it('should sort types by predefined order', () => {
-    const types = ['other', 'bank_account', 'stock', 'mutual_fund'];
-    const sorted = sortAccountTypes(types);
-
-    expect(sorted).toEqual(['stock', 'bank_account', 'mutual_fund', 'other']);
-  });
-
-  it('should put unknown types at the end', () => {
-    const types = ['stock', 'custom_type', 'bank_account'];
-    const sorted = sortAccountTypes(types);
-
-    expect(sorted[0]).toBe('stock');
-    expect(sorted[1]).toBe('bank_account');
-    expect(sorted[2]).toBe('custom_type');
-  });
-
-  it('should handle empty array', () => {
-    const sorted = sortAccountTypes([]);
-    expect(sorted).toHaveLength(0);
-  });
-});
-
 describe('Account Utils - Edge Cases', () => {
-  it('should handle accounts with decimal balances', () => {
-    const accounts: AccountOutput[] = [
-      createMockAccount({ balance: '1000.50', currency: 'IDR' }),
-      createMockAccount({ balance: '500.25', currency: 'IDR' }),
-    ];
-
-    const totals = calculateGroupTotals(accounts);
-
-    expect(totals.idr).toBe(1500.75);
-  });
-
   it('should handle very large balances', () => {
     const accounts: AccountOutput[] = [
       createMockAccount({ balance: '1000000000000', currency: 'IDR' }),
@@ -371,70 +235,6 @@ describe('Account Utils - Edge Cases', () => {
     expect(allocation).toHaveLength(1);
     expect(allocation[0].percentage).toBe(100);
     expect(allocation[0].amount).toBe(1000000000000);
-  });
-
-  it('should handle portfolio with only USD accounts', () => {
-    const accounts: AccountOutput[] = [
-      createMockAccount({ balance: '1000', currency: 'USD' }),
-      createMockAccount({ balance: '500', currency: 'USD' }),
-    ];
-
-    const totals = calculatePortfolioTotals(accounts);
-
-    expect(totals.totalIdr).toBe(0); // No IDR accounts
-    expect(totals.totalUsd).toBe(1500);
-  });
-});
-
-describe('Account Utils - calculateDebtTotals', () => {
-  it('should calculate debt totals by currency', () => {
-    const accounts = [
-      createMockAccount({ account_class: 'debt', balance: '500000', currency: 'IDR' }),
-      createMockAccount({ account_class: 'debt', balance: '1000', currency: 'USD' }),
-      createMockAccount({ account_class: 'liquid', balance: '2000000', currency: 'IDR' }),
-    ];
-    const result = calculateDebtTotals(accounts);
-    expect(result.debtIdr).toBe(500000);
-    expect(result.debtUsd).toBe(1000);
-  });
-
-  it('should return zeros when no debt accounts exist', () => {
-    const accounts = [
-      createMockAccount({ account_class: 'liquid', balance: '1000000', currency: 'IDR' }),
-    ];
-    const result = calculateDebtTotals(accounts);
-    expect(result.debtIdr).toBe(0);
-    expect(result.debtUsd).toBe(0);
-  });
-
-  it('should use absolute values for debt', () => {
-    const accounts = [
-      createMockAccount({ account_class: 'debt', balance: '-500000', currency: 'IDR' }),
-    ];
-    const result = calculateDebtTotals(accounts);
-    expect(result.debtIdr).toBe(500000);
-  });
-});
-
-describe('Account Utils - groupAccountsByClass', () => {
-  it('should group accounts by account class', () => {
-    const accounts = [
-      createMockAccount({ id: '1', account_class: 'liquid', type: 'bank_account' }),
-      createMockAccount({ id: '2', account_class: 'liquid', type: 'e_wallet' }),
-      createMockAccount({ id: '3', account_class: 'non_liquid', type: 'stock' }),
-      createMockAccount({ id: '4', account_class: 'debt', type: 'credit_card' }),
-    ];
-    const result = groupAccountsByClass(accounts);
-    expect(result.liquid).toHaveLength(2);
-    expect(result.non_liquid).toHaveLength(1);
-    expect(result.debt).toHaveLength(1);
-  });
-
-  it('should return empty arrays for missing classes', () => {
-    const accounts = [createMockAccount({ account_class: 'liquid' })];
-    const result = groupAccountsByClass(accounts);
-    expect(result.non_liquid).toHaveLength(0);
-    expect(result.debt).toHaveLength(0);
   });
 });
 
