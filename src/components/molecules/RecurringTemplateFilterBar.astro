@@ -1,10 +1,10 @@
 ---
 import Button from '@/components/atoms/Button.astro';
 import SearchInput from '@/components/atoms/SearchInput.astro';
-import type { RecurringScheduleTab } from '@/lib/recurring/overview-params';
+import type { RecurringTemplateTab } from '@/lib/recurring/overview-params';
 
 export interface Props {
-  type?: RecurringScheduleTab;
+  type?: RecurringTemplateTab;
   search?: string;
   cancelledCount?: number;
   showCancelled?: boolean;
@@ -12,7 +12,7 @@ export interface Props {
 
 const { type = 'income', search = '', cancelledCount = 0, showCancelled = false } = Astro.props;
 
-const tabs: Array<{ value: RecurringScheduleTab; label: string }> = [
+const tabs: Array<{ value: RecurringTemplateTab; label: string }> = [
   { value: 'income', label: 'Income' },
   { value: 'expense', label: 'Expenses' },
 ];

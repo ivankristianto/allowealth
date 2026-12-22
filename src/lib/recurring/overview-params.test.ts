@@ -45,7 +45,13 @@ describe('parseRecurringOverviewParams', () => {
     expect(parse('page=abc').page).toBe(1);
   });
 
-  it('opens the Schedules list on Income, including old links that ask for all', () => {
+  it('opens each view from the URL', () => {
+    expect(parse('view=list').view).toBe('list');
+    expect(parse('view=calendar').view).toBe('calendar');
+    expect(parse('view=templates').view).toBe('templates');
+  });
+
+  it('opens the template list on Income, including old links that ask for all', () => {
     expect(parse('').type).toBe('income');
     expect(parse('type=all').type).toBe('income');
     expect(parse('type=expense').type).toBe('expense');

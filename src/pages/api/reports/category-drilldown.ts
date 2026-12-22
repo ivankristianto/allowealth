@@ -213,7 +213,6 @@ export const GET: APIRoute = async (context) => {
           total: categoryTransactionsData.totalCount,
           limit: categoryTransactionsData.limit,
           offset: categoryTransactionsData.offset,
-          hasMore: categoryTransactionsData.hasMore,
         },
       });
 

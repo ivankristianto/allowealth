@@ -9,10 +9,15 @@ import {
   isRejectedHtmlRenderRequest,
 } from '@/lib/api/renderResponse';
 import { renderPartials } from '@/lib/islands/partials';
-import { RECURRING_OVERVIEW_PARTIALS, loadRecurringOverview } from '@/lib/recurring/overview';
+import {
+  RECURRING_OVERVIEW_PARTIALS,
+  loadRecurringOverview,
+  recurringViewParts,
+} from '@/lib/recurring/overview';
 import {
   formatRecurringMonthLabel,
   parseRecurringOverviewParams,
+  writeRecurringOverviewParams,
 } from '@/lib/recurring/overview-params';
 import RecurringStatsPartial from '@/components/partials/RecurringStatsPartial.astro';
 import ScheduledIncomeDuplicates from '@/components/molecules/ScheduledIncomeDuplicates.astro';
@@ -50,7 +55,12 @@ export const GET: APIRoute = async (context) => {
     const monthLabel = formatRecurringMonthLabel(params.month);
     const [year, month] = params.month.split('-').map(Number);
 
-    const data = await loadRecurringOverview(auth.workspaceId, params, parts, context.locals.perf);
+    const data = await loadRecurringOverview(
+      auth.workspaceId,
+      params,
+      recurringViewParts(params.view, parts),
+      context.locals.perf
+    );
 
     const container = await AstroContainer.create();
     const html: Record<string, string> = {};
@@ -91,7 +101,9 @@ export const GET: APIRoute = async (context) => {
       });
     }
     if (data.templates) {
+      const pageParams = writeRecurringOverviewParams(new URLSearchParams(), params);
       html.templates = await container.renderToString(RecurringTemplateListPartial, {
+        request: new Request(new URL(`/recurring?${pageParams}`, url)),
         props: { ...data.templates, search: params.search },
       });
     }

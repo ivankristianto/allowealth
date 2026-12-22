@@ -9,6 +9,7 @@
  */
 
 import CategoryIcon from '../atoms/CategoryIcon.astro';
+import PaginationPartial from './PaginationPartial.astro';
 import Badge from '../atoms/Badge.astro';
 import EmptyState from '../atoms/EmptyState.astro';
 import ProgressBar from '../atoms/ProgressBar.astro';
@@ -43,7 +44,6 @@ export interface Props {
   total: number;
   limit: number;
   offset: number;
-  hasMore: boolean;
   /** Today (YYYY-MM-DD) in the workspace zone, for Today/Yesterday labels */
   todayIso?: string;
 }
@@ -61,7 +61,6 @@ const {
   total,
   limit,
   offset,
-  hasMore,
   todayIso,
 } = Astro.props;
 
@@ -106,15 +105,12 @@ const progressStatus: 'ok' | 'warning' | 'danger' = balance.overspent
   ? 'danger'
   : (budgetStatus?.status ?? 'ok');
 const remainingColorClass = balance.overspent ? 'text-danger' : 'text-success';
-import Button from '@/components/atoms/Button.astro';
 ---
 
 <div
   data-category-drilldown-content
   data-drilldown-offset={offset}
   data-drilldown-limit={limit}
-  data-drilldown-has-more={hasMore ? 'true' : 'false'}
-  data-drilldown-total={total}
   class="flex flex-col gap-6"
 >
   {/* Header with category info */}
@@ -204,11 +200,7 @@ import Button from '@/components/atoms/Button.astro';
   {/* Transactions Section */}
   <div class="bg-surface-raised/50 rounded-card border border-edge/50 overflow-hidden">
     <div class="px-6 pt-6 pb-4">
-      <h3
-        class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-bold text-ink-muted"
-        data-drilldown-page-status
-        tabindex="-1"
-      >
+      <h3 class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-bold text-ink-muted">
         <span class="uppercase tracking-widest">Transactions</span>
         <span class="text-xs">
           Showing {transactions.length === 0 ? 0 : offset + 1}–
@@ -237,32 +229,16 @@ import Button from '@/components/atoms/Button.astro';
       />
     )}
 
-    <div class="flex justify-end border-t border-edge-subtle px-6 py-2">
-      <div class="flex gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="rounded-xl border-0"
-          data-drilldown-page="prev"
-          disabled={offset <= 0}
-          aria-label="Previous drilldown page"
-        >
-          Prev
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="rounded-xl border-0"
-          data-drilldown-page="next"
-          disabled={!hasMore}
-          aria-label="Next drilldown page"
-        >
-          Next
-        </Button>
-      </div>
-    </div>
+    <PaginationPartial
+      label="Category transactions"
+      total={total}
+      limit={limit}
+      page={Math.floor(offset / limit) + 1}
+      totalPages={Math.ceil(total / limit)}
+      linkPages={false}
+      hideSummary
+      showSinglePage
+    />
   </div>
 
   {/* Close action */}

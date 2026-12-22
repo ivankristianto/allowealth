@@ -1,0 +1,35 @@
+---
+export interface ViewNavItem {
+  label: string;
+  href: string;
+  active: boolean;
+  attributes?: Record<string, string>;
+}
+
+export interface Props {
+  label: string;
+  items: ViewNavItem[];
+}
+
+const { label, items } = Astro.props;
+---
+
+<nav
+  class="grid w-full auto-cols-fr grid-flow-col gap-0.5 rounded-xl bg-surface-strong/60 p-1 sm:w-fit sm:auto-cols-auto"
+  aria-label={label}
+  data-testid="view-nav"
+>
+  {items.map((item) => (
+    <a
+      href={item.href}
+      class:list={[
+        'flex min-h-11 items-center justify-center rounded-lg px-1.5 text-center text-sm font-semibold whitespace-nowrap transition-colors sm:px-4',
+        item.active ? 'bg-surface text-primary shadow-sm' : 'text-ink-muted hover:text-ink',
+      ]}
+      aria-current={item.active ? 'page' : undefined}
+      {...item.attributes}
+    >
+      {item.label}
+    </a>
+  ))}
+</nav>

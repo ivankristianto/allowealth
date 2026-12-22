@@ -37,7 +37,6 @@ export const GET: APIRoute = async (context) => {
       container.renderToString(RecentTransactionsList, { props: view.transactions }),
       container.renderToString(AccountsWidget, { props: view.accounts }),
       container.renderToString(RecurringBillsWidget, {
-        props: { className: 'border border-edge' },
         locals: { user: locals.user, perf: locals.perf },
       }),
     ]);

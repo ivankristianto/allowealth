@@ -9,6 +9,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import Card from '@/components/atoms/Card.astro';
 import AdminLedger from '@/components/organisms/AdminLedger.astro';
+import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import Button from '@/components/atoms/Button.astro';
 import { db, auditLogs, users, workspaces } from '@/db';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
@@ -278,8 +279,6 @@ const totalPages = Math.max(1, Math.ceil(total / limit));
 const page = Math.min(requestedPage, totalPages);
 const offset = (page - 1) * limit;
 const hasActiveFilters = Boolean(search || actionFilter || entityTypeFilter || workspaceIdFilter);
-const isFirstPage = page <= 1;
-const isLastPage = page >= totalPages;
 
 let logsQuery = (db as any)
   .select({
@@ -325,23 +324,6 @@ const displayLogs: DisplayAuditLog[] = logs.map((log) => {
     changedFields,
   };
 });
-
-function buildQueryString(pageNum: number): string {
-  const params = new URLSearchParams();
-  params.set('page', String(pageNum));
-  if (search) params.set('search', search);
-  if (actionFilter) params.set('action', actionFilter);
-  if (entityTypeFilter) params.set('entityType', entityTypeFilter);
-  if (workspaceIdFilter) params.set('workspaceId', workspaceIdFilter);
-  return `/admin/audit-logs?${params.toString()}`;
-}
-
-const visibleStart = Math.max(1, page - 4);
-const visibleEnd = Math.min(totalPages, visibleStart + 8);
-const pageNumbers = Array.from(
-  { length: Math.max(0, visibleEnd - visibleStart + 1) },
-  (_, index) => visibleStart + index
-);
 ---
 
 <AdminLayout
@@ -549,63 +531,12 @@ const pageNumbers = Array.from(
       </AdminLedger>
     </section>
 
-    {totalPages > 1 && (
-      <nav aria-label="Pagination">
-        <div class="flex flex-wrap items-center justify-center gap-2">
-          {isFirstPage ? (
-            <Button
-              variant="ghost"
-              className="rounded-lg sm:rounded-xl min-h-11 border-edge bg-surface text-ink"
-              type="button"
-              disabled
-            >
-              Previous
-            </Button>
-          ) : (
-            <a
-              href={buildQueryString(Math.max(1, page - 1))}
-              class="button rounded-lg sm:rounded-xl min-h-11"
-            >
-              Previous
-            </a>
-          )}
-
-          <div class="hidden lg:flex items-center gap-2">
-            <div class="inline-flex items-stretch">
-              {pageNumbers.map((pageNum) => (
-                <a
-                  href={buildQueryString(pageNum)}
-                  class:list={['button rounded-lg min-h-11', { 'button-active': pageNum === page }]}
-                  aria-current={pageNum === page ? 'page' : undefined}
-                >
-                  {pageNum}
-                </a>
-              ))}
-            </div>
-          </div>
-          <div class="sm:hidden text-sm text-ink-muted px-2">
-            Page {page} of {totalPages}
-          </div>
-
-          {isLastPage ? (
-            <Button
-              variant="ghost"
-              className="rounded-lg sm:rounded-xl min-h-11 border-edge bg-surface text-ink"
-              type="button"
-              disabled
-            >
-              Next
-            </Button>
-          ) : (
-            <a
-              href={buildQueryString(Math.min(totalPages, page + 1))}
-              class="button rounded-lg sm:rounded-xl min-h-11"
-            >
-              Next
-            </a>
-          )}
-        </div>
-      </nav>
-    )}
+    <PaginationPartial
+      total={total}
+      limit={limit}
+      page={page}
+      totalPages={totalPages}
+      hideSummary
+    />
   </div>
 </AdminLayout>

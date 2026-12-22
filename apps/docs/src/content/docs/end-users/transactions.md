@@ -176,7 +176,8 @@ A transfer is one entry that shows in both accounts. It is not income or an expe
 
 Transaction lists paginate when you have more than 25 records. Use the pagination controls at the bottom:
 
-- **Previous** / **Next** - Navigate pages
+- **Previous** / **Next** - Move one page
+- **First page** / **Last page** (double arrows) - Jump to either end
 - **Page indicator** - Shows current page and total pages
 
 ## Troubleshooting

@@ -36,6 +36,7 @@ import {
   buildFilterChips,
   filtersOneAccount,
   matchingSummary,
+  writeTransactionListParams,
 } from '@/lib/utils/transaction-filter-chips';
 import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import { isValidCurrency } from '@/lib/constants/currency';
@@ -283,7 +284,15 @@ export const GET: APIRoute = async (context) => {
       }
 
       if (partial === 'all' || partial === 'pagination') {
+        const pageUrl = new URL('/transactions', url);
+        writeTransactionListParams(pageUrl.searchParams, {
+          ...activeFilters,
+          type: filters.type ?? 'expense',
+          month: startDate ? `${startDate.slice(5, 7)}-${startDate.slice(0, 4)}` : '',
+          page,
+        });
         const paginationHtml = await container.renderToString(PaginationPartial, {
+          request: new Request(pageUrl),
           props: {
             total,
             limit,

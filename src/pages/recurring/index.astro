@@ -16,14 +16,16 @@ import RecurringStatsPartial from '@/components/partials/RecurringStatsPartial.a
 import ScheduledIncomeDuplicates from '@/components/molecules/ScheduledIncomeDuplicates.astro';
 import RecurringTemplateFilterBar from '@/components/molecules/RecurringTemplateFilterBar.astro';
 import IslandRegion from '@/components/atoms/IslandRegion.astro';
-import Button from '@/components/atoms/Button.astro';
-import { CalendarDays, List, Plus, TrendingUp } from '@lucide/astro';
+import NewRecurringButton from '@/components/molecules/NewRecurringButton.astro';
+import RecurringViewNav from '@/components/molecules/RecurringViewNav.astro';
 import { DEFAULT_CURRENCY, isValidCurrency } from '@/lib/constants/currency';
 import { RECURRING_LOOKAHEAD_MONTHS } from '@/lib/recurring/lookahead';
-import { loadRecurringOverview } from '@/lib/recurring/overview';
+import { loadRecurringOverview, recurringViewParts } from '@/lib/recurring/overview';
 import {
   formatRecurringMonthLabel,
   parseRecurringOverviewParams,
+  writeRecurringOverviewParams,
+  type RecurringView,
 } from '@/lib/recurring/overview-params';
 import { categoryService, accountService, scheduleService, workspaceMetaService } from '@/services';
 
@@ -111,17 +113,13 @@ function parseRecurringTemplatePrefill(inputUrl: URL): RecurringTemplatePrefill 
 const perf = Astro.locals.perf;
 
 const [overview, categories, accounts, paymentChoices] = await Promise.all([
-  loadRecurringOverview(
-    user.workspaceId,
-    overviewParams,
-    ['stats', 'pending', 'calendar', 'upcoming', 'templates'],
-    perf
-  ),
+  loadRecurringOverview(user.workspaceId, overviewParams, recurringViewParts(view), perf),
   categoryService.findAll(user.workspaceId, { is_active: true }, perf),
   accountService.findAll(user.workspaceId, undefined, perf),
   scheduleService.paymentFormChoices(user.workspaceId),
 ]);
-const { summary, pending, calendar, upcoming, templates } = overview as Required<typeof overview>;
+const { summary, duplicates = [], pending, calendar, upcoming, templates } = overview;
+const hasHoldings = (pending ?? calendar)?.scheduled.has_holdings ?? false;
 
 const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value ?? '';
 const activeCurrency = isValidCurrency(activeCurrencyCookie)
@@ -130,20 +128,15 @@ const activeCurrency = isValidCurrency(activeCurrencyCookie)
 const convertPrefill = parseRecurringTemplatePrefill(url);
 
 const currencies = Array.from(new Set(accounts.map((account) => account.currency))).filter(Boolean);
-const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
+const documentTitles: Record<RecurringView, string> = {
+  list: 'Recurring',
+  calendar: 'Recurring Calendar',
+  templates: 'Recurring Templates',
+};
 ---
 
-<ProtectedLayout title="Recurring" currentPath="/recurring">
-  <PeriodNavigator
-    slot="header"
-    options={periodOptions}
-    selected={selectedPeriod}
-    ariaLabel="Select month"
-    inputName="month"
-    className="mx-auto lg:mx-0"
-    newestFirst
-    compactMobile
-  />
+<ProtectedLayout title="Recurring" documentTitle={documentTitles[view]} currentPath="/recurring">
+  <NewRecurringButton slot="header-actions" />
 
   <div
     id="recurring-page"
@@ -152,66 +145,39 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
     data-currency={activeCurrency}
     data-convert-prefill={convertPrefill ? JSON.stringify(convertPrefill) : undefined}
   >
-    <div aria-live="polite" aria-atomic="true">
-      <IslandRegion name="stats" id="recurring-stats-container" class="inert:opacity-50">
-        <RecurringStatsPartial summary={summary} monthLabel={selectedMonthLabel} />
-      </IslandRegion>
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <RecurringViewNav
+        active={view}
+        carried={writeRecurringOverviewParams(new URLSearchParams(), overviewParams)}
+      />
+      {view !== 'templates' && (
+        <PeriodNavigator
+          options={periodOptions}
+          selected={selectedPeriod}
+          ariaLabel="Select month"
+          inputName="month"
+          className="w-full justify-between sm:w-fit"
+          newestFirst
+          dense
+        />
+      )}
     </div>
-    {/* Outside the live region: a reload would read the whole warning aloud */}
-    <IslandRegion name="duplicates" id="recurring-duplicates-container" class="empty:hidden">
-      <ScheduledIncomeDuplicates templates={overview.duplicates ?? []} />
-    </IslandRegion>
 
-    <section aria-label="Recurring occurrences" class="space-y-2">
-      <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <div
-          class="inline-flex items-center rounded-xl border border-edge bg-surface p-0.5"
-          role="group"
-          aria-label="Recurring view"
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={`${viewButtonClass} ${view === 'list' ? 'button-active' : ''}`}
-            data-recurring-view="list"
-            aria-controls="recurring-list-view"
-            aria-pressed={view === 'list'}
-          >
-            <List size={14} aria-hidden="true" />
-            Queue
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={`${viewButtonClass} ${view === 'calendar' ? 'button-active' : ''}`}
-            data-recurring-view="calendar"
-            aria-controls="recurring-calendar-view"
-            aria-pressed={view === 'calendar'}
-          >
-            <CalendarDays size={14} aria-hidden="true" />
-            Calendar
-          </Button>
+    {summary && (
+      <>
+        <div aria-live="polite" aria-atomic="true">
+          <IslandRegion name="stats" id="recurring-stats-container" class="inert:opacity-50">
+            <RecurringStatsPartial summary={summary} monthLabel={selectedMonthLabel} />
+          </IslandRegion>
         </div>
-        <div class="flex flex-wrap items-center gap-1">
-          <Button variant="ghost" size="sm" href="#recurring-schedules" className={viewButtonClass}>
-            Schedules
-          </Button>
-          <Button variant="ghost" size="sm" href="/recurring/forecast" className={viewButtonClass}>
-            <TrendingUp size={14} class="hidden sm:block" aria-hidden="true" />
-            Forecast
-          </Button>
-        </div>
-      </div>
+        <IslandRegion name="duplicates" id="recurring-duplicates-container" class="empty:hidden">
+          <ScheduledIncomeDuplicates templates={duplicates} />
+        </IslandRegion>
+      </>
+    )}
 
-      <div
-        id="recurring-list-view"
-        role="region"
-        aria-label="Recurring queue"
-        hidden={view !== 'list'}
-        aria-hidden={view !== 'list'}
-      >
+    {pending && (
+      <section id="recurring-list-view" aria-label="Recurring queue">
         <IslandRegion name="pending" id="recurring-pending-list-container" class="inert:opacity-50">
           <RecurringPendingList
             occurrences={pending.occurrences}
@@ -223,15 +189,11 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
             typeFilter={overviewParams.pending}
           />
         </IslandRegion>
-      </div>
+      </section>
+    )}
 
-      <div
-        id="recurring-calendar-view"
-        role="region"
-        aria-label="Recurring calendar"
-        hidden={view !== 'calendar'}
-        aria-hidden={view !== 'calendar'}
-      >
+    {calendar && (
+      <section id="recurring-calendar-view" aria-label="Recurring calendar">
         <IslandRegion name="calendar" id="recurring-calendar-container" class="inert:opacity-50">
           <RecurringCalendar
             calendarData={calendar.days}
@@ -242,51 +204,35 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
             todayIso={todayIso}
           />
         </IslandRegion>
-      </div>
-    </section>
+      </section>
+    )}
 
-    <IslandRegion name="upcoming" id="recurring-upcoming-container" class="inert:opacity-50">
-      <RecurringUpcomingList months={upcoming.months} />
-    </IslandRegion>
-
-    <section
-      id="recurring-schedules"
-      tabindex="-1"
-      aria-labelledby="recurring-schedules-title"
-      class="scroll-mt-24 space-y-3 border-t border-edge pt-3"
-    >
-      <div class="flex flex-wrap items-center justify-between gap-x-3">
-        <h2 id="recurring-schedules-title" class="text-base font-semibold text-ink">
-          Schedules
-        </h2>
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          className="min-h-11 rounded-xl"
-          data-open-recurring-template
-          aria-label="Create new recurring transaction"
-        >
-          <Plus size={16} aria-hidden="true" />
-          New Recurring
-        </Button>
-      </div>
-
-      {/* Keep search focus while the list reloads. */}
-      <RecurringTemplateFilterBar
-        type={overviewParams.type}
-        search={overviewParams.search}
-        cancelledCount={templates.cancelledCount}
-        showCancelled={templates.showCancelled}
-      />
-      <IslandRegion
-        name="templates"
-        id="recurring-template-list-container"
-        class="inert:opacity-50"
-      >
-        <RecurringTemplateList {...templates} search={overviewParams.search} />
+    {upcoming && (
+      <IslandRegion name="upcoming" id="recurring-upcoming-container" class="inert:opacity-50">
+        <RecurringUpcomingList months={upcoming.months} />
       </IslandRegion>
-    </section>
+    )}
+
+    {templates && (
+      <section aria-labelledby="recurring-templates-title" class="space-y-3">
+        <h2 id="recurring-templates-title" class="sr-only">
+          Templates
+        </h2>
+        <RecurringTemplateFilterBar
+          type={overviewParams.type}
+          search={overviewParams.search}
+          cancelledCount={templates.cancelledCount}
+          showCancelled={templates.showCancelled}
+        />
+        <IslandRegion
+          name="templates"
+          id="recurring-template-list-container"
+          class="inert:opacity-50"
+        >
+          <RecurringTemplateList {...templates} search={overviewParams.search} />
+        </IslandRegion>
+      </section>
+    )}
   </div>
 
   <RecurringTemplateForm categories={categories} accounts={accounts} currencies={currencies} />
@@ -296,7 +242,7 @@ const viewButtonClass = 'min-h-11 gap-1.5 rounded-lg border-0 px-2 sm:px-3';
     defaultCurrency={currencies[0] ?? DEFAULT_CURRENCY}
   />
   <RecurringSkipModal />
-  {pending.scheduled.has_holdings && <ScheduledPaymentModal choices={paymentChoices} />}
+  {hasHoldings && <ScheduledPaymentModal choices={paymentChoices} />}
   <CardBillPayModal accounts={accounts} />
 
   <ConfirmationModal

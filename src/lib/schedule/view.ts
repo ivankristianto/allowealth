@@ -96,6 +96,22 @@ export function scheduleHref(
   return `${next.path}?${params.toString()}`;
 }
 
+export function ownerFirstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name;
+}
+
+const INLINE_OWNER_CHARACTERS = 11;
+
+export function ownerControl(owners: ReadonlyArray<{ name: string }>): 'none' | 'buttons' | 'menu' {
+  if (owners.length < 2) return 'none';
+  const names = owners.map((owner) => ownerFirstName(owner.name));
+  const fitsInline =
+    owners.length === 2 &&
+    names[0] !== names[1] &&
+    names.join('').length <= INLINE_OWNER_CHARACTERS;
+  return fitsInline ? 'buttons' : 'menu';
+}
+
 /** The month the phone layout opens on: the one asked for, else the current month, else January. */
 export function selectedMonth(
   requested: string | null,

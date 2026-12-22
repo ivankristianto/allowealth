@@ -173,7 +173,7 @@ async function fetchAndRender(): Promise<void> {
   try {
     const result = await islands.refresh(params);
     if (result.status === 'superseded') return;
-    reattachPaginationListeners();
+    syncPaginationState();
   } catch (error) {
     addToast(error.message, 'error');
   }
@@ -335,6 +335,7 @@ Pages moved one pull request at a time. Each removed its entries from the allowl
 | 7   | /accounts: notice, strip, list, header menu and reconciliation reload from `GET /api/accounts?_render=html`; `loadAccountsView` feeds the page and the route, and a month change no longer reloads the page                                                                                                                                   | accounts redesign |
 | 8   | /accounts: account dialogs, bulk add, the card Pay dialog and the drawer fire `accounts:changed` or `transactions-changed`, and the page reloads the same regions and refills an open account panel instead of reloading                                                                                                                      | #648              |
 | 9   | /dashboard: summary, recent transactions, accounts and bills reload from `GET /api/dashboard?_render=html` after a transaction changes; `loadDashboardView` feeds the page and the route                                                                                                                                                      | dashboard card    |
+| 10  | /recurring: Queue, Calendar and Templates are separate page loads joined by links with the Coverage page; `recurringViewParts` limits the first paint and each reload to the open view's regions                                                                                                                                              | navigation row    |
 
 /reports/members stays a full soft navigation (`navigate()` with the new filters): it has no partial reloads, so nothing there can drift from a fresh load.
 
