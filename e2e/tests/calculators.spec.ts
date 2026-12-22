@@ -56,8 +56,9 @@ test('answers while typing and keeps the numbers through tabs and a reload @mobi
   await view(page, 'Compound Interest').click();
   await expect(page).toHaveURL(/\/calculators$/);
   await expect(figure(page)).toHaveText(/1\.440\.000/);
+  await rate(page).fill('30');
   await page.reload();
-  await expect(figure(page)).toHaveText(/1\.440\.000/);
+  await expect(figure(page)).toHaveText(/1\.690\.000/);
 });
 
 test('keeps a scenario to compare and reads the chart from the keyboard', async ({ page }) => {
