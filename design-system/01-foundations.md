@@ -276,7 +276,7 @@ Tailwind's scale plus the tokens in `src/styles/tokens.css`:
 | `rounded-full`               | 9999px         | Pills (chips, badges, toggles), avatars                  |
 | `--corner-shape`             | `squircle`     | Curve for `rounded-lg` and larger                        |
 
-Squircle corners come from the ik2 brand tokens (v0.5.0). `globals.css` sets `corner-shape: var(--corner-shape)` inside `@supports (corner-shape: squircle)` on `rounded-lg` and larger (`xl`, `2xl`, `3xl`, `card`, side variants) and on `.card` without a `rounded-*` class, `.modal`, `.alert` and `.table`. The select picker gets it in a nested `@supports selector(::picker(select))`, so a browser without `::picker` keeps the main rule. A browser without `corner-shape` draws a round corner at the same radius, so only the curve changes. Pills, circles, `.badge` and `rounded-md` or smaller stay round. `tests/architecture/squircle-corners.test.ts` checks the block.
+`globals.css` sets `corner-shape: var(--corner-shape)` inside `@supports (corner-shape: squircle)` on `rounded-lg` and larger (`xl`, `2xl`, `3xl`, `card`, side variants) and on `.card` without a `rounded-*` class, `.modal`, `.alert` and `.table`. The select picker gets it in a nested `@supports selector(::picker(select))`, so a browser without `::picker` keeps the main rule. A browser without `corner-shape` draws a round corner at the same radius, so only the curve changes. Pills, circles, `.badge` and `rounded-md` or smaller stay round. `tests/architecture/squircle-corners.test.ts` checks the block.
 
 ## Z-Index
 

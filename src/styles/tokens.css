@@ -104,8 +104,8 @@
   --radius-card: 0.75rem;
   --radius-card-lg: 1.25rem;
 
-  /* From the ik2 brand tokens v0.5.0; globals.css applies it inside @supports, as browsers
-     without it draw a round corner: https://developer.mozilla.org/en-US/docs/Web/CSS/corner-shape */
+  /* Squircle corner shape; globals.css applies it inside @supports, as browsers without it
+     draw a round corner: https://developer.mozilla.org/en-US/docs/Web/CSS/corner-shape */
   --corner-shape: squircle;
 
   /* Shadows */
