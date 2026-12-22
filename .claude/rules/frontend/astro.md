@@ -212,14 +212,14 @@ function initRecurringPage() {
   const page = document.querySelector('[data-recurring-page]');
   if (!page) return;
 
-  const viewButtons = page.querySelectorAll('[data-recurring-view]');
+  const viewButtons = page.querySelectorAll('[data-view-option]');
 
   // Attach listeners with auto-cleanup
   viewButtons.forEach((btn) => {
     btn.addEventListener(
       'click',
       async () => {
-        const view = btn.getAttribute('data-recurring-view');
+        const view = btn.getAttribute('data-view-option');
         await switchView(view);
       },
       { signal }

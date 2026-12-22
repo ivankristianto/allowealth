@@ -1,10 +1,12 @@
 ---
-/**
- * Shared controls of the schedule pages: view tabs, year stepper, owner filter and the
- * thousands/exact switch. Every control is a link, so the state lives in the URL.
- */
-import { ChevronLeft, ChevronRight } from '@lucide/astro';
-import { scheduleHref, type ScheduleViewState } from '@/lib/schedule/view';
+import { ChevronDown, ChevronLeft, ChevronRight } from '@lucide/astro';
+import ViewNav from '@/components/molecules/ViewNav.astro';
+import {
+  ownerControl,
+  ownerFirstName,
+  scheduleHref,
+  type ScheduleViewState,
+} from '@/lib/schedule/view';
 
 export interface Props {
   state: ScheduleViewState;
@@ -14,28 +16,30 @@ export interface Props {
 
 const { state, view, owners = [] } = Astro.props;
 
-// The other tab keeps the year, the owner and the phone's month
 const tabs = [
-  {
-    id: 'income',
-    label: 'Income from assets',
-    href: scheduleHref({ ...state, path: '/schedule' }),
-  },
-  {
-    id: 'expenses',
-    label: 'Estimated expenses',
-    href: scheduleHref({ ...state, path: '/schedule/expenses' }),
-  },
-];
-const ownerOptions = [{ id: null as string | null, name: 'Everyone' }, ...owners];
+  { id: 'income', label: 'Income from assets', path: '/schedule' },
+  { id: 'expenses', label: 'Estimated expenses', path: '/schedule/expenses' },
+].map((tab) => ({
+  label: tab.label,
+  href: scheduleHref({ ...state, path: tab.path }),
+  active: tab.id === view,
+  attributes: { 'data-testid': `schedule-tab-${tab.id}` },
+}));
+const ownerLayout = ownerControl(owners);
+const ownerOptions = [{ id: null as string | null, name: 'Everyone' }, ...owners].map((owner) => ({
+  ...owner,
+  active: state.owner === owner.id,
+  href: scheduleHref(state, { owner: owner.id }),
+}));
+const selectedOwner = ownerOptions.find((owner) => owner.active)?.name ?? 'Everyone';
 const amountOptions = [
   { exact: true, label: 'Exact' },
   { exact: false, label: 'Thousands' },
 ];
 
-const group = 'flex max-w-full flex-wrap gap-0.5 rounded-xl bg-surface-raised p-1';
+const group = 'flex gap-0.5 rounded-xl bg-surface-strong/60 p-1';
 const option = (active: boolean) => [
-  'flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition-colors',
+  'flex min-h-11 min-w-11 items-center justify-center rounded-lg px-1 text-sm font-semibold transition-colors sm:px-3',
   active ? 'bg-surface text-primary shadow-sm' : 'text-ink-muted hover:text-ink',
 ];
 const stepper =
@@ -43,65 +47,102 @@ const stepper =
 ---
 
 <section
-  class="flex flex-wrap items-center gap-2 rounded-card border border-edge bg-surface p-2 sm:gap-3"
+  class="flex flex-wrap items-center gap-2 sm:gap-3"
   aria-label="Schedule view"
   data-testid="schedule-controls"
 >
-  <nav class={group} aria-label="Schedule">
-    {tabs.map((tab) => (
-      <a
-        href={tab.href}
-        class:list={option(tab.id === view)}
-        aria-current={tab.id === view ? 'page' : undefined}
-        data-testid={`schedule-tab-${tab.id}`}
-      >
-        {tab.label}
-      </a>
-    ))}
-  </nav>
+  <ViewNav label="Schedule" items={tabs} />
 
-  <div class="flex items-center" role="group" aria-label="Year">
-    <a
-      href={scheduleHref(state, { year: state.year - 1 })}
-      class={stepper}
-      aria-label={`Show ${state.year - 1}`}
-      data-testid="schedule-year-prev"
+  <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:gap-3">
+    <div
+      class:list={[
+        'flex items-center justify-between rounded-xl border border-edge bg-surface shadow-sm sm:flex-none',
+        ownerLayout === 'buttons' ? 'shrink-0' : 'flex-1',
+      ]}
+      role="group"
+      aria-label="Year"
     >
-      <ChevronLeft size={20} aria-hidden="true" />
-    </a>
-    <span
-      class="min-w-14 text-center font-mono text-base font-bold tabular-nums text-primary"
-      data-testid="schedule-year"
-    >
-      {state.year}
-    </span>
-    <a
-      href={scheduleHref(state, { year: state.year + 1 })}
-      class={stepper}
-      aria-label={`Show ${state.year + 1}`}
-      data-testid="schedule-year-next"
-    >
-      <ChevronRight size={20} aria-hidden="true" />
-    </a>
+      <a
+        href={scheduleHref(state, { year: state.year - 1 })}
+        class={stepper}
+        aria-label={`Show ${state.year - 1}`}
+        data-testid="schedule-year-prev"
+      >
+        <ChevronLeft size={18} aria-hidden="true" />
+      </a>
+      <span
+        class="px-0.5 text-center text-sm font-bold tabular-nums text-ink"
+        data-testid="schedule-year"
+      >
+        {state.year}
+      </span>
+      <a
+        href={scheduleHref(state, { year: state.year + 1 })}
+        class={stepper}
+        aria-label={`Show ${state.year + 1}`}
+        data-testid="schedule-year-next"
+      >
+        <ChevronRight size={18} aria-hidden="true" />
+      </a>
+    </div>
+
+    {ownerLayout === 'buttons' && (
+      <div class={`${group} min-w-0 flex-1 sm:flex-none`} role="group" aria-label="Owner">
+        {ownerOptions.map((owner) => (
+          <a
+            href={owner.href}
+            class:list={[option(owner.active), owner.id === null ? 'shrink-0' : 'flex-auto']}
+            aria-current={owner.active ? 'true' : undefined}
+            aria-label={owner.name}
+            data-testid="schedule-owner"
+            data-owner={owner.id ?? 'all'}
+          >
+            <span class="truncate">{ownerFirstName(owner.name)}</span>
+          </a>
+        ))}
+      </div>
+    )}
+
+    {ownerLayout === 'menu' && (
+      <>
+        <button
+          type="button"
+          class="button button-ghost min-h-11 min-w-0 flex-1 justify-between gap-2 rounded-xl border-edge bg-surface px-3 text-sm font-semibold shadow-sm sm:max-w-56 sm:flex-none"
+          popovertarget="schedule-owner-menu"
+          data-testid="schedule-owner-menu-trigger"
+        >
+          <span class="sr-only">Owner, </span>
+          <span class="truncate">{selectedOwner}</span>
+          <ChevronDown size={14} class="shrink-0 text-ink-muted" aria-hidden="true" />
+        </button>
+        <ul
+          id="schedule-owner-menu"
+          popover
+          class="popover-panel mt-2 max-h-64 w-56 overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-2 shadow-lg"
+          aria-label="Owner"
+        >
+          {ownerOptions.map((owner) => (
+            <li>
+              <a
+                href={owner.href}
+                class:list={[
+                  'flex min-h-11 items-center rounded-lg px-3 text-sm wrap-anywhere text-ink hover:bg-surface-raised',
+                  owner.active ? 'bg-accent/10 font-semibold' : 'font-medium',
+                ]}
+                aria-current={owner.active ? 'true' : undefined}
+                data-testid="schedule-owner"
+                data-owner={owner.id ?? 'all'}
+              >
+                {owner.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
   </div>
 
-  {owners.length > 1 && (
-    <div class={group} role="group" aria-label="Owner">
-      {ownerOptions.map((owner) => (
-        <a
-          href={scheduleHref(state, { owner: owner.id })}
-          class:list={option(state.owner === owner.id)}
-          aria-current={state.owner === owner.id ? 'true' : undefined}
-          data-testid="schedule-owner"
-          data-owner={owner.id ?? 'all'}
-        >
-          {owner.name}
-        </a>
-      ))}
-    </div>
-  )}
-
-  <div class:list={[group, 'hidden lg:ml-auto lg:flex']} role="group" aria-label="Amounts">
+  <div class={`${group} max-lg:hidden lg:ml-auto`} role="group" aria-label="Amounts">
     {amountOptions.map((amount) => (
       <a
         href={scheduleHref(state, { exact: amount.exact })}

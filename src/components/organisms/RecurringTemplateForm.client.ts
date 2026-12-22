@@ -719,6 +719,16 @@ function initRecurringTemplateForm(): void {
   );
 
   document.addEventListener(
+    'click',
+    (event) => {
+      if (!(event.target as Element).closest('[data-open-recurring-template]')) return;
+      event.preventDefault();
+      document.dispatchEvent(new CustomEvent('open-recurring-template-drawer'));
+    },
+    { signal }
+  );
+
+  document.addEventListener(
     'open-recurring-template-drawer',
     ((event: Event) => {
       const detail = (event as CustomEvent<{ prefill?: RecurringTemplatePrefill }>).detail;

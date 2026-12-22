@@ -1,22 +1,24 @@
 ---
-title: Recurring Forecast
-description: View a 12-month projection of recurring income and expenses. Plan cash flow with filtered, per-currency totals.
+title: Recurring Coverage
+description: See how far passive income covers your recurring expenses, with a 12-month projection of recurring income and expenses. Plan cash flow with filtered, per-currency totals.
 draft: false
 head: []
 sidebar:
-  label: Recurring Forecast
+  label: Recurring Coverage
   order: 10
 audience:
   - user
 ---
 
-The recurring forecast shows projected cash flow from your recurring templates over the next 12 months. Use it to plan ahead, spot gaps, and verify your income covers your expenses.
+Coverage compares your passive income with your recurring expenses, then shows projected cashflow from your recurring templates over the next 12 months. Use it to plan ahead, spot gaps, and verify your income covers your expenses.
 
-## Accessing Forecast
+This view belongs to Recurring. The separate **Forecast** page in the menu projects your overall wealth.
 
-1. Navigate to **Recurring** in the sidebar
-2. Click the **Forecast** button in the page header
-3. The forecast table loads with all active templates
+## Opening Coverage
+
+1. Open **Recurring** from the menu
+2. Select **Coverage** in the row at the top
+3. The comparison and the projection load with all active templates
 
 ## Passive Income vs Recurring Expenses
 
@@ -39,7 +41,7 @@ Recurring income templates are not part of this comparison. Record holding payme
 
 ## Reading the Table
 
-The forecast displays a grid:
+The projection displays a grid:
 
 - **Rows** — One row per recurring template
 - **Columns** — One column per month for the next 12 months
@@ -55,7 +57,7 @@ Templates are grouped by type (income and expense) for easy scanning.
 
 ## Filtering
 
-Narrow the forecast to focus on what matters.
+Narrow the projection to focus on what matters.
 
 ### By Account
 
@@ -83,7 +85,7 @@ Focus on active templates or include paused ones:
 
 ## Understanding Totals
 
-The bottom of the forecast table shows summary rows:
+The bottom of the projection table shows summary rows:
 
 - **Total Income** — Sum of all income templates per month
 - **Total Expense** — Sum of all expense templates per month
@@ -93,10 +95,10 @@ Totals are grouped by currency when you have templates in multiple currencies.
 
 ## Limitations
 
-- **Projections, not guarantees** — Forecast uses the template amount. Variable bills (utilities, credit cards) will differ from actual amounts.
-- **Paused templates excluded** — Paused templates do not appear in totals unless you filter to include them.
-- **12-month window** — The forecast covers the next 12 months from the current date. It does not extend further.
-- **No historical data** — The forecast looks forward only. Use the Transactions page for past records.
+- **Projections, not guarantees**: Coverage uses the template amount. Variable bills (utilities, credit cards) will differ from actual amounts.
+- **Paused templates excluded**: Paused templates do not appear in totals unless you filter to include them.
+- **12 months by default**: The projection opens on the next 12 months from the current date. Choose 3M, 6M or 24M for a shorter or longer range.
+- **No historical data**: The projection looks forward only. Use the Transactions page for past records.
 
 ## Related Features
 

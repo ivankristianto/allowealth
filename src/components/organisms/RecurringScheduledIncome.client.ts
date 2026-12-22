@@ -5,7 +5,6 @@ import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
 import { fillPaymentForm, submitPayment } from './scheduled-payment.client';
 
-// RecurringPage reloads the queue, calendar, totals and Schedules list on this event
 const refreshRecurring = () => window.dispatchEvent(new CustomEvent('recurring:templates-updated'));
 
 function openRecord(dialog: HTMLDialogElement, trigger: HTMLElement): void {

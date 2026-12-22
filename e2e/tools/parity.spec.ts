@@ -238,13 +238,27 @@ async function templateAction(page: Page, action: 'pause' | 'resume'): Promise<v
   await page.waitForResponse((response) => response.url().includes('/api/recurring/overview'));
 }
 
+function navigation(action: (page: Page) => Promise<void>): (page: Page) => Promise<void> {
+  return async (page) => {
+    const before = page.url();
+    await action(page);
+    // A soft navigation fires no load event, and waitForURL waits for one
+    await expect.poll(() => page.url(), { timeout: 15_000 }).not.toBe(before);
+    await page.waitForLoadState('domcontentloaded');
+  };
+}
+
+const recurringView = (view: string) =>
+  navigation((p) => visible(p, `[data-recurring-view="${view}"]`).click());
+
 const RECURRING_STEPS: Step[] = [
   { name: 'queue: income', run: (p) => visible(p, '[data-pending-filter="income"]').click() },
   { name: 'period: next', run: (p) => visible(p, '[data-period-nav="next"]').click() },
-  { name: 'view: calendar', run: (p) => visible(p, '[data-recurring-view="calendar"]').click() },
+  { name: 'view: calendar', run: recurringView('calendar') },
   { name: 'period: previous', run: (p) => visible(p, '[data-period-nav="prev"]').click() },
-  { name: 'view: list', run: (p) => visible(p, '[data-recurring-view="list"]').click() },
+  { name: 'view: list', run: recurringView('list') },
   { name: 'queue: all', run: (p) => visible(p, '[data-pending-filter="all"]').click() },
+  { name: 'view: templates', run: recurringView('templates') },
   { name: 'templates: expense', run: (p) => visible(p, '[data-filter-type="expense"]').click() },
   {
     name: 'templates: search "a"',
@@ -259,20 +273,9 @@ const RECURRING_STEPS: Step[] = [
   { name: 'template: resume', run: (p) => templateAction(p, 'resume') },
 ];
 
-// The forecast pages submit a GET form or follow a link, so each step is a navigation
-function navigation(action: (page: Page) => Promise<void>): (page: Page) => Promise<void> {
-  return async (page) => {
-    const before = page.url();
-    await action(page);
-    // A soft navigation fires no load event, and waitForURL waits for one
-    await expect.poll(() => page.url(), { timeout: 15_000 }).not.toBe(before);
-    await page.waitForLoadState('domcontentloaded');
-  };
-}
-
 const forecastRange = (label: string) =>
   navigation((p) =>
-    p.locator('[aria-label="Forecast range"] a:visible', { hasText: label }).click()
+    p.locator('[aria-label="Projection range"] a:visible', { hasText: label }).click()
   );
 
 const RECURRING_FORECAST_STEPS: Step[] = [
@@ -931,10 +934,12 @@ test('/budget: a held reload dims the content regions and leaves the copy button
   });
 });
 
-test('/recurring: a held template reload dims only the template list', async ({ page }) => {
+test('/recurring: a held template reload dims the template list and leaves the search usable', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const inflight = trackRequests(page);
-  await page.goto('/recurring', { waitUntil: 'load' });
+  await page.goto('/recurring?view=templates', { waitUntil: 'load' });
   await settle(page, inflight);
 
   const hold = await holdRequests(page, '**/api/recurring/overview?*_render=html*');
@@ -957,8 +962,6 @@ test('/recurring: a held template reload dims only the template list', async ({ 
     return {
       templatesBusy: region('templates').getAttribute('aria-busy'),
       templatesInert: region('templates').inert,
-      statsInert: region('stats').inert,
-      pendingInert: region('pending').inert,
       searchUsable: !document.querySelector('input[data-template-search]')!.closest('[inert]'),
     };
   });
@@ -969,12 +972,7 @@ test('/recurring: a held template reload dims only the template list', async ({ 
   );
 
   const pass =
-    held.templatesBusy === 'true' &&
-    held.templatesInert &&
-    !held.statsInert &&
-    !held.pendingInert &&
-    held.searchUsable &&
-    after === 0;
+    held.templatesBusy === 'true' && held.templatesInert && held.searchUsable && after === 0;
   record('loading recurring', {
     checks: [
       {

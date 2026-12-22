@@ -29,7 +29,7 @@ Forecast data uses a 6-hour TTL (21600s) and is tagged with `CacheTags.workspace
 
 ### Passive income coverage
 
-`/recurring/forecast` opens with scheduled passive income against recurring expenses: the last
+`/recurring/forecast`, the Coverage view of Recurring, opens with scheduled passive income against recurring expenses: the last
 three months as received, then the current month and the eleven after it. Both sides come from
 `ScheduleService.getMonthRange`, which reads `getYear` and `getExpensesYear` for each calendar
 year the window touches, so the schedule's one-value cell, its FX rule and its expense dates
