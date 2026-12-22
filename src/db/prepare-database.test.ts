@@ -178,6 +178,7 @@ describe('prepareDatabase', () => {
          while (!require('node:fs').existsSync(process.argv[2])) {
            db.run("INSERT INTO entries (body) VALUES (hex(randomblob(400)))");
            if (++written === 200) console.log('ready');
+           Bun.sleepSync(2);
          }
          console.log(written);`,
         dbPath,
