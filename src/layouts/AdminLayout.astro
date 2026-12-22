@@ -38,3 +38,9 @@ const user = Astro.locals.user!;
 >
   <slot />
 </MainLayout>
+
+<script>
+  import { keepPaginationFocusAcrossNavigation } from '@/lib/ui/pagination.client';
+
+  keepPaginationFocusAcrossNavigation();
+</script>

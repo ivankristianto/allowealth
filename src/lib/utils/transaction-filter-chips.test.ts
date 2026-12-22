@@ -7,6 +7,7 @@ import {
   matchingSummary,
   NARROWING_FILTER_KEYS,
   narrowingFiltersFrom,
+  writeTransactionListParams,
 } from './transaction-filter-chips';
 
 const names = {
@@ -117,6 +118,32 @@ describe('narrowingFiltersFrom', () => {
       search: 'milk',
       category_ids: ['c1', 'c2'],
       user_id: 'u1',
+    });
+  });
+});
+
+describe('writeTransactionListParams', () => {
+  it('round-trips the list a page address shows and drops what is off', () => {
+    const params = new URLSearchParams('type=income&user_id=old&page=9&keep=1');
+    writeTransactionListParams(params, {
+      ...emptyNarrowingFilters(),
+      type: 'expense',
+      month: '11-2026',
+      search: 'a&b',
+      category_ids: ['c1', 'c2'],
+      page: 3,
+    });
+    expect(Object.fromEntries(params)).toEqual({
+      keep: '1',
+      type: 'expense',
+      month: '11-2026',
+      search: 'a&b',
+      category_ids: 'c1,c2',
+      page: '3',
+    });
+    expect(narrowingFiltersFrom(params)).toMatchObject({
+      search: 'a&b',
+      category_ids: ['c1', 'c2'],
     });
   });
 });
