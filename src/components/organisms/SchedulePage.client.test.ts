@@ -107,6 +107,8 @@ describe('holding form numbers', () => {
     const numbers = attachTermsNumbers(form, new AbortController().signal);
     field('principal').value = '1000.5';
     numbers.showStoredIn('JPY');
+    field('principal').dispatchEvent(new Event('focus'));
+    field('principal').dispatchEvent(new Event('blur'));
 
     expect(read('principal')).toBe('1,000.5');
     expect(termNumbersToSend(read, 'JPY')).toMatchObject({ principal: '1000.5' });
@@ -119,6 +121,14 @@ describe('holding form numbers', () => {
     expect([read('principal'), read('coupon_rate_pct')]).toEqual(['30.000.000', '']);
     type('coupon_rate_pct', '6.25x');
     expect(read('coupon_rate_pct')).toBe('6,25');
+  });
+
+  test('a yen amount the person retypes is rounded to whole yen on leaving the field', () => {
+    attachTermsNumbers(form, new AbortController().signal).showStoredIn('JPY');
+    field('principal').dispatchEvent(new Event('focus'));
+    type('principal', '1000.4');
+    field('principal').dispatchEvent(new Event('blur'));
+    expect(read('principal')).toBe('1,000');
   });
 
   test('picking an account in another currency keeps the typed amounts', () => {

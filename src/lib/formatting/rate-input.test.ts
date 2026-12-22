@@ -8,6 +8,7 @@ describe('rate input', () => {
     expect(formatRateForTyping('6.25', 'IDR')).toBe('6,25');
     expect(formatRateForTyping('6,25', 'USD')).toBe('6.25');
     expect(formatRateForTyping('.6,25', 'IDR')).toBe('6,25');
+    expect(formatRateForTyping('6,2,', 'IDR')).toBe('62,');
     expect(formatRateForTyping(',5', 'IDR')).toBe('0,5');
     expect(formatRateForTyping('6,123456', 'IDR')).toBe('6,1234');
     expect(formatRateForTyping('00,5', 'IDR')).toBe('0,5');

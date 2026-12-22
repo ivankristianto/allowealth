@@ -228,6 +228,21 @@ export function termNumbersToSend(
   };
 }
 
+function keepUntypedValueOnBlur(field: HTMLInputElement, signal: AbortSignal): void {
+  let shownOnFocus = '';
+  let typed = false;
+  const remember = () => {
+    shownOnFocus = field.value;
+    typed = false;
+  };
+  const restoreUntyped = () => {
+    if (!typed) field.value = shownOnFocus;
+  };
+  field.addEventListener('focus', remember, { signal });
+  field.addEventListener('input', () => (typed = true), { signal });
+  field.addEventListener('blur', restoreUntyped, { signal });
+}
+
 export function attachTermsNumbers(form: HTMLFormElement, signal: AbortSignal): TermsNumbers {
   const input = (name: string) => {
     const control = form.elements.namedItem(name);
@@ -237,6 +252,7 @@ export function attachTermsNumbers(form: HTMLFormElement, signal: AbortSignal): 
   const rate = input('coupon_rate_pct');
   let shownIn: Currency = 'IDR';
   const amountHandles = amounts.map((field) => attachAmountFormatter(field, shownIn));
+  for (const field of amounts) keepUntypedValueOnBlur(field, signal);
   const rateHandle = rate ? attachRateFormatter(rate, shownIn) : null;
   signal.addEventListener('abort', () => {
     amountHandles.forEach((handle) => handle.cleanup());
@@ -412,6 +428,9 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
   const payoutField = form.elements.namedItem('payout_account_id');
   const payoutSelect = payoutField instanceof HTMLSelectElement ? payoutField : null;
   const optional = (name: string) => text(name) || null;
+  form
+    .querySelectorAll('[aria-invalid="true"]')
+    .forEach((field) => field.setAttribute('aria-invalid', 'false'));
   const numbers = termNumbersToSend(text, currency);
   if ('rateProblem' in numbers) {
     const rateField = form.elements.namedItem('coupon_rate_pct');
