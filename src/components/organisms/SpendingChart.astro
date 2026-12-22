@@ -1,5 +1,4 @@
 ---
-import Skeleton from '@/components/atoms/Skeleton.astro';
 import { formatBudgetMoney } from '@/lib/budget/ledger';
 import type { Currency } from '@/lib/constants/currency';
 import type { TopCategoryExpense } from '@/services/dashboard.service';
@@ -10,42 +9,31 @@ interface Props {
   totalSpent: string;
   currency: Currency;
   periodLabel: string;
-  loading?: boolean;
 }
 
-const { data, totalSpent, currency, periodLabel, loading = false } = Astro.props;
+const { data, totalSpent, currency, periodLabel } = Astro.props;
 const longAmounts = data.some((row) => formatBudgetMoney(row.amount, currency).length > 11);
 ---
 
 <section
   class="card dashboard-summary-card dashboard-spending rounded-card border border-edge bg-surface"
   aria-labelledby="dashboard-top-spending-title"
-  aria-busy={loading || undefined}
   data-testid="spending-chart"
 >
   <header class="dashboard-summary-heading">
     <h2 id="dashboard-top-spending-title">Top Spending</h2>
-    {!loading && (
-      <p id="dashboard-spending-caption" class:list={[data.length === 0 && 'sr-only']}>
-        Share of spending
-        <span class="sr-only">
-          in {periodLabel},{' '}
-          <span data-testid="dashboard-total-expenses">
-            {formatBudgetMoney(totalSpent, currency)}
-          </span>{' '}
-          total
-        </span>
-      </p>
-    )}
+    <p id="dashboard-spending-caption" class:list={[data.length === 0 && 'sr-only']}>
+      Share of spending
+      <span class="sr-only">
+        in {periodLabel},{' '}
+        <span data-testid="dashboard-total-expenses">
+          {formatBudgetMoney(totalSpent, currency)}
+        </span>{' '}
+        total
+      </span>
+    </p>
   </header>
-  {loading ? (
-    <div class="space-y-3" role="status">
-      <span class="sr-only">Loading top spending</span>
-      {Array.from({ length: 4 }, () => (
-        <Skeleton variant="text" />
-      ))}
-    </div>
-  ) : data.length === 0 ? (
+  {data.length === 0 ? (
     <p class="self-center text-xs text-ink-muted">No expenses recorded for this month.</p>
   ) : (
     <ul
