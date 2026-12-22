@@ -139,10 +139,10 @@ describe('transfer form', () => {
       expect(form.dataset.transactionId).toBe('');
     });
 
-    test('names a deactivated account the form cannot list', () => {
+    test('names an account the form cannot list', () => {
       editTransfer(form, { ...transfer, to_account_id: 'gone', to_account_name: 'Old savings' });
 
-      expect(error().textContent).toContain('"Old savings" is deactivated');
+      expect(error().textContent).toContain('"Old savings" is not in the account list');
       expect(error().classList.contains('hidden')).toBe(false);
     });
   });

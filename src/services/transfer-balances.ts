@@ -49,8 +49,13 @@ function loadAccounts(tx: DbTransaction, workspaceId: string, ids: string[]): Ac
     .all();
 }
 
-function changeOn(account: AccountRow, terms: TransferTerms): string {
-  const owed = account.account_class === 'debt';
+const isOwed = (account: AccountRow) => account.account_class === 'debt';
+
+function changeOn(
+  account: AccountRow,
+  terms: TransferTerms,
+  owed: boolean = isOwed(account)
+): string {
   let change = ZERO;
   if (terms.account_id === account.id) {
     change = owed ? decimalAdd(change, terms.amount) : decimalSubtract(change, terms.amount);
@@ -60,6 +65,12 @@ function changeOn(account: AccountRow, terms: TransferTerms): string {
     change = owed ? decimalSubtract(change, received) : decimalAdd(change, received);
   }
   return change;
+}
+
+function wasOwedWhenEntered(account: AccountRow, before: TransferTerms, moved: string): boolean {
+  const asAsset = decimalCompare(changeOn(account, before, false), ZERO);
+  const recorded = decimalCompare(moved, ZERO);
+  return asAsset === 0 || recorded === 0 ? isOwed(account) : asAsset !== recorded;
 }
 
 function accountIdsOf(terms: TransferTerms): string[] {
@@ -224,13 +235,29 @@ function insertPastMovement(
   return true;
 }
 
-export function closedAccountMessage(
+function closedAccountMessage(
   accounts: ReadonlyArray<{ name: string; status: string } | null>
 ): string | null {
   const closed = accounts.find((account) => account?.status === 'closed');
   return closed
     ? `"${closed.name}" is deactivated. Reopen it from Closed accounts, then change this transfer`
     : null;
+}
+
+type LinkedChanges = ReturnType<typeof linkedChanges>;
+
+function movedAccountIds(linked: LinkedChanges, before: TransferTerms): string[] {
+  if (linked.size === 0) return accountIdsOf(before);
+  return [...linked].flatMap(([id, own]) => (decimalCompare(own.total, ZERO) === 0 ? [] : [id]));
+}
+
+export function deletionRefusal(
+  tx: DbTransaction,
+  workspaceId: string,
+  transfer: TransferRow
+): string | null {
+  const ids = movedAccountIds(linkedChanges(tx, transfer.id), transfer);
+  return closedAccountMessage(loadAccounts(tx, workspaceId, ids));
 }
 
 export function reviseTransferInTx(
@@ -248,12 +275,7 @@ export function reviseTransferInTx(
     return;
   }
 
-  const ids = new Set([
-    ...(linked.size > 0
-      ? [...linked].flatMap(([id, own]) => (decimalCompare(own.total, ZERO) === 0 ? [] : [id]))
-      : accountIdsOf(before)),
-    ...(after ? accountIdsOf(after) : []),
-  ]);
+  const ids = new Set([...movedAccountIds(linked, before), ...(after ? accountIdsOf(after) : [])]);
   const touched = loadAccounts(tx, workspaceId, [...ids]);
   const refusal = closedAccountMessage(touched);
   if (refusal) throw new TransactionServiceError(ServiceErrorCode.ACCOUNT_CLOSED, refusal, 400);
@@ -263,7 +285,8 @@ export function reviseTransferInTx(
     const own = linked.get(account.id);
     const alreadyLinked = linked.size > 0;
     const moved = alreadyLinked ? (own?.total ?? ZERO) : changeOn(account, before);
-    const wanted = after ? changeOn(account, after) : ZERO;
+    const owed = own ? wasOwedWhenEntered(account, before, own.total) : isOwed(account);
+    const wanted = after ? changeOn(account, after, owed) : ZERO;
     const delta = decimalSubtract(wanted, moved);
     const balance = cardBalances.get(account.id) ?? decimalAdd(account.balance, delta);
     const changed = decimalCompare(delta, ZERO) !== 0;

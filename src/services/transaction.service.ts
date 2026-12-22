@@ -22,7 +22,7 @@ import { WorkspaceMetaService } from './workspace-meta.service';
 import { syncCardBalances } from './card-balance.service';
 import {
   balanceMovingTransferIds,
-  closedAccountMessage,
+  deletionRefusal,
   reviseTransferInTx,
   transferNote,
 } from './transfer-balances';
@@ -1392,7 +1392,7 @@ export class TransactionService {
         continue;
       }
       const refusal = movedBalances.has(id)
-        ? closedAccountMessage([row.account, row.toAccount])
+        ? runTransaction(this.db, (tx) => deletionRefusal(tx, workspaceId, row))
         : null;
       if (refusal) {
         result.failed++;

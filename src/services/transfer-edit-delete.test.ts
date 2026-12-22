@@ -244,6 +244,55 @@ describe('editing and deleting a transfer', () => {
     expect(world.balances()).toMatchObject({ card: before, bank: 1000 });
   });
 
+  describe('an account that changed type after the transfer', () => {
+    const changeType = (name: string, type: 'loan' | 'e_wallet') =>
+      world.accounts.update(world.ids[name]!, world.fixture.workspaceId, { type });
+
+    for (const [name, entered, account, type, start] of [
+      ['an asset that became a loan', bankToWallet, 'wallet', 'loan', 500],
+      ['a card that became a wallet', { ...bankToWallet, to: 'card' }, 'card', 'e_wallet', 240],
+      [
+        'the received side of an exchange',
+        { from: 'dollars', to: 'wallet', amount: '10', toAmount: '160' },
+        'wallet',
+        'loan',
+        500,
+      ],
+    ] as const) {
+      it(`keeps the balance of ${name} on a note edit and returns it on delete`, async () => {
+        const id = await world.enter(entered);
+        await changeType(account, type);
+        const before = world.balances();
+
+        await world.edit(id, entered, { description: 'Renamed' });
+        expect(world.balances()).toEqual(before);
+
+        await world.remove(id);
+        expect(world.balances()[account]).toBe(start);
+      });
+    }
+  });
+
+  it('reports one refused transfer in a bulk delete and deletes the rest', async () => {
+    const { fixture, accounts, ids } = world;
+    const refused = await world.enter({ from: 'savings', to: 'bank', amount: '200' });
+    const other = await world.enter({ from: 'bank', to: 'wallet', amount: '50' });
+    await accounts.close(ids.savings!, fixture.workspaceId, null);
+    fixture.memory.raw.run('UPDATE transactions SET account_id = ? WHERE id = ?', [
+      ids.wallet!,
+      refused,
+    ]);
+
+    const result = await world.transactions.bulkDelete(
+      [refused, other],
+      fixture.workspaceId,
+      fixture.userId
+    );
+
+    expect(result).toMatchObject({ updated: 1, failed: 1, errors: [{ id: refused }] });
+    expect(world.balances()).toMatchObject({ bank: 1200, wallet: 500 });
+  });
+
   describe('card bills', () => {
     const payment: Entry = {
       from: 'bank',

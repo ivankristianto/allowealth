@@ -99,6 +99,8 @@ Things the diagram shows that are easy to miss:
   `POST /api/transactions` has no linked rows because it never moved a balance, so changing it
   moves none. A row without `transaction_id` is a balance someone set. A correction to an earlier
   transfer rewrites the linked rows that follow it and stops at the first balance someone set.
+  Rows noted `Exchange edited` or `Exchange deleted` from before migration 0023 have no link and
+  count as set balances here.
 - **A holding is an account.** Bonds and time deposits are rows in `accounts`. The investment
   schedule adds a 1:1 side table, `account_schedules`, keyed by `account_id`, so `accounts` has
   no schedule columns. Overrides (one hand-typed amount per account and month) and rate steps

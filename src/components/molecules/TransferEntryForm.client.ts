@@ -178,7 +178,7 @@ export function editTransfer(form: HTMLFormElement, transfer: TransferFormData):
   showTransferError(
     fields,
     missing
-      ? `"${missing}" is deactivated. Reopen it from Closed accounts, then change this transfer.`
+      ? `"${missing}" is not in the account list. If it is deactivated, reopen it from Closed accounts first.`
       : null
   );
 }
