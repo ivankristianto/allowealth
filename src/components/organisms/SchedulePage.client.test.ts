@@ -109,7 +109,11 @@ describe('holding form numbers', () => {
     numbers.showStoredIn('JPY');
     field('principal').dispatchEvent(new Event('focus'));
     field('principal').dispatchEvent(new Event('blur'));
+    expect(read('principal')).toBe('1,000.5');
 
+    field('principal').dispatchEvent(new Event('focus'));
+    type('principal', '1,000.5x');
+    field('principal').dispatchEvent(new Event('blur'));
     expect(read('principal')).toBe('1,000.5');
     expect(termNumbersToSend(read, 'JPY')).toMatchObject({ principal: '1000.5' });
   });

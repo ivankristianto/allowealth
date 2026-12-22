@@ -238,8 +238,12 @@ function keepUntypedValueOnBlur(field: HTMLInputElement, signal: AbortSignal): v
   const restoreUntyped = () => {
     if (!typed) field.value = shownOnFocus;
   };
+  const noteTyping = (event: Event) => {
+    if (event.target !== field) return;
+    typed ||= field.value.replace(/[^\d.,]/g, '') !== shownOnFocus;
+  };
   field.addEventListener('focus', remember, { signal });
-  field.addEventListener('input', () => (typed = true), { signal });
+  field.form?.addEventListener('input', noteTyping, { signal, capture: true });
   field.addEventListener('blur', restoreUntyped, { signal });
 }
 
