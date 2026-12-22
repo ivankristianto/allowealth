@@ -478,6 +478,7 @@ e2e/
 │   ├── money.spec.ts        # Expenses, income, edit/delete, budgets, totals
 │   ├── accounts.spec.ts     # Create and rename accounts
 │   └── recurring.spec.ts    # Confirm a recurring transaction
+├── previous-release/        # Main pages on the last published release, after this branch's migrations
 ├── pages/                   # Page Object Models
 │   ├── BasePage.ts          # Base class with utilities
 │   ├── LoginPage.ts
@@ -517,6 +518,8 @@ E2E tests run automatically on:
 - Pull requests to main branch
 - Pushes to main branch
 - Manual workflow dispatch
+
+The same workflow runs `bun run test:previous-release`, which opens the main pages on the last published release after this branch's migrations.
 
 See `.github/workflows/e2e-tests.yml` for the full CI configuration.
 
