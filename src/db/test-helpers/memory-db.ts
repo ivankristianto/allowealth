@@ -9,10 +9,24 @@ export interface MemoryDb {
   raw: SqliteDriver;
 }
 
+let migratedImage: Buffer | undefined;
+
+function getMigratedImage(): Buffer {
+  if (!migratedImage) {
+    const template = new SqliteDriver(':memory:');
+    try {
+      applyMigrations(template);
+      migratedImage = template.serialize();
+    } finally {
+      template.close();
+    }
+  }
+  return migratedImage;
+}
+
 /** In-memory SQLite with the full app schema, isolated from every on-disk database. */
 export function createMemoryDb(): MemoryDb {
-  const raw = new SqliteDriver(':memory:');
-  applyMigrations(raw);
+  const raw = SqliteDriver.deserialize(getMigratedImage());
   raw.run('PRAGMA foreign_keys = ON;');
   return { db: drizzle(raw, { schema: sqliteSchema }), raw };
 }
