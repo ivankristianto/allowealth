@@ -16,6 +16,8 @@ import { buildReportUrl } from '@/lib/reporting/report-state';
 import { addToast } from '@/lib/stores/toastStore';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { pageHref, REPORT_HISTORY_PAGE_PARAM } from '@/lib/ui/pagination';
+import { holdPaginationFocus } from '@/lib/ui/pagination.client';
 import { onPageHistoryPop } from '@/lib/ui/overlay-history.client';
 
 export type ReportRange = 'monthly' | 'yearly';
@@ -40,7 +42,8 @@ export interface ReportPageController<Name extends string = string> {
     partial: string,
     regions: Name[],
     messages: { announce: string; loadError: string },
-    query?: Record<string, string>
+    query?: Record<string, string>,
+    options?: { historyPage?: number }
   ): Promise<void>;
 }
 
@@ -115,6 +118,15 @@ export function createReportPage<Name extends string>(
     }
   }
 
+  function pushHistoryEntry(historyPage = 1): void {
+    activeHistoryEntry = ++historySequence;
+    window.history.pushState(
+      { ...window.history.state, reportScope: scope, reportEntry: activeHistoryEntry },
+      '',
+      pageHref(currentUrl(state), historyPage, REPORT_HISTORY_PAGE_PARAM)
+    );
+  }
+
   function setError(message?: string): void {
     const error = root?.querySelector<HTMLElement>('[data-report-update-error]');
     if (!error) return;
@@ -157,7 +169,8 @@ export function createReportPage<Name extends string>(
     partial: string,
     regions: Name[],
     messages: { announce: string; loadError: string },
-    query?: Record<string, string>
+    query?: Record<string, string>,
+    options?: { historyPage?: number }
   ): Promise<void> {
     if (!islands || pending) return;
     try {
@@ -166,6 +179,7 @@ export function createReportPage<Name extends string>(
       for (const [key, value] of Object.entries(query ?? {})) params.set(key, value);
       const result = await islands.refresh(params, { regions, partial });
       if (result.status === 'rendered') {
+        if (options?.historyPage) pushHistoryEntry(options.historyPage);
         remember();
         announceToScreenReader(messages.announce);
       }
@@ -197,12 +211,7 @@ export function createReportPage<Name extends string>(
       pending = null;
       commitSelection(selection);
       if (currencyChanged) setActiveCurrencyCookie(state.currency);
-      activeHistoryEntry = ++historySequence;
-      window.history.pushState(
-        { ...window.history.state, reportScope: scope, reportEntry: activeHistoryEntry },
-        '',
-        currentUrl(state)
-      );
+      pushHistoryEntry();
       root?.querySelectorAll('[data-report-unavailable]').forEach((element) => element.remove());
       remember();
       announceToScreenReader(
@@ -262,12 +271,14 @@ export function createReportPage<Name extends string>(
     pending = null;
     failed = null;
     setError();
+    const restoreFocus = root && holdPaginationFocus(root);
     for (const name of names) {
       const region = islands.region(name);
       if (region)
         (config.regions[name].render ?? renderReportRegion)(region, snapshot.regions[name]);
     }
     commitSelection(snapshot.state);
+    restoreFocus?.();
     if (currencyChanged) setActiveCurrencyCookie(state.currency);
     announceToScreenReader(
       `${resolvePeriodLabel(state.range, state.period)}, ${state.currency}: ${config.messages.updated}`
@@ -296,7 +307,7 @@ export function createReportPage<Name extends string>(
     window.removeEventListener('currency:request', handleCurrencyChange);
     stopHistoryListener?.();
     stopHistoryListener = undefined;
-    document.removeEventListener('click', handleClick);
+    document.removeEventListener('click', handleClick, true);
     islands?.abort();
     islands = null;
     root = null;
@@ -340,7 +351,7 @@ export function createReportPage<Name extends string>(
     window.addEventListener('reportPeriodChange', handlePeriodChange);
     window.addEventListener('currency:request', handleCurrencyChange);
     stopHistoryListener = onPageHistoryPop(handlePopState);
-    document.addEventListener('click', handleClick);
+    document.addEventListener('click', handleClick, true);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

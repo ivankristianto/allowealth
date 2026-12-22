@@ -173,7 +173,7 @@ async function fetchAndRender(): Promise<void> {
   try {
     const result = await islands.refresh(params);
     if (result.status === 'superseded') return;
-    reattachPaginationListeners();
+    syncPaginationState();
   } catch (error) {
     addToast(error.message, 'error');
   }

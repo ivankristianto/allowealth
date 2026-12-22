@@ -41,6 +41,7 @@ import {
 import { parseMonthKey, formatMonthKey, transformTransaction } from '@/lib/utils';
 import { getCurrentDateISO, getCurrentMonthKey } from '@/lib/utils/date';
 import { trackPhase, trackPhaseSync } from '@/lib/perf';
+import { pageFromUrl } from '@/lib/ui/pagination';
 import { PAGINATION } from '@/lib/constants/pagination';
 import { isValidCurrency } from '@/lib/constants/currency';
 
@@ -60,7 +61,7 @@ const workspaceCurrencies = [
 const url = new URL(Astro.url);
 const searchParams = Object.fromEntries(url.searchParams.entries());
 
-const page = parseInt(searchParams.page || '1');
+const page = pageFromUrl(url);
 const pageSize = PAGINATION.DEFAULT_PAGE_SIZE;
 const offset = (page - 1) * pageSize;
 

@@ -15,6 +15,8 @@ import {
   scheduleService,
   workspaceMetaService,
 } from '@/services';
+import { parsePartials } from '@/lib/islands/partials';
+import { createMockRecurringTemplate } from '@/services/test-helpers/mocks';
 import { compileRecurringOverview } from '../../helpers/recurring-overview-render';
 
 const VIEWS = [
@@ -23,6 +25,7 @@ const VIEWS = [
   { label: 'Templates', url: '/recurring?view=templates', region: 'templates' },
   { label: 'Coverage', url: '/recurring/forecast', region: null },
 ] as const;
+type TemplatePage = Awaited<ReturnType<typeof recurringTemplateService.findAll>>;
 const DUPLICATES: DuplicateIncomeTemplate[] = ['Fixture coupon', 'Fixture interest'].map(
   (name, index) => ({
     template_id: `template-${index}`,
@@ -44,7 +47,11 @@ afterAll(async () => {
   if (buildDir) await rm(buildDir, { recursive: true, force: true });
 });
 
-async function renderView(path: string, duplicates: DuplicateIncomeTemplate[] = []) {
+async function renderView(
+  path: string,
+  duplicates: DuplicateIncomeTemplate[] = [],
+  templates: TemplatePage = { templates: [], total: 0, page: 1, limit: 10 }
+) {
   using today = spyOn(workspaceMetaService, 'getWorkspaceToday');
   using currencies = spyOn(workspaceMetaService, 'getWorkspaceCurrencies');
   using findPending = spyOn(recurringOccurrenceService, 'findPending');
@@ -74,7 +81,7 @@ async function renderView(path: string, duplicates: DuplicateIncomeTemplate[] = 
   findPending.mockResolvedValue({ occurrences: [], total: 0 });
   calendarData.mockResolvedValue([]);
   hasTemplates.mockResolvedValue(true);
-  findTemplates.mockResolvedValue({ templates: [], total: 0, page: 1, limit: 10 });
+  findTemplates.mockResolvedValue(templates);
   forecast.mockResolvedValue({ rows: [], totals: [], monthKeys: [] });
   accounts.mockResolvedValue([]);
   categories.mockResolvedValue([]);
@@ -171,5 +178,66 @@ describe('Double-entry warning', () => {
     );
     const none = await renderView('/recurring');
     expect(none.querySelector('[data-duplicate-incomes]')).toBeNull();
+  });
+});
+
+describe('Templates pages', () => {
+  const address = '/recurring?view=templates&month=2025-11&type=expense&search=fixture&page=2';
+  const steps = (document: { querySelectorAll(selector: string): Iterable<any> }) =>
+    [...document.querySelectorAll('a[data-pagination-step]')].map((link) => {
+      const url = new URL(link.getAttribute('href')!, 'http://localhost');
+      return [
+        link.getAttribute('data-pagination-step'),
+        url.pathname,
+        Object.fromEntries(url.searchParams),
+      ];
+    });
+  const kept = { view: 'templates', month: '2025-11', type: 'expense', search: 'fixture' };
+  const expected = [
+    ['first', '/recurring', kept],
+    ['previous', '/recurring', kept],
+    ['next', '/recurring', { ...kept, page: '3' }],
+    ['last', '/recurring', { ...kept, page: '4' }],
+  ];
+
+  function pagedTemplates(): TemplatePage {
+    const template = {
+      ...createMockRecurringTemplate({ type: 'expense' }),
+      category: { id: 'category-fixture', name: 'Bills', color: 'blue', icon: 'wallet' },
+      account: { id: 'account-fixture', name: 'Cash', type: 'cash' },
+    } as unknown as TemplatePage['templates'][number];
+    return { templates: [template], total: 35, page: 2, limit: 10 };
+  }
+
+  test('link to every page of the same view, month and filters', async () => {
+    expect(steps(await renderView(address, [], pagedTemplates()))).toEqual(expected);
+  });
+
+  test('keep those links after a reload in place', async () => {
+    using _today = spyOn(workspaceMetaService, 'getWorkspaceToday').mockResolvedValue('2026-03-15');
+    using _findTemplates = spyOn(recurringTemplateService, 'findAll').mockResolvedValue(
+      pagedTemplates()
+    );
+    using _statements = spyOn(creditCardBillService, 'listStatements').mockResolvedValue({
+      todayIso: '2026-03-15',
+      cards: [],
+    });
+    using _nextPayments = spyOn(scheduleService, 'listNextHoldingPayments').mockResolvedValue({
+      currency: 'USD',
+      current_month: '2026-03',
+      payments: [],
+    });
+    const url = new URL(
+      `http://localhost${address.replace('/recurring', '/api/recurring/overview')}&_render=html&_partial=templates&currency=USD`
+    );
+    const response = await renderers.GET({
+      url,
+      request: new Request(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }),
+      locals: { user: { id: 'user-fixture', workspaceId: 'workspace-views', role: 'member' } },
+    } as APIContext);
+    expect(response.status).toBe(200);
+    const { document } = new Window();
+    document.body.innerHTML = parsePartials(await response.text()).templates;
+    expect(steps(document)).toEqual(expected);
   });
 });

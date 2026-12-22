@@ -91,10 +91,10 @@ test('the ledger keeps amounts, review filters and focus in sync across month ch
   await expect(details).toContainText('375% used');
   await expect(details).toContainText('Overspent');
   await expect(details.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
-  await details.getByRole('button', { name: 'Next drilldown page' }).press('Enter');
-  const pageStatus = details.locator('[data-drilldown-page-status]');
-  await expect(pageStatus).toContainText('Showing 2–2 of 2');
-  await expect(pageStatus).toBeFocused();
+  await details.getByRole('button', { name: 'Last page' }).press('Enter');
+  await expect(details).toContainText('Showing 2–2 of 2');
+  await expect(details.getByRole('button', { name: 'Last page' })).toBeDisabled();
+  await expect(details.getByRole('button', { name: 'Previous page' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(detailsButton).toBeFocused();
 
