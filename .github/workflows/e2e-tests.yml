@@ -79,7 +79,6 @@ jobs:
         run: |
           mkdir -p db
           bun run db:migrate
-          bun run db:seed --yes
 
       # The config builds the app and serves dist/ with bun --bun, as the Docker image does
       - name: Run E2E tests against the production build
