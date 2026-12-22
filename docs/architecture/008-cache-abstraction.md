@@ -45,6 +45,14 @@ export interface CacheDriver {
 
 `invalidateTags(tags)` is the standard helper. The app cache drivers log and swallow backend errors, so a cache outage never fails the write that triggered it. A failed invalidation can leave stale entries until their TTL expires.
 
+### Redis Outages
+
+`RedisConnection` opens a client when a command needs one. A failed attempt pauses new attempts for one second, and commands fail at once during the pause. There is no limit on the number of attempts. A command without a reply for two seconds fails and closes its connection. The log gets one line when Redis goes away and one when it returns.
+
+The image sets `BUN_CONFIG_DNS_TIME_TO_LIVE_SECONDS=2` so that a Redis container that returns with a new address is found within seconds.
+
+The app cache treats an outage as a cache miss. Better Auth storage is strict, so sessions and auth rate limits fail closed until Redis returns.
+
 ### Tag Contract
 
 - Workspace scope: `CacheTags.workspace(workspaceId)`

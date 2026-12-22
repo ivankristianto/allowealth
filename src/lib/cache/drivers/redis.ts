@@ -14,30 +14,31 @@
 import type { CacheDriver, CacheDriverOptions, CacheSetOptions } from '../types';
 import { INCREMENT_WITH_TTL_SCRIPT } from './increment-script';
 import { CacheBackendError, describeCacheError } from './log-error';
+import { RedisConnection, RedisUnavailableError } from './redis-connection';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('cache:redis');
 
 export class RedisDriver implements CacheDriver {
-  private redis: InstanceType<typeof Bun.RedisClient>;
+  private connection: RedisConnection;
   private defaultTtl: number;
   private strict: boolean;
 
   constructor(url: string, defaultTtl: number = 3600, options: CacheDriverOptions = {}) {
-    this.redis = new Bun.RedisClient(url);
+    this.connection = new RedisConnection(url);
     this.defaultTtl = defaultTtl;
     this.strict = options.strict ?? false;
   }
 
   private fail(operation: string, error: unknown): void {
     const description = describeCacheError(error);
-    log.warn(`${operation} failed:`, description);
+    if (!(error instanceof RedisUnavailableError)) log.warn(`${operation} failed:`, description);
     if (this.strict) throw new CacheBackendError(operation, description);
   }
 
   async get<T>(key: string): Promise<T | null> {
     try {
-      const raw = await this.redis.get(key);
+      const raw = await this.connection.run((redis) => redis.get(key));
       if (!raw) {
         return null;
       }
@@ -52,18 +53,21 @@ export class RedisDriver implements CacheDriver {
   async set<T>(key: string, value: T, options?: CacheSetOptions): Promise<void> {
     try {
       const ttl = Math.floor(options?.ttl ?? this.defaultTtl);
-      await this.redis.set(key, JSON.stringify(value), 'EX', ttl);
+      await this.connection.run((redis) => redis.set(key, JSON.stringify(value), 'EX', ttl));
 
-      if (options?.tags?.length) {
-        const tagOperations = options.tags.flatMap((tag) => {
-          const tagKey = `tag:${tag}`;
-          return [
-            this.redis.sadd(tagKey, key),
-            this.redis.send('EXPIRE', [tagKey, String(ttl + 60), 'GT']),
-          ];
-        });
-
-        await Promise.all(tagOperations);
+      const tags = options?.tags;
+      if (tags?.length) {
+        await this.connection.run((redis) =>
+          Promise.all(
+            tags.flatMap((tag) => {
+              const tagKey = `tag:${tag}`;
+              return [
+                redis.sadd(tagKey, key),
+                redis.send('EXPIRE', [tagKey, String(ttl + 60), 'GT']),
+              ];
+            })
+          )
+        );
       }
     } catch (error) {
       this.fail('Set', error);
@@ -72,7 +76,7 @@ export class RedisDriver implements CacheDriver {
 
   async delete(key: string): Promise<void> {
     try {
-      await this.redis.del(key);
+      await this.connection.run((redis) => redis.del(key));
     } catch (error) {
       this.fail('Delete', error);
     }
@@ -80,12 +84,9 @@ export class RedisDriver implements CacheDriver {
 
   async increment(key: string, ttl: number): Promise<number> {
     try {
-      const value = await this.redis.send('EVAL', [
-        INCREMENT_WITH_TTL_SCRIPT,
-        '1',
-        key,
-        String(ttl),
-      ]);
+      const value = await this.connection.run((redis) =>
+        redis.send('EVAL', [INCREMENT_WITH_TTL_SCRIPT, '1', key, String(ttl)])
+      );
       return Number(value);
     } catch (error) {
       // Fail open like get/set: a cache outage must not lock users out of the app cache.
@@ -96,7 +97,8 @@ export class RedisDriver implements CacheDriver {
 
   async getAndDelete<T>(key: string): Promise<T | null> {
     try {
-      const raw = (await this.redis.send('GETDEL', [key])) as string | null;
+      const raw = (await this.connection.run((redis) => redis.send('GETDEL', [key]))) as
+        string | null;
       if (!raw) {
         return null;
       }
@@ -114,13 +116,15 @@ export class RedisDriver implements CacheDriver {
         return;
       }
 
-      const results = await Promise.all(tags.map((tag) => this.redis.smembers(`tag:${tag}`)));
+      const results = await this.connection.run((redis) =>
+        Promise.all(tags.map((tag) => redis.smembers(`tag:${tag}`)))
+      );
       const keysToDelete = [...new Set(results.flat().filter(Boolean))];
       const tagKeys = tags.map((tag) => `tag:${tag}`);
       const allKeys = [...keysToDelete, ...tagKeys];
 
       if (allKeys.length > 0) {
-        await this.redis.del(...allKeys);
+        await this.connection.run((redis) => redis.del(...allKeys));
       }
     } catch (error) {
       this.fail('InvalidateByTags', error);
