@@ -6,8 +6,14 @@ import {
 } from '@/lib/constants/currency';
 import { fillFromChoices } from '@/lib/accounts/account-choices.client';
 import { csrfFetch } from '@/lib/csrf-client';
-import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
+import { exchangeRateLines } from '@/lib/finance/exchange';
+import {
+  attachAmountFormatter,
+  formatAmountForDisplay,
+  stripAmountFormatting,
+} from '@/lib/formatting/amount-input';
 import { addToast } from '@/lib/stores/toastStore';
+import type { ExchangeFormData } from '@/lib/types/transaction';
 
 export interface TransferPrefill {
   fromAccountId?: string;
@@ -18,7 +24,13 @@ interface TransferFields {
   from: HTMLSelectElement;
   to: HTMLSelectElement;
   amount: HTMLInputElement;
+  amountLabel: HTMLElement | null;
   currencyBadge: HTMLElement | null;
+  received: HTMLElement | null;
+  toAmount: HTMLInputElement | null;
+  toCurrencyBadge: HTMLElement | null;
+  rate: HTMLElement | null;
+  notes: HTMLInputElement | null;
   error: HTMLElement | null;
   submit: HTMLButtonElement | null;
 }
@@ -32,7 +44,13 @@ function fieldsOf(form: HTMLFormElement): TransferFields | null {
     from,
     to,
     amount,
+    amountLabel: form.querySelector('[data-transfer-amount-label]'),
     currencyBadge: form.querySelector('[data-transfer-currency]'),
+    received: form.querySelector('[data-transfer-received]'),
+    toAmount: form.querySelector('input[name="toAmount"]'),
+    toCurrencyBadge: form.querySelector('[data-transfer-to-currency]'),
+    rate: form.querySelector('[data-transfer-rate]'),
+    notes: form.querySelector('input[name="notes"]'),
     error: form.querySelector('[data-transfer-error]'),
     submit: form.querySelector('button[type="submit"]'),
   };
@@ -47,18 +65,40 @@ function currencyOf(option: HTMLOptionElement | undefined): Currency {
   return value && isValidCurrency(value) ? value : DEFAULT_CURRENCY;
 }
 
+export interface TransferCurrencies {
+  from: Currency;
+  to: Currency | null;
+  isExchange: boolean;
+}
+
+export function transferCurrencies(form: HTMLFormElement): TransferCurrencies | null {
+  const fields = fieldsOf(form);
+  if (!fields) return null;
+  const from = currencyOf(selectedOption(fields.from));
+  const to = fields.to.value ? currencyOf(selectedOption(fields.to)) : null;
+  return { from, to, isExchange: to !== null && to !== from };
+}
+
 export function syncTransferTargets(form: HTMLFormElement): Currency | null {
   const fields = fieldsOf(form);
   if (!fields) return null;
-  const currency = currencyOf(selectedOption(fields.from));
   for (const option of Array.from(fields.to.options)) {
     if (!option.value) continue;
-    const usable = option.value !== fields.from.value && currencyOf(option) === currency;
+    const usable = option.value !== fields.from.value;
     option.hidden = !usable;
     option.disabled = !usable;
   }
   if (selectedOption(fields.to)?.disabled) fields.to.value = '';
-  return currency;
+  return currencyOf(selectedOption(fields.from));
+}
+
+export function exchangeRateText(form: HTMLFormElement): string[] {
+  const fields = fieldsOf(form);
+  const currencies = transferCurrencies(form);
+  if (!fields?.toAmount || !currencies?.isExchange || !currencies.to) return [];
+  const sent = Number(stripAmountFormatting(fields.amount.value, currencies.from));
+  const received = Number(stripAmountFormatting(fields.toAmount.value, currencies.to));
+  return exchangeRateLines(sent, received, currencies.from, currencies.to) ?? [];
 }
 
 export function reloadTransferChoices(form: HTMLFormElement): void {
@@ -81,7 +121,7 @@ export function prefillTransfer(form: HTMLFormElement, prefill: TransferPrefill)
   else if (prefill.fromAccountId) fields.from.selectedIndex = -1;
 
   const toOption = optionIn(fields.to, prefill.toAccountId);
-  if (toOption) {
+  if (toOption && !prefill.fromAccountId) {
     const currency = currencyOf(toOption);
     const fits = (option: HTMLOptionElement | undefined) =>
       option !== undefined && option.value !== toOption.value && currencyOf(option) === currency;
@@ -97,6 +137,34 @@ export function prefillTransfer(form: HTMLFormElement, prefill: TransferPrefill)
   form.dispatchEvent(new Event('change'));
 }
 
+export function editExchange(form: HTMLFormElement, exchange: ExchangeFormData): void {
+  const fields = fieldsOf(form);
+  if (!fields) return;
+  form.dataset.mode = 'edit';
+  form.dataset.transactionId = exchange.id;
+  prefillTransfer(form, {
+    fromAccountId: exchange.account_id,
+    toAccountId: exchange.to_account_id,
+  });
+  const from = isValidCurrency(exchange.currency) ? exchange.currency : DEFAULT_CURRENCY;
+  const to = isValidCurrency(exchange.to_currency) ? exchange.to_currency : DEFAULT_CURRENCY;
+  fields.amount.value = formatAmountForDisplay(exchange.amount, from);
+  if (fields.toAmount) fields.toAmount.value = formatAmountForDisplay(exchange.to_amount, to);
+  if (fields.notes) fields.notes.value = exchange.title;
+  if (fields.submit) fields.submit.textContent = 'Save Changes';
+  form.dispatchEvent(new Event('change'));
+}
+
+export function resetTransferMode(form: HTMLFormElement): void {
+  const fields = fieldsOf(form);
+  if (form.dataset.mode !== 'edit' || !fields) return;
+  form.dataset.mode = 'create';
+  form.dataset.transactionId = '';
+  form.reset();
+  if (fields.submit) fields.submit.textContent = 'Transfer';
+  form.dispatchEvent(new Event('change'));
+}
+
 export function initTransferForm(
   form: HTMLFormElement,
   signal: AbortSignal,
@@ -107,7 +175,13 @@ export function initTransferForm(
   fillFromChoices(fields.from, false);
   fillFromChoices(fields.to, true);
   const formatter = attachAmountFormatter(fields.amount, DEFAULT_CURRENCY);
-  signal.addEventListener('abort', () => formatter.cleanup());
+  const toFormatter = fields.toAmount
+    ? attachAmountFormatter(fields.toAmount, DEFAULT_CURRENCY)
+    : null;
+  signal.addEventListener('abort', () => {
+    formatter.cleanup();
+    toFormatter?.cleanup();
+  });
 
   const showError = (message: string | null) => {
     if (!fields.error) return;
@@ -115,12 +189,34 @@ export function initTransferForm(
     fields.error.classList.toggle('hidden', !message);
   };
 
+  const showRate = () => {
+    if (!fields.rate) return;
+    fields.rate.replaceChildren(
+      ...exchangeRateText(form).map((line) => {
+        const span = document.createElement('span');
+        span.textContent = line;
+        return span;
+      })
+    );
+  };
+
   const sync = () => {
     const currency = syncTransferTargets(form) ?? DEFAULT_CURRENCY;
+    const currencies = transferCurrencies(form);
+    const exchange = currencies?.isExchange === true && currencies.to !== null;
     formatter.updateCurrency(currency);
     if (fields.currencyBadge) {
       fields.currencyBadge.textContent = `${CURRENCY_META[currency].symbol} ${currency}`;
     }
+    if (fields.amountLabel) fields.amountLabel.textContent = exchange ? 'Amount sent' : 'Amount';
+    fields.received?.classList.toggle('hidden', !exchange);
+    if (exchange && currencies.to) {
+      toFormatter?.updateCurrency(currencies.to);
+      if (fields.toCurrencyBadge) {
+        fields.toCurrencyBadge.textContent = `${CURRENCY_META[currencies.to].symbol} ${currencies.to}`;
+      }
+    }
+    showRate();
   };
   const chooseLiquidSource = () => {
     const liquid = Array.from(fields.from.options).find(
@@ -129,6 +225,7 @@ export function initTransferForm(
     if (liquid) fields.from.value = liquid.value;
   };
   form.addEventListener('change', sync, { signal });
+  form.addEventListener('input', showRate, { signal });
   chooseLiquidSource();
   sync();
 
@@ -151,30 +248,44 @@ export function initTransferForm(
     async (event) => {
       event.preventDefault();
       showError(null);
-      const currency = currencyOf(selectedOption(fields.from));
+      const currencies = transferCurrencies(form);
+      const currency = currencies?.from ?? DEFAULT_CURRENCY;
       const amount = stripAmountFormatting(fields.amount.value, currency);
       if (!fields.from.value) return showError('Choose the account to transfer from.');
       if (!fields.to.value) return showError('Choose the account to transfer to.');
       if (!(Number(amount) > 0)) return showError('Enter an amount above zero.');
+      let toAmount: string | undefined;
+      if (currencies?.isExchange && currencies.to) {
+        toAmount = stripAmountFormatting(fields.toAmount?.value ?? '', currencies.to);
+        if (!(Number(toAmount) > 0)) {
+          return showError(`Enter the amount received in ${currencies.to}.`);
+        }
+      }
       const notes = new FormData(form).get('notes')?.toString().trim() || undefined;
+      const editingId = form.dataset.mode === 'edit' ? form.dataset.transactionId : '';
 
       if (fields.submit) fields.submit.disabled = true;
       try {
-        const response = await csrfFetch('/api/accounts/transfer', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fromAccountId: fields.from.value,
-            toAccountId: fields.to.value,
-            amount,
-            notes,
-          }),
-        });
+        const response = await csrfFetch(
+          editingId ? `/api/accounts/transfer/${editingId}` : '/api/accounts/transfer',
+          {
+            method: editingId ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fromAccountId: fields.from.value,
+              toAccountId: fields.to.value,
+              amount,
+              toAmount,
+              notes: editingId ? (notes ?? '') : notes,
+            }),
+          }
+        );
         const result = await response.json().catch(() => null);
         if (!response.ok || !result?.success) {
           throw new Error(result?.error?.message || 'Transfer failed');
         }
-        addToast('Transfer saved', 'success');
+        addToast(editingId ? 'Exchange updated' : 'Transfer saved', 'success');
+        resetTransferMode(form);
         form.reset();
         chooseLiquidSource();
         sync();

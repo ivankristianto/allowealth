@@ -45,7 +45,17 @@ Before updating `currency` or `secondary_currency`:
 
 **Detail widgets:** Shared tab bar `[Primary] [Secondary]` — switching updates all widgets simultaneously. Default: Primary currency.
 
-**Transactions/Budgets/Reports:** Tab bar for currency filtering. Transaction currency auto-set from selected account. Cross-currency transfers blocked.
+**Transactions/Budgets/Reports:** Tab bar for currency filtering. Transaction currency auto-set from selected account. A transfer between accounts in different currencies is an exchange (section 8).
+
+### 8. Exchanges Between Currencies
+
+A transfer between accounts in different currencies records both sides instead of being blocked. The person enters the amount sent (source currency) and the amount received (destination currency). The app never looks up or stores a rate; the form shows the rate the two amounts imply.
+
+- **Data model:** the transfer row keeps `amount` and `currency` for the source and sets the nullable `to_amount` and `to_currency` for the destination. Same-currency transfers leave both null, so existing rows need no migration.
+- **Balances:** the source moves by `amount`, the destination by `to_amount`. Every reader of the destination side (account ledgers and checks, credit card balances and bills, investment cash flows, CSV export) uses `to_amount` when it is set.
+- **Totals:** an exchange is a transfer, so it stays out of income, expense, budget and cash flow totals. Each basket moves by its own amount (the source basket down, the destination basket up). Totals are still never converted between currencies.
+- **Edits:** changing the accounts or amounts of an exchange goes through `PUT /api/accounts/transfer/{id}`, which reverses the old balance movement and applies the new one. Deleting an exchange reverses its movement.
+- **CSV import:** a cross-currency transfer row is imported only when its `to_amount` column holds the amount received.
 
 **Settings:** Primary and Secondary dropdowns with flag emoji + code + name. Lock state with info alert when data exists.
 
@@ -79,12 +89,12 @@ Schema: Alter currency columns (remove enum), drop exchange_rates table. Data: N
 
 ### Negative
 
-- No cross-currency totals or conversion — users see separate baskets only
+- No cross-currency totals or conversion: users see separate baskets only. An exchange records both amounts but converts nothing
 - Currency settings are immutable once data exists — requires careful onboarding UX
 - Limited to 2 currencies per workspace
 
 ### Non-Goals
 
-- Currency conversion or exchange rate tracking
+- Currency conversion or exchange rate tracking (an exchange stores the two amounts, not a rate)
 - More than 2 currencies per workspace
 - Per-user currency preferences

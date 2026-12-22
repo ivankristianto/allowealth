@@ -39,6 +39,7 @@ function loadLedger(
       date: transactions.transaction_date,
       accountId: transactions.account_id,
       toAccountId: transactions.to_account_id,
+      toAmount: transactions.to_amount,
     })
     .from(transactions)
     .where(

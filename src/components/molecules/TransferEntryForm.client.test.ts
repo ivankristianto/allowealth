@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
-import { prefillTransfer, syncTransferTargets } from './TransferEntryForm.client';
+import {
+  exchangeRateText,
+  prefillTransfer,
+  syncTransferTargets,
+  transferCurrencies,
+} from './TransferEntryForm.client';
 
 const options = `
   <option value="usd-bank" data-currency="USD" data-liquid="true">USD bank</option>
@@ -32,6 +37,7 @@ describe('transfer form', () => {
         <select data-transfer-from-select>${options}</select>
         <select data-transfer-to-select><option value="">Select account</option>${options}</select>
         <input name="amount" />
+        <input name="toAmount" />
       </form>`;
     form = testWindow.document.querySelector('form') as unknown as HTMLFormElement;
   });
@@ -41,18 +47,37 @@ describe('transfer form', () => {
     testWindow.close();
   });
 
-  test('offers only other accounts in the source currency', () => {
+  test('offers every other account, in any currency', () => {
     select('from').value = 'idr-bank';
     expect(syncTransferTargets(form)).toBe('IDR');
-    expect(usableTargets()).toEqual(['fund', 'idr-wallet', 'card']);
+    expect(usableTargets()).toEqual(['usd-bank', 'fund', 'idr-wallet', 'card']);
   });
 
-  test('clears a target that no longer fits the source', () => {
+  test('clears a target that became the source', () => {
     select('from').value = 'idr-bank';
     select('to').value = 'card';
-    select('from').value = 'usd-bank';
+    select('from').value = 'card';
     syncTransferTargets(form);
     expect(select('to').value).toBe('');
+  });
+
+  test('a target in another currency makes the transfer an exchange', () => {
+    select('from').value = 'usd-bank';
+    syncTransferTargets(form);
+    select('to').value = 'idr-bank';
+    expect(transferCurrencies(form)).toEqual({ from: 'USD', to: 'IDR', isExchange: true });
+    select('to').value = 'idr-wallet';
+    select('from').value = 'idr-bank';
+    expect(transferCurrencies(form)?.isExchange).toBe(false);
+  });
+
+  test('shows the rate both ways from the two amounts', () => {
+    select('from').value = 'usd-bank';
+    syncTransferTargets(form);
+    select('to').value = 'idr-bank';
+    (form.querySelector('input[name="amount"]') as HTMLInputElement).value = '1,000';
+    (form.querySelector('input[name="toAmount"]') as HTMLInputElement).value = '16.300.000';
+    expect(exchangeRateText(form)).toEqual(['1 USD = 16.300 IDR', '1 IDR = 0.0000613 USD']);
   });
 
   test('paying a card picks a same-currency cash or bank account as the source', () => {
@@ -66,7 +91,7 @@ describe('transfer form', () => {
     prefillTransfer(form, { fromAccountId: 'idr-wallet' });
     expect(select('from').value).toBe('idr-wallet');
     expect(select('to').value).toBe('');
-    expect(usableTargets()).toEqual(['fund', 'idr-bank', 'card']);
+    expect(usableTargets()).toEqual(['usd-bank', 'fund', 'idr-bank', 'card']);
   });
 
   test('an account the form does not list leaves From empty rather than another account', () => {

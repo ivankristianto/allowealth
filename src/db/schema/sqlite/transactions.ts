@@ -22,6 +22,8 @@ export const transactions = sqliteTable(
     type: text('type', { enum: ['expense', 'income', 'transfer'] }).notNull(),
     amount: text('amount').notNull(), // Stored as string for decimal precision
     currency: text('currency').notNull(),
+    to_amount: text('to_amount'),
+    to_currency: text('to_currency'),
     description: text('description'),
     card_statement_date: text('card_statement_date'),
     transaction_date: integer('transaction_date', { mode: 'timestamp' }).notNull(),

@@ -15,6 +15,8 @@ const sheetData: RowSheetData = {
   hasHistory: false,
   canChange: true,
   convertToRecurringHref: '/recurring?convert=1',
+  exchange: '',
+  exchangeRate: '',
   editPayload: {
     id: 't1',
     type: 'expense',

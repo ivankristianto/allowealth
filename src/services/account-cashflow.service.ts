@@ -32,6 +32,7 @@ import {
 import type { AccountType } from '@/lib/types/account';
 import { getCurrentDateISO } from '@/lib/utils/date';
 import { normalizeAmount } from '@/lib/validation/amount';
+import { receivedAmount } from '@/lib/finance/exchange';
 import { parseInput } from './base/parse-input';
 import { ExchangeRateService, type FxConverter } from './exchange-rate.service';
 import { AnalyticsServiceError, ServiceErrorCode } from './service-errors';
@@ -137,7 +138,7 @@ export class AccountCashflowService {
     const side =
       flow.type === 'contribution' ? transactions.to_account_id : transactions.account_id;
     const sameDay = await this.typedDb
-      .select({ amount: transactions.amount })
+      .select({ amount: transactions.amount, to_amount: transactions.to_amount })
       .from(transactions)
       .where(
         and(
@@ -150,7 +151,11 @@ export class AccountCashflowService {
         )
       );
     const amount = toDecimal(flow.amount);
-    return sameDay.some((transfer) => toDecimal(transfer.amount).equals(amount));
+    return sameDay.some((transfer) =>
+      toDecimal(flow.type === 'contribution' ? receivedAmount(transfer) : transfer.amount).equals(
+        amount
+      )
+    );
   }
 
   /** Record a contribution, withdrawal or valuation that no transfer transaction covers. */
@@ -333,6 +338,7 @@ export class AccountCashflowService {
           from_account_id: transactions.account_id,
           to_account_id: transactions.to_account_id,
           amount: transactions.amount,
+          to_amount: transactions.to_amount,
           transaction_date: transactions.transaction_date,
         })
         .from(transactions)
@@ -384,7 +390,7 @@ export class AccountCashflowService {
       for (const transfer of transfersByAccount.get(account.id) ?? []) {
         const date = isoDay(transfer.transaction_date);
         if (transfer.to_account_id === account.id) {
-          flows.push({ date, type: 'contribution', amount: transfer.amount });
+          flows.push({ date, type: 'contribution', amount: receivedAmount(transfer) });
           flowsRecorded = true;
         }
         if (transfer.from_account_id === account.id) {

@@ -1,3 +1,4 @@
+import { receivedAmount } from '@/lib/finance/exchange';
 import { and, eq, gte, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { type Database, type IDatabase, getActiveSchema } from '@/db';
 import type { Currency } from '@/lib/constants/currency';
@@ -91,6 +92,7 @@ export class CreditCardBillService {
           date: tx.transaction_date,
           accountId: tx.account_id,
           toAccountId: tx.to_account_id,
+          toAmount: tx.to_amount,
           cardStatementDate: tx.card_statement_date,
         })
         .from(tx)
@@ -114,7 +116,11 @@ export class CreditCardBillService {
           const date = isoDay(row.date);
           if (row.type === 'transfer' && row.toAccountId === card.id) {
             if (row.accountId === card.id) continue;
-            payments.push({ date, amount: row.amount, statementDate: row.cardStatementDate });
+            payments.push({
+              date,
+              amount: receivedAmount({ amount: row.amount, to_amount: row.toAmount }),
+              statementDate: row.cardStatementDate,
+            });
           } else if (row.accountId === card.id) {
             charges.push({
               date,

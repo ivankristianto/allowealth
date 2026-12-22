@@ -34,6 +34,18 @@ Transaction:
     currency:
       type: string
       enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+    to_amount:
+      type: string
+      nullable: true
+      pattern: '^\d{1,15}(\.\d{1,2})?$'
+      description: >-
+        Amount received by the destination account, in `to_currency`. Set only on an exchange
+        (a transfer between accounts in different currencies); null otherwise.
+    to_currency:
+      type: string
+      nullable: true
+      enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR, null]
+      description: Currency of `to_amount`; null unless the transfer is an exchange.
     description:
       type: string
       nullable: true

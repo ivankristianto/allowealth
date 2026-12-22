@@ -110,6 +110,8 @@ erDiagram
 | `type` | expense \| income \| transfer | no |  |  |
 | `amount` | decimal as text | no |  |  |
 | `currency` | text | no |  |  |
+| `to_amount` | text | yes |  |  |
+| `to_currency` | text | yes |  |  |
 | `description` | text | yes |  |  |
 | `card_statement_date` | text | yes |  |  |
 | `transaction_date` | timestamp | no |  |  |

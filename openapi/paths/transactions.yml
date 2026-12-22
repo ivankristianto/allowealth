@@ -414,8 +414,9 @@ paths:
               schema:
                 type: string
                 example: |
-                  date,type,amount,currency,category,payment_method,description
-                  2024-01-15,expense,50.00,IDR,Food,Cash,Lunch
+                  date,type,amount,currency,category,account,description,to_account,to_amount,to_currency
+                  2024-01-15,expense,50.00,IDR,Food,Cash,Lunch,,,
+                  2024-01-16,transfer,100,USD,,USD wallet,,IDR bank,1630000,IDR
         '400':
           $ref: '../responses/common.yml#/BadRequest'
         '401':
@@ -438,12 +439,16 @@ paths:
         **Column Mapping:**
         The endpoint accepts column mapping parameters to map CSV columns to database fields:
         - `map_date`: Date column (YYYY-MM-DD format)
-        - `map_type`: Type column (expense/income)
+        - `map_type`: Type column (expense/income/transfer)
         - `map_amount`: Amount column (numeric value)
         - `map_currency`: Currency column (e.g., IDR, USD, SGD, EUR)
         - `map_category`: Category column (category name)
-        - `map_payment_method`: Payment method column (payment method name)
+        - `map_account`: Account column (account name)
         - `map_description`: Description column (optional notes)
+        - `map_to_account`: Destination account column for transfers (default `to_account`)
+        - `map_to_amount`: Amount received column (default `to_amount`). A transfer between
+          accounts in different currencies is imported only when this column holds a positive
+          amount in the destination currency; a same-currency transfer with it is rejected.
 
         **Import Result:**
         Returns counts of successfully imported transactions, skipped transactions,
@@ -483,14 +488,22 @@ paths:
                   type: string
                   description: CSV column name for category field
                   example: category
-                map_payment_method:
+                map_account:
                   type: string
-                  description: CSV column name for payment method field
-                  example: payment_method
+                  description: CSV column name for account field
+                  example: account
                 map_description:
                   type: string
                   description: CSV column name for description field
                   example: description
+                map_to_account:
+                  type: string
+                  description: CSV column name for the destination account of a transfer
+                  example: to_account
+                map_to_amount:
+                  type: string
+                  description: CSV column name for the amount received by the destination
+                  example: to_amount
       responses:
         '200':
           description: Import completed successfully

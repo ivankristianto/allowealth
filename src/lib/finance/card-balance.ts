@@ -6,6 +6,7 @@ export interface CardLedgerRow {
   date: string;
   accountId: string;
   toAccountId: string | null;
+  toAmount?: string | null;
 }
 
 export interface CardOpening {
@@ -18,7 +19,9 @@ export function cardOwedChange(row: CardLedgerRow, cardId: string): Decimal {
   const amount = new Decimal(row.amount);
   if (row.accountId === cardId && row.toAccountId === cardId) return new Decimal(0);
   if (row.accountId === cardId) return row.type === 'income' ? amount.negated() : amount;
-  if (row.type === 'transfer' && row.toAccountId === cardId) return amount.negated();
+  if (row.type === 'transfer' && row.toAccountId === cardId) {
+    return new Decimal(row.toAmount || row.amount).negated();
+  }
   return new Decimal(0);
 }
 

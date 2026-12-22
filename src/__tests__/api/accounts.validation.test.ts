@@ -281,7 +281,7 @@ describe('account route validation', () => {
     const post = (body: unknown) =>
       POST_TRANSFER(createApiContext('http://localhost/api/accounts/transfer', 'POST', body));
 
-    it('returns 400 for a currency mismatch', async () => {
+    it('returns 400 for a currency mismatch without the amount received', async () => {
       useMemoryTransferService([
         { id: 'idr', currency: 'IDR', balance: '1000000' },
         { id: 'usd', currency: 'USD', balance: '100' },
@@ -292,7 +292,7 @@ describe('account route validation', () => {
 
       expect(response.status).toBe(400);
       expect(payload.error.code).toBe('VALIDATION_ERROR');
-      expect(payload.error.message).toBe('Cannot transfer between different currencies');
+      expect(payload.error.message).toBe('Enter the amount received in USD');
     });
 
     it('returns 400 for an invalid amount', async () => {

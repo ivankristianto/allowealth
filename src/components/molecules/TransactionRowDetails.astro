@@ -20,6 +20,8 @@ const closeClass =
   'button button-ghost button-square size-11 min-h-11 rounded-xl bg-surface-raised';
 const fields: Array<{ key: string; label: string }> = [
   { key: 'date', label: 'Date' },
+  { key: 'exchange', label: 'Exchange' },
+  { key: 'rate', label: 'Rate' },
   { key: 'category', label: 'Category' },
   { key: 'account', label: 'Account' },
   { key: 'addedBy', label: 'Added by' },
@@ -57,7 +59,7 @@ const fields: Array<{ key: string; label: string }> = [
   {fields.map(({ key, label }) => (
     <div class="contents" data-sheet-row={key}>
       <dt class="text-ink-muted">{label}</dt>
-      <dd class="text-right font-medium text-ink" data-sheet-field={key} />
+      <dd class="whitespace-pre-line text-right font-medium text-ink" data-sheet-field={key} />
     </div>
   ))}
 </dl>

@@ -27,6 +27,7 @@ const transferSchema = pipe(
     fromAccountId: pipe(string(), minLength(1)),
     toAccountId: pipe(string(), minLength(1)),
     amount: positiveAmountSchema(),
+    toAmount: optional(positiveAmountSchema('Amount received')),
     notes: optional(pipe(string(), maxLength(500))),
     cardStatementDate: optional(pipe(string(), isoDate('Bill must be a YYYY-MM-DD date'))),
   }),
@@ -39,10 +40,6 @@ const transferSchema = pipe(
   )
 );
 
-/**
- * POST /api/accounts/transfer
- * Move money between two same-currency accounts and record the transfer transaction
- */
 export const POST: APIRoute = async (context) => {
   try {
     const auth = getWorkspaceUser(context);
@@ -52,16 +49,20 @@ export const POST: APIRoute = async (context) => {
       return errorResponse('Validation failed', 400, 'VALIDATION_ERROR', validation.error.issues);
     }
 
-    const { fromAccountId, toAccountId, amount, notes, cardStatementDate } = validation.data;
+    const { fromAccountId, toAccountId, amount, toAmount, notes, cardStatementDate } =
+      validation.data;
     const { transactionId } = await accountService.transfer(
       fromAccountId,
       toAccountId,
       amount,
       auth.workspaceId,
-      { createdByUserId: auth.userId, description: notes, cardStatementDate }
+      { createdByUserId: auth.userId, description: notes, cardStatementDate, toAmount }
     );
 
-    return successResponse({ fromAccountId, toAccountId, amount, transactionId }, 201);
+    return successResponse(
+      { fromAccountId, toAccountId, amount, ...(toAmount && { toAmount }), transactionId },
+      201
+    );
   } catch (error) {
     if (error instanceof Error && error.message === 'Unauthorized') {
       return errorResponse('Unauthorized', 401);

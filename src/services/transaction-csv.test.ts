@@ -148,7 +148,7 @@ describe('TransactionService CSV', () => {
       expect(countRows(memory.raw, 'transactions', `currency = 'USD'`)).toBe(0);
     });
 
-    it('rejects a transfer whose destination account uses another currency', async () => {
+    it('rejects a transfer to another currency without the amount received', async () => {
       const result = await service.importFromCSV(
         WORKSPACE_ID,
         USER_ID,
@@ -161,7 +161,10 @@ describe('TransactionService CSV', () => {
 
       expect(result.imported).toBe(1);
       expect(result.errors).toEqual([
-        { row: 1, message: 'Transfer accounts must use the same currency' },
+        {
+          row: 1,
+          message: 'A transfer between currencies needs the amount received (to_amount) in USD',
+        },
       ]);
       expect(countRows(memory.raw, 'transactions', `to_account_id = 'acc-usd'`)).toBe(0);
     });

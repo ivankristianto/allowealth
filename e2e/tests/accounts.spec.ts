@@ -70,6 +70,40 @@ test.describe('Accounts', () => {
     await expect(page.locator('body[data-e2e-same-page]')).toHaveCount(1);
   });
 
+  test('an exchange to another currency moves each balance by its own amount', async ({
+    request,
+    accountsPage,
+    page,
+  }) => {
+    const testId = generateTestId();
+    const source = `E2E Dollars ${testId}`;
+    const target = `E2E Rupiah ${testId}`;
+    await createAccountViaAPI(request, {
+      name: source,
+      type: 'bank_account',
+      balance: 2500,
+      currency: 'USD',
+    });
+    await createAccountViaAPI(request, { name: target, type: 'bank_account', balance: 0 });
+
+    await accountsPage.goto();
+    await accountsPage.openAccountDetails(accountsPage.getAccountItemByName(source));
+    await page.locator('[data-account-panel] [data-account-action="transfer"]').click();
+
+    const form = page.getByTestId('transfer-form');
+    await expect(form.getByTestId('transfer-received')).toBeHidden();
+    await form.getByTestId('transfer-to-select').selectOption({ label: target });
+    await form.getByTestId('transfer-amount-input').fill('1000');
+    await form.getByTestId('transfer-to-amount-input').fill('16300000');
+    await expect(form.getByTestId('transfer-rate')).toContainText('1 USD = 16.300 IDR');
+    await form.getByTestId('transfer-submit-btn').click();
+
+    const balance = (name: string) =>
+      accountsPage.getAccountItemByName(name).getByTestId('account-balance');
+    await expect(balance(target)).toHaveText(/16\.300\.000/);
+    await expect(balance(source)).toHaveText(/1,500/);
+  });
+
   test('an account added in place can start a transfer', async ({ accountsPage, page }) => {
     const name = `E2E New Source ${generateTestId()}`;
     await accountsPage.goto();

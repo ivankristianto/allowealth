@@ -20,6 +20,8 @@ import {
 import { TransactionServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { syncCardBalances } from './card-balance.service';
+import { undoExchangeInTx } from './exchange.service';
+import { isExchange, receivedAmount } from '@/lib/finance/exchange';
 import { getCacheManager, CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { auditActorFields } from '@/lib/token-actor';
@@ -46,6 +48,7 @@ export interface CSVImportResult {
 interface BulkTarget {
   type: string;
   currency: string;
+  to_amount: string | null;
   category_id: string | null;
   account_id: string;
   account: { currency: string } | null;
@@ -79,6 +82,8 @@ interface TransactionInsertRow {
   category_id: string | null;
   account_id: string;
   to_account_id: string | null;
+  to_amount: string | null;
+  to_currency: string | null;
   transaction_date: Date;
   description: string;
   created_at: Date;
@@ -119,6 +124,27 @@ interface MonthSummaryFilters {
 /** The category a write lands in for the category limit; a transfer has none, even with a stale category_id. */
 function limitedCategory(row: { type: string; category_id?: string | null }): string | null {
   return row.type === 'transfer' ? null : (row.category_id ?? null);
+}
+
+export const EXCHANGE_TERMS_MESSAGE =
+  'Change the accounts or amounts of an exchange from its transfer form';
+
+const EXCHANGE_TERM_FIELDS = [
+  'type',
+  'amount',
+  'currency',
+  'category_id',
+  'account_id',
+  'to_account_id',
+] as const;
+
+function changesExchangeTerms(
+  existing: Record<(typeof EXCHANGE_TERM_FIELDS)[number], unknown>,
+  update: Partial<Record<(typeof EXCHANGE_TERM_FIELDS)[number], unknown>>
+): boolean {
+  return EXCHANGE_TERM_FIELDS.some(
+    (field) => update[field] !== undefined && update[field] !== existing[field]
+  );
 }
 
 /** A checked transaction and its audit row, ready for `insertPrepared`. */
@@ -655,7 +681,11 @@ export class TransactionService {
           .where(and(...inPeriod, inArray(tx.account_id, accountIds)))
           .groupBy(tx.account_id, tx.transaction_date),
         (this.db as any)
-          .select({ accountId: tx.to_account_id, date: tx.transaction_date, net: sumMoney(cents) })
+          .select({
+            accountId: tx.to_account_id,
+            date: tx.transaction_date,
+            net: sumMoney(sql`ABS(${moneyCents(sql`COALESCE(${tx.to_amount}, ${tx.amount})`)})`),
+          })
           .from(tx)
           .where(
             and(
@@ -690,13 +720,16 @@ export class TransactionService {
     const conditions = this.buildFilterConditions(filters);
     const tx = this.schema.transactions;
     const cents = sql`ABS(${moneyCents(tx.amount)})`;
+    const receivedCents = sql`ABS(${moneyCents(sql`COALESCE(${tx.to_amount}, ${tx.amount})`)})`;
     // A transfer to itself counts as money out, as the row shows it
     const isInflow = sql`(${tx.type} = 'income' OR (${tx.type} = 'transfer' AND ${tx.to_account_id} = ${filters.ledger_account_id} AND ${tx.account_id} != ${filters.ledger_account_id}))`;
     const rows = await trackQuery('TransactionService.getLedgerDailyTotals', perf, () =>
       (this.db as any)
         .select({
           date: tx.transaction_date,
-          total: sumMoney(sql`CASE WHEN ${isInflow} THEN ${cents} ELSE -${cents} END`),
+          total: sumMoney(
+            sql`CASE WHEN ${tx.type} = 'income' THEN ${cents} WHEN ${isInflow} THEN ${receivedCents} ELSE -${cents} END`
+          ),
           count: sql<number>`count(*)`,
         })
         .from(tx)
@@ -824,6 +857,14 @@ export class TransactionService {
       );
     }
     await assertOwnTransaction(existing);
+    const existingIsExchange = isExchange(existing);
+    if (existingIsExchange && changesExchangeTerms(existing, validated)) {
+      throw new TransactionServiceError(
+        ServiceErrorCode.VALIDATION_ERROR,
+        EXCHANGE_TERMS_MESSAGE,
+        400
+      );
+    }
 
     // Verify category if being updated
     if (validated.category_id !== undefined) {
@@ -928,7 +969,10 @@ export class TransactionService {
           400
         );
       }
-      if (destinationAccountForValidation.currency !== sourceAccountForValidation.currency) {
+      if (
+        !existingIsExchange &&
+        destinationAccountForValidation.currency !== sourceAccountForValidation.currency
+      ) {
         throw new TransactionServiceError(
           ServiceErrorCode.VALIDATION_ERROR,
           'Transfer accounts must use the same currency',
@@ -1062,7 +1106,9 @@ export class TransactionService {
           )
         )
         .run();
-      syncCardBalances(tx, workspaceId);
+      if (isExchange(transaction))
+        undoExchangeInTx(tx, workspaceId, transaction, deleteData.deleted_at);
+      else syncCardBalances(tx, workspaceId);
     });
 
     // Log audit event for deletion with full snapshot (fire-and-forget)
@@ -1078,6 +1124,10 @@ export class TransactionService {
           type: txRecord.type,
           amount: txRecord.amount,
           currency: txRecord.currency,
+          ...(isExchange(transaction) && {
+            to_amount: transaction.to_amount,
+            to_currency: transaction.to_currency,
+          }),
           category_id: txRecord.category_id,
           account_id: txRecord.account_id,
           to_account_id: txRecord.to_account_id,
@@ -1123,10 +1173,11 @@ export class TransactionService {
    * `source`. Returns the error message for a row that fails, or null.
    */
   private bulkUpdateRowError(
-    row: { currency: string; type: string },
+    row: { currency: string; type: string; to_amount: string | null },
     source: { currency: string } | null | undefined,
     destination: { currency: string } | null | undefined
   ): string | null {
+    if (isExchange(row)) return EXCHANGE_TERMS_MESSAGE;
     if (!source) return 'Source account not found';
     if (row.currency !== source.currency) {
       return 'Transaction currency must match source account currency';
@@ -1284,6 +1335,12 @@ export class TransactionService {
     const targets = await this.loadBulkTargets(ids, workspaceId);
     const result: BulkOperationResult = { updated: 0, failed: 0, errors: [] };
     const auditRows: Array<typeof this.schema.auditLogs.$inferInsert> = [];
+    const exchanges: Array<{
+      account_id: string;
+      to_account_id: string | null;
+      amount: string;
+      to_amount: string | null;
+    }> = [];
 
     for (const id of ids) {
       const row = targets.get(id);
@@ -1294,6 +1351,7 @@ export class TransactionService {
       }
       // A repeated id is already deleted by the time it comes round again.
       targets.delete(id);
+      if (isExchange(row)) exchanges.push(row);
       result.updated++;
       auditRows.push({
         id: nanoid(),
@@ -1307,6 +1365,7 @@ export class TransactionService {
           type: row.type,
           amount: row.amount,
           currency: row.currency,
+          ...(isExchange(row) && { to_amount: row.to_amount, to_currency: row.to_currency }),
           category_id: row.category_id,
           account_id: row.account_id,
           to_account_id: row.to_account_id,
@@ -1335,6 +1394,7 @@ export class TransactionService {
           )
           .run();
         dbTx.insert(this.schema.auditLogs).values(auditRows).run();
+        for (const exchange of exchanges) undoExchangeInTx(dbTx, workspaceId, exchange, now);
         syncCardBalances(dbTx, workspaceId);
       });
       await this.invalidateWorkspaceCaches(workspaceId);
@@ -1543,6 +1603,7 @@ export class TransactionService {
         ? row[columnMapping.description]
         : row.description;
       const toAccountStr = columnMapping.to_account ? row[columnMapping.to_account] : undefined;
+      const toAmountStr = (columnMapping.to_amount ? row[columnMapping.to_amount] : '')?.trim();
 
       // Validate date
       const transactionDate = new Date(dateStr ?? '');
@@ -1630,6 +1691,8 @@ export class TransactionService {
 
       // Validate destination account for transfers
       let toAccountId: string | null = null;
+      let toAmount: string | null = null;
+      let toCurrency: string | null = null;
       if (typeStr === 'transfer') {
         if (!toAccountStr) {
           result.errors.push({
@@ -1654,9 +1717,26 @@ export class TransactionService {
           continue;
         }
         if (toAccount.currency !== account.currency) {
+          if (!toAmountStr) {
+            result.errors.push({
+              row: i + 1,
+              message: `A transfer between currencies needs the amount received (to_amount) in ${toAccount.currency}`,
+            });
+            continue;
+          }
+          if (!isValidAmount(toAmountStr)) {
+            result.errors.push({
+              row: i + 1,
+              message: `Invalid amount received "${toAmountStr}": ${positiveAmountMessage('Amount received')}`,
+            });
+            continue;
+          }
+          toAmount = normalizeAmount(toAmountStr);
+          toCurrency = toAccount.currency;
+        } else if (toAmountStr) {
           result.errors.push({
             row: i + 1,
-            message: 'Transfer accounts must use the same currency',
+            message: 'Amount received applies only between accounts in different currencies',
           });
           continue;
         }
@@ -1683,6 +1763,8 @@ export class TransactionService {
         category_id: categoryId,
         account_id: account.id,
         to_account_id: toAccountId,
+        to_amount: toAmount,
+        to_currency: toCurrency,
         transaction_date: transactionDate,
         description,
         created_at: now,
@@ -1732,7 +1814,18 @@ export class TransactionService {
     const allTransactions = await this.fetchTransactionsFromDb(filters, { paginate: false });
 
     // CSV header
-    const headers = ['date', 'type', 'amount', 'currency', 'category', 'account', 'description'];
+    const headers = [
+      'date',
+      'type',
+      'amount',
+      'currency',
+      'category',
+      'account',
+      'description',
+      'to_account',
+      'to_amount',
+      'to_currency',
+    ];
 
     // Build CSV rows
     const csvRows = allTransactions.map((t: any) => [
@@ -1743,6 +1836,9 @@ export class TransactionService {
       t.category?.name || '',
       t.account.name,
       t.description || '',
+      t.toAccount?.name || '',
+      t.to_amount || '',
+      t.to_currency || '',
     ]);
 
     // Combine header and rows
@@ -1819,7 +1915,7 @@ export class TransactionService {
           totalTransfersOut = decimalAdd(totalTransfersOut, amount);
         }
         if (tx.to_account_id === accountId) {
-          totalTransfersIn = decimalAdd(totalTransfersIn, amount);
+          totalTransfersIn = decimalAdd(totalTransfersIn, receivedAmount(tx));
         }
       }
     }
