@@ -13,6 +13,7 @@ import CalculatorToneText from './CalculatorToneText.astro';
 interface Props {
   definition: CalculatorDefinition;
   currency: Currency;
+  thisMonth: string;
   scenario: Scenario;
   isExample: boolean;
   storageScope: string;
@@ -20,9 +21,10 @@ interface Props {
   columns: readonly string[];
 }
 
-const { definition, currency, scenario, isExample, storageScope, charts, columns } = Astro.props;
+const { definition, currency, thisMonth, scenario, isExample, storageScope, charts, columns } =
+  Astro.props;
 const { id } = definition;
-const evaluation = evaluateScenario(definition, scenario, currency);
+const evaluation = evaluateScenario(definition, scenario, currency, thisMonth);
 const view = evaluation.state === 'ready' ? evaluation.view : null;
 const smallButton =
   'button button-ghost button-sm min-h-11 rounded-lg border border-edge px-3 text-sm';
@@ -34,6 +36,7 @@ const unready =
   class="group/calc flex flex-col gap-4 rounded-card border border-edge bg-surface px-3 pb-3 sm:px-4 sm:pb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-6 lg:pt-4"
   data-calculator={id}
   data-currency={currency}
+  data-this-month={thisMonth}
   data-storage-scope={storageScope}
   data-example={isExample ? 'true' : 'false'}
   data-state={evaluation.state}
@@ -80,7 +83,7 @@ const unready =
     <p class="min-h-10 max-w-prose py-2 text-sm text-ink-muted group-data-[example=true]/calc:hidden">
       <strong class="text-ink" data-calc-note-strong>
         {view?.note.strong}
-      </strong>
+      </strong>{' '}
       <span data-calc-note>{view?.note.text}</span>
     </p>
     {charts.map((chart, index) => (

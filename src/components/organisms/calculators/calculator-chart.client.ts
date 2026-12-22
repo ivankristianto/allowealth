@@ -1,10 +1,11 @@
 import { Chart } from '@/lib/chart-setup';
 import { TONE_DASH, TONE_SWATCH, TONE_TOKEN } from '@/lib/calculators/tone-classes';
-import type { CalculatorChart, ChartSeries } from '@/lib/calculators/view';
+import type { CalculatorChart, ChartGoal, ChartSeries } from '@/lib/calculators/view';
 import type { Currency } from '@/lib/constants/currency';
 import { axisCaption, axisTick, axisUnit, type AxisUnit } from '@/lib/fire/axis-unit';
 import { formatMoneyString } from '@/lib/fire/format';
 import { getChartThemeColors, getCssVar } from '@/lib/utils/chart-theme';
+import { drawGoal, GOAL_HEADROOM } from './calculator-goal.client';
 
 type MixedChart = Chart<'bar' | 'line', (number | null)[], string>;
 
@@ -35,41 +36,65 @@ export function fillToneItems(
 
 export interface DrawnChart {
   points: CalculatorChart['points'];
-  series: ChartSeries[];
+  series: (ChartSeries & { pointNames?: readonly string[] })[];
   total?: CalculatorChart['total'];
+  goal?: ChartGoal;
 }
 
 export function withKeptLine(
   chart: CalculatorChart,
   kept: CalculatorChart | undefined
 ): DrawnChart {
-  const { series, total } = chart;
-  if (!kept?.keptLine) return { points: chart.points, series: [...series], total };
+  const { series, total, goal } = chart;
+  if (!kept?.keptLine) return { points: chart.points, series: [...series], total, goal };
   return {
-    points: kept.points.length > chart.points.length ? kept.points : chart.points,
-    series: [...series, { label: 'Kept', tone: 'kept', mark: 'line', values: kept.keptLine }],
+    points: [...chart.points, ...kept.points.slice(chart.points.length)],
+    series: [
+      ...series,
+      {
+        label: 'Kept',
+        tone: 'kept',
+        mark: 'line',
+        values: kept.keptLine,
+        pointNames: kept.points.map(({ name }) => name),
+      },
+    ],
     total,
+    goal,
   };
 }
 
 export function readoutAt(
-  { points, series, total }: DrawnChart,
+  { points, series, total, goal }: DrawnChart,
   index: number,
   currency: Currency
 ): { name: string; items: ToneItem[] } {
   const items: ToneItem[] = [];
+  const name = points[index]?.name ?? '';
   const add = (label: string, values: readonly string[], tone?: ChartSeries['tone']) => {
     const value = values[index];
     if (value !== undefined) {
       items.push({ tone, text: label, value: formatMoneyString(value, currency) });
     }
   };
+  const labelAt = ({ label, pointNames }: DrawnChart['series'][number]) => {
+    const other = pointNames?.[index];
+    return other && other !== name ? `${label} ${other.toLowerCase()}` : label;
+  };
   for (const one of series.filter(({ mark }) => mark === 'bar'))
     add(one.label, one.values, one.tone);
   if (total) add(total.label, total.values);
   for (const one of series.filter(({ mark }) => mark === 'line'))
-    add(one.label, one.values, one.tone);
-  return { name: points[index]?.name ?? '', items };
+    add(labelAt(one), one.values, one.tone);
+  if (goal) {
+    items.push({
+      tone: 'target',
+      text: goal.label,
+      value: formatMoneyString(goal.amount, currency),
+    });
+    if (goal.reached?.index === index) items.push({ text: goal.reached.label });
+  }
+  return { name, items };
 }
 
 export function bindChart(figure: HTMLElement, currency: Currency, signal: AbortSignal) {
@@ -127,6 +152,9 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
           ctx.fillRect(left, chartArea.top, width, chartArea.height);
           ctx.restore();
         },
+        afterDatasetsDraw: (drawing) => {
+          if (drawn.goal) drawGoal(drawing, drawn.goal, currency);
+        },
       },
     ],
   });
@@ -154,6 +182,7 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
             borderRadius: { topLeft: 2, topRight: 2 },
             categoryPercentage: 0.86,
             barPercentage: 1,
+            maxBarThickness: 96,
           }
         : {
             type: 'line',
@@ -172,6 +201,11 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
       if (scale?.ticks) scale.ticks.color = theme.tickText;
       if (scale?.grid) scale.grid.color = theme.gridLine;
     }
+    if (chart.options.scales?.y) {
+      chart.options.scales.y.suggestedMax = drawn.goal
+        ? Number(drawn.goal.amount) * GOAL_HEADROOM
+        : undefined;
+    }
     chart.update('none');
   };
 
@@ -182,7 +216,7 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
     reader.value = String(selected);
     reader.setAttribute(
       'aria-valuetext',
-      [name, ...items.map(({ text, value }) => `${text} ${value}`)].join(', ')
+      [name, ...items.map(({ text, value }) => (value ? `${text} ${value}` : text))].join(', ')
     );
     chart.draw();
   };
@@ -226,10 +260,14 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
           ...next.series.map(({ values }) => Number(values[point] ?? 0))
         )
       );
-      unit = axisUnit(Math.max(0, ...highest));
+      unit = axisUnit(Math.max(0, Number(next.goal?.amount ?? 0), ...highest));
       axis.textContent = axisCaption(currency, unit);
       paint();
-      select(picked ? Math.min(selected, next.points.length - 1) : resting);
+      const reading = picked ? Math.min(selected, next.points.length - 1) : resting;
+      readout.style.minHeight = '';
+      select(resting);
+      readout.style.minHeight = `${readout.offsetHeight}px`;
+      if (reading !== resting) select(reading);
     },
   };
 }

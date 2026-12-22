@@ -12,6 +12,12 @@ export interface ChartPoint {
   name: string;
 }
 
+export interface ChartGoal {
+  label: string;
+  amount: string;
+  reached?: { index: number; label: string };
+}
+
 export interface CalculatorChart {
   id: string;
   title: string;
@@ -19,8 +25,13 @@ export interface CalculatorChart {
   series: readonly ChartSeries[];
   total?: { label: string; values: readonly string[] };
   keptLine?: readonly string[];
+  goal?: ChartGoal;
   startAt: 'first' | 'last';
 }
+
+export type CalculatorFact = { label: string } & (
+  { amount: string } | { months: number } | { text: string }
+);
 
 export interface CalculatorView {
   lead: string;
@@ -28,7 +39,7 @@ export interface CalculatorView {
   split: readonly { text: string; tone?: SeriesTone }[];
   note: { strong?: string; text: string };
   scenario: string;
-  facts: readonly { label: string; amount: string }[];
+  facts: readonly CalculatorFact[];
   charts: readonly CalculatorChart[];
   table: { columns: readonly string[]; rows: readonly (readonly string[])[] };
 }

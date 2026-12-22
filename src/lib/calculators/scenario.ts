@@ -4,11 +4,15 @@ import type { CalculatorView } from './view';
 
 export type ScenarioValues = Readonly<Record<string, string>>;
 
-export type FieldRule =
+type Options = readonly [string, ...string[]];
+
+export type FieldRule = (
   | { kind: 'amount' }
   | { kind: 'rate' }
   | { kind: 'term' }
-  | { kind: 'choice'; options: readonly [string, ...string[]] };
+  | { kind: 'choice'; options: Options }
+  | { kind: 'question'; options: Options }
+) & { when?: { field: string; is: string } };
 
 export type Evaluation =
   | { state: 'incomplete'; prompt: string }
@@ -19,7 +23,7 @@ export interface CalculatorDefinition {
   id: CalculatorTab;
   fields: Readonly<Record<string, FieldRule>>;
   example: (currency: Currency) => ScenarioValues;
-  evaluate: (values: ScenarioValues, currency: Currency) => Evaluation;
+  evaluate: (values: ScenarioValues, currency: Currency, thisMonth: string) => Evaluation;
 }
 
 export interface Scenario {
@@ -29,22 +33,43 @@ export interface Scenario {
 
 export const CURRENCY_PARAM = 'currency';
 const FROM_ACCOUNT = 'account';
-const PLAIN_VALUE: Record<Exclude<FieldRule['kind'], 'choice'>, RegExp> = {
+const PLAIN_VALUE: Record<'amount' | 'rate' | 'term', RegExp> = {
   amount: /^\d{1,15}(\.\d{1,2})?$/,
   rate: /^\d{1,3}(\.\d{1,4})?$/,
   term: /^\d{1,4}$/,
 };
 
 export function accepts(rule: FieldRule, value: string): boolean {
-  return rule.kind === 'choice' ? rule.options.includes(value) : PLAIN_VALUE[rule.kind].test(value);
+  return 'options' in rule ? rule.options.includes(value) : PLAIN_VALUE[rule.kind].test(value);
 }
 
 export function blankScenario({ fields }: CalculatorDefinition): Scenario {
   const values = Object.entries(fields).map(([name, rule]) => [
     name,
-    rule.kind === 'choice' ? rule.options[0] : '',
+    'options' in rule ? rule.options[0] : '',
   ]);
   return { values: Object.fromEntries(values), fromAccount: [] };
+}
+
+export function isAsked(
+  { fields }: CalculatorDefinition,
+  name: string,
+  values: ScenarioValues
+): boolean {
+  const when = fields[name]?.when;
+  return !when || values[when.field] === when.is;
+}
+
+export function withQuestionOf(
+  { fields }: CalculatorDefinition,
+  values: ScenarioValues,
+  from: ScenarioValues
+): ScenarioValues {
+  const questions = Object.keys(fields).filter((name) => fields[name]!.kind === 'question');
+  return {
+    ...values,
+    ...Object.fromEntries(questions.map((name) => [name, from[name] ?? values[name] ?? ''])),
+  };
 }
 
 export function readScenario(
@@ -68,15 +93,16 @@ export function readScenario(
 export function evaluateScenario(
   definition: CalculatorDefinition,
   { values, fromAccount }: Scenario,
-  currency: Currency
+  currency: Currency,
+  thisMonth: string
 ): Evaluation {
-  if (fromAccount.some((name) => !values[name])) {
+  if (fromAccount.some((name) => !values[name] && isAsked(definition, name, values))) {
     return {
       state: 'incomplete',
       prompt: 'This link leaves out an amount copied from an account. Enter it to see the answer.',
     };
   }
-  return definition.evaluate(values, currency);
+  return definition.evaluate(values, currency, thisMonth);
 }
 
 function clearScenario(params: URLSearchParams, definition: CalculatorDefinition): void {

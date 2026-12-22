@@ -6,9 +6,10 @@ interface Props {
   name: string;
   label: string;
   value: string;
+  hidden?: boolean;
 }
 
-const { calculator, name, label, value } = Astro.props;
+const { calculator, name, label, value, hidden } = Astro.props;
 const id = `${calculator}-${name}`;
 const total = value === '' ? null : Number(value);
 const parts = [
@@ -17,7 +18,7 @@ const parts = [
 ];
 ---
 
-<fieldset data-calc-field={name} data-calc-kind="term">
+<fieldset data-calc-field={name} data-calc-kind="term" hidden={hidden}>
   <legend class="mb-1 text-xs font-semibold">{label}</legend>
   <div class="grid grid-cols-2 gap-3">
     {parts.map((part) => (

@@ -10,15 +10,16 @@ interface Props {
   name: string;
   label: string;
   value: string;
+  hidden?: boolean;
   currency: Currency;
   copyFrom?: 'assets' | 'debts';
 }
 
-const { calculator, name, label, value, currency, copyFrom } = Astro.props;
+const { calculator, name, label, value, currency, copyFrom, hidden } = Astro.props;
 const id = `${calculator}-${name}`;
 ---
 
-<div data-calc-field={name} data-calc-kind="amount">
+<div data-calc-field={name} data-calc-kind="amount" hidden={hidden}>
   <label for={id} class="mb-1 block text-xs font-semibold">
     {label} <span class="sr-only">in {currency}</span>
   </label>

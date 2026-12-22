@@ -7,6 +7,7 @@ const RULES = {
   principal: { kind: 'amount' },
   rate: { kind: 'rate' },
   months: { kind: 'term' },
+  question: { kind: 'question', options: ['amount', 'time'] },
 } satisfies Record<string, FieldRule>;
 
 const dom = useHappyDom(`
@@ -19,6 +20,10 @@ const dom = useHappyDom(`
     <div data-calc-field="months">
       <input data-calc-part="years" /><input data-calc-part="months" /><p data-field-error hidden></p>
       <input type="range" min="1" max="40" data-calc-slider />
+    </div>
+    <div data-calc-field="question">
+      <input type="radio" name="question" value="amount" checked />
+      <input type="radio" name="question" value="time" />
     </div>
   </form>`);
 
@@ -84,5 +89,13 @@ describe('calculator fields', () => {
     expect(bound.months!.read()).toBe('126');
     type(field('[data-calc-part="years"]'), 'x3');
     expect(bound.months!.read()).toBe('42');
+  });
+
+  test('a question reads the picked radio and can be set', () => {
+    const { field, bound } = setUp();
+    expect(bound.question!.read()).toBe('amount');
+    bound.question!.write('time');
+    expect(field('[value="time"]').checked).toBe(true);
+    expect(bound.question!.read()).toBe('time');
   });
 });

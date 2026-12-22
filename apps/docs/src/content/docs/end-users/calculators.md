@@ -1,6 +1,6 @@
 ---
 title: Calculators
-description: See how savings grow with compound interest, and compare two scenarios.
+description: See how savings grow, plan a savings goal, and compare two scenarios.
 draft: false
 head: []
 sidebar:
@@ -16,7 +16,7 @@ Calculators answer "what if" questions about money without touching your account
 | ----------------- | ------------------------------------------------- | ----------- |
 | Compound Interest | What a balance grows to, and how much is interest | Available   |
 | Loan & Mortgage   | What you pay each month and in total              | Coming soon |
-| Savings Goal      | How much to save each month to reach a target     | Coming soon |
+| Savings Goal      | How much to save a month, or how long it takes    | Available   |
 
 ## Compound Interest
 
@@ -58,6 +58,42 @@ If your workspace has two currencies, the calculator uses the one selected in th
 ### Example
 
 Rp10.000.000 at 5% a year for 10 years, with Rp500.000 added at the end of every month and interest added monthly, grows to about Rp94.111.000. You put in Rp70.000.000 and interest adds about Rp24.111.000.
+
+## Savings Goal
+
+This calculator works backwards from an amount you want to reach. The example, chart and comparison work as in Compound Interest.
+
+### Choosing the question
+
+- **How much a month** gives the amount to save each month to have the target in the time you enter.
+- **How long** gives the time it takes with the amount you save each month.
+
+Only the fields for the chosen question show. A value you typed for the other question is still there when you switch back.
+
+| Field               | What to enter                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| Target              | The amount you want to have.                                                            |
+| Saved so far        | What you have for it now. **Use an account balance** copies the balance of one account. |
+| Have it in          | Years and months, up to 50 years. For **How much a month**.                             |
+| You save each month | What you add at the end of each month. For **How long**.                                |
+| Yearly return       | The return a year, below 100%. Enter 0 for money that earns nothing.                    |
+
+### Reading the result
+
+The answer names the month you reach the target, what you put in and what growth adds. The dashed line in the chart is the target, and a dot marks where you reach it. The last payment can be smaller than the others.
+
+| Answer              | What it means                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------- |
+| Nothing more        | You already have the target.                                                                    |
+| Within a month      | The next payment is enough.                                                                     |
+| Never               | Nothing is added and nothing grows. The page shows an amount that gets you there in 10 years.   |
+| Not within 50 years | The amount is too small. The page shows the monthly amount that gets you there within 50 years. |
+
+If growth alone reaches the target sooner than you asked, the monthly amount is 0 and the answer shows the earlier month.
+
+### Example
+
+To have Rp300.000.000 in 5 years, with Rp40.000.000 saved and a return of 5% a year, you save about Rp3.657.000 a month. You put in about Rp259.391.000, including what you had, and growth adds about Rp40.609.000. Saving Rp4.000.000 a month gets you there in 4 years 8 months.
 
 ## Limits
 

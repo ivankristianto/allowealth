@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { CalculatorChart } from '@/lib/calculators/view';
 import { readoutAt, withKeptLine } from './calculator-chart.client';
+import { placeGoalLabels } from './calculator-goal.client';
 
 const chart = (closing: string[]): CalculatorChart => ({
   id: 'balance',
@@ -31,7 +32,54 @@ describe('reading a chart', () => {
     expect(readoutAt(drawn, 1, 'USD').items.map(({ text }) => text)).toEqual(['Kept']);
   });
 
+  test('a kept value from another moment of the same year says when', () => {
+    const partYear = chart(['110']);
+    const drawn = withKeptLine(
+      { ...partYear, points: [{ tick: '1', name: 'After 6 months' }] },
+      chart(['105'])
+    );
+    const { name, items } = readoutAt(drawn, 0, 'USD');
+    expect(name).toBe('After 6 months');
+    expect(items.at(-1)!.text).toBe('Kept after 1 years');
+  });
+
+  test('a goal is read at every point, and the moment it is reached at its own', () => {
+    const goal = { label: 'Target', amount: '121', reached: { index: 1, label: 'Dec 2031' } };
+    const drawn = withKeptLine({ ...chart(['110', '121']), goal }, undefined);
+    expect(readoutAt(drawn, 0, 'USD').items.at(-1)).toEqual({
+      text: 'Target',
+      tone: 'target',
+      value: '$121',
+    });
+    expect(readoutAt(drawn, 1, 'USD').items.at(-1)).toEqual({ text: 'Dec 2031' });
+  });
+
   test('without a kept scenario the chart is unchanged', () => {
     expect(withKeptLine(chart(['110']), undefined).series).toHaveLength(1);
+  });
+});
+
+describe('labels on the goal line', () => {
+  const area = { left: 40, right: 340 };
+
+  test('the month sits over its mark and stays inside the chart', () => {
+    expect(placeGoalLabels(area, 140, { x: 325, width: 60 })).toEqual({
+      target: { left: 40, width: 140 },
+      reached: { left: 280, width: 60 },
+    });
+  });
+
+  test('the target moves to the end when the mark is near the start', () => {
+    expect(placeGoalLabels(area, 140, { x: 80, width: 60 })).toEqual({
+      target: { left: 200, width: 140 },
+      reached: { left: 50, width: 60 },
+    });
+  });
+
+  test('the target wins when both do not fit', () => {
+    expect(placeGoalLabels(area, 200, { x: 190, width: 60 })).toEqual({
+      target: { left: 40, width: 200 },
+      reached: null,
+    });
   });
 });

@@ -13,7 +13,7 @@ const base = {
 };
 
 const evaluate = (values: Partial<typeof base>) =>
-  compoundCalculator.evaluate({ ...base, ...values }, 'USD');
+  compoundCalculator.evaluate({ ...base, ...values }, 'USD', '2026-12');
 
 function view(values: Partial<typeof base> = {}): CalculatorView {
   const evaluation = evaluate(values);

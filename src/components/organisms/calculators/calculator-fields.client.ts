@@ -132,11 +132,25 @@ const bindChoice: Binder = (field) => {
   };
 };
 
+const bindQuestion: Binder = (field) => {
+  const radios = [...field.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+  const checked = () => radios.find((radio) => radio.checked) ?? radios[0]!;
+  return {
+    read: () => checked().value,
+    write: (plain) => {
+      for (const radio of radios) radio.checked = radio.value === plain;
+    },
+    showError: () => {},
+    focus: () => checked().focus(),
+  };
+};
+
 const BINDERS: Record<FieldRule['kind'], Binder> = {
   amount: bindAmount,
   rate: bindRate,
   term: bindTerm,
   choice: bindChoice,
+  question: bindQuestion,
 };
 
 export function bindFields(

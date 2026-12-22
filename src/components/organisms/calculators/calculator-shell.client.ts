@@ -1,9 +1,11 @@
-import { subtractAmounts } from '@/lib/calculators/plain-amount';
+import { factDifference, factText } from '@/lib/calculators/facts';
 import {
   blankScenario,
   CURRENCY_PARAM,
   evaluateScenario,
+  isAsked,
   readScenario,
+  withQuestionOf,
   writeScenario,
   type CalculatorDefinition,
   type Evaluation,
@@ -13,7 +15,6 @@ import { loadStored, saveStored } from '@/lib/calculators/scenario-storage.clien
 import { parseCalculatorTab, writeCalculatorTab } from '@/lib/calculators/tabs';
 import type { CalculatorView } from '@/lib/calculators/view';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
-import { formatMoneyString } from '@/lib/fire/format';
 import { bindAccountPicker } from './calculator-accounts.client';
 import { bindChart, fillToneItems, withKeptLine } from './calculator-chart.client';
 import { bindFields } from './calculator-fields.client';
@@ -40,17 +41,12 @@ function restore(
   return { ...linked, values };
 }
 
-export function signedDifference(now: string, kept: string, currency: Currency): string {
-  const difference = subtractAmounts(now, kept);
-  const text = formatMoneyString(difference, currency);
-  return difference.startsWith('-') || !/[1-9]/.test(difference) ? text : `+${text}`;
-}
-
 export function mountCalculator(definition: CalculatorDefinition, signal: AbortSignal): void {
   const root = document.querySelector<HTMLElement>(`[data-calculator="${definition.id}"]`);
   if (!root) return;
   const currencyName = root.dataset.currency ?? '';
   const currency: Currency = isValidCurrency(currencyName) ? currencyName : 'IDR';
+  const thisMonth = root.dataset.thisMonth ?? '';
   const scope = `${root.dataset.storageScope}:${currency}`;
   const find = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const form = find<HTMLFormElement>('[data-calc-form]');
@@ -103,16 +99,16 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     const template = find<HTMLTemplateElement>('[data-calc-fact-template]');
     find('[data-calc-kept-scenario]').textContent = keptView.scenario;
     find('[data-calc-facts]').replaceChildren(
-      ...view.facts.map(({ label, amount }) => {
+      ...view.facts.map((now) => {
         const fact = template.content.cloneNode(true) as DocumentFragment;
-        const other = keptView.facts.find((one) => one.label === label)?.amount ?? '0';
+        const other = keptView.facts.find((one) => one.label === now.label);
         const set = (key: string, text: string) => {
           fact.querySelector(`[data-calc-fact="${key}"]`)!.textContent = text;
         };
-        fact.querySelector('[data-calc-fact-label]')!.textContent = label;
-        set('now', formatMoneyString(amount, currency));
-        set('kept', formatMoneyString(other, currency));
-        set('difference', signedDifference(amount, other, currency));
+        fact.querySelector('[data-calc-fact-label]')!.textContent = now.label;
+        set('now', factText(now, currency));
+        set('kept', other ? factText(other, currency) : 'n/a');
+        set('difference', factDifference(now, other, currency) ?? 'n/a');
         return fact;
       })
     );
@@ -132,7 +128,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
   };
 
   const evaluateKept = (): CalculatorView | null => {
-    const evaluation = kept && evaluateScenario(definition, kept, currency);
+    const evaluation = kept && evaluateScenario(definition, kept, currency, thisMonth);
     return evaluation?.state === 'ready' ? evaluation.view : null;
   };
 
@@ -141,11 +137,8 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     find('[data-calc-lead]').textContent = view.lead;
     find('[data-calc-figure]').textContent = view.figure;
     const [headline] = view.facts;
-    const [keptHeadline] = keptView?.facts ?? [];
-    const against =
-      headline && keptHeadline
-        ? signedDifference(headline.amount, keptHeadline.amount, currency)
-        : null;
+    const keptHeadline = keptView?.facts.find(({ label }) => label === headline?.label);
+    const against = headline ? factDifference(headline, keptHeadline, currency) : null;
     fillToneItems(find('[data-calc-split]'), find('[data-calc-split-template]'), [
       ...view.split,
       ...(against ? [{ tone: 'kept' as const, text: `${against} against the kept one.` }] : []),
@@ -163,7 +156,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
   };
 
   const render = (): Evaluation => {
-    const evaluation = evaluateScenario(definition, current, currency);
+    const evaluation = evaluateScenario(definition, current, currency, thisMonth);
     const ready = evaluation.state === 'ready';
     root.dataset.state = evaluation.state;
     root.dataset.example = String(isExample);
@@ -173,6 +166,9 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     for (const name of names) {
       const errors = evaluation.state === 'invalid' ? evaluation.errors : {};
       fields[name]!.showError(errors[name] ?? null);
+      if (definition.fields[name]!.when) {
+        find(`[data-calc-field="${name}"]`).hidden = !isAsked(definition, name, current.values);
+      }
       const note = root.querySelector<HTMLElement>(
         `[data-calc-field="${name}"] [data-calc-accounts-note]`
       );
@@ -199,11 +195,14 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
 
   const readForm = () => {
     const values = Object.fromEntries(names.map((name) => [name, fields[name]!.read()]));
+    isExample &&= names.every(
+      (name) =>
+        definition.fields[name]!.kind === 'question' || values[name] === current.values[name]
+    );
     current = {
       values,
       fromAccount: current.fromAccount.filter((name) => values[name] !== ''),
     };
-    isExample = false;
   };
 
   const show = (next: Scenario, example: boolean) => {
@@ -231,7 +230,8 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     (event) => {
       event.preventDefault();
       kept = null;
-      show(blankScenario(definition), false);
+      const blank = blankScenario(definition);
+      show({ ...blank, values: withQuestionOf(definition, blank.values, current.values) }, false);
       for (const drawer of charts) drawer.draw({ points: [], series: [] }, 'last');
       find('[data-calc-rows]').replaceChildren();
       compare.hidden = true;
@@ -245,7 +245,8 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
   find('[data-calc-example]').addEventListener(
     'click',
     () => {
-      show({ values: definition.example(currency), fromAccount: [] }, true);
+      const values = withQuestionOf(definition, definition.example(currency), current.values);
+      show({ values, fromAccount: [] }, true);
       renderAndAnnounce();
       save();
     },
@@ -267,6 +268,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     const pick = (balance: string) => {
       fields[name]!.write(balance);
       readForm();
+      isExample = false;
       current = { ...current, fromAccount: [...new Set([...current.fromAccount, name])] };
       renderAndAnnounce();
     };

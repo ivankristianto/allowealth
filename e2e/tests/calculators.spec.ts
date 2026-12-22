@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const figure = (page: Page) => page.getByTestId('calculator-figure');
-const amount = (page: Page) => page.getByLabel('Starting amount');
-const rate = (page: Page) => page.getByLabel('Yearly rate in percent');
+const panel = (page: Page) => page.getByRole('tabpanel');
+const figure = (page: Page) => panel(page).getByTestId('calculator-figure');
+const amount = (page: Page) => panel(page).getByLabel('Starting amount');
+const rate = (page: Page) => panel(page).getByLabel('Yearly rate in percent');
 const reader = (page: Page) => page.getByRole('slider', { name: 'Balance by year, read by year' });
 
 async function openCalculators(page: Page): Promise<void> {
@@ -11,19 +12,19 @@ async function openCalculators(page: Page): Promise<void> {
 }
 
 async function typeScenario(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Reset' }).click();
+  await panel(page).getByRole('button', { name: 'Reset' }).click();
   await expect(amount(page)).toBeFocused();
   await amount(page).pressSequentially('1000000');
   await rate(page).fill('10');
-  await page.getByLabel('Years', { exact: true }).fill('2');
-  await page.getByLabel('Interest is added').selectOption('yearly');
+  await panel(page).getByLabel('Years', { exact: true }).fill('2');
+  await panel(page).getByLabel('Interest is added').selectOption('yearly');
 }
 
 test('answers while typing, without a request, and survives tabs and a reload @mobile', async ({
   page,
 }) => {
   await openCalculators(page);
-  await expect(page.getByTestId('calculator-example')).toBeVisible();
+  await expect(panel(page).getByTestId('calculator-example')).toBeVisible();
 
   const requests: string[] = [];
   page.on('request', (request) => {
@@ -34,7 +35,7 @@ test('answers while typing, without a request, and survives tabs and a reload @m
   await expect(amount(page)).toHaveValue('1.000.000');
   await expect(figure(page)).toHaveText(/1\.210\.000/);
   await expect(figure(page)).toBeInViewport();
-  await expect(page.getByTestId('calculator-example')).toBeHidden();
+  await expect(panel(page).getByTestId('calculator-example')).toBeHidden();
 
   await rate(page).fill('100');
   await expect(page.getByRole('alert').filter({ hasText: 'below 100' })).toBeVisible();
@@ -59,10 +60,10 @@ test('keeps a scenario to compare and reads the chart from the keyboard', async 
   await openCalculators(page);
   await typeScenario(page);
   await expect(figure(page)).toHaveText(/1\.210\.000/);
-  await page.getByRole('button', { name: 'Keep to compare' }).click();
+  await panel(page).getByRole('button', { name: 'Keep to compare' }).click();
   await rate(page).fill('20');
 
-  const comparison = page.getByRole('region', { name: 'Compared with the kept scenario' });
+  const comparison = panel(page).getByRole('region', { name: 'Compared with the kept scenario' });
   await expect(comparison).toContainText('10% a year for 2 years');
   await expect(comparison).toContainText('+Rp230.000');
 
@@ -72,11 +73,11 @@ test('keeps a scenario to compare and reads the chart from the keyboard', async 
     'aria-valuetext',
     /After 1 year, Put in Rp1\.000\.000.*Balance Rp1\.200\.000.*Kept Rp1\.100\.000/
   );
-  await page.getByRole('button', { name: 'Stop comparing' }).click();
+  await panel(page).getByRole('button', { name: 'Stop comparing' }).click();
   await expect(comparison).toBeHidden();
 
-  await page.getByRole('button', { name: 'Yearly table' }).press('Enter');
-  await expect(page.getByRole('table').getByRole('row')).toHaveCount(4);
+  await panel(page).getByRole('button', { name: 'Yearly table' }).press('Enter');
+  await expect(panel(page).getByRole('table').getByRole('row')).toHaveCount(4);
 });
 
 test('copies an account balance into the form but not into the link', async ({ page, context }) => {
@@ -92,7 +93,7 @@ test('copies an account balance into the form but not into the link', async ({ p
     })
   );
   await openCalculators(page);
-  await page.getByRole('button', { name: 'Use an account balance' }).click();
+  await panel(page).getByRole('button', { name: 'Use an account balance' }).click();
   await expect(page.getByRole('menuitem')).toHaveCount(1);
   await page.getByRole('menuitem', { name: 'Test savings' }).click();
   await expect(amount(page)).toHaveValue('7.654.321');
