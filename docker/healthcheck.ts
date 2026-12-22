@@ -1,28 +1,15 @@
 #!/usr/bin/env bun
-/**
- * Docker health check script
- * Returns exit code 0 if healthy, 1 if unhealthy
- */
-
 export {};
 
 const port = process.env.PORT ?? '3000';
-const url = `http://localhost:${port}/`;
 
 try {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
-  const response = await fetch(url, { redirect: 'follow', signal: controller.signal });
-  clearTimeout(timeout);
-
-  if (!response.ok) {
-    console.error(`Health check failed: ${response.status} ${response.statusText}`);
-    process.exit(1);
-  }
-
-  process.exit(0);
+  const response = await fetch(`http://localhost:${port}/api/ready`, {
+    redirect: 'manual',
+    signal: AbortSignal.timeout(9_000),
+  });
+  if (response.status !== 200) throw new Error(`status ${response.status}`);
 } catch (error) {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`Health check failed: ${message}`);
+  console.error(`Not ready: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }

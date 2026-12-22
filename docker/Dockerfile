@@ -55,9 +55,9 @@ COPY --from=build --chown=bun:bun /app/package.json ./package.json
 COPY --from=build --chown=bun:bun /app/drizzle/sqlite ./drizzle/sqlite
 COPY --from=build --chown=bun:bun /app/src/db/migrate.ts ./src/db/migrate.ts
 
-# Copy entrypoint and healthcheck scripts
 COPY --chown=bun:bun docker/entrypoint.sh /docker-entrypoint.sh
 COPY --chown=bun:bun docker/healthcheck.ts /docker-healthcheck.ts
+COPY --chown=bun:bun docker/serve.ts /docker-serve.ts
 RUN chmod +x /docker-entrypoint.sh
 
 # Create the SQLite data directory (volume is mounted here by docker-compose)
@@ -76,9 +76,7 @@ ENV DATABASE_URL=/data/allowealth.db
 
 EXPOSE 3000
 
-# Health check: Verify the app responds with 200 OK
-# The healthcheck script reads process.env.PORT at runtime and follows redirects
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --start-interval=1s --retries=5 \
   CMD bun /docker-healthcheck.ts
 
 ENTRYPOINT ["/docker-entrypoint.sh"]

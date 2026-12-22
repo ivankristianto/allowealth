@@ -27,4 +27,4 @@ echo "Running database migrations..."
 bun run src/db/migrate.ts
 
 echo "Starting Allowealth..."
-exec bun ./dist/server/entry.mjs
+exec bun /docker-serve.ts

@@ -162,7 +162,7 @@ migrations separately.
    - Create a transaction
    - View budget updates
 3. Deploy to production
-4. Verify health endpoints and key pages load
+4. Verify that `/api/ready` answers `200` and key pages load
 
 ## Post-deployment verification
 
