@@ -7,8 +7,6 @@ import {
   calculateGroupTotals,
   calculatePortfolioTotals,
   sortAccountTypes,
-  convertToIdr,
-  convertIdrToUsd,
   calculateDebtTotals,
   groupAccountsByClass,
   calculateAccountTotalsByCurrency,
@@ -66,28 +64,6 @@ describe('Account Utils - getAccountTypeColor', () => {
   });
 });
 
-describe('Account Utils - convertToIdr', () => {
-  it('should return same amount for IDR currency', () => {
-    expect(convertToIdr(1000000, 'IDR')).toBe(1000000);
-  });
-
-  it('should convert USD to IDR using rate', () => {
-    // Default rate is 15000
-    expect(convertToIdr(100, 'USD')).toBe(1500000);
-  });
-});
-
-describe('Account Utils - convertIdrToUsd', () => {
-  it('should convert IDR to USD using rate', () => {
-    // Default rate is 15000
-    expect(convertIdrToUsd(1500000)).toBe(100);
-  });
-
-  it('should handle zero amount', () => {
-    expect(convertIdrToUsd(0)).toBe(0);
-  });
-});
-
 describe('Account Utils - calculateAccountAllocation', () => {
   it('should calculate allocation percentages correctly', () => {
     const accounts: AccountOutput[] = [
@@ -95,7 +71,7 @@ describe('Account Utils - calculateAccountAllocation', () => {
       createMockAccount({ type: 'bank_account', balance: '2500000', currency: 'IDR' }),
     ];
 
-    const allocation = calculateAccountAllocation(accounts);
+    const allocation = calculateAccountAllocation(accounts, 'IDR');
 
     expect(allocation).toHaveLength(2);
     expect(allocation[0].type).toBe('Stock');
@@ -111,24 +87,22 @@ describe('Account Utils - calculateAccountAllocation', () => {
       createMockAccount({ type: 'bank_account', balance: '3000000', currency: 'IDR' }),
     ];
 
-    const allocation = calculateAccountAllocation(accounts);
+    const allocation = calculateAccountAllocation(accounts, 'IDR');
 
     expect(allocation[0].type).toBe('Stock');
     expect(allocation[1].type).toBe('Bank Account');
     expect(allocation[2].type).toBe('Other');
   });
 
-  it('should convert USD to IDR for percentage calculation', () => {
+  it('keeps amounts in the selected currency', () => {
     const accounts: AccountOutput[] = [
       createMockAccount({ type: 'stock', balance: '15000000', currency: 'IDR' }),
-      createMockAccount({ type: 'bank_account', balance: '1000', currency: 'USD' }), // 15M IDR
+      createMockAccount({ type: 'bank_account', balance: '1000', currency: 'EUR' }),
     ];
 
-    const allocation = calculateAccountAllocation(accounts);
-
-    expect(allocation).toHaveLength(2);
-    expect(allocation[0].percentage).toBe(50);
-    expect(allocation[1].percentage).toBe(50);
+    expect(calculateAccountAllocation(accounts, 'EUR')).toMatchObject([
+      { type: 'Bank Account', percentage: 100, amount: 1000 },
+    ]);
   });
 
   it('should scope allocation to a single currency when filter is provided', () => {
@@ -148,7 +122,7 @@ describe('Account Utils - calculateAccountAllocation', () => {
   });
 
   it('should return empty array for empty input', () => {
-    const allocation = calculateAccountAllocation([]);
+    const allocation = calculateAccountAllocation([], 'IDR');
     expect(allocation).toHaveLength(0);
   });
 
@@ -159,7 +133,7 @@ describe('Account Utils - calculateAccountAllocation', () => {
       createMockAccount({ type: 'other', balance: '-500', currency: 'IDR' }),
     ];
 
-    const allocation = calculateAccountAllocation(accounts);
+    const allocation = calculateAccountAllocation(accounts, 'IDR');
 
     expect(allocation).toHaveLength(1);
     expect(allocation[0].type).toBe('Stock');
@@ -172,7 +146,7 @@ describe('Account Utils - calculateAccountAllocation', () => {
       createMockAccount({ type: 'bank_account', balance: 'invalid', currency: 'IDR' }),
     ];
 
-    const allocation = calculateAccountAllocation(accounts);
+    const allocation = calculateAccountAllocation(accounts, 'IDR');
 
     expect(allocation).toHaveLength(1);
     expect(allocation[0].type).toBe('Stock');
@@ -183,7 +157,7 @@ describe('Account Utils - calculateAccountAllocation', () => {
       createMockAccount({ type: 'stock', balance: '1000000', currency: 'IDR' }),
     ];
 
-    const allocation = calculateAccountAllocation(accounts);
+    const allocation = calculateAccountAllocation(accounts, 'IDR');
 
     expect(allocation[0].color).toBe('#15803d'); // Stock color (forest-600 accent)
   });
@@ -392,11 +366,11 @@ describe('Account Utils - Edge Cases', () => {
       createMockAccount({ balance: '1000000000000', currency: 'IDR' }),
     ];
 
-    const allocation = calculateAccountAllocation(accounts);
+    const allocation = calculateAccountAllocation(accounts, 'IDR');
 
     expect(allocation).toHaveLength(1);
     expect(allocation[0].percentage).toBe(100);
-    expect(allocation[0].totalIdr).toBe(1000000000000);
+    expect(allocation[0].amount).toBe(1000000000000);
   });
 
   it('should handle portfolio with only USD accounts', () => {

@@ -136,6 +136,22 @@ describe('pickAllocationCurrency', () => {
 });
 
 describe('summarizeAccounts', () => {
+  it('does not calculate mixed-currency allocation when there is no workspace currency', () => {
+    const summary = summarizeAccounts(
+      [
+        account({ id: 'one', type: 'stock', balance: '300', currency: 'IDR' }),
+        account({ id: 'two', type: 'bank_account', balance: '100', currency: 'EUR' }),
+      ],
+      []
+    );
+
+    expect(summary.accountAllocation).toEqual([]);
+    expect(summary.accountTotalsByCurrency).toEqual([
+      { currency: 'EUR', amount: 100 },
+      { currency: 'IDR', amount: 300 },
+    ]);
+  });
+
   it('orders class groups liquid, debt, non-liquid and drops empty ones', () => {
     const { sortedGroups } = summarizeAccounts(
       [

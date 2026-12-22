@@ -3,6 +3,7 @@ paths:
   - 'src/middleware/**/*.ts'
   - 'src/lib/**/*.ts'
   - 'astro.config.ts'
+  - 'docker/Dockerfile'
 ---
 
 # Deployment
@@ -16,6 +17,14 @@ dependency, deployed via `bun run docs:deploy` / `bun run landing:deploy` and
 the `deploy-docs-site.yml` / `deploy-site.yml` workflows. Cloudflare **Turnstile** is also in use for CAPTCHA.
 
 Run dev and preview via the repository scripts, which select Bun for the SSR app. Read runtime environment variables through `getEnv()`.
+
+## Docker base images
+
+When updating a Bun base image, resolve the official full and slim tags for
+`.bun-version` to their [image index digests](https://docs.docker.com/build/building/best-practices/#pin-base-image-versions).
+Use the index digests for all stages and check that both indexes contain Linux
+amd64 and arm64. The Bun version guard in `src/__tests__/architecture/deploy-config.test.ts`
+must pass.
 
 ## Password Hashing
 

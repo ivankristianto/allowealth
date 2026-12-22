@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bundleOpenApiDocument } from '@/lib/openapi/bundle';
+import { validatePeriod } from '@/lib/utils/period-validation';
 
 function fromFixtures(files: Record<string, string>) {
   return (path: string) => {
@@ -138,6 +139,30 @@ describe('bundleOpenApiDocument', () => {
 });
 
 describe('the repository spec', () => {
+  test('documents the response for a malformed yearly report period', () => {
+    const document = bundleOpenApiDocument((path) =>
+      readFileSync(join(process.cwd(), path), 'utf8')
+    );
+    const period = '2026-03';
+    let message: string | undefined;
+    try {
+      validatePeriod(period, 'yearly');
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      message = error.message;
+    }
+
+    expect(message).toBeDefined();
+    const example = resolveLocal(
+      document,
+      '#/paths/~1api~1reports/get/responses/400/content/application~1json/examples/invalidYearlyPeriod/value'
+    );
+    expect(example).toEqual({
+      success: false,
+      error: { message, code: 'INVALID_PERIOD_FORMAT' },
+    });
+  });
+
   test('bundles with every ref local and resolvable', () => {
     const document = bundleOpenApiDocument((path) =>
       readFileSync(join(process.cwd(), path), 'utf8')

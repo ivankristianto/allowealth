@@ -234,3 +234,15 @@ describe('getStatusBadgeClasses integration with getBudgetStatusClass', () => {
     });
   });
 });
+
+describe('report chart tokens', () => {
+  it('uses the shared expense breakdown palette in the report component', async () => {
+    const source = await Bun.file(
+      new URL('../components/organisms/ResourceAllocationChart.astro', import.meta.url)
+    ).text();
+
+    expect(source).toContain("import { EXPENSE_CHART_COLORS } from '@/lib/tokens'");
+    expect(source).toContain('JSON.stringify(EXPENSE_CHART_COLORS)');
+    expect(source).not.toMatch(/#[0-9a-f]{6}\b/i);
+  });
+});
