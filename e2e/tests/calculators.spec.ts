@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const figure = (page: Page) => page.getByTestId('calculator-figure');
+const figure = (page: Page) => page.locator('#compound-panel').getByTestId('calculator-figure');
 const amount = (page: Page) => page.getByLabel('Starting amount');
-const rate = (page: Page) => page.getByLabel('Yearly rate in percent');
+const rate = (page: Page) => page.locator('#compound-panel').getByLabel('Yearly rate in percent');
 const reader = (page: Page) => page.getByRole('slider', { name: 'Balance by year, read by year' });
 
 async function openCalculators(page: Page): Promise<void> {
@@ -15,7 +15,7 @@ async function typeScenario(page: Page): Promise<void> {
   await expect(amount(page)).toBeFocused();
   await amount(page).pressSequentially('1000000');
   await rate(page).fill('10');
-  await page.getByLabel('Years', { exact: true }).fill('2');
+  await page.locator('#compound-panel').getByLabel('Years', { exact: true }).fill('2');
   await page.getByLabel('Interest is added').selectOption('yearly');
 }
 
@@ -23,7 +23,7 @@ test('answers while typing, without a request, and survives tabs and a reload @m
   page,
 }) => {
   await openCalculators(page);
-  await expect(page.getByTestId('calculator-example')).toBeVisible();
+  await expect(page.locator('#compound-panel').getByTestId('calculator-example')).toBeVisible();
 
   const requests: string[] = [];
   page.on('request', (request) => {
@@ -34,7 +34,7 @@ test('answers while typing, without a request, and survives tabs and a reload @m
   await expect(amount(page)).toHaveValue('1.000.000');
   await expect(figure(page)).toHaveText(/1\.210\.000/);
   await expect(figure(page)).toBeInViewport();
-  await expect(page.getByTestId('calculator-example')).toBeHidden();
+  await expect(page.locator('#compound-panel').getByTestId('calculator-example')).toBeHidden();
 
   await rate(page).fill('100');
   await expect(page.getByRole('alert').filter({ hasText: 'below 100' })).toBeVisible();

@@ -1,0 +1,109 @@
+---
+import type { Currency } from '@/lib/constants/currency';
+import {
+  loanCalculator,
+  loanCharts,
+  yearColumns,
+  monthColumns,
+} from '@/lib/calculators/loan-calculator';
+import type { Scenario } from '@/lib/calculators/scenario';
+import CalculatorAmountField from './CalculatorAmountField.astro';
+import CalculatorChoiceField from './CalculatorChoiceField.astro';
+import CalculatorRateField from './CalculatorRateField.astro';
+import CalculatorShell from './CalculatorShell.astro';
+import CalculatorTermField from './CalculatorTermField.astro';
+import CalculatorScheduleField from './CalculatorScheduleField.astro';
+
+interface Props {
+  currency: Currency;
+  scenario: Scenario;
+  isExample: boolean;
+  storageScope: string;
+}
+const { currency, scenario } = Astro.props;
+const value = (name: string) => scenario.values[name] ?? '';
+const calculator = loanCalculator.id;
+---
+
+<CalculatorShell
+  definition={loanCalculator}
+  charts={loanCharts}
+  columns={yearColumns}
+  monthlyColumns={monthColumns}
+  {...Astro.props}
+>
+  <CalculatorAmountField
+    calculator={calculator}
+    name="amount"
+    label="Loan amount"
+    value={value('amount')}
+    currency={currency}
+    copyFrom="loans"
+  />
+  <CalculatorTermField
+    calculator={calculator}
+    name="months"
+    label="Loan term"
+    value={value('months')}
+  />
+  <div class="space-y-2">
+    <CalculatorChoiceField
+      calculator={calculator}
+      name="method"
+      label="How the bank quotes it"
+      value={value('method')}
+      options={[
+        { value: 'annuity', label: 'Annuity (mortgages)' },
+        { value: 'flat', label: 'Flat rate (car loans)' },
+      ]}
+    />
+    <p class="text-xs text-ink-muted">
+      Annuity interest applies to what you still owe. Flat interest applies to the original loan
+      amount.
+    </p>
+  </div>
+  <div>
+    <CalculatorRateField calculator={calculator} name="rate" label="Yearly rate" />
+    <CalculatorScheduleField
+      calculator={calculator}
+      currency={currency}
+      name="changes"
+      kind="rate"
+      item="rate change"
+      timeLabel="Time from loan start to rate change"
+      valueLabel="New yearly rate"
+      hint="The last rate runs to the end of the loan."
+    />
+  </div>
+  <details open={Boolean(value('extra') || value('oneOff'))} class="border-t border-edge">
+    <summary class="min-h-11 cursor-pointer py-3 text-sm font-semibold">Extra payments</summary>
+    <div class="space-y-3">
+      <p class="text-xs text-ink-muted">
+        Extras shorten the loan. Your scheduled instalments stay the same.
+      </p>
+      <CalculatorAmountField
+        calculator={calculator}
+        name="extra"
+        label="Extra each month"
+        value={value('extra')}
+        currency={currency}
+      />
+      <CalculatorScheduleField
+        calculator={calculator}
+        currency={currency}
+        name="oneOff"
+        kind="amount"
+        item="one-off payment"
+        timeLabel="Payment due after"
+        valueLabel="One-off amount"
+        hint="For payment 12, enter 1 year or 12 months."
+      />
+    </div>
+  </details>
+</CalculatorShell>
+<script>
+  import { loanCalculator } from '@/lib/calculators/loan-calculator';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+  import { mountCalculator } from './calculator-shell.client';
+  onPageReady((signal) => mountCalculator(loanCalculator, signal));
+</script>

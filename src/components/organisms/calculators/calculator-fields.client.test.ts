@@ -86,3 +86,36 @@ describe('calculator fields', () => {
     expect(bound.months!.read()).toBe('42');
   });
 });
+
+test('restores, adds and removes dated fields with distinct labels and row errors', () => {
+  const document = dom.window().document as unknown as Document;
+  const form = document.querySelector('form')!;
+  form.innerHTML = `<div data-calc-field="payments">
+ <div data-entries></div>
+ <template><fieldset>
+ <div data-calc-field="time"><input data-calc-part="years"><input data-calc-part="months"><p data-field-error hidden></p></div>
+ <div data-calc-field="value"><label for="payment">Payment</label><input data-amount-input id="payment" aria-describedby="payment-error"><p id="payment-error" data-field-error hidden></p></div>
+ <button type="button" data-remove>Remove</button>
+ </fieldset></template>
+ <button type="button" data-add>Add</button></div>`;
+  const payments = bindFields(
+    form,
+    { payments: { kind: 'schedule', value: 'amount' } },
+    'IDR'
+  ).payments!;
+  payments.write('12:1000,18:2000');
+  const inputs = form.querySelectorAll<HTMLInputElement>('[data-amount-input]');
+  expect(inputs[1]!.value).toBe('2.000');
+  expect(inputs[1]!.id).not.toBe(inputs[0]!.id);
+  expect(form.querySelectorAll('label')[1]!.htmlFor).toBe(inputs[1]!.id);
+  payments.showError(null, { 'payments.1.value': 'Too much' });
+  expect(document.getElementById(inputs[1]!.getAttribute('aria-describedby')!)?.textContent).toBe(
+    'Too much'
+  );
+  form.querySelector<HTMLButtonElement>('[data-remove]')!.click();
+  expect(payments.read()).toBe('18:2000');
+  form.querySelector<HTMLButtonElement>('[data-add]')!.click();
+  expect(payments.read()).toBe('18:2000,:');
+  payments.write('');
+  expect(form.querySelectorAll('fieldset')).toHaveLength(0);
+});

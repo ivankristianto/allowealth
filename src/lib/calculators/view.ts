@@ -27,8 +27,10 @@ export interface CalculatorView {
   figure: string;
   split: readonly { text: string; tone?: SeriesTone }[];
   note: { strong?: string; text: string };
+  details?: string;
+  monthly?: { columns: readonly string[]; rows: readonly (readonly string[])[] };
   scenario: string;
-  facts: readonly { label: string; amount: string }[];
+  facts: readonly { label: string; amount: string; unit?: 'months' }[];
   charts: readonly CalculatorChart[];
   table: { columns: readonly string[]; rows: readonly (readonly string[])[] };
 }

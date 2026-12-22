@@ -3,7 +3,7 @@ import type { Currency } from '@/lib/constants/currency';
 import { formatMoneyString } from '@/lib/fire/format';
 import type { AccountOutput } from '@/lib/types/account';
 
-type PickableAccount = Pick<AccountOutput, 'name' | 'balance' | 'account_class'>;
+type PickableAccount = Pick<AccountOutput, 'name' | 'type' | 'balance' | 'account_class'>;
 
 async function fetchAccounts(currency: Currency, signal: AbortSignal): Promise<PickableAccount[]> {
   const response = await fetch(`/api/accounts?currency=${currency}`, {
@@ -37,7 +37,9 @@ export function bindAccountPicker(
     try {
       const accounts = (await fetchAccounts(currency, signal)).filter(
         (account) =>
-          (account.account_class === 'debt') === (picker.dataset.calcAccounts === 'debts') &&
+          (picker.dataset.calcAccounts === 'loans'
+            ? account.type === 'loan'
+            : (account.account_class === 'debt') === (picker.dataset.calcAccounts === 'debts')) &&
           !isZeroAmount(account.balance) &&
           !account.balance.startsWith('-')
       );

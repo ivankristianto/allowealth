@@ -6,6 +6,7 @@ interface Props {
   name: string;
   label: string;
   value: string;
+  slider?: boolean;
 }
 
 const { calculator, name, label, value } = Astro.props;
@@ -45,14 +46,16 @@ const parts = [
     ))}
   </div>
   <FieldError fieldId={id} name={name} />
-  <input
-    type="range"
-    min="1"
-    max="40"
-    step="1"
-    value={total === null ? 1 : Math.floor(total / 12)}
-    class="h-11 w-full cursor-pointer accent-accent lg:h-8 focus-visible:-outline-offset-4"
-    aria-label="Years, slider"
-    data-calc-slider
-  />
+  {Astro.props.slider !== false && (
+    <input
+      type="range"
+      min="1"
+      max="40"
+      step="1"
+      value={total === null ? 1 : Math.floor(total / 12)}
+      class="h-11 w-full cursor-pointer accent-accent lg:h-8 focus-visible:-outline-offset-4"
+      aria-label="Years, slider"
+      data-calc-slider
+    />
+  )}
 </fieldset>

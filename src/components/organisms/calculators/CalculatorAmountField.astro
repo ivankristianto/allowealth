@@ -11,7 +11,7 @@ interface Props {
   label: string;
   value: string;
   currency: Currency;
-  copyFrom?: 'assets' | 'debts';
+  copyFrom?: 'assets' | 'debts' | 'loans';
 }
 
 const { calculator, name, label, value, currency, copyFrom } = Astro.props;

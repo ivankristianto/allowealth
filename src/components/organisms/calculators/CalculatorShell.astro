@@ -18,6 +18,7 @@ interface Props {
   storageScope: string;
   charts: readonly { id: string; title: string }[];
   columns: readonly string[];
+  monthlyColumns?: readonly string[];
 }
 
 const { definition, currency, scenario, isExample, storageScope, charts, columns } = Astro.props;
@@ -78,10 +79,13 @@ const unready =
       <strong>Example numbers, not yours.</strong> Change any field to start your own.
     </p>
     <p class="min-h-10 max-w-prose py-2 text-sm text-ink-muted group-data-[example=true]/calc:hidden">
-      <strong class="text-ink" data-calc-note-strong>
+      <strong class="text-ink not-empty:mr-1" data-calc-note-strong>
         {view?.note.strong}
       </strong>
       <span data-calc-note>{view?.note.text}</span>
+    </p>
+    <p data-calc-summary class="text-sm empty:hidden">
+      {view?.details}
     </p>
     {charts.map((chart, index) => (
       <CalculatorChart id={chart.id} title={chart.title} currency={currency}>
@@ -160,59 +164,66 @@ const unready =
       </template>
     </section>
 
-    <div class="border-t border-edge" data-table-disclosure>
-      <button
-        type="button"
-        class="group flex min-h-11 w-full cursor-pointer items-center gap-2 text-left text-sm font-semibold"
-        aria-expanded="false"
-        aria-controls={`${id}-table`}
-        data-table-toggle
-      >
-        <ChevronDown
-          size={16}
-          class="transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none"
-          aria-hidden="true"
-        />
-        Yearly table
-      </button>
-      <div class="table-scroll-hint" data-table-panel>
-        <div
-          class="relative overflow-hidden"
-          data-table-scroll
-          data-shown-class="table w-full min-w-max text-xs [&_:where(th,td)]:px-2 [&_:where(th,td)]:py-1.5"
+    {[
+      { key: 'year', label: 'Yearly table', columns },
+      ...(Astro.props.monthlyColumns
+        ? [{ key: 'month', label: 'Monthly schedule', columns: Astro.props.monthlyColumns }]
+        : []),
+    ].map(({ key, label, columns }) => (
+      <div class="border-t border-edge" data-table-disclosure data-calc-table={key}>
+        <button
+          type="button"
+          class="group flex min-h-11 w-full cursor-pointer items-center gap-2 text-left text-sm font-semibold"
+          aria-expanded="false"
+          aria-controls={`${id}-${key}-table`}
+          data-table-toggle
         >
-          <table class="sr-only" id={`${id}-table`} aria-label="Yearly table">
-            <thead>
-              <tr>
-                {columns.map((column, index) => (
-                  <th
-                    scope="col"
-                    class={index === 0 ? 'sticky left-0 z-[1] bg-surface' : 'text-right'}
-                  >
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody data-calc-rows></tbody>
-          </table>
+          <ChevronDown
+            size={16}
+            class="transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
+          {label}
+        </button>
+        <div class="table-scroll-hint" data-table-panel>
+          <div
+            class="relative overflow-hidden"
+            data-table-scroll
+            data-shown-class="table w-full min-w-max text-xs [&_:where(th,td)]:px-2 [&_:where(th,td)]:py-1.5"
+          >
+            <table class="sr-only" id={`${id}-${key}-table`} aria-label={label}>
+              <thead>
+                <tr>
+                  {columns.map((column, index) => (
+                    <th
+                      scope="col"
+                      class={index === 0 ? 'sticky left-0 z-[1] bg-surface' : 'text-right'}
+                    >
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody data-calc-rows></tbody>
+            </table>
+          </div>
         </div>
+        <template data-calc-row-template>
+          <tr>
+            {columns.map((_, index) =>
+              index === 0 ? (
+                <th
+                  scope="row"
+                  class="sticky left-0 z-[1] bg-surface font-medium whitespace-nowrap"
+                />
+              ) : (
+                <td class="text-right font-mono tabular-nums" />
+              )
+            )}
+          </tr>
+        </template>
       </div>
-      <template data-calc-row-template>
-        <tr>
-          {columns.map((_, index) =>
-            index === 0 ? (
-              <th
-                scope="row"
-                class="sticky left-0 z-[1] bg-surface font-medium whitespace-nowrap"
-              />
-            ) : (
-              <td class="text-right font-mono tabular-nums" />
-            )
-          )}
-        </tr>
-      </template>
-    </div>
+    ))}
   </div>
 </div>
 

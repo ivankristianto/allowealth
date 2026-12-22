@@ -2,6 +2,8 @@
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import TabSwitcher from '@/components/molecules/TabSwitcher.astro';
+import LoanCalculator from '@/components/organisms/calculators/LoanCalculator.astro';
+import { loanCalculator } from '@/lib/calculators/loan-calculator';
 import CompoundCalculator from '@/components/organisms/calculators/CompoundCalculator.astro';
 import { compoundCalculator } from '@/lib/calculators/compound-calculator';
 import {
@@ -59,7 +61,15 @@ function calculatorProps(definition: CalculatorDefinition) {
       <CompoundCalculator {...calculatorProps(compoundCalculator)} />
     </section>
 
-    {tabs.slice(1).map(({ id, label }) => (
+    <section
+      id="loan-panel"
+      role="tabpanel"
+      aria-labelledby="loan-tab"
+      hidden={activeTab !== 'loan'}
+    >
+      <LoanCalculator {...calculatorProps(loanCalculator)} />
+    </section>
+    {tabs.slice(2).map(({ id, label }) => (
       <section
         id={`${id}-panel`}
         role="tabpanel"

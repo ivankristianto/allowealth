@@ -33,7 +33,7 @@ describe('client UI rules', () => {
   it('gives every chart canvas a screen-reader data table', () => {
     const components = sources('src/**/*.astro');
     const hasTable = (source: string) =>
-      /<table class="sr-only"[^>]*aria-label="[^"]+"/.test(source);
+      /<table class="sr-only"[^>]*aria-label=(?:"[^"]+"|\{[a-zA-Z_]\w*\})/.test(source);
     const hostsOf = (file: string) =>
       components.filter(([, source]) => source.includes(`/${basename(file)}'`));
     const everyHostHasTable = (file: string) => {

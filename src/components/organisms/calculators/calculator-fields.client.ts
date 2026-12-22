@@ -1,4 +1,4 @@
-import type { FieldRule } from '@/lib/calculators/scenario';
+import { scheduleEntries, type FieldRule } from '@/lib/calculators/scenario';
 import { parsePastedAmount } from '@/lib/calculators/pasted-amount';
 import type { Currency } from '@/lib/constants/currency';
 import { storedAmountInput } from '@/lib/formatting/amount-input';
@@ -12,7 +12,7 @@ import {
 export interface FieldBinding {
   read: () => string;
   write: (plain: string) => void;
-  showError: (message: string | null) => void;
+  showError: (message: string | null, errors?: Record<string, string>) => void;
   focus: () => void;
 }
 
@@ -86,12 +86,13 @@ const bindRate: Binder = (field, currency) => {
 const bindTerm: Binder = (field) => {
   const years = field.querySelector<HTMLInputElement>('[data-calc-part="years"]')!;
   const months = field.querySelector<HTMLInputElement>('[data-calc-part="months"]')!;
-  const slider = field.querySelector<HTMLInputElement>('[data-calc-slider]')!;
+  const slider = field.querySelector<HTMLInputElement>('[data-calc-slider]');
   const read = () =>
     years.value === '' && months.value === ''
       ? ''
       : String(Number(years.value) * 12 + Number(months.value));
   const syncSlider = () => {
+    if (!slider) return;
     slider.value = String(Math.floor(Number(read()) / 12));
     slider.setAttribute('aria-valuetext', `${years.value || '0'} years`);
   };
@@ -107,7 +108,7 @@ const bindTerm: Binder = (field) => {
     });
   }
   months.addEventListener('change', () => write(read()));
-  slider.addEventListener('input', () => {
+  slider?.addEventListener('input', () => {
     years.value = slider.value;
     months.value ||= '0';
     syncSlider();
@@ -132,7 +133,66 @@ const bindChoice: Binder = (field) => {
   };
 };
 
-const BINDERS: Record<FieldRule['kind'], Binder> = {
+function bindSchedule(
+  field: HTMLElement,
+  currency: Currency,
+  kind: 'rate' | 'amount'
+): FieldBinding {
+  const template = field.querySelector('template')!;
+  const entries = field.querySelector<HTMLElement>('[data-entries]')!;
+  const add = field.querySelector<HTMLButtonElement>('[data-add]')!;
+  const rows: { time: FieldBinding; value: FieldBinding }[] = [];
+  let serial = 0;
+  const changed = () => field.dispatchEvent(new Event('input', { bubbles: true }));
+  function append(time = '', amount = '') {
+    const row = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    serial++;
+    for (const element of row.querySelectorAll('[id],[for],[aria-describedby]')) {
+      for (const attr of ['id', 'for', 'aria-describedby']) {
+        const id = element.getAttribute(attr);
+        if (id) element.setAttribute(attr, `entry-${serial}-${id}`);
+      }
+    }
+    entries.append(row);
+    const binding = {
+      time: bindTerm(row.querySelector('[data-calc-field="time"]')!, currency),
+      value: BINDERS[kind](row.querySelector('[data-calc-field="value"]')!, currency),
+    };
+    binding.time.write(time);
+    binding.value.write(amount);
+    rows.push(binding);
+    row.querySelector('[data-remove]')!.addEventListener('click', () => {
+      const index = rows.indexOf(binding);
+      rows.splice(index, 1);
+      row.remove();
+      changed();
+      if (rows[index]) rows[index].time.focus();
+      else add.focus();
+    });
+    return binding;
+  }
+  add.addEventListener('click', () => {
+    append().time.focus();
+    changed();
+  });
+  return {
+    read: () => rows.map((row) => row.time.read() + ':' + row.value.read()).join(','),
+    write: (plain) => {
+      entries.replaceChildren();
+      rows.length = 0;
+      for (const { time, amount } of scheduleEntries(plain)) append(time, amount);
+    },
+    showError: (_, errors) =>
+      rows.forEach((row, index) => {
+        const prefix = field.dataset.calcField + '.' + index + '.';
+        row.time.showError(errors?.[prefix + 'time'] ?? null);
+        row.value.showError(errors?.[prefix + 'value'] ?? null);
+      }),
+    focus: () => add.focus(),
+  };
+}
+
+const BINDERS: Record<Exclude<FieldRule['kind'], 'schedule'>, Binder> = {
   amount: bindAmount,
   rate: bindRate,
   term: bindTerm,
@@ -147,7 +207,22 @@ export function bindFields(
   const bindings = Object.entries(rules).map(([name, rule]) => {
     const field = form.querySelector<HTMLElement>(`[data-calc-field="${name}"]`);
     if (!field) throw new Error(`Calculator field "${name}" is not on the page`);
-    return [name, BINDERS[rule.kind](field, currency)] as const;
+    const binding =
+      rule.kind === 'schedule'
+        ? bindSchedule(field, currency, rule.value)
+        : BINDERS[rule.kind](field, currency);
+    const disclosure = field.closest('details');
+    if (!disclosure) return [name, binding] as const;
+    return [
+      name,
+      {
+        ...binding,
+        write: (plain: string) => {
+          binding.write(plain);
+          if (plain) disclosure.open = true;
+        },
+      },
+    ] as const;
   });
   return Object.fromEntries(bindings);
 }

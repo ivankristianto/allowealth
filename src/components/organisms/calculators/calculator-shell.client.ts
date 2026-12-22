@@ -103,24 +103,31 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     const template = find<HTMLTemplateElement>('[data-calc-fact-template]');
     find('[data-calc-kept-scenario]').textContent = keptView.scenario;
     find('[data-calc-facts]').replaceChildren(
-      ...view.facts.map(({ label, amount }) => {
+      ...view.facts.map(({ label, amount, unit }) => {
         const fact = template.content.cloneNode(true) as DocumentFragment;
         const other = keptView.facts.find((one) => one.label === label)?.amount ?? '0';
         const set = (key: string, text: string) => {
           fact.querySelector(`[data-calc-fact="${key}"]`)!.textContent = text;
         };
         fact.querySelector('[data-calc-fact-label]')!.textContent = label;
-        set('now', formatMoneyString(amount, currency));
-        set('kept', formatMoneyString(other, currency));
-        set('difference', signedDifference(amount, other, currency));
+        if (unit === 'months') {
+          const delta = Number(amount) - Number(other);
+          set('now', amount);
+          set('kept', other);
+          set('difference', (delta > 0 ? '+' : '') + delta);
+        } else {
+          set('now', formatMoneyString(amount, currency));
+          set('kept', formatMoneyString(other, currency));
+          set('difference', signedDifference(amount, other, currency));
+        }
         return fact;
       })
     );
   };
 
-  const renderRows = ({ table }: CalculatorView) => {
-    const template = find<HTMLTemplateElement>('[data-calc-row-template]');
-    find('[data-calc-rows]').replaceChildren(
+  const renderRows = (host: HTMLElement, table: CalculatorView['table']) => {
+    const template = host.querySelector<HTMLTemplateElement>('[data-calc-row-template]')!;
+    host.querySelector('[data-calc-rows]')!.replaceChildren(
       ...table.rows.map((cells) => {
         const row = template.content.cloneNode(true) as DocumentFragment;
         [...row.firstElementChild!.children].forEach((cell, index) => {
@@ -130,6 +137,17 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
       })
     );
   };
+
+  const monthly = root.querySelector<HTMLElement>('[data-calc-table="month"]');
+  let schedule: CalculatorView['monthly'];
+  const fillMonthly = () => {
+    if (!monthly || !schedule) return;
+    if (monthly.querySelector('[aria-expanded="true"]')) renderRows(monthly, schedule);
+    else monthly.querySelector('[data-calc-rows]')!.replaceChildren();
+  };
+  monthly
+    ?.querySelector('[data-table-toggle]')
+    ?.addEventListener('click', () => queueMicrotask(fillMonthly), { signal });
 
   const evaluateKept = (): CalculatorView | null => {
     const evaluation = kept && evaluateScenario(definition, kept, currency);
@@ -157,7 +175,10 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
       const keptChart = keptView?.charts.find(({ id }) => id === drawer.id);
       if (chart) drawer.draw(withKeptLine(chart, keptChart), chart.startAt);
     }
-    renderRows(view);
+    find('[data-calc-summary]').textContent = view.details ?? '';
+    renderRows(find('[data-calc-table="year"]'), view.table);
+    schedule = view.monthly;
+    fillMonthly();
     compare.hidden = !keptView;
     if (keptView) renderFacts(view, keptView);
   };
@@ -172,7 +193,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     }
     for (const name of names) {
       const errors = evaluation.state === 'invalid' ? evaluation.errors : {};
-      fields[name]!.showError(errors[name] ?? null);
+      fields[name]!.showError(errors[name] ?? null, errors);
       const note = root.querySelector<HTMLElement>(
         `[data-calc-field="${name}"] [data-calc-accounts-note]`
       );
@@ -233,7 +254,8 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
       kept = null;
       show(blankScenario(definition), false);
       for (const drawer of charts) drawer.draw({ points: [], series: [] }, 'last');
-      find('[data-calc-rows]').replaceChildren();
+      schedule = undefined;
+      for (const body of root.querySelectorAll('[data-calc-rows]')) body.replaceChildren();
       compare.hidden = true;
       render();
       save();

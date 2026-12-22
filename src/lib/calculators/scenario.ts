@@ -5,6 +5,7 @@ import type { CalculatorView } from './view';
 export type ScenarioValues = Readonly<Record<string, string>>;
 
 export type FieldRule =
+  | { kind: 'schedule'; value: 'rate' | 'amount' }
   | { kind: 'amount' }
   | { kind: 'rate' }
   | { kind: 'term' }
@@ -29,13 +30,33 @@ export interface Scenario {
 
 export const CURRENCY_PARAM = 'currency';
 const FROM_ACCOUNT = 'account';
-const PLAIN_VALUE: Record<Exclude<FieldRule['kind'], 'choice'>, RegExp> = {
+const PLAIN_VALUE: Record<Exclude<FieldRule['kind'], 'choice' | 'schedule'>, RegExp> = {
   amount: /^\d{1,15}(\.\d{1,2})?$/,
   rate: /^\d{1,3}(\.\d{1,4})?$/,
   term: /^\d{1,4}$/,
 };
 
+export function scheduleEntries(value = '') {
+  return value
+    ? value.split(',').map((pair) => {
+        const [time = '', amount = ''] = pair.split(':');
+        return { time, amount };
+      })
+    : [];
+}
+
 export function accepts(rule: FieldRule, value: string): boolean {
+  if (rule.kind === 'schedule')
+    return value.split(',').every((pair) => {
+      const [time, amount, ...rest] = pair.split(':');
+      return (
+        !rest.length &&
+        time !== undefined &&
+        amount !== undefined &&
+        (!time || PLAIN_VALUE.term.test(time)) &&
+        (!amount || PLAIN_VALUE[rule.value].test(amount))
+      );
+    });
   return rule.kind === 'choice' ? rule.options.includes(value) : PLAIN_VALUE[rule.kind].test(value);
 }
 
