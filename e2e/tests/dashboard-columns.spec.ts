@@ -9,8 +9,7 @@ import {
 test('Recent Transactions ends below the accounts and bills column, and stays short when stacked', async ({
   page,
   request,
-}, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile-chrome', 'the test sets its own viewports');
+}) => {
   const id = generateTestId();
   const category = await createCategoryViaAPI(request, {
     name: `E2E Columns ${id}`,
