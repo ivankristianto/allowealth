@@ -66,7 +66,7 @@ Currency settings lock after you create:
 
 #### Decimals
 
-Each currency in use has a **Hide decimals** switch, off by default. With it on, every amount in that currency shows in whole units across the app, rounded to the nearest unit (Rp2.253.096,28 shows as Rp2.253.096, and Rp10,50 as Rp11). Other currencies keep their decimals.
+Each currency in use has a **Hide decimals** switch, off by default. With it on, every amount in that currency shows in whole units across the app, rounded to the nearest unit (Rp1.500.000,25 shows as Rp1.500.000, and Rp1.500.000,50 as Rp1.500.001). Other currencies keep their decimals.
 
 The switch changes the display only. Stored amounts, totals, CSV exports and edit forms keep every digit. A total is added up from exact amounts and then rounded, so a column of rounded rows can differ from its rounded total by one unit.
 

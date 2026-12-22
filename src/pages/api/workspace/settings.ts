@@ -117,8 +117,6 @@ export const GET: APIRoute = async (context) => {
  * PUT /api/workspace/settings
  *
  * Updates workspace settings. Admin only for name changes.
- * All members can update preferences (currency, secondaryCurrency, weekStart, monthlyIncome,
- * forecastMonthlyTopup, forecastAnnualRate, timezone, hideDecimals).
  */
 export const PUT: APIRoute = async (context) => {
   try {

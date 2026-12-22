@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { formatBudgetMoney } from '@/lib/budget/ledger';
 import { formatMoneyString } from '@/lib/fire/format';
 import { formatAccountBalance } from '@/lib/utils/account-row';
-import { formatRowAmount } from '@/lib/utils/transaction-row';
+import { formatNetAmount, formatRowAmount } from '@/lib/utils/transaction-row';
 import { formatCurrency as formatClientCurrency } from './currency-client';
 import { formatCurrency, formatExactCurrency } from './currency';
 import { withHiddenDecimals } from './hidden-decimals-context';
@@ -10,17 +10,21 @@ import { withHiddenDecimals } from './hidden-decimals-context';
 describe('hidden decimals', () => {
   it('shows whole units for the hidden currency only, rounded half up', () => {
     withHiddenDecimals(['IDR'], () => {
-      expect(formatCurrency('2253096.28', 'IDR')).toBe('Rp2.253.096');
-      expect(formatCurrency('135018903.72', 'IDR')).toBe('Rp135.018.904');
-      expect(formatCurrency('-29812888.72', 'IDR')).toBe('-Rp29.812.889');
-      expect(formatCurrency('10.50', 'IDR')).toBe('Rp11');
+      expect(formatCurrency('1500000.25', 'IDR')).toBe('Rp1.500.000');
+      expect(formatCurrency('1500000.75', 'IDR')).toBe('Rp1.500.001');
+      expect(formatCurrency('-2000000.50', 'IDR')).toBe('-Rp2.000.001');
       expect(formatCurrency('-0.40', 'IDR')).toBe('Rp0');
+      expect(formatCurrency(0.12 + 0.95 + 0.43, 'IDR')).toBe('Rp2');
+      expect(formatCurrency(10.5, 'IDR', { compact: true })).toBe('Rp11');
       expect(formatClientCurrency(1001.5, 'IDR')).toBe('Rp1.002');
+      expect(formatClientCurrency(0.12 + 0.95 + 0.43, 'IDR')).toBe('Rp2');
       expect(formatExactCurrency('999999999999999.50', 'IDR')).toBe('Rp1.000.000.000.000.000');
       expect(formatBudgetMoney('1500.49', 'IDR')).toBe('Rp1.500');
-      expect(formatMoneyString('-1234567.50', 'IDR')).toBe('-Rp1.234.568');
-      expect(formatRowAmount(48529101.6, 'IDR', true)).toBe('+48.529.102');
-      expect(formatAccountBalance(1234.5, 'IDR', false)).toBe('Rp1.235');
+      expect(formatMoneyString('-1000000.50', 'IDR')).toBe('-Rp1.000.001');
+      expect(formatRowAmount(2500000.5, 'IDR', true)).toBe('+2.500.001');
+      expect(formatNetAmount(0.3, 'IDR')).toBe('0');
+      expect(formatAccountBalance(1000.5, 'IDR', false)).toBe('Rp1.001');
+      expect(formatAccountBalance(0.4, 'IDR', true)).toBe('Rp0');
 
       expect(formatCurrency('1234.56', 'USD')).toBe('$1,234.56');
       expect(formatExactCurrency('1234.56', 'USD')).toBe('$1,234.56');
@@ -29,8 +33,8 @@ describe('hidden decimals', () => {
   });
 
   it('keeps every decimal when no currency is hidden', () => {
-    expect(formatCurrency('2253096.28', 'IDR')).toBe('Rp2.253.096,28');
-    expect(formatExactCurrency('2253096.28', 'IDR')).toBe('Rp2.253.096,28');
-    expect(formatMoneyString('2253096.28', 'IDR')).toBe('Rp2.253.096,28');
+    expect(formatCurrency('1500000.25', 'IDR')).toBe('Rp1.500.000,25');
+    expect(formatExactCurrency('1500000.25', 'IDR')).toBe('Rp1.500.000,25');
+    expect(formatMoneyString('1500000.25', 'IDR')).toBe('Rp1.500.000,25');
   });
 });

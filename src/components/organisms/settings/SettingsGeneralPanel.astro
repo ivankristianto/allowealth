@@ -205,7 +205,7 @@ const weekStartOptions = [
           <h2 id="settings-workspace-decimals" class="text-base font-semibold text-primary">
             Decimals
           </h2>
-          <p class="text-sm text-ink-muted">
+          <p id="settings-workspace-decimals-help" class="text-sm text-ink-muted">
             Hide the fraction on screen, rounded to the nearest whole unit. Stored amounts, exports
             and edit forms keep every digit.
           </p>
@@ -218,10 +218,14 @@ const weekStartOptions = [
                 for={`hide-decimals-${currency.code}`}
               >
                 <span class="min-w-0">
-                  <span class="block text-sm font-semibold text-ink">
+                  <span
+                    id={`hide-decimals-${currency.code}-name`}
+                    class="block text-sm font-semibold text-ink"
+                  >
                     Hide {currency.code} decimals
                   </span>
                   <span
+                    id={`hide-decimals-${currency.code}-example`}
                     class="block font-mono text-sm text-ink-muted tabular-nums"
                     data-hide-decimals-example
                     data-exact={currency.exact}
@@ -238,7 +242,8 @@ const weekStartOptions = [
                   value={currency.code}
                   class={switchSmClass}
                   checked={currency.hidden}
-                  aria-describedby="settings-workspace-decimals"
+                  aria-labelledby={`hide-decimals-${currency.code}-name`}
+                  aria-describedby={`hide-decimals-${currency.code}-example settings-workspace-decimals-help`}
                 />
               </label>
             </li>

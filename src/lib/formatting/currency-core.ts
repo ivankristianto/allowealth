@@ -38,7 +38,7 @@ export interface FormatCurrencyOptions {
   symbol?: boolean;
 }
 
-type HiddenDecimalsSource = () => readonly string[];
+type HiddenDecimalsSource = () => readonly string[] | undefined;
 
 const HIDE_DECIMALS_ATTRIBUTE = 'hideDecimals';
 const NO_CURRENCIES: readonly string[] = [];
@@ -53,18 +53,22 @@ function readDocumentHiddenDecimals(): readonly string[] {
   return documentListCache.currencies;
 }
 
-let hiddenDecimalsSource: HiddenDecimalsSource = readDocumentHiddenDecimals;
+let hiddenDecimalsSource: HiddenDecimalsSource = () => undefined;
 
 export function setHiddenDecimalsSource(source: HiddenDecimalsSource): void {
   hiddenDecimalsSource = source;
 }
 
 export function hiddenDecimalCurrencies(): readonly string[] {
-  return hiddenDecimalsSource();
+  return hiddenDecimalsSource() ?? readDocumentHiddenDecimals();
+}
+
+export function showsAsZero(formatted: string): boolean {
+  return !/[1-9]/.test(formatted);
 }
 
 export function hidesDecimals(currency: Currency | string): boolean {
-  return hiddenDecimalsSource().includes(currency);
+  return hiddenDecimalCurrencies().includes(currency);
 }
 
 export function displayDecimals(currency: Currency): number {
@@ -109,11 +113,8 @@ export function formatCurrency(
     : wholeUnits || (options.trimZeroFraction && hasZeroFraction)
       ? wholeNumberFormatters[normalizedCurrency]
       : numberFormatters[normalizedCurrency];
-  const formatted =
-    wholeUnits && !options.compact
-      ? formatter.format(wholeUnitsOf(absolute, meta.decimals))
-      : formatter.format(absolute);
-  const roundsToZero = wholeUnits && /^[^1-9]*$/.test(formatted);
+  const formatted = formatter.format(wholeUnits ? wholeUnitsOf(absolute, meta.decimals) : absolute);
+  const roundsToZero = wholeUnits && showsAsZero(formatted);
   const sign = safeAmount < 0 && !roundsToZero ? '-' : '';
   const symbol = options.symbol === false ? '' : meta.symbol;
   return `${sign}${symbol}${formatted}`;

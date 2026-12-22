@@ -21,7 +21,8 @@ function safeDecimal(value: unknown): Decimal | null {
   }
 }
 
-function toNumber(value: string | number, wholeUnits: boolean): number {
+function toNumber(value: string | number, currency: Currency | string): number {
+  const wholeUnits = hidesDecimals(currency);
   if (typeof value === 'number' && !wholeUnits) {
     return Number.isFinite(value) ? value : 0;
   }
@@ -30,10 +31,15 @@ function toNumber(value: string | number, wholeUnits: boolean): number {
   if (decimal === null) {
     return 0;
   }
+  if (!wholeUnits) {
+    return decimal.toNumber();
+  }
 
-  return wholeUnits
-    ? decimal.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber()
-    : decimal.toNumber();
+  const displayed =
+    typeof value === 'number'
+      ? decimal.toDecimalPlaces(CURRENCY_META[currency as Currency].decimals)
+      : decimal;
+  return displayed.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber();
 }
 
 export function formatCurrency(
@@ -41,8 +47,7 @@ export function formatCurrency(
   currency: Currency | string = DEFAULT_CURRENCY,
   options?: FormatCurrencyOptions
 ): string {
-  const wholeUnits = hidesDecimals(currency) && !options?.compact;
-  return formatCurrencyCore(toNumber(amount, wholeUnits), currency, options);
+  return formatCurrencyCore(toNumber(amount, currency), currency, options);
 }
 
 /** Formats decimal text without passing the amount through a floating-point number. */

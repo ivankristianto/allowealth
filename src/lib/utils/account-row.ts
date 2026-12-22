@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/formatting/currency-core';
+import { formatCurrency, showsAsZero } from '@/lib/formatting/currency-core';
 import { ACCOUNT_TYPE_LABELS, type AccountOutput, type AccountType } from '@/lib/types/account';
 import { ICON_TYPE_BY_DEFAULT_CATEGORY_NAME } from '@/lib/constants/account-categories';
 import type { Currency } from '@/lib/constants/currency';
@@ -27,7 +27,7 @@ export interface AccountRowView {
 /** A balance as the list shows it: no zero fraction, and debts carry a true minus sign. */
 export function formatAccountBalance(balance: number, currency: string, isDebt: boolean): string {
   const digits = formatCurrency(Math.abs(balance), currency, { trimZeroFraction: true });
-  return isDebt && balance !== 0 ? `${MINUS_SIGN}${digits}` : digits;
+  return isDebt && !showsAsZero(digits) ? `${MINUS_SIGN}${digits}` : digits;
 }
 
 export function cardInCredit(type: AccountType, balance: number): boolean {

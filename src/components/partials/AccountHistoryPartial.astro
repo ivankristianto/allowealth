@@ -14,6 +14,7 @@
  */
 
 import { formatCurrency } from '@/lib/formatting';
+import { showsAsZero } from '@/lib/formatting/currency-core';
 import type { Currency } from '@/lib/constants/currency';
 
 export interface HistoryEntry {
@@ -95,9 +96,11 @@ function calculateChange(balance: number, prevBalance: number, isLastEntry: bool
   }
 
   const change = balance - prevBalance;
-  const changeClass = change > 0 ? 'text-success' : change < 0 ? 'text-danger' : 'text-ink/50';
-  const changePrefix = change > 0 ? '+' : '';
-  const changeDisplay = changePrefix + formatCurrency(change, currency);
+  const changeAmount = formatCurrency(change, currency);
+  const direction = showsAsZero(changeAmount) ? 0 : Math.sign(change);
+  const changeClass =
+    direction > 0 ? 'text-success' : direction < 0 ? 'text-danger' : 'text-ink/50';
+  const changeDisplay = direction > 0 ? `+${changeAmount}` : changeAmount;
 
   const percentDisplay =
     prevBalance === 0

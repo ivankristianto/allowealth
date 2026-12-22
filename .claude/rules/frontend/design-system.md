@@ -303,6 +303,9 @@ Native controls and helpers:
 <Currency amount={150000} currency="IDR" />
 ```
 
+- ✅ **Format displayed money with `formatCurrency` or `formatExactCurrency` (`@/lib/formatting/currency`, or `currency-client` in client scripts), or a helper built on them** - they apply the workspace Hide decimals setting; a new formatter takes its fraction digits from `displayDecimals(currency)`
+- ❌ **Display money with `toLocaleString()` or a component's own `Intl.NumberFormat`** - the amount ignores Hide decimals; amount inputs (`@/lib/formatting/amount-input`) keep every digit on purpose
+
 ### Loading State
 
 ```astro
