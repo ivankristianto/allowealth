@@ -17,6 +17,7 @@ import { type Database, type IDatabase, getActiveSchema } from '@/db';
 import { eq, and, gte, lt, desc, sql } from 'drizzle-orm';
 import { exactMoneyPartsTotal, sumExactMoneyParts } from './base/money-sql';
 import type { Currency } from '@/lib/constants/currency';
+import { RECENT_TRANSACTIONS_LIMIT } from '@/lib/constants/dashboard';
 import { calculateBudgetAlert } from '@/lib/budget/alerts';
 import { calculateAccountPriority } from '@/lib/accounts/priority';
 import {
@@ -192,7 +193,7 @@ export class DashboardService {
       const [accountsData, monthly, recentTransactions] = await Promise.all([
         this.getAccountsOptimized(workspaceId, perf),
         this.getTransactionAggregatesOptimized(workspaceId, period, currency, perf),
-        this.getRecentTransactionsOptimized(workspaceId, currency, 10, perf),
+        this.getRecentTransactionsOptimized(workspaceId, currency, RECENT_TRANSACTIONS_LIMIT, perf),
       ]);
 
       const result: DashboardData = { ...accountsData, ...monthly, recentTransactions };
