@@ -555,7 +555,6 @@ Use production values such as:
 ```bash
 NODE_ENV=production
 PUBLIC_URL=https://your-app.example.com
-PUBLIC_SITE_URL=https://allowealth.io
 SIGNUP_MODE=invite_only
 ```
 
@@ -579,7 +578,7 @@ bun run ./dist/server/entry.mjs
 
 Docker helpers are available via `bun run docker:start` and `bun run docker:stop`.
 
-Each deployment should have its own `PUBLIC_URL`, database file, and secrets. The app uses `PUBLIC_SITE_URL` for legal and marketing links back to the static site.
+Each deployment should have its own `PUBLIC_URL`, database file, and secrets.
 
 ### Cloudflare Pages deployment
 

@@ -34,7 +34,7 @@ src/services/
 ├── index.ts              # Singleton exports and types
 ├── service-errors.ts     # Error hierarchy
 ├── base/
-│   ├── crud.factory.ts   # Generic CRUD operations
+│   ├── crud.factory.ts   # Lookup by id in a workspace
 │   ├── meta.factory.ts   # Key-value meta storage
 │   └── token.factory.ts  # Token generation
 ├── category.service.ts   # Domain service example
@@ -51,7 +51,7 @@ Services never import the database directly. It is injected via constructor:
 // src/services/category.service.ts
 export class CategoryService {
   constructor(private db: IDatabase) {
-    this.crud = createCrudService(db, config);
+    this.crud = createCrudService(config);
   }
 }
 ```
@@ -64,7 +64,7 @@ export class CategoryService {
 
 #### 2. Factory Pattern
 
-Three factories eliminate repetitive CRUD boilerplate:
+Three factories hold code that several services share:
 
 | Factory                | Purpose           | Example Use                           |
 | ---------------------- | ----------------- | ------------------------------------- |

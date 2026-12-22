@@ -81,23 +81,6 @@ export async function trackService<T>(
   }
 }
 
-/**
- * Wrap an async page-level processing phase and record its timing.
- * Use for non-DB, non-service CPU work like data transforms,
- * serialization, or complex computations.
- *
- * @param name - Phase identifier (e.g., 'extractAvailableMonths', 'buildSsrData')
- * @param perf - PerfCollector instance (nullable)
- * @param fn - Async function to execute and time
- * @returns The result of the async function
- *
- * @example
- * ```typescript
- * const months = await trackPhase('extractAvailableMonths', perf, async () => {
- *   return extractAvailableMonths(allTransactions);
- * });
- * ```
- */
 export async function trackPhase<T>(
   name: string,
   perf: PerfCollector | null | undefined,

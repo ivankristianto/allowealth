@@ -114,15 +114,14 @@ The following variables are required for production:
 
 Optional variables:
 
-| Variable           | Default                 | Description                                      |
-| ------------------ | ----------------------- | ------------------------------------------------ |
-| `DATABASE_URL`     | `/data/allowealth.db`   | SQLite path inside container                     |
-| `SIGNUP_MODE`      | `invite_only`           | `invite_only` or `public` registration           |
-| `EMAIL_MODE`       | `console`               | `console` logs emails, `real` sends via provider |
-| `CACHE_DRIVER`     | `redis`                 | `redis`, `memory`, or `upstash`                  |
-| `REDIS_PASSWORD`   | `changeme`              | Redis password (internal Docker network)         |
-| `PUBLIC_SITE_URL`  | `https://allowealth.io` | Marketing site URL                               |
-| `CLIENT_IP_HEADER` | unset                   | Proxy header with the client IP (see below)      |
+| Variable           | Default               | Description                                      |
+| ------------------ | --------------------- | ------------------------------------------------ |
+| `DATABASE_URL`     | `/data/allowealth.db` | SQLite path inside container                     |
+| `SIGNUP_MODE`      | `invite_only`         | `invite_only` or `public` registration           |
+| `EMAIL_MODE`       | `console`             | `console` logs emails, `real` sends via provider |
+| `CACHE_DRIVER`     | `redis`               | `redis`, `memory`, or `upstash`                  |
+| `REDIS_PASSWORD`   | `changeme`            | Redis password (internal Docker network)         |
+| `CLIENT_IP_HEADER` | unset                 | Proxy header with the client IP (see below)      |
 
 See `docker/.env.example` for email provider and cache configuration options.
 
