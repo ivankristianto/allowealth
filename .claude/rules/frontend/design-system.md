@@ -303,6 +303,9 @@ Native controls and helpers:
 <Currency amount={150000} currency="IDR" />
 ```
 
+- ✅ **Format displayed money with `formatCurrency` or `formatExactCurrency` (`@/lib/formatting/currency`, or `currency-client` in client scripts), or a helper built on them** - they apply the workspace Hide decimals setting; a new formatter takes its fraction digits from `displayDecimals(currency)`
+- ❌ **Display a money amount with `toLocaleString()`, or with more fraction digits than `displayDecimals(currency)`** - the amount ignores Hide decimals; exempt are amount inputs (`@/lib/formatting/amount-input`) and the scaled part of a figure of 1,000 or more (compact, thousands, K/M/B ticks)
+
 ### Loading State
 
 ```astro

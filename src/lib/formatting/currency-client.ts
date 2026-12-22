@@ -1,1 +1,1 @@
-export { formatCurrency } from './currency-core';
+export { displayDecimals, formatCurrency } from './currency-core';

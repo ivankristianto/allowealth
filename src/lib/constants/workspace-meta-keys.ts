@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from './currency';
+import { AVAILABLE_CURRENCIES, DEFAULT_CURRENCY, isValidCurrency, type Currency } from './currency';
 
 /**
  * Workspace Meta Keys Constants
@@ -20,6 +20,7 @@ export const WORKSPACE_META_KEYS = {
   TIMEZONE: 'timezone',
   FIRE_SETTINGS: 'fire_settings',
   SCHEDULE_SETTINGS: 'schedule_settings',
+  HIDE_DECIMALS: 'hide_decimals',
 } as const;
 
 export type WorkspaceMetaKey = (typeof WORKSPACE_META_KEYS)[keyof typeof WORKSPACE_META_KEYS];
@@ -38,6 +39,7 @@ export const WORKSPACE_META_DEFAULTS: Record<WorkspaceMetaKey, string> = {
   [WORKSPACE_META_KEYS.TIMEZONE]: DEFAULT_WORKSPACE_TIMEZONE,
   [WORKSPACE_META_KEYS.FIRE_SETTINGS]: '',
   [WORKSPACE_META_KEYS.SCHEDULE_SETTINGS]: '',
+  [WORKSPACE_META_KEYS.HIDE_DECIMALS]: '',
 };
 
 export const ALLOWED_WORKSPACE_META_KEYS = Object.values(WORKSPACE_META_KEYS);
@@ -95,6 +97,17 @@ export function parseMonthlyIncomeValue(
   }
 }
 
+export function parseHiddenDecimalsValue(value: string | null | undefined): Currency[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return AVAILABLE_CURRENCIES.filter((currency) => parsed.includes(currency));
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Type-safe workspace settings derived from meta values
  */
@@ -107,6 +120,7 @@ export interface WorkspaceSettings {
   forecastAnnualRate: number;
   /** IANA zone that decides what "today" and "this month" mean for the workspace */
   timezone: string;
+  hideDecimals: Currency[];
 }
 
 export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
@@ -117,4 +131,5 @@ export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
   forecastMonthlyTopup: 5000000,
   forecastAnnualRate: 7,
   timezone: DEFAULT_WORKSPACE_TIMEZONE,
+  hideDecimals: [],
 };

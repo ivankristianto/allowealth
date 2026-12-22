@@ -6,6 +6,7 @@ import AppLockButton from '@/components/atoms/AppLockButton.astro';
 import ToastContainer from '@/components/molecules/ToastContainer.astro';
 import { getEnv } from '@/lib/env';
 import { isPerfDebugEnabled } from '@/lib/perf/debug';
+import { hiddenDecimalCurrencies } from '@/lib/formatting/currency-core';
 
 interface Props {
   title?: string;
@@ -53,6 +54,7 @@ const grant = Astro.locals.appLockGrant;
   data-theme-preference={themePreference}
   data-theme-server={hasServerTheme ? 'true' : undefined}
   data-app-lock-pending={Astro.locals.appLockEntry || undefined}
+  data-hide-decimals={hiddenDecimalCurrencies().join(' ') || undefined}
   style={ssrFilterStyle}
 >
   <head>

@@ -56,3 +56,13 @@ UpdateWorkspaceSettingsRequest:
         IANA timezone name such as Asia/Jakarta or Europe/Berlin. Raw offsets like +07:00 are
         rejected.
       example: "Asia/Jakarta"
+    hideDecimals:
+      type: array
+      description: >
+        Currencies to show in whole units across the app. Replaces the saved list; duplicates
+        are ignored. Send an empty list to show every currency's decimals again.
+      maxItems: 12
+      items:
+        type: string
+        enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+      example: ["IDR"]
