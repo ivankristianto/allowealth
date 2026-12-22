@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { monthTick, readChart, withKept } from './chart-reading';
+import { monthTick, readChart, restingIndex, withKept } from './chart-reading';
 import type { CalculatorChart } from './view';
 
 const chart = (elapsedMonths: number[], closing: string[]): CalculatorChart => ({
@@ -46,6 +46,15 @@ describe('reading a chart', () => {
     expect(drawn.elapsedMonths).toEqual([12, 18, 24]);
     expect(drawn.series.at(-1)!.amounts).toEqual(['105', null, '111']);
     expect(drawn.total!.amounts).toEqual(['110', '115', null]);
+  });
+
+  test('rests on the current scenario when the kept one runs longer or starts earlier', () => {
+    const shorter = withKept(
+      chart([12, 24], ['1', '2']),
+      chart([6, 12, 24, 36], ['1', '2', '3', '4'])
+    );
+    expect(shorter.elapsedMonths[restingIndex(shorter, 'last')]).toBe(24);
+    expect(shorter.elapsedMonths[restingIndex(shorter, 'first')]).toBe(12);
   });
 
   test('without a kept scenario the chart is unchanged', () => {

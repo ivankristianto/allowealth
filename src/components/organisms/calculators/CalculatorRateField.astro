@@ -11,7 +11,7 @@ const { calculator, name, label } = Astro.props;
 const id = `${calculator}-${name}`;
 ---
 
-<div data-calc-field={name} data-calc-kind="rate">
+<div data-calc-field={name}>
   <label for={id} class="mb-1 block text-xs font-semibold">
     {label} <span class="sr-only">in percent</span>
   </label>
@@ -28,7 +28,7 @@ const id = `${calculator}-${name}`;
     type="range"
     min="0"
     max="20"
-    step="0.25"
+    step="0.0001"
     value="0"
     class="h-11 w-full cursor-pointer accent-accent lg:h-8 focus-visible:-outline-offset-4"
     aria-label={`${label}, slider`}

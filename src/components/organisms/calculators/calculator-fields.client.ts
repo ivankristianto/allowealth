@@ -56,7 +56,19 @@ const bindAmount: Binder = (field, currency) => {
 };
 
 const COMMON_RATE_MAX = 20;
-const HIGHEST_RATE = '99.75';
+const HIGHEST_RATE = 99.9999;
+const HIGHEST_NOTCH = 99.75;
+const NOTCHES_PER_PERCENT = 4;
+
+export function rateNotch(moved: number, from: number, dragging: boolean): number {
+  const isStep = !dragging && Math.abs(moved - from) < 1 / NOTCHES_PER_PERCENT;
+  const notch = !isStep
+    ? Math.round(moved * NOTCHES_PER_PERCENT)
+    : moved > from
+      ? Math.floor(from * NOTCHES_PER_PERCENT) + 1
+      : Math.ceil(from * NOTCHES_PER_PERCENT) - 1;
+  return Math.min(Math.max(notch / NOTCHES_PER_PERCENT, 0), HIGHEST_NOTCH);
+}
 
 const bindRate: Binder = (field, currency) => {
   const input = field.querySelector<HTMLInputElement>('[data-rate-input]')!;
@@ -67,17 +79,30 @@ const bindRate: Binder = (field, currency) => {
     input.value = formatRateForDisplay(plain, currency);
     formatter.updateCurrency(currency);
   };
-  const describeSlider = () => slider.setAttribute('aria-valuetext', `${input.value || '0'}%`);
+  let dragging = false;
+  const place = (rate: string) => {
+    slider.value = rate;
+    slider.setAttribute('aria-valuetext', `${input.value || '0'}%`);
+  };
   const syncSlider = () => {
     const rate = read() || '0';
-    slider.max = Number(rate) > COMMON_RATE_MAX ? HIGHEST_RATE : String(COMMON_RATE_MAX);
-    slider.value = rate;
-    describeSlider();
+    slider.max = String(Number(rate) > COMMON_RATE_MAX ? HIGHEST_RATE : COMMON_RATE_MAX);
+    place(rate);
   };
   input.addEventListener('input', syncSlider);
+  slider.addEventListener('pointerdown', () => {
+    dragging = true;
+  });
+  for (const end of ['pointerup', 'pointercancel', 'change']) {
+    slider.addEventListener(end, () => {
+      dragging = false;
+    });
+  }
   slider.addEventListener('input', () => {
-    write(slider.value);
-    describeSlider();
+    const notch = rateNotch(Number(slider.value), Number(read()), dragging);
+    const rate = String(Math.min(notch, Number(slider.max)));
+    write(rate);
+    place(rate);
   });
   return {
     read,

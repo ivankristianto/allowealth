@@ -45,6 +45,14 @@ export function withKept(chart: CalculatorChart, kept?: CalculatorChart): Calcul
   };
 }
 
+export function restingIndex(chart: CalculatorChart, startAt: 'first' | 'last'): number {
+  const current = chart.series.filter(({ tone }) => tone !== 'kept');
+  const indexes = chart.elapsedMonths
+    .map((_, index) => index)
+    .filter((index) => current.some(({ amounts }) => amounts[index] !== null));
+  return (startAt === 'last' ? indexes.at(-1) : indexes[0]) ?? 0;
+}
+
 export function readChart(chart: CalculatorChart, currency: Currency): ChartReading[] {
   const bars = chart.series.filter(({ mark }) => mark === 'bar');
   const lines = chart.series.filter(({ mark }) => mark === 'line');
