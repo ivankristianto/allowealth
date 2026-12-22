@@ -7,6 +7,7 @@ import {
   Clock,
   Pencil,
   PowerOff,
+  Repeat,
   TrendingUp,
   TriangleAlert,
   X,
@@ -81,6 +82,17 @@ const closeClass =
   <button type="button" class={actionClass} data-account-action="history">
     <Clock size={20} aria-hidden="true" />
     Timeline
+  </button>
+</div>
+
+<div class="grid grid-cols-2 gap-2" data-deposit-actions hidden>
+  <button type="button" class={actionClass} data-account-action="rollover">
+    <Repeat size={20} aria-hidden="true" />
+    Roll over
+  </button>
+  <button type="button" class={actionClass} data-account-action="deposit-close">
+    <ArrowRightLeft size={20} aria-hidden="true" />
+    Close deposit
   </button>
 </div>
 

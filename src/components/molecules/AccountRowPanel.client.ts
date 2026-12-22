@@ -7,8 +7,10 @@
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import type { AccountSheetData } from '@/lib/utils/account-row';
 import type { AccountRowActions } from '@/lib/accounts/row-actions';
+import type { DepositDialogData } from '@/lib/accounts/deposit-row';
 
-export type AccountDetailsData = AccountSheetData & AccountRowActions;
+export type AccountDetailsData = AccountSheetData &
+  AccountRowActions & { deposit?: DepositDialogData | null };
 
 const ACTION_TARGETS = ['data-pay-card-bill', 'data-transfer-to'];
 const GRID_COLUMNS = ['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4'];
@@ -84,6 +86,13 @@ export function fillAccountDetails(root: HTMLElement, data: AccountDetailsData):
     'data-account-type': data.categoryLabel,
   });
 
+  const deposit = data.canChange ? (data.deposit ?? null) : null;
+  const depositJson = deposit ? JSON.stringify(deposit) : '';
+  setAttributes(action('rollover'), { 'data-deposit-rollover': depositJson });
+  setAttributes(action('deposit-close'), { 'data-deposit-close': depositJson });
+  const depositActions = root.querySelector<HTMLElement>('[data-deposit-actions]');
+  if (depositActions) depositActions.hidden = !deposit;
+
   // Past months are snapshots: no changes, but the timeline and the account page stay
   const isCard = data.primary === 'pay';
   const shown: Record<string, boolean> = {
@@ -93,7 +102,7 @@ export function fillAccountDetails(root: HTMLElement, data: AccountDetailsData):
     edit: data.canChange,
     history: true,
     opening: data.canChange && isCard,
-    close: data.canChange,
+    close: data.canChange && !deposit,
   };
   for (const [kind, visible] of Object.entries(shown)) {
     const button = action(kind);

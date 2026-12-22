@@ -13,7 +13,7 @@ CreateAccountRequest:
         type:
           type: string
           enum:
-            [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, other, credit_card, loan]
+            [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, time_deposit, other, credit_card, loan]
           description: >-
             Optional next to `categoryId`: `gold`, `insurance_cash_value` or `retirement` is stored
             as the account type and the category is kept, when the category is an asset category
@@ -49,6 +49,12 @@ CreateAccountRequest:
           description: >-
             Credit cards only: the day the bill is due. On or before `statementDay` it falls in
             the month after the statement. Send with `statementDay`, or leave both out.
+        deposit_terms:
+          $ref: './TimeDeposit.yml#/DepositTerms'
+          description: >-
+            Time deposits only. The schedule written with the account in the same database
+            transaction; its principal is `balance`. Sent for any other type, the request fails
+            with 400.
     - type: object
       required: [name, type, balance, currency]
       properties:
@@ -59,7 +65,7 @@ CreateAccountRequest:
         type:
           type: string
           enum:
-            [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, other, credit_card, loan]
+            [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, time_deposit, other, credit_card, loan]
         balance:
           type: string
           pattern: '^\d+(\.\d{1,2})?$'
@@ -89,3 +95,9 @@ CreateAccountRequest:
           description: >-
             Credit cards only: the day the bill is due. On or before `statementDay` it falls in
             the month after the statement. Send with `statementDay`, or leave both out.
+        deposit_terms:
+          $ref: './TimeDeposit.yml#/DepositTerms'
+          description: >-
+            Time deposits only. The schedule written with the account in the same database
+            transaction; its principal is `balance`. Sent for any other type, the request fails
+            with 400.

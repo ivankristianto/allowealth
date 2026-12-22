@@ -22,6 +22,8 @@ import {
   EXPLICIT_ACCOUNT_TYPES,
 } from '@/lib/constants/account-categories';
 import { ACCOUNT_TYPE_LABELS } from '@/lib/types/account';
+import { DEPOSIT_TERM_MONTHS } from '@/lib/contracts/time-deposit';
+import { Hourglass } from '@lucide/astro';
 
 export interface Props {
   id: string;
@@ -37,6 +39,7 @@ export interface Props {
   }>;
   members?: Array<{ id: string; name: string }>;
   isAdmin?: boolean;
+  payoutAccounts?: Array<{ id: string; name: string; currency: string; account_class: string }>;
 }
 
 const {
@@ -47,7 +50,11 @@ const {
   categories = [],
   members = [],
   isAdmin = false,
+  payoutAccounts = [],
 } = Astro.props;
+const liquidAccounts = payoutAccounts
+  .filter((account) => account.account_class === 'liquid')
+  .map(({ id, name, currency }) => ({ id, name, currency }));
 
 const resolvedCurrencies = availableCurrencies.length > 0 ? availableCurrencies : [currency];
 const defaultSelectedCurrency = resolvedCurrencies.includes(currency)
@@ -55,6 +62,13 @@ const defaultSelectedCurrency = resolvedCurrencies.includes(currency)
   : resolvedCurrencies[0];
 
 const isEditMode = mode === 'edit';
+const fieldLabel = 'ml-1 block text-xs font-bold uppercase tracking-widest text-ink/40';
+const depositInput =
+  'input w-full rounded-xl border border-edge bg-surface-raised font-semibold text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent';
+const depositSelect =
+  'select w-full rounded-xl border border-edge bg-surface-raised font-semibold text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent';
+const termChip =
+  'flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl border border-edge bg-surface px-1 text-sm font-semibold text-ink has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-2 has-focus-visible:outline-accent';
 const title = isEditMode ? 'Edit Account' : 'Register Account';
 const subtitle = isEditMode
   ? 'Update the details of your account.'
@@ -266,6 +280,109 @@ import Button from '@/components/atoms/Button.astro';
           </p>
         </div>
 
+        <fieldset
+          class="hidden space-y-4 rounded-2xl border border-edge p-4"
+          data-deposit-terms-field
+          data-deposit-accounts={JSON.stringify(liquidAccounts)}
+          disabled
+        >
+          <legend class="flex items-center gap-2 px-1 text-sm font-bold text-ink">
+            <Hourglass size={16} class="text-series-5" aria-hidden="true" />
+            Deposit terms
+          </legend>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <label for={`${id}-deposit-rate`} class={fieldLabel}>
+                Rate, % a year
+              </label>
+              <input
+                id={`${id}-deposit-rate`}
+                name="deposit_rate"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="e.g. 4.5"
+                class={depositInput}
+                data-testid="deposit-rate-input"
+              />
+            </div>
+            <div class="space-y-2">
+              <label for={`${id}-deposit-start`} class={fieldLabel}>
+                Placed on
+              </label>
+              <input
+                id={`${id}-deposit-start`}
+                name="deposit_start"
+                type="date"
+                class={depositInput}
+                data-deposit-start
+              />
+            </div>
+          </div>
+          <div class="space-y-2" role="radiogroup" aria-labelledby={`${id}-deposit-term-label`}>
+            <span id={`${id}-deposit-term-label`} class={fieldLabel}>
+              Term
+            </span>
+            <div class="grid grid-cols-5 gap-2">
+              {DEPOSIT_TERM_MONTHS.map((months) => (
+                <label class={termChip}>
+                  <input
+                    type="radio"
+                    name="deposit_term"
+                    value={months}
+                    class="sr-only"
+                    checked={months === 3}
+                  />
+                  {months} mo
+                </label>
+              ))}
+              <label class={termChip}>
+                <input type="radio" name="deposit_term" value="date" class="sr-only" />
+                Date
+              </label>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <label for={`${id}-deposit-maturity`} class={fieldLabel}>
+                Matures on
+              </label>
+              <input
+                id={`${id}-deposit-maturity`}
+                name="deposit_maturity"
+                type="date"
+                class={depositInput}
+                data-deposit-maturity
+                data-testid="deposit-maturity-input"
+              />
+            </div>
+            <div class="space-y-2">
+              <label for={`${id}-deposit-frequency`} class={fieldLabel}>
+                Interest paid
+              </label>
+              <select id={`${id}-deposit-frequency`} name="deposit_frequency" class={depositSelect}>
+                <option value="at_maturity">At maturity</option>
+                <option value="monthly">Every month</option>
+              </select>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <label for={`${id}-deposit-payout`} class={fieldLabel}>
+              Interest goes to
+            </label>
+            <select
+              id={`${id}-deposit-payout`}
+              name="deposit_payout"
+              class={depositSelect}
+              aria-describedby={`${id}-deposit-payout-hint`}
+              data-deposit-payout
+            ></select>
+            <p id={`${id}-deposit-payout-hint`} class="ml-1 text-sm text-ink-muted">
+              Amount Placed is the principal. Schedule shows the interest each term.
+            </p>
+          </div>
+        </fieldset>
+
         {/* Currency and Balance */}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Currency */}
@@ -372,6 +489,11 @@ import Button from '@/components/atoms/Button.astro';
   import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
   import type { Currency } from '@/lib/constants/currency';
   import { announceAccountsChanged } from '@/lib/accounts/accounts-changed.client';
+  import {
+    bindDepositTerms,
+    readDepositTerms,
+    syncDepositTerms,
+  } from './deposit-terms-field.client';
 
   // Track initialized modals to avoid duplicate handlers
   const initializedModals = new WeakSet<Element>();
@@ -449,6 +571,23 @@ import Button from '@/components/atoms/Button.astro';
         cardTermsField?.classList.toggle('hidden', !isCardSelected());
       };
       categorySelect?.addEventListener('change', syncCardTerms);
+      const depositField = container.querySelector<HTMLFieldSetElement>(
+        '[data-deposit-terms-field]'
+      );
+      if (depositField) bindDepositTerms(depositField);
+      const isDepositSelected = () =>
+        categorySelect?.selectedOptions[0]?.dataset.accountType === 'time_deposit' &&
+        !accountIdInput?.value;
+      const syncDeposit = () => {
+        if (!depositField) return;
+        const show = isDepositSelected();
+        syncDepositTerms(depositField, show, currencySelect?.value || 'IDR');
+        const balanceText = container.querySelector(`label[for="${id}-balance"]`);
+        if (balanceText && !accountIdInput?.value) {
+          balanceText.textContent = show ? 'Amount Placed' : 'Initial Balance';
+        }
+      };
+      categorySelect?.addEventListener('change', syncDeposit);
       // A choice made by hand is what a later category change should keep
       reportAsSelect?.addEventListener('change', () => {
         storedType = reportAsSelect.value;
@@ -470,6 +609,7 @@ import Button from '@/components/atoms/Button.astro';
       // Update formatter currency when currency select changes
       currencySelect?.addEventListener('change', () => {
         balanceFormatterHandle?.updateCurrency(currencySelect.value as Currency);
+        syncDeposit();
       });
 
       createCategoryBtn?.addEventListener('click', () => {
@@ -507,6 +647,7 @@ import Button from '@/components/atoms/Button.astro';
         if (dueDayInput) dueDayInput.value = data.dueDay ?? '';
         syncCardTerms();
         if (currencySelect) currencySelect.value = data.currency || 'IDR';
+        syncDeposit();
         if (balanceInput) balanceInput.value = data.balance || '';
         balanceFormatterHandle?.updateCurrency((currencySelect?.value || 'IDR') as Currency);
 
@@ -539,6 +680,7 @@ import Button from '@/components/atoms/Button.astro';
         syncReportAs();
         syncCardTerms();
         if (accountIdInput) accountIdInput.value = '';
+        syncDeposit();
         if (originalOwnerInput) originalOwnerInput.value = '';
         if (errorDiv) {
           errorDiv.textContent = '';
@@ -660,7 +802,7 @@ import Button from '@/components/atoms/Button.astro';
           const method = isEdit ? 'PUT' : 'POST';
 
           // For edit, we need to update balance separately if it changed
-          const payload: Record<string, string | number | null> = {
+          const payload: Record<string, unknown> = {
             name,
             currency,
           };
@@ -691,6 +833,11 @@ import Button from '@/components/atoms/Button.astro';
           // For create, include balance (stripped of formatting); for update, use balance endpoint
           if (!isEdit) {
             payload.balance = strippedBalance;
+          }
+          if (!isEdit && isDepositSelected()) {
+            const terms = readDepositTerms(formData);
+            if (typeof terms === 'string') throw new Error(terms);
+            payload.deposit_terms = terms;
           }
 
           const response = await csrfFetch(url, {
