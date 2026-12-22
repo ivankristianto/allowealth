@@ -8,10 +8,7 @@ function initRecurringBillsWidget(): void {
   controller = new AbortController();
   const { signal } = controller;
 
-  const widgetRoot = document.querySelector(
-    '[data-dashboard-recurring-widget]'
-  ) as HTMLElement | null;
-  if (!widgetRoot) return;
+  if (!document.querySelector('[data-recurring-bills-dialogs]')) return;
 
   bindOccurrenceActions({
     signal,

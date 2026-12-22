@@ -56,6 +56,43 @@ describe('DashboardService', () => {
       expect(result.recentTransactions.map((tx) => tx.id)).toEqual(['tx-1']);
     });
 
+    it('gives a recent transfer both of its accounts', async () => {
+      seedAccount(memory.raw, 'savings');
+      seedTransaction(memory.raw, 'to-savings', {
+        amount: '25',
+        accountId: 'acc',
+        toAccountId: 'savings',
+        type: 'transfer',
+        date,
+      });
+
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+      const transfer = result.recentTransactions.find((tx) => tx.id === 'to-savings');
+
+      expect(transfer?.account.name).toBe('Account acc');
+      expect(transfer?.toAccount?.name).toBe('Account savings');
+      expect(transfer?.is_recurring).toBe(false);
+    });
+
+    it('marks a transaction recorded from a recurring occurrence', async () => {
+      memory.raw.run(
+        `INSERT INTO recurring_templates (id, workspace_id, created_by_user_id, name, type, amount,
+           currency, category_id, account_id, day_of_month, start_date)
+         VALUES ('rent', ?, ?, 'Rent', 'expense', '90', 'USD', 'food', 'acc', 15, '2026-01-01')`,
+        [FIXTURE_WORKSPACE, FIXTURE_USER]
+      );
+      memory.raw.run(
+        `INSERT INTO recurring_occurrences (id, workspace_id, template_id, due_date,
+           occurrence_number, transaction_id)
+         VALUES ('rent-1', ?, 'rent', '2026-01-15', 1, 'tx-1')`,
+        [FIXTURE_WORKSPACE]
+      );
+
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+
+      expect(result.recentTransactions[0]).toMatchObject({ id: 'tx-1', is_recurring: true });
+    });
+
     it('returns string amounts in every section', async () => {
       const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
 

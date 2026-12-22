@@ -3,7 +3,6 @@ import { Landmark, Wallet, CreditCard } from '@lucide/astro';
 import { formatCurrency } from '@/lib/formatting';
 import EmptyState from '@/components/atoms/EmptyState.astro';
 import DashboardWidget from '@/components/organisms/DashboardWidget.astro';
-import Skeleton from '@/components/atoms/Skeleton.astro';
 import StatLabel from '@/components/atoms/StatLabel.astro';
 import IconBadge from '@/components/atoms/IconBadge.astro';
 
@@ -12,7 +11,6 @@ export interface Props {
   debtTotals?: Array<{ currency: Currency; amount: number }>;
   primaryCurrency: Currency;
   secondaryCurrency?: Currency | null;
-  loading?: boolean;
   className?: string;
 }
 
@@ -21,7 +19,6 @@ const {
   debtTotals = [],
   primaryCurrency,
   secondaryCurrency = null,
-  loading = false,
   className = '',
 } = Astro.props;
 
@@ -63,49 +60,15 @@ const hasNoAccounts = !hasAccountValue;
 const badge =
   'inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider shrink-0';
 
-const cardClasses = [
-  'relative overflow-hidden',
-  loading && 'pointer-events-none opacity-70',
-  className,
-]
-  .filter(Boolean)
-  .join(' ');
+const cardClasses = ['relative overflow-hidden', className].filter(Boolean).join(' ');
 ---
 
 <DashboardWidget
-  loading={loading}
   isEmpty={isEmpty}
-  ariaLabel={loading ? 'Loading account summary...' : 'Account summary'}
+  ariaLabel="Account summary"
   testId="dashboard-accounts-widget"
   class={cardClasses}
 >
-  <!-- Loading skeleton -->
-  <div slot="loading" aria-hidden="true">
-    <div class="flex items-center gap-3">
-      <Skeleton variant="rectangular" width="2.75rem" height="2.75rem" className="rounded-2xl" />
-      <Skeleton variant="text" width="8rem" />
-    </div>
-
-    <div class="mt-6">
-      <div class="flex items-center gap-2 mb-3">
-        <Skeleton variant="circular" width="16px" height="16px" />
-        <Skeleton variant="text" width="6rem" />
-      </div>
-      <div class="space-y-2">
-        <Skeleton variant="text" width="85%" height="20px" />
-        <Skeleton variant="text" width="70%" height="20px" />
-      </div>
-    </div>
-
-    <div class="border-t border-edge pt-5 mt-5">
-      <div class="flex items-center gap-2 mb-3">
-        <Skeleton variant="circular" width="16px" height="16px" />
-        <Skeleton variant="text" width="5rem" />
-      </div>
-      <Skeleton variant="text" width="60%" height="20px" />
-    </div>
-  </div>
-
   <!-- Empty state -->
   <EmptyState
     slot="empty"

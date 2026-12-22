@@ -1,19 +1,27 @@
 ---
-/**
- * Row details docked beside the Transactions list from lg, so the list narrows, not covered.
- * Place it in a `data-row-panel-host` grid next to the list, outside its island.
- */
 import TransactionRowDetails from './TransactionRowDetails.astro';
 import { ROW_PANEL_ID } from './TransactionRowPanel.client';
+
+export interface Props {
+  class?: string;
+  liftIntoView?: boolean;
+}
+
+const { class: className, liftIntoView = false } = Astro.props;
 ---
 
 <aside
   id={ROW_PANEL_ID}
-  class="sticky top-[calc(var(--app-header-top)+var(--app-header-h)+1px+1rem)] flex max-h-[calc(100dvh-var(--app-header-top)-var(--app-header-h)-1px-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-card border border-edge bg-surface p-4 shadow-sm motion-safe:transition-opacity motion-safe:duration-200 starting:opacity-0"
+  class:list={[
+    'sticky top-[calc(var(--app-header-top)+var(--app-header-h)+1px+1rem)] flex max-h-[calc(100dvh-var(--app-header-top)-var(--app-header-h)-1px-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-card border border-edge bg-surface p-4 shadow-sm motion-safe:transition-opacity motion-safe:duration-200 starting:opacity-0',
+    liftIntoView && 'z-10 scroll-mb-4',
+    className,
+  ]}
   aria-labelledby={`${ROW_PANEL_ID}-title`}
   tabindex="-1"
   hidden
   data-row-panel
+  data-row-panel-lift={liftIntoView ? '' : undefined}
   data-row-details
 >
   <TransactionRowDetails idPrefix={ROW_PANEL_ID} closeWith="panel" />

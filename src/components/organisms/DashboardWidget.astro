@@ -1,22 +1,7 @@
 ---
-/**
- * DashboardWidget base component
- *
- * Shared shell for dashboard widgets. Owns the Card wrapper, aria attributes,
- * and the loading/error/empty/default state machine.
- *
- * Named slots:
- *   loading  — required if loading prop may be true. Skeleton content.
- *   error    — optional. Error state. Defaults to plain error text.
- *   empty    — optional. Empty state. Shown when isEmpty=true and not loading/error.
- *   default  — required. Normal content.
- *
- * Consumers compute isEmpty and ariaLabel/ariaLabelledBy before passing.
- */
 import Card from '@/components/atoms/Card.astro';
 
 export interface Props {
-  loading?: boolean;
   /** Computed by consumer: e.g. items.length === 0 */
   isEmpty?: boolean;
   /** Optional error message. When set, error slot (or default error text) is shown. */
@@ -31,7 +16,6 @@ export interface Props {
 }
 
 const {
-  loading = false,
   isEmpty = false,
   error,
   ariaLabel,
@@ -51,12 +35,9 @@ const {
   aria-label={ariaLabel}
   aria-labelledby={ariaLabelledBy}
   aria-live={ariaLive}
-  aria-busy={loading ? 'true' : undefined}
   data-testid={testId}
 >
-  {loading ? (
-    <slot name="loading" />
-  ) : error ? (
+  {error ? (
     <slot name="error">
       <p class="text-sm text-danger">{error}</p>
     </slot>

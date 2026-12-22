@@ -28,6 +28,8 @@ import {
 } from '@/lib/utils/decimal';
 import { getCacheManager, CacheKeys, CacheTags } from '@/lib/cache';
 import { type PerfCollector, trackQuery, trackService } from '@/lib/perf';
+import { transformTransaction } from '@/lib/utils/transaction';
+import type { TransactionOutput } from '@/lib/types/transaction';
 import { WorkspaceMetaService } from './workspace-meta.service';
 
 export interface CurrencyAmount {
@@ -107,28 +109,7 @@ export interface DashboardData {
   topSpending: TopCategoryExpense[];
   budgetHealth: BudgetHealth;
   accountReminders: AccountReminder[];
-  recentTransactions: Array<{
-    id: string;
-    type: 'expense' | 'income' | 'transfer';
-    amount: string;
-    currency: Currency;
-    description: string | null;
-    transactionDate: Date;
-    category: {
-      id: string;
-      name: string;
-      type: 'expense' | 'income';
-      icon: string;
-      color: string;
-    } | null;
-    account: {
-      id: string;
-      name: string;
-      type: string;
-    };
-    createdByName?: string;
-    hasHistory?: boolean;
-  }>;
+  recentTransactions: TransactionOutput[];
 }
 
 interface DashboardPeriod {
@@ -462,6 +443,7 @@ export class DashboardService {
           with: {
             category: true,
             account: true,
+            toAccount: true,
             createdBy: { columns: { id: true, name: true } },
           },
           // NOTE: Raw SQL names required — Drizzle schema refs resolve incorrectly in relational query extras
@@ -474,6 +456,12 @@ export class DashboardService {
                 AND audit_logs.action IN ('update', 'delete')
                 LIMIT 1
               )`.as('has_history'),
+            is_recurring: sql<number>`EXISTS (
+                SELECT 1 FROM recurring_occurrences
+                WHERE recurring_occurrences.transaction_id = transactions.id
+                AND recurring_occurrences.workspace_id = transactions.workspace_id
+                LIMIT 1
+              )`.as('is_recurring'),
           },
           orderBy: [
             desc(this.schema.transactions.transaction_date),
@@ -483,30 +471,7 @@ export class DashboardService {
         })
     );
 
-    return recentTransactions.map((tx) => ({
-      id: tx.id,
-      type: tx.type,
-      amount: tx.amount,
-      currency: tx.currency as Currency,
-      description: tx.description,
-      transactionDate: tx.transaction_date,
-      category: tx.category
-        ? {
-            id: tx.category.id,
-            name: tx.category.name,
-            type: tx.category.type,
-            icon: tx.category.icon,
-            color: tx.category.color,
-          }
-        : null,
-      account: {
-        id: tx.account.id,
-        name: tx.account.name,
-        type: tx.account.type,
-      },
-      createdByName: tx.createdBy?.name,
-      hasHistory: !!(tx as any).has_history,
-    }));
+    return recentTransactions.map(transformTransaction);
   }
 
   private processTopCategories(

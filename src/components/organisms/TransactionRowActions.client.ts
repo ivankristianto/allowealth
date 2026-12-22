@@ -1,9 +1,3 @@
-/**
- * A transaction row's Edit, Duplicate and Delete, wherever a list of them lives: the Transactions
- * page and an account's ledger. Delete asks in `#delete-dialog` (TransactionDeleteDialog); a full
- * swipe deletes with Undo. The page says how to refresh once a delete goes through.
- */
-
 import { deleteTransaction } from '@/lib/api/transactionsApiClient';
 import { formatCurrency } from '@/lib/formatting/currency-client';
 import { addToast } from '@/lib/stores/toastStore';

@@ -84,6 +84,63 @@ test.describe('Overlays', () => {
     expect(await panel.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s/);
   });
 
+  test('a Dashboard row opens the docked panel in the right column and refreshes in place', async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile-chrome', 'phones get the bottom sheet below');
+    const id = generateTestId();
+    const category = await createCategoryViaAPI(request, {
+      name: `E2E Dashboard ${id}`,
+      type: 'expense',
+    });
+    const account = await createAccountViaAPI(request, {
+      name: `E2E Dashboard Account ${id}`,
+      type: 'cash',
+      balance: 1000000,
+    });
+    const transaction = await createTransactionViaAPI(request, {
+      type: 'expense',
+      amount: 12345,
+      categoryId: category.id,
+      accountId: account.id,
+      description: `E2E dashboard ${id}`,
+    });
+
+    await page.goto('/dashboard');
+    const list = page.getByTestId('recent-transactions');
+    const row = list.locator(`[data-transaction-id="${transaction.id}"] [data-row-open]`);
+    const otherRow = list.locator('[data-row-open]').last();
+    const panel = page.locator('aside#transaction-row-panel');
+    const accounts = page.getByTestId('dashboard-accounts-widget');
+    const spending = page.getByTestId('dashboard-spending-card');
+    const spentBefore = await spending.textContent();
+    await otherRow.scrollIntoViewIfNeeded();
+    const listBox = await list.boundingBox();
+
+    await otherRow.click();
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    await expect(accounts).toBeHidden();
+    expect(await list.boundingBox()).toEqual(listBox);
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(accounts).toBeVisible();
+    await expect(otherRow).toBeFocused();
+
+    await row.click();
+    await expect(panel.locator('[data-sheet-field="title"]')).toHaveText(`E2E dashboard ${id}`);
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    await expect(panel.getByRole('button', { name: /^Edit/ })).toBeVisible();
+    await page.evaluate(() => (document.body.dataset.e2eMark = 'kept'));
+    await panel.getByRole('button', { name: /^Delete/ }).click();
+    await page.getByTestId('confirm-delete-btn').click();
+    await expect(row).toHaveCount(0);
+    await expect(panel).toBeHidden();
+    await expect(accounts).toBeVisible();
+    await expect(spending).not.toHaveText(spentBefore ?? '');
+    expect(await page.evaluate(() => document.body.dataset.e2eMark)).toBe('kept');
+  });
+
   test('the circle on a hovered row is its checkbox and starts select mode', async ({
     page,
     request,

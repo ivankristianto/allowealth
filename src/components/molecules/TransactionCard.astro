@@ -4,7 +4,7 @@
  * Opens the row details, swipes on touch, shows Edit/Delete on hover from @lg.
  */
 
-import { Pencil, Repeat, Trash } from '@lucide/astro';
+import { ArrowLeftRight, Pencil, Repeat, Trash } from '@lucide/astro';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import { getCurrentDateISO } from '@/lib/utils/date';
 import { buildTransactionRow, rowButtonContext, rowSheetData } from '@/lib/utils/transaction-row';
@@ -23,8 +23,6 @@ export interface Props {
   showAccount?: boolean;
   /** Off in a one-category list such as a drill-down, where every row repeats it */
   showCategory?: boolean;
-  /** The skeleton sits inside a parent `role="status"`, so it stays out of the accessibility tree */
-  inStatus?: boolean;
   /** Read the row from this account's side; see TransactionListPartial's ledger mode */
   ledgerAccountId?: string;
 }
@@ -38,7 +36,6 @@ const {
   todayIso = getCurrentDateISO(),
   showAccount = true,
   showCategory = true,
-  inStatus = false,
   ledgerAccountId,
 } = Astro.props;
 
@@ -50,7 +47,10 @@ const sheetData = row ? rowSheetData(row, showActions) : null;
 const canChange = !!sheetData?.canChange;
 const editAttributes = row ? rowActionAttributes('edit', row.id, primaryText) : {};
 const deleteAttributes = row ? rowActionAttributes('delete', row.id, primaryText) : {};
-const RowIcon = resolveCategoryIconComponent(row?.categoryIcon);
+const RowIcon = resolveCategoryIconComponent(
+  row?.categoryIcon,
+  row?.type === 'transfer' ? ArrowLeftRight : undefined
+);
 const rowIconStyle = row ? `color: ${row.iconColor}; background-color: ${row.iconFill}` : '';
 // Under the hover overlay's left edge when the account column is off, so it never covers the category
 const accountSpacer = !showAccount && showActions;
@@ -75,9 +75,8 @@ const amountColumnClass = '@min-[39rem]:min-w-(--amount-w)';
 {loading ? (
   <div
     class:list={['@container', className]}
-    role={inStatus ? undefined : 'status'}
-    aria-label={inStatus ? undefined : 'Loading transaction'}
-    aria-hidden={inStatus ? 'true' : undefined}
+    role="status"
+    aria-label="Loading transaction"
     data-transaction-card-skeleton
   >
     <div

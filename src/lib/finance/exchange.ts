@@ -45,7 +45,7 @@ export function exchangeRateLines(
   ];
 }
 
-export function formatExchangePair(row: ExchangeAmounts): string {
+export function formatExchangeAmounts(row: ExchangeAmounts): { sent: string; received: string } {
   const sent = `${row.currency} ${formatCurrency(Number(row.amount), row.currency, {
     symbol: false,
     trimZeroFraction: true,
@@ -54,5 +54,10 @@ export function formatExchangePair(row: ExchangeAmounts): string {
   const received = formatCurrency(Number(receivedAmount(row)), toCurrency, {
     trimZeroFraction: true,
   });
+  return { sent, received };
+}
+
+export function formatExchangePair(row: ExchangeAmounts): string {
+  const { sent, received } = formatExchangeAmounts(row);
   return `${sent} → ${received}`;
 }

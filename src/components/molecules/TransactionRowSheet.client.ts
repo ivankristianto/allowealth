@@ -65,7 +65,10 @@ export function fillRowSheet(sheet: HTMLElement, trigger: HTMLElement, data: Row
   const amount = sheet.querySelector<HTMLElement>('[data-sheet-field="amount"]');
   if (amount) amount.dataset.income = String(data.isIncome);
   setText(sheet, 'date', data.date);
-  setText(sheet, 'exchange', data.exchange ?? '');
+  setText(sheet, 'transferFrom', data.transferFrom ?? '');
+  setText(sheet, 'transferTo', data.transferTo ?? '');
+  setText(sheet, 'amountSent', data.amountSent ?? '');
+  setText(sheet, 'amountReceived', data.amountReceived ?? '');
   setText(sheet, 'rate', data.exchangeRate ?? '');
   setText(sheet, 'category', data.category);
   setText(sheet, 'account', data.account);
