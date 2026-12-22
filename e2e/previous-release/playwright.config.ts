@@ -4,7 +4,7 @@ import { DATABASE_NAMES, DATABASE_URLS } from './check-target';
 export default defineConfig({
   testDir: '.',
   globalSetup: './announce-exceptions.ts',
-  fullyParallel: true,
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
   workers: 2,
   reporter: 'list',

@@ -24,7 +24,7 @@ Use test scope, not personal preference, to decide placement.
 - `tests/regression/**` for bug-lock and review-feedback regressions that span multiple files
 - `tests/perf/**` for performance and benchmark suites
 - `tests/helpers/**` for shared Bun-test helpers
-- `e2e/tests/**/*.spec.ts` for Playwright only
+- `e2e/tests/**/*.spec.ts` for Playwright only; `e2e/previous-release/` checks the last published release
 
 **Rules:**
 

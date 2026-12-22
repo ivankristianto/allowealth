@@ -1,5 +1,12 @@
+import { spawnSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { PAGE_NAMES, PREVIOUS_RELEASE, type PageName } from './check-target';
+import {
+  CONTAINERS,
+  PAGE_NAMES,
+  PREVIOUS_RELEASE,
+  type DatabaseName,
+  type PageName,
+} from './check-target';
 import { exceptionsFor } from './exceptions';
 
 interface Account {
@@ -18,13 +25,21 @@ async function pathsFor(name: PageName, page: Page): Promise<string[]> {
   return [...onePerType.values()].map((id) => `/accounts/${id}`);
 }
 
+function serverErrorsSince(container: string, startedAt: Date): string {
+  const logs = spawnSync('docker', ['logs', '--since', startedAt.toISOString(), container], {
+    encoding: 'utf8',
+  });
+  expect(logs.status, `docker logs ${container}`).toBe(0);
+  return logs.stderr;
+}
+
 async function openCompletePage(page: Page, path: string): Promise<void> {
   const response = await page.goto(path);
   expect(response?.status(), `${path} status`).toBe(200);
   expect(new URL(page.url()).pathname, `${path} final address`).toBe(path);
   const html = (await response?.text()) ?? '';
   expect(html.includes('</html>'), `${path} arrives complete`).toBe(true);
-  await page.waitForLoadState('networkidle');
+  await expect(page.locator('main').first()).toBeVisible();
 }
 
 for (const name of PAGE_NAMES) {
@@ -49,9 +64,11 @@ for (const name of PAGE_NAMES) {
     });
     expect(signIn.status(), 'demo sign-in').toBe(200);
 
+    const startedAt = new Date();
     for (const path of await pathsFor(name, page)) {
       await openCompletePage(page, path);
     }
     expect(problems).toEqual([]);
+    expect(serverErrorsSince(CONTAINERS[project.name as DatabaseName], startedAt)).toBe('');
   });
 }

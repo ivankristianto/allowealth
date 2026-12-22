@@ -51,7 +51,7 @@ start_previous() {
   local name=$1 port
   port=$(free_port)
   previous -d --name "previous-$name-$run_id" -v "$work/$name:/data" \
-    -e "PUBLIC_URL=http://localhost:$port" -p "127.0.0.1:$port:3000" "$image" >/dev/null
+    -e "PUBLIC_URL=http://localhost:$port" -p "127.0.0.1:$port:3000" "$image" >/dev/null || return 1
   curl -sS -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors --max-time 10 \
     "http://localhost:$port/login" 2>"$work/$name.curl" ||
     { cat "$work/$name.curl" >&2; return 1; }
@@ -73,6 +73,8 @@ wait "$new_data_pid" || { cat "$work/new-data.log"; exit 1; }
 
 UPGRADED_URL=$(start_previous upgraded)
 NEW_DATA_URL=$(start_previous new-data)
-export PREVIOUS_RELEASE UPGRADED_URL NEW_DATA_URL
+UPGRADED_CONTAINER=previous-upgraded-$run_id
+NEW_DATA_CONTAINER=previous-new-data-$run_id
+export PREVIOUS_RELEASE UPGRADED_URL NEW_DATA_URL UPGRADED_CONTAINER NEW_DATA_CONTAINER
 
 node_modules/.bin/playwright test --config=e2e/previous-release/playwright.config.ts
