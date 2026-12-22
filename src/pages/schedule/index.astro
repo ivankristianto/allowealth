@@ -7,6 +7,7 @@ import { Plus, X } from '@lucide/astro';
 import EmptyState from '@/components/atoms/EmptyState.astro';
 import ScheduleControls from '@/components/organisms/ScheduleControls.astro';
 import ScheduleIncomeView from '@/components/organisms/ScheduleIncomeView.astro';
+import ScheduleMonthSheet from '@/components/organisms/ScheduleMonthSheet.astro';
 import ScheduleSummary from '@/components/organisms/ScheduleSummary.astro';
 import ScheduleTermsModal from '@/components/organisms/ScheduleTermsModal.astro';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
@@ -123,6 +124,7 @@ const ownerName = data.owners.find((entry) => entry.id === owner)?.name;
     </p>
     <div class="flex min-h-0 flex-1 flex-col" data-cell-body></div>
   </dialog>
+  {scheduled.size > 0 && !nothingToShow && <ScheduleMonthSheet data={data} state={state} />}
   <ScheduleTermsModal accounts={freeAccounts} payoutGroups={payoutGroups} />
 </ProtectedLayout>
 

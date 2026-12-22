@@ -25,7 +25,7 @@ import {
   scheduleService,
   workspaceMetaService,
 } from '@/services';
-import { firstDayOfMonth, lastDayOfMonth } from '@/lib/finance/months';
+import { firstDayOfMonth, lastDayOfMonth, monthOfDate } from '@/lib/finance/months';
 import {
   cardBillsForQueue,
   cardCycleOverview,
@@ -33,7 +33,7 @@ import {
   type CardCycleOverview,
   type UpcomingCardBill,
 } from './card-bills';
-import { upcomingMonths } from './lookahead';
+import { openBillsCarryMonth, upcomingMonths } from './lookahead';
 import { groupUpcomingByMonth, type UpcomingMonth } from './upcoming';
 import { RECURRING_TEMPLATE_LIMIT, type RecurringOverviewParams } from './overview-params';
 
@@ -111,6 +111,7 @@ export async function loadRecurringOverview(
   const unpaidBillsLoad = cardStatementsLoad.then((loaded) => unpaidCardBills(loaded?.cards ?? []));
   const [
     monthResult,
+    carriedOccurrences,
     hasTemplates,
     calendar,
     scheduled,
@@ -126,6 +127,7 @@ export async function loadRecurringOverview(
           perf
         )
       : undefined,
+    wants('pending') ? loadCarriedOccurrences(workspaceId, params.month, perf) : [],
     // The filtered template total says nothing about whether the workspace has any
     wants('pending') ? recurringTemplateService.hasTemplates(workspaceId) : undefined,
     wants('calendar')
@@ -170,7 +172,7 @@ export async function loadRecurringOverview(
     pending:
       wants('pending') && monthResult && scheduled
         ? {
-            occurrences: pendingOccurrences,
+            occurrences: [...carriedOccurrences, ...pendingOccurrences],
             hasTemplates: hasTemplates ?? false,
             scheduled: openPayments(scheduled),
             cardBills: cardStatements
@@ -185,6 +187,26 @@ export async function loadRecurringOverview(
     upcoming,
     templates,
   };
+}
+
+async function loadCarriedOccurrences(
+  workspaceId: string,
+  month: string,
+  perf?: PerfCollector
+): Promise<RecurringOccurrenceOutput[]> {
+  const todayIso = await workspaceMetaService.getWorkspaceToday(workspaceId);
+  if (month !== monthOfDate(todayIso)) return [];
+  const carryMonth = openBillsCarryMonth(month);
+  const carried = await recurringOccurrenceService.findPending(
+    workspaceId,
+    {
+      status: 'pending',
+      due_from: firstDayOfMonth(carryMonth),
+      due_before: lastDayOfMonth(carryMonth),
+    },
+    perf
+  );
+  return carried.occurrences;
 }
 
 async function loadUpcoming(

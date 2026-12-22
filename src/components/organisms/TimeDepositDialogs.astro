@@ -1,6 +1,7 @@
 ---
 import { X } from '@lucide/astro';
 import AmountInput from '@/components/atoms/AmountInput.astro';
+import RateInput from '@/components/atoms/RateInput.astro';
 import { DEPOSIT_TERM_MONTHS } from '@/lib/contracts/time-deposit';
 
 export interface Props {
@@ -123,14 +124,11 @@ const submitClass = 'button button-accent min-h-11 w-full rounded-2xl sm:w-auto 
             <label for="deposit-rollover-rate" class={label}>
               Rate, % a year
             </label>
-            <input
+            <RateInput
               id="deposit-rollover-rate"
               name="coupon_rate_pct"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              class="input w-full font-mono tabular-nums"
               required
+              data-testid="deposit-rollover-rate"
             />
           </div>
         </div>

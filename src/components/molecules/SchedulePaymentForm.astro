@@ -3,7 +3,9 @@
  * Records an open payment month as income in the landing account and links it to the holding.
  * Filled on the server in the cell dialog; the Recurring dialog fills it from the chosen row.
  */
+import AmountInput from '@/components/atoms/AmountInput.astro';
 import type { OpenPayment, PaymentFormChoices } from '@/lib/contracts/schedule';
+import { formatStoredAmount } from '@/lib/formatting/amount-input';
 
 export interface Props {
   idPrefix: string;
@@ -40,14 +42,12 @@ const label = 'mb-1 block text-sm font-semibold text-ink';
           {payment ? `(${payment.currency})` : ''}
         </span>
       </label>
-      <input
+      <AmountInput
         id={id('amount')}
         name="amount"
-        type="text"
-        inputmode="decimal"
-        autocomplete="off"
-        class:list={[field, 'font-mono tabular-nums']}
-        value={payment?.amount ?? ''}
+        currency={payment?.currency}
+        className={`${field} font-mono tabular-nums`}
+        value={payment ? formatStoredAmount(payment.amount, payment.currency) : ''}
         required
         data-testid="payment-amount"
       />

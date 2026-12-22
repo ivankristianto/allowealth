@@ -7,6 +7,8 @@ import { ChevronRight, Flag, TriangleAlert } from '@lucide/astro';
 import ScheduleHoldingFacts from '@/components/molecules/ScheduleHoldingFacts.astro';
 import ScheduleReceiptRow from '@/components/molecules/ScheduleReceiptRow.astro';
 import SchedulePaymentForm from '@/components/molecules/SchedulePaymentForm.astro';
+import AmountInput from '@/components/atoms/AmountInput.astro';
+import { formatStoredAmount } from '@/lib/formatting/amount-input';
 import type { Currency } from '@/lib/constants/currency';
 import type {
   OpenPayment,
@@ -50,6 +52,7 @@ const free = closed ? candidates.filter((candidate) => !candidate.linked) : [];
 const listed = [...linked, ...free.filter((candidate) => !candidate.elsewhere)];
 const wider = free.filter((candidate) => candidate.elsewhere);
 const figure = 'font-mono tabular-nums';
+const overrideExample = formatStoredAmount(cell.computed ?? '16500000', holding.currency);
 // "Received" already heads the figure; repeating it under the amount says nothing new
 const showState = !(closed && cell.basis === 'received');
 const showConverted = cell.converted !== null && holding.currency !== primary;
@@ -154,20 +157,17 @@ const showConverted = cell.converted !== null && holding.currency !== primary;
           <label for="schedule-override-amount" class="mb-1 block text-sm font-semibold text-ink">
             Amount for {longMonth(month)} ({holding.currency})
           </label>
-          <input
+          <AmountInput
             id="schedule-override-amount"
             name="amount"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            class:list={['input w-full', figure]}
-            value={cell.override ?? ''}
-            placeholder={`e.g. ${cell.computed ?? '16500000'}`}
-            aria-describedby="schedule-override-hint"
+            currency={holding.currency}
+            className={figure}
+            value={formatStoredAmount(cell.override ?? '', holding.currency)}
+            ariaDescribedBy="schedule-override-hint"
             data-testid="cell-editor-input"
           />
           <p id="schedule-override-hint" class="mt-1 text-xs text-ink-muted">
-            Digits only, for example 16500000. A linked receipt replaces this once it arrives.
+            For example {overrideExample}. A linked receipt replaces this once it arrives.
           </p>
         </div>
         <p
