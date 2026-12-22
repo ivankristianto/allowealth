@@ -127,13 +127,44 @@ describe('focus when the page is covered while the tab is in the background', ()
       field.focus();
       setBackground(true);
       field.blur();
-      field.focus = () => button.focus();
-
+      const acceptFocus = field.focus.bind(field);
+      let attempts = 0;
+      field.focus = () => void (attempts += 1);
       setBackground(false);
-      await until(() => !covered() && document.activeElement === button);
-      await Bun.sleep(5);
+      await until(() => !covered() && attempts > 0);
+
+      button.focus();
+      field.focus = (options) => {
+        attempts += 1;
+        acceptFocus(options);
+      };
+      const attemptsBefore = attempts;
+      await Bun.sleep(20);
 
       expect(document.activeElement).toBe(button);
+      expect(attempts).toBe(attemptsBefore);
+    });
+
+    test(`${view.name}, focus waits while the page is covered again`, async () => {
+      const covered = await openView(view);
+      const field = document.getElementById('title')!;
+      field.focus();
+      setBackground(true);
+      field.blur();
+      const acceptFocus = field.focus.bind(field);
+      let attempts = 0;
+      field.focus = () => void (attempts += 1);
+      setBackground(false);
+      await until(() => !covered() && attempts > 0);
+
+      setBackground(true);
+      const attemptsBefore = attempts;
+      await Bun.sleep(20);
+      expect(attempts).toBe(attemptsBefore);
+
+      field.focus = acceptFocus;
+      setBackground(false);
+      await until(() => !covered() && document.activeElement === field);
     });
 
     test(`${view.name}, nothing takes focus when nothing had it`, async () => {
