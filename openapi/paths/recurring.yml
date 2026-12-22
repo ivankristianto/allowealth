@@ -856,10 +856,11 @@ paths:
             - all: stats, pending, calendar, the next six months and templates (default)
             - month: stats, pending and calendar, the regions that follow the month
             - templates: the template list
-            - cancelled: calendar and templates, the regions the `cancelled` filter changes
+
+            Only the regions of the requested `view` are rendered.
           schema:
             type: string
-            enum: [all, month, templates, cancelled]
+            enum: [all, month, templates]
             default: all
         - name: month
           in: query
@@ -870,7 +871,7 @@ paths:
         - name: type
           in: query
           description: >-
-            Schedules list tab. Anything other than `expense` (including the retired `all`)
+            Template list tab. Anything other than `expense` (including the retired `all`)
             reads as `income`.
           schema:
             type: string
@@ -907,10 +908,13 @@ paths:
             enum: [show]
         - name: view
           in: query
-          description: Page view (`list` or `calendar`). Accepted and ignored; both views render.
+          description: >-
+            Page view. `list` holds stats, pending and upcoming; `calendar` holds stats, calendar and upcoming;
+            `templates` holds the template list. Any other value reads as `list`.
           schema:
             type: string
-            enum: [list, calendar]
+            enum: [list, calendar, templates]
+            default: list
       responses:
         '200':
           description: Server-rendered regions
@@ -920,8 +924,8 @@ paths:
                 type: string
                 description: |
                   HTML fragments, each prefixed with a marker comment such as
-                  `<!-- PARTIAL:stats -->`. Markers: stats, pending, calendar, templates,
-                  limited to the regions `_partial` names.
+                  `<!-- PARTIAL:stats -->`. Markers: stats, duplicates, pending, calendar, upcoming,
+                  templates, limited to the regions `_partial` and `view` share.
         '400':
           $ref: '../responses/common.yml#/BadRequest'
         '401':

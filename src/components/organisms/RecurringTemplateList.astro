@@ -48,7 +48,7 @@ const {
   showCancelled = false,
 } = Astro.props;
 const onlyCancelledLeft = !showCancelled && cancelledCount > 0;
-const cancelledNoun = cancelledCount === 1 ? 'schedule is' : 'schedules are';
+const cancelledNoun = cancelledCount === 1 ? 'template is' : 'templates are';
 const primary = isValidCurrency(currency) ? currency : DEFAULT_CURRENCY;
 const holdingRows = holdings.map((holding) => holdingListRow(holding, primary, showOwner));
 
