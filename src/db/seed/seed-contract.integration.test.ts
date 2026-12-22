@@ -167,6 +167,7 @@ const FEATURE_COVERAGE: Array<[feature: string, sql: string]> = [
 
 describe('demo seed contract', () => {
   let first = '';
+  let firstDump: Record<string, string[]> = {};
   let second = '';
   let otherSeed = '';
   let withHiddenDecimals = '';
@@ -181,6 +182,7 @@ describe('demo seed contract', () => {
     });
     const flags = [`--anchor=${ANCHOR}`, `--seed=${SEED}`];
     first = seedInto('first', flags, 'Asia/Jakarta');
+    firstDump = dumpTables(first);
     second = seedInto('second', flags, 'America/Los_Angeles');
     otherSeed = seedInto('other-seed', [`--anchor=${ANCHOR}`, '--seed=8']);
     withHiddenDecimals = seedInto('hidden-decimals', [...flags, '--hide-decimals=IDR']);
@@ -235,6 +237,18 @@ describe('demo seed contract', () => {
     });
   }
 
+  it('defaults the anchor to the UTC day whatever the machine timezone', () => {
+    const dbPath = join(scratch, 'default-anchor.sqlite');
+    copyFileSync(templateDb, dbPath);
+    const result = spawnSync('bun', ['run', 'src/db/seed/index.ts', '--yes', '--months=1'], {
+      cwd: process.cwd(),
+      env: { ...process.env, DATABASE_URL: dbPath, TZ: 'Pacific/Pago_Pago' },
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`Anchor: ${new Date().toISOString().slice(0, 10)},`);
+  });
+
   for (const badArgs of [
     ['--anchor', '2026-12-15'],
     ['--months='],
@@ -250,7 +264,7 @@ describe('demo seed contract', () => {
         encoding: 'utf8',
       });
       expect(result.status).not.toBe(0);
-      expect(countRows(first, 'SELECT COUNT(*) AS count FROM users')).toBeGreaterThan(0);
+      expect(dumpTables(first)).toEqual(firstDump);
     });
   }
 });

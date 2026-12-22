@@ -192,7 +192,7 @@ function parseArgs(): SeedOptions {
 
   const seedFlag = () => {
     const seed = countFlag('seed', DEFAULT_SEED);
-    if (seed > MAX_SEED) fail(`--seed must be at most ${MAX_SEED}, got ${seed}`);
+    if (seed > MAX_SEED) fail(`--seed must be at most ${MAX_SEED}, got ${flagValue('seed')}`);
     return seed;
   };
 
