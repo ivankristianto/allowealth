@@ -9,7 +9,7 @@ UpdateAccountRequest:
     type:
       type: string
       enum:
-        [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, other, credit_card, loan]
+        [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, time_deposit, other, credit_card, loan]
       description: >-
         Sent alone, sets the type; for `gold`, `insurance_cash_value` and `retirement` the
         account stays in its category. Sent with `categoryId`, one of those three is stored and

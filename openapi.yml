@@ -191,6 +191,10 @@ paths:
     $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1closed'
   /api/accounts/{id}/close:
     $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1close'
+  /api/accounts/{id}/time-deposit/rollover:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1time-deposit~1rollover'
+  /api/accounts/{id}/time-deposit/close:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1time-deposit~1close'
   /api/accounts/{id}/reopen:
     $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1reopen'
   /api/accounts/{id}/transfer-owner:

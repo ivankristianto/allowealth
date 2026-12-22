@@ -13,7 +13,9 @@ import {
   regex,
   string,
 } from 'valibot';
-import { accountService, accountCategoryService } from '@/services';
+import { accountService, accountCategoryService, timeDepositService } from '@/services';
+import { ServiceError } from '@/services/service-errors';
+import { depositTermsSchema } from '@/lib/contracts/time-deposit';
 import {
   successResponse,
   errorResponse,
@@ -65,6 +67,7 @@ const createAccountSchema = pipe(
     currency: picklist(AVAILABLE_CURRENCIES),
     // When the opening balance was true, for accounts recorded after the fact.
     opened_at: optional(pipe(string(), isoTimestamp('Invalid datetime format'))),
+    deposit_terms: optional(depositTermsSchema),
     ...cardTermsEntries,
   }),
   forward(
@@ -127,6 +130,7 @@ async function renderAccountsPartials(
         defaultCategoryId: view.defaultCategoryId,
         checks: view.checks,
         payBills: view.payBills,
+        depositTerms: view.depositTerms,
       },
     }),
     container.renderToString(AccountReconciliationPartial, {
@@ -257,7 +261,12 @@ export const POST: APIRoute = async (context) => {
       return errorResponse('Account type is required', 400);
     }
 
-    const account = await accountService.create({
+    const depositTerms = validation.data.deposit_terms;
+    if (depositTerms && resolvedType !== 'time_deposit') {
+      return errorResponse('Deposit terms belong to a time deposit', 400, 'VALIDATION_ERROR');
+    }
+
+    const input = {
       workspace_id: auth.workspaceId,
       created_by_user_id: auth.userId,
       name: validation.data.name,
@@ -268,7 +277,10 @@ export const POST: APIRoute = async (context) => {
       opened_at: validation.data.opened_at ? new Date(validation.data.opened_at) : undefined,
       statement_day: validation.data.statementDay,
       due_day: validation.data.dueDay,
-    });
+    };
+    const account = depositTerms
+      ? await timeDepositService.create(input, depositTerms)
+      : await accountService.create(input);
 
     // Invalidate layout cache since accounts changed (best-effort)
     try {
@@ -285,6 +297,9 @@ export const POST: APIRoute = async (context) => {
   } catch (error) {
     if (error instanceof Error && error.message === 'Unauthorized') {
       return errorResponse('Unauthorized', 401);
+    }
+    if (error instanceof ServiceError) {
+      return errorResponse(error.message, error.statusCode, error.code);
     }
     logError('Error creating account', error);
     return errorResponse('Failed to create account', 500);

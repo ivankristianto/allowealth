@@ -40,6 +40,7 @@ import { SinkingFundService } from './sinking-fund.service';
 import { AccountCashflowService } from './account-cashflow.service';
 import { AnalyticsService } from './analytics.service';
 import { ScheduleService } from './schedule.service';
+import { TimeDepositService } from './time-deposit.service';
 import { CreditCardBillService } from './credit-card-bill.service';
 import { ExchangeService } from './exchange.service';
 
@@ -105,5 +106,6 @@ export const sinkingFundService = new SinkingFundService(db);
 export const accountCashflowService = new AccountCashflowService(db);
 export const analyticsService = new AnalyticsService(db);
 export const scheduleService = new ScheduleService(db);
+export const timeDepositService = new TimeDepositService(db, accountService, scheduleService);
 export const creditCardBillService = new CreditCardBillService(db);
 export const exchangeService = new ExchangeService(db);
