@@ -1,5 +1,5 @@
 import { loanCalculator } from './loan-calculator';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { useHappyDom } from '@/lib/test-helpers/happy-dom-globals';
 import { compoundCalculator } from './compound-calculator';
 import { blankValues } from './scenario';
@@ -27,12 +27,12 @@ describe('stored scenarios', () => {
   test('one invalid entry preserves other rows and valid parts on reload', () => {
     const current = {
       ...loanCalculator.example('IDR'),
-      changes: '36:11,48:1234,10800:7',
+      changes: '36:11,48:1234,10800:1234',
       oneOff: '12:50,24:bad',
     };
     const own = ['changes', 'oneOff'];
     saveStored(key, { current, own, kept: current });
-    const restored = { ...current, changes: '36:11,48:,:7', oneOff: '12:50,24:' };
+    const restored = { ...current, changes: '36:11,48:,10800:', oneOff: '12:50,24:' };
     expect(loadStored(key, loanCalculator)).toEqual({ current: restored, own, kept: restored });
   });
   test('come back for the same sign-in and currency only', () => {
@@ -61,6 +61,34 @@ describe('stored scenarios', () => {
     forgetStoredScenarios();
     expect(sessionStorage.getItem(later)).toBeNull();
     expect(sessionStorage.getItem('other')).toBe('1');
+  });
+
+  test('a refused write or blocked storage is reported, not thrown', () => {
+    const originalWarn = console.warn;
+    const warn = mock(() => {});
+    console.warn = warn;
+    saveStored(key, { current: values, own: ['rate'], kept: null });
+    const refusing = sessionStorage;
+    Object.defineProperty(refusing, 'setItem', {
+      value: () => {
+        throw new Error('QuotaExceededError');
+      },
+      configurable: true,
+    });
+    expect(() => saveStored(key, { current: values, own: ['rate'], kept: values })).not.toThrow();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(loadStored(key, compoundCalculator)).toEqual(nothing);
+
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      get: () => {
+        throw new Error('SecurityError');
+      },
+      configurable: true,
+    });
+    expect(() => saveStored(key, { current: values, own: ['rate'], kept: null })).not.toThrow();
+    expect(loadStored(key, compoundCalculator)).toEqual(nothing);
+    expect(() => forgetStoredScenarios()).not.toThrow();
+    console.warn = originalWarn;
   });
 
   test('unreadable or tampered storage never reaches the form', () => {

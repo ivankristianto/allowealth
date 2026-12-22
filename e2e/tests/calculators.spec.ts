@@ -1,4 +1,6 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
+import { completeOnboardingViaAPI, registerUserViaAPI } from '../helpers/api-helpers';
+import { generateTestId } from '../helpers/test-data';
 
 const BALANCE = '7654321';
 const BALANCE_IN_ANY_FORM = /7\D{0,3}654\D{0,3}321/;
@@ -42,8 +44,8 @@ test('answers while typing and keeps the numbers through tabs and a reload @mobi
   await expect(figure(page)).toBeInViewport();
   await expect(page.getByTestId('calculator-example')).toBeHidden();
 
-  await rate(page).fill('100');
-  await expect(page.getByRole('alert').filter({ hasText: 'below 100' })).toBeVisible();
+  await rate(page).fill('101');
+  await expect(page.getByRole('alert').filter({ hasText: 'from 0 to 100' })).toBeVisible();
   await expect(rate(page)).toHaveAttribute('aria-invalid', 'true');
   await rate(page).fill('20');
   await expect(figure(page)).toHaveText(/1\.440\.000/);
@@ -120,6 +122,7 @@ test('an account balance stays out of the address, history and requests', async 
       },
     })
   );
+  await page.clock.install();
   const expectNoBalance = async () => {
     await expect(page).toHaveURL(/\/calculators$/);
     expect(await page.evaluate(() => JSON.stringify(history.state))).not.toMatch(
@@ -143,6 +146,8 @@ test('an account balance stays out of the address, history and requests', async 
   await page.keyboard.press('ControlOrMeta+Shift+Z');
   await page.keyboard.press('ControlOrMeta+Z');
   await expect(amount(page)).toHaveValue('7.654.321');
+  await page.clock.runFor(1000);
+  await expectNoBalance();
   await page.reload();
   await expect(amount(page)).toHaveValue('7.654.321');
   await expectNoBalance();
@@ -206,6 +211,8 @@ test('the rate slider stands on, and steps from, a rate between quarter points',
   };
   for (const [typed, shown, key, value, landed] of [
     ['99.99', '99,99', 'ArrowLeft', '99.75', '99,75'],
+    ['99.99', '99,99', 'ArrowRight', '100', '100'],
+    ['99.99', '99,99', 'End', '100', '100'],
     ['6.13', '6,13', 'ArrowLeft', '6', '6'],
     ['6.13', '6,13', 'ArrowRight', '6.25', '6,25'],
     ['0.01', '0,01', 'ArrowLeft', '0', '0'],
@@ -226,4 +233,114 @@ test('the rate slider stands on, and steps from, a rate between quarter points',
   expect(dragged).toBeGreaterThan(11);
   expect(dragged).toBeLessThan(13.5);
   expect(dragged * 4).toBe(Math.round(dragged * 4));
+});
+
+for (const [tab, label] of [
+  ['compound', 'Yearly rate in percent'],
+  ['loan', 'Yearly rate in percent'],
+  ['savings', 'Yearly return in percent'],
+] as const) {
+  test(`${tab} accepts both rate limits and keeps answering when storage is full`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/calculators?tab=' + tab);
+    await expect(figure(page)).toBeVisible();
+    const field = page.getByLabel(label);
+    await field.fill('0');
+    await expect(field).toHaveAttribute('aria-invalid', 'false');
+    const before = await figure(page).innerText();
+    await page.evaluate(() => {
+      for (let size = 4_000_000; size >= 1; size = Math.floor(size / 2)) {
+        try {
+          for (;;) sessionStorage.setItem(`fill-${sessionStorage.length}`, 'x'.repeat(size));
+        } catch {
+          continue;
+        }
+      }
+    });
+    const refused = page.waitForEvent(
+      'console',
+      (message) =>
+        message.type() === 'warning' && message.text().includes('Calculator inputs are not kept')
+    );
+    await field.fill('100.0001');
+    await refused;
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Type a rate from 0 to 100' })
+    ).toBeVisible();
+    await field.fill('100');
+    await expect(figure(page)).toBeVisible();
+    await expect(figure(page)).not.toHaveText(before);
+    await expect(field).toHaveAttribute('aria-invalid', 'false');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('app lock keeps the inputs, signing out on the lock page removes them', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ baseURL, storageState: undefined });
+  await context.addInitScript(() => {
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = (query) =>
+      query === '(display-mode: standalone)'
+        ? Object.defineProperty(match(query), 'matches', { value: true })
+        : match(query);
+  });
+  await registerUserViaAPI(context.request, {
+    email: `${generateTestId()}@example.com`,
+    password: 'demo123456789',
+    name: 'Lock Test',
+  });
+  await completeOnboardingViaAPI(context.request);
+  const page = await context.newPage();
+  const devtools = await context.newCDPSession(page);
+  await devtools.send('WebAuthn.enable');
+  await devtools.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  const inputs = [
+    ['compound', 'Starting amount', BALANCE],
+    ['loan', 'Loan amount', '4321987'],
+    ['savings', 'Target', '8912345'],
+  ] as const;
+  for (const [tab, label, value] of inputs) {
+    await page.goto('/calculators?tab=' + tab);
+    await expect(figure(page)).toBeVisible();
+    await page.getByRole('textbox', { name: label }).fill(value);
+  }
+  const stored = () => page.evaluate(() => JSON.stringify({ ...sessionStorage }));
+  for (const [, , value] of inputs) await expect.poll(stored).toContain(value);
+
+  await page.goto('/settings/security');
+  const registered = page.waitForResponse('**/passkey/verify-registration');
+  await page.locator('#add-passkey-btn').click();
+  expect((await registered).ok()).toBe(true);
+  await page.getByRole('button', { name: 'Turn on app lock' }).click();
+  const lockScreen = page.getByRole('heading', { name: 'Allowealth is locked' });
+  await expect(page).toHaveURL(/\/app-lock/);
+  await expect(lockScreen).toBeVisible();
+  for (const [, , value] of inputs) expect(await stored()).toContain(value);
+  await page.getByRole('button', { name: 'Unlock with passkey' }).click();
+  await expect(page.getByRole('button', { name: 'Lock now' })).toBeVisible();
+  for (const [, , value] of inputs) expect(await stored()).toContain(value);
+
+  await page.getByRole('button', { name: 'Lock now' }).click();
+  await expect(page).toHaveURL(/\/app-lock/);
+  await expect(lockScreen).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login/);
+  for (const [, , value] of inputs) expect(await stored()).not.toContain(value);
+  await context.close();
 });

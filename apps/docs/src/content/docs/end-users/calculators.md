@@ -29,7 +29,7 @@ The page opens with an example, marked **Example**. Change any number and the an
 | Starting amount       | What you have now. **Use an account balance** copies the balance of one of your accounts. |
 | Regular contribution  | What you add each month or year. Leave it empty if you add nothing.                       |
 | How often, Paid in at | Whether you contribute monthly or yearly, and at the start or end of that period.         |
-| Yearly rate           | The interest rate a year, below 100%. Type it or drag the slider.                         |
+| Yearly rate           | The interest rate a year, from 0 to 100%. Type it or drag the slider.                     |
 | For how long          | Years and months, up to 50 years.                                                         |
 | Interest is added     | How often interest joins the balance: every month, every three months or every year.      |
 
@@ -51,7 +51,7 @@ Select **Stop comparing** to drop the kept scenario.
 
 ### Your numbers stay in this browser tab
 
-The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. Signing out removes them from the tab where you sign out. In any other tab they are removed when it next shows the login page or a page of a new sign-in; until then, a calculator left open there still shows them. Closing a tab removes them too.
+The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. Signing out removes them from the tab where you sign out. In any other tab they are removed when it next shows the login page or a page of a new sign-in; until then, a calculator left open there still shows them. Closing a tab removes them too. App Lock keeps them through a lock and unlock; signing out on the lock screen removes them.
 
 A window or tab opened from the calculator, for example with your browser's Duplicate Tab, can start with a copy of the numbers.
 
@@ -66,7 +66,7 @@ Rp10.000.000 at 5% a year for 10 years, with Rp500.000 added at the end of every
 Enter the **Loan amount** and **Loan term** in years and months. For an existing loan, **Use an account balance** copies what you owe without putting it in the link. Enter the time remaining.
 
 1. Choose **Annuity** if interest applies to the balance you still owe. Choose **Flat rate** if the lender charges interest on the original amount throughout the loan. For an existing flat loan, use the original amount and full term to model the whole loan.
-2. Enter the **Yearly rate**. For a mortgage fixed for three years, choose **Add rate change**, enter 3 years and set the rate you expect after that. Count each change from the start of the loan. The last rate continues until payoff.
+2. Enter the **Yearly rate** from 0 to 100%. The same range applies to later rates. For a mortgage fixed for three years, choose **Add rate change**, enter 3 years and set the rate you expect after that. Count each change from the start of the loan. The last rate continues until payoff.
 3. Choose **Keep to compare** before you change the term or add extra payments. The comparison lists the starting monthly payment, time to payoff, interest and total paid.
 
 ### Extra payments
@@ -98,7 +98,7 @@ Only the fields for the chosen question show. A value you typed for the other qu
 | Saved so far        | What you have for it now. **Use an account balance** copies the balance of one account. |
 | Have it in          | Years and months, up to 50 years. For **How much a month**.                             |
 | You save each month | What you add at the end of each month. For **How long**.                                |
-| Yearly return       | The return a year, below 100%. Enter 0 for money that earns nothing.                    |
+| Yearly return       | The return a year, from 0 to 100%. Enter 0 for money that earns nothing.                |
 
 ### Reading the result
 

@@ -56,7 +56,7 @@ export function restoreSchedule(kind: 'rate' | 'amount', value: string): string 
     .map((pair) => {
       const [time = '', amount = '', ...rest] = pair.split(':');
       return [
-        PLAIN_VALUE.term.test(time) ? time : '',
+        /^\d{1,5}$/.test(time) ? time : '',
         !rest.length && PLAIN_VALUE[kind].test(amount) ? amount : '',
       ].join(':');
     })

@@ -141,12 +141,15 @@ function loanView(input: LoanInput, currency: Currency, thisMonth: string): Calc
     tableSummaries: {
       yearly: `Final payment in month ${payoffMonth} is ${money(last.payment)}. Total paid is ${money(totalPaid)}.`,
     },
-    note: extras
-      ? {
-          strong: `You save ${money(interestSaved)} in interest and ${monthsSaved} month${monthsSaved === 1 ? '' : 's'}.`,
-          text: 'This assumes your lender drops the remaining interest after early payoff and charges no fee. Many lenders do not. Check your agreement.',
-        }
-      : { text: 'Assumes your first payment is next month and excludes fees.' },
+    note:
+      extras && !monthsSaved && isZeroAmount(interestSaved)
+        ? { text: 'These extras do not change the payoff month or total interest.' }
+        : extras
+          ? {
+              strong: `You save ${money(interestSaved)} in interest and ${monthsSaved} month${monthsSaved === 1 ? '' : 's'}.`,
+              text: 'This assumes your lender drops the remaining interest after early payoff and charges no fee. Many lenders do not. Check your agreement.',
+            }
+          : { text: 'Assumes your first payment is next month and excludes fees.' },
     scenario: [
       money(input.amount),
       input.method,
@@ -197,6 +200,10 @@ function evaluate(values: ScenarioValues, currency: Currency, thisMonth: string)
     rate: rateProblem(rate, currency),
     extra: amountProblem(extra, currency),
   };
+  if (problems.amount)
+    return { state: 'invalid', errors: { amount: problems.amount }, prompt: problems.amount };
+  if (!amount || !moneyUnits(CURRENCY_META[currency].decimals).parse(amount))
+    return { state: 'incomplete', prompt: 'Enter a loan amount above zero.' };
   if (!months) return { state: 'incomplete', prompt: 'Enter the loan term.' };
   if (problems.months)
     return { state: 'invalid', errors: { months: problems.months }, prompt: problems.months };
@@ -233,8 +240,6 @@ function evaluate(values: ScenarioValues, currency: Currency, thisMonth: string)
   );
   if (Object.keys(errors).length)
     return { state: 'invalid', prompt: 'Correct the marked field to see the answer.', errors };
-  if (!amount || !moneyUnits(CURRENCY_META[currency].decimals).parse(amount))
-    return { state: 'incomplete', prompt: 'Enter a loan amount above zero.' };
   if (!rate) return { state: 'incomplete', prompt: 'Enter a yearly rate.' };
   try {
     return {

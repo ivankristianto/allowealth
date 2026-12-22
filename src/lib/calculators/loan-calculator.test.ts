@@ -127,3 +127,13 @@ test('quotes the scheduled instalment when a reset coincides with payoff', () =>
   expect(result.view.scenario).not.toContain('month 14');
   expect(result.view.tableSummaries?.yearly).toContain('$50.17');
 });
+
+test('asks for the focused amount after reset and explains an ineffective extra', () => {
+  expect(evaluate({ amount: '', months: '' })).toMatchObject({
+    prompt: 'Enter a loan amount above zero.',
+  });
+  const result = evaluate({ oneOff: '180:1000' });
+  if (result.state !== 'ready') throw Error(result.prompt);
+  expect(result.view.note.text).toContain('do not change');
+  expect(result.view.note.strong).toBeUndefined();
+});

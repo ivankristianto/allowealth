@@ -10,7 +10,7 @@ import {
   type ScenarioValues,
 } from '@/lib/calculators/scenario';
 import { loadStored, saveStored } from '@/lib/calculators/scenario-storage.client';
-import { storedScenarioKey } from '@/lib/calculators/stored-scenarios.client';
+import { currentSignIn, storedScenarioKey } from '@/lib/calculators/stored-scenarios.client';
 import type { CalculatorView } from '@/lib/calculators/view';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { getCurrentMonthISO } from '@/lib/utils/date';
@@ -27,8 +27,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
   const currencyName = root.dataset.currency ?? '';
   const currency: Currency = isValidCurrency(currencyName) ? currencyName : 'IDR';
   const currentMonth = () => getCurrentMonthISO(root.dataset.timeZone || undefined);
-  const signIn = root.dataset.signIn ?? '';
-  const storageKey = storedScenarioKey(signIn, currency, definition.id);
+  const storageKey = storedScenarioKey(currentSignIn(), currency, definition.id);
   const find = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const form = find<HTMLFormElement>('[data-calc-form]');
   const comparison = find('[data-calc-compare]');
@@ -81,6 +80,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     table.querySelector('[data-table-summary]')!.textContent = view?.tableSummaries?.[id] ?? '';
     const closed =
       table.hasAttribute('data-defer-rows') && !table.querySelector('[aria-expanded="true"]');
+    table.querySelector('table')!.hidden = closed;
     const rows = closed ? [] : (view?.tables[id] ?? []);
     table.querySelector('[data-calc-rows]')!.replaceChildren(
       ...rows.map((cells) => {

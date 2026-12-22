@@ -63,12 +63,14 @@ test('compares a mortgage with a rate reset and extra payments @mobile', async (
   await expect(annual.getByRole('row')).toHaveCount(result.yearly.length + 1);
   await expect(annual.getByRole('row').last()).toContainText(money(result.yearly.at(-1)!.payment));
   await expect(panel.locator('[data-calc-table="monthly"] tbody tr')).toHaveCount(0);
+  await expect(panel.getByRole('table', { name: 'Monthly schedule' })).toHaveCount(0);
   await panel.getByRole('button', { name: 'Monthly schedule' }).click();
   const rows = panel.getByRole('table', { name: 'Monthly schedule' }).getByRole('row');
   await expect(rows).toHaveCount(result.payoffMonth + 1);
   await expect(rows.last()).toContainText(money(result.monthly.at(-1)!.payment));
   await panel.getByRole('button', { name: 'Monthly schedule' }).click();
   await expect(panel.locator('[data-calc-table="monthly"] tbody tr')).toHaveCount(0);
+  await expect(panel.getByRole('table', { name: 'Monthly schedule' })).toHaveCount(0);
   await panel.getByRole('button', { name: 'Remove rate change' }).click();
   await expect(change).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Add rate change' })).toBeFocused();
@@ -157,4 +159,20 @@ test('explains when there is no loan account to copy', async ({ page }) => {
   await page.getByRole('button', { name: 'Use an account balance' }).click();
   await expect(page.getByText('No loan account in IDR has a balance to copy.')).toBeVisible();
   await expect(page.getByRole('menuitem')).toHaveCount(0);
+});
+
+test('later loan rates share the inclusive yearly rate limits', async ({ page }) => {
+  await page.goto('/calculators?tab=loan');
+  await page.getByRole('button', { name: 'Add rate change' }).click();
+  await page.getByLabel('Years, Rate change 1').fill('3');
+  const field = page.getByLabel('New yearly rate in percent, Rate change 1');
+  await field.fill('100.0001');
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Type a rate from 0 to 100' })
+  ).toBeVisible();
+  for (const rate of ['100', '0']) {
+    await field.fill(rate);
+    await expect(field).toHaveAttribute('aria-invalid', 'false');
+    await expect(page.getByTestId('calculator-figure')).toBeVisible();
+  }
 });

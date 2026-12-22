@@ -71,10 +71,12 @@ describe('compound interest', () => {
       errors: {
         principal: 'Enter an amount from 0 to 1 trillion in USD.',
         contribution: 'Enter an amount from 0 to 1 trillion in USD.',
-        rate: 'Type the rate as a number below 100, with up to 4 decimals, for example 6.25.',
+        rate: 'Type a rate from 0 to 100, with up to 4 decimals, for example 6.25.',
         months: 'Enter a term from 1 month to 50 years.',
       },
     });
     expect(evaluate({ principal: '1000000000000', months: '600' }).state).toBe('ready');
+    expect(evaluate({ rate: '100' }).state).toBe('ready');
+    expect(evaluate({ rate: '100.0001' }).state).toBe('invalid');
   });
 });

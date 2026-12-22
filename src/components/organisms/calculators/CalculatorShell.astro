@@ -10,10 +10,9 @@ interface Props {
   definition: CalculatorDefinition;
   currency: Currency;
   timeZone: string;
-  signIn: string;
 }
 
-const { definition, currency, timeZone, signIn } = Astro.props;
+const { definition, currency, timeZone } = Astro.props;
 const { id, charts } = definition;
 const example = definition.evaluate(
   definition.example(currency),
@@ -31,7 +30,6 @@ const unready = 'group-not-data-[state=ready]/calc:invisible';
   data-calculator={id}
   data-currency={currency}
   data-time-zone={timeZone}
-  data-sign-in={signIn}
   data-example="true"
   data-state="loading"
 >

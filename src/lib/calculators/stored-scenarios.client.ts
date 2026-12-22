@@ -13,6 +13,10 @@ export function storedScenarioKey(signIn: string, currency: string, calculator: 
   return `${PREFIX}${signIn}:${currency}:${calculator}`;
 }
 
+export function currentSignIn(): string {
+  return document.querySelector<HTMLMetaElement>('meta[name="sign-in-scope"]')?.content ?? '';
+}
+
 export function forgetStoredScenarios({ except }: { except?: string } = {}): void {
   const storage = tabStorage();
   if (!storage) return;

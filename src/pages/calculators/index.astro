@@ -5,13 +5,11 @@ import ViewNav from '@/components/molecules/ViewNav.astro';
 import CompoundCalculator from '@/components/organisms/calculators/CompoundCalculator.astro';
 import LoanCalculator from '@/components/organisms/calculators/LoanCalculator.astro';
 import SavingsCalculator from '@/components/organisms/calculators/SavingsCalculator.astro';
-import { signInScope } from '@/lib/calculators/sign-in-scope';
 import { calculatorHref, CALCULATOR_TABS, parseCalculatorTab } from '@/lib/calculators/tabs';
 import { workspaceMetaService } from '@/services';
 
 const user = Astro.locals.user;
-const session = Astro.locals.session;
-if (!hasWorkspace(user) || !session) {
+if (!hasWorkspace(user)) {
   return Astro.redirect('/login');
 }
 const [primary, secondary, timeZone] = await Promise.all([
@@ -20,15 +18,7 @@ const [primary, secondary, timeZone] = await Promise.all([
   workspaceMetaService.getTimezone(user.workspaceId),
 ]);
 const selected = Astro.cookies.get('activeCurrency')?.value;
-const calculatorProps = {
-  currency: secondary !== null && secondary === selected ? secondary : primary,
-  timeZone,
-  signIn: signInScope({
-    userId: user.id,
-    workspaceId: user.workspaceId,
-    sessionId: session.id,
-  }),
-};
+const currency = secondary !== null && secondary === selected ? secondary : primary;
 
 const activeTab = parseCalculatorTab(Astro.url.searchParams.get('tab'));
 const labels = {
@@ -51,11 +41,11 @@ const labels = {
     />
 
     {activeTab === 'compound' ? (
-      <CompoundCalculator {...calculatorProps} />
+      <CompoundCalculator currency={currency} timeZone={timeZone} />
     ) : activeTab === 'savings' ? (
-      <SavingsCalculator {...calculatorProps} />
+      <SavingsCalculator currency={currency} timeZone={timeZone} />
     ) : (
-      <LoanCalculator {...calculatorProps} />
+      <LoanCalculator currency={currency} timeZone={timeZone} />
     )}
   </div>
 </ProtectedLayout>
