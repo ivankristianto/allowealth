@@ -198,10 +198,11 @@ months before it. The default run adds:
 - **5 holding schedules** (bonds and time deposits) with a rate change, a hand-edited month and
   receipt links; dividends show as passive income on Schedule
 
-The data is reproducible. Dates follow an anchor date (`--anchor=YYYY-MM-DD`, default today in UTC) and
-amounts, days and IDs follow a random seed (`--seed=N`, default 518). The same anchor and seed
-always give the same rows, apart from password hashes, in any machine timezone. Hide decimals stays off unless you pass
-`--hide-decimals=IDR` (or another currency). Run `bun run db:seed --help` for every flag.
+The data is reproducible. Dates follow an anchor date (`--anchor=YYYY-MM-DD`, default today in
+UTC) and amounts, days and IDs follow a random seed (`--seed=N`, default 518). The same anchor and
+seed always give the same rows, apart from password hashes, in any machine timezone. Hide decimals
+stays off unless you pass `--hide-decimals=IDR` (or another currency). Run
+`bun run db:seed --help` for every flag.
 
 [`seed-contract.integration.test.ts`](src/db/seed/seed-contract.integration.test.ts) checks that
 two runs match and that every feature above has seeded rows. When you add a feature to the

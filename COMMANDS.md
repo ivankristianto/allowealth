@@ -356,7 +356,7 @@ Aliases provide shorter commands that map to resource operations.
 | `bun run aw db docs`                           | Regenerate `database-schema.html` and `.md` in `docs/architecture/` |
 | `bun run aw db seed --yes`                     | Wipe and seed with demo data                                        |
 | `bun run aw db seed --yes --months=6`          | Seed with 6 months of transaction data                              |
-| `bun run aw db seed --yes --anchor=2026-12-15` | Seed data that ends on that date instead of today                   |
+| `bun run aw db seed --yes --anchor=2026-12-15` | Seed data that ends on that date instead of today (UTC)             |
 | `bun run aw db seed --yes --transactions=5000` | Add 5,000 extra transactions                                        |
 | `bun run aw db seed --yes --benchmark`         | Seed with ~10k transactions (12 months)                             |
 | `bun run aw db seed --yes --stress`            | Seed with 5-year family stress-test dataset                         |

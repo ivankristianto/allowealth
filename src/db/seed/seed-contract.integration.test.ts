@@ -237,17 +237,22 @@ describe('demo seed contract', () => {
     });
   }
 
-  it('defaults the anchor to the UTC day whatever the machine timezone', () => {
-    const dbPath = join(scratch, 'default-anchor.sqlite');
-    copyFileSync(templateDb, dbPath);
-    const result = spawnSync('bun', ['run', 'src/db/seed/index.ts', '--yes', '--months=1'], {
-      cwd: process.cwd(),
-      env: { ...process.env, DATABASE_URL: dbPath, TZ: 'Pacific/Pago_Pago' },
-      encoding: 'utf8',
+  for (const timeZone of ['Pacific/Pago_Pago', 'Pacific/Kiritimati']) {
+    it(`defaults the anchor to the UTC day in ${timeZone}`, () => {
+      const dbPath = join(scratch, `default-anchor-${timeZone.replace('/', '-')}.sqlite`);
+      copyFileSync(templateDb, dbPath);
+      const utcDayBefore = new Date().toISOString().slice(0, 10);
+      const result = spawnSync('bun', ['run', 'src/db/seed/index.ts', '--yes', '--months=1'], {
+        cwd: process.cwd(),
+        env: { ...process.env, DATABASE_URL: dbPath, TZ: timeZone },
+        encoding: 'utf8',
+      });
+      const utcDayAfter = new Date().toISOString().slice(0, 10);
+      expect(result.status).toBe(0);
+      const anchor = /Anchor: (\d{4}-\d{2}-\d{2}),/.exec(result.stdout)?.[1];
+      expect([utcDayBefore, utcDayAfter]).toContain(anchor);
     });
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain(`Anchor: ${new Date().toISOString().slice(0, 10)},`);
-  });
+  }
 
   for (const badArgs of [
     ['--anchor', '2026-12-15'],
@@ -264,6 +269,9 @@ describe('demo seed contract', () => {
         encoding: 'utf8',
       });
       expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain(
+        badArgs.join(' ').startsWith('--seed=4294967296') ? 'got 4294967296' : '❌'
+      );
       expect(dumpTables(first)).toEqual(firstDump);
     });
   }
