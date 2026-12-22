@@ -1,0 +1,94 @@
+# Time deposit terms, rollover and close
+DepositTerms:
+  type: object
+  required: [coupon_rate_pct, purchase_date, maturity_date, frequency]
+  properties:
+    coupon_rate_pct:
+      type: string
+      pattern: '^\d{1,2}(\.\d{1,4})?$'
+      description: Annual rate as it lands in the bank, below 100.
+    purchase_date:
+      type: string
+      format: date
+    maturity_date:
+      type: string
+      format: date
+      description: After `purchase_date`.
+    frequency:
+      type: string
+      enum: [at_maturity, monthly]
+    payout_account_id:
+      type: string
+      nullable: true
+      description: Where the interest lands. An open asset account in the deposit's currency.
+MaturityInterest:
+  type: object
+  required: [amount, category_id]
+  properties:
+    amount:
+      type: string
+      pattern: '^\d+(\.\d{1,2})?$'
+    category_id:
+      type: string
+      description: A passive income category.
+RolloverDepositRequest:
+  type: object
+  required: [maturity_date, coupon_rate_pct]
+  properties:
+    maturity_date:
+      type: string
+      format: date
+      description: When the next term ends, after the current maturity date.
+    coupon_rate_pct:
+      type: string
+      pattern: '^\d{1,2}(\.\d{1,4})?$'
+    interest:
+      nullable: true
+      allOf:
+        - $ref: '#/MaturityInterest'
+        - type: object
+          required: [landing_account_id]
+          properties:
+            landing_account_id:
+              type: string
+CloseDepositRequest:
+  type: object
+  required: [landing_account_id]
+  properties:
+    landing_account_id:
+      type: string
+      description: A liquid account in the deposit's currency. Receives the balance and the interest.
+    interest:
+      nullable: true
+      allOf:
+        - $ref: '#/MaturityInterest'
+RolloverDepositResult:
+  type: object
+  required: [account_id, purchase_date, maturity_date, interest_transaction_id]
+  properties:
+    account_id:
+      type: string
+    purchase_date:
+      type: string
+      format: date
+      description: Start of the new term, the old maturity date.
+    maturity_date:
+      type: string
+      format: date
+    interest_transaction_id:
+      type: string
+      nullable: true
+      description: The income transaction recorded for the finished term, when `interest` was sent.
+CloseDepositResult:
+  type: object
+  required: [account_id, transfer_transaction_id, interest_transaction_id]
+  properties:
+    account_id:
+      type: string
+    transfer_transaction_id:
+      type: string
+      nullable: true
+      description: The transfer of the balance; null when the balance was already zero.
+    interest_transaction_id:
+      type: string
+      nullable: true

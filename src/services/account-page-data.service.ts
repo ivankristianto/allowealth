@@ -12,10 +12,11 @@ import {
   calculateAccountTotalsByCurrency,
   calculateDebtTotalsByCurrency,
   calculateReconciliation,
-  groupAccountsByClass,
 } from '@/lib/utils/account';
 import type { AccountListFilters, AccountService } from './account.service';
 import type { TransactionService } from './transaction.service';
+import type { TimeDepositService } from './time-deposit.service';
+import type { DepositTerm } from '@/lib/contracts/time-deposit';
 
 type CurrentAccount = Awaited<ReturnType<AccountService['findAll']>>[number];
 type SnapshotAccount = Awaited<ReturnType<AccountService['getSnapshotForMonth']>>[number];
@@ -38,9 +39,27 @@ export interface AccountsPageDataInput {
 export interface AccountsPageDeps {
   accountService: Pick<AccountService, 'findAll' | 'getSnapshotForMonth'>;
   transactionService: Pick<TransactionService, 'getMonthSummary'>;
+  timeDepositService?: Pick<TimeDepositService, 'termsFor'>;
 }
 
-const CLASS_ORDER: AccountClass[] = ['liquid', 'debt', 'non_liquid'];
+export type AccountGroupKey = AccountClass | 'time_deposit';
+
+const GROUP_ORDER: AccountGroupKey[] = ['liquid', 'time_deposit', 'debt', 'non_liquid'];
+const GROUP_LABELS: Record<AccountGroupKey, string> = {
+  ...ACCOUNT_CLASS_LABELS,
+  time_deposit: 'Time deposits',
+};
+const NO_MATURITY = '9999-12-31';
+
+function groupKeyOf(account: AccountOutput): AccountGroupKey {
+  return account.type === 'time_deposit' ? 'time_deposit' : account.account_class || 'liquid';
+}
+
+export function soonestMaturityFirst(maturityById: ReadonlyMap<string, string>) {
+  return (a: AccountOutput, b: AccountOutput) =>
+    (maturityById.get(a.id) ?? NO_MATURITY).localeCompare(maturityById.get(b.id) ?? NO_MATURITY) ||
+    a.name.localeCompare(b.name);
+}
 
 /** Categoryless accounts are labelled with their type; a deleted category reads as null. */
 function toPageAccount(
@@ -118,9 +137,18 @@ export function pickAllocationCurrency(
   );
 }
 
-export function summarizeAccounts(accounts: AccountOutput[], currencies: Currency[]) {
+export function summarizeAccounts(
+  accounts: AccountOutput[],
+  currencies: Currency[],
+  maturityById: ReadonlyMap<string, string> = new Map()
+) {
   const allocationCurrency = pickAllocationCurrency(accounts, currencies);
-  const accountsByClass = groupAccountsByClass(accounts);
+  const byGroup = new Map<AccountGroupKey, AccountOutput[]>();
+  for (const account of accounts) {
+    const key = groupKeyOf(account);
+    byGroup.set(key, [...(byGroup.get(key) ?? []), account]);
+  }
+  byGroup.get('time_deposit')?.sort(soonestMaturityFirst(maturityById));
 
   return {
     accountTotalsByCurrency: calculateAccountTotalsByCurrency(accounts, currencies),
@@ -133,11 +161,12 @@ export function summarizeAccounts(accounts: AccountOutput[], currencies: Currenc
       const updated = new Date(account.last_updated);
       return !latest || updated > latest ? updated : latest;
     }, null),
-    sortedGroups: CLASS_ORDER.filter((cls) => accountsByClass[cls].length > 0).map((cls) => ({
-      groupKey: cls,
-      label: ACCOUNT_CLASS_LABELS[cls],
-      accounts: accountsByClass[cls],
-    })),
+    sortedGroups: GROUP_ORDER.flatMap((key) => {
+      const grouped = byGroup.get(key) ?? [];
+      return grouped.length > 0
+        ? [{ groupKey: key, label: GROUP_LABELS[key], accounts: grouped }]
+        : [];
+    }),
   };
 }
 
@@ -228,11 +257,23 @@ async function loadReconciliation(
 
 export async function getAccountsPageData(input: AccountsPageDataInput, deps: AccountsPageDeps) {
   const { accounts, reconciliationAccounts } = await loadAccounts(input, deps);
-  const reconciliation = await loadReconciliation(input, reconciliationAccounts, deps);
+  const depositIds = accounts
+    .filter((account) => account.type === 'time_deposit')
+    .map((account) => account.id);
+  const [reconciliation, depositTerms] = await Promise.all([
+    loadReconciliation(input, reconciliationAccounts, deps),
+    depositIds.length > 0 && deps.timeDepositService
+      ? deps.timeDepositService.termsFor(input.workspaceId, depositIds, input.now)
+      : Promise.resolve(new Map<string, DepositTerm>()),
+  ]);
+  const maturityById = new Map(
+    [...depositTerms].map(([id, term]) => [id, term.maturity_date] as const)
+  );
 
   return {
     accounts,
     reconciliation,
-    ...summarizeAccounts(accounts, input.currencies),
+    depositTerms,
+    ...summarizeAccounts(accounts, input.currencies, maturityById),
   };
 }

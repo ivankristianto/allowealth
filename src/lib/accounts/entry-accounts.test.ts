@@ -9,6 +9,7 @@ const ACCOUNTS = [
   { id: 'bond', type: 'bond', account_class: 'non_liquid' },
   { id: 'fund', type: 'mutual_fund', account_class: 'non_liquid' },
   { id: 'deposit', type: 'other', account_class: 'non_liquid' },
+  { id: 'term', type: 'time_deposit', account_class: 'non_liquid' },
 ];
 const ids = (type: 'expense' | 'income') => accountsForEntry(ACCOUNTS, type).map((a) => a.id);
 

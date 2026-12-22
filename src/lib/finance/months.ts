@@ -51,3 +51,10 @@ export function daysBetween(from: string, to: string): number {
   const end = Date.parse(`${to}T00:00:00Z`);
   return Math.round((end - start) / 86_400_000);
 }
+
+export function shiftDate(anchor: string, months: number): string {
+  const month = addMonths(monthOfDate(anchor), months);
+  const lastDay = lastDayOfMonth(month);
+  const wanted = `${month}-${anchor.slice(8, 10)}`;
+  return wanted > lastDay ? lastDay : wanted;
+}

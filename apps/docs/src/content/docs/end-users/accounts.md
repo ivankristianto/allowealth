@@ -23,6 +23,7 @@ Allowealth groups accounts into three main categories:
 - **Liquid Accounts**: Cash, bank accounts, and e-wallets that you can access immediately.
 - **Non-Liquid Accounts**: Investments like mutual funds, bonds, stocks, and cryptocurrency. An account in a category with no type of its own, such as Other, has a **Report as** choice: gold, insurance cash value or retirement. Reports and the FIRE allocation use it.
 - **Debt Accounts**: Credit cards and loans that represent your liabilities.
+- **Time Deposits**: Fixed-term deposits get their own section under Liquid, soonest maturity first. They count as assets but not as liquid money, so they are never offered for paying an expense.
 
 ### Portfolio Summary
 
@@ -67,6 +68,21 @@ You can register accounts individually or add several at once using the bulk too
 
   </TabItem>
 </Tabs>
+
+## Time Deposits
+
+Add a time deposit with **Add new account** and the **Time Deposit** category. The form then asks for its terms, and one save creates the account and its schedule:
+
+- **Amount placed**: the principal. Schedule uses it, so you do not enter it twice.
+- **Rate, % a year**: the rate as it lands in the bank.
+- **Placed on** and **Term**: 1, 3, 6 or 12 months, or a maturity date of your own.
+- **Interest paid**: at maturity or every month.
+- **Interest goes to**: the account the interest is paid into.
+
+Each deposit row shows its rate, its maturity date and the days left. Once a deposit matures it moves to the top of the section with two actions:
+
+- **Roll over** records the interest for the term that ended and starts the next term on the same account. Payments already received stay on Schedule.
+- **Close deposit** records the interest, moves the balance to the account you choose as a transfer, and closes the deposit.
 
 ## Manage Account Balances
 

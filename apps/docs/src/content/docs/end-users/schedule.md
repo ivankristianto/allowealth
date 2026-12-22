@@ -26,6 +26,8 @@ A holding is an account you already track on the Accounts page. Its schedule add
 
 Each account has one schedule. Deleting the account removes its schedule from the page.
 
+A time deposit added on the Accounts page with its terms already has its schedule. See [Time Deposits](/end-users/accounts/#time-deposits).
+
 ## How a month is filled
 
 Every cell shows one amount:

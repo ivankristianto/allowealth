@@ -24,7 +24,7 @@ paths:
           description: Filter by account type. An unknown value is ignored (no filter, no error).
           schema:
             type: string
-            enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, other, credit_card, loan]
+            enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, time_deposit, other, credit_card, loan]
         - name: categoryId
           in: query
           description: Filter by account category ID. An unknown ID returns an empty list.
@@ -461,7 +461,7 @@ paths:
           description: Filter by account type
           schema:
             type: string
-            enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, other, credit_card, loan]
+            enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, time_deposit, other, credit_card, loan]
         - name: currency
           in: query
           description: Filter by currency
@@ -480,6 +480,103 @@ paths:
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
 
+  /api/accounts/{id}/time-deposit/rollover:
+    post:
+      tags: [Accounts]
+      summary: Start the next term of a matured time deposit
+      description: |
+        Records the finished term's interest as linked income when `interest` is sent, then moves
+        the schedule to the next term: it starts on the old maturity date with the new rate, and the
+        account balance as principal. Receipts, hand edits and rate changes of earlier terms are kept.
+        One database transaction.
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/TimeDeposit.yml#/RolloverDepositRequest'
+      responses:
+        '200':
+          description: Next term started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '../schemas/TimeDeposit.yml#/RolloverDepositResult'
+        '400':
+          description: Not a time deposit, not matured, closed, or invalid terms
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: >-
+            An earlier month of the term is still open on Schedule, or the maturity month's
+            interest is already recorded or cannot be recorded
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+  /api/accounts/{id}/time-deposit/close:
+    post:
+      tags: [Accounts]
+      summary: Close a matured time deposit
+      description: |
+        Records the interest as linked income when `interest` is sent, transfers the balance to
+        `landing_account_id` dated on the maturity date, and closes the deposit. One database
+        transaction.
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/TimeDeposit.yml#/CloseDepositRequest'
+      responses:
+        '200':
+          description: Deposit closed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '../schemas/TimeDeposit.yml#/CloseDepositResult'
+        '400':
+          description: Not a time deposit, not matured, already closed, or the receiving account is not a liquid account in its currency
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: >-
+            An earlier month of the term is still open on Schedule, or the maturity month's
+            interest is already recorded or cannot be recorded
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
   /api/accounts/{id}/close:
     post:
       tags: [Accounts]

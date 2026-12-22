@@ -2,7 +2,7 @@ import type Decimal from 'decimal.js';
 import type { Currency } from '@/lib/constants/currency';
 import type { InstrumentGroup, ScheduleFrequency } from '@/lib/constants/schedule';
 import { ZERO, roundMoney, toDecimal } from './money';
-import { addMonths, daysBetween, lastDayOfMonth, monthOfDate } from './months';
+import { addMonths, daysBetween, lastDayOfMonth, monthOfDate, shiftDate } from './months';
 
 const PERIOD_MONTHS: Partial<Record<ScheduleFrequency, number>> = {
   monthly: 1,
@@ -34,14 +34,6 @@ export interface ScheduledPayment {
   date: string;
   amount: Decimal;
   rate_pct: string;
-}
-
-/** Shift a date by whole months, keeping the anchor's day where the month has it. */
-function shiftDate(anchor: string, months: number): string {
-  const month = addMonths(monthOfDate(anchor), months);
-  const lastDay = lastDayOfMonth(month);
-  const wanted = `${month}-${anchor.slice(8, 10)}`;
-  return wanted > lastDay ? lastDay : wanted;
 }
 
 /** The last day the holding is held: the earlier of maturity and disposal, null when open-ended. */

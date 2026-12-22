@@ -140,6 +140,11 @@ describe('asset classes', () => {
     expect(ASSET_CLASS_BY_ACCOUNT_TYPE.retirement).toBe('retirement');
   });
 
+  test('a time deposit counts as cash-like savings, outside investable net worth', () => {
+    expect(ASSET_CLASS_BY_ACCOUNT_TYPE.time_deposit).toBe('cash');
+    expect(INVESTABLE_ASSET_CLASSES).not.toContain('cash');
+  });
+
   test('investable net worth is bonds, mutual funds, stocks and gold', () => {
     expect([...INVESTABLE_ASSET_CLASSES].sort()).toEqual(['bond', 'gold', 'mutual_fund', 'stock']);
   });
