@@ -118,6 +118,7 @@ test.describe('Settings navigation', () => {
     await settings.click();
     await expect(settings).toHaveAttribute('aria-current', 'page');
     await page.goBack();
+    await expect(settings).not.toHaveAttribute('aria-current');
     await expect(settings).toBeFocused();
     await page.goForward();
     await expect(page.getByTestId('settings-heading')).toBeFocused();

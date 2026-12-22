@@ -95,6 +95,7 @@ test('the desktop profile menu is named by its visible username and returns keyb
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/budget');
   const trigger = page.locator('[data-profile-button]');
+  await expect(trigger).toBeVisible();
   const name = (await trigger.getByTestId('profile-display-name').innerText()).trim();
   await expect(trigger).toHaveAccessibleName(`${name} profile menu`);
   await expect(page.getByRole('menu', { name: 'User profile menu' })).toHaveCount(0);
@@ -139,6 +140,7 @@ test('transaction controls include their visible signed amounts in compact and d
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/transactions');
   const ledgerRow = page.locator(`[data-transaction-id="${id}"] [data-row-open]`);
+  await expect(ledgerRow).toBeVisible();
   const amountText = (await ledgerRow.locator('[data-row-amount]').innerText()).trim();
   await expect(ledgerRow).toHaveAccessibleName(
     new RegExp(amountText.replaceAll('.', '\\.') + '[ ,]')
@@ -154,6 +156,7 @@ test('transaction controls include their visible signed amounts in compact and d
   const details = page.locator(
     `[data-budget-table-row][data-category-id="${categoryId}"] [data-view-details]`
   );
+  await expect(details).toBeVisible();
   await details.focus();
   await page.keyboard.press('Enter');
   const drilldownRow = page.locator(

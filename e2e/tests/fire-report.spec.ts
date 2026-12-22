@@ -251,6 +251,7 @@ test.describe('FIRE report', () => {
       const ageSlider = simulator.getByLabel('Target FIRE age');
       const amount = async () => digits(await portfolio.innerText());
       await expect(label).toHaveText(/^Portfolio at age 50, in \d{4}$/);
+      await expect(portfolio).toBeVisible();
       const atDefault = await amount();
 
       // Keyboard only: End moves a range input to its maximum

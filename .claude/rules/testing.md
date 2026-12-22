@@ -110,6 +110,7 @@ for (let i = 0; i < 10; i++) {
 - ✅ **Use `expect.poll()` for condition-based waiting** - not manual loops or waitForTimeout
 - ✅ **Use `waitForResponse()` for AJAX-driven updates** - `waitForPageLoad(domcontentloaded)` fires before client-side fetch/re-render completes
 - ✅ **Use `domcontentloaded` instead of `networkidle`** - faster, still reliable
+- ✅ **Assert `toBeVisible()` before `.focus()`, `.press()`, `innerText()` or a measurement** - Playwright doesn't wait for visibility there, and signed-in pages stay hidden until the App Lock check answers
 
 ### Page Objects
 

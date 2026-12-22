@@ -45,6 +45,7 @@ test.describe('Overlays', () => {
     const title = panel.locator('[data-sheet-field="title"]');
 
     // One tab stop per row: the checkbox and hover actions are mouse shortcuts
+    await expect(firstRow).toBeVisible();
     await firstRow.focus();
     await page.keyboard.press('Tab');
     expect(await firstCard.evaluate((card) => card.contains(document.activeElement))).toBe(false);
@@ -114,6 +115,7 @@ test.describe('Overlays', () => {
     const panel = page.locator('aside#transaction-row-panel');
     const accounts = page.getByTestId('dashboard-accounts-widget');
     const spending = page.getByTestId('dashboard-spending-card');
+    await expect(otherRow).toBeVisible();
     const spentBefore = await spending.textContent();
     await otherRow.scrollIntoViewIfNeeded();
     const listBox = await list.boundingBox();

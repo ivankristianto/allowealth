@@ -49,6 +49,7 @@ test('reveals Other by keyboard and preserves dashboard data after navigation an
   const other = spending.getByTestId('dashboard-spending-other');
   const breakdown = spending.getByRole('list', { name: 'Categories included in Other' });
 
+  await expect(other).toBeVisible();
   await other.focus();
   await other.press('Enter');
   await expect(breakdown.getByRole('listitem').filter({ hasText: otherCategory })).toContainText(

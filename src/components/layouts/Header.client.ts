@@ -52,7 +52,10 @@ function prepareSettingsFocus(event: TransitionBeforeSwapEvent): void {
   if (
     settingsDestination &&
     !to.hash &&
-    (entrance || from.pathname !== to.pathname || from.search !== to.search)
+    (entrance ||
+      event.navigationType === 'traverse' ||
+      from.pathname !== to.pathname ||
+      from.search !== to.search)
   ) {
     newDocument.documentElement.dataset.settingsFocus = 'heading';
   }

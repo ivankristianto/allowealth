@@ -86,6 +86,7 @@ test('Apply refreshes Forecast and Reset persists defaults across reloads', asyn
   try {
     await comparison.selectOption('gains');
     const inspectedMonth = await month.inputValue();
+    await expect(yearToggle).toBeVisible();
     await yearToggle.press('Enter');
     await assumptionsToggle.press('Enter');
     await rate.fill(newRate);
@@ -95,6 +96,7 @@ test('Apply refreshes Forecast and Reset persists defaults across reloads', asyn
     await expect(year).toHaveAttribute('open', '');
     await page.reload();
     await expect(rate).toHaveValue(newRate);
+    await expect(assumptionsToggle).toBeVisible();
     await assumptionsToggle.press('Enter');
     await clickAndRefresh('reset', '7');
     await page.reload();

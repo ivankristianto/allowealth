@@ -119,6 +119,7 @@ test('member spending uses the same confirmed state and retry', async ({ page })
   await expect(page).toHaveURL(/period=/);
   const confirmed = page.url();
   const members = page.locator('[data-island-region="members"]');
+  await expect(members).toBeVisible();
   const summary = await members.innerText();
   let shouldFail = true;
   await page.route(/\/api\/reports\/members\?/, async (route) => {

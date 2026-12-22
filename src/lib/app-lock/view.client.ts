@@ -6,11 +6,46 @@ import {
 } from './browser.client';
 import { APP_LOCK_API, APP_LOCK_GRANT, APP_LOCK_IDLE_MS, APP_LOCK_PAGE } from './protocol';
 
+// With a CSS transition, visibility is still hidden at progress 0, so focus() is ignored there. https://drafts.csswg.org/web-animations-1/#animating-visibility
+const FOCUS_RETRY_FRAMES = 30;
+
+interface CoveredFocus {
+  element: HTMLElement;
+  focusVisible: boolean;
+}
+
+function currentFocus(): CoveredFocus | null {
+  const element = document.activeElement;
+  if (!(element instanceof HTMLElement) || element === document.body) return null;
+  return { element, focusVisible: element.matches(':focus-visible') };
+}
+
 export function initAppLockView() {
   const grant = takeAppLockGrant();
   let shielded = false;
   let navigatingToLock = false;
   let checkGrantedIdle = () => false;
+  let coveredFocus: CoveredFocus | null = null;
+
+  function isCovered() {
+    const html = document.documentElement;
+    return html.hasAttribute('data-app-lock-pending') || html.hasAttribute('data-app-lock-masked');
+  }
+
+  function restoreCoveredFocus(framesLeft = FOCUS_RETRY_FRAMES) {
+    if (!coveredFocus || isCovered()) return;
+    const { element, focusVisible } = coveredFocus;
+    const focusedElsewhere = (currentFocus()?.element ?? element) !== element;
+    if (element.isConnected && !focusedElsewhere) {
+      element.focus({ preventScroll: true, focusVisible });
+      const settled = currentFocus() !== null && getComputedStyle(element).visibility === 'visible';
+      if (!settled && framesLeft > 0) {
+        requestAnimationFrame(() => restoreCoveredFocus(framesLeft - 1));
+        return;
+      }
+    }
+    coveredFocus = null;
+  }
 
   function showLocked(navigate = true) {
     if (!shielded) {
@@ -70,6 +105,7 @@ export function initAppLockView() {
         const html = document.documentElement;
         if (!html.hasAttribute('data-app-lock-pending')) {
           html.dataset.appLockTitle = document.title;
+          coveredFocus = currentFocus() ?? coveredFocus;
         }
         html.dataset.appLockPending = 'true';
         document.title = 'Allowealth';
@@ -90,6 +126,7 @@ export function initAppLockView() {
           if (state?.enabled === false) {
             document.title = document.documentElement.dataset.appLockTitle ?? 'Allowealth';
             document.documentElement.removeAttribute('data-app-lock-pending');
+            restoreCoveredFocus();
             return;
           }
           if (state?.enabled === true) return showLocked();
@@ -201,6 +238,7 @@ export function initAppLockView() {
     const html = document.documentElement;
     if (!html.hasAttribute('data-app-lock-masked')) {
       html.dataset.appLockTitle = document.title;
+      coveredFocus = currentFocus() ?? coveredFocus;
       html.dataset.appLockMasked = 'true';
       document.title = 'Allowealth';
     }
@@ -230,6 +268,7 @@ export function initAppLockView() {
       html.removeAttribute('data-app-lock-title');
       html.removeAttribute('data-app-lock-masked');
       html.removeAttribute('data-app-lock-pending');
+      restoreCoveredFocus();
     } catch {
       if (current === resumeSequence) retryResume();
     }

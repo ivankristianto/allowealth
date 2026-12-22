@@ -886,6 +886,7 @@ test('A terms popover taller than its cap says it scrolls and scrolls from the k
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto(`/schedule?year=${YEAR}`);
   const name = page.locator(`[data-schedule-row="${holding.id}"] [data-holding-facts-open]`);
+  await expect(name).toBeVisible();
   await name.focus();
   await page.keyboard.press('Enter');
   const panel = page.locator(`#holding-facts-${holding.id}`);
