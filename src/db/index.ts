@@ -123,7 +123,6 @@ function createDatabase(): Database {
     const { drizzle } = dynamicRequire('drizzle-orm/bun-sqlite');
 
     applyPragmas(driver);
-    process.once('exit', resetDb);
     return drizzle(driver._raw, { schema: sqliteSchema });
   } catch (error) {
     if (driver) {
@@ -155,7 +154,6 @@ export function getDb(): Database {
 export function resetDb(): void {
   const current = dbInstance;
   dbInstance = null;
-  process.off('exit', resetDb);
   current?.$client.close();
 }
 

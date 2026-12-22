@@ -130,8 +130,8 @@ Flow:
 - Opening a connection per request held two file descriptors per open until GC, threw away the 64 MB page cache, and let concurrent requests swap handles under each other.
 - `PRAGMA busy_timeout = 5000` runs first, so a server write that overlaps a CLI write waits up to five seconds instead of failing with `SQLITE_BUSY`.
 - Connection state such as `PRAGMA foreign_keys` now persists across requests. Runtime code must not change it on the shared handle.
-- `resetDb()` closes the handle, and the next access reopens `DATABASE_URL`. Tests that switch database files call it, and so does the process on exit, which checkpoints the WAL.
-- In the container, `docker/serve.ts` starts the server. On `SIGTERM` or `SIGINT` it stops accepting connections, waits up to 8 seconds for open requests and exits 0.
+- `resetDb()` closes the handle, and the next access reopens `DATABASE_URL`. Only tests that switch database files call it.
+- In the container, `docker/serve.ts` starts the server. On `SIGTERM` or `SIGINT` it stops accepting connections, waits up to 8 seconds for open requests and exits 0. Bun closes the SQLite connection on exit, which checkpoints the WAL. A signal during the backup or migration stops that step and exits 0; SQLite rolls an unfinished migration back.
 
 ## Transactions
 

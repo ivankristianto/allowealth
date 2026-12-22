@@ -317,7 +317,7 @@ The image checks `GET /api/ready`. It answers `200` when the server can read its
 
 Docker Engine 25 or newer uses the start interval. Older versions check every 30 seconds from the start.
 
-On `docker stop` the server refuses new connections, finishes open requests for up to 8 seconds, closes the database and exits with code 0. Keep the stop grace period at Docker's default of 10 seconds or higher.
+On `docker stop` the server refuses new connections, finishes open requests for up to 8 seconds, closes the database and exits with code 0. A stop during startup ends the backup or migration, leaves the database as it was before that step, and also exits with code 0. An unfinished copy is removed by the first start more than 10 minutes later. Keep the stop grace period at Docker's default of 10 seconds or higher. Use 30 seconds if other programs write to the database for long stretches, because each save that waits for the write lock can delay the shutdown by up to 5 seconds.
 
 ## Troubleshooting
 

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { Database } from 'bun:sqlite';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,12 +7,19 @@ import { join } from 'node:path';
 const SERVE = join(process.cwd(), 'docker/serve.ts');
 const APP = `
 import http from 'node:http';
-process.once('exit', () => console.log('database closed'));
+import { Database } from 'bun:sqlite';
+await Bun.sleep(Number(process.env.IMPORT_MS ?? 0));
+const database = new Database('app.db');
+database.run('PRAGMA journal_mode = WAL');
+database.run('CREATE TABLE saved (id INTEGER)');
 export const startServer = () => {
   const server = http.createServer((req, res) => {
     const wait = Number(new URL(req.url, 'http://x').searchParams.get('wait') ?? 0);
     res.write('started ');
-    setTimeout(() => res.end('finished'), wait);
+    setTimeout(() => {
+      database.run('INSERT INTO saved VALUES (1)');
+      res.end('finished');
+    }, wait);
   });
   server.listen(0, '127.0.0.1', () => console.log('port ' + server.address().port));
   return { server: { server }, done: new Promise(() => {}) };
@@ -59,7 +67,24 @@ describe('container server on SIGTERM', () => {
     const { code, output } = await finish();
     expect(code).toBe(0);
     expect(output).toContain('all requests finished');
-    expect(output).toContain('database closed');
+    expect(Bun.file(join(dir, 'app.db-wal')).size).toBe(0);
+    const database = new Database(join(dir, 'app.db'));
+    expect(database.query('SELECT COUNT(*) AS n FROM saved').get()).toEqual({ n: 1 });
+    database.close();
+  });
+
+  it('exits 0 when it is stopped before the server has started', async () => {
+    const child = Bun.spawn(['bun', SERVE], {
+      cwd: dir,
+      env: { ...process.env, IMPORT_MS: '5000' },
+      stdout: 'pipe',
+    });
+    await Bun.sleep(500);
+
+    child.kill('SIGTERM');
+
+    expect(await child.exited).toBe(0);
+    expect(await new Response(child.stdout).text()).toContain('before the server started');
   });
 
   it('does not wait for an idle keep-alive connection', async () => {
