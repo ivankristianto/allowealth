@@ -65,6 +65,8 @@ export function fillRowSheet(sheet: HTMLElement, trigger: HTMLElement, data: Row
   const amount = sheet.querySelector<HTMLElement>('[data-sheet-field="amount"]');
   if (amount) amount.dataset.income = String(data.isIncome);
   setText(sheet, 'date', data.date);
+  setText(sheet, 'exchange', data.exchange ?? '');
+  setText(sheet, 'rate', data.exchangeRate ?? '');
   setText(sheet, 'category', data.category);
   setText(sheet, 'account', data.account);
   setText(sheet, 'addedBy', data.addedBy);
@@ -74,7 +76,9 @@ export function fillRowSheet(sheet: HTMLElement, trigger: HTMLElement, data: Row
   const changes = sheet.querySelector<HTMLElement>('[data-sheet-changes]');
   if (changes) changes.hidden = !canChange;
   setAction(sheet.querySelector('[data-sheet-edit]'), 'edit', data);
-  setAction(sheet.querySelector('[data-sheet-duplicate]'), 'duplicate', data);
+  const duplicate = sheet.querySelector<HTMLElement>('[data-sheet-duplicate]');
+  setAction(duplicate, 'duplicate', data);
+  if (duplicate) duplicate.hidden = data.editPayload?.type === 'transfer';
   setAction(sheet.querySelector('[data-sheet-delete]'), 'delete', data);
 
   const history = sheet.querySelector<HTMLButtonElement>('[data-sheet-history]');

@@ -1,7 +1,10 @@
 # Update Transaction Request Schema (updateTransactionAPISchema)
 UpdateTransactionRequest:
   type: object
-  description: All fields optional; send only what changes. Unknown keys are rejected.
+  description: >-
+    All fields optional; send only what changes. Unknown keys are rejected. On an exchange
+    (a transfer with `to_amount`), changing `type`, `amount`, `currency`, `category_id`,
+    `account_id` or `to_account_id` returns 400; use `PUT /api/accounts/transfer/{id}`.
   additionalProperties: false
   properties:
     type:

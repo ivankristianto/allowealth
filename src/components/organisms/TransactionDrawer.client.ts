@@ -5,11 +5,14 @@ import type { Currency } from '@/lib/constants/currency';
 import { renderTransactionDate } from '@/lib/ui/transaction-date.client';
 import { showEntryAccounts } from '@/lib/accounts/entry-account-options.client';
 import {
+  editExchange,
   initTransferForm,
   prefillTransfer,
   reloadTransferChoices,
+  resetTransferMode,
   type TransferPrefill,
 } from '@/components/molecules/TransferEntryForm.client';
+import type { ExchangeFormData } from '@/lib/types/transaction';
 import { applyAccountChoices } from '@/lib/accounts/account-choices.client';
 import { ACCOUNTS_CHANGED } from '@/lib/accounts/accounts-changed.client';
 import { fetchPartial } from '@/lib/islands/fetch-partial.client';
@@ -298,6 +301,25 @@ function initTransactionDrawer(): void {
     { signal }
   );
 
+  document.addEventListener(
+    'edit-exchange-drawer',
+    ((event: CustomEvent<ExchangeFormData>) => {
+      const detail = event.detail;
+      if (!detail?.id || !transferForm) return;
+      setActiveTab('transfer');
+      drawer.querySelector('[role="tablist"]')?.classList.add('hidden');
+      isEditMode = true;
+      syncRecentSection();
+      const edit = () => editExchange(transferForm, detail);
+      if (listsAccount(detail.account_id) && listsAccount(detail.to_account_id)) edit();
+      else void reloadAccountChoices().then(edit);
+      const titleEl = drawer.querySelector('[id$="-title"]');
+      if (titleEl) titleEl.textContent = 'Edit Exchange';
+      drawer.dispatchEvent(new CustomEvent('drawer:open'));
+    }) as EventListener,
+    { signal }
+  );
+
   // Open drawer in edit mode with transaction data
   document.addEventListener(
     'edit-transaction-drawer',
@@ -418,6 +440,7 @@ function initTransactionDrawer(): void {
     if (tabContainer) (tabContainer as HTMLElement).classList.remove('hidden');
     isEditMode = false;
     syncRecentSection();
+    if (transferForm) resetTransferMode(transferForm);
 
     // Reset all forms back to create mode
     drawer.querySelectorAll('form[data-transaction-form]').forEach((form) => {

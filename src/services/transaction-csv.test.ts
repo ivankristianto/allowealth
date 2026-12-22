@@ -3,7 +3,7 @@ import { resetCacheManager } from '@/lib/cache';
 import { countRows, createMemoryDb, seedWorkspaceOwner } from '@/db/test-helpers/memory-db';
 import type { MemoryDb } from '@/db/test-helpers/memory-db';
 import { transactions } from '@/db/schema/sqlite';
-import { TransactionService } from './transaction.service';
+import { EXCHANGE_IMPORT_MESSAGE, TransactionService } from './transaction.service';
 
 const WORKSPACE_ID = 'ws-csv';
 const USER_ID = 'user-csv';
@@ -160,9 +160,7 @@ describe('TransactionService CSV', () => {
       );
 
       expect(result.imported).toBe(1);
-      expect(result.errors).toEqual([
-        { row: 1, message: 'Transfer accounts must use the same currency' },
-      ]);
+      expect(result.errors).toEqual([{ row: 1, message: EXCHANGE_IMPORT_MESSAGE }]);
       expect(countRows(memory.raw, 'transactions', `to_account_id = 'acc-usd'`)).toBe(0);
     });
   });

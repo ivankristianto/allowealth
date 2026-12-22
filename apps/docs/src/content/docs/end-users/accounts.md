@@ -132,7 +132,20 @@ Record money moving between your own accounts without affecting your income or e
 6. Click **Transfer**.
 </Steps>
 
-_Note: Both accounts must use the same currency to perform a direct transfer. The transfer is dated today._
+_Note: The transfer is dated today._
+
+### Exchange Between Currencies
+
+When the **From** and **To** accounts use different currencies, for example when you change dollars back to rupiah, the same Transfer form records an exchange.
+
+<Steps>
+1. Choose the two accounts. The form shows **Amount sent** and **Amount received**.
+2. Enter the **Amount sent** in the From currency and the **Amount received** in the To currency, as your bank or money changer gave them.
+3. Check the rate under the amounts. It is worked out from the two amounts, both ways (for example 1 USD = 16.300 IDR and 1 IDR = 0.0000613 USD). The app does not look up rates.
+4. Click **Transfer**.
+</Steps>
+
+The From account goes down by the amount sent and the To account goes up by the amount received. Like any transfer, an exchange is not income or an expense, and each currency's totals stay separate. In the account's transactions it shows as one row with both amounts. Tap it to edit the accounts or amounts, or to delete it; deleting gives both accounts back what the exchange moved.
 
 ### Pay a Credit Card
 

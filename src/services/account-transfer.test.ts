@@ -99,6 +99,33 @@ describe('AccountService.transfer()', () => {
     });
   });
 
+  describe('exchange between currencies', () => {
+    it('records the amount sent and the amount received and moves each balance by its own', async () => {
+      seedAccount(memory.raw, 'usd', { balance: '2500', currency: 'USD' });
+      seedAccount(memory.raw, 'idr', { balance: '1000000', currency: 'IDR' });
+
+      const { transactionId } = await service.transfer('usd', 'idr', '1000', FIXTURE_WORKSPACE, {
+        createdByUserId: FIXTURE_USER,
+        toAmount: '16300000',
+      });
+
+      expect(balances()).toEqual({ usd: '1500', idr: '17300000' });
+      expect(
+        memory.raw
+          .query(
+            'SELECT type, amount, currency, to_amount, to_currency FROM transactions WHERE id = ?'
+          )
+          .get(transactionId)
+      ).toEqual({
+        type: 'transfer',
+        amount: '1000',
+        currency: 'USD',
+        to_amount: '16300000',
+        to_currency: 'IDR',
+      });
+    });
+  });
+
   describe('records', () => {
     it('writes both history rows and the transfer transaction', async () => {
       seedAccount(memory.raw, 'savings', { balance: '1000' });
@@ -173,15 +200,30 @@ describe('AccountService.transfer()', () => {
       expect(error.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
     });
 
-    it('rejects a currency mismatch with 400 and changes nothing', async () => {
+    it('rejects a transfer between currencies without the amount received', async () => {
       seedAccount(memory.raw, 'idr', { balance: '10000000', currency: 'IDR' });
       seedAccount(memory.raw, 'usd', { balance: '1000', currency: 'USD' });
 
       const error = await rejection(transfer('idr', 'usd', '100'));
 
       expect(error.statusCode).toBe(400);
-      expect(error.message).toBe('Cannot transfer between different currencies');
+      expect(error.message).toBe('Enter the amount received in USD');
       expect(balances()).toEqual({ idr: '10000000', usd: '1000' });
+    });
+
+    it('rejects an amount received between accounts in the same currency', async () => {
+      seedAccount(memory.raw, 'savings', { balance: '1000' });
+      seedAccount(memory.raw, 'checking', { balance: '500' });
+
+      const error = await rejection(
+        service.transfer('savings', 'checking', '100', FIXTURE_WORKSPACE, {
+          createdByUserId: FIXTURE_USER,
+          toAmount: '100',
+        })
+      );
+
+      expect(error.statusCode).toBe(400);
+      expect(balances()).toEqual({ savings: '1000', checking: '500' });
     });
 
     for (const amount of ['0', '-5', '1,000', 'abc', '1.234']) {

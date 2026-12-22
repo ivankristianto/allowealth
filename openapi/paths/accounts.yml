@@ -251,8 +251,11 @@ paths:
       tags: [Accounts]
       summary: Transfer balance between accounts
       description: >-
-        Move money from one account to another of the same currency. Both balances, both
-        history rows and the transfer transaction are written in one database transaction.
+        Move money from one account to another. Both balances, both history rows and the
+        transfer transaction are written in one database transaction. Between accounts in
+        different currencies the transfer is an exchange: `toAmount`, in the destination
+        currency, is required and is what the destination receives. Between accounts in the
+        same currency `toAmount` is rejected.
       security:
         - sessionAuth: []
       requestBody:
@@ -272,7 +275,13 @@ paths:
                 amount:
                   type: string
                   pattern: '^\d{1,15}(\.\d{1,2})?$'
-                  description: Transfer amount (must be positive)
+                  description: Transfer amount in the source currency (must be positive)
+                toAmount:
+                  type: string
+                  pattern: '^\d{1,15}(\.\d{1,2})?$'
+                  description: >-
+                    Amount received in the destination currency. Required when the two
+                    accounts use different currencies, rejected otherwise.
                 notes:
                   type: string
                   maxLength: 500
@@ -305,13 +314,91 @@ paths:
                         type: string
                       amount:
                         type: string
+                      toAmount:
+                        type: string
+                        description: Present for an exchange between currencies
                       transactionId:
                         type: string
                         description: ID of the transfer transaction
         '400':
           description: >-
-            Invalid body, same source and destination, different currencies, invalid amount,
-            or a deactivated account (code ACCOUNT_CLOSED)
+            Invalid body, same source and destination, a missing `toAmount` between different
+            currencies, a `toAmount` between the same currency, invalid amount, or a
+            deactivated account (code ACCOUNT_CLOSED)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/transfer/{id}:
+    put:
+      tags: [Accounts]
+      summary: Edit an exchange between currencies
+      description: >-
+        Change the accounts, the amount sent and the amount received of an exchange (a
+        transfer between accounts in different currencies). The previous balance movement is
+        reversed and the new one applied in one database transaction. The two accounts must
+        still use different currencies.
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromAccountId, toAccountId, amount, toAmount]
+              properties:
+                fromAccountId:
+                  type: string
+                toAccountId:
+                  type: string
+                amount:
+                  type: string
+                  pattern: '^\d{1,15}(\.\d{1,2})?$'
+                  description: Amount sent, in the source currency
+                toAmount:
+                  type: string
+                  pattern: '^\d{1,15}(\.\d{1,2})?$'
+                  description: Amount received, in the destination currency
+                notes:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: Exchange updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      fromAccountId:
+                        type: string
+                      toAccountId:
+                        type: string
+                      amount:
+                        type: string
+                      toAmount:
+                        type: string
+                      transactionId:
+                        type: string
+        '400':
+          description: >-
+            Invalid body, the transaction is not an exchange, same source and destination,
+            accounts in the same currency, or a deactivated account (code ACCOUNT_CLOSED)
           content:
             application/json:
               schema:

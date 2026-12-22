@@ -1,4 +1,5 @@
 import type { TransactionOutput } from '@/lib/types/transaction';
+import { isValidCurrency } from '@/lib/constants/currency';
 
 /**
  * Raw transaction data from Drizzle ORM
@@ -9,6 +10,8 @@ export interface DrizzleTransactionResult {
   type: 'income' | 'expense' | 'transfer';
   amount: string;
   currency: Currency;
+  to_amount?: string | null;
+  to_currency?: string | null;
   description: string | null;
   transaction_date: Date;
   updated_by_user_id?: string | null;
@@ -54,6 +57,8 @@ export function transformTransaction(t: DrizzleTransactionResult): TransactionOu
     type: t.type,
     amount: t.amount,
     currency: t.currency,
+    to_amount: t.to_amount ?? null,
+    to_currency: t.to_currency && isValidCurrency(t.to_currency) ? t.to_currency : null,
     description: t.description,
     transaction_date: t.transaction_date,
     updated_by_user_id: t.updated_by_user_id ?? null,
