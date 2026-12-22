@@ -67,10 +67,20 @@ function changeOn(
   return change;
 }
 
-function wasOwedWhenEntered(account: AccountRow, before: TransferTerms, moved: string): boolean {
-  const asAsset = decimalCompare(changeOn(account, before, false), ZERO);
-  const recorded = decimalCompare(moved, ZERO);
-  return asAsset === 0 || recorded === 0 ? isOwed(account) : asAsset !== recorded;
+type TransferSide = 'from' | 'to';
+
+function sideOf(accountId: string, terms: TransferTerms | null): TransferSide | null {
+  if (terms?.account_id === accountId) return 'from';
+  return terms?.to_account_id === accountId ? 'to' : null;
+}
+
+function wasOwedWhenEntered(
+  account: AccountRow,
+  moved: { total: string; side: TransferSide | null }
+): boolean {
+  const direction = decimalCompare(moved.total, ZERO);
+  if (direction === 0 || moved.side === null) return isOwed(account);
+  return (moved.side === 'from') === direction > 0;
 }
 
 function accountIdsOf(terms: TransferTerms): string[] {
@@ -143,6 +153,7 @@ export function applyTransferInTx(
       recorded_at: now,
       transaction_id: transfer.id,
       balance_change: change,
+      transfer_side: sideOf(account.id, transfer),
     });
   }
   return balances;
@@ -155,18 +166,27 @@ function linkedChanges(tx: DbTransaction, transferId: string) {
       id: accountHistory.id,
       accountId: accountHistory.account_id,
       change: accountHistory.balance_change,
+      side: accountHistory.transfer_side,
     })
     .from(accountHistory)
     .where(eq(accountHistory.transaction_id, transferId))
     .orderBy(...historyOrder().map((column) => asc(column)))
     .all();
-  const byAccount = new Map<string, { firstRowId: string; firstChange: string; total: string }>();
+  const byAccount = new Map<
+    string,
+    { firstRowId: string; firstChange: string; total: string; side: TransferSide | null }
+  >();
   for (const row of rows) {
     const change = row.change ?? ZERO;
     const known = byAccount.get(row.accountId);
     if (known) known.total = decimalAdd(known.total, change);
     else {
-      byAccount.set(row.accountId, { firstRowId: row.id, firstChange: change, total: change });
+      byAccount.set(row.accountId, {
+        firstRowId: row.id,
+        firstChange: change,
+        total: change,
+        side: row.side,
+      });
     }
   }
   return byAccount;
@@ -203,6 +223,7 @@ function insertPastMovement(
   accountId: string,
   transfer: TransferRow,
   delta: string,
+  side: TransferSide | null,
   note: string
 ): boolean {
   const { accountHistory } = getActiveSchema();
@@ -229,6 +250,7 @@ function insertPastMovement(
       recorded_at: transfer.created_at,
       transaction_id: transfer.id,
       balance_change: delta,
+      transfer_side: side,
     })
     .run();
   shiftHistoryUntilManualBalance(tx, accountId, id, delta);
@@ -285,17 +307,26 @@ export function reviseTransferInTx(
     const own = linked.get(account.id);
     const alreadyLinked = linked.size > 0;
     const moved = alreadyLinked ? (own?.total ?? ZERO) : changeOn(account, before);
-    const owed = own ? wasOwedWhenEntered(account, before, own.total) : isOwed(account);
+    const owed = own ? wasOwedWhenEntered(account, own) : isOwed(account);
     const wanted = after ? changeOn(account, after, owed) : ZERO;
     const delta = decimalSubtract(wanted, moved);
     const balance = cardBalances.get(account.id) ?? decimalAdd(account.balance, delta);
     const changed = decimalCompare(delta, ZERO) !== 0;
-    if (alreadyLinked && !changed && decimalCompare(balance, account.balance) === 0) continue;
+    const side = sideOf(account.id, after);
+    const sideChanged = own !== undefined && own.side !== side;
+    if (
+      alreadyLinked &&
+      !changed &&
+      !sideChanged &&
+      decimalCompare(balance, account.balance) === 0
+    ) {
+      continue;
+    }
 
     let carried = false;
     if (own) {
       tx.update(accountHistory)
-        .set({ balance_change: decimalAdd(own.firstChange, delta) })
+        .set({ balance_change: decimalAdd(own.firstChange, delta), transfer_side: side })
         .where(eq(accountHistory.id, own.firstRowId))
         .run();
       if (account.type !== 'credit_card') {
@@ -303,7 +334,7 @@ export function reviseTransferInTx(
       }
       carried = true;
     } else if (alreadyLinked && account.type !== 'credit_card') {
-      carried = insertPastMovement(tx, account.id, before, delta, note);
+      carried = insertPastMovement(tx, account.id, before, delta, side, note);
     }
     saveBalance(tx, account.id, balance, now);
     addHistory(tx, {
@@ -313,6 +344,7 @@ export function reviseTransferInTx(
       recorded_at: now,
       transaction_id: before.id,
       balance_change: carried ? ZERO : wanted,
+      transfer_side: side,
     });
   }
 }

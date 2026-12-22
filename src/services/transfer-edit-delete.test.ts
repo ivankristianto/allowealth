@@ -273,6 +273,19 @@ describe('editing and deleting a transfer', () => {
     }
   });
 
+  it('swaps the sides of an account that became a loan and returns what it moved', async () => {
+    const id = await world.enter(bankToWallet);
+    await world.accounts.update(world.ids.wallet!, world.fixture.workspaceId, { type: 'loan' });
+
+    await world.edit(id, { from: 'wallet', to: 'bank', amount: '300' });
+    expect(world.balances()).toMatchObject({ bank: 1300, wallet: 200 });
+    await world.edit(id, { from: 'wallet', to: 'bank', amount: '100' });
+    expect(world.balances()).toMatchObject({ bank: 1100, wallet: 400 });
+
+    await world.remove(id);
+    expect(world.balances()).toMatchObject({ bank: 1000, wallet: 500 });
+  });
+
   it('reports one refused transfer in a bulk delete and deletes the rest', async () => {
     const { fixture, accounts, ids } = world;
     const refused = await world.enter({ from: 'savings', to: 'bank', amount: '200' });

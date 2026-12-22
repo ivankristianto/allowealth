@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { TransferService } from '@/services/transfer.service';
 import {
   createFinanceFixture,
   type FinanceFixture,
@@ -144,6 +145,37 @@ describe('0023_transfer_balance_links', () => {
     run();
 
     expect(links(id)).toEqual({ [bank]: -300, [wallet]: 300 });
+  });
+
+  it('corrects a row whose accounts were swapped later without moving balances', async () => {
+    const id = transfer(wallet, bank, '300', AT);
+    moved(bank, wallet, 300, AT);
+    audit(id, JSON.stringify({ account_id: bank, to_account_id: wallet }));
+    const { raw, db } = fixture.memory;
+    raw.run('UPDATE accounts SET balance = ? WHERE id = ?', ['700', bank]);
+    raw.run('UPDATE accounts SET balance = ? WHERE id = ?', ['800', wallet]);
+    run();
+    const save = (amount: string) =>
+      new TransferService(db).update(id, fixture.workspaceId, fixture.userId, {
+        fromAccountId: wallet,
+        toAccountId: bank,
+        amount,
+      });
+    const stored = () =>
+      [bank, wallet].map((account) =>
+        Number(
+          (
+            raw.query('SELECT balance FROM accounts WHERE id = ?').get(account) as {
+              balance: string;
+            }
+          ).balance
+        )
+      );
+
+    await save('300');
+    expect(stored()).toEqual([1300, 200]);
+    await save('100');
+    expect(stored()).toEqual([1100, 400]);
   });
 
   it('trusts the balances over the row when the audit entry is missing or unreadable', () => {

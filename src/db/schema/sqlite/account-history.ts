@@ -15,6 +15,7 @@ export const accountHistory = sqliteTable(
       onDelete: 'set null',
     }),
     balance_change: text('balance_change'),
+    transfer_side: text('transfer_side', { enum: ['from', 'to'] }),
     recorded_at: integer('recorded_at', { mode: 'timestamp' })
       .$defaultFn(() => new Date())
       .notNull(),

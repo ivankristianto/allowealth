@@ -313,6 +313,7 @@ erDiagram
 | `notes` | text | yes |  |  |
 | `transaction_id` | text | yes |  | FK → `transactions`, set null |
 | `balance_change` | text | yes |  |  |
+| `transfer_side` | from \| to | yes |  |  |
 | `recorded_at` | timestamp | no | now |  |
 
 4 indexes. Composite or unique: `(account_id, recorded_at)`.

@@ -1,5 +1,6 @@
 ALTER TABLE `account_history` ADD `transaction_id` text REFERENCES transactions(id) ON DELETE SET NULL;--> statement-breakpoint
 ALTER TABLE `account_history` ADD `balance_change` text;--> statement-breakpoint
+ALTER TABLE `account_history` ADD `transfer_side` text;--> statement-breakpoint
 CREATE INDEX `account_history_transaction_id_idx` ON `account_history` (`transaction_id`);--> statement-breakpoint
 WITH first_edits AS MATERIALIZED (
   SELECT `entity_id`, field, value,
@@ -83,6 +84,7 @@ links AS (
 )
 UPDATE `account_history`
 SET `transaction_id` = l.transfer_id,
+  `transfer_side` = CASE WHEN l.leaving THEN 'from' ELSE 'to' END,
   `balance_change` = CASE
     WHEN l.proven AND l.change <> 0 THEN
       CASE WHEN l.change < 0 THEN '-' ELSE '' END || (ABS(l.change) / 100) || '.' || printf('%02d', ABS(l.change) % 100)

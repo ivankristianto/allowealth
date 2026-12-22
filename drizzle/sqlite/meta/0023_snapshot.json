@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d9c4e002-e908-4c44-8c36-b42a6dc463c5",
+  "id": "dc8d2790-ec84-4e19-8a70-59fb11e4a629",
   "prevId": "6c23956b-533e-4506-923c-355bc1cc3014",
   "tables": {
     "account_cashflows": {
@@ -293,6 +293,13 @@
         },
         "balance_change": {
           "name": "balance_change",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "transfer_side": {
+          "name": "transfer_side",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

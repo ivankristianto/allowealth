@@ -94,7 +94,9 @@ Things the diagram shows that are easy to miss:
   `AccountService.transfer`, which append to `account_history`. A transfer transaction sets
   `account_id` (source) and `to_account_id` and has no category.
 - **A history row links to the transfer that wrote it.** `account_history.transaction_id` and
-  `balance_change` (signed, in the account's currency) record what a transfer moved. Editing or
+  `balance_change` (signed, in the account's currency) record what a transfer moved, and
+  `transfer_side` which side the account was on, so an account that later switches between asset
+  and debt keeps the direction it was recorded with. Editing or
   deleting the transfer reverses exactly that. A transfer from a CSV import or
   `POST /api/transactions` has no linked rows because it never moved a balance, so changing it
   moves none. A row without `transaction_id` is a balance someone set. A correction to an earlier
