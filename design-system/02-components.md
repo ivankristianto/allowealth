@@ -975,7 +975,7 @@ The shared classes (`button`, `card`, `badge`, `alert`, `input`, `select`, `text
 **Example: Dashboard layout**
 
 ```html
-<main class="container mx-auto p-6">
+<main>
   <header class="mb-8">
     <h1 class="text-4xl font-bold">Dashboard</h1>
   </header>

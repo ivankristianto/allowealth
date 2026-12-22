@@ -2,6 +2,7 @@
 import Button from '@/components/atoms/Button.astro';
 import { X, FolderPen, CreditCard, Trash } from '@lucide/astro';
 import type { EntryType } from '@/lib/accounts/entry-accounts';
+import { APP_GUTTER_CLASS, appContainerClass } from '@/components/layouts/app-container';
 
 export interface Props {
   categories: Array<{ id: string; name: string; type: string }>;
@@ -18,12 +19,17 @@ const menuUid = Math.random().toString(36).slice(2, 7);
 
 <div
   id="bulk-action-bar"
-  class="fixed bottom-(--app-bottom-nav-h) inset-x-0 z-40 hidden"
+  class="fixed bottom-(--app-bottom-nav-h) inset-x-0 z-40 hidden lg:left-64 lg:group-data-[sidebar-collapsed=true]:left-20"
   role="toolbar"
   aria-label="Bulk transaction actions"
 >
-  <div class="bg-surface border-t border-edge shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3 flex-wrap">
+  <div
+    class:list={[
+      'bg-surface border-t border-edge shadow-[0_-4px_20px_rgba(0,0,0,0.1)]',
+      APP_GUTTER_CLASS,
+    ]}
+  >
+    <div class:list={['py-3 flex items-center gap-3 flex-wrap', appContainerClass()]}>
       <Button
         type="button"
         variant="ghost"

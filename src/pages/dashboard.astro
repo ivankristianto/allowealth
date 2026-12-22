@@ -186,10 +186,7 @@ const periodLabel = `${currentMonthName} ${currentYear}`;
   userName={user?.name}
   currentDate={now}
 >
-  <div
-    class="@container max-w-7xl mx-auto @sm:px-2 @3xl:px-6 space-y-4 md:space-y-8"
-    data-testid="dashboard-page"
-  >
+  <div class="@container space-y-4 md:space-y-6" data-testid="dashboard-page">
     <!-- Error State -->
     {error && (
       <DashboardError
@@ -224,7 +221,7 @@ const periodLabel = `${currentMonthName} ${currentYear}`;
           />
         </div>
 
-        <div class="grid grid-cols-1 @3xl:grid-cols-3 gap-4 md:gap-8">
+        <div class="grid grid-cols-1 @3xl:grid-cols-3 gap-4 md:gap-6">
           <div class="@3xl:col-span-2">
             <RecentTransactionsList
               transactions={recentTransactions}
@@ -234,7 +231,7 @@ const periodLabel = `${currentMonthName} ${currentYear}`;
             />
           </div>
 
-          <div class="space-y-4 md:space-y-8">
+          <div class="space-y-4 md:space-y-6">
             <AccountsWidget
               accountTotals={accountTotalsByCurrency}
               debtTotals={debtTotalsByCurrency}

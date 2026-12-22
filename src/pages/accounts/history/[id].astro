@@ -37,7 +37,7 @@ const dateTime = new Intl.DateTimeFormat(undefined, {
   currentPath="/accounts"
   subtitle={`${formatAccountType(account.type)} · ${account.currency}${account.status === 'closed' ? ' · Closed' : ''}`}
 >
-  <div class="mx-auto max-w-7xl space-y-3 pb-10 lg:px-6">
+  <div class="space-y-3 pb-10">
     <Breadcrumb
       items={[
         { label: 'Accounts', href: '/accounts' },

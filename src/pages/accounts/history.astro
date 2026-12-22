@@ -21,7 +21,7 @@ const accounts = await accountService.findAll(user.workspaceId, { includeInactiv
 ---
 
 <ProtectedLayout title="Account History" currentPath={currentPath} subtitle="Track balance changes">
-  <div class="mx-auto max-w-7xl space-y-3 pb-10 lg:px-6">
+  <div class="space-y-3 pb-10">
     <Breadcrumb items={[{ label: 'Accounts', href: '/accounts' }, { label: 'History' }]} />
     {accounts.length ? (
       <ul
