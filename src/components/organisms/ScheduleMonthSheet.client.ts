@@ -69,7 +69,8 @@ export function stepMonth(sheet: HTMLElement, step: -1 | 1): void {
   showMonth(sheet, index, step);
 }
 
-export function openMonthSheet(sheet: HTMLDialogElement, index: number): void {
+export function openMonthSheet(sheet: HTMLDialogElement, bar: HTMLElement): void {
+  const index = Number(bar.dataset.ribbonIndex);
   if (sheet.open) return showMonth(sheet, index);
   showMonth(sheet, index);
   const release = claimOverlayEntry(() => sheet.close());
@@ -78,6 +79,7 @@ export function openMonthSheet(sheet: HTMLDialogElement, index: number): void {
     markRibbon(null);
   };
   sheet.style.removeProperty('transform');
+  bar.focus({ preventScroll: true });
   sheet.showModal();
 }
 
@@ -124,7 +126,9 @@ function bindMonthSwipe(sheet: HTMLDialogElement, signal: AbortSignal): void {
 }
 
 async function viewMonth(sheet: HTMLDialogElement, link: HTMLAnchorElement): Promise<void> {
+  const closed = new Promise((resolve) => sheet.addEventListener('close', resolve, { once: true }));
   sheet.close();
+  await closed;
   await afterOverlayHistory();
   const { navigate } = await import('astro:transitions/client');
   await navigate(link.href);
@@ -144,7 +148,7 @@ export function initMonthSheet(signal: AbortSignal): void {
       const bar = target.closest<HTMLElement>('[data-ribbon-index]');
       if (bar) {
         event.preventDefault();
-        return openMonthSheet(sheet, Number(bar.dataset.ribbonIndex));
+        return openMonthSheet(sheet, bar);
       }
       const step = target.closest<HTMLElement>('[data-month-sheet-step]');
       if (step && sheet.contains(step)) {

@@ -2,7 +2,7 @@
 import { CalendarX, ChevronLeft, ChevronRight, TriangleAlert, X } from '@lucide/astro';
 import type { ScheduleYearResponse } from '@/lib/contracts/schedule';
 import { formatExactCurrency } from '@/lib/formatting/currency';
-import { monthSummaries } from '@/lib/schedule/month-summary';
+import { monthSummaries, type MonthSummary } from '@/lib/schedule/month-summary';
 import {
   CELL_STATE_LABELS,
   MONTH_PHASE_LABELS,
@@ -34,6 +34,11 @@ const stepLabel = (index: number) => {
   const neighbour = data.months[index];
   if (neighbour) return `Show ${longMonth(neighbour.month)}`;
   return index < selected ? 'No earlier month' : 'No later month';
+};
+const countLine = (summary: MonthSummary) => {
+  const payments = `${plural(summary.payments, 'payment', 'payments')}, ${summary.received_payments} received.`;
+  if (summary.held_without_payment === 0) return payments;
+  return `${payments} ${plural(summary.held_without_payment, 'other holding pays', 'other holdings pay')} nothing this month.`;
 };
 const navButton =
   'button button-ghost button-square size-11 shrink-0 rounded-lg disabled:opacity-30';
@@ -86,10 +91,8 @@ const navButton =
     </div>
     <div class="flex h-8 items-end gap-1 px-2 pb-1" aria-hidden="true">
       {data.months.map((entry, index) => (
-        <button
-          type="button"
-          tabindex="-1"
-          class="group flex h-full min-w-0 flex-1 items-end"
+        <span
+          class="group flex h-full min-w-0 flex-1 cursor-pointer items-end"
           data-month-sheet-jump={index}
           data-current={index === selected ? '' : undefined}
         >
@@ -102,7 +105,7 @@ const navButton =
             style={`height: ${Math.max(heights[index]!, 12)}%`}
             title={longMonth(entry.month)}
           />
-        </button>
+        </span>
       ))}
     </div>
   </div>
@@ -161,10 +164,7 @@ const navButton =
                 </div>
               </dl>
               <p class="text-sm text-ink-muted" data-month-sheet-count>
-                {plural(summary.payments, 'payment', 'payments')}, {summary.received_payments}{' '}
-                received
-                {summary.held_without_payment > 0 &&
-                  `. ${plural(summary.held_without_payment, 'other holding pays', 'other holdings pay')} nothing this month`}
+                {countLine(summary)}
               </p>
               {summary.missed > 0 && (
                 <p class="flex items-start gap-1.5 text-sm text-ink" data-month-sheet-missed>

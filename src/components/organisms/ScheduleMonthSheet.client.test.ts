@@ -59,7 +59,7 @@ describe('schedule month sheet', () => {
           <h2 data-month-sheet-title></h2>
           <button type="button" data-month-sheet-step="1"></button>
         </div>
-        <div>${MONTHS.map((_, index) => `<button type="button" data-month-sheet-jump="${index}"></button>`).join('')}</div>
+        <div>${MONTHS.map((_, index) => `<span data-month-sheet-jump="${index}"></span>`).join('')}</div>
         <div data-month-sheet-track>${slides}</div>
       </dialog>`;
     routerSawPrevented = [];
@@ -90,12 +90,10 @@ describe('schedule month sheet', () => {
     document.querySelector(`[data-ribbon-index="${index}"]`)!.dispatchEvent(click);
     return click;
   };
-  const swipe = (dx: number, dy = 0) => {
-    const at = (x: number, y: number) => [
-      { clientX: x, clientY: y, identifier: 0, target: sheet() },
-    ];
+  const swipe = (dx: number, dy = 0, on: Element = sheet()) => {
+    const at = (x: number, y: number) => [{ clientX: x, clientY: y, identifier: 0, target: on }];
     const fire = (type: string, x: number, y: number) =>
-      sheet().dispatchEvent(
+      on.dispatchEvent(
         new TouchEvent(type, {
           bubbles: true,
           touches: type === 'touchend' ? [] : at(x, y),
@@ -154,6 +152,39 @@ describe('schedule month sheet', () => {
         bar.getAttribute('data-month-sheet-jump')
       )
     ).toEqual(['2']);
+  });
+
+  it('a modified click on a bar keeps the link behaviour', () => {
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true });
+    document.querySelector('[data-ribbon-index="1"]')!.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(false);
+    expect(sheet().open).toBe(false);
+  });
+
+  it('focus leaves a step button that turns disabled', () => {
+    tapBar(1);
+    step('1').focus();
+    step('1').click();
+    expect(step('1').disabled).toBe(true);
+    expect(document.activeElement).toBe(step('-1'));
+  });
+
+  it('on the top edge a sideways swipe turns the month and a downward swipe closes', () => {
+    tapBar(1);
+    const handle = sheet().querySelector('[data-month-sheet-handle]')!;
+    swipe(-80, 0, handle);
+    expect(title()).toBe('March 2031');
+    expect(sheet().open).toBe(true);
+    swipe(0, 200, handle);
+    expect(sheet().open).toBe(false);
+  });
+
+  it('Back has an entry while the sheet is open, and closing gives it up', async () => {
+    tapBar(0);
+    expect((history.state as Record<string, unknown> | null)?.overlayEntry).toBe(true);
+    sheet().close();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect((history.state as Record<string, unknown> | null)?.overlayEntry).toBeUndefined();
   });
 
   it('closing clears the ribbon mark', () => {
