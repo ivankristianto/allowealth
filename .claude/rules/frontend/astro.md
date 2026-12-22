@@ -188,10 +188,10 @@ function initComponent(signal: AbortSignal) {
 ### Complete Working Example
 
 ```typescript
-// src/components/organisms/RecurringPage.client.ts
+// src/components/organisms/ExamplePage.client.ts
 import { animate } from 'motion/mini';
 
-const CONTROLLER_KEY = '__recurringPageController';
+const CONTROLLER_KEY = '__examplePageController';
 
 // Window interface augmentation for type safety
 declare global {
@@ -200,7 +200,7 @@ declare global {
   }
 }
 
-function initRecurringPage() {
+function initExamplePage() {
   // Cleanup previous - abort on init pattern
   window[CONTROLLER_KEY]?.abort();
 
@@ -209,7 +209,7 @@ function initRecurringPage() {
   const { signal } = controller;
 
   // Query elements
-  const page = document.querySelector('[data-recurring-page]');
+  const page = document.querySelector('[data-example-page]');
   if (!page) return;
 
   const viewButtons = page.querySelectorAll('[data-view-option]');
@@ -229,13 +229,13 @@ function initRecurringPage() {
 
 // Run on initial load
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initRecurringPage, { once: true });
+  document.addEventListener('DOMContentLoaded', initExamplePage, { once: true });
 } else {
-  initRecurringPage();
+  initExamplePage();
 }
 
 // Re-run after ViewTransitions
-document.addEventListener('astro:page-load', initRecurringPage);
+document.addEventListener('astro:page-load', initExamplePage);
 ```
 
 ## Client Scripts

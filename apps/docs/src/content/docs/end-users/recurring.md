@@ -13,7 +13,7 @@ audience:
 Recurring transactions handle predictable money movement. Set up subscriptions, bills, and income once. Allowealth keeps upcoming occurrences visible and ready to review.
 
 ![Recurring Overview](https://images.allowealth.io/recurring-overview.png)
-_The Recurring page displays pending items and your full template list._
+_The Recurring page opens on the Queue, with what is due this month._
 
 ## The Four Views
 

@@ -135,23 +135,7 @@ const documentTitles: Record<RecurringView, string> = {
 };
 ---
 
-<ProtectedLayout
-  title="Recurring"
-  documentTitle={documentTitles[view]}
-  currentPath="/recurring"
-  headerSlotOnMobile={false}
->
-  <Fragment slot="header">
-    {view !== 'templates' && (
-      <PeriodNavigator
-        options={periodOptions}
-        selected={selectedPeriod}
-        ariaLabel="Select month"
-        inputName="month"
-        newestFirst
-      />
-    )}
-  </Fragment>
+<ProtectedLayout title="Recurring" documentTitle={documentTitles[view]} currentPath="/recurring">
   <NewRecurringButton slot="header-actions" />
 
   <div
@@ -161,23 +145,21 @@ const documentTitles: Record<RecurringView, string> = {
     data-currency={activeCurrency}
     data-convert-prefill={convertPrefill ? JSON.stringify(convertPrefill) : undefined}
   >
-    <div class="space-y-2">
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
       <RecurringViewNav
         active={view}
         carried={writeRecurringOverviewParams(new URLSearchParams(), overviewParams)}
       />
       {view !== 'templates' && (
-        <div class="lg:hidden">
-          <PeriodNavigator
-            options={periodOptions}
-            selected={selectedPeriod}
-            ariaLabel="Select month"
-            inputName="month"
-            className="justify-between sm:w-fit"
-            newestFirst
-            dense
-          />
-        </div>
+        <PeriodNavigator
+          options={periodOptions}
+          selected={selectedPeriod}
+          ariaLabel="Select month"
+          inputName="month"
+          className="w-full justify-between sm:w-fit"
+          newestFirst
+          dense
+        />
       )}
     </div>
 

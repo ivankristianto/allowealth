@@ -114,7 +114,7 @@ describe('schedule view helpers', () => {
     expect(ownerControl([])).toBe('none');
     expect(ownerControl(owners('Ayu'))).toBe('none');
     expect(ownerControl(owners('Ayu', 'Budi Fixture'))).toBe('buttons');
-    expect(ownerControl(owners('Ann', 'Abigail'))).toBe('menu');
+    expect(ownerControl(owners('Daniel', 'Sarah'))).toBe('buttons');
     expect(ownerControl(owners('Alexandria', 'Bartholomew'))).toBe('menu');
     expect(ownerControl(owners('Ayu One', 'Ayu Two'))).toBe('menu');
     expect(ownerControl(owners('Ayu', 'Budi', 'Cici'))).toBe('menu');

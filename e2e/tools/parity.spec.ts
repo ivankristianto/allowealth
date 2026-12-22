@@ -242,7 +242,6 @@ function navigation(action: (page: Page) => Promise<void>): (page: Page) => Prom
   return async (page) => {
     const before = page.url();
     await action(page);
-    // A soft navigation fires no load event, and waitForURL waits for one
     await expect.poll(() => page.url(), { timeout: 15_000 }).not.toBe(before);
     await page.waitForLoadState('domcontentloaded');
   };

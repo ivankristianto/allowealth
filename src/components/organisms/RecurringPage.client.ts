@@ -23,6 +23,7 @@ import {
   type RecurringTemplateTab,
 } from '@/lib/recurring/overview-params';
 import { isRecurringNavView, recurringViewHref } from '@/lib/recurring/view-nav';
+import { trackDuplicateWarning } from './duplicate-income-warning.client';
 import { bindOccurrenceActions, parseApiError } from './recurring-occurrence-actions.client';
 
 interface RecurringTemplatePrefill {
@@ -83,24 +84,9 @@ function syncViewLinks(): void {
   });
 }
 
-function trackDuplicateWarning(): () => void {
-  const warning = () => document.querySelector<HTMLDetailsElement>('[data-duplicate-incomes]');
-  const before = warning();
-  if (!before?.open) return () => {};
-  const hadFocus = before.contains(document.activeElement);
-  return () => {
-    const after = warning();
-    if (after) after.open = true;
-    if (!hadFocus) return;
-    const target =
-      after?.querySelector('summary') ??
-      document.querySelector<HTMLElement>('[data-recurring-view][aria-current="page"]');
-    target?.focus();
-  };
-}
-
 // The server moves a page past the end back to the last page; keep the URL on the page it shows
 function syncRenderedPage(): void {
+  if (!islands.region('templates')) return;
   const pagination = document.querySelector('#recurring-template-list-container [data-pagination]');
   const renderedPage = pagination ? Number(pagination.getAttribute('data-current-page')) : 1;
   if (Number.isFinite(renderedPage) && renderedPage > 0 && renderedPage !== state.page) {

@@ -100,7 +100,7 @@ export function ownerFirstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 
-const INLINE_OWNER_CHARACTERS = 8;
+const INLINE_OWNER_CHARACTERS = 11;
 
 export function ownerControl(owners: ReadonlyArray<{ name: string }>): 'none' | 'buttons' | 'menu' {
   if (owners.length < 2) return 'none';
