@@ -1,5 +1,6 @@
 ---
 import '@/styles/globals.css';
+import SignInScope from '@/components/atoms/SignInScope.astro';
 import { Lock } from '@lucide/astro';
 import { appLockSignOutIntent, boundSession, canRecoverAppLock } from '@/lib/app-lock/server';
 
@@ -20,6 +21,7 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Allowealth</title>
+    <SignInScope />
     <script src="/scripts/theme-init.js" is:inline></script>
   </head>
   <body class="min-h-dvh bg-surface text-ink">

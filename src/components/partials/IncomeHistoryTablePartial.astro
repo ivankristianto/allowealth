@@ -1,10 +1,12 @@
 ---
+import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import ReportTableScroll from '@/components/molecules/ReportTableScroll.astro';
 import { categoryColorClasses } from '@/lib/category-colors';
 import { formatCurrency } from '@/lib/formatting';
 import type { Currency } from '@/lib/constants/currency';
 import type { IncomeHistoryData } from '@/services/report.service';
-import { ChevronLeft, ChevronRight, Receipt } from '@lucide/astro';
+import { REPORT_HISTORY_PAGE_PARAM } from '@/lib/ui/pagination';
+import { Receipt } from '@lucide/astro';
 
 export interface Props {
   transactions: IncomeHistoryData['transactions'];
@@ -18,8 +20,6 @@ export interface Props {
 const { transactions, total, page, pageSize, currency, appliedFilters } = Astro.props;
 
 const totalPages = Math.ceil(total / pageSize);
-const hasPrev = page > 1;
-const hasNext = page < totalPages;
 
 const sourceTypeBadge = (type: string) => {
   const base =
@@ -45,19 +45,15 @@ const activeFilterLabels: string[] = [];
 if (appliedFilters.sourceType) activeFilterLabels.push(`Source: ${appliedFilters.sourceType}`);
 if (appliedFilters.userId) activeFilterLabels.push('Filtered by member');
 if (appliedFilters.categoryId) activeFilterLabels.push('Filtered by category');
-import Button from '@/components/atoms/Button.astro';
 ---
 
 <div
   data-history-table
-  data-history-current-page={page}
   class="bg-surface rounded-card border border-edge shadow-sm overflow-hidden"
 >
   <div class="px-3 py-3 sm:px-4 flex items-center justify-between">
     <div>
-      <h2 tabindex="-1" class="text-sm font-semibold text-ink">
-        Transaction history
-      </h2>
+      <h2 class="text-sm font-semibold text-ink">Transaction history</h2>
       <p class="text-xs text-ink-muted mt-1">
         {total} transactions · Page {page} of {totalPages || 1}
       </p>
@@ -135,36 +131,12 @@ import Button from '@/components/atoms/Button.astro';
     </table>
   </ReportTableScroll>
 
-  {/* Pagination Controls */}
-  {totalPages > 1 && (
-    <div class="px-3 sm:px-4 py-2 border-t border-edge flex flex-wrap items-center justify-between gap-2">
-      <p class="text-sm text-ink/60">
-        Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}
-      </p>
-      <div class="flex gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="rounded-lg border-0 min-h-11"
-          data-history-page="prev"
-          disabled={!hasPrev}
-          aria-label="Previous page"
-        >
-          <ChevronLeft class="w-4 h-4" />
-          Prev
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="rounded-lg border-0 min-h-11"
-          data-history-page="next"
-          disabled={!hasNext}
-          aria-label="Next page"
-        >
-          Next
-          <ChevronRight class="w-4 h-4" />
-        </Button>
-      </div>
-    </div>
-  )}
+  <PaginationPartial
+    label="Transaction history"
+    total={total}
+    limit={pageSize}
+    page={page}
+    totalPages={totalPages}
+    pageParam={REPORT_HISTORY_PAGE_PARAM}
+  />
 </div>

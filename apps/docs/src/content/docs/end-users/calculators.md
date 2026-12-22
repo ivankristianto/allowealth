@@ -51,7 +51,9 @@ Select **Stop comparing** to drop the kept scenario.
 
 ### Your numbers stay in this browser tab
 
-The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. They go away when you close the tab or sign out.
+The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. Signing out removes them from the tab where you sign out. In any other tab they are removed when it next shows the login page or a page of a new sign-in; until then, a calculator left open there still shows them. Closing a tab removes them too.
+
+A window or tab opened from the calculator, for example with your browser's Duplicate Tab, can start with a copy of the numbers.
 
 If your workspace has two currencies, the calculator uses the one selected in the header and keeps separate numbers for each.
 

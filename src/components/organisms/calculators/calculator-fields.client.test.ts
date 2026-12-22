@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { FieldRule } from '@/lib/calculators/scenario';
 import { useHappyDom } from '@/lib/test-helpers/happy-dom-globals';
-import { bindFields } from './calculator-fields.client';
+import { bindFields, rateNotch } from './calculator-fields.client';
 
 const RULES = {
   principal: { kind: 'amount' },
@@ -15,7 +15,7 @@ const dom = useHappyDom(`
     <div data-calc-field="principal"><input data-amount-input /><p data-field-error hidden></p></div>
     <div data-calc-field="rate">
       <input id="rate" data-rate-input /><p id="rate-error" hidden></p>
-      <input type="range" min="0" max="20" step="0.25" data-calc-slider />
+      <input type="range" min="0" max="20" step="0.0001" data-calc-slider />
     </div>
     <div data-calc-field="months">
       <input data-calc-part="years" /><input data-calc-part="months" /><p data-field-error hidden></p>
@@ -85,7 +85,7 @@ describe('calculator fields', () => {
     type(field('#rate'), '25');
     expect(slider.value).toBe('25');
     expect(Number(slider.max)).toBeGreaterThan(25);
-    type(slider, '24.75');
+    type(slider, '24.9999');
     expect(bound.rate!.read()).toBe('24.75');
     type(slider, '10');
     expect(Number(slider.max)).toBeGreaterThan(25);
@@ -125,5 +125,36 @@ describe('calculator fields', () => {
     bound.question!.write('time');
     expect(field('[value="time"]').checked).toBe(true);
     expect(bound.question!.read()).toBe('time');
+  });
+
+  test('a rate between quarter points is where the slider stands', () => {
+    const { field, type } = setUp();
+    const slider = field('[data-calc-field="rate"] [data-calc-slider]');
+    for (const rate of ['99.99', '99.9999', '6.13', '0.01']) {
+      type(field('#rate'), rate);
+      expect(slider.value).toBe(rate);
+    }
+  });
+});
+
+describe('rate notches', () => {
+  for (const [moved, from, notch] of [
+    [99.9899, 99.99, 99.75],
+    [6.1299, 6.13, 6],
+    [6.1301, 6.13, 6.25],
+    [0, 0.01, 0],
+    [5.0001, 5, 5.25],
+    [4.9999, 5, 4.75],
+    [99.7501, 99.75, 99.75],
+  ] as const) {
+    test(`a step from ${from} towards ${moved} lands on ${notch}`, () => {
+      expect(rateNotch(moved, from, false)).toBe(notch);
+    });
+  }
+
+  test('a drag snaps to the nearest quarter point without running ahead', () => {
+    expect(rateNotch(13.26, 13.25, true)).toBe(13.25);
+    expect(rateNotch(13.4, 13.25, true)).toBe(13.5);
+    expect(rateNotch(99.9999, 50, true)).toBe(99.75);
   });
 });

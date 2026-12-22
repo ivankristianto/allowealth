@@ -10,7 +10,7 @@ const { calculator, name, label, options } = Astro.props;
 const id = `${calculator}-${name}`;
 ---
 
-<div class="min-w-0" data-calc-field={name} data-calc-kind="choice">
+<div class="min-w-0" data-calc-field={name}>
   <label for={id} class="mb-1 block text-xs font-semibold">
     {label}
   </label>

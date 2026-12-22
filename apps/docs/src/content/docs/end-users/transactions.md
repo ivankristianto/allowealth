@@ -176,7 +176,8 @@ The transfer creates two linked transactions: an expense from the source account
 
 Transaction lists paginate when you have more than 25 records. Use the pagination controls at the bottom:
 
-- **Previous** / **Next** - Navigate pages
+- **Previous** / **Next** - Move one page
+- **First page** / **Last page** (double arrows) - Jump to either end
 - **Page indicator** - Shows current page and total pages
 
 ## Troubleshooting

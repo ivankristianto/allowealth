@@ -10,10 +10,7 @@ import {
   type ScenarioValues,
 } from '@/lib/calculators/scenario';
 import { loadStored, saveStored } from '@/lib/calculators/scenario-storage.client';
-import {
-  forgetStoredScenarios,
-  storedScenarioKey,
-} from '@/lib/calculators/stored-scenarios.client';
+import { storedScenarioKey } from '@/lib/calculators/stored-scenarios.client';
 import type { CalculatorView } from '@/lib/calculators/view';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { getCurrentMonthISO } from '@/lib/utils/date';
@@ -45,7 +42,6 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
   }));
   const tables = [...root.querySelectorAll<HTMLElement>('[data-calc-table]')];
 
-  forgetStoredScenarios({ except: signIn });
   const stored = loadStored(storageKey, definition);
   let current: ScenarioValues = stored.current ?? definition.example(currency);
   let own = stored.own;

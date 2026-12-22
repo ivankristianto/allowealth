@@ -27,7 +27,6 @@ describe('transactions island regions', () => {
     expect(page).toMatch(/<IslandRegion name="pagination">\s+<PaginationPartial/);
     expect(page).toContain('<TransactionListPartial');
     expect(page).not.toContain('No matching transactions');
-    expect(page).not.toContain('data-pagination-prev');
   });
 
   it('paints the filter chips with the partial a reload swaps in, named on the server', () => {

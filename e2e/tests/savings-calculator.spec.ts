@@ -34,6 +34,13 @@ test('answers how much to save a month and compares two terms', async ({ page })
   const comparison = page.getByRole('region', { name: 'Compared with the kept scenario' });
   await expect(comparison).toContainText('-Rp500.000');
   await expect(comparison).toContainText('+1 year');
+
+  await years(page).fill('0');
+  await panel(page).getByLabel('Months', { exact: true }).fill('6');
+  await expect(reader(page)).toHaveAttribute(
+    'aria-valuetext',
+    /^After 6 months, Put in Rp12\.000\.000.*Reached/
+  );
 });
 
 test('answers how long it takes and keeps the values of the other question', async ({ page }) => {

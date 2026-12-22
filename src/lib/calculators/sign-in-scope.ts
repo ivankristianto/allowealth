@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 export function signInScope(parts: {
   userId: string;
-  workspaceId: string;
+  workspaceId: string | null;
   sessionId: string;
 }): string {
   return createHash('sha256')
