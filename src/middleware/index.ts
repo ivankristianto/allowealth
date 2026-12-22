@@ -7,6 +7,7 @@
  * @see https://docs.astro.build/en/guides/middleware/#chaining-middleware
  */
 
+import type { MiddlewareHandler } from 'astro';
 import { sequence } from 'astro/middleware';
 import { withWorkspaceTimezones } from '@/lib/workspace-timezone-context';
 import { installerGuard } from './installer';
@@ -21,7 +22,9 @@ import { appLock } from './app-lock';
 import { hiddenDecimals } from './hidden-decimals';
 import { withWorkspaceContext } from '@/lib/workspace-context';
 
-export const onRequest = sequence(
+const READY_PATH = '/api/ready';
+
+const appMiddleware = sequence(
   (_context, next) => withWorkspaceTimezones(next),
   installerGuard,
   perfDebug,
@@ -36,3 +39,6 @@ export const onRequest = sequence(
   hiddenDecimals,
   routeGuard
 );
+
+export const onRequest: MiddlewareHandler = (context, next) =>
+  context.url.pathname === READY_PATH ? next() : appMiddleware(context, next);

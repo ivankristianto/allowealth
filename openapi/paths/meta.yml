@@ -1,5 +1,34 @@
 # API description endpoints
 paths:
+  /api/ready:
+    get:
+      tags: [Meta]
+      summary: Check that the server can take requests
+      description: >-
+        Answers 200 when the server can read its database and every migration of this release is
+        applied. A database that a newer release has already migrated also counts. The cache
+        (Redis) is not checked. The container health check uses this endpoint.
+      security: []
+      responses:
+        '200':
+          description: Ready
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: ready
+        '503':
+          description: The database cannot be read, or migrations are missing
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: not ready
   /api/openapi.json:
     get:
       tags: [Meta]

@@ -120,6 +120,17 @@ describe('prepareDatabase', () => {
     expect(backups()).toEqual([]);
   });
 
+  it('clears an abandoned partial backup when nothing is pending', () => {
+    const abandoned = `${dbPath}.pre-migration-20260101-000000.a.partial`;
+    runSqliteMigrations(dbPath, newRelease);
+    writeFileSync(abandoned, 'half');
+    utimesSync(abandoned, 1, 1);
+
+    prepareDatabase(dbPath, newRelease);
+
+    expect(backups()).toEqual([]);
+  });
+
   it('keeps no copy of a database that another container has just migrated', () => {
     const now = new Date('2026-01-01T00:00:00Z');
     runSqliteMigrations(dbPath, oldRelease);

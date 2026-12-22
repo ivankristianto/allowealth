@@ -303,6 +303,22 @@ docker volume rm allowealth-data
 docker compose -f docker/docker-compose.prod.yml up -d
 ```
 
+## Health check and shutdown
+
+The image checks `GET /api/ready`. It answers `200` when the server can read its database and every migration of the release is applied, and `503` otherwise. It needs no sign-in, returns no details and does not look at Redis: restarting the app does not bring Redis back.
+
+| Setting        | Value | Why                                                                                                    |
+| -------------- | ----- | ------------------------------------------------------------------------------------------------------ |
+| Start interval | 1 s   | A new container counts as healthy about a second after it starts to answer                             |
+| Start period   | 120 s | Failed checks do not count while a large database is backed up and migrated                            |
+| Interval       | 30 s  | Same as before                                                                                         |
+| Timeout        | 10 s  | One save can wait up to 5 s for the database write lock, and the server answers nothing else meanwhile |
+| Retries        | 5     | A server that is stuck for about three minutes counts as unhealthy; a shorter write lock does not      |
+
+Docker Engine 25 or newer uses the start interval. Older versions check every 30 seconds from the start.
+
+On `docker stop` the server refuses new connections, finishes open requests for up to 8 seconds, closes the database and exits with code 0. A stop during startup ends the backup or migration, leaves the database as it was before that step, and also exits with code 0. An unfinished copy is removed by the first start more than 10 minutes later. Keep the stop grace period at Docker's default of 10 seconds or higher. Use 30 seconds if other programs write to the database for long stretches, because each save that waits for the write lock can delay the shutdown by up to 5 seconds.
+
 ## Troubleshooting
 
 ### Container exits immediately

@@ -1,7 +1,10 @@
 #!/bin/sh
 set -e
 
-bun ./dist/scripts/prepare-database.js
+trap 'kill "$!" 2>/dev/null || true; wait; exit 0' TERM INT
+
+bun ./dist/scripts/prepare-database.js &
+wait "$!"
 
 echo "Starting Allowealth..."
-exec bun ./dist/server/entry.mjs
+exec bun /docker-serve.ts

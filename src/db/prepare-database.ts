@@ -80,7 +80,6 @@ export function backUpBeforeMigration(
   const backupPath = `${dbPath}.pre-migration-${backupTimestamp(now)}`;
   const partialPath = `${backupPath}.${crypto.randomUUID()}${PARTIAL_SUFFIX}`;
 
-  removeAbandonedBackups(dbPath);
   assertRoomForBackup(dbPath);
   try {
     backupDatabase(dbPath, partialPath);
@@ -102,6 +101,7 @@ export function backUpBeforeMigration(
 
 export function prepareDatabase(dbPath: string, migrationsFolder = MIGRATIONS_DIR): void {
   if (fileSize(dbPath) > 0) {
+    removeAbandonedBackups(dbPath);
     if (!hasPendingMigrations(dbPath, migrationsFolder)) {
       console.log('Database is up to date. No backup or migration needed.');
       return;
