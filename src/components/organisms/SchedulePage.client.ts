@@ -3,8 +3,11 @@
  * Every write reloads the page from the server, so no figure is computed in the browser.
  */
 import { setButtonLoading } from '@/lib/client-utils';
+import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { csrfFetch } from '@/lib/csrf-client';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
+import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
+import { attachRateFormatter, plainRate, rateError } from '@/lib/formatting/rate-input';
 import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
@@ -22,6 +25,7 @@ const TERM_FIELDS = [
   'purchase_price',
   'payout_account_id',
 ] as const;
+const AMOUNT_TERMS = ['principal', 'purchase_price'] as const;
 
 interface ApiError {
   error?: { message?: string; details?: Array<{ message?: string }> };
@@ -191,7 +195,48 @@ async function changeReceipt(button: HTMLElement): Promise<void> {
   await reload();
 }
 
-function openTerms(dialog: HTMLDialogElement, trigger: HTMLElement): void {
+function termsCurrency(code: string): Currency {
+  return isValidCurrency(code) ? code : 'IDR';
+}
+
+interface TermsNumbers {
+  showStoredIn: (currency: Currency) => void;
+  retypeIn: (currency: Currency) => void;
+}
+
+function attachTermsNumbers(form: HTMLFormElement, signal: AbortSignal): TermsNumbers {
+  const input = (name: string) => {
+    const control = form.elements.namedItem(name);
+    return control instanceof HTMLInputElement ? control : null;
+  };
+  const amounts = AMOUNT_TERMS.map(input).filter((field) => field !== null);
+  const rate = input('coupon_rate_pct');
+  let shownIn: Currency = 'IDR';
+  const amountHandles = amounts.map((field) => attachAmountFormatter(field, shownIn));
+  const rateHandle = rate ? attachRateFormatter(rate, shownIn) : null;
+  signal.addEventListener('abort', () => {
+    amountHandles.forEach((handle) => handle.cleanup());
+    rateHandle?.cleanup();
+  });
+  const showIn = (currency: Currency) => {
+    shownIn = currency;
+    amountHandles.forEach((handle) => handle.updateCurrency(currency));
+    rateHandle?.updateCurrency(currency);
+  };
+  return {
+    showStoredIn: showIn,
+    retypeIn: (currency) => {
+      for (const field of amounts) field.value = stripAmountFormatting(field.value, shownIn);
+      showIn(currency);
+    },
+  };
+}
+
+function openTerms(
+  dialog: HTMLDialogElement,
+  trigger: HTMLElement,
+  numbers: TermsNumbers | null
+): void {
   const form = dialog.querySelector<HTMLFormElement>('[data-terms-form]');
   const title = dialog.querySelector<HTMLElement>('[data-terms-title]');
   const accountField = dialog.querySelector<HTMLElement>('[data-terms-account-field]');
@@ -220,8 +265,12 @@ function openTerms(dialog: HTMLDialogElement, trigger: HTMLElement): void {
       ? (accountSelect.selectedOptions[0]?.textContent?.match(/\((\w{3})\)\s*$/)?.[1] ?? '')
       : '');
   limitPayoutAccounts(form, currencyOf());
+  numbers?.showStoredIn(termsCurrency(currencyOf()));
   if (!terms && accountSelect instanceof HTMLSelectElement) {
-    accountSelect.onchange = () => limitPayoutAccounts(form, currencyOf());
+    accountSelect.onchange = () => {
+      limitPayoutAccounts(form, currencyOf());
+      numbers?.retypeIn(termsCurrency(currencyOf()));
+    };
   }
   const payout = form.elements.namedItem('payout_account_id');
   const suggested = form.querySelector<HTMLElement>('[data-payout-suggested]');
@@ -235,6 +284,9 @@ function openTerms(dialog: HTMLDialogElement, trigger: HTMLElement): void {
     delete payout.dataset.chosen;
   }
   dialog.querySelector('[data-terms-error]')?.classList.add('hidden');
+  form
+    .querySelectorAll('[aria-invalid="true"]')
+    .forEach((field) => field.setAttribute('aria-invalid', 'false'));
   trigger.focus();
   dialog.showModal();
 }
@@ -317,16 +369,28 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
     );
     return;
   }
-  const currency =
+  const currency = termsCurrency(
     form.dataset.currency ||
-    (accountSelect instanceof HTMLSelectElement
-      ? (accountSelect.selectedOptions[0]?.textContent?.match(/\((\w{3})\)\s*$/)?.[1] ?? 'IDR')
-      : 'IDR');
+      (accountSelect instanceof HTMLSelectElement
+        ? (accountSelect.selectedOptions[0]?.textContent?.match(/\((\w{3})\)\s*$/)?.[1] ?? '')
+        : '')
+  );
   const text = (name: string) => String(data.get(name) ?? '').trim();
   const payoutField = form.elements.namedItem('payout_account_id');
   const payoutSelect = payoutField instanceof HTMLSelectElement ? payoutField : null;
   const optional = (name: string) => text(name) || null;
-  const amount = (name: string) => plainAmount(text(name), currency) || null;
+  const amount = (name: string) => stripAmountFormatting(text(name), currency) || null;
+  const rate = plainRate(text('coupon_rate_pct'));
+  const rateProblem = rate === '' ? null : rateError(rate, currency);
+  if (rateProblem) {
+    const rateField = form.elements.namedItem('coupon_rate_pct');
+    showError(
+      form.querySelector('[data-terms-error]'),
+      rateProblem,
+      rateField instanceof HTMLElement ? rateField : null
+    );
+    return;
+  }
 
   const failure = await send(
     `/api/accounts/${accountId}/schedule`,
@@ -335,7 +399,7 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
       instrument_group: text('instrument_group'),
       frequency: text('frequency'),
       principal: amount('principal') ?? '',
-      coupon_rate_pct: optional('coupon_rate_pct')?.replace(',', '.') ?? null,
+      coupon_rate_pct: rate || null,
       purchase_date: text('purchase_date'),
       maturity_date: optional('maturity_date'),
       first_payment_date: optional('first_payment_date'),
@@ -494,6 +558,8 @@ function initSchedulePage(signal: AbortSignal): void {
 
   const cellDialog = document.querySelector<HTMLDialogElement>('#schedule-cell-modal');
   const termsDialog = document.querySelector<HTMLDialogElement>('#schedule-terms-modal');
+  const termsForm = termsDialog?.querySelector<HTMLFormElement>('[data-terms-form]');
+  const termsNumbers = termsForm ? attachTermsNumbers(termsForm, signal) : null;
   const table = page.querySelector<HTMLTableElement>('[data-schedule-table]');
   if (table) ensureTabStop(table);
   const scroller = page.querySelector<HTMLElement>('[data-schedule-scroll]');
@@ -514,7 +580,7 @@ function initSchedulePage(signal: AbortSignal): void {
       if (edit && termsDialog) {
         edit.closest<HTMLElement>('[popover]')?.hidePopover();
         edit.closest<HTMLDialogElement>('#schedule-cell-modal')?.close();
-        return openTerms(termsDialog, edit);
+        return openTerms(termsDialog, edit, termsNumbers);
       }
       const reset = target.closest<HTMLElement>('[data-override-reset]');
       if (reset) return void resetOverride(reset);

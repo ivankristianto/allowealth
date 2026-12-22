@@ -23,6 +23,7 @@ import {
 import type { Currency } from '@/lib/constants/currency';
 import { isoDateSchema } from '@/lib/contracts/fire-analytics';
 import { INSTRUMENT_GROUPS, SCHEDULE_FREQUENCIES } from '@/lib/constants/schedule';
+import { RATE_PATTERN } from '@/lib/formatting/rate-input';
 import { nonNegativeAmountSchema, positiveAmountSchema } from '@/lib/validation/amount';
 
 export const instrumentGroupSchema = picklist(INSTRUMENT_GROUPS);
@@ -30,7 +31,7 @@ export const scheduleFrequencySchema = picklist(SCHEDULE_FREQUENCIES);
 
 const ratePctSchema = pipe(
   string(),
-  regex(/^\d{1,2}(\.\d{1,4})?$/, 'Rate must be a percentage with up to 4 decimal places'),
+  regex(RATE_PATTERN, 'Rate must be a percentage with up to 4 decimal places'),
   check((value) => Number(value) < 100, 'Rate must be below 100')
 );
 

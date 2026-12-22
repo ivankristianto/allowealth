@@ -4,6 +4,7 @@
  * SchedulePage.client fills it from the row that opened it, or leaves it blank to add one.
  */
 import { X } from '@lucide/astro';
+import AmountInput from '@/components/atoms/AmountInput.astro';
 import {
   INSTRUMENT_GROUPS,
   INSTRUMENT_GROUP_LABELS,
@@ -125,16 +126,17 @@ const hint = 'mt-1 text-xs text-ink-muted';
         <label for="terms-principal" class={label}>
           Principal
         </label>
-        <input
+        <AmountInput
           id="terms-principal"
           name="principal"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          class="input w-full font-mono tabular-nums"
+          className="font-mono tabular-nums"
           required
+          ariaDescribedBy="terms-principal-hint"
+          data-testid="schedule-terms-principal"
         />
-        <p class={hint}>Face value in the account's currency, digits only.</p>
+        <p id="terms-principal-hint" class={hint}>
+          Face value in the account's currency.
+        </p>
       </div>
       <div>
         <label for="terms-rate" class={label}>
@@ -147,8 +149,12 @@ const hint = 'mt-1 text-xs text-ink-muted';
           inputmode="decimal"
           autocomplete="off"
           class="input w-full font-mono tabular-nums"
+          aria-describedby="terms-rate-hint"
+          data-testid="schedule-terms-rate"
         />
-        <p class={hint}>As it lands in the bank. Leave empty when typed by hand.</p>
+        <p id="terms-rate-hint" class={hint}>
+          As it lands in the bank. Leave empty when typed by hand.
+        </p>
       </div>
 
       <div>
@@ -186,15 +192,16 @@ const hint = 'mt-1 text-xs text-ink-muted';
         <label for="terms-price" class={label}>
           Purchase price
         </label>
-        <input
+        <AmountInput
           id="terms-price"
           name="purchase_price"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          class="input w-full font-mono tabular-nums"
+          className="font-mono tabular-nums"
+          ariaDescribedBy="terms-price-hint"
+          data-testid="schedule-terms-price"
         />
-        <p class={hint}>Total paid. Stored for later, not used in any figure yet.</p>
+        <p id="terms-price-hint" class={hint}>
+          Total paid. Stored for later, not used in any figure yet.
+        </p>
       </div>
 
       <p class="hidden text-sm text-danger sm:col-span-2" role="alert" data-terms-error></p>

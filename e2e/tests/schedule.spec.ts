@@ -484,7 +484,7 @@ test('A rejected holding form stays open with its message and the typed terms', 
   await modal.locator('button[type="submit"]').click();
   await expect(error).toBeVisible();
   await expect(modal).toBeVisible();
-  await expect(modal.locator('[name="principal"]')).toHaveValue('123456789');
+  await expect(modal.locator('[name="principal"]')).toHaveValue(/^123([.,])456\1789$/);
   // Rejected with the first free account chosen: focus stays in the dialog, on the message
   await expect(error).toBeFocused();
   await page.keyboard.press('Escape');
@@ -506,7 +506,7 @@ test('A rejected holding form stays open with its message and the typed terms', 
   await expect(error).toBeVisible();
   await expect(error).not.toHaveText('');
   await expect(modal).toBeVisible();
-  await expect(modal.locator('[name="principal"]')).toHaveValue('987654321');
+  await expect(modal.locator('[name="principal"]')).toHaveValue('987.654.321');
   // The server does not say which field, so focus lands on the message
   await expect(error).toBeFocused();
   expect(posts).toEqual([]);

@@ -1,0 +1,63 @@
+import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
+
+export const RATE_PATTERN = /^\d{1,2}(\.\d{1,4})?$/;
+export const RATE_DECIMALS = 4;
+
+function separatorOf(currency: Currency): string {
+  return CURRENCY_META[currency].decimalSeparator;
+}
+
+export function formatRateForTyping(value: string, currency: Currency): string {
+  const cleaned = value.replace(/[^\d.,]/g, '');
+  const separatorAt = cleaned.search(/[.,]/);
+  if (separatorAt === -1) return cleaned;
+  const integer = cleaned.slice(0, separatorAt).replace(/\D/g, '') || '0';
+  const fraction = cleaned
+    .slice(separatorAt + 1)
+    .replace(/\D/g, '')
+    .slice(0, RATE_DECIMALS);
+  return `${integer}${separatorOf(currency)}${fraction}`;
+}
+
+export function formatRateForDisplay(stored: string, currency: Currency): string {
+  return stored.replace('.', separatorOf(currency));
+}
+
+export function plainRate(value: string): string {
+  return value.trim().replace(',', '.');
+}
+
+export function rateError(plain: string, currency: Currency): string | null {
+  if (RATE_PATTERN.test(plain)) return null;
+  const separator = separatorOf(currency);
+  return `Type the rate as a number below 100, with up to ${RATE_DECIMALS} decimals, for example 6${separator}25.`;
+}
+
+export interface RateFormatterHandle {
+  cleanup: () => void;
+  updateCurrency: (currency: Currency) => void;
+}
+
+export function attachRateFormatter(
+  input: HTMLInputElement,
+  currency: Currency
+): RateFormatterHandle {
+  let current = currency;
+  function handleInput() {
+    const before = input.value;
+    const caret = input.selectionStart ?? before.length;
+    const formatted = formatRateForTyping(before, current);
+    if (formatted === before) return;
+    input.value = formatted;
+    const next = Math.max(0, caret + (formatted.length - before.length));
+    input.setSelectionRange(next, next);
+  }
+  input.addEventListener('input', handleInput);
+  return {
+    cleanup: () => input.removeEventListener('input', handleInput),
+    updateCurrency: (next: Currency) => {
+      input.value = formatRateForDisplay(plainRate(input.value), next);
+      current = next;
+    },
+  };
+}
