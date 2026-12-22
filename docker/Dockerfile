@@ -18,8 +18,6 @@ COPY . .
 # Build the Node.js standalone server
 RUN bun run build
 
-# Bundle the maintenance scripts (seed, empty) so they can run inside the
-# slim runtime image without the source tree.
 RUN bun run build:scripts
 
 # ─── Stage 3: Production dependencies only ──────────────────────────────────

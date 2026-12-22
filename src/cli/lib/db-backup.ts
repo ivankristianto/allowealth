@@ -195,6 +195,7 @@ export function backupDatabase(sourcePath: string, destPath: string): void {
     mkdirSync(dirname(destPath), { recursive: true });
     const source = new Database(sourcePath, { readonly: true });
     try {
+      source.run('PRAGMA busy_timeout = 5000');
       source.query('VACUUM INTO ?').run(destPath);
     } finally {
       source.close();

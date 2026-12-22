@@ -18,7 +18,7 @@
     "landing:deploy": "bun run landing:build && bun run --cwd apps/site wrangler pages deploy",
     "build": "astro build",
     "build:analyze": "bun run build && echo '\n📊 Bundle analysis available at dist/stats.html'",
-    "build:scripts": "NODE_ENV=production bun build src/db/seed/index.ts --target=bun --outfile=dist/scripts/seed.js && NODE_ENV=production bun build src/db/empty.ts --target=bun --outfile=dist/scripts/empty.js",
+    "build:scripts": "NODE_ENV=production bun build src/db/seed/index.ts --target=bun --outfile=dist/scripts/seed.js && NODE_ENV=production bun build src/db/empty.ts --target=bun --outfile=dist/scripts/empty.js && NODE_ENV=production bun build src/db/prepare-database.ts --target=bun --outfile=dist/scripts/prepare-database.js",
     "docker:start": "./scripts/docker-start.sh",
     "docker:seed": "./scripts/docker-seed.sh",
     "docker:stop": "docker compose -f docker/docker-compose.yml down",
