@@ -187,15 +187,19 @@ months before it. The default run adds:
 
 - **2 users** in one workspace: an admin (`demo@example.com`) and a member (`member@example.com`)
 - **21 budget categories** (6 income, 15 expense) and monthly budgets
-- **About 740 transactions**, including USD income and spending on `DBS - 5521`, quarterly USD to
+- **About 700 transactions**, including USD income and spending on `DBS - 5521`, quarterly USD to
   IDR exchanges, and credit card bill payments (older statements paid in full; the latest one
   partly paid, or unpaid when the anchor falls within three days after its statement date)
-- **22 accounts** with balance history, update reminders, month-end snapshots and one custom
+- **23 accounts** with balance history, update reminders, month-end snapshots and one custom
   account category
-- **9 recurring templates**: active, paused, cancelled and an installment plan
+- **3 time deposits** in the Time Deposit category: one matured 4 days before the anchor (ready to
+  roll over or close), one maturing 9 days after it, and one paying monthly interest with received
+  payments
+- **9 recurring templates**: active, paused, cancelled and an installment plan, with last
+  month's Netflix bill left unpaid
 - **Investment cashflows** (contributions, a withdrawal and valuations) for cost basis and returns
 - **12 monthly USD to IDR exchange rates**, 2 sinking funds and a FIRE plan
-- **5 holding schedules** (bonds and time deposits) with a rate change, a hand-edited month and
+- **6 holding schedules** (bonds and time deposits) with a rate change, a hand-edited month and
   receipt links; dividends show as passive income on Schedule
 
 The data is reproducible. Dates follow an anchor date (`--anchor=YYYY-MM-DD`, default today in

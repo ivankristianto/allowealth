@@ -143,6 +143,36 @@ const FEATURE_COVERAGE: Array<[feature: string, sql: string]> = [
     'time deposit schedules',
     "SELECT COUNT(*) AS count FROM account_schedules WHERE instrument_group = 'time_deposit'",
   ],
+  ...(
+    [
+      ['matured', `s.maturity_date <= '${ANCHOR}'`],
+      [
+        'maturing within a month',
+        `s.maturity_date > '${ANCHOR}' AND s.maturity_date <= date('${ANCHOR}', '+1 month')`,
+      ],
+      ['maturing later', `s.maturity_date > date('${ANCHOR}', '+1 month')`],
+    ] as const
+  ).map(([state, condition]): [string, string] => [
+    `time deposit account, ${state}`,
+    `SELECT COUNT(*) AS count FROM accounts a
+     JOIN account_categories c ON c.id = a.category_id AND c.name = 'Time Deposit' AND c.is_system = 1
+     JOIN account_schedules s ON s.account_id = a.id AND s.instrument_group = 'time_deposit'
+     WHERE a.type = 'time_deposit' AND ${condition}`,
+  ]),
+  [
+    'monthly time deposit with received interest',
+    `SELECT COUNT(*) AS count FROM accounts a
+     JOIN account_schedules s ON s.account_id = a.id AND s.frequency = 'monthly'
+     WHERE a.type = 'time_deposit' AND s.payout_account_id IS NOT NULL
+       AND EXISTS (SELECT 1 FROM schedule_receipts r WHERE r.account_id = a.id)`,
+  ],
+  [
+    "last month's unpaid recurring bill",
+    `SELECT COUNT(*) AS count FROM recurring_occurrences o
+     JOIN recurring_templates t ON t.id = o.template_id
+     WHERE t.type = 'expense' AND t.status = 'active' AND o.status = 'pending'
+       AND substr(o.due_date, 1, 7) = strftime('%Y-%m', date('${ANCHOR}', 'start of month', '-1 month'))`,
+  ],
   ['schedule rate change', 'SELECT COUNT(*) AS count FROM account_rate_steps'],
   ['schedule hand-edited month', 'SELECT COUNT(*) AS count FROM account_schedule_overrides'],
   ['schedule receipt links', 'SELECT COUNT(*) AS count FROM schedule_receipts'],

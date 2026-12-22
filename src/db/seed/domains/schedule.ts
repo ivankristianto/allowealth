@@ -5,7 +5,7 @@
  * one rate change, and receipt links for the coupon income already seeded.
  */
 
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray } from 'drizzle-orm';
 import { seedId, seedNow, anchorIso } from '../lib/run';
 import { db } from '@/db';
 import {
@@ -15,7 +15,9 @@ import {
   scheduleReceipts,
   transactions,
 } from '@/db/schema';
-import { addMonths } from '@/lib/finance/months';
+import { addMonths, shiftDate } from '@/lib/finance/months';
+import { addDaysISO } from '@/lib/utils/date';
+import { CURRENT_ACCOUNT_NAME } from '../data/accounts';
 
 type ScheduleInsert = typeof accountSchedules.$inferInsert;
 type Terms = Omit<ScheduleInsert, 'account_id' | 'workspace_id' | 'created_by_user_id'>;
@@ -34,7 +36,15 @@ export async function seedSchedules(
   const day = (monthOffset: number, dayOfMonth: string) =>
     `${addMonths(currentMonth, monthOffset)}-${dayOfMonth}`;
 
-  const holdings: Array<{ account: string; receiptCategory?: string; terms: Terms }> = [
+  const maturesSoon = addDaysISO(anchorIso(), 9);
+  const matured = addDaysISO(anchorIso(), -4);
+
+  const holdings: Array<{
+    account: string;
+    receiptCategory?: string;
+    payoutAccount?: string;
+    terms: Terms;
+  }> = [
     {
       account: 'SBR012 Bond',
       receiptCategory: 'Bonds',
@@ -75,14 +85,15 @@ export async function seedSchedules(
     {
       account: 'Mandiri Deposit - 1122',
       receiptCategory: 'Fixed Deposits',
+      payoutAccount: CURRENT_ACCOUNT_NAME,
       terms: {
         instrument_group: 'time_deposit',
         principal: '50000000',
         coupon_rate_pct: '4.25',
         frequency: 'monthly',
-        first_payment_date: day(-5, '11'),
-        purchase_date: day(-6, '11'),
-        maturity_date: day(6, '11'),
+        first_payment_date: day(-8, '11'),
+        purchase_date: day(-9, '11'),
+        maturity_date: day(3, '11'),
       },
     },
     {
@@ -92,8 +103,20 @@ export async function seedSchedules(
         principal: '120000000',
         coupon_rate_pct: '4.4',
         frequency: 'at_maturity',
-        purchase_date: day(-2, '03'),
-        maturity_date: day(4, '03'),
+        purchase_date: shiftDate(maturesSoon, -3),
+        maturity_date: maturesSoon,
+      },
+    },
+    {
+      account: 'BNI Deposit - 3307',
+      payoutAccount: CURRENT_ACCOUNT_NAME,
+      terms: {
+        instrument_group: 'time_deposit',
+        principal: '25000000',
+        coupon_rate_pct: '3.75',
+        frequency: 'at_maturity',
+        purchase_date: shiftDate(matured, -1),
+        maturity_date: matured,
       },
     },
   ];
@@ -110,6 +133,7 @@ export async function seedSchedules(
       workspace_id: workspaceId,
       created_by_user_id: userId,
       ...holding.terms,
+      payout_account_id: holding.payoutAccount ? accountMap.get(holding.payoutAccount) : null,
       ...stamps,
     }))
   );
@@ -143,16 +167,27 @@ export async function seedSchedules(
   for (const holding of seeded) {
     const categoryId = holding.receiptCategory && categoryMap.get(holding.receiptCategory);
     if (!categoryId) continue;
-    const receipts = await db
-      .select({ id: transactions.id })
+    const incomes = await db
+      .select({ id: transactions.id, date: transactions.transaction_date })
       .from(transactions)
       .where(
         and(
           eq(transactions.workspace_id, workspaceId),
           eq(transactions.type, 'income'),
-          inArray(transactions.category_id, [categoryId])
+          inArray(transactions.category_id, [categoryId]),
+          gte(
+            transactions.transaction_date,
+            new Date(`${addDaysISO(holding.terms.purchase_date, 1)}T00:00:00.000Z`)
+          )
         )
-      );
+      )
+      .orderBy(asc(transactions.transaction_date), asc(transactions.id));
+    const receiptByMonth = new Map<string, string>();
+    for (const income of incomes) {
+      const month = income.date.toISOString().slice(0, 7);
+      if (!receiptByMonth.has(month)) receiptByMonth.set(month, income.id);
+    }
+    const receipts = [...receiptByMonth.values()].map((id) => ({ id }));
     if (receipts.length === 0) continue;
     await db.insert(scheduleReceipts).values(
       receipts.map((receipt) => ({

@@ -207,7 +207,7 @@ export async function seedRecurringData(
     if (firstPast) await confirmOccurrence(firstPast);
 
     const secondPast = pastOccurrences[1];
-    if (secondPast) {
+    if (secondPast && !seedTemplate.leavePastUnpaid) {
       await db
         .update(recurringOccurrences)
         .set({

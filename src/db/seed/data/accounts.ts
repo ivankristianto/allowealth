@@ -110,14 +110,20 @@ export const getAccountTypes = (): AccountSeed[] => [
   },
   {
     name: 'BCA Deposit - 9912',
-    type: 'bank_account',
+    type: 'time_deposit',
     balance: 120_000_000,
     currency: SEEDER_CONFIG.PRIMARY_CURRENCY,
   },
   {
     name: 'Mandiri Deposit - 1122',
-    type: 'bank_account',
+    type: 'time_deposit',
     balance: 50_000_000,
+    currency: SEEDER_CONFIG.PRIMARY_CURRENCY,
+  },
+  {
+    name: 'BNI Deposit - 3307',
+    type: 'time_deposit',
+    balance: 25_000_000,
     currency: SEEDER_CONFIG.PRIMARY_CURRENCY,
   },
   {

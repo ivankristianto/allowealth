@@ -54,12 +54,6 @@ const TRANSFER_TEMPLATES = [
     amount: [1_500_000, 4_000_000] as [number, number],
     description: 'Emergency Fund Top-up',
   },
-  {
-    from: CURRENT_ACCOUNT_NAME,
-    to: 'BCA Deposit - 9912',
-    amount: [2_500_000, 10_000_000] as [number, number],
-    description: 'Fixed Deposit Addition',
-  },
 ];
 
 function clamp(value: number, min: number, max: number): number {

@@ -20,6 +20,7 @@ export interface RecurringTemplateSeed {
   startingOccurrenceNumber?: number;
   description?: string;
   status?: 'active' | 'paused' | 'completed' | 'cancelled';
+  leavePastUnpaid?: boolean;
 }
 
 export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
@@ -42,6 +43,7 @@ export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
     account: 'BCA Credit Card',
     totalOccurrences: 12,
     start: { months: -6, day: 1 },
+    leavePastUnpaid: true,
   },
   {
     name: 'Family Gadget Installment',
@@ -80,7 +82,7 @@ export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
   {
     name: 'Fixed Deposit Interest',
     type: 'income',
-    amount: '950000',
+    amount: '177000',
     dayOfMonth: 11,
     category: 'Fixed Deposits',
     account: 'BCA - 2332',

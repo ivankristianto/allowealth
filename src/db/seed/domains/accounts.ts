@@ -49,6 +49,8 @@ function calculateHistoricalBalance(
 ): number {
   const isDebtAccount = deriveAccountClass(accountConfig.type) === 'debt';
 
+  if (accountConfig.type === 'time_deposit') return accountConfig.balance;
+
   if (isDebtAccount) {
     const debtFactor = 1 + monthsAgo * 0.04;
     return accountConfig.balance * debtFactor * variationRatio;
