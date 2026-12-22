@@ -16,6 +16,7 @@ import {
   accountCategoryService,
   accountService,
   creditCardBillService,
+  timeDepositService,
   transactionService,
   workspaceMetaService,
   workspaceService,
@@ -231,7 +232,7 @@ export async function loadAccountsView(input: AccountsViewInput) {
         categoryNamesById: new Map(categories.map((category) => [category.id, category.name])),
         perf,
       },
-      { accountService, transactionService }
+      { accountService, transactionService, timeDepositService }
     ),
     accountService.countClosed(workspaceId, ownerUserId),
     accountService.findAll(

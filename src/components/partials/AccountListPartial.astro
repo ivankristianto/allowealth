@@ -1,20 +1,17 @@
 ---
-/**
- * The accounts list: one header per account class, then its rows. The page wraps it in a card;
- * on phones the card is full bleed so the headers can stick under the app header.
- */
-
 import AccountRow from '../molecules/AccountRow.astro';
 import EmptyState from '../atoms/EmptyState.astro';
 import { describeCheck, type AccountCheck } from '@/lib/accounts/account-checks';
 import { buildAccountRow, formatAccountBalance } from '@/lib/utils/account-row';
 import type { UpcomingCardBill } from '@/lib/recurring/card-bills';
 import { calculateGroupTotalsByCurrency } from '@/lib/utils/account';
-import type { AccountClass, AccountOutput } from '@/lib/types/account';
+import type { AccountOutput } from '@/lib/types/account';
+import type { AccountGroupKey } from '@/services/account-page-data.service';
+import type { DepositTerm } from '@/lib/contracts/time-deposit';
 import type { Currency } from '@/lib/constants/currency';
 
 export interface AccountGroup {
-  groupKey: AccountClass;
+  groupKey: AccountGroupKey;
   label: string;
   accounts: AccountOutput[];
 }
@@ -33,6 +30,7 @@ export interface Props {
   /** This month's "Needs a look" checks; each row's panel repeats its own */
   checks?: AccountCheck[];
   payBills?: Record<string, UpcomingCardBill>;
+  depositTerms?: ReadonlyMap<string, DepositTerm>;
 }
 
 const {
@@ -46,6 +44,7 @@ const {
   defaultCategoryId = '',
   checks = [],
   payBills = {},
+  depositTerms = new Map(),
 } = Astro.props;
 const checkByAccount = new Map(checks.map((check) => [check.accountId, describeCheck(check)]));
 
@@ -149,6 +148,8 @@ const amountChars = Math.max(
             readOnly={readOnly}
             check={checkByAccount.get(account.id) ?? null}
             payBill={payBills[account.id] ?? null}
+            deposit={depositTerms.get(account.id) ?? null}
+            todayIso={todayIso}
           />
         ))}
       </div>
