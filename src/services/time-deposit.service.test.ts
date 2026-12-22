@@ -333,6 +333,21 @@ describe('time deposits', () => {
       expect(db().select().from(schema.scheduleReceipts).all()).toEqual([]);
     });
 
+    test('waits until the earlier open months of the term are recorded', async () => {
+      const { id } = await createDeposit({
+        frequency: 'monthly',
+        purchase_date: '2026-06-05',
+        maturity_date: '2026-12-05',
+      });
+
+      const caught = await refusal(() =>
+        deposits.close(ws, user, id, { landing_account_id: bank, interest: null }, NOW)
+      );
+
+      expect(caught).toBeInstanceOf(ServiceError);
+      expect(accountRow(id)).toMatchObject({ status: 'active', balance: '100000000' });
+    });
+
     test('refuses to send the money to a non-liquid account', async () => {
       const { id } = await createDeposit({
         frequency: 'at_maturity',
