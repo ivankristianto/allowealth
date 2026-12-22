@@ -1,4 +1,5 @@
 import { authClient } from '@/lib/auth/client';
+import { forgetStoredCalculators } from '@/lib/calculators/forget-stored.client';
 import {
   confirmAppLock,
   appLockRequest,
@@ -104,6 +105,7 @@ if (root?.dataset.activeSession === 'true') {
       const result = await appLockRequest({ operation: 'sign-out' });
       if (!result.ok) throw new Error('Sign-out failed');
       updateSignOutPending(false);
+      forgetStoredCalculators();
       location.replace('/login');
     } catch {
       status.textContent = 'Could not sign out. Reconnect and try again.';

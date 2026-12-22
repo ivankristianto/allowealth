@@ -21,7 +21,6 @@ openapi/
 │   ├── forecast.yml                 # Forecast endpoints
 │   ├── recurring.yml                # Recurring templates, occurrences, calendar and stats
 │   ├── schedule.yml                 # Investment schedule, receipt links and the expenses year view
-│   ├── calculators.yml              # Calculator endpoints (JSON or rendered HTML partial)
 │   ├── reports.yml                  # Reports endpoints
 │   ├── exchange-rates.yml           # Monthly exchange rate endpoints
 │   ├── sinking-funds.yml            # Sinking funds and safe-to-spend

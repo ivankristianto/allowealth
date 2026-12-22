@@ -2,6 +2,7 @@
 export interface Tab {
   id: string;
   label: string;
+  shortLabel?: string;
 }
 
 export interface Props {
@@ -28,9 +29,17 @@ const { activeTab, tabs, label } = Astro.props;
       id={`${tab.id}-tab`}
       tabindex={activeTab === tab.id ? 0 : -1}
       class="min-h-11 cursor-pointer rounded-t-lg border-b-2 border-transparent px-2 text-xs font-semibold text-ink-muted hover:bg-surface-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-selected:border-accent aria-selected:bg-surface aria-selected:text-primary"
+      aria-label={tab.shortLabel && tab.label}
       data-tab-id={tab.id}
     >
-      {tab.label}
+      {tab.shortLabel ? (
+        <>
+          <span class="sm:hidden">{tab.shortLabel}</span>
+          <span class="max-sm:hidden">{tab.label}</span>
+        </>
+      ) : (
+        tab.label
+      )}
     </button>
   ))}
 </div>

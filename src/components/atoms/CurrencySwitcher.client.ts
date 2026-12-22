@@ -5,6 +5,8 @@
  * Uses document-level event delegation so it survives Astro page transitions.
  */
 
+import { linksCarryCurrency } from '@/lib/ui/linked-currency';
+
 const COOKIE_NAME = 'activeCurrency';
 const COOKIE_MAX_AGE = 31536000;
 const INIT_KEY = '__currencySwitcherInit';
@@ -36,7 +38,7 @@ function handleCurrencySwitch(event: Event): void {
 
   // Remove ?currency= from URL if present, then reload
   const url = new URL(window.location.href);
-  if (/^\/reports(?:\/|$)/.test(url.pathname)) url.searchParams.set('currency', currency);
+  if (linksCarryCurrency(url.pathname)) url.searchParams.set('currency', currency);
   else url.searchParams.delete('currency');
   window.location.href = url.toString();
 }

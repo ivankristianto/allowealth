@@ -113,7 +113,7 @@ describe('fetchPartial', () => {
     calls = [];
     respond = () => new Response('<p>ok</p>');
 
-    await partials.fetchPartial('/api/calculators/compound', {
+    await partials.fetchPartial('/api/example', {
       method: 'POST',
       json: { years: 5 },
     });

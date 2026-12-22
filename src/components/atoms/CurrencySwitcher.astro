@@ -11,6 +11,7 @@
  */
 
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { linksCarryCurrency } from '@/lib/ui/linked-currency';
 
 interface Props {
   primaryCurrency: Currency;
@@ -24,7 +25,9 @@ const reportPage = /^\/reports(?:\/|$)/.test(Astro.url.pathname);
 // Determine active currency from cookie
 let activeCurrency: Currency = primaryCurrency;
 if (showSwitcher) {
-  const requested = reportPage ? Astro.url.searchParams.get('currency') : null;
+  const requested = linksCarryCurrency(Astro.url.pathname)
+    ? Astro.url.searchParams.get('currency')
+    : null;
   const cookieValue =
     requested && (requested === primaryCurrency || requested === secondaryCurrency)
       ? requested

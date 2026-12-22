@@ -1,0 +1,88 @@
+import { describe, expect, test } from 'bun:test';
+import type { FieldRule } from '@/lib/calculators/scenario';
+import { useHappyDom } from '@/lib/test-helpers/happy-dom-globals';
+import { bindFields } from './calculator-fields.client';
+
+const RULES = {
+  principal: { kind: 'amount' },
+  rate: { kind: 'rate' },
+  months: { kind: 'term' },
+} satisfies Record<string, FieldRule>;
+
+const dom = useHappyDom(`
+  <form>
+    <div data-calc-field="principal"><input data-amount-input /><p data-field-error hidden></p></div>
+    <div data-calc-field="rate">
+      <input id="rate" data-rate-input /><p id="rate-error" hidden></p>
+      <input type="range" min="0" max="20" step="0.25" data-calc-slider />
+    </div>
+    <div data-calc-field="months">
+      <input data-calc-part="years" /><input data-calc-part="months" /><p data-field-error hidden></p>
+      <input type="range" min="1" max="40" data-calc-slider />
+    </div>
+  </form>`);
+
+function setUp() {
+  const document = dom.window().document as unknown as Document;
+  const field = (selector: string) => document.querySelector<HTMLInputElement>(selector)!;
+  const type = (input: HTMLInputElement, value: string) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const paste = (input: HTMLInputElement, text: string) => {
+    const event = new Event('paste', { bubbles: true, cancelable: true });
+    Object.assign(event, { clipboardData: { getData: () => text } });
+    input.setSelectionRange(0, input.value.length);
+    input.dispatchEvent(event);
+  };
+  return { field, type, paste, bound: bindFields(document.querySelector('form')!, RULES, 'IDR') };
+}
+
+describe('calculator fields', () => {
+  test('an amount groups while typing and reads back as a plain value', () => {
+    const { field, type, bound } = setUp();
+    type(field('[data-amount-input]'), '12500000,5');
+    expect(field('[data-amount-input]').value).toBe('12.500.000,5');
+    expect(bound.principal!.read()).toBe('12500000.5');
+  });
+
+  test('a pasted amount keeps its value in either notation', () => {
+    const { field, paste, bound } = setUp();
+    paste(field('[data-amount-input]'), '1,234.50');
+    expect(bound.principal!.read()).toBe('1234.5');
+    paste(field('[data-amount-input]'), 'Rp9.876.543');
+    expect(field('[data-amount-input]').value).toBe('9.876.543');
+  });
+
+  test('pasted text that is not an amount is refused, not rewritten', () => {
+    const { field, paste, bound } = setUp();
+    bound.principal!.write('5000');
+    paste(field('[data-amount-input]'), '1.234,567.89');
+    expect(bound.principal!.read()).toBe('5000');
+    expect(field('[data-field-error]').hidden).toBe(false);
+    expect(field('[data-amount-input]').getAttribute('aria-invalid')).toBe('true');
+  });
+
+  test('the rate and its slider follow each other', () => {
+    const { field, type, bound } = setUp();
+    const slider = field('[data-calc-field="rate"] [data-calc-slider]');
+    type(field('#rate'), '6.25');
+    expect(field('#rate').value).toBe('6,25');
+    expect(slider.value).toBe('6.25');
+    type(slider, '7.5');
+    expect(field('#rate').value).toBe('7,5');
+    expect(bound.rate!.read()).toBe('7.5');
+  });
+
+  test('years and months read as one term, and the slider keeps the months', () => {
+    const { field, type, bound } = setUp();
+    expect(bound.months!.read()).toBe('');
+    bound.months!.write('30');
+    expect(field('[data-calc-part="years"]').value).toBe('2');
+    expect(field('[data-calc-part="months"]').value).toBe('6');
+    type(field('[data-calc-field="months"] [data-calc-slider]'), '10');
+    expect(bound.months!.read()).toBe('126');
+    type(field('[data-calc-part="years"]'), 'x3');
+    expect(bound.months!.read()).toBe('42');
+  });
+});

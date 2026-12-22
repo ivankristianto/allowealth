@@ -1,0 +1,25 @@
+---
+interface Props {
+  calculator: string;
+  name: string;
+  label: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+}
+
+const { calculator, name, label, value, options } = Astro.props;
+const id = `${calculator}-${name}`;
+---
+
+<div class="min-w-0" data-calc-field={name} data-calc-kind="choice">
+  <label for={id} class="mb-1 block text-xs font-semibold">
+    {label}
+  </label>
+  <select id={id} name={name} class="select min-h-11 w-full" autocomplete="off">
+    {options.map((option) => (
+      <option value={option.value} selected={option.value === value}>
+        {option.label}
+      </option>
+    ))}
+  </select>
+</div>

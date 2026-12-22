@@ -1,0 +1,47 @@
+---
+import type { Currency } from '@/lib/constants/currency';
+import CalculatorToneText from './CalculatorToneText.astro';
+
+interface Props {
+  id: string;
+  title: string;
+  currency: Currency;
+}
+
+const { id, title, currency } = Astro.props;
+---
+
+<figure class="space-y-1" data-calc-chart={id}>
+  <div class="flex min-h-11 items-center justify-between gap-3">
+    <figcaption class="text-base font-semibold text-primary" data-calc-chart-title>
+      {title}
+    </figcaption>
+    <slot />
+  </div>
+  <p
+    class="flex min-h-10 flex-wrap content-start gap-x-4 text-xs text-ink-muted"
+    data-calc-readout
+  ></p>
+  <template data-calc-readout-template>
+    <CalculatorToneText value="" />
+  </template>
+  <p class="text-xs text-ink-muted" data-calc-axis>
+    {currency}
+  </p>
+  <div
+    class="relative h-48 touch-pan-y rounded-lg has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent sm:h-64"
+    data-calc-plot
+  >
+    <canvas class="block max-w-full" aria-hidden="true"></canvas>
+    <input
+      type="range"
+      min="0"
+      max="0"
+      step="1"
+      value="0"
+      class="pointer-events-none absolute inset-0 size-full opacity-0"
+      aria-label={`${title}, read by year`}
+      data-calc-reader
+    />
+  </div>
+</figure>

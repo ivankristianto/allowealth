@@ -1,0 +1,221 @@
+---
+import { ChevronDown } from '@lucide/astro';
+import Badge from '@/components/atoms/Badge.astro';
+import type { Currency } from '@/lib/constants/currency';
+import {
+  evaluateScenario,
+  type CalculatorDefinition,
+  type Scenario,
+} from '@/lib/calculators/scenario';
+import CalculatorChart from './CalculatorChart.astro';
+import CalculatorToneText from './CalculatorToneText.astro';
+
+interface Props {
+  definition: CalculatorDefinition;
+  currency: Currency;
+  scenario: Scenario;
+  isExample: boolean;
+  storageScope: string;
+  charts: readonly { id: string; title: string }[];
+  columns: readonly string[];
+}
+
+const { definition, currency, scenario, isExample, storageScope, charts, columns } = Astro.props;
+const { id } = definition;
+const evaluation = evaluateScenario(definition, scenario, currency);
+const view = evaluation.state === 'ready' ? evaluation.view : null;
+const smallButton =
+  'button button-ghost button-sm min-h-11 rounded-lg border border-edge px-3 text-sm';
+const unready =
+  'transition-opacity group-data-[state=incomplete]/calc:opacity-30 group-data-[state=invalid]/calc:opacity-30 motion-reduce:transition-none';
+---
+
+<div
+  class="group/calc flex flex-col gap-4 rounded-card border border-edge bg-surface px-3 pb-3 sm:px-4 sm:pb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-6 lg:pt-4"
+  data-calculator={id}
+  data-currency={currency}
+  data-storage-scope={storageScope}
+  data-example={isExample ? 'true' : 'false'}
+  data-state={evaluation.state}
+>
+  <div
+    class="sticky top-[calc(var(--app-header-top)+var(--app-header-measured-h))] z-10 -mx-3 rounded-t-card border-b border-edge bg-surface px-3 py-2 sm:-mx-4 sm:px-4 lg:static lg:mx-0 lg:border-0 lg:p-0 [@media(max-height:30rem)]:static"
+    data-calc-answer
+  >
+    <p class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
+      <span data-calc-lead>
+        {view ? view.lead : evaluation.state !== 'ready' && evaluation.prompt}
+      </span>
+      <span class="hidden group-data-[example=true]/calc:inline" data-testid="calculator-example">
+        <Badge size="sm">Example</Badge>
+      </span>
+    </p>
+    <div class="group-data-[state=incomplete]/calc:invisible group-data-[state=invalid]/calc:invisible">
+      <p
+        class="font-mono text-2xl font-bold tracking-tight wrap-anywhere text-primary tabular-nums group-data-[example=true]/calc:text-ink-muted lg:text-3xl"
+        data-calc-figure
+        data-testid="calculator-figure"
+      >
+        {view?.figure ?? '0'}
+      </p>
+      <p class="flex flex-wrap gap-x-3 text-sm" data-calc-split>
+        {view?.split.map((item) => (
+          <CalculatorToneText tone={item.tone} text={item.text} />
+        ))}
+      </p>
+    </div>
+    <template data-calc-split-template>
+      <CalculatorToneText />
+    </template>
+    <p class="sr-only" role="status" data-calc-status></p>
+  </div>
+
+  <div class:list={['min-w-0 space-y-4 lg:col-start-1', unready]} data-calc-charts>
+    <p
+      class="hidden min-h-10 rounded-lg bg-info/10 px-3 py-2 text-sm group-data-[example=true]/calc:block"
+      data-testid="calculator-example-note"
+    >
+      <strong>Example numbers, not yours.</strong> Change any field to start your own.
+    </p>
+    <p class="min-h-10 max-w-prose py-2 text-sm text-ink-muted group-data-[example=true]/calc:hidden">
+      <strong class="text-ink" data-calc-note-strong>
+        {view?.note.strong}
+      </strong>
+      <span data-calc-note>{view?.note.text}</span>
+    </p>
+    {charts.map((chart, index) => (
+      <CalculatorChart id={chart.id} title={chart.title} currency={currency}>
+        {index === 0 && (
+          <button type="button" class={smallButton} data-calc-keep>
+            Keep to compare
+          </button>
+        )}
+      </CalculatorChart>
+    ))}
+  </div>
+
+  <div class="border-t border-edge pt-3 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+    <form
+      method="post"
+      novalidate
+      class="space-y-4 max-lg:[&_:is(input,select,button)]:scroll-mt-52 lg:sticky lg:top-[calc(var(--app-header-top)+var(--app-header-measured-h)+1rem)] lg:-mx-1 lg:max-h-[calc(100dvh-var(--app-header-top)-var(--app-header-measured-h)-2rem)] lg:overflow-y-auto lg:px-1 lg:pb-1"
+      aria-labelledby={`${id}-inputs-heading`}
+      data-calc-form
+    >
+      <div class="flex min-h-11 items-center justify-between gap-2">
+        <h2 id={`${id}-inputs-heading`} class="text-base font-semibold text-primary">
+          Your numbers
+        </h2>
+        <div class="flex gap-2">
+          <button type="button" class={smallButton} data-calc-example>
+            Example
+          </button>
+          <button type="reset" class={smallButton}>
+            Reset
+          </button>
+        </div>
+      </div>
+      <slot />
+    </form>
+  </div>
+
+  <div class:list={['min-w-0 space-y-4 lg:col-start-1', unready]} data-calc-details>
+    <section
+      class="border-t border-edge pt-3"
+      aria-labelledby={`${id}-compare-heading`}
+      data-calc-compare
+      hidden
+    >
+      <h2 id={`${id}-compare-heading`} class="text-base font-semibold text-primary">
+        Compared with the kept scenario
+      </h2>
+      <p class="mt-1 text-sm text-ink-muted">
+        Kept: <span data-calc-kept-scenario></span>
+      </p>
+      <div
+        class="mt-3 hidden grid-cols-4 gap-x-4 pb-1 text-right text-xs font-semibold text-ink-muted sm:grid"
+        aria-hidden="true"
+      >
+        <span class="col-start-2">Now</span>
+        <span>Kept</span>
+        <span>Difference</span>
+      </div>
+      <div class="divide-y divide-edge text-sm max-sm:mt-2" data-calc-facts></div>
+      <template data-calc-fact-template>
+        <div class="py-2 sm:grid sm:grid-cols-4 sm:gap-x-4">
+          <h3 class="font-semibold" data-calc-fact-label></h3>
+          <dl class="sm:col-span-3 sm:grid sm:grid-cols-3 sm:gap-x-4">
+            {[
+              ['Now', 'now'],
+              ['Kept', 'kept'],
+              ['Difference', 'difference'],
+            ].map(([label, key]) => (
+              <div class="flex justify-between gap-3 sm:block sm:text-right">
+                <dt class="text-ink-muted sm:sr-only">{label}</dt>
+                <dd class="font-mono wrap-anywhere tabular-nums" data-calc-fact={key}></dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </template>
+    </section>
+
+    <div class="border-t border-edge" data-table-disclosure>
+      <button
+        type="button"
+        class="group flex min-h-11 w-full cursor-pointer items-center gap-2 text-left text-sm font-semibold"
+        aria-expanded="false"
+        aria-controls={`${id}-table`}
+        data-table-toggle
+      >
+        <ChevronDown
+          size={16}
+          class="transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none"
+          aria-hidden="true"
+        />
+        Yearly table
+      </button>
+      <div class="table-scroll-hint" data-table-panel>
+        <div
+          class="relative overflow-hidden"
+          data-table-scroll
+          data-shown-class="table w-full min-w-max text-xs [&_:where(th,td)]:px-2 [&_:where(th,td)]:py-1.5"
+        >
+          <table class="sr-only" id={`${id}-table`} aria-label="Yearly table">
+            <thead>
+              <tr>
+                {columns.map((column, index) => (
+                  <th
+                    scope="col"
+                    class={index === 0 ? 'sticky left-0 z-[1] bg-surface' : 'text-right'}
+                  >
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody data-calc-rows></tbody>
+          </table>
+        </div>
+      </div>
+      <template data-calc-row-template>
+        <tr>
+          {columns.map((_, index) =>
+            index === 0 ? (
+              <th
+                scope="row"
+                class="sticky left-0 z-[1] bg-surface font-medium whitespace-nowrap"
+              />
+            ) : (
+              <td class="text-right font-mono tabular-nums" />
+            )
+          )}
+        </tr>
+      </template>
+    </div>
+  </div>
+</div>
+
+<script>
+  import '@/components/organisms/fire/table-disclosure.client';
+</script>

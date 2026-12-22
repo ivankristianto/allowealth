@@ -1,6 +1,6 @@
 ---
 title: Calculators
-description: Run financial scenarios with built-in calculators. Test compound interest, loan payments, and savings goals.
+description: See how savings grow with compound interest, and compare two scenarios.
 draft: false
 head: []
 sidebar:
@@ -10,179 +10,60 @@ audience:
   - user
 ---
 
-Calculators help you answer financial questions quickly. Test scenarios before making major decisions.
+Calculators answer "what if" questions about money without touching your accounts or transactions.
 
-## Available Calculators
+| Calculator        | Answers                                           | Status      |
+| ----------------- | ------------------------------------------------- | ----------- |
+| Compound Interest | What a balance grows to, and how much is interest | Available   |
+| Loan & Mortgage   | What you pay each month and in total              | Coming soon |
+| Savings Goal      | How much to save each month to reach a target     | Coming soon |
 
-### Compound Interest Calculator
+## Compound Interest
 
-Calculate how investments grow over time with compound returns.
+The page opens with an example, marked **Example**. Change any number and the answer, chart and table follow as you type. There is no button to press.
 
-**Available now.**
+### Your numbers
 
-### Loan & Mortgage Calculator
+| Field                 | What to enter                                                                             |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| Starting amount       | What you have now. **Use an account balance** copies the balance of one of your accounts. |
+| Regular contribution  | What you add each month or year. Leave it empty if you add nothing.                       |
+| How often, Paid in at | Whether you contribute monthly or yearly, and at the start or end of that period.         |
+| Yearly rate           | The interest rate a year, below 100%. Type it or drag the slider.                         |
+| For how long          | Years and months, up to 50 years.                                                         |
+| Interest is added     | How often interest joins the balance: every month, every three months or every year.      |
 
-Calculate monthly payments, total interest, and amortization schedules.
+**Reset** empties the form. **Example** brings the example back.
 
-**Coming soon.**
+### Reading the answer
 
-### Savings Goal Calculator
+The answer shows the final balance, what you put in, and what interest adds. On a phone it stays at the top while you change the numbers.
 
-Determine how much to save monthly to reach a target amount.
+The chart stacks what you put in and the interest for each year. Point at a year, touch it, or focus the chart and press the arrow keys to read its values above the chart. **Yearly table** lists every year.
 
-**Coming soon.**
+### Comparing two scenarios
 
-## Using the Compound Interest Calculator
+1. Enter the first scenario and select **Keep to compare**.
+2. Change any of the numbers.
+3. Read both results and the difference below the chart. The dashed line in the chart is the kept scenario.
 
-### Inputs
+Select **Stop comparing** to drop the kept scenario.
 
-Enter three values to calculate growth:
+### Saving a scenario
 
-#### Principal Amount
+The address of the page holds your numbers, so you can bookmark it or send it. An amount copied from an account is left out of the address. It stays in that browser tab until you sign out or close the tab.
 
-The starting balance of your investment.
+If your workspace has two currencies, the calculator uses the one selected in the header.
 
-**Examples:**
+### Example
 
-- Initial retirement account balance
-- Current savings account amount
-- Starting investment principal
+Rp10.000.000 at 5% a year for 10 years, with Rp500.000 added at the end of every month and interest added monthly, grows to about Rp94.111.000. You put in Rp70.000.000 and interest adds about Rp24.111.000.
 
-#### Annual Interest Rate
+## Limits
 
-The expected yearly return percentage.
+The result assumes the rate stays the same, with no taxes, fees or inflation. Treat it as an estimate, not advice.
 
-**Common rates:**
+## Related features
 
-- **3-4%** - Savings accounts, CDs
-- **5-6%** - Bonds, conservative portfolios
-- **7-8%** - Balanced stock/bond portfolios
-- **9-10%** - Stock-heavy portfolios
-
-#### Time Period
-
-How many years the money will grow.
-
-**Common periods:**
-
-- **5 years** - Short-term goals
-- **10 years** - Medium-term goals
-- **20-30 years** - Retirement planning
-
-### Results
-
-Click **Calculate** to see:
-
-- **Final Amount** - Total value at the end of the period
-- **Total Interest** - Earnings from growth alone
-- **Growth Multiple** - How many times the original principal multiplied
-
-### Example Scenarios
-
-#### Retirement Growth
-
-- Principal: $50,000
-- Rate: 7%
-- Years: 30
-- Result: $380,000+ (7.6x growth)
-
-#### Emergency Fund Growth
-
-- Principal: $10,000
-- Rate: 4%
-- Years: 5
-- Result: $12,200+ (1.2x growth)
-
-#### College Savings
-
-- Principal: $20,000
-- Rate: 6%
-- Years: 18
-- Result: $57,000+ (2.85x growth)
-
-## Comparing Scenarios
-
-Test multiple inputs to compare outcomes:
-
-### Rate Comparison
-
-1. Calculate with 6% return
-2. Note the final amount
-3. Change to 8% return
-4. Compare the difference
-
-A 2% higher return over 20+ years produces significantly more wealth.
-
-### Time Comparison
-
-1. Calculate with 10 years
-2. Note the final amount
-3. Change to 20 years (same rate and principal)
-4. Compare results
-
-Starting earlier more than doubles the outcome due to compounding.
-
-### Principal Comparison
-
-1. Calculate with your current savings
-2. Note the final amount
-3. Add $5,000 to the principal
-4. See how much extra starting capital produces
-
-## Understanding Compound Interest
-
-Compound interest means you earn returns on previous returns:
-
-- **Year 1:** $100 at 10% = $110
-- **Year 2:** $110 at 10% = $121 (not $120)
-- **Year 3:** $121 at 10% = $133.10
-
-Over decades, this "interest on interest" produces most of the growth.
-
-### The Rule of 72
-
-Estimate doubling time by dividing 72 by the interest rate:
-
-- 6% return → doubles in ~12 years (72 ÷ 6)
-- 8% return → doubles in ~9 years (72 ÷ 8)
-- 10% return → doubles in ~7 years (72 ÷ 10)
-
-## Best Practices
-
-### Use Realistic Rates
-
-Historical stock market returns average 7-10% annually. Use conservative estimates (6-7%) for planning.
-
-### Factor in Inflation
-
-The calculator shows nominal returns. Subtract 2-3% for inflation to estimate real purchasing power.
-
-### Combine with Budget
-
-Use calculated results to inform your budget:
-
-1. Calculate required savings for your goal
-2. Adjust spending to meet that savings target
-3. Track progress in Allowealth budgets
-
-## Limitations
-
-### Simplified Model
-
-The calculator assumes:
-
-- Constant interest rates (rates fluctuate)
-- No additional contributions (unrealistic for most)
-- No taxes or fees
-
-Use results as estimates, not guarantees.
-
-### Not Investment Advice
-
-This tool demonstrates mathematical growth. It does not recommend specific investments or strategies.
-
-## Related Features
-
-- **Forecast** - Project wealth with ongoing contributions
-- **Budget** - Set savings targets based on calculations
-- **Accounts** - Track actual investment balances
+- [Forecast](./forecast/) projects your wealth from your own accounts.
+- [Budget](./budget/) sets monthly limits.

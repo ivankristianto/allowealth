@@ -1,0 +1,153 @@
+import type { FieldRule } from '@/lib/calculators/scenario';
+import { parsePastedAmount } from '@/lib/calculators/pasted-amount';
+import type { Currency } from '@/lib/constants/currency';
+import { storedAmountInput } from '@/lib/formatting/amount-input';
+import {
+  formatRateForDisplay,
+  plainRate,
+  rateInput,
+  showRateError,
+} from '@/lib/formatting/rate-input';
+
+export interface FieldBinding {
+  read: () => string;
+  write: (plain: string) => void;
+  showError: (message: string | null) => void;
+  focus: () => void;
+}
+
+type Binder = (field: HTMLElement, currency: Currency) => FieldBinding;
+
+function showFieldError(field: HTMLElement, message: string | null): void {
+  const error = field.querySelector<HTMLElement>('[data-field-error]');
+  if (error) {
+    error.textContent = message ?? '';
+    error.hidden = !message;
+  }
+  for (const input of field.querySelectorAll('input:not([data-calc-slider])')) {
+    input.setAttribute('aria-invalid', String(Boolean(message)));
+    input.classList.toggle('input-invalid', Boolean(message));
+  }
+}
+
+const bindAmount: Binder = (field, currency) => {
+  const input = field.querySelector<HTMLInputElement>('[data-amount-input]')!;
+  const amount = storedAmountInput(input, currency);
+  input.addEventListener('paste', (event) => {
+    const text = event.clipboardData?.getData('text') ?? '';
+    const replacesAll = (input.selectionEnd ?? 0) - (input.selectionStart ?? 0);
+    if (!text || replacesAll < input.value.length) return;
+    event.preventDefault();
+    const pasted = parsePastedAmount(text, currency);
+    if (pasted === null) {
+      showFieldError(field, `That is not an amount in ${currency}. The field was not changed.`);
+      return;
+    }
+    amount.showStored(pasted, currency);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  return {
+    read: () => amount.plain().replace(/\.$/, ''),
+    write: (plain) => amount.showStored(plain, currency),
+    showError: (message) => showFieldError(field, message),
+    focus: () => input.focus(),
+  };
+};
+
+const bindRate: Binder = (field, currency) => {
+  const input = field.querySelector<HTMLInputElement>('[data-rate-input]')!;
+  const slider = field.querySelector<HTMLInputElement>('[data-calc-slider]')!;
+  const formatter = rateInput(input, currency);
+  const read = () => plainRate(input.value).replace(/\.$/, '');
+  const write = (plain: string) => {
+    input.value = formatRateForDisplay(plain, currency);
+    formatter.updateCurrency(currency);
+  };
+  const syncSlider = () => {
+    slider.value = read() || '0';
+    slider.setAttribute('aria-valuetext', `${input.value || '0'}%`);
+  };
+  input.addEventListener('input', syncSlider);
+  slider.addEventListener('input', () => {
+    write(slider.value);
+    syncSlider();
+  });
+  return {
+    read,
+    write: (plain) => {
+      write(plain);
+      syncSlider();
+    },
+    showError: (message) => showRateError(input, message),
+    focus: () => input.focus(),
+  };
+};
+
+const bindTerm: Binder = (field) => {
+  const years = field.querySelector<HTMLInputElement>('[data-calc-part="years"]')!;
+  const months = field.querySelector<HTMLInputElement>('[data-calc-part="months"]')!;
+  const slider = field.querySelector<HTMLInputElement>('[data-calc-slider]')!;
+  const read = () =>
+    years.value === '' && months.value === ''
+      ? ''
+      : String(Number(years.value) * 12 + Number(months.value));
+  const syncSlider = () => {
+    slider.value = String(Math.floor(Number(read()) / 12));
+    slider.setAttribute('aria-valuetext', `${years.value || '0'} years`);
+  };
+  const write = (plain: string) => {
+    years.value = plain === '' ? '' : String(Math.floor(Number(plain) / 12));
+    months.value = plain === '' ? '' : String(Number(plain) % 12);
+    syncSlider();
+  };
+  for (const part of [years, months]) {
+    part.addEventListener('input', () => {
+      part.value = part.value.replace(/\D/g, '');
+      syncSlider();
+    });
+  }
+  months.addEventListener('change', () => write(read()));
+  slider.addEventListener('input', () => {
+    years.value = slider.value;
+    months.value ||= '0';
+    syncSlider();
+  });
+  return {
+    read,
+    write,
+    showError: (message) => showFieldError(field, message),
+    focus: () => years.focus(),
+  };
+};
+
+const bindChoice: Binder = (field) => {
+  const select = field.querySelector('select')!;
+  return {
+    read: () => select.value,
+    write: (plain) => {
+      select.value = plain;
+    },
+    showError: () => {},
+    focus: () => select.focus(),
+  };
+};
+
+const BINDERS: Record<FieldRule['kind'], Binder> = {
+  amount: bindAmount,
+  rate: bindRate,
+  term: bindTerm,
+  choice: bindChoice,
+};
+
+export function bindFields(
+  form: HTMLElement,
+  rules: Readonly<Record<string, FieldRule>>,
+  currency: Currency
+): Record<string, FieldBinding> {
+  const bindings = Object.entries(rules).map(([name, rule]) => {
+    const field = form.querySelector<HTMLElement>(`[data-calc-field="${name}"]`);
+    if (!field) throw new Error(`Calculator field "${name}" is not on the page`);
+    return [name, BINDERS[rule.kind](field, currency)] as const;
+  });
+  return Object.fromEntries(bindings);
+}

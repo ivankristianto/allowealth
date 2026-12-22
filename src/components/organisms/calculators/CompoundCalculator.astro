@@ -1,0 +1,94 @@
+---
+import type { Currency } from '@/lib/constants/currency';
+import { compoundCalculator } from '@/lib/calculators/compound-calculator';
+import type { Scenario } from '@/lib/calculators/scenario';
+import CalculatorAmountField from './CalculatorAmountField.astro';
+import CalculatorChoiceField from './CalculatorChoiceField.astro';
+import CalculatorRateField from './CalculatorRateField.astro';
+import CalculatorShell from './CalculatorShell.astro';
+import CalculatorTermField from './CalculatorTermField.astro';
+
+interface Props {
+  currency: Currency;
+  scenario: Scenario;
+  isExample: boolean;
+  storageScope: string;
+}
+
+const { currency, scenario } = Astro.props;
+const value = (name: string) => scenario.values[name] ?? '';
+const calculator = compoundCalculator.id;
+---
+
+<CalculatorShell
+  definition={compoundCalculator}
+  charts={[{ id: 'balance', title: 'Balance by year' }]}
+  columns={['Year', 'Put in', 'Interest', 'Balance']}
+  {...Astro.props}
+>
+  <CalculatorAmountField
+    calculator={calculator}
+    name="principal"
+    label="Starting amount"
+    value={value('principal')}
+    currency={currency}
+    copyFrom="assets"
+  />
+  <div class="space-y-3">
+    <CalculatorAmountField
+      calculator={calculator}
+      name="contribution"
+      label="Regular contribution"
+      value={value('contribution')}
+      currency={currency}
+    />
+    <div class="grid grid-cols-2 gap-3">
+      <CalculatorChoiceField
+        calculator={calculator}
+        name="every"
+        label="How often"
+        value={value('every')}
+        options={[
+          { value: 'monthly', label: 'Every month' },
+          { value: 'yearly', label: 'Every year' },
+        ]}
+      />
+      <CalculatorChoiceField
+        calculator={calculator}
+        name="at"
+        label="Paid in at"
+        value={value('at')}
+        options={[
+          { value: 'end', label: 'Period end' },
+          { value: 'start', label: 'Period start' },
+        ]}
+      />
+    </div>
+  </div>
+  <CalculatorRateField calculator={calculator} name="rate" label="Yearly rate" />
+  <CalculatorTermField
+    calculator={calculator}
+    name="months"
+    label="For how long"
+    value={value('months')}
+  />
+  <CalculatorChoiceField
+    calculator={calculator}
+    name="compounding"
+    label="Interest is added"
+    value={value('compounding')}
+    options={[
+      { value: 'monthly', label: 'Every month' },
+      { value: 'quarterly', label: 'Every three months' },
+      { value: 'yearly', label: 'Every year' },
+    ]}
+  />
+</CalculatorShell>
+
+<script>
+  import { compoundCalculator } from '@/lib/calculators/compound-calculator';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+  import { mountCalculator } from './calculator-shell.client';
+
+  onPageReady((signal) => mountCalculator(compoundCalculator, signal));
+</script>

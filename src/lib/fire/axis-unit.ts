@@ -7,6 +7,7 @@ export interface AxisUnit {
 }
 
 const UNITS: readonly AxisUnit[] = [
+  { divisor: 1_000_000_000_000, label: 'trillions' },
   { divisor: 1_000_000_000, label: 'billions' },
   { divisor: 1_000_000, label: 'millions' },
   { divisor: 1_000, label: 'thousands' },
@@ -23,5 +24,6 @@ export function axisCaption(currency: string, unit: AxisUnit): string {
 
 /** A tick in the axis unit, without trailing zeros: 2500000 in millions is "2.5". */
 export function axisTick(value: number, unit: AxisUnit): string {
-  return String(Number((value / unit.divisor).toFixed(2)));
+  const scaled = value / unit.divisor;
+  return Math.abs(scaled) >= 1e6 ? scaled.toExponential(0) : String(Number(scaled.toFixed(2)));
 }

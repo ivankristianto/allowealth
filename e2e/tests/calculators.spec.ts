@@ -1,84 +1,109 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('validates, calculates and keeps the calculator tab on reload @mobile', async ({
+const figure = (page: Page) => page.getByTestId('calculator-figure');
+const amount = (page: Page) => page.getByLabel('Starting amount');
+const rate = (page: Page) => page.getByLabel('Yearly rate in percent');
+const reader = (page: Page) => page.getByRole('slider', { name: 'Balance by year, read by year' });
+
+async function openCalculators(page: Page): Promise<void> {
+  await page.goto('/calculators');
+  await expect(reader(page)).toHaveAttribute('aria-valuetext', /After 10 years/);
+}
+
+async function typeScenario(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(amount(page)).toBeFocused();
+  await amount(page).pressSequentially('1000000');
+  await rate(page).fill('10');
+  await page.getByLabel('Years', { exact: true }).fill('2');
+  await page.getByLabel('Interest is added').selectOption('yearly');
+}
+
+test('answers while typing, without a request, and survives tabs and a reload @mobile', async ({
   page,
-  isMobile,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/dashboard');
-  if (isMobile) await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('link', { name: 'Calculators', exact: true }).click();
-  const principal = page.getByLabel('Principal amount');
-  const rate = page.getByLabel('Annual interest');
-  const years = page.getByLabel('Time period');
-  const calculate = page.getByRole('button', { name: 'Calculate', exact: true });
+  await openCalculators(page);
+  await expect(page.getByTestId('calculator-example')).toBeVisible();
 
-  await calculate.click();
-  await expect(principal).toBeFocused();
-  await expect(principal).toHaveAttribute('aria-describedby', 'principal-error');
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/calculators'))
+      requests.push(request.url());
+  });
+  await typeScenario(page);
+  await expect(amount(page)).toHaveValue('1.000.000');
+  await expect(figure(page)).toHaveText(/1\.210\.000/);
+  await expect(figure(page)).toBeInViewport();
+  await expect(page.getByTestId('calculator-example')).toBeHidden();
 
-  await principal.fill('100');
-  await rate.fill('10');
-  await years.fill('2');
-  await years.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Results' })).toBeFocused();
-  await expect(page.locator('#final-balance-card')).toHaveText(/121,00/);
-  const schedule = page.getByText('Growth schedule', { exact: true });
-  await schedule.focus();
-  await schedule.press('Space');
-  await expect(page.getByRole('table').getByRole('row')).toHaveCount(3);
+  await rate(page).fill('100');
+  await expect(page.getByRole('alert').filter({ hasText: 'below 100' })).toBeVisible();
+  await expect(rate(page)).toHaveAttribute('aria-invalid', 'true');
+  await rate(page).fill('20');
+  await expect(figure(page)).toHaveText(/1\.440\.000/);
+  await expect(page).toHaveURL(/principal=1000000&.*rate=20&/);
+  expect(requests).toEqual([]);
 
   await page.getByRole('tab', { name: 'Compound Interest' }).press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Loan & Mortgage' })).toBeFocused();
-  await expect(page).toHaveURL(/tab=loan/);
+  await expect(page).toHaveURL(/\/calculators\?tab=loan$/);
   await page.reload();
   await expect(page.getByRole('tabpanel', { name: 'Loan & Mortgage' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Compound Interest' }).click();
+  await expect(figure(page)).toHaveText(/1\.440\.000/);
+  await page.reload();
+  await expect(figure(page)).toHaveText(/1\.440\.000/);
 });
 
-test('resets an interrupted calculation and retries a failed request', async ({ page }) => {
-  await page.goto('/calculators');
-  const endpoint = '**/api/calculators/compound?*';
-  const example = page.getByRole('button', { name: 'Load example' });
-  const finalBalance = page.locator('#final-balance-card');
-  const requestIntercepted = page.waitForRequest((request) =>
-    new URL(request.url()).pathname.endsWith('/calculators/compound')
-  );
-  const { promise, resolve } = Promise.withResolvers<void>();
-  await page.route(
-    endpoint,
-    async (route) => {
-      await promise;
-      await route.abort();
-    },
-    { times: 1 }
-  );
+test('keeps a scenario to compare and reads the chart from the keyboard', async ({ page }) => {
+  await openCalculators(page);
+  await typeScenario(page);
+  await expect(figure(page)).toHaveText(/1\.210\.000/);
+  await page.getByRole('button', { name: 'Keep to compare' }).click();
+  await rate(page).fill('20');
 
-  try {
-    await example.click();
-    await requestIntercepted;
-    await expect(page.getByRole('button', { name: 'Calculating…' })).toHaveJSProperty(
-      'disabled',
-      true
-    );
-    await page.getByRole('button', { name: 'Reset' }).click();
-    await expect(page.getByLabel('Principal amount')).toBeFocused();
-    await expect(page.getByLabel('Principal amount')).toHaveValue('');
-  } finally {
-    resolve();
-  }
-  await expect(finalBalance).toHaveCount(0);
+  const comparison = page.getByRole('region', { name: 'Compared with the kept scenario' });
+  await expect(comparison).toContainText('10% a year for 2 years');
+  await expect(comparison).toContainText('+Rp230.000');
 
-  await page.route(
-    endpoint,
-    (route) =>
-      route.fulfill({ status: 500, json: { error: { message: 'Calculation unavailable.' } } }),
-    { times: 1 }
+  await reader(page).focus();
+  await reader(page).press('Home');
+  await expect(reader(page)).toHaveAttribute(
+    'aria-valuetext',
+    /After 1 year, Put in Rp1\.000\.000.*Balance Rp1\.200\.000.*Kept Rp1\.100\.000/
   );
-  await example.click();
-  await expect(page.locator('#calculator-error')).toHaveText('Calculation unavailable.');
-  await expect(finalBalance).toHaveCount(0);
-  await page.getByRole('button', { name: 'Calculate', exact: true }).click();
-  await expect(finalBalance).toHaveText(/12\.762\.815,63/);
-  await expect(page.getByRole('heading', { name: 'Results' })).toBeFocused();
-  await expect(page.locator('#calculator-error')).toBeEmpty();
+  await page.getByRole('button', { name: 'Stop comparing' }).click();
+  await expect(comparison).toBeHidden();
+
+  await page.getByRole('button', { name: 'Yearly table' }).press('Enter');
+  await expect(page.getByRole('table').getByRole('row')).toHaveCount(4);
+});
+
+test('copies an account balance into the form but not into the link', async ({ page, context }) => {
+  await page.route('**/api/accounts?currency=*', (route) =>
+    route.fulfill({
+      json: {
+        success: true,
+        data: [
+          { name: 'Test savings', balance: '7654321', account_class: 'liquid' },
+          { name: 'Test card', balance: '999', account_class: 'debt' },
+        ],
+      },
+    })
+  );
+  await openCalculators(page);
+  await page.getByRole('button', { name: 'Use an account balance' }).click();
+  await expect(page.getByRole('menuitem')).toHaveCount(1);
+  await page.getByRole('menuitem', { name: 'Test savings' }).click();
+  await expect(amount(page)).toHaveValue('7.654.321');
+  await expect(page).toHaveURL(/principal=account&/);
+  expect(page.url()).not.toContain('7654321');
+
+  await page.reload();
+  await expect(amount(page)).toHaveValue('7.654.321');
+
+  const elsewhere = await context.newPage();
+  await elsewhere.goto(page.url());
+  await expect(elsewhere.getByText('This link leaves out an amount')).toBeVisible();
+  await expect(amount(elsewhere)).toHaveValue('');
 });

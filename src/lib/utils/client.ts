@@ -5,6 +5,7 @@
  * These should only be imported in client-side scripts.
  */
 
+import { forgetStoredCalculators } from '@/lib/calculators/forget-stored.client';
 import { addToast } from '@/lib/stores/toastStore';
 
 /**
@@ -20,6 +21,7 @@ export async function performLogout(onBeforeRedirect?: () => void): Promise<void
     const response = await authClient.signOut({});
 
     if (!response.error) {
+      forgetStoredCalculators();
       onBeforeRedirect?.();
       addToast('Signed out successfully', 'success');
       setTimeout(() => {
