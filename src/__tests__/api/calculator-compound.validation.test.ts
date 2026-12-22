@@ -88,6 +88,27 @@ describe('POST /api/calculators/compound validation', () => {
     expect(payload.data.currency).toBe('IDR');
   });
 
+  it('preserves unrounded numeric balances and interest in JSON', async () => {
+    workspaceMetaService.getCurrency = mock(async () => 'IDR') as typeof originalGetCurrency;
+    const response = await POST(createApiContext({ principal: 10.25, rate: 5, years: 2 }));
+    const first = 10.25 * 0.05;
+    const second = (10.25 + first) * 0.05;
+    expect((await response.json()).data).toEqual({
+      currency: 'IDR',
+      totalInterest: first + second,
+      finalBalance: 10.25 + first + second,
+      yearlyData: [
+        { year: 1, openingBalance: 10.25, interest: first, closingBalance: 10.25 + first },
+        {
+          year: 2,
+          openingBalance: 10.25 + first,
+          interest: second,
+          closingBalance: 10.25 + first + second,
+        },
+      ],
+    });
+  });
+
   describe('?_render=html', () => {
     it('renders the results partial instead of JSON', async () => {
       workspaceMetaService.getCurrency = mock(async () => 'IDR') as any;
