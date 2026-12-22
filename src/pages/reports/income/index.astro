@@ -60,13 +60,14 @@ const reportState = { range: defaultRange, period: defaultPeriod, currency };
 
 let incomeData: IncomeReportData;
 try {
-  incomeData = await reportService.getIncomeReport(
-    user.workspaceId,
-    defaultPeriod,
-    defaultRange,
-    currency,
-    { page: pageFromUrl(Astro.url, REPORT_HISTORY_PAGE_PARAM) }
-  );
+  const loadReport = (page: number) =>
+    reportService.getIncomeReport(user.workspaceId, defaultPeriod, defaultRange, currency, {
+      page,
+    });
+  incomeData = await loadReport(pageFromUrl(Astro.url, REPORT_HISTORY_PAGE_PARAM));
+  const { page, pageSize, total } = incomeData.history;
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
+  if (page > lastPage) incomeData = await loadReport(lastPage);
 } catch (error) {
   console.error('Error fetching income report:', error);
   return Astro.redirect('/reports?error=failed-to-load');
