@@ -106,7 +106,7 @@ Historical cash flow converts at its own month's rate. Balances convert at the l
 
 ## Net worth
 
-Asset class comes from `accounts.type`: cash, bank account and e-wallet are `cash`, credit card
+Asset class comes from `accounts.type`: cash, bank account, e-wallet and time deposit are `cash`, credit card
 and loan are debt, every other type is its own class. Investable net worth is bond, mutual
 fund, stock and gold. Only active, non-deleted accounts count. An account is stale when its
 `last_updated` is more than 30 days before the workspace's today. Both days are read in the

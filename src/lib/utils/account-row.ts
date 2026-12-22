@@ -65,6 +65,7 @@ const ICON_COLOR_BY_TYPE = {
   mutual_fund: 'var(--color-series-5)',
   insurance_cash_value: 'var(--color-accent)',
   retirement: 'var(--color-success)',
+  time_deposit: 'var(--color-series-5)',
   other: null,
 } as const satisfies Record<AccountType, string | null>;
 
