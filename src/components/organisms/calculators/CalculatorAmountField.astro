@@ -17,7 +17,7 @@ const { calculator, name, label, currency, copyFrom, hidden } = Astro.props;
 const id = `${calculator}-${name}`;
 ---
 
-<div data-calc-field={name} data-calc-kind="amount" hidden={hidden}>
+<div data-calc-field={name} hidden={hidden}>
   <label for={id} class="mb-1 block text-xs font-semibold">
     {label} <span class="sr-only">in {currency}</span>
   </label>

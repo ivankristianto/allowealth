@@ -22,6 +22,12 @@ import {
   type RecurringOverviewParams,
   type RecurringTemplateTab,
 } from '@/lib/recurring/overview-params';
+import {
+  holdPaginationFocus,
+  onPaginationHistory,
+  pageFromClick,
+  renderedPageRange,
+} from '@/lib/ui/pagination.client';
 import { isRecurringNavView, recurringViewHref } from '@/lib/recurring/view-nav';
 import { trackDuplicateWarning } from './duplicate-income-warning.client';
 import { bindOccurrenceActions, parseApiError } from './recurring-occurrence-actions.client';
@@ -69,11 +75,29 @@ function parseMonthToYearMonth(period: string): string | null {
   return match ? `${match[2]}-${match[1]}` : null;
 }
 
-function updateUrl(): void {
+function overviewUrl(): URL {
   const url = new URL(window.location.href);
   writeRecurringOverviewParams(url.searchParams, state);
-  window.history.replaceState(window.history.state, '', url.toString());
+  return url;
+}
+
+function updateUrl(entry: 'replace' | 'push' = 'replace'): void {
+  const method = entry === 'push' ? 'pushState' : 'replaceState';
+  window.history[method](window.history.state, '', overviewUrl());
   syncViewLinks();
+}
+
+function openTemplatePage(page: number): void {
+  updateUrl();
+  state.page = page;
+  updateUrl('push');
+  void reload('templates', 'Failed to load page');
+}
+
+function returnToTemplatePage(page: number): void {
+  state.page = page;
+  updateUrl();
+  void reload('templates', 'Failed to load page');
 }
 
 function syncViewLinks(): void {
@@ -86,10 +110,10 @@ function syncViewLinks(): void {
 
 // The server moves a page past the end back to the last page; keep the URL on the page it shows
 function syncRenderedPage(): void {
-  if (!islands.region('templates')) return;
-  const pagination = document.querySelector('#recurring-template-list-container [data-pagination]');
-  const renderedPage = pagination ? Number(pagination.getAttribute('data-current-page')) : 1;
-  if (Number.isFinite(renderedPage) && renderedPage > 0 && renderedPage !== state.page) {
+  const list = islands.region('templates');
+  if (!list) return;
+  const renderedPage = renderedPageRange(list)?.page ?? 1;
+  if (renderedPage !== state.page) {
     state.page = renderedPage;
     updateUrl();
   }
@@ -97,6 +121,8 @@ function syncRenderedPage(): void {
 
 /** Reloads a set of regions; only the newest reload renders, and only its failure shows a toast. */
 async function reload(partial: OverviewPartial, failure: string): Promise<void> {
+  const list = islands.region('templates');
+  const restoreFocus = list && holdPaginationFocus(list);
   const restoreDuplicateWarning = trackDuplicateWarning();
   try {
     const result = await islands.refresh(
@@ -114,6 +140,7 @@ async function reload(partial: OverviewPartial, failure: string): Promise<void> 
   } catch (error) {
     addToast(error instanceof Error ? error.message : failure, 'error');
   }
+  restoreFocus?.();
 }
 
 function syncPendingFilterButtons(): void {
@@ -522,33 +549,23 @@ function initRecurringPage(): void {
     { signal }
   );
 
-  document.addEventListener(
-    'click',
-    (event) => {
-      const target = event.target as HTMLElement;
-      const list = target.closest('#recurring-template-list-container');
-      if (!list) return;
-
-      const stepButton = target.closest<HTMLElement>(
-        '[data-pagination-prev], [data-pagination-next]'
-      );
-      if (!stepButton) return;
-      const currentPage = Number(
-        list.querySelector('[data-pagination]')?.getAttribute('data-current-page')
-      );
-      if (!Number.isFinite(currentPage) || currentPage < 1) return;
-      const nextPage = stepButton.hasAttribute('data-pagination-prev')
-        ? currentPage - 1
-        : currentPage + 1;
-      if (nextPage < 1 || nextPage === state.page) return;
-
-      event.preventDefault();
-      state.page = nextPage;
-      updateUrl();
-      void reload('templates', 'Failed to load page');
-    },
-    { signal }
-  );
+  const templateList = islands.region('templates');
+  if (templateList) {
+    templateList.addEventListener(
+      'click',
+      (event) => {
+        const page = pageFromClick(event, templateList);
+        if (page) openTemplatePage(page);
+      },
+      { signal }
+    );
+    const stopPaginationHistory = onPaginationHistory({
+      currentUrl: overviewUrl,
+      currentPage: () => state.page,
+      show: returnToTemplatePage,
+    });
+    signal.addEventListener('abort', stopPaginationHistory, { once: true });
+  }
 
   window.addEventListener(
     'recurring:templates-updated',

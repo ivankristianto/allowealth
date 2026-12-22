@@ -19,6 +19,7 @@ import IncomeSourceTablePartial from '@/components/partials/IncomeSourceTablePar
 import IncomeMemberTablePartial from '@/components/partials/IncomeMemberTablePartial.astro';
 import IncomeHistoryTablePartial from '@/components/partials/IncomeHistoryTablePartial.astro';
 import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
+import { buildReportUrl } from '@/lib/reporting/report-state';
 import { renderPartials } from '@/lib/islands/partials';
 
 /**
@@ -199,6 +200,9 @@ export const GET: APIRoute = async (context) => {
 
       if (partial === 'all' || partial === 'history') {
         const historyHtml = await container.renderToString(IncomeHistoryTablePartial, {
+          request: new Request(
+            new URL(buildReportUrl('/reports/income', { range, period, currency }), url)
+          ),
           props: {
             transactions: incomeData.history.transactions,
             total: incomeData.history.total,

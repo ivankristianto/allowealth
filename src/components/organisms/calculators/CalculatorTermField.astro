@@ -14,7 +14,7 @@ const id = `${calculator}-${name}`;
 const UNITS = ['years', 'months'] as const;
 ---
 
-<fieldset data-calc-field={name} data-calc-kind="term" hidden={hidden}>
+<fieldset data-calc-field={name} hidden={hidden}>
   <legend class="mb-1 text-xs font-semibold">{label}</legend>
   <div class="grid grid-cols-2 gap-3">
     {UNITS.map((unit) => (

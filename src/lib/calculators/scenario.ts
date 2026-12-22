@@ -49,18 +49,22 @@ export function scheduleEntries(value = '') {
     : [];
 }
 
+export function restoreSchedule(kind: 'rate' | 'amount', value: string): string {
+  if (!value) return '';
+  return value
+    .split(',')
+    .map((pair) => {
+      const [time = '', amount = '', ...rest] = pair.split(':');
+      return [
+        PLAIN_VALUE.term.test(time) ? time : '',
+        !rest.length && PLAIN_VALUE[kind].test(amount) ? amount : '',
+      ].join(':');
+    })
+    .join(',');
+}
+
 export function accepts(rule: FieldRule, value: string): boolean {
-  if (rule.kind === 'schedule')
-    return value.split(',').every((pair) => {
-      const [time, amount, ...rest] = pair.split(':');
-      return (
-        !rest.length &&
-        time !== undefined &&
-        amount !== undefined &&
-        (!time || PLAIN_VALUE.term.test(time)) &&
-        (!amount || PLAIN_VALUE[rule.value].test(amount))
-      );
-    });
+  if (rule.kind === 'schedule') return restoreSchedule(rule.value, value) === value;
   return 'options' in rule ? rule.options.includes(value) : PLAIN_VALUE[rule.kind].test(value);
 }
 
@@ -89,4 +93,14 @@ export function withQuestionOf(
     ...values,
     ...Object.fromEntries(questions.map((name) => [name, from[name] ?? values[name] ?? ''])),
   };
+}
+
+export function showsOwnValues(
+  definition: Pick<CalculatorDefinition, 'fields'>,
+  values: ScenarioValues,
+  own: readonly string[]
+): boolean {
+  return own.some(
+    (name) => definition.fields[name]?.kind !== 'question' && isAsked(definition, name, values)
+  );
 }

@@ -31,13 +31,18 @@ import { syncRowPanel } from '@/components/molecules/TransactionRowPanel.client'
 import {
   emptyNarrowingFilters,
   isNarrowingFilterKey,
-  NARROWING_FILTER_KEYS,
-  narrowingFiltersFrom,
+  writeTransactionListParams,
 } from '@/lib/utils/transaction-filter-chips';
 import { FILTERS_RESET_EVENT, PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
 import { setMemberFilterUI, updateFilterBadges } from './TransactionFilterSheet.client';
 import { monthNavState } from './transactions-month-nav';
 import { isValidCurrency } from '@/lib/constants/currency';
+import {
+  holdPaginationFocus,
+  onPaginationHistory,
+  pageFromClick,
+} from '@/lib/ui/pagination.client';
+import { pageFromUrl } from '@/lib/ui/pagination';
 
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 // Pagination was never marked busy during a reload, so it stays clickable.
@@ -156,6 +161,7 @@ function parseSSRData(): SSRData | null {
 
 // Set while one filter change sets off another, so the pair sends one list request
 let holdReloads = false;
+let pageChange: 'push' | 'history' | null = null;
 
 /** Reloads the summary, list and pagination from the API's partials for the current filters. */
 async function fetchAndRender(): Promise<void> {
@@ -168,6 +174,8 @@ async function fetchAndRender(): Promise<void> {
     return;
   }
 
+  const pagination = islands.region('pagination');
+  const restoreFocus = pagination && holdPaginationFocus(pagination);
   setLoading(true);
   announce('Loading transactions...');
 
@@ -190,8 +198,12 @@ async function fetchAndRender(): Promise<void> {
     if (result.status === 'superseded') return;
     hidePendingDeleteRows();
     syncRowPanel();
-    reattachPaginationListeners();
+    syncPaginationState();
+    restoreFocus?.();
+    if (movedPastLastPage()) return fetchAndRender();
+    commitPage();
   } catch (error) {
+    revertPage();
     const message = error instanceof Error ? error.message : '';
     setError(message);
     addToast(message || 'Failed to load transactions', 'error');
@@ -200,51 +212,21 @@ async function fetchAndRender(): Promise<void> {
   syncCheckboxUI();
 }
 
-/**
- * Sync pagination state from the DOM data attributes after HTML replacement.
- * The PaginationPartial renders data-total, data-page-size, and data-current-page
- * on the container element which we use to keep the store in sync.
- */
-function syncPaginationStateFromDOM(): void {
-  const container = document.getElementById('pagination-container');
+function syncPaginationState(): void {
+  const container = islands.region('pagination')?.querySelector<HTMLElement>('[data-pagination]');
   if (!container) return;
 
-  const total = parseInt(container.dataset.total || '0', 10);
-  const pageSize = parseInt(container.dataset.pageSize || '50', 10);
-  const currentPage = parseInt(container.dataset.currentPage || '1', 10);
-  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 0;
-
+  const total = Number(container.dataset.total);
+  const limit = Number(container.dataset.pageSize);
+  const page = Number(container.dataset.currentPage);
+  const totalPages = Number(container.dataset.totalPages);
   transactionsDataStore.setKey('pagination', {
     total,
-    limit: pageSize,
-    offset: (currentPage - 1) * pageSize,
-    page: currentPage,
+    limit,
+    offset: (page - 1) * limit,
+    page,
     totalPages,
   });
-}
-
-/**
- * Re-attach pagination event listeners after HTML replacement
- */
-function reattachPaginationListeners(): void {
-  syncPaginationStateFromDOM();
-
-  const prevBtn = document.querySelector('[data-pagination-prev]');
-  const nextBtn = document.querySelector('[data-pagination-next]');
-
-  if (prevBtn) {
-    prevBtn.addEventListener('click', () => {
-      const page = transactionFiltersStore.get().page;
-      handlePageChange(page - 1);
-    });
-  }
-
-  if (nextBtn) {
-    nextBtn.addEventListener('click', () => {
-      const page = transactionFiltersStore.get().page;
-      handlePageChange(page + 1);
-    });
-  }
 }
 
 function handleTypeFilterChange(type: 'income' | 'expense'): void {
@@ -428,24 +410,44 @@ function handleSearchInput(searchValue: string): void {
   }, SEARCH_DEBOUNCE_MS);
 }
 
-/**
- * Handle pagination
- */
 function handlePageChange(page: number): void {
-  const state = transactionsDataStore.get();
-  if (page < 1 || page > state.pagination.totalPages) return;
+  window.history.replaceState({ ...window.history.state }, '', listUrl(addressedPage()));
+  showPage(page);
+  pageChange = 'push';
+  void fetchAndRender();
+}
 
+function addressedPage(): number {
+  return pageFromUrl(new URL(window.location.href));
+}
+
+function movedPastLastPage(): boolean {
+  const { page, totalPages } = transactionsDataStore.get().pagination;
+  if (totalPages < 1 || page <= totalPages) return false;
+  transactionFiltersStore.setKey('page', totalPages);
+  return true;
+}
+
+function commitPage(): void {
+  if (addressedPage() !== transactionFiltersStore.get().page) {
+    updateUrl(pageChange === 'push' ? 'push' : 'replace');
+  }
+  pageChange = null;
+}
+
+function revertPage(): void {
+  if (!pageChange) return;
+  const shown = transactionsDataStore.get().pagination.page;
+  transactionFiltersStore.setKey('page', pageChange === 'push' ? addressedPage() : shown);
+  updateUrl();
+}
+
+function showPage(page: number): void {
   transactionFiltersStore.setKey('page', page);
   clearSelection();
-  updateUrl();
-
-  // Scroll to top of list
-  const listCard = document.getElementById('transaction-list-card');
-  if (listCard) {
-    listCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  fetchAndRender();
+  document
+    .getElementById('transaction-list-card')
+    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function announce(message: string): void {
@@ -460,53 +462,16 @@ function onSwipeDeleteSettled(transactionId: string, error: unknown): void {
   void fetchAndRender();
 }
 
-/**
- * Update URL with current filter state
- */
-function updateUrl(): void {
-  const filters = transactionFiltersStore.get();
+function listUrl(page = transactionFiltersStore.get().page): URL {
   const url = new URL(window.location.href);
-
-  for (const key of ['type', ...NARROWING_FILTER_KEYS, 'month', 'page']) {
-    url.searchParams.delete(key);
-  }
-
-  url.searchParams.set('type', filters.type);
-  for (const key of NARROWING_FILTER_KEYS) {
-    const value = filters[key];
-    const text = Array.isArray(value) ? value.join(',') : value;
-    if (text) url.searchParams.set(key, text);
-  }
-  if (filters.month) url.searchParams.set('month', filters.month);
-  if (filters.page > 1) url.searchParams.set('page', String(filters.page));
-
-  window.history.replaceState({}, '', url.toString());
+  writeTransactionListParams(url.searchParams, { ...transactionFiltersStore.get(), page });
+  return url;
 }
 
-/**
- * Handle browser back/forward navigation
- */
-function handlePopState(): void {
-  const params = new URL(window.location.href).searchParams;
-  transactionFiltersStore.set({
-    ...transactionFiltersStore.get(),
-    ...narrowingFiltersFrom(params),
-    type: params.get('type') === 'income' ? 'income' : 'expense',
-    month: params.get('month') ?? '',
-    page: parseInt(params.get('page') ?? '1', 10),
-  });
-
-  // Update UI to reflect new state
-  const filters = transactionFiltersStore.get();
-  updateTypeFilterUI(filters.type);
-  syncFilterControls();
-
-  const monthInput = document.getElementById('month-filter') as HTMLInputElement | null;
-  if (monthInput && filters.month) monthInput.value = filters.month;
-
-  updateMonthNavigationUI();
-  clearSelection();
-  fetchAndRender();
+function updateUrl(entry: 'replace' | 'push' = 'replace'): void {
+  const method = entry === 'push' ? 'pushState' : 'replaceState';
+  window.history[method]({ ...window.history.state }, '', listUrl());
+  pageChange = null;
 }
 
 function cleanupTransactionsPage(): void {
@@ -586,30 +551,18 @@ function setupEventListeners(): void {
     );
   }
 
-  // Pagination buttons
-  const prevBtn = document.querySelector('[data-pagination-prev]');
-  if (prevBtn) {
-    prevBtn.addEventListener(
-      'click',
-      () => {
-        const page = transactionFiltersStore.get().page;
-        handlePageChange(page - 1);
-      },
-      { signal }
-    );
-  }
-
-  const nextBtn = document.querySelector('[data-pagination-next]');
-  if (nextBtn) {
-    nextBtn.addEventListener(
-      'click',
-      () => {
-        const page = transactionFiltersStore.get().page;
-        handlePageChange(page + 1);
-      },
-      { signal }
-    );
-  }
+  const pagination = islands.region('pagination');
+  pagination?.addEventListener(
+    'click',
+    (event) => {
+      const page = pageFromClick(event, pagination, {
+        page: transactionFiltersStore.get().page,
+        totalPages: transactionsDataStore.get().pagination.totalPages,
+      });
+      if (page) handlePageChange(page);
+    },
+    { signal }
+  );
 
   initBulkActions(signal);
   initBulkDeleteConfirmation(signal);
@@ -718,8 +671,16 @@ function setupEventListeners(): void {
     announce,
   });
 
-  // Browser back/forward
-  window.addEventListener('popstate', handlePopState, { signal });
+  const stopPaginationHistory = onPaginationHistory({
+    currentUrl: () => listUrl(),
+    currentPage: () => transactionFiltersStore.get().page,
+    show: (page) => {
+      showPage(page);
+      pageChange = 'history';
+      void fetchAndRender();
+    },
+  });
+  signal.addEventListener('abort', stopPaginationHistory, { once: true });
   window.addEventListener('beforeunload', cleanupTransactionsPage, { signal });
 }
 

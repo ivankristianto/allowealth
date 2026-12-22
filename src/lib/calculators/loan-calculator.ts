@@ -3,7 +3,7 @@ import { formatMoneyString } from '@/lib/fire/format';
 import { currency as moneyUnits } from './money';
 import { yearEnds } from './growth-view';
 import { loan, PaymentPrecisionError } from './loan';
-import { isZeroAmount, subtractAmounts } from './plain-amount';
+import { isAmountAbove, isZeroAmount, subtractAmounts } from './plain-amount';
 import {
   scheduleEntries,
   type CalculatorDefinition,
@@ -39,7 +39,7 @@ function charts(input: LoanInput, result: LoanResult, extras: boolean): Calculat
     (a, b) => a - b
   );
   const balances = elapsedMonths.map((month) =>
-    month === 0 ? input.amount : (result.monthly[month - 1]?.closing ?? '0')
+    month === 0 ? input.amount : (result.monthly[month - 1]?.closing ?? null)
   );
   return {
     owed: {
@@ -97,36 +97,50 @@ function loanView(input: LoanInput, currency: Currency, thisMonth: string): Calc
   const money = (amount: string) => formatMoneyString(amount, currency);
   const first = monthly[0]!;
   const last = monthly.at(-1)!;
-  const extras = !isZeroAmount(input.extraMonthly ?? '') || Boolean(input.extraPayments?.length);
+  const extra = input.extraMonthly ?? '0';
+  const monthlyExtra = isAmountAbove(extra, first.extra) ? first.extra : extra;
+  const once = subtractAmounts(first.extra, monthlyExtra);
+  const regular = subtractAmounts(first.payment, once);
+  const planned = input.extraPayments ?? [];
+  const applied = planned.filter((entry) => entry.month <= payoffMonth);
+  const missed = planned.filter((entry) => entry.month > payoffMonth);
+  const extras = !isZeroAmount(monthlyExtra) || applied.length > 0;
   const instalment = (row: typeof first) => subtractAmounts(row.payment, row.extra);
   const changes = payments
     .slice(1)
     .map(
-      ({ startMonth }) =>
-        `The instalment changes to ${money(instalment(monthly[startMonth - 1]!))} in month ${startMonth}.`
+      ({ startMonth, payment }) =>
+        `The instalment changes to ${money(payment)} in month ${startMonth}.`
     );
   const rates = input.ratePeriods.map(
     (period) => rateText(period.annualRate, currency) + ' for ' + termText(period.months)
   );
   return {
-    lead: 'Your first payment in ' + monthName(thisMonth, 1),
-    figure: money(first.payment),
+    lead: 'Monthly payment starting ' + monthName(thisMonth, 1),
+    figure: money(regular),
     split: [
       {
         text:
           money(instalment(first)) +
           ' instalment' +
-          (isZeroAmount(first.extra) ? '' : ' + ' + money(first.extra) + ' extra') +
+          (isZeroAmount(monthlyExtra) ? '' : ' + ' + money(monthlyExtra) + ' extra each month') +
           '.',
       },
+      ...(!isZeroAmount(once)
+        ? [{ text: `First payment ${money(first.payment)} including ${money(once)} one-off.` }]
+        : []),
       { text: 'Paid off in ' + monthName(thisMonth, payoffMonth) + '.' },
       { text: money(totalInterest) + ' interest.' },
     ],
     details: [
       ...changes,
-      `The final payment is ${money(last.payment)} in month ${payoffMonth}.`,
-      `You pay ${money(totalPaid)} in total.`,
+      ...missed.map(
+        (entry) => `The one-off in month ${entry.month} falls after payoff and is excluded.`
+      ),
     ].join(' '),
+    tableSummaries: {
+      yearly: `Final payment in month ${payoffMonth} is ${money(last.payment)}. Total paid is ${money(totalPaid)}.`,
+    },
     note: extras
       ? {
           strong: `You save ${money(interestSaved)} in interest and ${monthsSaved} month${monthsSaved === 1 ? '' : 's'}.`,
@@ -137,13 +151,13 @@ function loanView(input: LoanInput, currency: Currency, thisMonth: string): Calc
       money(input.amount),
       input.method,
       ...rates,
-      money(input.extraMonthly ?? '0') + ' extra per month',
-      ...(input.extraPayments ?? []).map((row) => money(row.amount) + ' in month ' + row.month),
+      ...(isZeroAmount(extra) ? [] : [money(extra) + ' extra per month']),
+      ...applied.map((row) => money(row.amount) + ' in month ' + row.month),
     ].join(', '),
     comparison: {
-      headline: 'first',
+      headline: 'regular',
       facts: [
-        { key: 'first', label: 'First payment', unit: 'money', amount: first.payment },
+        { key: 'regular', label: 'Starting monthly payment', unit: 'money', amount: regular },
         { key: 'term', label: 'Time to payoff', unit: 'months', months: payoffMonth },
         { key: 'interest', label: 'Total interest', unit: 'money', amount: totalInterest },
         { key: 'paid', label: 'Total paid', unit: 'money', amount: totalPaid },
@@ -159,15 +173,17 @@ function loanView(input: LoanInput, currency: Currency, thisMonth: string): Calc
         money(row.extra),
         money(row.closing),
       ]),
-      monthly: monthly.map((row) => [
-        String(row.month),
-        money(row.payment),
-        money(instalment(row)),
-        money(row.extra),
-        money(row.principal),
-        money(row.interest),
-        money(row.closing),
-      ]),
+      get monthly() {
+        return monthly.map((row) => [
+          String(row.month),
+          money(row.payment),
+          money(instalment(row)),
+          money(row.extra),
+          money(row.principal),
+          money(row.interest),
+          money(row.closing),
+        ]);
+      },
     },
   };
 }
@@ -181,10 +197,14 @@ function evaluate(values: ScenarioValues, currency: Currency, thisMonth: string)
     rate: rateProblem(rate, currency),
     extra: amountProblem(extra, currency),
   };
+  if (!months) return { state: 'incomplete', prompt: 'Enter the loan term.' };
+  if (problems.months)
+    return { state: 'invalid', errors: { months: problems.months }, prompt: problems.months };
   const ratePeriods: LoanInput['ratePeriods'] = [];
   let elapsed = 0;
   let annualRate = rate;
   for (const [index, change] of scheduleEntries(values.changes).entries()) {
+    if (!change.time && !change.amount) continue;
     const after = Number(change.time);
     if (!Number.isInteger(after) || after <= elapsed || after >= term)
       problems['changes.' + index + '.time'] =
@@ -192,19 +212,21 @@ function evaluate(values: ScenarioValues, currency: Currency, thisMonth: string)
     problems['changes.' + index + '.value'] = change.amount
       ? rateProblem(change.amount, currency)
       : 'Enter the new yearly rate.';
+    if (problems[`changes.${index}.time`] || problems[`changes.${index}.value`]) continue;
     ratePeriods.push({ months: after - elapsed, annualRate });
     annualRate = change.amount;
     elapsed = after;
   }
   ratePeriods.push({ months: term - elapsed, annualRate });
-  const extraPayments = scheduleEntries(values.oneOff).map((entry, index) => {
+  const extraPayments = scheduleEntries(values.oneOff).flatMap((entry, index) => {
+    if (!entry.time && !entry.amount) return [];
     const month = Number(entry.time);
     if (!Number.isInteger(month) || month < 1 || month > term)
       problems['oneOff.' + index + '.time'] = 'Choose a payment month within the loan term.';
     problems['oneOff.' + index + '.value'] = isZeroAmount(entry.amount)
       ? 'Enter an extra payment above zero.'
       : amountProblem(entry.amount, currency);
-    return { month, amount: entry.amount };
+    return [{ month, amount: entry.amount }];
   });
   const errors = Object.fromEntries(
     Object.entries(problems).filter((item): item is [string, string] => Boolean(item[1]))
@@ -213,7 +235,6 @@ function evaluate(values: ScenarioValues, currency: Currency, thisMonth: string)
     return { state: 'invalid', prompt: 'Correct the marked field to see the answer.', errors };
   if (!amount || !moneyUnits(CURRENCY_META[currency].decimals).parse(amount))
     return { state: 'incomplete', prompt: 'Enter a loan amount above zero.' };
-  if (!months) return { state: 'incomplete', prompt: 'Enter the loan term.' };
   if (!rate) return { state: 'incomplete', prompt: 'Enter a yearly rate.' };
   try {
     return {

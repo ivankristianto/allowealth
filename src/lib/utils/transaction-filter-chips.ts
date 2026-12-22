@@ -58,6 +58,21 @@ export function narrowingFiltersFrom(params: URLSearchParams): Required<ActiveFi
   };
 }
 
+export function writeTransactionListParams(
+  params: URLSearchParams,
+  list: ActiveFilters & { type: string; month: string; page: number }
+): void {
+  for (const key of ['type', ...NARROWING_FILTER_KEYS, 'month', 'page']) params.delete(key);
+  params.set('type', list.type);
+  for (const key of NARROWING_FILTER_KEYS) {
+    const value = list[key];
+    const text = Array.isArray(value) ? value.join(',') : value;
+    if (text) params.set(key, text);
+  }
+  if (list.month) params.set('month', list.month);
+  if (list.page > 1) params.set('page', String(list.page));
+}
+
 /** True when the account filters leave exactly one account, so a list can drop that column. */
 export function filtersOneAccount(
   filters: Pick<ActiveFilters, 'account_id' | 'account_ids'>

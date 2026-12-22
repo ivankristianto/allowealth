@@ -1,3 +1,4 @@
+import { loanCalculator } from './loan-calculator';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useHappyDom } from '@/lib/test-helpers/happy-dom-globals';
 import { compoundCalculator } from './compound-calculator';
@@ -8,7 +9,7 @@ import { forgetStoredScenarios, storedScenarioKey } from './stored-scenarios.cli
 const dom = useHappyDom('');
 const values = compoundCalculator.example('IDR');
 const key = storedScenarioKey('sign-in-1', 'IDR', 'compound');
-const nothing = { current: null, kept: null };
+const nothing = { current: null, own: [], kept: null };
 
 describe('stored scenarios', () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
@@ -23,9 +24,24 @@ describe('stored scenarios', () => {
     else delete (globalThis as Record<string, unknown>).sessionStorage;
   });
 
+  test('one invalid entry preserves other rows and valid parts on reload', () => {
+    const current = {
+      ...loanCalculator.example('IDR'),
+      changes: '36:11,48:1234,10800:7',
+      oneOff: '12:50,24:bad',
+    };
+    const own = ['changes', 'oneOff'];
+    saveStored(key, { current, own, kept: current });
+    const restored = { ...current, changes: '36:11,48:,:7', oneOff: '12:50,24:' };
+    expect(loadStored(key, loanCalculator)).toEqual({ current: restored, own, kept: restored });
+  });
   test('come back for the same sign-in and currency only', () => {
-    saveStored(key, { current: values, kept: null });
-    expect(loadStored(key, compoundCalculator)).toEqual({ current: values, kept: null });
+    saveStored(key, { current: values, own: ['rate'], kept: null });
+    expect(loadStored(key, compoundCalculator)).toEqual({
+      current: values,
+      own: ['rate'],
+      kept: null,
+    });
     for (const other of [
       storedScenarioKey('sign-in-1', 'USD', 'compound'),
       storedScenarioKey('sign-in-2', 'IDR', 'compound'),
@@ -37,8 +53,8 @@ describe('stored scenarios', () => {
   test('of an earlier sign-in are deleted, the current ones stay', () => {
     const later = storedScenarioKey('sign-in-2', 'IDR', 'compound');
     sessionStorage.setItem('other', '1');
-    saveStored(key, { current: values, kept: values });
-    saveStored(later, { current: values, kept: null });
+    saveStored(key, { current: values, own: ['rate'], kept: values });
+    saveStored(later, { current: values, own: ['rate'], kept: null });
     forgetStoredScenarios({ except: 'sign-in-2' });
     expect(sessionStorage.getItem(key)).toBeNull();
     expect(loadStored(later, compoundCalculator).current).toEqual(values);
@@ -56,5 +72,8 @@ describe('stored scenarios', () => {
       ...blankValues(compoundCalculator),
       rate: '4.5',
     });
+    expect(loadStored(key, compoundCalculator).own).toEqual(Object.keys(compoundCalculator.fields));
+    sessionStorage.setItem(key, JSON.stringify({ current: values, own: ['rate', '<b>', 7] }));
+    expect(loadStored(key, compoundCalculator).own).toEqual(['rate']);
   });
 });

@@ -31,6 +31,7 @@ export interface CalculatorView {
   split: readonly { text: string; tone?: SeriesTone }[];
   note: { strong?: string; text: string };
   details?: string;
+  tableSummaries?: Readonly<Record<string, string>>;
   scenario: string;
   comparison: ComparableFacts;
   charts: Readonly<Record<string, CalculatorChart>>;

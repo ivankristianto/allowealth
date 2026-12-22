@@ -59,6 +59,23 @@ describe('how much a month', () => {
     });
   });
 
+  test('one payment is what the table deposits, not the rounded monthly amount', () => {
+    const answer = view({ target: '1000', saved: '995', rate: '1', months: '1' });
+    expect(answer).toMatchObject({ lead: 'For $1,000 by Jan 2027, save once', figure: '$4.17' });
+    expect(answer.tables.yearly!.at(-1)![1]).toBe('$4.17');
+    expect(answer.comparison.facts[0]).toMatchObject({ key: 'monthly', amount: '4.17' });
+  });
+
+  test('asks for nothing when rounding already covers the last cent', () => {
+    const answer = view({ target: '1000', saved: '999.16', rate: '1.005', months: '1' });
+    expect(answer).toMatchObject({
+      figure: '$0',
+      note: { strong: 'What you have now grows to the target on its own.' },
+    });
+    expect(answer.tables.yearly!.at(-1)![1]).toBe('$0');
+    expect(answer.comparison.facts[0]).toMatchObject({ key: 'monthly', amount: '0.00' });
+  });
+
   test('shows the months it takes when growth alone needs fewer than asked', () => {
     const answer = view({ target: '1020', saved: '1000', rate: '12', months: '12' });
     expect(answer).toMatchObject({
@@ -130,6 +147,14 @@ describe('how long', () => {
     });
     expect(goalOf(answer).reached).toBeUndefined();
     expect(time({ monthly: '0', rate: '5' }).note.text).toBe('Enter an amount to save each month.');
+  });
+
+  test('never states the months the suggested amount really takes', () => {
+    const goal = { target: '1000', saved: '999.99' };
+    expect(time({ ...goal, monthly: '0' }).note.strong).toBe(
+      'Saving $0.01 a month gets you there in 1 month.'
+    );
+    expect(time({ ...goal, monthly: '0.01' }).figure).toBe('Within a month');
   });
 
   test('beyond 50 years gives the amount that would get there', () => {

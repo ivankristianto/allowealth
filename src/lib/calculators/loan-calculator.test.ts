@@ -26,8 +26,11 @@ test('shows the actual first and last payments and the instalment at each reset'
     extraPayments: [{ month: 1, amount: '500000' }],
   });
   const { view } = result;
-  expect(view.figure).toBe(money(expected.monthly[0]!.payment));
-  expect(view.split[0]?.text).toContain('Rp1.500.000 extra');
+  expect(view.figure).toBe(money(expected.monthly[1]!.payment));
+  expect(view.comparison.facts[0]).toMatchObject({ amount: expected.monthly[1]!.payment });
+  expect(view.split[0]?.text).toContain('Rp1.000.000 extra each month');
+  expect(view.split[1]?.text).toContain('Rp500.000 one-off');
+  expect(view.split[1]?.text).toContain(money(expected.monthly[0]!.payment));
   expect(view.details).toContain(money(expected.payments[2]!.payment));
   expect(view.tables.monthly?.at(-1)).toContain(money(expected.monthly.at(-1)!.payment));
   expect(view.note.strong).toContain(money(expected.interestSaved));
@@ -77,6 +80,50 @@ test('dates the final part-year from the workspace month and aligns both balance
   const { split, charts } = result.view;
   expect(split[1]?.text).toBe('Paid off in Sep 2031.');
   expect(charts.owed?.elapsedMonths).toEqual([0, 9, 12, 18]);
+  expect(charts.owed?.series[0]?.amounts).toEqual(['1800', '0.00', null, null]);
   expect(charts.owed?.series[1]?.amounts[1]).toBe('900.00');
   expect(charts.paid?.elapsedMonths).toEqual([9]);
+});
+
+test('empty rows leave the answer alone and only valid changes advance the timeline', () => {
+  expect(evaluate({ changes: ':', oneOff: ':' })).toEqual(evaluate({}));
+  expect(evaluate({ months: '', changes: '36:11', oneOff: '12:1' })).toEqual({
+    state: 'incomplete',
+    prompt: 'Enter the loan term.',
+  });
+  for (const changes of ['200:5,36:7', '48:1234,36:7']) {
+    const result = evaluate({ changes });
+    expect(result.state === 'invalid' && Object.keys(result.errors)).toHaveLength(1);
+  }
+});
+
+test('quotes the scheduled instalment when a reset coincides with payoff', () => {
+  const result = loanCalculator.evaluate(
+    {
+      ...example,
+      amount: '12100',
+      months: '24',
+      rate: '0',
+      changes: '12:5',
+      extra: '500',
+      oneOff: '14:100',
+    },
+    'USD',
+    '2030-12'
+  );
+  if (result.state !== 'ready') throw Error(result.prompt);
+  const expected = loan({
+    amount: '12100',
+    months: 24,
+    method: 'annuity',
+    ratePeriods: [
+      { months: 12, annualRate: '0' },
+      { months: 12, annualRate: '5' },
+    ],
+    extraMonthly: '500',
+  });
+  expect(result.view.details).toContain(formatMoneyString(expected.payments[1]!.payment, 'USD'));
+  expect(result.view.details).toContain('after payoff');
+  expect(result.view.scenario).not.toContain('month 14');
+  expect(result.view.tableSummaries?.yearly).toContain('$50.17');
 });

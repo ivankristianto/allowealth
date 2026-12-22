@@ -55,7 +55,13 @@ export function bindAccountPicker(
           return item;
         })
       );
-      showStatus(accounts.length ? '' : `No account in ${currency} has a balance to copy.`);
+      showStatus(
+        accounts.length
+          ? ''
+          : picker.dataset.calcAccounts === 'loans'
+            ? `No loan account in ${currency} has a balance to copy.`
+            : `No account in ${currency} has a balance to copy.`
+      );
     } catch {
       if (!signal.aborted) {
         showStatus('Your accounts could not be loaded. Close this and open it again to retry.');

@@ -1,8 +1,15 @@
-import { accepts, blankValues, type CalculatorDefinition, type ScenarioValues } from './scenario';
+import {
+  restoreSchedule,
+  accepts,
+  blankValues,
+  type CalculatorDefinition,
+  type ScenarioValues,
+} from './scenario';
 import { tabStorage } from './stored-scenarios.client';
 
 export interface StoredCalculator {
   current: ScenarioValues | null;
+  own: string[];
   kept: ScenarioValues | null;
 }
 
@@ -11,10 +18,17 @@ function readValues(definition: CalculatorDefinition, stored: unknown): Scenario
   const values = stored as Record<string, unknown>;
   const checked = Object.entries(blankValues(definition)).map(([name, blank]) => {
     const value = values[name];
-    const valid = typeof value === 'string' && accepts(definition.fields[name]!, value);
-    return [name, valid ? value : blank];
+    const rule = definition.fields[name]!;
+    if (typeof value !== 'string') return [name, blank];
+    if (rule.kind === 'schedule') return [name, restoreSchedule(rule.value, value)];
+    return [name, accepts(rule, value) ? value : blank];
   });
   return Object.fromEntries(checked);
+}
+
+function readOwn(definition: CalculatorDefinition, stored: unknown): string[] {
+  const names = Object.keys(definition.fields);
+  return Array.isArray(stored) ? names.filter((name) => stored.includes(name)) : names;
 }
 
 export function loadStored(key: string, definition: CalculatorDefinition): StoredCalculator {
@@ -22,14 +36,14 @@ export function loadStored(key: string, definition: CalculatorDefinition): Store
     const stored = JSON.parse(tabStorage()?.getItem(key) ?? '{}');
     return {
       current: readValues(definition, stored.current),
+      own: stored.current ? readOwn(definition, stored.own) : [],
       kept: readValues(definition, stored.kept),
     };
   } catch {
-    return { current: null, kept: null };
+    return { current: null, own: [], kept: null };
   }
 }
 
 export function saveStored(key: string, stored: StoredCalculator): void {
-  if (stored.current || stored.kept) tabStorage()?.setItem(key, JSON.stringify(stored));
-  else tabStorage()?.removeItem(key);
+  tabStorage()?.setItem(key, JSON.stringify(stored));
 }

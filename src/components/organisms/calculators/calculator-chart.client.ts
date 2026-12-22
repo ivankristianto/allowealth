@@ -1,13 +1,16 @@
 import { Chart } from '@/lib/chart-setup';
 import { TONE_DASH, TONE_SWATCH, TONE_TOKEN } from '@/lib/calculators/tone-classes';
-import { monthTick, readChart, type ChartReading } from '@/lib/calculators/chart-reading';
+import { readChart, restingIndex, type ChartReading } from '@/lib/calculators/chart-reading';
+import { timeAxis } from '@/lib/calculators/time-axis';
 import type { CalculatorChart, SeriesTone } from '@/lib/calculators/view';
 import type { Currency } from '@/lib/constants/currency';
 import { axisCaption, axisTick, axisUnit, type AxisUnit } from '@/lib/fire/axis-unit';
 import { getChartThemeColors, getCssVar } from '@/lib/utils/chart-theme';
 import { drawGoal, GOAL_HEADROOM } from './calculator-goal.client';
 
-type MixedChart = Chart<'bar' | 'line', (number | null)[], string>;
+type MixedChart = Chart<'bar' | 'line', { x: number; y: number }[]>;
+
+const BAR_SHARE = 0.86;
 
 export interface ToneItem {
   tone?: SeriesTone;
@@ -72,13 +75,17 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
   const template = figure.querySelector<HTMLTemplateElement>('[data-calc-readout-template]')!;
   const axis = figure.querySelector<HTMLElement>('[data-calc-axis]')!;
   const table = figure.querySelector<HTMLTableElement>('[data-calc-chart-table]')!;
-  const startsAtEnd = figure.dataset.startAt === 'last';
+  const startAt = figure.dataset.startAt === 'last' ? 'last' : 'first';
   let drawn = NOTHING_DRAWN;
+  let time = timeAxis(drawn);
   let readings: ChartReading[] = [];
   let resting = 0;
   let selected = 0;
   let picked = false;
   let unit: AxisUnit = { divisor: 1, label: '' };
+
+  const slotWidth = ({ scales: { x } }: Pick<Chart, 'scales'>) =>
+    x ? x.getPixelForValue(1) - x.getPixelForValue(0) : 0;
 
   const chart: MixedChart = new Chart(canvas, {
     type: 'bar',
@@ -91,10 +98,20 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
       plugins: { legend: { display: false }, tooltip: { enabled: false } },
       scales: {
         x: {
+          type: 'linear',
+          offset: false,
           stacked: true,
+          afterBuildTicks: (scale) => {
+            scale.ticks = time.ticks.map((tick) => ({ ...tick }));
+          },
           grid: { display: false },
           border: { display: false },
-          ticks: { maxRotation: 0, autoSkipPadding: 12, font: { size: 13 } },
+          ticks: {
+            maxRotation: 0,
+            autoSkipPadding: 12,
+            font: { size: 13 },
+            callback: (value) => time.ticks.find((tick) => tick.value === value)?.label ?? '',
+          },
         },
         y: {
           stacked: true,
@@ -113,17 +130,18 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
         id: 'selected-year',
         beforeDatasetsDraw: ({ ctx, chartArea, scales }) => {
           const { x } = scales;
-          if (!x || drawn.elapsedMonths.length === 0) return;
-          const width = chartArea.width / drawn.elapsedMonths.length;
+          const month = drawn.elapsedMonths[selected];
+          if (!x || month === undefined) return;
+          const width = time.hasBars ? slotWidth({ scales }) : 2;
           ctx.save();
-          ctx.fillStyle = getCssVar('--color-surface-strong');
+          ctx.fillStyle = getCssVar(time.hasBars ? '--color-surface-strong' : '--color-ink-muted');
           ctx.globalAlpha = 0.6;
-          const left = x.getPixelForValue(selected) - width / 2;
+          const left = x.getPixelForValue(time.at(month)) - width / 2;
           ctx.fillRect(left, chartArea.top, width, chartArea.height);
           ctx.restore();
         },
         afterDatasetsDraw: (drawing) => {
-          if (drawn.goal) drawGoal(drawing, drawn.goal, drawn.elapsedMonths, currency);
+          if (drawn.goal) drawGoal(drawing, drawn.goal, time.at, currency);
         },
       },
     ],
@@ -132,10 +150,11 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
   const paint = () => {
     const theme = getChartThemeColors();
     const surface = getCssVar('--color-surface');
-    chart.data.labels = drawn.elapsedMonths.map(monthTick);
     chart.data.datasets = drawn.series.map(({ label, tone, mark, amounts }, index) => {
       const color = getCssVar(TONE_TOKEN[tone]);
-      const data = amounts.map((amount) => (amount === null ? null : Number(amount)));
+      const data = amounts.flatMap((amount, point) =>
+        amount === null ? [] : [{ x: time.at(drawn.elapsedMonths[point]!), y: Number(amount) }]
+      );
       return mark === 'bar'
         ? {
             type: 'bar',
@@ -148,8 +167,8 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
             borderWidth: index === 0 ? 0 : { bottom: 1, top: 0, left: 0, right: 0 },
             borderSkipped: false,
             borderRadius: { topLeft: 2, topRight: 2 },
-            categoryPercentage: 0.86,
-            barPercentage: 1,
+            barThickness: (({ chart: { scales } }: { chart: Chart }) =>
+              slotWidth({ scales }) * BAR_SHARE) as unknown as number,
             maxBarThickness: 96,
           }
         : {
@@ -162,10 +181,10 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
             backgroundColor: color,
             borderWidth: 2,
             borderDash: TONE_DASH[tone],
-            spanGaps: true,
-            pointRadius: amounts.filter((amount) => amount !== null).length === 1 ? 4 : 0,
+            pointRadius: data.length === 1 ? 4 : 0,
           };
     });
+    Object.assign(chart.options.scales!.x!, { min: time.min, max: time.max });
     for (const scale of [chart.options.scales?.x, chart.options.scales?.y]) {
       if (scale?.ticks) scale.ticks.color = theme.tickText;
       if (scale?.grid) scale.grid.color = theme.gridLine;
@@ -206,7 +225,9 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
     const x = chart.scales.x;
     if (!x || drawn.elapsedMonths.length === 0) return;
     const offset = event.clientX - canvas.getBoundingClientRect().left;
-    pick(Math.min(Math.max(x.getValueForPixel(offset) ?? 0, 0), drawn.elapsedMonths.length - 1));
+    const pointed = x.getValueForPixel(offset) ?? 0;
+    const distances = drawn.elapsedMonths.map((month) => Math.abs(time.at(month) - pointed));
+    pick(distances.indexOf(Math.min(...distances)));
   };
   plot.addEventListener('pointermove', pickAt, { signal });
   plot.addEventListener('pointerdown', pickAt, { signal });
@@ -230,8 +251,9 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
     const last = Math.max(next.elapsedMonths.length - 1, 0);
     const monthBefore = drawn.elapsedMonths[selected];
     drawn = next;
+    time = timeAxis(next);
     readings = readChart(next, currency);
-    resting = startsAtEnd ? last : 0;
+    resting = restingIndex(next, startAt);
     reader.max = String(last);
     const amounts = [next.total?.amounts ?? [], ...next.series.map((one) => one.amounts)].flat();
     unit = axisUnit(Math.max(0, Number(next.goal?.amount ?? 0), ...amounts.map(Number)));

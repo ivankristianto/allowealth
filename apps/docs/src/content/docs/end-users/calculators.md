@@ -51,7 +51,9 @@ Select **Stop comparing** to drop the kept scenario.
 
 ### Your numbers stay in this browser tab
 
-The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. They go away when you close the tab or sign out.
+The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. Signing out removes them from the tab where you sign out. In any other tab they are removed when it next shows the login page or a page of a new sign-in; until then, a calculator left open there still shows them. Closing a tab removes them too.
+
+A window or tab opened from the calculator, for example with your browser's Duplicate Tab, can start with a copy of the numbers.
 
 If your workspace has two currencies, the calculator uses the one selected in the header and keeps separate numbers for each.
 
@@ -65,7 +67,7 @@ Enter the **Loan amount** and **Loan term** in years and months. For an existing
 
 1. Choose **Annuity** if interest applies to the balance you still owe. Choose **Flat rate** if the lender charges interest on the original amount throughout the loan. For an existing flat loan, use the original amount and full term to model the whole loan.
 2. Enter the **Yearly rate**. For a mortgage fixed for three years, choose **Add rate change**, enter 3 years and set the rate you expect after that. Count each change from the start of the loan. The last rate continues until payoff.
-3. Choose **Keep to compare** before you change the term or add extra payments. The comparison lists the first payment, months to payoff, interest and total paid.
+3. Choose **Keep to compare** before you change the term or add extra payments. The comparison lists the starting monthly payment, time to payoff, interest and total paid.
 
 ### Extra payments
 
@@ -75,7 +77,7 @@ The savings estimate assumes your lender cancels remaining interest after early 
 
 ### Reading the schedule
 
-The first payment falls next month. The figure includes any extra due then. Check the instalment after each rate change and the final payment above the charts.
+The first payment falls next month. The headline includes your monthly extra. If the first payment also includes a one-off, its full amount appears separately. Check each new instalment above the charts. The final payment and total paid appear beside **Yearly table**.
 
 **What you still owe** compares the balance with and without extras. **What each year pays for** splits payments into principal and interest. Open **Yearly table** for totals or **Monthly schedule** for individual payments. The last payment can differ because of rounding or early payoff.
 
@@ -102,12 +104,12 @@ Only the fields for the chosen question show. A value you typed for the other qu
 
 The answer names the month you reach the target, what you put in and what growth adds. The dashed line in the chart is the target, and a dot marks where you reach it. The last payment can be smaller than the others.
 
-| Answer              | What it means                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------- |
-| Nothing more        | You already have the target.                                                                    |
-| Within a month      | The next payment is enough.                                                                     |
-| Never               | Nothing is added and nothing grows. The page shows an amount that gets you there in 10 years.   |
-| Not within 50 years | The amount is too small. The page shows the monthly amount that gets you there within 50 years. |
+| Answer              | What it means                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Nothing more        | You already have the target.                                                                                             |
+| Within a month      | The next payment is enough.                                                                                              |
+| Never               | Nothing is added and nothing grows. The page shows an amount that gets you there within 10 years, and how long it takes. |
+| Not within 50 years | The amount is too small. The page shows the monthly amount that gets you there within 50 years.                          |
 
 If growth alone reaches the target sooner than you asked, the monthly amount is 0 and the answer shows the earlier month.
 

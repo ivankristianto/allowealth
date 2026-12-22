@@ -10,7 +10,7 @@ const { calculator, name, label, options } = Astro.props;
 const id = `${calculator}-${name}`;
 ---
 
-<fieldset data-calc-field={name} data-calc-kind="question">
+<fieldset data-calc-field={name}>
   <legend class="mb-1 text-xs font-semibold">{label}</legend>
   <div class="grid grid-flow-col gap-1 rounded-lg bg-surface-raised p-1">
     {options.map((option, index) => (

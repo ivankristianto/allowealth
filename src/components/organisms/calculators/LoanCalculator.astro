@@ -39,7 +39,7 @@ const calculator = loanCalculator.id;
     />
     <p class="text-xs text-ink-muted">
       Annuity interest applies to what you still owe. Flat interest applies to the original loan
-      amount.
+      amount. The same rate usually costs more on a flat loan.
     </p>
   </div>
   <div>
@@ -89,6 +89,7 @@ const calculator = loanCalculator.id;
     <CalculatorTable
       calculator={calculator}
       id="monthly"
+      deferRows
       title="Monthly schedule"
       columns={monthColumns}
     />

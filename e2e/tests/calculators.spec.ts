@@ -120,6 +120,15 @@ test('an account balance stays out of the address, history and requests', async 
       },
     })
   );
+  const expectNoBalance = async () => {
+    await expect(page).toHaveURL(/\/calculators$/);
+    expect(await page.evaluate(() => JSON.stringify(history.state))).not.toMatch(
+      BALANCE_IN_ANY_FORM
+    );
+    expect(addresses.join('\n')).not.toMatch(BALANCE_IN_ANY_FORM);
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.join('\n')).not.toMatch(BALANCE_IN_ANY_FORM);
+  };
   await openCalculators(page);
   await page.getByRole('button', { name: 'Use an account balance' }).click();
   await expect(page.getByRole('menuitem')).toHaveCount(1);
@@ -136,16 +145,14 @@ test('an account balance stays out of the address, history and requests', async 
   await expect(amount(page)).toHaveValue('7.654.321');
   await page.reload();
   await expect(amount(page)).toHaveValue('7.654.321');
+  await expectNoBalance();
+
   await view(page, 'Savings Goal').click();
   await expect(page).toHaveURL(/tab=savings$/);
   await page.goBack();
   await expect(amount(page)).toHaveValue('7.654.321');
 
-  await expect(page).toHaveURL(/\/calculators$/);
-  expect(await page.evaluate(() => JSON.stringify(history.state))).not.toMatch(BALANCE_IN_ANY_FORM);
-  expect(addresses.join('\n')).not.toMatch(BALANCE_IN_ANY_FORM);
-  expect(sent.length).toBeGreaterThan(0);
-  expect(sent.join('\n')).not.toMatch(BALANCE_IN_ANY_FORM);
+  await expectNoBalance();
 });
 
 test('signing out in one tab leaves nothing for a later sign-in in another', async ({
@@ -169,14 +176,54 @@ test('signing out in one tab leaves nothing for a later sign-in in another', asy
     data: {},
   });
   expect(signedOut.ok()).toBe(true);
+  const stored = () => left.evaluate(() => JSON.stringify({ ...sessionStorage }));
+  expect(await stored()).toContain(BALANCE);
   await left.reload();
   await expect(left).toHaveURL(/\/login/);
+  await expect.poll(stored).not.toContain(BALANCE);
 
   expect((await signIn()).ok()).toBe(true);
   await openCalculators(left);
   await expect(left.getByTestId('calculator-example')).toBeVisible();
-  await expect(amount(left)).toHaveValue('10.000.000');
-  const stored = await left.evaluate(() => JSON.stringify({ ...sessionStorage }));
-  expect(stored).not.toContain(BALANCE);
+  await amount(left).fill(BALANCE);
+  await expect.poll(stored).toContain(BALANCE);
+  await context.clearCookies();
+  expect((await signIn()).ok()).toBe(true);
+  await left.goto('/accounts');
+  await expect.poll(stored).not.toContain(BALANCE);
   await context.close();
+});
+
+test('the rate slider stands on, and steps from, a rate between quarter points', async ({
+  page,
+}) => {
+  await openCalculators(page);
+  const slider = page.getByRole('slider', { name: 'Yearly rate, slider' });
+  const expectRate = async (value: string, shown: string) => {
+    await expect(slider).toHaveValue(value);
+    await expect(slider).toHaveAttribute('aria-valuetext', `${shown}%`);
+    await expect(rate(page)).toHaveValue(shown);
+  };
+  for (const [typed, shown, key, value, landed] of [
+    ['99.99', '99,99', 'ArrowLeft', '99.75', '99,75'],
+    ['6.13', '6,13', 'ArrowLeft', '6', '6'],
+    ['6.13', '6,13', 'ArrowRight', '6.25', '6,25'],
+    ['0.01', '0,01', 'ArrowLeft', '0', '0'],
+  ] as const) {
+    await rate(page).fill(typed);
+    await expectRate(typed, shown);
+    await slider.press(key);
+    await expectRate(value, landed);
+  }
+
+  await rate(page).fill('5');
+  const box = (await slider.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 4, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.61, box.y + box.height / 2, { steps: 12 });
+  await page.mouse.up();
+  const dragged = Number(await slider.inputValue());
+  expect(dragged).toBeGreaterThan(11);
+  expect(dragged).toBeLessThan(13.5);
+  expect(dragged * 4).toBe(Math.round(dragged * 4));
 });

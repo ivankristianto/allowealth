@@ -34,6 +34,13 @@ test('answers how much to save a month and compares two terms', async ({ page })
   const comparison = page.getByRole('region', { name: 'Compared with the kept scenario' });
   await expect(comparison).toContainText('-Rp500.000');
   await expect(comparison).toContainText('+1 year');
+
+  await years(page).fill('0');
+  await panel(page).getByLabel('Months', { exact: true }).fill('6');
+  await expect(reader(page)).toHaveAttribute(
+    'aria-valuetext',
+    /^After 6 months, Put in Rp12\.000\.000.*Reached/
+  );
 });
 
 test('answers how long it takes and keeps the values of the other question', async ({ page }) => {
@@ -64,4 +71,25 @@ test('a page left open names the right month after the month ends', async ({ pag
   await expect(panel(page).getByText('by Jan 2032')).toBeVisible();
   await page.clock.fastForward(31 * 24 * 60 * 60 * 1000);
   await expect(panel(page).getByText('by Feb 2032')).toBeVisible();
+});
+
+test('calls an answer an example until one of its own fields is changed', async ({ page }) => {
+  const example = panel(page).getByTestId('calculator-example');
+  await page.goto('/calculators?tab=savings');
+  await question(page, 'How much a month').press('ArrowRight');
+  await expect(figure(page)).toHaveText('4 years 8 months');
+  await page.reload();
+  await expect(question(page, 'How long')).toBeChecked();
+  await expect(example).toBeVisible();
+
+  await question(page, 'How long').press('ArrowLeft');
+  await years(page).fill('2');
+  await expect(example).toBeHidden();
+  await question(page, 'How much a month').press('ArrowRight');
+  await expect(example).toBeVisible();
+  await page.reload();
+  await expect(example).toBeVisible();
+  await question(page, 'How long').press('ArrowLeft');
+  await expect(years(page)).toHaveValue('2');
+  await expect(example).toBeHidden();
 });

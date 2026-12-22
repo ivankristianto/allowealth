@@ -3,16 +3,14 @@ import { compareFacts, headlineDifference } from '@/lib/calculators/facts';
 import {
   blankValues,
   isAsked,
+  showsOwnValues,
   withQuestionOf,
   type CalculatorDefinition,
   type Evaluation,
   type ScenarioValues,
 } from '@/lib/calculators/scenario';
 import { loadStored, saveStored } from '@/lib/calculators/scenario-storage.client';
-import {
-  forgetStoredScenarios,
-  storedScenarioKey,
-} from '@/lib/calculators/stored-scenarios.client';
+import { storedScenarioKey } from '@/lib/calculators/stored-scenarios.client';
 import type { CalculatorView } from '@/lib/calculators/view';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { getCurrentMonthISO } from '@/lib/utils/date';
@@ -44,10 +42,9 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
   }));
   const tables = [...root.querySelectorAll<HTMLElement>('[data-calc-table]')];
 
-  forgetStoredScenarios({ except: signIn });
   const stored = loadStored(storageKey, definition);
-  let isExample = stored.current === null;
   let current: ScenarioValues = stored.current ?? definition.example(currency);
+  let own = stored.own;
   let kept = stored.kept;
   let thisMonth = currentMonth();
   let frame = 0;
@@ -60,7 +57,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     }, ANNOUNCE_DELAY_MS);
   };
 
-  const save = () => saveStored(storageKey, { current: isExample ? null : current, kept });
+  const save = () => saveStored(storageKey, { current, own, kept });
 
   const renderComparison = (view: CalculatorView, keptView: CalculatorView) => {
     const template = find<HTMLTemplateElement>('[data-calc-fact-template]');
@@ -77,21 +74,39 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     );
   };
 
-  const renderTables = (view: CalculatorView | null) => {
-    for (const table of tables) {
-      const template = table.querySelector<HTMLTemplateElement>('[data-calc-row-template]')!;
-      const rows = view?.tables[table.dataset.calcTable ?? ''] ?? [];
-      table.querySelector('[data-calc-rows]')!.replaceChildren(
-        ...rows.map((cells) => {
-          const row = template.content.cloneNode(true) as DocumentFragment;
-          [...row.firstElementChild!.children].forEach((cell, index) => {
-            cell.textContent = cells[index] ?? '';
-          });
-          return row;
-        })
-      );
-    }
+  let currentView: CalculatorView | null = null;
+  const renderTable = (table: HTMLElement, view: CalculatorView | null) => {
+    const template = table.querySelector<HTMLTemplateElement>('[data-calc-row-template]')!;
+    const id = table.dataset.calcTable ?? '';
+    table.querySelector('[data-table-summary]')!.textContent = view?.tableSummaries?.[id] ?? '';
+    const closed =
+      table.hasAttribute('data-defer-rows') && !table.querySelector('[aria-expanded="true"]');
+    const rows = closed ? [] : (view?.tables[id] ?? []);
+    table.querySelector('[data-calc-rows]')!.replaceChildren(
+      ...rows.map((cells) => {
+        const row = template.content.cloneNode(true) as DocumentFragment;
+        [...row.firstElementChild!.children].forEach((cell, index) => {
+          cell.textContent = cells[index] ?? '';
+        });
+        return row;
+      })
+    );
   };
+  const renderTables = (view: CalculatorView | null) => {
+    currentView = view;
+    for (const table of tables) renderTable(table, view);
+  };
+  for (const table of tables) {
+    if (!table.hasAttribute('data-defer-rows')) continue;
+    table.addEventListener(
+      'click',
+      (event) => {
+        if (event.target instanceof Element && event.target.closest('[data-table-toggle]'))
+          renderTable(table, currentView);
+      },
+      { signal }
+    );
+  }
 
   const evaluateKept = (): CalculatorView | null => {
     const evaluation = kept && definition.evaluate(kept, currency, thisMonth);
@@ -132,7 +147,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     const evaluation = definition.evaluate(current, currency, thisMonth);
     const ready = evaluation.state === 'ready';
     root.dataset.state = evaluation.state;
-    root.dataset.example = String(isExample);
+    root.dataset.example = String(!showsOwnValues(definition, current, own));
     const errors = evaluation.state === 'invalid' ? evaluation.errors : {};
     for (const name of names) {
       fields[name]!.showError(errors[name] ?? null, errors);
@@ -158,25 +173,27 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
         ? [
             `${evaluation.view.lead} ${evaluation.view.figure}.`,
             ...evaluation.view.split.map(({ text }) => text),
-          ].join(' ')
+            evaluation.view.note.strong,
+            evaluation.view.details,
+          ]
+            .filter(Boolean)
+            .join(' ')
         : evaluation.prompt
     );
   };
 
   const readForm = () => {
     const values = Object.fromEntries(names.map((name) => [name, fields[name]!.read()]));
-    isExample &&= names.every(
-      (name) => definition.fields[name]!.kind === 'question' || values[name] === current[name]
-    );
+    own = names.filter((name) => own.includes(name) || values[name] !== current[name]);
     current = values;
     save();
   };
 
-  const show = (values: ScenarioValues, example: boolean) => {
+  const show = (values: ScenarioValues, ownNames: string[]) => {
     cancelAnimationFrame(frame);
     frame = 0;
     current = values;
-    isExample = example;
+    own = ownNames;
     for (const name of names) fields[name]!.write(values[name] ?? '');
   };
 
@@ -197,7 +214,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     (event) => {
       event.preventDefault();
       kept = null;
-      show(withQuestionOf(definition, blankValues(definition), current), false);
+      show(withQuestionOf(definition, blankValues(definition), current), names);
       save();
       render();
       announce('Scenario cleared.');
@@ -208,7 +225,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
   find('[data-calc-example]').addEventListener(
     'click',
     () => {
-      show(withQuestionOf(definition, definition.example(currency), current), true);
+      show(withQuestionOf(definition, definition.example(currency), current), []);
       save();
       renderAndAnnounce();
     },
@@ -229,7 +246,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     if (!name) continue;
     const pick = (balance: string) => {
       fields[name]!.write(balance);
-      isExample = false;
+      own = [...own, name];
       readForm();
       renderAndAnnounce();
     };
@@ -246,6 +263,6 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     clearTimeout(announceTimer);
   });
 
-  show(current, isExample);
+  show(current, own);
   render();
 }
