@@ -50,7 +50,11 @@ Keep a release record from the publisher with the repository and version tag,
 index digest, linux/amd64 manifest digest, config digest, ordered compressed
 layer digests, and source revision. Keep the same record for the last healthy
 release. Preserve the immutable artifacts and confirm the previous image can
-open the database after the planned migrations. Verify a backup before rollout.
+open the database after the planned migrations. The Previous Release check in CI
+covers the main pages on demo data, against the release published when the
+check ran. Look at the release commit's run for warnings about an approved
+exception: such a release needs the old container stopped first. Verify a backup
+before rollout.
 If the previous image cannot open the migrated database, approve a compatible
 recovery procedure before rollout.
 

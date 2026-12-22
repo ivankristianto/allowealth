@@ -1,0 +1,57 @@
+import { expect, test, type Page } from '@playwright/test';
+import { PAGE_NAMES, PREVIOUS_RELEASE, type PageName } from './check-target';
+import { exceptionsFor } from './exceptions';
+
+interface Account {
+  id: string;
+  type: string;
+}
+
+async function pathsFor(name: PageName, page: Page): Promise<string[]> {
+  if (name !== '/accounts/[id]') return [name];
+
+  const response = await page.request.get('/api/accounts');
+  expect(response.status()).toBe(200);
+  const { data } = (await response.json()) as { data: Account[] };
+  const onePerType = new Map(data.map((account) => [account.type, account.id]));
+  expect(onePerType.size).toBeGreaterThan(0);
+  return [...onePerType.values()].map((id) => `/accounts/${id}`);
+}
+
+async function openCompletePage(page: Page, path: string): Promise<void> {
+  const response = await page.goto(path);
+  expect(response?.status(), `${path} status`).toBe(200);
+  expect(new URL(page.url()).pathname, `${path} final address`).toBe(path);
+  const html = (await response?.text()) ?? '';
+  expect(html.includes('</html>'), `${path} arrives complete`).toBe(true);
+  await page.waitForLoadState('networkidle');
+}
+
+for (const name of PAGE_NAMES) {
+  test(`${name} opens on the previous release`, async ({ page, baseURL }, { project }) => {
+    const approved = exceptionsFor(PREVIOUS_RELEASE).some(
+      (entry) => entry.breaks === 'page' && entry.database === project.name && entry.page === name
+    );
+    test.fail(approved, 'Approved in exceptions.ts');
+
+    const problems: string[] = [];
+    page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
+    });
+    page.on('response', (response) => {
+      if (response.status() >= 500) problems.push(`${response.status()} from ${response.url()}`);
+    });
+
+    const signIn = await page.request.post('/api/auth/sign-in/email', {
+      headers: { origin: baseURL! },
+      data: { email: 'demo@example.com', password: 'demo123456789' },
+    });
+    expect(signIn.status(), 'demo sign-in').toBe(200);
+
+    for (const path of await pathsFor(name, page)) {
+      await openCompletePage(page, path);
+    }
+    expect(problems).toEqual([]);
+  });
+}
