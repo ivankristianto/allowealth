@@ -69,3 +69,13 @@ export function withQuestionOf(
     ...Object.fromEntries(questions.map((name) => [name, from[name] ?? values[name] ?? ''])),
   };
 }
+
+export function showsOwnValues(
+  definition: Pick<CalculatorDefinition, 'fields'>,
+  values: ScenarioValues,
+  own: readonly string[]
+): boolean {
+  return own.some(
+    (name) => definition.fields[name]?.kind !== 'question' && isAsked(definition, name, values)
+  );
+}

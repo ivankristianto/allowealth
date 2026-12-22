@@ -8,7 +8,7 @@ import { forgetStoredScenarios, storedScenarioKey } from './stored-scenarios.cli
 const dom = useHappyDom('');
 const values = compoundCalculator.example('IDR');
 const key = storedScenarioKey('sign-in-1', 'IDR', 'compound');
-const nothing = { current: null, kept: null };
+const nothing = { current: null, own: [], kept: null };
 
 describe('stored scenarios', () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
@@ -24,8 +24,12 @@ describe('stored scenarios', () => {
   });
 
   test('come back for the same sign-in and currency only', () => {
-    saveStored(key, { current: values, kept: null });
-    expect(loadStored(key, compoundCalculator)).toEqual({ current: values, kept: null });
+    saveStored(key, { current: values, own: ['rate'], kept: null });
+    expect(loadStored(key, compoundCalculator)).toEqual({
+      current: values,
+      own: ['rate'],
+      kept: null,
+    });
     for (const other of [
       storedScenarioKey('sign-in-1', 'USD', 'compound'),
       storedScenarioKey('sign-in-2', 'IDR', 'compound'),
@@ -37,8 +41,8 @@ describe('stored scenarios', () => {
   test('of an earlier sign-in are deleted, the current ones stay', () => {
     const later = storedScenarioKey('sign-in-2', 'IDR', 'compound');
     sessionStorage.setItem('other', '1');
-    saveStored(key, { current: values, kept: values });
-    saveStored(later, { current: values, kept: null });
+    saveStored(key, { current: values, own: ['rate'], kept: values });
+    saveStored(later, { current: values, own: ['rate'], kept: null });
     forgetStoredScenarios({ except: 'sign-in-2' });
     expect(sessionStorage.getItem(key)).toBeNull();
     expect(loadStored(later, compoundCalculator).current).toEqual(values);
@@ -56,5 +60,8 @@ describe('stored scenarios', () => {
       ...blankValues(compoundCalculator),
       rate: '4.5',
     });
+    expect(loadStored(key, compoundCalculator).own).toEqual(Object.keys(compoundCalculator.fields));
+    sessionStorage.setItem(key, JSON.stringify({ current: values, own: ['rate', '<b>', 7] }));
+    expect(loadStored(key, compoundCalculator).own).toEqual(['rate']);
   });
 });

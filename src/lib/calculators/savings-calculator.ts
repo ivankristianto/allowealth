@@ -33,6 +33,7 @@ interface Outcome {
   input: SavingsInput;
   result: SavingsResult;
   putIn: string;
+  toSave: string;
   money: (amount: string) => string;
   monthName: (months: number) => string;
 }
@@ -45,8 +46,8 @@ const timeFact = (months: number): ComparableFact => ({
 });
 const sentences = (...parts: (string | false)[]) => parts.filter(Boolean).join(' ');
 
-function amountNeeded({ target, saved, annualRate, digits }: SavingsInput, months: number): string {
-  return savings({ target, saved, annualRate, digits, months }).monthlyAmount;
+function solveAmount({ target, saved, annualRate, digits }: SavingsInput, months: number) {
+  return savings({ target, saved, annualRate, digits, months });
 }
 
 function alreadyReached({ input, money }: Outcome): Answer {
@@ -75,7 +76,8 @@ function alreadyReached({ input, money }: Outcome): Answer {
 
 function neverReached({ input, money }: Outcome): Answer {
   const hasSavings = !isZeroAmount(input.saved);
-  const needed = money(amountNeeded(input, SUGGESTED_MONTHS));
+  const suggested = solveAmount(input, SUGGESTED_MONTHS);
+  const time = termText(suggested.months ?? SUGGESTED_MONTHS);
   return {
     lead: `Without saving more, you reach ${money(input.target)}`,
     figure: 'Never',
@@ -84,7 +86,7 @@ function neverReached({ input, money }: Outcome): Answer {
       { text: `${money(subtractAmounts(input.target, input.saved))} is still missing.` },
     ],
     note: {
-      strong: `Saving ${needed} a month gets you there in ${termText(SUGGESTED_MONTHS)}.`,
+      strong: `Saving ${money(suggested.monthlyAmount)} a month gets you there in ${time}.`,
       text: `Enter an amount to save each month${hasSavings ? ', or a yearly return' : ''}.`,
     },
   };
@@ -103,18 +105,18 @@ function beyondLimit({ input, result, putIn, money }: Outcome): Answer {
       },
     ],
     note: {
-      strong: `Saving ${money(amountNeeded(input, MAX_MONTHS))} a month gets you there within ${limit}.`,
+      strong: `Saving ${money(solveAmount(input, MAX_MONTHS).monthlyAmount)} a month gets you there within ${limit}.`,
       text: 'A lower target or a higher return also shortens the time.',
     },
   };
 }
 
-function reached({ input, result, putIn, money, monthName }: Outcome): Answer {
+function reached({ input, result, putIn, toSave, money, monthName }: Outcome): Answer {
   const months = result.months ?? 0;
   const month = monthName(months);
   const target = money(input.target);
-  const onItsOwn = isZeroAmount(result.monthlyAmount);
-  const once = result.status === 'within-month' && !onItsOwn;
+  const onItsOwn = isZeroAmount(result.totalDeposits);
+  const once = !onItsOwn && !isAmountAbove(result.totalDeposits, result.monthlyAmount);
   const sooner = (input.months ?? months) - months;
   const share = isZeroAmount(result.growth)
     ? ''
@@ -123,7 +125,7 @@ function reached({ input, result, putIn, money, monthName }: Outcome): Answer {
   const headline = asksAmount
     ? {
         lead: `For ${target} by ${month}, save ${once ? 'once' : 'monthly'}`,
-        figure: money(result.monthlyAmount),
+        figure: money(toSave),
       }
     : {
         lead: `You reach ${target} in ${month},${result.status === 'within-month' ? '' : ' after'}`,
@@ -176,12 +178,16 @@ function balanceNow(saved: string): GrowthSeries {
 function savingsView(input: SavingsInput, currency: Currency, thisMonth: string): CalculatorView {
   const result = savings(input);
   const money = (amount: string) => formatMoneyString(amount, currency);
-  const { yearly, monthlyAmount } = result;
-  const putIn = addAmounts(input.saved, result.totalDeposits);
+  const { yearly, monthlyAmount, totalDeposits } = result;
+  const asksAmount = input.months !== undefined;
+  const paidOnce = !isAmountAbove(totalDeposits, monthlyAmount);
+  const toSave = asksAmount && paidOnce ? totalDeposits : monthlyAmount;
+  const putIn = addAmounts(input.saved, totalDeposits);
   const { time, reached, ...answer } = ANSWERS[result.status]({
     input,
     result,
     putIn,
+    toSave,
     money,
     monthName: (months) => shortPeriodLabel(formatPeriodLabel(addMonths(thisMonth, months))),
   });
@@ -192,10 +198,9 @@ function savingsView(input: SavingsInput, currency: Currency, thisMonth: string)
     key: 'monthly',
     label: 'Save each month',
     unit: 'money',
-    amount: monthlyAmount,
+    amount: toSave,
   };
   const timeFacts = time ? [time] : [];
-  const asksAmount = input.months !== undefined;
 
   return {
     ...answer,

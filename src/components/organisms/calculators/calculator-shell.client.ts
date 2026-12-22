@@ -3,6 +3,7 @@ import { compareFacts, headlineDifference } from '@/lib/calculators/facts';
 import {
   blankValues,
   isAsked,
+  showsOwnValues,
   withQuestionOf,
   type CalculatorDefinition,
   type Evaluation,
@@ -46,8 +47,8 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
 
   forgetStoredScenarios({ except: signIn });
   const stored = loadStored(storageKey, definition);
-  let isExample = stored.current === null;
   let current: ScenarioValues = stored.current ?? definition.example(currency);
+  let own = stored.own;
   let kept = stored.kept;
   let thisMonth = currentMonth();
   let frame = 0;
@@ -60,7 +61,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     }, ANNOUNCE_DELAY_MS);
   };
 
-  const save = () => saveStored(storageKey, { current: isExample ? null : current, kept });
+  const save = () => saveStored(storageKey, { current, own, kept });
 
   const renderComparison = (view: CalculatorView, keptView: CalculatorView) => {
     const template = find<HTMLTemplateElement>('[data-calc-fact-template]');
@@ -131,7 +132,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     const evaluation = definition.evaluate(current, currency, thisMonth);
     const ready = evaluation.state === 'ready';
     root.dataset.state = evaluation.state;
-    root.dataset.example = String(isExample);
+    root.dataset.example = String(!showsOwnValues(definition, current, own));
     const errors = evaluation.state === 'invalid' ? evaluation.errors : {};
     for (const name of names) {
       fields[name]!.showError(errors[name] ?? null);
@@ -164,18 +165,16 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
 
   const readForm = () => {
     const values = Object.fromEntries(names.map((name) => [name, fields[name]!.read()]));
-    isExample &&= names.every(
-      (name) => definition.fields[name]!.kind === 'question' || values[name] === current[name]
-    );
+    own = names.filter((name) => own.includes(name) || values[name] !== current[name]);
     current = values;
     save();
   };
 
-  const show = (values: ScenarioValues, example: boolean) => {
+  const show = (values: ScenarioValues, ownNames: string[]) => {
     cancelAnimationFrame(frame);
     frame = 0;
     current = values;
-    isExample = example;
+    own = ownNames;
     for (const name of names) fields[name]!.write(values[name] ?? '');
   };
 
@@ -196,7 +195,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     (event) => {
       event.preventDefault();
       kept = null;
-      show(withQuestionOf(definition, blankValues(definition), current), false);
+      show(withQuestionOf(definition, blankValues(definition), current), names);
       save();
       render();
       announce('Scenario cleared.');
@@ -207,7 +206,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
   find('[data-calc-example]').addEventListener(
     'click',
     () => {
-      show(withQuestionOf(definition, definition.example(currency), current), true);
+      show(withQuestionOf(definition, definition.example(currency), current), []);
       save();
       renderAndAnnounce();
     },
@@ -228,7 +227,7 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     if (!name) continue;
     const pick = (balance: string) => {
       fields[name]!.write(balance);
-      isExample = false;
+      own = [...own, name];
       readForm();
       renderAndAnnounce();
     };
@@ -245,6 +244,6 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     clearTimeout(announceTimer);
   });
 
-  show(current, isExample);
+  show(current, own);
   render();
 }

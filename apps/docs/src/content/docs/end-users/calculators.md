@@ -82,12 +82,12 @@ Only the fields for the chosen question show. A value you typed for the other qu
 
 The answer names the month you reach the target, what you put in and what growth adds. The dashed line in the chart is the target, and a dot marks where you reach it. The last payment can be smaller than the others.
 
-| Answer              | What it means                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------- |
-| Nothing more        | You already have the target.                                                                    |
-| Within a month      | The next payment is enough.                                                                     |
-| Never               | Nothing is added and nothing grows. The page shows an amount that gets you there in 10 years.   |
-| Not within 50 years | The amount is too small. The page shows the monthly amount that gets you there within 50 years. |
+| Answer              | What it means                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Nothing more        | You already have the target.                                                                                             |
+| Within a month      | The next payment is enough.                                                                                              |
+| Never               | Nothing is added and nothing grows. The page shows an amount that gets you there within 10 years, and how long it takes. |
+| Not within 50 years | The amount is too small. The page shows the monthly amount that gets you there within 50 years.                          |
 
 If growth alone reaches the target sooner than you asked, the monthly amount is 0 and the answer shows the earlier month.
 

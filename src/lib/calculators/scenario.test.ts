@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { savingsCalculator } from './savings-calculator';
-import { blankValues, isAsked, withQuestionOf } from './scenario';
+import { blankValues, isAsked, showsOwnValues, withQuestionOf } from './scenario';
 
 describe('a calculator with two questions', () => {
   const values = { ...savingsCalculator.example('IDR'), question: 'time' };
@@ -17,5 +17,13 @@ describe('a calculator with two questions', () => {
       ...blank,
       question: 'time',
     });
+  });
+
+  test('own values count only while their field shows', () => {
+    const amount = { ...values, question: 'amount' };
+    expect(showsOwnValues(savingsCalculator, amount, ['months'])).toBe(true);
+    expect(showsOwnValues(savingsCalculator, values, ['months'])).toBe(false);
+    expect(showsOwnValues(savingsCalculator, values, ['months', 'saved'])).toBe(true);
+    expect(showsOwnValues(savingsCalculator, values, ['question'])).toBe(false);
   });
 });

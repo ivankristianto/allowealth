@@ -65,3 +65,24 @@ test('a page left open names the right month after the month ends', async ({ pag
   await page.clock.fastForward(31 * 24 * 60 * 60 * 1000);
   await expect(panel(page).getByText('by Feb 2032')).toBeVisible();
 });
+
+test('calls an answer an example until one of its own fields is changed', async ({ page }) => {
+  const example = panel(page).getByTestId('calculator-example');
+  await page.goto('/calculators?tab=savings');
+  await question(page, 'How much a month').press('ArrowRight');
+  await expect(figure(page)).toHaveText('4 years 8 months');
+  await page.reload();
+  await expect(question(page, 'How long')).toBeChecked();
+  await expect(example).toBeVisible();
+
+  await question(page, 'How long').press('ArrowLeft');
+  await years(page).fill('2');
+  await expect(example).toBeHidden();
+  await question(page, 'How much a month').press('ArrowRight');
+  await expect(example).toBeVisible();
+  await page.reload();
+  await expect(example).toBeVisible();
+  await question(page, 'How long').press('ArrowLeft');
+  await expect(years(page)).toHaveValue('2');
+  await expect(example).toBeHidden();
+});

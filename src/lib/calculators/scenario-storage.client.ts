@@ -3,6 +3,7 @@ import { tabStorage } from './stored-scenarios.client';
 
 export interface StoredCalculator {
   current: ScenarioValues | null;
+  own: string[];
   kept: ScenarioValues | null;
 }
 
@@ -17,19 +18,24 @@ function readValues(definition: CalculatorDefinition, stored: unknown): Scenario
   return Object.fromEntries(checked);
 }
 
+function readOwn(definition: CalculatorDefinition, stored: unknown): string[] {
+  const names = Object.keys(definition.fields);
+  return Array.isArray(stored) ? names.filter((name) => stored.includes(name)) : names;
+}
+
 export function loadStored(key: string, definition: CalculatorDefinition): StoredCalculator {
   try {
     const stored = JSON.parse(tabStorage()?.getItem(key) ?? '{}');
     return {
       current: readValues(definition, stored.current),
+      own: stored.current ? readOwn(definition, stored.own) : [],
       kept: readValues(definition, stored.kept),
     };
   } catch {
-    return { current: null, kept: null };
+    return { current: null, own: [], kept: null };
   }
 }
 
 export function saveStored(key: string, stored: StoredCalculator): void {
-  if (stored.current || stored.kept) tabStorage()?.setItem(key, JSON.stringify(stored));
-  else tabStorage()?.removeItem(key);
+  tabStorage()?.setItem(key, JSON.stringify(stored));
 }
