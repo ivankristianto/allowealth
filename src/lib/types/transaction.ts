@@ -24,6 +24,8 @@ export interface Transaction {
   type: TransactionType | 'transfer';
   amount: string; // Stored as string for decimal precision
   currency: Currency;
+  to_amount?: string | null;
+  to_currency?: Currency | null;
   description: string | null;
   transaction_date: Date;
   updated_by_user_id: string | null;
@@ -74,6 +76,19 @@ export interface TransactionFormData {
   currency: string;
   category_id: string;
   account_id: string;
+  transaction_date: string;
+}
+
+export interface ExchangeFormData {
+  id: string;
+  type: 'transfer';
+  title: string;
+  amount: string;
+  currency: string;
+  to_amount: string;
+  to_currency: string;
+  account_id: string;
+  to_account_id: string;
   transaction_date: string;
 }
 

@@ -1,4 +1,15 @@
-import type { TransactionFormData, TransactionOutput } from '@/lib/types/transaction';
+import type {
+  ExchangeFormData,
+  TransactionFormData,
+  TransactionOutput,
+} from '@/lib/types/transaction';
+import {
+  exchangeRateLines,
+  formatExchangePair,
+  isExchange,
+  receivedAmount,
+  receivedCurrency,
+} from '@/lib/finance/exchange';
 import { formatCurrency, showsAsZero } from '@/lib/formatting/currency-core';
 import { categoryColorVar, UNCATEGORIZED_BG } from '@/lib/category-colors';
 import { dateKeyOf } from './transaction-grouping';
@@ -30,8 +41,10 @@ export interface RowSheetData {
   /** Edit, Duplicate and Delete show only where the list allows changes. */
   canChange: boolean;
   convertToRecurringHref: string;
-  editPayload: TransactionFormData | null;
+  editPayload: TransactionFormData | ExchangeFormData | null;
   deleteDetails: DeleteDetails;
+  exchange: string;
+  exchangeRate: string;
 }
 
 export interface TransactionRowView {
@@ -71,9 +84,11 @@ export interface TransactionRowView {
   longDate: string;
   dateKey: string;
   ariaLabel: string;
-  editPayload: TransactionFormData | null;
+  editPayload: TransactionFormData | ExchangeFormData | null;
   deleteDetails: DeleteDetails;
   convertToRecurringHref: string;
+  exchange: string;
+  exchangeRate: string;
 }
 
 /** A list row amount: sign, grouping and any non-zero fraction, no currency symbol. */
@@ -101,7 +116,14 @@ export function longestRowAmountChars(transactions: TransactionOutput[]): number
           parseFloat(transaction.amount) || 0,
           transaction.currency,
           transaction.type === 'income'
-        ).length
+        ).length,
+        isExchange(transaction)
+          ? formatRowAmount(
+              parseFloat(receivedAmount(transaction)) || 0,
+              receivedCurrency(transaction),
+              true
+            ).length
+          : 0
       ),
     0
   );
@@ -193,33 +215,51 @@ export function buildTransactionRow(
   todayIso: string,
   { ledgerAccountId }: TransactionRowOptions = {}
 ): TransactionRowView {
-  const amount = parseFloat(transaction.amount) || 0;
   const isIncome = transaction.type === 'income';
   const isTransfer = transaction.type === 'transfer';
+  const exchange = isTransfer && isExchange(transaction);
   const inLedger = Boolean(ledgerAccountId);
   const transferIn = inLedger && isTransferIn(transaction, ledgerAccountId!);
+  const rowCurrency = transferIn
+    ? (receivedCurrency(transaction) as TransactionOutput['currency'])
+    : transaction.currency;
+  const amount = parseFloat(transferIn ? receivedAmount(transaction) : transaction.amount) || 0;
+  const exchangePair = exchange ? formatExchangePair(transaction) : '';
   const isInflow = isIncome || transferIn;
   const dateKey = dateKeyOf(transaction.transaction_date);
   const categoryLabel =
     inLedger && isTransfer
       ? transferCounterparty(transaction, transferIn)
       : transaction.category?.name || (isTransfer ? 'Transfer' : '');
-  const title = transaction.description?.trim() || categoryLabel;
+  const title = transaction.description?.trim() || exchangePair || categoryLabel;
+  const transferKind = exchange ? 'exchange' : 'transfer';
   const kindLabel =
-    inLedger && isTransfer
-      ? transferIn
-        ? 'transfer in'
-        : 'transfer out'
-      : isIncome
-        ? 'income'
-        : 'expense';
+    isTransfer && inLedger
+      ? `${transferKind} ${transferIn ? 'in' : 'out'}`
+      : exchange
+        ? transferKind
+        : isIncome
+          ? 'income'
+          : 'expense';
   const categoryColor = transaction.category?.color || UNCATEGORIZED_BG;
   const accountName = transaction.account?.name ?? '';
   const createdByName = transaction.created_by_user_name ?? '';
-  const fullAmount = formatCurrency(amount, transaction.currency);
+  const fullAmount = formatCurrency(amount, rowCurrency);
 
-  const editPayload: TransactionFormData | null =
-    transaction.type === 'transfer'
+  const editPayload: TransactionFormData | ExchangeFormData | null = exchange
+    ? {
+        id: transaction.id,
+        type: 'transfer',
+        title: transaction.description ?? '',
+        amount: transaction.amount,
+        currency: transaction.currency,
+        to_amount: receivedAmount(transaction),
+        to_currency: receivedCurrency(transaction),
+        account_id: transaction.account.id,
+        to_account_id: transaction.toAccount?.id ?? '',
+        transaction_date: dateKey,
+      }
+    : transaction.type === 'transfer'
       ? null
       : {
           id: transaction.id,
@@ -237,8 +277,8 @@ export function buildTransactionRow(
     type: transaction.type,
     title,
     amount,
-    currency: transaction.currency,
-    signedAmount: formatRowAmount(amount, transaction.currency, isInflow),
+    currency: rowCurrency,
+    signedAmount: formatRowAmount(amount, rowCurrency, isInflow),
     fullAmount,
     isIncome,
     isInflow,
@@ -255,7 +295,9 @@ export function buildTransactionRow(
     createdByName,
     createdByInitial: createdByName.trim().charAt(0).toUpperCase(),
     // A ledger is one account's list, so its rows don't repeat that account
-    meta: [categoryLabel, inLedger ? '' : accountName].filter(Boolean).join(' · '),
+    meta: [title === exchangePair ? '' : exchangePair, categoryLabel, inLedger ? '' : accountName]
+      .filter(Boolean)
+      .join(' · '),
     shortDate: shortDateLabel(dateKey, todayIso),
     longDate: localDate(dateKey).toLocaleDateString('en-GB', {
       weekday: 'short',
@@ -273,6 +315,15 @@ export function buildTransactionRow(
       transaction_date: dateKey,
     },
     convertToRecurringHref: convertToRecurringHref(transaction, title, dateKey),
+    exchange: exchangePair,
+    exchangeRate: exchange
+      ? (exchangeRateLines(
+          Number(transaction.amount),
+          Number(receivedAmount(transaction)),
+          transaction.currency,
+          receivedCurrency(transaction)
+        )?.join('\n') ?? '')
+      : '',
   };
 }
 
@@ -300,5 +351,7 @@ export function rowSheetData(row: TransactionRowView, showActions: boolean): Row
     convertToRecurringHref: row.convertToRecurringHref,
     editPayload: row.editPayload,
     deleteDetails: row.deleteDetails,
+    exchange: row.title === row.exchange ? '' : row.exchange,
+    exchangeRate: row.exchangeRate,
   };
 }

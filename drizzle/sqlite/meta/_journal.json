@@ -148,6 +148,13 @@
       "when": 1797865863274,
       "tag": "0020_card_balance_from_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797906510542,
+      "tag": "0021_currency_exchange",
+      "breakpoints": true
     }
   ]
 }

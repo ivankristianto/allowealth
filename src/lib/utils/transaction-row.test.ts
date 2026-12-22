@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { withHiddenDecimals } from '@/lib/formatting/hidden-decimals-context';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import {
   buildTransactionRow,
@@ -174,6 +175,74 @@ describe('buildTransactionRow in a ledger', () => {
       ledgerAccountId: 'acc-1',
     });
     expect(income.signedAmount).toBe('+185.268');
+  });
+
+  describe('an exchange between currencies', () => {
+    const dollars = { id: 'acc-usd', name: 'Dollar savings', type: 'bank_account' };
+    const exchange = transfer({
+      account: dollars,
+      toAccount: bca,
+      amount: '1000',
+      currency: 'USD',
+      to_amount: '16300000',
+      to_currency: 'IDR',
+    });
+
+    it('shows the amount sent on the source and both amounts in the title', () => {
+      const row = buildTransactionRow(exchange, '2026-12-06', { ledgerAccountId: 'acc-usd' });
+      expect(row.signedAmount).toBe(`${MINUS_SIGN}1,000`);
+      expect(row.currency).toBe('USD');
+      expect(row.title).toBe('USD 1,000 → Rp16.300.000');
+      expect(row.categoryLabel).toBe('To BCA - 2332');
+      expect(row.kindLabel).toBe('exchange out');
+    });
+
+    it('shows the amount received on the destination', () => {
+      const row = buildTransactionRow(exchange, '2026-12-06', { ledgerAccountId: 'acc-1' });
+      expect(row.signedAmount).toBe('+16.300.000');
+      expect(row.currency).toBe('IDR');
+      expect(row.isInflow).toBe(true);
+      expect(row.kindLabel).toBe('exchange in');
+    });
+
+    it('can be edited and deleted as one exchange, with the rate both ways', () => {
+      const sheet = rowSheetData(buildTransactionRow(exchange, '2026-12-06'), true);
+      expect(sheet.canChange).toBe(true);
+      expect(sheet.editPayload).toMatchObject({
+        type: 'transfer',
+        amount: '1000',
+        to_amount: '16300000',
+        account_id: 'acc-usd',
+        to_account_id: 'acc-1',
+      });
+      expect(sheet.exchangeRate).toBe('1 USD = 16.300 IDR\n1 IDR = 0.0000613 USD');
+    });
+
+    it('rounds both sides with IDR decimals hidden, keeping the rate and edit amounts exact', () => {
+      const withCents = { ...exchange, amount: '1000.25', to_amount: '16300000.50' };
+      withHiddenDecimals(['IDR'], () => {
+        const destination = buildTransactionRow(withCents, '2026-12-06', {
+          ledgerAccountId: 'acc-1',
+        });
+        expect(destination.title).toBe('USD 1,000.25 → Rp16.300.001');
+        expect(destination.signedAmount).toBe('+16.300.001');
+        expect(destination.exchangeRate).toBe('1 USD = 16.295,93 IDR\n1 IDR = 0.0000614 USD');
+        expect(destination.editPayload).toMatchObject({
+          amount: '1000.25',
+          to_amount: '16300000.50',
+        });
+      });
+    });
+
+    it('keeps a same-currency transfer read-only', () => {
+      const sheet = rowSheetData(
+        buildTransactionRow(transfer({ account: bca, toAccount: loan }), '2026-12-06'),
+        true
+      );
+      expect(sheet.canChange).toBe(false);
+      expect(sheet.exchange).toBe('');
+      expect(sheet.exchangeRate).toBe('');
+    });
   });
 
   it('leaves a plain list unchanged', () => {

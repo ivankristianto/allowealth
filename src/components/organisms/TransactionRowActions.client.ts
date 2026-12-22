@@ -7,7 +7,7 @@
 import { deleteTransaction } from '@/lib/api/transactionsApiClient';
 import { formatCurrency } from '@/lib/formatting/currency-client';
 import { addToast } from '@/lib/stores/toastStore';
-import type { TransactionFormData } from '@/lib/types/transaction';
+import type { ExchangeFormData, TransactionFormData } from '@/lib/types/transaction';
 import type { DeleteDetails } from '@/lib/utils/transaction-row';
 import {
   clearConfirmError,
@@ -45,6 +45,23 @@ function isTransactionFormData(value: unknown): value is TransactionFormData {
     typeof parsedValue.category_id === 'string' &&
     typeof parsedValue.account_id === 'string' &&
     typeof parsedValue.transaction_date === 'string'
+  );
+}
+
+function isExchangeFormData(value: unknown): value is ExchangeFormData {
+  if (!value || typeof value !== 'object') return false;
+  const data = value as Partial<ExchangeFormData>;
+  return (
+    data.type === 'transfer' &&
+    [
+      data.id,
+      data.amount,
+      data.currency,
+      data.to_amount,
+      data.to_currency,
+      data.account_id,
+      data.to_account_id,
+    ].every((field) => typeof field === 'string' && field.length > 0)
   );
 }
 
@@ -158,6 +175,10 @@ export function initTransactionRowActions(
         e.preventDefault();
         const isDuplicate = editBtn.hasAttribute('data-duplicate-transaction');
         const payload = rowDataForAction(editBtn)?.editPayload;
+        if (!isDuplicate && isExchangeFormData(payload)) {
+          document.dispatchEvent(new CustomEvent('edit-exchange-drawer', { detail: payload }));
+          return;
+        }
         if (!isTransactionFormData(payload)) {
           console.error('Invalid transaction payload:', payload);
           addToast('Failed to load transaction details', 'error');

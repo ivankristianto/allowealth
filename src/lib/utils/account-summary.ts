@@ -1,3 +1,4 @@
+import { receivedAmount } from '@/lib/finance/exchange';
 import type { Currency } from '@/lib/constants/currency';
 import type { SummaryStripItem } from '@/components/molecules/summary-strip';
 
@@ -87,6 +88,7 @@ export function ledgerNetUntil(
   transactions: Array<{
     type: string;
     amount: string;
+    to_amount?: string | null;
     transaction_date: Date | string;
     account: { id: string };
     toAccount?: { id: string } | null;
@@ -97,13 +99,13 @@ export function ledgerNetUntil(
   let cents = 0;
   for (const transaction of transactions) {
     if (new Date(transaction.transaction_date) > until) continue;
-    const amount = Math.round(Math.abs(Number.parseFloat(transaction.amount) || 0) * 100);
-    const comesIn =
-      transaction.type === 'income' ||
-      (transaction.type === 'transfer' &&
-        transaction.toAccount?.id === accountId &&
-        transaction.account.id !== accountId);
-    cents += comesIn ? amount : -amount;
+    const transferIn =
+      transaction.type === 'transfer' &&
+      transaction.toAccount?.id === accountId &&
+      transaction.account.id !== accountId;
+    const counted = transferIn ? receivedAmount(transaction) : transaction.amount;
+    const amount = Math.round(Math.abs(Number.parseFloat(counted) || 0) * 100);
+    cents += transaction.type === 'income' || transferIn ? amount : -amount;
   }
   return cents / 100;
 }

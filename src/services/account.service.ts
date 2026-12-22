@@ -13,14 +13,15 @@ import { safeParse } from 'valibot';
 import { logAuditEvent } from '@/lib/audit-log';
 import { classificationReviewKey } from '@/lib/fire/classification-review-key';
 import { FireSettingsService } from './fire-settings.service';
-import { isValidAmount, positiveAmountMessage } from '@/lib/validation/amount';
+import { isValidAmount, normalizeAmount, positiveAmountMessage } from '@/lib/validation/amount';
 import { createTransactionSchema } from '@/lib/validation/transactions';
 import type { AccountType, Currency } from '@/lib/types/account';
 import { deriveAccountClass } from '@/lib/types/account';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { cardBalancesOnDay, syncCardBalances } from './card-balance.service';
+import { moveTransferBalances } from './transfer-balances';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
-import { decimalAdd, decimalCompare, decimalSubtract } from '@/lib/utils/decimal';
+import { decimalCompare } from '@/lib/utils/decimal';
 import { isStatementDate } from '@/lib/finance/card-cycles';
 import { CARD_TERMS_PAIR_MESSAGE } from '@/lib/validation/card-terms';
 import { CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
@@ -108,6 +109,40 @@ export interface TransferRecordInput {
   description?: string;
   transactionDate?: Date;
   cardStatementDate?: string;
+  toAmount?: string;
+}
+
+export interface ExchangeTerms {
+  toAmount: string;
+  toCurrency: string;
+}
+
+export function exchangeTermsFor(
+  from: Pick<AccountRow, 'currency'>,
+  to: Pick<AccountRow, 'currency'>,
+  record: Pick<TransferRecordInput, 'toAmount'>
+): ExchangeTerms | null {
+  if (from.currency === to.currency) {
+    if (record.toAmount !== undefined) {
+      throw new AccountServiceError(
+        ServiceErrorCode.VALIDATION_ERROR,
+        'Amount received applies only between accounts in different currencies',
+        400
+      );
+    }
+    return null;
+  }
+  if (record.toAmount === undefined) {
+    throw new AccountServiceError(
+      ServiceErrorCode.VALIDATION_ERROR,
+      `Enter the amount received in ${to.currency}`,
+      400
+    );
+  }
+  return {
+    toAmount: normalizeAmount(record.toAmount),
+    toCurrency: to.currency,
+  };
 }
 
 export interface TransferResult {
@@ -606,10 +641,6 @@ export class AccountService {
     return this.findById(id, workspaceId);
   }
 
-  /**
-   * Move money between two same-currency accounts and record the transfer transaction.
-   * Balances are read, checked and written in one synchronous SQLite transaction.
-   */
   async transfer(
     fromId: string,
     toId: string,
@@ -631,6 +662,14 @@ export class AccountService {
       throw new AccountServiceError(
         ServiceErrorCode.VALIDATION_ERROR,
         positiveAmountMessage('Transfer amount'),
+        400
+      );
+    }
+
+    if (record.toAmount !== undefined && !isValidAmount(record.toAmount)) {
+      throw new AccountServiceError(
+        ServiceErrorCode.VALIDATION_ERROR,
+        positiveAmountMessage('Amount received'),
         400
       );
     }
@@ -680,13 +719,7 @@ export class AccountService {
             400
           );
         }
-        if (fromAccount.currency !== toAccount.currency) {
-          throw new AccountServiceError(
-            ServiceErrorCode.VALIDATION_ERROR,
-            'Cannot transfer between different currencies',
-            400
-          );
-        }
+        const exchange = exchangeTermsFor(fromAccount, toAccount, record);
 
         const parsed = safeParse(createTransactionSchema, {
           workspace_id: workspaceId,
@@ -720,6 +753,8 @@ export class AccountService {
             type: 'transfer',
             amount: transfer.amount,
             currency: transfer.currency,
+            to_amount: exchange?.toAmount ?? null,
+            to_currency: exchange?.toCurrency ?? null,
             category_id: null,
             account_id: fromId,
             to_account_id: toId,
@@ -731,48 +766,23 @@ export class AccountService {
           })
           .run();
 
-        // Debt balances are stored as positive amounts owed: moving money out of a debt
-        // account (a cash advance) adds to it, and paying one off subtracts.
-        const cardBalances = syncCardBalances(tx, workspaceId, now);
-        const newFromBalance =
-          cardBalances.get(fromId) ??
-          (fromAccount.account_class === 'debt'
-            ? decimalAdd(fromAccount.balance, transfer.amount)
-            : decimalSubtract(fromAccount.balance, transfer.amount));
-        const newToBalance =
-          cardBalances.get(toId) ??
-          (toAccount.account_class === 'debt'
-            ? decimalSubtract(toAccount.balance, transfer.amount)
-            : decimalAdd(toAccount.balance, transfer.amount));
-
-        for (const [id, balance] of [
-          [fromId, newFromBalance],
-          [toId, newToBalance],
-        ] as const) {
-          tx.update(accounts)
-            .set({ balance, last_updated: now, updated_at: now })
-            .where(and(eq(accounts.id, id), eq(accounts.workspace_id, workspaceId)))
-            .run();
-        }
-
-        tx.insert(this.schema.accountHistory)
-          .values([
-            {
-              id: nanoid(),
-              account_id: fromId,
-              balance: newFromBalance,
-              notes: `Transfer to ${toAccount.name}`,
-              recorded_at: now,
+        const moved = moveTransferBalances(
+          tx,
+          workspaceId,
+          {
+            apply: {
+              fromId,
+              toId,
+              sent: transfer.amount,
+              received: exchange?.toAmount ?? transfer.amount,
             },
-            {
-              id: nanoid(),
-              account_id: toId,
-              balance: newToBalance,
-              notes: `Transfer from ${fromAccount.name}`,
-              recorded_at: now,
-            },
-          ])
-          .run();
+          },
+          (id) =>
+            id === fromId ? `Transfer to ${toAccount.name}` : `Transfer from ${fromAccount.name}`,
+          now
+        );
+        const newFromBalance = moved.get(fromId) ?? fromAccount.balance;
+        const newToBalance = moved.get(toId) ?? toAccount.balance;
 
         return {
           fromAccount: {
@@ -793,6 +803,10 @@ export class AccountService {
             description: transfer.description || null,
             transaction_date: transfer.transaction_date.toISOString(),
             card_statement_date: cardStatementDate,
+            ...(exchange && {
+              to_amount: exchange.toAmount,
+              to_currency: exchange.toCurrency,
+            }),
           },
         };
       });

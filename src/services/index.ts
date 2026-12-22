@@ -41,6 +41,7 @@ import { AccountCashflowService } from './account-cashflow.service';
 import { AnalyticsService } from './analytics.service';
 import { ScheduleService } from './schedule.service';
 import { CreditCardBillService } from './credit-card-bill.service';
+import { ExchangeService } from './exchange.service';
 
 export * from './transaction.service';
 export * from './category.service';
@@ -105,3 +106,4 @@ export const accountCashflowService = new AccountCashflowService(db);
 export const analyticsService = new AnalyticsService(db);
 export const scheduleService = new ScheduleService(db);
 export const creditCardBillService = new CreditCardBillService(db);
+export const exchangeService = new ExchangeService(db);

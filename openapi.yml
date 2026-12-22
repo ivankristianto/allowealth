@@ -197,6 +197,8 @@ paths:
     $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1transfer-owner'
   /api/accounts/transfer:
     $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1transfer'
+  /api/accounts/transfer/{id}:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1transfer~1{id}'
   /api/entry-accounts:
     $ref: './openapi/paths/accounts.yml#/paths/~1api~1entry-accounts'
   /api/accounts/{id}/cashflows:
