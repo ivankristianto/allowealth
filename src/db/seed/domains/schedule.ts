@@ -98,6 +98,7 @@ export async function seedSchedules(
     },
     {
       account: 'BCA Deposit - 9912',
+      payoutAccount: 'CIMB - 4410',
       terms: {
         instrument_group: 'time_deposit',
         principal: '120000000',

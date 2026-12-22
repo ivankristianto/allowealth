@@ -8,9 +8,10 @@ import {
   accountUpdateReminders,
   accountSnapshots,
   accountSnapshotItems,
+  accountSchedules,
   transactions,
 } from '@/db/schema';
-import { eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { deriveAccountClass } from '@/lib/types/account';
 import { seedId, seedRandom, seedNow } from '../lib/run';
 import { daysAgo, SEED_TIME_HOUR, type SeedMonth } from '../lib/dates';
@@ -167,6 +168,17 @@ function lowestRunningCents(changes: Array<{ at: number; cents: number }>, openi
   return lowest;
 }
 
+async function depositPlacementDates(): Promise<Map<string, string>> {
+  const rows = await db
+    .select({ accountId: accountSchedules.account_id, placedOn: accountSchedules.purchase_date })
+    .from(accountSchedules)
+    .innerJoin(accounts, eq(accounts.id, accountSchedules.account_id))
+    .where(
+      and(eq(accounts.type, 'time_deposit'), eq(accountSchedules.instrument_group, 'time_deposit'))
+    );
+  return new Map(rows.map((row) => [row.accountId, row.placedOn]));
+}
+
 const followsLedger = (account: AccountSeed) =>
   account.type !== 'loan' && deriveAccountClass(account.type) !== 'non_liquid';
 
@@ -180,6 +192,7 @@ export async function seedAccountHistory(
   let historyCount = 0;
   const now = seedNow();
   const configs = new Map(getAllAccounts().map((account) => [account.name, account]));
+  const depositPlacedOn = await depositPlacementDates();
   const ledger: LedgerRow[] = await db
     .select({
       account_id: transactions.account_id,
@@ -242,6 +255,8 @@ export async function seedAccountHistory(
           )
         );
         if (recordedAt > now) continue;
+        const placedOn = depositPlacedOn.get(accountId);
+        if (placedOn && recordedAt.toISOString().slice(0, 10) < placedOn) continue;
 
         const balance =
           options.followLedger && followsLedger(accountConfig)
@@ -357,6 +372,7 @@ export async function seedAccountSnapshots(
   });
 
   let snapshotCount = 0;
+  const depositPlacedOn = await depositPlacementDates();
 
   for (const { year, month } of months) {
     const snapshotDate = new Date(Date.UTC(year, month - 1, 1, SEED_TIME_HOUR, 0, 0, 0));
@@ -374,7 +390,21 @@ export async function seedAccountSnapshots(
 
     // Get market growth factor (simulated - older months have lower values)
     const monthsAgo = (now.getUTCFullYear() - year) * 12 + (now.getUTCMonth() + 1 - month);
+    const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
     for (const { accountId, accountConfig } of snapshotAccounts) {
+      const placedOn = depositPlacedOn.get(accountId);
+      if (placedOn && placedOn > monthEnd) continue;
+      if (placedOn) {
+        await db.insert(accountSnapshotItems).values({
+          id: seedId(),
+          snapshot_id: snapshotId,
+          account_id: accountId,
+          balance: seedAmount(accountConfig.balance, accountConfig),
+          currency: accountConfig.currency,
+        });
+        snapshotCount++;
+        continue;
+      }
       const isDebtAccount = deriveAccountClass(accountConfig.type) === 'debt';
       const trajectoryFactor = isDebtAccount
         ? 1 + monthsAgo * SNAPSHOT_GROWTH_RATE

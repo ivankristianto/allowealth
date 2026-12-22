@@ -252,6 +252,31 @@ describe('demo seed contract', () => {
     }
   });
 
+  it('keeps time deposit history, snapshots and receipts inside each deposit term', () => {
+    const outsideTerm = [
+      `SELECT COUNT(*) AS count FROM account_history h
+       JOIN account_schedules s ON s.account_id = h.account_id AND s.instrument_group = 'time_deposit'
+       WHERE date(h.recorded_at, 'unixepoch') < s.purchase_date`,
+      `SELECT COUNT(*) AS count FROM account_snapshot_items i
+       JOIN account_snapshots p ON p.id = i.snapshot_id
+       JOIN account_schedules s ON s.account_id = i.account_id AND s.instrument_group = 'time_deposit'
+       WHERE date(p.snapshot_date, 'unixepoch', 'start of month', '+1 month', '-1 day') < s.purchase_date`,
+      `SELECT COUNT(*) AS count FROM schedule_receipts r
+       JOIN transactions t ON t.id = r.transaction_id
+       JOIN account_schedules s ON s.account_id = r.account_id
+       WHERE date(t.transaction_date, 'unixepoch') <= s.purchase_date`,
+      `SELECT COUNT(*) AS count FROM (
+         SELECT r.account_id FROM schedule_receipts r
+         JOIN transactions t ON t.id = r.transaction_id
+         GROUP BY r.account_id, strftime('%Y-%m', t.transaction_date, 'unixepoch')
+         HAVING COUNT(*) > 1
+       )`,
+    ];
+    for (const dbPath of [first, otherSeed]) {
+      for (const sql of outsideTerm) expect(countRows(dbPath, sql)).toBe(0);
+    }
+  });
+
   it('leaves hide decimals off unless a flag asks for it', () => {
     expect(
       countRows(
