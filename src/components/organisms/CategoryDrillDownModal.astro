@@ -65,6 +65,7 @@ const { id } = Astro.props;
   import { fetchPartial } from '@/lib/islands/fetch-partial.client';
   import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 
+  import { holdPaginationFocus, pageFromClick } from '@/lib/ui/pagination.client';
   import { claimOverlayEntry } from '@/lib/ui/overlay-history.client';
 
   const initializedModals = new WeakSet<Element>();
@@ -100,14 +101,13 @@ const { id } = Astro.props;
       if (!modal) return;
 
       const loadingContainer = container.querySelector('[data-modal-loading]');
-      const contentContainer = container.querySelector('[data-drilldown-content]');
+      const contentContainer = container.querySelector<HTMLElement>('[data-drilldown-content]');
 
       let releaseHistory: (() => void) | undefined;
       let currentData: CategoryDrillDownData | null = null;
       let activeFetchController: AbortController | null = null;
       let currentLimit = 100;
       let currentOffset = 0;
-      let currentHasMore = false;
 
       async function fetchDrilldownHTML(
         data: CategoryDrillDownData,
@@ -138,17 +138,14 @@ const { id } = Astro.props;
       function syncPaginationStateFromContent() {
         const root = contentContainer?.querySelector('[data-category-drilldown-content]');
         if (!root) {
-          currentHasMore = false;
           return;
         }
 
         const offsetAttr = root.getAttribute('data-drilldown-offset');
         const limitAttr = root.getAttribute('data-drilldown-limit');
-        const hasMoreAttr = root.getAttribute('data-drilldown-has-more');
 
         currentOffset = offsetAttr ? Number.parseInt(offsetAttr, 10) || 0 : currentOffset;
         currentLimit = limitAttr ? Number.parseInt(limitAttr, 10) || currentLimit : currentLimit;
-        currentHasMore = hasMoreAttr === 'true';
       }
 
       function navigateToCategory(direction: 'prev' | 'next'): void {
@@ -210,7 +207,6 @@ const { id } = Astro.props;
         currentData = e.detail;
         currentLimit = 100;
         currentOffset = 0;
-        currentHasMore = false;
 
         // Abort any in-flight fetch to prevent stale content from overwriting
         activeFetchController?.abort();
@@ -264,26 +260,13 @@ const { id } = Astro.props;
         }
       };
 
-      const handlePageChange = (async (e: Event) => {
-        const target = e.target as Element | null;
-        const button = target?.closest('[data-drilldown-page]') as HTMLButtonElement | null;
-        if (!button || !currentData) return;
-        e.preventDefault();
+      const handlePageChange = async (e: MouseEvent) => {
+        if (!contentContainer || !currentData) return;
+        const page = pageFromClick(e, contentContainer);
+        if (!page) return;
 
-        const action = button.getAttribute('data-drilldown-page');
-        if (!action) return;
-
-        if (action === 'prev' && currentOffset <= 0) return;
-        if (action === 'next' && !currentHasMore) return;
-
-        const restoreFocus = document.activeElement === button;
-        const canRestoreFocus = () =>
-          restoreFocus && modal.open && document.activeElement === document.body;
-
-        const nextOffset =
-          action === 'next'
-            ? currentOffset + currentLimit
-            : Math.max(0, currentOffset - currentLimit);
+        const nextOffset = (page - 1) * currentLimit;
+        const restoreFocus = holdPaginationFocus(contentContainer);
 
         activeFetchController?.abort();
         const controller = new AbortController();
@@ -306,17 +289,15 @@ const { id } = Astro.props;
           contentContainer?.classList.remove('hidden');
           syncPaginationStateFromContent();
           syncNavButtons();
-          if (canRestoreFocus()) {
-            contentContainer?.querySelector<HTMLElement>('[data-drilldown-page-status]')?.focus();
-          }
+          if (modal.open) restoreFocus();
         } catch (error) {
           if (error instanceof DOMException && error.name === 'AbortError') return;
           console.error('Error paginating category drilldown:', error);
           loadingContainer?.classList.add('hidden');
           contentContainer?.classList.remove('hidden');
-          if (canRestoreFocus()) button.focus();
+          if (modal.open) restoreFocus();
         }
-      }) as EventListener;
+      };
 
       const handleKeyDown = (e: KeyboardEvent): void => {
         if (!modal.open) return;

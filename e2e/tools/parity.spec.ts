@@ -164,14 +164,14 @@ const TRANSACTION_STEPS: Step[] = [
   {
     name: 'pagination: next',
     run: async (p) => {
-      const next = visible(p, '[data-pagination-next]');
+      const next = visible(p, '[data-pagination-step="next"]');
       if ((await next.count()) && (await next.isEnabled())) await next.click();
     },
   },
   {
     name: 'pagination: previous',
     run: async (p) => {
-      const prev = visible(p, '[data-pagination-prev]');
+      const prev = visible(p, '[data-pagination-step="previous"]');
       if ((await prev.count()) && (await prev.isEnabled())) await prev.click();
     },
   },
@@ -500,7 +500,7 @@ async function layoutBoxes(page: Page) {
       summary: box('#transaction-summary'),
       listCard: box('#transaction-list-card'),
       list: box('#transaction-list'),
-      pagination: box('#pagination-container'),
+      pagination: box('[data-pagination]'),
     };
   });
 }
@@ -516,7 +516,7 @@ async function loadingState(page: Page) {
       '#transaction-list-skeleton, [data-island-skeleton="list"]'
     )!;
     const list = document.getElementById('transaction-list')!;
-    const pagination = document.getElementById('pagination-container')!;
+    const pagination = document.querySelector('[data-pagination]')!;
     const blocked = (el: Element) =>
       el.closest('[inert]') !== null || getComputedStyle(el).pointerEvents === 'none';
     return {

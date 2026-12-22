@@ -136,6 +136,32 @@ describe('createReportPage', () => {
     expect(win.document.querySelector('[data-header-subtitle]')?.textContent).toBe('April 2026');
   });
 
+  it('gives a page of the history its own entry, and Back restores the page before', async () => {
+    const { page, renderHistory } = createIncomePage();
+    const history = win.document.querySelector('[data-island-region="history"]')!;
+    history.innerHTML = '<p>page 1</p>';
+    page.remember();
+    const entryState = () => win.history.state as unknown as { reportEntry: number };
+    const firstEntry = entryState();
+    setResponse('<!-- PARTIAL:history -->\n<p>page 3</p>');
+
+    await page.refresh(
+      'history',
+      ['history'],
+      { announce: 'loaded', loadError: 'failed' },
+      { page: '3' },
+      { addHistoryEntry: true }
+    );
+    expect(requestedParams(0).get('page')).toBe('3');
+    expect(entryState().reportEntry).not.toBe(firstEntry.reportEntry);
+
+    const back = new win.Event('popstate');
+    Object.defineProperty(back, 'state', { value: firstEntry });
+    win.dispatchEvent(back);
+    expect(renderedHtml(renderHistory, 1)).toContain('page 1');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('switches the range after both required regions arrive in one response', async () => {
     const { page } = createIncomePage();
     let finish: ((response: Response) => void) | undefined;

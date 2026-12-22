@@ -13,6 +13,7 @@ import { RECURRING_OVERVIEW_PARTIALS, loadRecurringOverview } from '@/lib/recurr
 import {
   formatRecurringMonthLabel,
   parseRecurringOverviewParams,
+  writeRecurringOverviewParams,
 } from '@/lib/recurring/overview-params';
 import RecurringStatsPartial from '@/components/partials/RecurringStatsPartial.astro';
 import ScheduledIncomeDuplicates from '@/components/molecules/ScheduledIncomeDuplicates.astro';
@@ -91,7 +92,9 @@ export const GET: APIRoute = async (context) => {
       });
     }
     if (data.templates) {
+      const pageParams = writeRecurringOverviewParams(new URLSearchParams(), params);
       html.templates = await container.renderToString(RecurringTemplateListPartial, {
+        request: new Request(new URL(`/recurring?${pageParams}`, url)),
         props: { ...data.templates, search: params.search },
       });
     }

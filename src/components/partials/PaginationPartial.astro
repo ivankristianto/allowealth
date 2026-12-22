@@ -1,69 +1,108 @@
 ---
-/**
- * Pagination Partial
- *
- * Renders pagination controls as an HTML fragment.
- * Used for server-rendered HTML responses (HTMX-style).
- */
-
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
 import { tokenClasses } from '@/lib/tokens';
+import { pageForStep, pageHref, type PaginationStep } from '@/lib/ui/pagination';
 
 export interface Props {
   total: number;
   limit: number;
-  offset: number;
+  offset?: number;
   page: number;
   totalPages: number;
   hideSummary?: boolean;
+  label?: string;
+  linkPages?: boolean;
+  showSinglePage?: boolean;
 }
 
-const { total, limit, page, totalPages, hideSummary = false } = Astro.props;
+const {
+  total,
+  limit,
+  page,
+  totalPages,
+  hideSummary = false,
+  label = 'Pagination',
+  linkPages = true,
+  showSinglePage = false,
+} = Astro.props;
 
-const start = (page - 1) * limit + 1;
+const start = total === 0 ? 0 : (page - 1) * limit + 1;
 const end = Math.min(page * limit, total);
-const showPagination = total > limit;
-const paginationCurrentClass = `inline-flex items-center justify-center min-h-[44px] rounded-2xl border border-edge bg-surface-raised px-3 font-medium text-ink ${tokenClasses.textSm}`;
-import Button from '@/components/atoms/Button.astro';
+const shownTotal = Math.max(1, totalPages);
+const isHidden = total <= limit && !showSinglePage;
+
+const stepClass = 'min-h-11 min-w-11 shrink-0 rounded-2xl bg-surface text-ink hover:border-accent';
+
+function stepProps(step: PaginationStep) {
+  const target = pageForStep(step, { page, totalPages });
+  const name = `${step[0].toUpperCase()}${step.slice(1)} page`;
+  return {
+    'aria-label': name,
+    title: name,
+    disabled: target === null,
+    href: linkPages && target !== null ? pageHref(Astro.url, target) : undefined,
+    'data-pagination-step': step,
+  };
+}
 ---
 
-<div
-  id="pagination-container"
-  class={`flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 border-t border-edge-subtle ${!showPagination ? 'hidden' : ''}`}
+<nav
+  aria-label={`${label}, page ${page} of ${shownTotal}`}
+  class:list={['@container border-t border-edge-subtle px-4 py-4 sm:px-6', { hidden: isHidden }]}
   data-pagination
   data-total={total}
   data-page-size={limit}
   data-current-page={page}
+  data-total-pages={totalPages}
 >
-  {!hideSummary && (
-    <div class:list={['hidden sm:block text-ink/60', tokenClasses.textSm]} data-pagination-info>
-      Showing {start} to {end} of {total} transactions
+  <div class="flex items-center justify-center gap-3 sm:justify-between">
+    {!hideSummary && (
+      <p class:list={['hidden text-ink/60 sm:block', tokenClasses.textSm]} data-pagination-info>
+        Showing {start} to {end} of {total} transactions
+      </p>
+    )}
+    <div class="flex items-center gap-1 @sm:gap-2 sm:ml-auto">
+      <Button variant="ghost" size="sm" className={`${stepClass} px-0`} {...stepProps('first')}>
+        <ChevronsLeft class="size-4" aria-hidden="true" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className={`${stepClass} px-0 @xs:px-3`}
+        {...stepProps('previous')}
+      >
+        <ChevronLeft class="size-4 @xs:hidden" aria-hidden="true" />
+        <span class="hidden @xs:inline">Previous</span>
+      </Button>
+
+      <span
+        class:list={[
+          'inline-grid min-h-11 shrink-0 place-items-center whitespace-nowrap rounded-2xl border border-edge bg-surface-raised px-1.5 font-medium tabular-nums text-ink @xs:px-3',
+          tokenClasses.textSm,
+        ]}
+        aria-hidden="true"
+      >
+        <span class="invisible col-start-1 row-start-1">
+          {shownTotal} / {shownTotal}
+        </span>
+        <span class="col-start-1 row-start-1" data-pagination-current>
+          {page} / {shownTotal}
+        </span>
+      </span>
+
+      <Button
+        variant="ghost"
+        size="sm"
+        className={`${stepClass} px-0 @xs:px-3`}
+        {...stepProps('next')}
+      >
+        <ChevronRight class="size-4 @xs:hidden" aria-hidden="true" />
+        <span class="hidden @xs:inline">Next</span>
+      </Button>
+      <Button variant="ghost" size="sm" className={`${stepClass} px-0`} {...stepProps('last')}>
+        <ChevronsRight class="size-4" aria-hidden="true" />
+      </Button>
     </div>
-  )}
-  <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-    <Button
-      variant="ghost"
-      size="sm"
-      className="min-h-[44px] min-w-[44px] rounded-2xl bg-surface text-ink hover:border-accent sm:min-w-0"
-      disabled={page <= 1}
-      data-pagination-prev
-      aria-label="Previous page"
-    >
-      Previous
-    </Button>
-
-    <span class={paginationCurrentClass} data-pagination-current>
-      {page} / {totalPages}
-    </span>
-
-    <Button
-      variant="ghost"
-      size="sm"
-      className="min-h-[44px] min-w-[44px] rounded-2xl bg-surface text-ink hover:border-accent sm:min-w-0"
-      disabled={page >= totalPages}
-      data-pagination-next
-      aria-label="Next page"
-    >
-      Next
-    </Button>
   </div>
-</div>
+</nav>

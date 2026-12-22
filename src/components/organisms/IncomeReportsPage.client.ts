@@ -6,6 +6,7 @@ import {
   openCategoryDrillDown,
   type ReportPageController,
 } from './report-page.client';
+import { holdPaginationFocus, pageFromClick } from '@/lib/ui/pagination.client';
 
 type IncomeRegion = 'summary' | 'sources' | 'members' | 'history';
 
@@ -13,16 +14,14 @@ async function handleHistoryPageClick(
   event: MouseEvent,
   controller: ReportPageController<IncomeRegion>
 ): Promise<void> {
-  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-history-page]');
-  const table = button?.closest<HTMLElement>('[data-history-current-page]');
-  const region = table?.parentElement;
-  if (!button || button.disabled || !table || !region || region.inert) return;
+  const region = (event.target as HTMLElement).closest<HTMLElement>(
+    '[data-island-region="history"]'
+  );
+  if (!region || region.inert) return;
+  const page = pageFromClick(event, region);
+  if (!page) return;
 
-  const direction = button.dataset.historyPage;
-  const current = Number(table.dataset.historyCurrentPage);
-  const page = current + (direction === 'next' ? 1 : -1);
-  const hadFocus = document.activeElement === button;
-
+  const restoreFocus = holdPaginationFocus(region);
   await controller.refresh(
     'history',
     ['history'],
@@ -30,16 +29,10 @@ async function handleHistoryPageClick(
       announce: `Transaction history page ${page} loaded`,
       loadError: 'Failed to load transaction history.',
     },
-    { page: String(page) }
+    { page: String(page) },
+    { addHistoryEntry: true }
   );
-  if (hadFocus && document.activeElement === document.body && !region.inert) {
-    const updatedPage = region.querySelector<HTMLElement>('[data-history-current-page]');
-    if (Number(updatedPage?.dataset.historyCurrentPage) === page) {
-      updatedPage?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
-    } else if (table.isConnected) {
-      button.focus({ preventScroll: true });
-    }
-  }
+  if (!region.inert) restoreFocus();
 }
 
 createReportPage<IncomeRegion>({

@@ -7,6 +7,7 @@
  */
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import Card from '@/components/atoms/Card.astro';
+import PaginationPartial from '@/components/partials/PaginationPartial.astro';
 import Button from '@/components/atoms/Button.astro';
 import AdminUserTable from '@/components/organisms/AdminUserTable.astro';
 import { superAdminService } from '@/services';
@@ -61,26 +62,6 @@ if (page > totalPages) {
 const hasActiveFilters = Boolean(
   search || role || status || workspaceId || sortBy !== 'created_at' || sortOrder !== 'desc'
 );
-const isFirstPage = page <= 1;
-const isLastPage = page >= totalPages;
-const visibleStart = Math.max(1, page - 4);
-const visibleEnd = Math.min(totalPages, visibleStart + 8);
-const pageNumbers = Array.from(
-  { length: Math.max(0, visibleEnd - visibleStart + 1) },
-  (_, index) => visibleStart + index
-);
-
-function buildQueryString(pageNum: number): string {
-  const params = new URLSearchParams();
-  params.set('page', String(pageNum));
-  if (search) params.set('search', search);
-  if (role) params.set('role', role);
-  if (status) params.set('status', status);
-  if (workspaceId) params.set('workspaceId', workspaceId);
-  params.set('sortBy', sortBy);
-  params.set('sortOrder', sortOrder);
-  return `/admin/users?${params.toString()}`;
-}
 ---
 
 <AdminLayout title="Users" currentPath="/admin/users">
@@ -199,62 +180,12 @@ function buildQueryString(pageNum: number): string {
       <AdminUserTable users={result.users} />
     </section>
 
-    <!-- Pagination -->
-    {totalPages > 1 && (
-      <nav aria-label="Pagination">
-        <div class="flex flex-wrap items-center justify-center gap-2">
-          {isFirstPage ? (
-            <Button
-              variant="ghost"
-              className="rounded-lg sm:rounded-xl min-h-11 border-edge bg-surface text-ink"
-              type="button"
-              disabled
-            >
-              Previous
-            </Button>
-          ) : (
-            <a
-              href={buildQueryString(Math.max(1, page - 1))}
-              class="button rounded-lg sm:rounded-xl min-h-11"
-            >
-              Previous
-            </a>
-          )}
-          <div class="hidden lg:flex items-center gap-2">
-            <div class="inline-flex items-stretch">
-              {pageNumbers.map((p) => (
-                <a
-                  href={buildQueryString(p)}
-                  class:list={['button rounded-lg min-h-11', { 'button-active': p === page }]}
-                  aria-current={p === page ? 'page' : undefined}
-                >
-                  {p}
-                </a>
-              ))}
-            </div>
-          </div>
-          <div class="lg:hidden text-sm text-ink-muted px-2">
-            Page {page} of {totalPages}
-          </div>
-          {isLastPage ? (
-            <Button
-              variant="ghost"
-              className="rounded-lg sm:rounded-xl min-h-11 border-edge bg-surface text-ink"
-              type="button"
-              disabled
-            >
-              Next
-            </Button>
-          ) : (
-            <a
-              href={buildQueryString(Math.min(totalPages, page + 1))}
-              class="button rounded-lg sm:rounded-xl min-h-11"
-            >
-              Next
-            </a>
-          )}
-        </div>
-      </nav>
-    )}
+    <PaginationPartial
+      total={result.total}
+      limit={limit}
+      page={page}
+      totalPages={totalPages}
+      hideSummary
+    />
   </div>
 </AdminLayout>

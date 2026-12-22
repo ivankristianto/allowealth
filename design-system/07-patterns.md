@@ -341,18 +341,22 @@ import { spinnerClass } from '@/lib/ui/spinner';
 
 ## Pagination
 
+Every paged list uses `PaginationPartial`: First, Previous, `2 / 7`, Next, Last. Pass the counts the page already loaded.
+
 ```astro
-<div class="flex items-center justify-between mt-6">
-  <div class="text-sm text-neutral-500">
-    Showing {startItem} to {endItem} of {totalItems}
-  </div>
-  <div class="flex gap-2">
-    <Button variant="outline" size="sm" disabled={page === 1}>
-      Previous
-    </Button>
-    <Button variant="outline" size="sm" disabled={page === totalPages}>
-      Next
-    </Button>
-  </div>
-</div>
+<PaginationPartial
+  label="Transaction history"
+  total={total}
+  limit={pageSize}
+  page={page}
+  totalPages={Math.ceil(total / pageSize)}
+/>
 ```
+
+- Each step is a link to the current address with another `page`, so filters and sort carry over. Set `linkPages={false}` for a list whose pages have no address, such as one inside a dialog.
+- First and Previous are disabled on page 1, Next and Last on the last page. They stay in place, and the page count reserves the width of its longest value.
+- First and Last are icons with a name and a tooltip. Previous and Next show words, or chevrons when the control's container is narrower than 20rem. All four are at least 44px.
+- A list that fits on one page hides the control. `showSinglePage` keeps it, disabled.
+- `label` names the navigation landmark. Give each list its own when a page has more than one.
+- A list that reloads in place reads clicks with `pageFromClick`, wraps the reload in `holdPaginationFocus`, and adds a history entry per page so Back returns to the page before (`src/lib/ui/pagination.client.ts`). Paging inside a dialog adds no entry: Back closes the dialog.
+- A list with no total has no Last page. Leave it without this control.
