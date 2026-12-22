@@ -35,6 +35,8 @@ interface QueueRow {
   payload: string;
 }
 
+const ACCOUNT_ENDING_LENGTH = 6;
+
 const { className = '' } = Astro.props;
 const user = Astro.locals.user;
 const perf = Astro.locals.perf;
@@ -101,10 +103,12 @@ const shownItems = [
 const billRows = shownItems.flatMap((item) => {
   if (!('bill' in item)) return [];
   const dueState = getDueState(item.bill.dueDate);
+  const view = cardBillView(item.bill);
   return [
     {
       bill: item.bill,
-      view: cardBillView(item.bill),
+      view,
+      titleEndingLength: view.title.length - item.bill.accountName.length + ACCOUNT_ENDING_LENGTH,
       dueStateLabel: dueState.label,
       dueStateClass: dueState.className,
       payload: JSON.stringify(item.bill),
@@ -199,7 +203,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
               <article class="border-l-4 border-l-transparent bg-surface px-4 py-2 transition-colors hover:border-l-danger/35 hover:bg-surface-raised/30">
                 <div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3">
                   <p class="min-w-0 text-sm font-bold tracking-tight leading-tight text-ink">
-                    <EndKeptText text={billRow.view.title} keep={11} />
+                    <EndKeptText text={billRow.view.title} keep={billRow.titleEndingLength} />
                   </p>
                   <p class="text-end text-sm font-bold tracking-tight text-danger tabular-nums">
                     {billRow.view.remaining}
@@ -334,7 +338,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                     <span aria-hidden="true">{' · '}</span>
                   </p>
                   <p class="min-w-0 text-ink/80">
-                    <EndKeptText text={row.occurrence.account.name} keep={6} />
+                    <EndKeptText text={row.occurrence.account.name} keep={ACCOUNT_ENDING_LENGTH} />
                   </p>
                 </div>
               </div>
