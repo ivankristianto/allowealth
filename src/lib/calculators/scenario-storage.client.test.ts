@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { useHappyDom } from '@/lib/test-helpers/happy-dom-globals';
 import { compoundCalculator } from './compound-calculator';
 import { blankValues } from './scenario';
@@ -45,6 +45,34 @@ describe('stored scenarios', () => {
     forgetStoredScenarios();
     expect(sessionStorage.getItem(later)).toBeNull();
     expect(sessionStorage.getItem('other')).toBe('1');
+  });
+
+  test('a refused write or blocked storage is reported, not thrown', () => {
+    const originalWarn = console.warn;
+    const warn = mock(() => {});
+    console.warn = warn;
+    saveStored(key, { current: values, kept: null });
+    const refusing = sessionStorage;
+    Object.defineProperty(refusing, 'setItem', {
+      value: () => {
+        throw new Error('QuotaExceededError');
+      },
+      configurable: true,
+    });
+    expect(() => saveStored(key, { current: values, kept: values })).not.toThrow();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(loadStored(key, compoundCalculator)).toEqual(nothing);
+
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      get: () => {
+        throw new Error('SecurityError');
+      },
+      configurable: true,
+    });
+    expect(() => saveStored(key, { current: values, kept: null })).not.toThrow();
+    expect(loadStored(key, compoundCalculator)).toEqual(nothing);
+    expect(() => forgetStoredScenarios()).not.toThrow();
+    console.warn = originalWarn;
   });
 
   test('unreadable or tampered storage never reaches the form', () => {

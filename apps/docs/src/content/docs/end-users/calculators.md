@@ -29,7 +29,7 @@ The page opens with an example, marked **Example**. Change any number and the an
 | Starting amount       | What you have now. **Use an account balance** copies the balance of one of your accounts. |
 | Regular contribution  | What you add each month or year. Leave it empty if you add nothing.                       |
 | How often, Paid in at | Whether you contribute monthly or yearly, and at the start or end of that period.         |
-| Yearly rate           | The interest rate a year, below 100%. Type it or drag the slider.                         |
+| Yearly rate           | The interest rate a year, from 0 to 100%. Type it or drag the slider.                     |
 | For how long          | Years and months, up to 50 years.                                                         |
 | Interest is added     | How often interest joins the balance: every month, every three months or every year.      |
 
@@ -51,7 +51,7 @@ Select **Stop comparing** to drop the kept scenario.
 
 ### Your numbers stay in this browser tab
 
-The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. Signing out removes them from the tab where you sign out. In any other tab they are removed when it next shows the login page or a page of a new sign-in; until then, a calculator left open there still shows them. Closing a tab removes them too.
+The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. Signing out removes them from the tab where you sign out. In any other tab they are removed when it next shows the login page or a page of a new sign-in; until then, a calculator left open there still shows them. Closing a tab removes them too. App Lock keeps them through a lock and unlock; signing out on the lock screen removes them.
 
 A window or tab opened from the calculator, for example with your browser's Duplicate Tab, can start with a copy of the numbers.
 

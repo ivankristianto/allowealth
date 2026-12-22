@@ -10,11 +10,10 @@ const scope =
 
 <meta name="sign-in-scope" content={scope} />
 <script>
-  import { forgetStoredScenarios } from '@/lib/calculators/stored-scenarios.client';
+  import { currentSignIn, forgetStoredScenarios } from '@/lib/calculators/stored-scenarios.client';
 
   function forgetOtherSignIns() {
-    const scope = document.querySelector<HTMLMetaElement>('meta[name="sign-in-scope"]')?.content;
-    forgetStoredScenarios({ except: scope || undefined });
+    forgetStoredScenarios({ except: currentSignIn() || undefined });
   }
 
   forgetOtherSignIns();

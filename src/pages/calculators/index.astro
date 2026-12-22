@@ -3,13 +3,11 @@ import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import ViewNav from '@/components/molecules/ViewNav.astro';
 import CompoundCalculator from '@/components/organisms/calculators/CompoundCalculator.astro';
-import { signInScope } from '@/lib/calculators/sign-in-scope';
 import { calculatorHref, CALCULATOR_TABS, parseCalculatorTab } from '@/lib/calculators/tabs';
 import { workspaceMetaService } from '@/services';
 
 const user = Astro.locals.user;
-const session = Astro.locals.session;
-if (!hasWorkspace(user) || !session) {
+if (!hasWorkspace(user)) {
   return Astro.redirect('/login');
 }
 const [primary, secondary] = await Promise.all([
@@ -17,14 +15,7 @@ const [primary, secondary] = await Promise.all([
   workspaceMetaService.getSecondaryCurrency(user.workspaceId),
 ]);
 const selected = Astro.cookies.get('activeCurrency')?.value;
-const calculatorProps = {
-  currency: secondary !== null && secondary === selected ? secondary : primary,
-  signIn: signInScope({
-    userId: user.id,
-    workspaceId: user.workspaceId,
-    sessionId: session.id,
-  }),
-};
+const currency = secondary !== null && secondary === selected ? secondary : primary;
 
 const activeTab = parseCalculatorTab(Astro.url.searchParams.get('tab'));
 const labels = {
@@ -47,7 +38,7 @@ const labels = {
     />
 
     {activeTab === 'compound' ? (
-      <CompoundCalculator {...calculatorProps} />
+      <CompoundCalculator currency={currency} />
     ) : (
       <section class="space-y-1 rounded-card border border-edge bg-surface p-4">
         <h2 class="text-lg font-semibold text-primary">{labels[activeTab].label}</h2>

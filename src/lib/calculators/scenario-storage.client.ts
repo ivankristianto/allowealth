@@ -30,6 +30,11 @@ export function loadStored(key: string, definition: CalculatorDefinition): Store
 }
 
 export function saveStored(key: string, stored: StoredCalculator): void {
-  if (stored.current || stored.kept) tabStorage()?.setItem(key, JSON.stringify(stored));
-  else tabStorage()?.removeItem(key);
+  try {
+    const storage = tabStorage();
+    storage?.removeItem(key);
+    if (stored.current || stored.kept) storage?.setItem(key, JSON.stringify(stored));
+  } catch (error) {
+    console.warn('Calculator inputs are not kept for a reload:', error);
+  }
 }

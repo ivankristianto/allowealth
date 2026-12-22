@@ -8,10 +8,9 @@ import CalculatorToneText from './CalculatorToneText.astro';
 interface Props {
   definition: CalculatorDefinition;
   currency: Currency;
-  signIn: string;
 }
 
-const { definition, currency, signIn } = Astro.props;
+const { definition, currency } = Astro.props;
 const { id, charts } = definition;
 const example = definition.evaluate(definition.example(currency), currency);
 const view = example.state === 'ready' ? example.view : null;
@@ -24,7 +23,6 @@ const unready = 'group-not-data-[state=ready]/calc:invisible';
   class="group/calc flex flex-col gap-4 rounded-card border border-edge bg-surface px-3 pb-3 sm:px-4 sm:pb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-6 lg:pt-4"
   data-calculator={id}
   data-currency={currency}
-  data-sign-in={signIn}
   data-example="true"
   data-state="loading"
 >

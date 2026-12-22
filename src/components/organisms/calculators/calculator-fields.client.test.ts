@@ -132,7 +132,10 @@ describe('rate notches', () => {
     [0, 0.01, 0],
     [5.0001, 5, 5.25],
     [4.9999, 5, 4.75],
-    [99.7501, 99.75, 99.75],
+    [99.9901, 99.99, 100],
+    [100, 99.99, 100],
+    [99.7501, 99.75, 100],
+    [99.9999, 100, 99.75],
   ] as const) {
     test(`a step from ${from} towards ${moved} lands on ${notch}`, () => {
       expect(rateNotch(moved, from, false)).toBe(notch);
@@ -142,6 +145,6 @@ describe('rate notches', () => {
   test('a drag snaps to the nearest quarter point without running ahead', () => {
     expect(rateNotch(13.26, 13.25, true)).toBe(13.25);
     expect(rateNotch(13.4, 13.25, true)).toBe(13.5);
-    expect(rateNotch(99.9999, 50, true)).toBe(99.75);
+    expect(rateNotch(99.9999, 50, true)).toBe(100);
   });
 });

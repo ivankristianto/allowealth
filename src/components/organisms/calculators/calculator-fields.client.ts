@@ -1,6 +1,6 @@
 import type { FieldRule } from '@/lib/calculators/scenario';
 import { parsePastedAmount } from '@/lib/calculators/pasted-amount';
-import { termText } from '@/lib/calculators/wording';
+import { MAX_RATE, termText } from '@/lib/calculators/wording';
 import type { Currency } from '@/lib/constants/currency';
 import { storedAmountInput } from '@/lib/formatting/amount-input';
 import {
@@ -56,8 +56,6 @@ const bindAmount: Binder = (field, currency) => {
 };
 
 const COMMON_RATE_MAX = 20;
-const HIGHEST_RATE = 99.9999;
-const HIGHEST_NOTCH = 99.75;
 const NOTCHES_PER_PERCENT = 4;
 
 export function rateNotch(moved: number, from: number, dragging: boolean): number {
@@ -67,7 +65,7 @@ export function rateNotch(moved: number, from: number, dragging: boolean): numbe
     : moved > from
       ? Math.floor(from * NOTCHES_PER_PERCENT) + 1
       : Math.ceil(from * NOTCHES_PER_PERCENT) - 1;
-  return Math.min(Math.max(notch / NOTCHES_PER_PERCENT, 0), HIGHEST_NOTCH);
+  return Math.min(Math.max(notch / NOTCHES_PER_PERCENT, 0), Number(MAX_RATE));
 }
 
 const bindRate: Binder = (field, currency) => {
@@ -86,7 +84,7 @@ const bindRate: Binder = (field, currency) => {
   };
   const syncSlider = () => {
     const rate = read() || '0';
-    slider.max = String(Number(rate) > COMMON_RATE_MAX ? HIGHEST_RATE : COMMON_RATE_MAX);
+    slider.max = String(Number(rate) > COMMON_RATE_MAX ? MAX_RATE : COMMON_RATE_MAX);
     place(rate);
   };
   input.addEventListener('input', syncSlider);

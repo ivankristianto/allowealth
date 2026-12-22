@@ -1,8 +1,9 @@
 import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
-import { rateError } from '@/lib/formatting/rate-input';
+import { RATE_DECIMALS } from '@/lib/validation/rate';
 import { isAmountAbove } from './plain-amount';
 
 export const MAX_AMOUNT = '1000000000000';
+export const MAX_RATE = '100';
 export const MAX_MONTHS = 600;
 
 const count = (amount: number, unit: string) => `${amount} ${unit}${amount === 1 ? '' : 's'}`;
@@ -29,7 +30,16 @@ export function amountProblem(value: string, currency: Currency): string | null 
 }
 
 export function rateProblem(value: string, currency: Currency): string | null {
-  return value === '' ? null : rateError(value, currency);
+  if (value === '') return null;
+  const [, fraction = ''] = value.split('.');
+  const valid =
+    /^\d+(\.\d+)?$/.test(value) &&
+    fraction.length <= RATE_DECIMALS &&
+    !isAmountAbove(value, MAX_RATE);
+  const example = `6${CURRENCY_META[currency].decimalSeparator}25`;
+  return valid
+    ? null
+    : `Type a rate from 0 to ${MAX_RATE}, with up to ${RATE_DECIMALS} decimals, for example ${example}.`;
 }
 
 export function termProblem(value: string): string | null {
