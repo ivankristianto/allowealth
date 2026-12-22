@@ -1,12 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { Window } from 'happy-dom';
 import { PAGINATION_STEPS, pageForStep } from './pagination';
-import {
-  holdPaginationFocus,
-  onPaginationHistory,
-  pageFromClick,
-  syncPaginationLinks,
-} from './pagination.client';
+import { holdPaginationFocus, onPaginationHistory, pageFromClick } from './pagination.client';
 
 function control(page: number, totalPages: number): string {
   const steps = PAGINATION_STEPS.map((step) =>
@@ -94,12 +89,6 @@ describe('pagination client', () => {
     search.focus();
     restore();
     expect(document.activeElement).toBe(search);
-  });
-
-  it('points the links at the address on screen', () => {
-    syncPaginationLinks(list);
-    expect(step('last').getAttribute('href')).toBe('/recurring?type=expense&view=calendar&page=7');
-    expect(step('first').getAttribute('href')).toBe('/recurring?type=expense&view=calendar');
   });
 
   it('shows the page Back returns to, and leaves every other step to the router', () => {

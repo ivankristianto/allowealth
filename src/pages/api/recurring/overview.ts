@@ -9,7 +9,11 @@ import {
   isRejectedHtmlRenderRequest,
 } from '@/lib/api/renderResponse';
 import { renderPartials } from '@/lib/islands/partials';
-import { RECURRING_OVERVIEW_PARTIALS, loadRecurringOverview } from '@/lib/recurring/overview';
+import {
+  RECURRING_OVERVIEW_PARTIALS,
+  loadRecurringOverview,
+  recurringViewParts,
+} from '@/lib/recurring/overview';
 import {
   formatRecurringMonthLabel,
   parseRecurringOverviewParams,
@@ -51,7 +55,12 @@ export const GET: APIRoute = async (context) => {
     const monthLabel = formatRecurringMonthLabel(params.month);
     const [year, month] = params.month.split('-').map(Number);
 
-    const data = await loadRecurringOverview(auth.workspaceId, params, parts, context.locals.perf);
+    const data = await loadRecurringOverview(
+      auth.workspaceId,
+      params,
+      recurringViewParts(params.view, parts),
+      context.locals.perf
+    );
 
     const container = await AstroContainer.create();
     const html: Record<string, string> = {};

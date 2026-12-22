@@ -56,6 +56,23 @@ describe('DashboardService', () => {
       expect(result.recentTransactions.map((tx) => tx.id)).toEqual(['tx-1']);
     });
 
+    it('returns the 14 newest transactions', async () => {
+      for (let day = 1; day <= 15; day += 1) {
+        seedTransaction(memory.raw, `day-${day}`, {
+          amount: '1',
+          accountId: 'acc',
+          date: new Date(Date.UTC(year, month, day)),
+          categoryId: 'food',
+        });
+      }
+
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+
+      expect(result.recentTransactions.map((tx) => tx.id)).toEqual(
+        Array.from({ length: 14 }, (_, index) => `day-${15 - index}`)
+      );
+    });
+
     it('gives a recent transfer both of its accounts', async () => {
       seedAccount(memory.raw, 'savings');
       seedTransaction(memory.raw, 'to-savings', {

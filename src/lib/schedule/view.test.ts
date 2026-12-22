@@ -8,6 +8,8 @@ import {
   formatPlainAmount,
   gridWidths,
   monthPhase,
+  ownerControl,
+  ownerFirstName,
   unmatchedLabel,
   longMonth,
   ribbonHeights,
@@ -105,6 +107,18 @@ describe('schedule view helpers', () => {
     expect(cellLabel(HOLDING, cell({ basis: 'missed', amount: '0', expected: '2100000' }))).toBe(
       'Gov Bond A, Ayu, April 2026: expected Rp2.100.000, nothing received'
     );
+  });
+
+  test('two short first names stay as buttons; longer, repeated or more names use a menu', () => {
+    const owners = (...names: string[]) => names.map((name) => ({ name }));
+    expect(ownerControl([])).toBe('none');
+    expect(ownerControl(owners('Ayu'))).toBe('none');
+    expect(ownerControl(owners('Ayu', 'Budi Fixture'))).toBe('buttons');
+    expect(ownerControl(owners('Daniel', 'Sarah'))).toBe('buttons');
+    expect(ownerControl(owners('Alexandria', 'Bartholomew'))).toBe('menu');
+    expect(ownerControl(owners('Ayu One', 'Ayu Two'))).toBe('menu');
+    expect(ownerControl(owners('Ayu', 'Budi', 'Cici'))).toBe('menu');
+    expect(ownerFirstName('  Budi  Fixture ')).toBe('Budi');
   });
 
   test('ribbon bars scale to the largest month and keep small months visible', () => {

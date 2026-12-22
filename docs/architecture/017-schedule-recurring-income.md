@@ -134,7 +134,7 @@ or link insert leaves no row), two submits racing past the open check, and the d
 one e2e flow records a
 payment on Recurring and reads it as received on the schedule.
 
-Later, Recurring's Schedules list (Income tab, the one it opens on) also shows one read-only row per holding
+Later, Recurring's Templates view (Income tab, the one it opens on) also shows one read-only row per holding
 with a payment ahead: its first open month from last month on, from
 `ScheduleService.listNextHoldingPayments` (the same computation as the open payments, over a
 window that runs to the latest maturity, first payment or hand edit any schedule names, from one
@@ -155,8 +155,9 @@ same dialog and posts to `POST /api/schedule/payments`; the page then reloads it
 the month drops out once its receipt counts. The month totals add the viewed month's
 payments to Income in their own currency, with a hint counting them; last month's carried
 payment stays out of this month's totals. The
-duplicate template warning has its own island region above the Queue and Calendar switch, so it
-shows in both views and stays out of the totals' live region.
+duplicate template warning has its own island region under the month totals, so it shows in the
+Queue and Calendar views and stays out of the totals' live region. It is a closed `<details>` whose
+summary counts the incomes; a reload keeps it open once opened.
 
 Later again, a received month stays visible. `listMonthPayments` also returns `received`: per
 holding and payment month, the counting receipts summed and dated by the latest one. That is the

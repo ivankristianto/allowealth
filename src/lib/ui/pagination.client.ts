@@ -3,7 +3,6 @@ import {
   PAGINATION_STEPS,
   pageForStep,
   pageFromUrl,
-  pageHref,
   type PageRange,
   type PaginationStep,
 } from './pagination';
@@ -58,16 +57,6 @@ export function holdPaginationFocus(root: ParentNode & Node): () => void {
     const active = document.activeElement;
     if (step && (!active || active === document.body)) focusStep(root, step);
   };
-}
-
-export function syncPaginationLinks(root: ParentNode): void {
-  const range = renderedPageRange(root);
-  if (!range) return;
-  root.querySelectorAll<HTMLAnchorElement>('a[data-pagination-step]').forEach((link) => {
-    const step = stepOf(link);
-    const page = step && pageForStep(step, range);
-    if (page) link.setAttribute('href', pageHref(new URL(window.location.href), page));
-  });
 }
 
 interface PageHistoryOptions {

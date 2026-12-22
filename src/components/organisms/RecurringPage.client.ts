@@ -17,19 +17,19 @@ import { createIslandGroup } from '@/lib/islands/island-group.client';
 import { afterOverlayHistory } from '@/lib/ui/overlay-history.client';
 import {
   parseRecurringOverviewParams,
-  parseScheduleTab,
+  parseTemplateTab,
   writeRecurringOverviewParams,
   type RecurringOverviewParams,
-  type RecurringScheduleTab,
-  type RecurringView,
+  type RecurringTemplateTab,
 } from '@/lib/recurring/overview-params';
 import {
   holdPaginationFocus,
   onPaginationHistory,
   pageFromClick,
   renderedPageRange,
-  syncPaginationLinks,
 } from '@/lib/ui/pagination.client';
+import { isRecurringNavView, recurringViewHref } from '@/lib/recurring/view-nav';
+import { trackDuplicateWarning } from './duplicate-income-warning.client';
 import { bindOccurrenceActions, parseApiError } from './recurring-occurrence-actions.client';
 
 interface RecurringTemplatePrefill {
@@ -56,13 +56,12 @@ let state: RecurringOverviewParams = parseRecurringOverviewParams(
 );
 
 type RegionName = 'stats' | 'duplicates' | 'pending' | 'calendar' | 'upcoming' | 'templates';
-type OverviewPartial = 'all' | 'month' | 'templates' | 'cancelled';
+type OverviewPartial = 'all' | 'month' | 'templates';
 
 const PARTIAL_REGIONS: Record<OverviewPartial, RegionName[]> = {
   all: ['stats', 'duplicates', 'pending', 'calendar', 'upcoming', 'templates'],
   month: ['stats', 'duplicates', 'pending', 'calendar'],
   templates: ['templates'],
-  cancelled: ['calendar', 'templates'],
 };
 
 const islands = createIslandGroup<RegionName>({
@@ -84,21 +83,36 @@ function overviewUrl(): URL {
 
 function updateUrl(entry: 'replace' | 'push' = 'replace'): void {
   const method = entry === 'push' ? 'pushState' : 'replaceState';
-  window.history[method]({ ...window.history.state }, '', overviewUrl());
-  const list = islands.region('templates');
-  if (list) syncPaginationLinks(list);
+  window.history[method](window.history.state, '', overviewUrl());
+  syncViewLinks();
 }
 
-function showTemplatePage(page: number, entry?: 'push'): void {
+function openTemplatePage(page: number): void {
+  updateUrl();
   state.page = page;
-  if (entry) updateUrl(entry);
+  updateUrl('push');
   void reload('templates', 'Failed to load page');
+}
+
+function returnToTemplatePage(page: number): void {
+  state.page = page;
+  updateUrl();
+  void reload('templates', 'Failed to load page');
+}
+
+function syncViewLinks(): void {
+  const carried = writeRecurringOverviewParams(new URLSearchParams(), state);
+  document.querySelectorAll<HTMLAnchorElement>('a[data-recurring-view]').forEach((link) => {
+    const view = link.dataset.recurringView;
+    if (isRecurringNavView(view)) link.setAttribute('href', recurringViewHref(view, carried));
+  });
 }
 
 // The server moves a page past the end back to the last page; keep the URL on the page it shows
 function syncRenderedPage(): void {
   const list = islands.region('templates');
-  const renderedPage = (list && renderedPageRange(list)?.page) ?? 1;
+  if (!list) return;
+  const renderedPage = renderedPageRange(list)?.page ?? 1;
   if (renderedPage !== state.page) {
     state.page = renderedPage;
     updateUrl();
@@ -109,6 +123,7 @@ function syncRenderedPage(): void {
 async function reload(partial: OverviewPartial, failure: string): Promise<void> {
   const list = islands.region('templates');
   const restoreFocus = list && holdPaginationFocus(list);
+  const restoreDuplicateWarning = trackDuplicateWarning();
   try {
     const result = await islands.refresh(
       writeRecurringOverviewParams(new URLSearchParams(), state),
@@ -118,6 +133,7 @@ async function reload(partial: OverviewPartial, failure: string): Promise<void> 
       }
     );
     if (result.status === 'superseded') return;
+    restoreDuplicateWarning();
     if (partial !== 'templates') applyPendingQueueFilter();
     syncRenderedPage();
     syncCancelledToggle();
@@ -179,33 +195,10 @@ function syncTemplateTypeButtons(): void {
   });
 }
 
-function showScheduleTab(type: RecurringScheduleTab): void {
+function showTemplateTab(type: RecurringTemplateTab): void {
   state.type = type;
   state.page = 1;
   syncTemplateTypeButtons();
-  updateUrl();
-}
-
-function setView(view: RecurringView): void {
-  state.view = view;
-
-  const listPanel = document.getElementById('recurring-list-view');
-  const calendarPanel = document.getElementById('recurring-calendar-view');
-  if (listPanel) {
-    listPanel.hidden = view !== 'list';
-    listPanel.setAttribute('aria-hidden', String(view !== 'list'));
-  }
-  if (calendarPanel) {
-    calendarPanel.hidden = view !== 'calendar';
-    calendarPanel.setAttribute('aria-hidden', String(view !== 'calendar'));
-  }
-
-  document.querySelectorAll<HTMLElement>('[data-recurring-view]').forEach((button) => {
-    const isActive = button.dataset.recurringView === view;
-    button.classList.toggle('button-active', isActive);
-    button.setAttribute('aria-pressed', String(isActive));
-  });
-
   updateUrl();
 }
 
@@ -269,7 +262,7 @@ function clearConversionQueryParams(): void {
   }
 
   if (changed) {
-    window.history.replaceState({}, '', url.toString());
+    window.history.replaceState(window.history.state, '', url.toString());
   }
 }
 
@@ -331,7 +324,15 @@ function initRecurringPage(): void {
   pageCurrency = currency && isValidCurrency(currency) ? currency : DEFAULT_CURRENCY;
   const cancelModal = document.getElementById('recurring-cancel-modal') as HTMLDialogElement | null;
 
-  setView(state.view);
+  if (window.location.hash === '#recurring-schedules') {
+    const carried = writeRecurringOverviewParams(new URLSearchParams(), state);
+    window.history.replaceState(window.history.state, '', location.pathname + location.search);
+    void import('astro:transitions/client').then(({ navigate }) =>
+      navigate(recurringViewHref('templates', carried), { history: 'replace' })
+    );
+    return;
+  }
+
   syncRenderedPage();
   applyPendingQueueFilter();
   syncTemplateTypeButtons();
@@ -360,31 +361,6 @@ function initRecurringPage(): void {
       clearConversionQueryParams();
     });
   }
-
-  document.querySelectorAll<HTMLElement>('[data-recurring-view]').forEach((button) => {
-    button.addEventListener(
-      'click',
-      () => {
-        setView(button.dataset.recurringView === 'calendar' ? 'calendar' : 'list');
-      },
-      { signal }
-    );
-  });
-
-  document.addEventListener(
-    'click',
-    (event) => {
-      const target = event.target as HTMLElement;
-      const newTemplateTrigger = target.closest(
-        '[data-open-recurring-template]'
-      ) as HTMLElement | null;
-      if (!newTemplateTrigger) return;
-
-      event.preventDefault();
-      document.dispatchEvent(new CustomEvent('open-recurring-template-drawer'));
-    },
-    { signal }
-  );
 
   window.addEventListener(
     PERIOD_CHANGE_EVENT,
@@ -524,10 +500,10 @@ function initRecurringPage(): void {
       const filterButton = (event.target as HTMLElement).closest<HTMLElement>('[data-filter-type]');
       if (!filterButton) return;
 
-      const type = parseScheduleTab(filterButton.dataset.filterType);
+      const type = parseTemplateTab(filterButton.dataset.filterType);
       if (type === state.type) return;
 
-      showScheduleTab(type);
+      showTemplateTab(type);
       void reload('templates', 'Failed to filter recurring transactions');
     },
     { signal }
@@ -545,7 +521,7 @@ function initRecurringPage(): void {
       state.page = 1;
       updateUrl();
       syncCancelledToggle();
-      await reload('cancelled', 'Failed to filter recurring transactions');
+      await reload('templates', 'Failed to filter recurring transactions');
       if (emptyStateAction && !signal.aborted) {
         document.querySelector<HTMLButtonElement>('[data-toggle-cancelled]')?.focus();
       }
@@ -574,20 +550,22 @@ function initRecurringPage(): void {
   );
 
   const templateList = islands.region('templates');
-  templateList?.addEventListener(
-    'click',
-    (event) => {
-      const page = pageFromClick(event, templateList);
-      if (page) showTemplatePage(page, 'push');
-    },
-    { signal }
-  );
-  const stopPaginationHistory = onPaginationHistory({
-    currentUrl: overviewUrl,
-    currentPage: () => state.page,
-    show: (page) => showTemplatePage(page),
-  });
-  signal.addEventListener('abort', stopPaginationHistory, { once: true });
+  if (templateList) {
+    templateList.addEventListener(
+      'click',
+      (event) => {
+        const page = pageFromClick(event, templateList);
+        if (page) openTemplatePage(page);
+      },
+      { signal }
+    );
+    const stopPaginationHistory = onPaginationHistory({
+      currentUrl: overviewUrl,
+      currentPage: () => state.page,
+      show: returnToTemplatePage,
+    });
+    signal.addEventListener('abort', stopPaginationHistory, { once: true });
+  }
 
   window.addEventListener(
     'recurring:templates-updated',
@@ -602,7 +580,7 @@ function initRecurringPage(): void {
         state.search = '';
         const search = document.querySelector<HTMLInputElement>('[data-template-search]');
         if (search) search.value = '';
-        showScheduleTab(saved);
+        showTemplateTab(saved);
       }
       void reload('all', 'Failed to refresh recurring data');
     },
