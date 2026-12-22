@@ -117,6 +117,7 @@ async function renderRecurring({
     findPending.mockImplementation(async (_workspaceId, filters) => {
       const inRange = occurrences.filter(
         (occurrence) =>
+          occurrence.due_date.startsWith(filters?.month ?? '') &&
           occurrence.due_date >= (filters?.due_from ?? '') &&
           occurrence.due_date <= (filters?.due_before ?? '9999-12-31')
       );
@@ -225,6 +226,23 @@ describe('Recurring overview workspace dates', () => {
       expect(html).toContain('1 overdue');
       expect(html).toContain('1 due today');
       expect(html).toContain('1 scheduled');
+    }
+  });
+});
+
+describe('Recurring overview carried occurrences', () => {
+  test("lists last month's pending occurrence as overdue on both paths", async () => {
+    const { pageHtml, queueHtml } = await renderRecurring({
+      timeZone: 'UTC',
+      instant: '2026-03-15T10:00:00Z',
+      dueDates: ['2026-02-20', '2026-03-20'],
+    });
+
+    const pageQueue = between(pageHtml, 'id="recurring-list-view"', 'id="recurring-calendar-view"');
+    for (const html of [pageQueue, queueHtml]) {
+      expect(html).toContain('1 overdue');
+      expect(html).toContain('1 scheduled');
+      expect(html).toContain('data-occurrence-id="pending-2026-02-20"');
     }
   });
 });

@@ -73,7 +73,7 @@ Recent income and expense activity appears chronologically. This section highlig
 
 ![Recurring Bills Summary](https://images.allowealth.io/dashboard-recurring-bills.png)
 
-Upcoming recurring transactions display with their due dates, from last month's unpaid items to next month's. They are the same open items the Recurring page queue shows for the current month. This helps you anticipate upcoming expenses.
+Upcoming recurring transactions display with their due dates, from last month's unpaid items to next month's. Last month's unpaid items also appear in the Recurring queue for the current month. This helps you anticipate upcoming expenses.
 
 ## Daily Dashboard Routine
 
