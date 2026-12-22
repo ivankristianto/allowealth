@@ -30,7 +30,7 @@ async function handleHistoryPageClick(
       loadError: 'Failed to load transaction history.',
     },
     { page: String(page) },
-    { addHistoryEntry: true }
+    { historyPage: page }
   );
   if (!region.inert) restoreFocus();
 }

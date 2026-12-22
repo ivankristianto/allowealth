@@ -13,6 +13,7 @@ export interface Props {
   hideSummary?: boolean;
   label?: string;
   linkPages?: boolean;
+  pageParam?: string;
   showSinglePage?: boolean;
 }
 
@@ -24,6 +25,7 @@ const {
   hideSummary = false,
   label = 'Pagination',
   linkPages = true,
+  pageParam = 'page',
   showSinglePage = false,
 } = Astro.props;
 
@@ -41,7 +43,7 @@ function stepProps(step: PaginationStep) {
     'aria-label': name,
     title: name,
     disabled: target === null,
-    href: linkPages && target !== null ? pageHref(Astro.url, target) : undefined,
+    href: linkPages && target !== null ? pageHref(Astro.url, target, pageParam) : undefined,
     'data-pagination-step': step,
   };
 }

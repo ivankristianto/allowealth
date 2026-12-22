@@ -42,6 +42,7 @@ import {
   onPaginationHistory,
   pageFromClick,
 } from '@/lib/ui/pagination.client';
+import { pageFromUrl } from '@/lib/ui/pagination';
 
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 // Pagination was never marked busy during a reload, so it stays clickable.
@@ -160,6 +161,7 @@ function parseSSRData(): SSRData | null {
 
 // Set while one filter change sets off another, so the pair sends one list request
 let holdReloads = false;
+let pageChange: 'push' | 'history' | null = null;
 
 /** Reloads the summary, list and pagination from the API's partials for the current filters. */
 async function fetchAndRender(): Promise<void> {
@@ -198,7 +200,10 @@ async function fetchAndRender(): Promise<void> {
     syncRowPanel();
     syncPaginationState();
     restoreFocus?.();
+    if (movedPastLastPage()) return fetchAndRender();
+    commitPage();
   } catch (error) {
+    revertPage();
     const message = error instanceof Error ? error.message : '';
     setError(message);
     addToast(message || 'Failed to load transactions', 'error');
@@ -406,10 +411,35 @@ function handleSearchInput(searchValue: string): void {
 }
 
 function handlePageChange(page: number): void {
-  updateUrl();
+  window.history.replaceState({ ...window.history.state }, '', listUrl(addressedPage()));
   showPage(page);
-  updateUrl('push');
+  pageChange = 'push';
   void fetchAndRender();
+}
+
+function addressedPage(): number {
+  return pageFromUrl(new URL(window.location.href));
+}
+
+function movedPastLastPage(): boolean {
+  const { page, totalPages } = transactionsDataStore.get().pagination;
+  if (totalPages < 1 || page <= totalPages) return false;
+  transactionFiltersStore.setKey('page', totalPages);
+  return true;
+}
+
+function commitPage(): void {
+  if (addressedPage() !== transactionFiltersStore.get().page) {
+    updateUrl(pageChange === 'push' ? 'push' : 'replace');
+  }
+  pageChange = null;
+}
+
+function revertPage(): void {
+  if (!pageChange) return;
+  const shown = transactionsDataStore.get().pagination.page;
+  transactionFiltersStore.setKey('page', pageChange === 'push' ? addressedPage() : shown);
+  updateUrl();
 }
 
 function showPage(page: number): void {
@@ -432,15 +462,16 @@ function onSwipeDeleteSettled(transactionId: string, error: unknown): void {
   void fetchAndRender();
 }
 
-function listUrl(): URL {
+function listUrl(page = transactionFiltersStore.get().page): URL {
   const url = new URL(window.location.href);
-  writeTransactionListParams(url.searchParams, transactionFiltersStore.get());
+  writeTransactionListParams(url.searchParams, { ...transactionFiltersStore.get(), page });
   return url;
 }
 
 function updateUrl(entry: 'replace' | 'push' = 'replace'): void {
   const method = entry === 'push' ? 'pushState' : 'replaceState';
   window.history[method]({ ...window.history.state }, '', listUrl());
+  pageChange = null;
 }
 
 function cleanupTransactionsPage(): void {
@@ -641,10 +672,11 @@ function setupEventListeners(): void {
   });
 
   const stopPaginationHistory = onPaginationHistory({
-    currentUrl: listUrl,
+    currentUrl: () => listUrl(),
     currentPage: () => transactionFiltersStore.get().page,
     show: (page) => {
       showPage(page);
+      pageChange = 'history';
       void fetchAndRender();
     },
   });

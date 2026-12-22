@@ -5,6 +5,7 @@ import { categoryColorClasses } from '@/lib/category-colors';
 import { formatCurrency } from '@/lib/formatting';
 import type { Currency } from '@/lib/constants/currency';
 import type { IncomeHistoryData } from '@/services/report.service';
+import { REPORT_HISTORY_PAGE_PARAM } from '@/lib/ui/pagination';
 import { Receipt } from '@lucide/astro';
 
 export interface Props {
@@ -136,6 +137,6 @@ if (appliedFilters.categoryId) activeFilterLabels.push('Filtered by category');
     limit={pageSize}
     page={page}
     totalPages={totalPages}
-    linkPages={false}
+    pageParam={REPORT_HISTORY_PAGE_PARAM}
   />
 </div>

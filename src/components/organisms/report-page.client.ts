@@ -16,6 +16,7 @@ import { buildReportUrl } from '@/lib/reporting/report-state';
 import { addToast } from '@/lib/stores/toastStore';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { pageHref, REPORT_HISTORY_PAGE_PARAM } from '@/lib/ui/pagination';
 import { holdPaginationFocus } from '@/lib/ui/pagination.client';
 import { onPageHistoryPop } from '@/lib/ui/overlay-history.client';
 
@@ -42,7 +43,7 @@ export interface ReportPageController<Name extends string = string> {
     regions: Name[],
     messages: { announce: string; loadError: string },
     query?: Record<string, string>,
-    options?: { addHistoryEntry?: boolean }
+    options?: { historyPage?: number }
   ): Promise<void>;
 }
 
@@ -117,12 +118,12 @@ export function createReportPage<Name extends string>(
     }
   }
 
-  function pushHistoryEntry(): void {
+  function pushHistoryEntry(historyPage = 1): void {
     activeHistoryEntry = ++historySequence;
     window.history.pushState(
       { ...window.history.state, reportScope: scope, reportEntry: activeHistoryEntry },
       '',
-      currentUrl(state)
+      pageHref(currentUrl(state), historyPage, REPORT_HISTORY_PAGE_PARAM)
     );
   }
 
@@ -169,7 +170,7 @@ export function createReportPage<Name extends string>(
     regions: Name[],
     messages: { announce: string; loadError: string },
     query?: Record<string, string>,
-    options?: { addHistoryEntry?: boolean }
+    options?: { historyPage?: number }
   ): Promise<void> {
     if (!islands || pending) return;
     try {
@@ -178,7 +179,7 @@ export function createReportPage<Name extends string>(
       for (const [key, value] of Object.entries(query ?? {})) params.set(key, value);
       const result = await islands.refresh(params, { regions, partial });
       if (result.status === 'rendered') {
-        if (options?.addHistoryEntry) pushHistoryEntry();
+        if (options?.historyPage) pushHistoryEntry(options.historyPage);
         remember();
         announceToScreenReader(messages.announce);
       }
@@ -306,7 +307,7 @@ export function createReportPage<Name extends string>(
     window.removeEventListener('currency:request', handleCurrencyChange);
     stopHistoryListener?.();
     stopHistoryListener = undefined;
-    document.removeEventListener('click', handleClick);
+    document.removeEventListener('click', handleClick, true);
     islands?.abort();
     islands = null;
     root = null;
@@ -350,7 +351,7 @@ export function createReportPage<Name extends string>(
     window.addEventListener('reportPeriodChange', handlePeriodChange);
     window.addEventListener('currency:request', handleCurrencyChange);
     stopHistoryListener = onPageHistoryPop(handlePopState);
-    document.addEventListener('click', handleClick);
+    document.addEventListener('click', handleClick, true);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

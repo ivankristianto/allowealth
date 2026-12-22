@@ -28,6 +28,7 @@ import IncomeHistoryTablePartial from '@/components/partials/IncomeHistoryTableP
 
 import { reportService, workspaceMetaService } from '@/services';
 import type { IncomeReportData } from '@/services/report.service';
+import { pageFromUrl, REPORT_HISTORY_PAGE_PARAM } from '@/lib/ui/pagination';
 import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 
 const currentPath = '/reports/income';
@@ -63,7 +64,8 @@ try {
     user.workspaceId,
     defaultPeriod,
     defaultRange,
-    currency
+    currency,
+    { page: pageFromUrl(Astro.url, REPORT_HISTORY_PAGE_PARAM) }
   );
 } catch (error) {
   console.error('Error fetching income report:', error);

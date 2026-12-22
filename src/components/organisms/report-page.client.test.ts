@@ -150,8 +150,9 @@ describe('createReportPage', () => {
       ['history'],
       { announce: 'loaded', loadError: 'failed' },
       { page: '3' },
-      { addHistoryEntry: true }
+      { historyPage: 3 }
     );
+    expect(new URLSearchParams(win.location.search).get('history_page')).toBe('3');
     expect(requestedParams(0).get('page')).toBe('3');
     expect(entryState().reportEntry).not.toBe(firstEntry.reportEntry);
 
@@ -160,6 +161,17 @@ describe('createReportPage', () => {
     win.dispatchEvent(back);
     expect(renderedHtml(renderHistory, 1)).toContain('page 1');
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a new period on the first page of the history', async () => {
+    win.history.replaceState(null, '', '/reports/income?period=2026-03&history_page=4');
+    createIncomePage();
+    expect(win.location.search).toContain('history_page=4');
+    setResponse('<!-- PARTIAL:summary -->\n<p>sum</p>\n<!-- PARTIAL:history -->\n<p>hist</p>');
+    win.dispatchEvent(new win.CustomEvent('reportPeriodChange', { detail: { period: '2026-04' } }));
+    await flush();
+    expect(win.location.search).toContain('period=2026-04');
+    expect(win.location.search).not.toContain('history_page');
   });
 
   it('switches the range after both required regions arrive in one response', async () => {
