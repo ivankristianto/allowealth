@@ -1,12 +1,7 @@
 ---
 import type { Currency } from '@/lib/constants/currency';
-import {
-  loanCalculator,
-  loanCharts,
-  yearColumns,
-  monthColumns,
-} from '@/lib/calculators/loan-calculator';
-import type { Scenario } from '@/lib/calculators/scenario';
+import { loanCalculator, yearColumns, monthColumns } from '@/lib/calculators/loan-calculator';
+import CalculatorTable from './CalculatorTable.astro';
 import CalculatorAmountField from './CalculatorAmountField.astro';
 import CalculatorChoiceField from './CalculatorChoiceField.astro';
 import CalculatorRateField from './CalculatorRateField.astro';
@@ -16,42 +11,27 @@ import CalculatorScheduleField from './CalculatorScheduleField.astro';
 
 interface Props {
   currency: Currency;
-  scenario: Scenario;
-  isExample: boolean;
-  storageScope: string;
+  timeZone: string;
+  signIn: string;
 }
-const { currency, scenario } = Astro.props;
-const value = (name: string) => scenario.values[name] ?? '';
+const { currency } = Astro.props;
 const calculator = loanCalculator.id;
 ---
 
-<CalculatorShell
-  definition={loanCalculator}
-  charts={loanCharts}
-  columns={yearColumns}
-  monthlyColumns={monthColumns}
-  {...Astro.props}
->
+<CalculatorShell definition={loanCalculator} {...Astro.props}>
   <CalculatorAmountField
     calculator={calculator}
     name="amount"
     label="Loan amount"
-    value={value('amount')}
     currency={currency}
     copyFrom="loans"
   />
-  <CalculatorTermField
-    calculator={calculator}
-    name="months"
-    label="Loan term"
-    value={value('months')}
-  />
+  <CalculatorTermField calculator={calculator} name="months" label="Loan term" />
   <div class="space-y-2">
     <CalculatorChoiceField
       calculator={calculator}
       name="method"
       label="How the bank quotes it"
-      value={value('method')}
       options={[
         { value: 'annuity', label: 'Annuity (mortgages)' },
         { value: 'flat', label: 'Flat rate (car loans)' },
@@ -75,7 +55,7 @@ const calculator = loanCalculator.id;
       hint="The last rate runs to the end of the loan."
     />
   </div>
-  <details open={Boolean(value('extra') || value('oneOff'))} class="border-t border-edge">
+  <details class="border-t border-edge">
     <summary class="min-h-11 cursor-pointer py-3 text-sm font-semibold">Extra payments</summary>
     <div class="space-y-3">
       <p class="text-xs text-ink-muted">
@@ -85,7 +65,6 @@ const calculator = loanCalculator.id;
         calculator={calculator}
         name="extra"
         label="Extra each month"
-        value={value('extra')}
         currency={currency}
       />
       <CalculatorScheduleField
@@ -100,6 +79,20 @@ const calculator = loanCalculator.id;
       />
     </div>
   </details>
+  <Fragment slot="details">
+    <CalculatorTable
+      calculator={calculator}
+      id="yearly"
+      title="Yearly table"
+      columns={yearColumns}
+    />
+    <CalculatorTable
+      calculator={calculator}
+      id="monthly"
+      title="Monthly schedule"
+      columns={monthColumns}
+    />
+  </Fragment>
 </CalculatorShell>
 <script>
   import { loanCalculator } from '@/lib/calculators/loan-calculator';

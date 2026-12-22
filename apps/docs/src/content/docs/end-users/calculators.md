@@ -1,6 +1,6 @@
 ---
 title: Calculators
-description: Compare savings growth, loan payments and payoff dates.
+description: See how savings grow, compare loan payments, and plan a savings goal.
 draft: false
 head: []
 sidebar:
@@ -12,11 +12,11 @@ audience:
 
 Calculators answer "what if" questions about money without touching your accounts or transactions.
 
-| Calculator        | Answers                                           | Status      |
-| ----------------- | ------------------------------------------------- | ----------- |
-| Compound Interest | What a balance grows to, and how much is interest | Available   |
-| Loan & Mortgage   | What you pay each month and in total              | Available   |
-| Savings Goal      | How much to save each month to reach a target     | Coming soon |
+| Calculator        | Answers                                           | Status    |
+| ----------------- | ------------------------------------------------- | --------- |
+| Compound Interest | What a balance grows to, and how much is interest | Available |
+| Loan & Mortgage   | What you pay each month and in total              | Available |
+| Savings Goal      | How much to save a month, or how long it takes    | Available |
 
 ## Compound Interest
 
@@ -49,11 +49,11 @@ The chart stacks what you put in and the interest for each year. Point at a year
 
 Select **Stop comparing** to drop the kept scenario.
 
-### Saving a scenario
+### Your numbers stay in this browser tab
 
-The address of the page holds your numbers, so you can bookmark it or send it. An amount copied from an account is left out of the address. It stays in that browser tab until you sign out or close the tab.
+The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. They go away when you close the tab or sign out.
 
-If your workspace has two currencies, the calculator uses the one selected in the header.
+If your workspace has two currencies, the calculator uses the one selected in the header and keeps separate numbers for each.
 
 ### Example
 
@@ -79,9 +79,45 @@ The first payment falls next month. The figure includes any extra due then. Chec
 
 **What you still owe** compares the balance with and without extras. **What each year pays for** splits payments into principal and interest. Open **Yearly table** for totals or **Monthly schedule** for individual payments. The last payment can differ because of rounding or early payoff.
 
+## Savings Goal
+
+This calculator works backwards from an amount you want to reach. The example, chart and comparison work as in Compound Interest.
+
+### Choosing the question
+
+- **How much a month** gives the amount to save each month to have the target in the time you enter.
+- **How long** gives the time it takes with the amount you save each month.
+
+Only the fields for the chosen question show. A value you typed for the other question is still there when you switch back.
+
+| Field               | What to enter                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| Target              | The amount you want to have.                                                            |
+| Saved so far        | What you have for it now. **Use an account balance** copies the balance of one account. |
+| Have it in          | Years and months, up to 50 years. For **How much a month**.                             |
+| You save each month | What you add at the end of each month. For **How long**.                                |
+| Yearly return       | The return a year, below 100%. Enter 0 for money that earns nothing.                    |
+
+### Reading the result
+
+The answer names the month you reach the target, what you put in and what growth adds. The dashed line in the chart is the target, and a dot marks where you reach it. The last payment can be smaller than the others.
+
+| Answer              | What it means                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------- |
+| Nothing more        | You already have the target.                                                                    |
+| Within a month      | The next payment is enough.                                                                     |
+| Never               | Nothing is added and nothing grows. The page shows an amount that gets you there in 10 years.   |
+| Not within 50 years | The amount is too small. The page shows the monthly amount that gets you there within 50 years. |
+
+If growth alone reaches the target sooner than you asked, the monthly amount is 0 and the answer shows the earlier month.
+
+### Example
+
+To have Rp300.000.000 in 5 years, with Rp40.000.000 saved and a return of 5% a year, you save about Rp3.657.000 a month. You put in about Rp259.391.000, including what you had, and growth adds about Rp40.609.000. Saving Rp4.000.000 a month gets you there in 4 years 8 months.
+
 ## Limits
 
-Compound Interest assumes the rate stays the same, with no taxes, fees or inflation. Treat it as an estimate, not advice.
+Compound Interest and Savings Goal assume the rate stays the same, with no taxes, fees or inflation. Treat it as an estimate, not advice.
 
 ## Related features
 

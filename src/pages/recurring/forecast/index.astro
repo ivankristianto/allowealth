@@ -1,11 +1,13 @@
 ---
 import { hasWorkspace } from '@/lib/auth/workspace-user';
-import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 import Button from '@/components/atoms/Button.astro';
 import ForecastCashflowChart from '@/components/organisms/ForecastCashflowChart.astro';
 import type { ForecastChartDataPoint } from '@/components/organisms/ForecastCashflowChart.astro';
 import ForecastSummary from '@/components/organisms/ForecastSummary.astro';
 import ForecastTable from '@/components/organisms/ForecastTable.astro';
+import NewRecurringButton from '@/components/molecules/NewRecurringButton.astro';
+import RecurringViewNav from '@/components/molecules/RecurringViewNav.astro';
+import RecurringTemplateForm from '@/components/organisms/RecurringTemplateForm.astro';
 import RecurringPassiveCoverage from '@/components/organisms/RecurringPassiveCoverage.astro';
 import MultiSelectDropdown from '@/components/molecules/MultiSelectDropdown.astro';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
@@ -14,9 +16,16 @@ import { formatMonthHeader } from '@/lib/formatting';
 import { getAccountTypeLabel } from '@/lib/types/account';
 import { buildForecastFilters } from '@/lib/utils/recurring-forecast-filters';
 import { parseCoverageView, type CoverageView } from '@/lib/recurring/passive-coverage';
+import { parseRecurringOverviewParams } from '@/lib/recurring/overview-params';
+import { RECURRING_COVERAGE_PATH } from '@/lib/recurring/view-nav';
 import { loadPassiveCoverage } from '@/lib/recurring/passive-coverage-server';
 import { createLogger } from '@/lib/logger';
-import { accountService, recurringForecastService, workspaceMetaService } from '@/services';
+import {
+  accountService,
+  categoryService,
+  recurringForecastService,
+  workspaceMetaService,
+} from '@/services';
 import { TriangleAlert, Wallet } from '@lucide/astro';
 import { switchSmClass } from '@/lib/ui/switch';
 
@@ -28,13 +37,16 @@ if (!hasWorkspace(user)) {
 }
 
 const { monthCount, ...filters } = buildForecastFilters(Astro.url.searchParams);
+const { month: carriedMonth } = parseRecurringOverviewParams(Astro.url.searchParams, '');
+const carried = new URLSearchParams(carriedMonth ? { month: carriedMonth } : {});
 const coverageView = parseCoverageView(Astro.url.searchParams.get('coverage'));
 
 const perf = Astro.locals.perf;
 
-const [forecast, accounts, currencyConfig, passiveCoverage] = await Promise.all([
+const [forecast, accounts, categories, currencyConfig, passiveCoverage] = await Promise.all([
   recurringForecastService.getForecast(user.workspaceId, filters, monthCount, perf),
   accountService.findAll(user.workspaceId, undefined, perf),
+  categoryService.findAll(user.workspaceId, { is_active: true }, perf),
   workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
   // The template forecast below still renders when the comparison fails
   loadPassiveCoverage(user.workspaceId, coverageView).catch((error: unknown) => {
@@ -54,6 +66,10 @@ const activeCurrency: Currency =
   workspaceCurrencies.includes(activeCurrencyCookie)
     ? activeCurrencyCookie
     : currencyConfig.primary;
+
+const accountCurrencies = Array.from(new Set(accounts.map((account) => account.currency))).filter(
+  Boolean
+);
 
 const activeTotals = forecast.totals.find((total) => total.currency === activeCurrency);
 const chartData: ForecastChartDataPoint[] = activeTotals
@@ -105,7 +121,7 @@ const forecastAccounts = accounts
   });
 
 function buildFilterUrl(overrides: Record<string, string | undefined>): string {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams(carried);
 
   if (filters.type) params.set('type', filters.type);
   if (selectedAccounts.length > 0) params.set('accounts', selectedAccounts.join(','));
@@ -122,7 +138,7 @@ function buildFilterUrl(overrides: Record<string, string | undefined>): string {
   }
 
   const qs = params.toString();
-  return qs ? `/recurring/forecast?${qs}` : '/recurring/forecast';
+  return qs ? `${RECURRING_COVERAGE_PATH}?${qs}` : RECURRING_COVERAGE_PATH;
 }
 
 const keptMonthCount = monthCount === 12 ? undefined : String(monthCount);
@@ -148,9 +164,15 @@ const typeOptions = [
 ];
 ---
 
-<ProtectedLayout title="Recurring Forecast" currentPath="/recurring/forecast">
-  <div class="space-y-3 pb-10">
-    <Breadcrumb items={[{ label: 'Recurring', href: '/recurring' }, { label: 'Forecast' }]} />
+<ProtectedLayout
+  title="Recurring"
+  documentTitle="Recurring Coverage"
+  currentPath={RECURRING_COVERAGE_PATH}
+>
+  <NewRecurringButton slot="header-actions" />
+
+  <div class="space-y-4 pb-10" data-recurring-coverage>
+    <RecurringViewNav active="coverage" carried={carried} />
 
     {passiveCoverage ? (
       <RecurringPassiveCoverage data={passiveCoverage} viewHrefs={coverageHrefs} />
@@ -158,7 +180,7 @@ const typeOptions = [
       <div class="alert alert-warning" role="status" data-testid="passive-coverage-error">
         <TriangleAlert size={20} class="shrink-0" aria-hidden="true" />
         <span>
-          The passive income comparison could not load. The recurring forecast below is unaffected.
+          The passive income comparison could not load. The projected cashflow below is unaffected.
         </span>
       </div>
     )}
@@ -167,10 +189,10 @@ const typeOptions = [
       <form
         id="forecast-filters"
         method="get"
-        action="/recurring/forecast"
+        action={RECURRING_COVERAGE_PATH}
         class="flex flex-col gap-3 sm:gap-4"
         role="search"
-        aria-label="Filter recurring forecast"
+        aria-label="Filter projected cashflow"
       >
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Type filter pills */}
@@ -218,7 +240,7 @@ const typeOptions = [
           <div
             class="flex max-w-full flex-wrap gap-0.5 rounded-xl bg-surface-raised p-1"
             role="group"
-            aria-label="Forecast range"
+            aria-label="Projection range"
           >
             {rangeOptions.map((opt) => (
               <a
@@ -253,6 +275,7 @@ const typeOptions = [
 
           {/* Hidden inputs for form state */}
           <input type="hidden" name="type" value={typeFilter} id="forecast-type-hidden" />
+          {carriedMonth && <input type="hidden" name="month" value={carriedMonth} />}
           {monthCount !== 12 && <input type="hidden" name="monthCount" value={monthCount} />}
           {coverageView === 'bills' && <input type="hidden" name="coverage" value="bills" />}
           {showPaused && (
@@ -283,9 +306,17 @@ const typeOptions = [
 
     <ForecastTable rows={forecast.rows} totals={forecast.totals} monthKeys={forecast.monthKeys} />
   </div>
+
+  <RecurringTemplateForm
+    categories={categories}
+    accounts={accounts}
+    currencies={accountCurrencies}
+  />
 </ProtectedLayout>
 
 <script>
+  import '@/components/organisms/RecurringCoveragePage.client';
+
   const CONTROLLER_KEY = '__forecastFiltersController';
   const LIFECYCLE_KEY = '__forecastFiltersLifecycleBound';
 

@@ -57,6 +57,12 @@ function pendingOccurrence(dueDate: string): RecurringOccurrenceOutput {
   };
 }
 
+function from(html: string, start: string): string {
+  const index = html.indexOf(start);
+  expect(index).toBeGreaterThan(-1);
+  return html.slice(index);
+}
+
 function between(html: string, start: string, end: string): string {
   const from = html.indexOf(start);
   const to = html.indexOf(end, from);
@@ -92,11 +98,13 @@ async function renderRecurring({
   timeZone,
   dueDates = [],
   received = [],
+  view = 'list',
 }: {
   instant: string;
   timeZone: string;
   dueDates?: string[];
   received?: ReceivedPayment[];
+  view?: 'list' | 'calendar';
 }) {
   setSystemTime(new Date(instant));
   try {
@@ -153,10 +161,12 @@ async function renderRecurring({
     } as APIContext['locals'];
     const container = await AstroContainer.create();
     const page = await container.renderToResponse(renderers.RecurringPage, {
-      request: new Request('http://localhost/recurring'),
+      request: new Request(`http://localhost/recurring?view=${view}`),
       locals,
     });
-    const url = new URL('http://localhost/api/recurring/overview?_render=html&_partial=month');
+    const url = new URL(
+      `http://localhost/api/recurring/overview?_render=html&_partial=month&view=${view}`
+    );
     const overview = await renderers.GET({
       url,
       request: new Request(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }),
@@ -238,7 +248,7 @@ describe('Recurring overview carried occurrences', () => {
       dueDates: ['2026-02-20', '2026-03-20'],
     });
 
-    const pageQueue = between(pageHtml, 'id="recurring-list-view"', 'id="recurring-calendar-view"');
+    const pageQueue = from(pageHtml, 'id="recurring-list-view"');
     for (const html of [pageQueue, queueHtml]) {
       expect(html).toContain('1 overdue');
       expect(html).toContain('1 scheduled');
@@ -249,7 +259,7 @@ describe('Recurring overview carried occurrences', () => {
 
 describe('Recurring overview received holding payments', () => {
   test('leaves received payments out of the queue and shows them on the calendar', async () => {
-    const { pageHtml, queueHtml, calendarHtml } = await renderRecurring({
+    const fixture = {
       timeZone: 'UTC',
       instant: '2026-03-15T10:00:00Z',
       dueDates: ['2026-03-20'],
@@ -257,16 +267,18 @@ describe('Recurring overview received holding payments', () => {
         receivedPayment('Fixture bond on time', '2026-03', '2026-03-10'),
         receivedPayment('Fixture bond late', '2026-02', '2026-03-04'),
       ],
-    });
+    };
+    const { pageHtml, queueHtml } = await renderRecurring(fixture);
+    const calendar = await renderRecurring({ ...fixture, view: 'calendar' });
 
-    const pageQueue = between(pageHtml, 'id="recurring-list-view"', 'id="recurring-calendar-view"');
-    const pageCalendar = pageHtml.slice(pageHtml.indexOf('id="recurring-calendar-view"'));
+    const pageQueue = from(pageHtml, 'id="recurring-list-view"');
+    const pageCalendar = from(calendar.pageHtml, 'id="recurring-calendar-view"');
     for (const html of [pageQueue, queueHtml]) {
       expect(html).toContain('1 scheduled');
       expect(html).not.toContain('Fixture bond');
       expect(html).not.toMatch(/\d+ received/);
     }
-    for (const html of [pageCalendar, calendarHtml]) {
+    for (const html of [pageCalendar, calendar.calendarHtml]) {
       expect(html).toContain('Fixture bond on time');
       expect(html).toContain('Fixture bond late');
     }

@@ -6,7 +6,7 @@ import { formatMoneyString } from '@/lib/fire/format';
 
 const example = loanCalculator.example('IDR');
 const evaluate = (changes: Record<string, string>) =>
-  loanCalculator.evaluate({ ...example, ...changes }, 'IDR');
+  loanCalculator.evaluate({ ...example, ...changes }, 'IDR', '2030-12');
 const money = (value: string) => formatMoneyString(value, 'IDR');
 
 test('shows the actual first and last payments and the instalment at each reset', () => {
@@ -29,11 +29,11 @@ test('shows the actual first and last payments and the instalment at each reset'
   expect(view.figure).toBe(money(expected.monthly[0]!.payment));
   expect(view.split[0]?.text).toContain('Rp1.500.000 extra');
   expect(view.details).toContain(money(expected.payments[2]!.payment));
-  expect(view.monthly?.rows.at(-1)).toContain(money(expected.monthly.at(-1)!.payment));
+  expect(view.tables.monthly?.at(-1)).toContain(money(expected.monthly.at(-1)!.payment));
   expect(view.note.strong).toContain(money(expected.interestSaved));
   expect(view.note.strong).toContain(String(expected.monthsSaved));
   expect(view.note.text).toMatch(/drops.*interest.*no fee.*Many lenders do not/);
-  expect(view.charts[0]?.series[1]?.tone).toBe('baseline');
+  expect(view.charts.owed?.series[1]?.tone).toBe('baseline');
 });
 
 test('restores multiple timed entries and incomplete edits without accepting malformed storage', () => {
@@ -69,4 +69,14 @@ test('explains precision without suggesting extra payments', () => {
     expect(result.errors.months).toContain('shorter term');
     expect(result.errors.months).not.toContain('extra');
   }
+});
+
+test('dates the final part-year from the workspace month and aligns both balances', () => {
+  const result = evaluate({ months: '18', rate: '0', amount: '1800', extra: '100' });
+  if (result.state !== 'ready') throw Error(result.prompt);
+  const { split, charts } = result.view;
+  expect(split[1]?.text).toBe('Paid off in Sep 2031.');
+  expect(charts.owed?.elapsedMonths).toEqual([0, 9, 12, 18]);
+  expect(charts.owed?.series[1]?.amounts[1]).toBe('900.00');
+  expect(charts.paid?.elapsedMonths).toEqual([9]);
 });

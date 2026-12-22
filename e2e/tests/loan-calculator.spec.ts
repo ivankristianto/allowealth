@@ -1,13 +1,24 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { loan } from '../../src/lib/calculators/loan';
 import { formatMoneyString } from '../../src/lib/fire/format';
+
+function trackLeaks(page: Page) {
+  const leaked: string[] = [];
+  page.on('request', (request) => {
+    const payload = [request.url(), request.postData(), request.headers().referer].join(' ');
+    if (/12\D{0,3}345\D{0,3}678|2\D{0,3}000\D{0,3}000|600\D{0,3}000\D{0,3}000/.test(payload))
+      leaked.push(request.resourceType());
+  });
+  return leaked;
+}
 
 const money = (value: string) => formatMoneyString(value, 'IDR');
 const amount = '600000000';
 
 test('compares a mortgage with a rate reset and extra payments @mobile', async ({ page }) => {
+  const leaked = trackLeaks(page);
   await page.goto('/calculators?tab=loan');
-  const panel = page.locator('#loan-panel');
+  const panel = page.locator('[data-calculator="loan"]');
   await panel.getByRole('button', { name: 'Add rate change' }).click();
   const change = panel.getByRole('group', { name: 'rate change', exact: true });
   const years = change.getByLabel('Years', { exact: true });
@@ -22,6 +33,7 @@ test('compares a mortgage with a rate reset and extra payments @mobile', async (
   const payment = panel.getByRole('group', { name: 'one-off payment', exact: true });
   await payment.getByLabel('Months', { exact: true }).fill('12');
   await payment.getByLabel('One-off amount').fill('2000000');
+  await page.reload();
   const result = loan({
     amount,
     months: 180,
@@ -42,14 +54,8 @@ test('compares a mortgage with a rate reset and extra payments @mobile', async (
     panel.getByRole('region', { name: 'Compared with the kept scenario' })
   ).toContainText(money(result.baseline.totalInterest));
 
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        Object.values(sessionStorage).some((value) => value.includes('12:2000000'))
-      )
-    )
-    .toBe(true);
-  await page.reload();
+  await expect(page).toHaveURL(/\/calculators\?tab=loan$/);
+  expect(leaked).toEqual([]);
   await expect(years).toHaveValue('3');
   await expect(payment.getByLabel('One-off amount')).toHaveValue('2.000.000');
   await expect(panel).toContainText(money(result.totalInterest));
@@ -77,8 +83,9 @@ test('flat interest uses original principal and copies only loan accounts privat
       },
     })
   );
+  const leaked = trackLeaks(page);
   await page.goto('/calculators?tab=loan');
-  const panel = page.locator('#loan-panel');
+  const panel = page.locator('[data-calculator="loan"]');
   await panel.getByLabel('How the bank quotes it').selectOption('flat');
   await panel.getByLabel('Years', { exact: true }).fill('3');
   await panel.getByRole('button', { name: 'Use an account balance' }).click();
@@ -96,5 +103,6 @@ test('flat interest uses original principal and copies only loan accounts privat
   await expect(panel).toContainText(money(result.totalInterest));
   await page.reload();
   await expect(panel.getByLabel('Loan amount')).toHaveValue('12.345.678');
-  expect(page.url()).not.toContain('12345678');
+  await expect(page).toHaveURL(/\/calculators\?tab=loan$/);
+  expect(leaked).toEqual([]);
 });

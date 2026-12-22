@@ -57,8 +57,7 @@ describe('recurring island regions', () => {
     expect(client).toContain('writeRecurringOverviewParams(url.searchParams, state)');
   });
 
-  it('switches view and the queue filter with the hidden attribute, not a class', () => {
+  it('switches the queue filter with the hidden attribute, not a class', () => {
     expect(client).not.toMatch(/classList\.(add|remove|toggle)\('hidden'/);
-    expect(page).not.toMatch(/view !== '(list|calendar)' && 'hidden'/);
   });
 });

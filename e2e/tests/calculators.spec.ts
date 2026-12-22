@@ -1,9 +1,14 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 
-const figure = (page: Page) => page.locator('#compound-panel').getByTestId('calculator-figure');
+const BALANCE = '7654321';
+const BALANCE_IN_ANY_FORM = /7\D{0,3}654\D{0,3}321/;
+
+const figure = (page: Page) => page.getByTestId('calculator-figure');
 const amount = (page: Page) => page.getByLabel('Starting amount');
-const rate = (page: Page) => page.locator('#compound-panel').getByLabel('Yearly rate in percent');
+const rate = (page: Page) => page.getByLabel('Yearly rate in percent');
 const reader = (page: Page) => page.getByRole('slider', { name: 'Balance by year, read by year' });
+const view = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Calculators' }).getByRole('link', { name });
 
 async function openCalculators(page: Page): Promise<void> {
   await page.goto('/calculators');
@@ -15,44 +20,45 @@ async function typeScenario(page: Page): Promise<void> {
   await expect(amount(page)).toBeFocused();
   await amount(page).pressSequentially('1000000');
   await rate(page).fill('10');
-  await page.locator('#compound-panel').getByLabel('Years', { exact: true }).fill('2');
+  await page.getByLabel('Years', { exact: true }).fill('2');
   await page.getByLabel('Interest is added').selectOption('yearly');
 }
 
-test('answers while typing, without a request, and survives tabs and a reload @mobile', async ({
+test('answers while typing and keeps the numbers through tabs and a reload @mobile', async ({
   page,
 }) => {
   await openCalculators(page);
-  await expect(page.locator('#compound-panel').getByTestId('calculator-example')).toBeVisible();
+  await expect(page.getByTestId('calculator-example')).toBeVisible();
 
-  const requests: string[] = [];
-  page.on('request', (request) => {
-    if (new URL(request.url()).pathname.startsWith('/api/calculators'))
-      requests.push(request.url());
-  });
+  await rate(page).fill('');
+  await expect(page.getByText('Enter a yearly rate.').first()).toBeVisible();
+  await expect(figure(page)).toBeHidden();
+  await expect(page.locator('[data-calc-readout]')).toBeHidden();
+  await expect(page.locator('[data-calc-chart-table] tbody tr')).toHaveCount(0);
+
   await typeScenario(page);
   await expect(amount(page)).toHaveValue('1.000.000');
   await expect(figure(page)).toHaveText(/1\.210\.000/);
   await expect(figure(page)).toBeInViewport();
-  await expect(page.locator('#compound-panel').getByTestId('calculator-example')).toBeHidden();
+  await expect(page.getByTestId('calculator-example')).toBeHidden();
 
   await rate(page).fill('100');
   await expect(page.getByRole('alert').filter({ hasText: 'below 100' })).toBeVisible();
   await expect(rate(page)).toHaveAttribute('aria-invalid', 'true');
   await rate(page).fill('20');
   await expect(figure(page)).toHaveText(/1\.440\.000/);
-  await expect(page).toHaveURL(/principal=1000000&.*rate=20&/);
-  expect(requests).toEqual([]);
 
-  await page.getByRole('tab', { name: 'Compound Interest' }).press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Loan & Mortgage' })).toBeFocused();
+  await view(page, 'Loan & Mortgage').press('Enter');
   await expect(page).toHaveURL(/\/calculators\?tab=loan$/);
+  await expect(view(page, 'Loan & Mortgage')).toHaveAttribute('aria-current', 'page');
   await page.reload();
-  await expect(page.getByRole('tabpanel', { name: 'Loan & Mortgage' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Compound Interest' }).click();
+  await expect(page.getByLabel('Loan amount')).toBeVisible();
+  await view(page, 'Compound Interest').click();
+  await expect(page).toHaveURL(/\/calculators$/);
   await expect(figure(page)).toHaveText(/1\.440\.000/);
+  await rate(page).fill('30');
   await page.reload();
-  await expect(figure(page)).toHaveText(/1\.440\.000/);
+  await expect(figure(page)).toHaveText(/1\.690\.000/);
 });
 
 test('keeps a scenario to compare and reads the chart from the keyboard', async ({ page }) => {
@@ -72,20 +78,43 @@ test('keeps a scenario to compare and reads the chart from the keyboard', async 
     'aria-valuetext',
     /After 1 year, Put in Rp1\.000\.000.*Balance Rp1\.200\.000.*Kept Rp1\.100\.000/
   );
+  await page.getByLabel('Years', { exact: true }).fill('0');
+  await page.getByLabel('Months', { exact: true }).fill('1');
+  await expect(reader(page)).toHaveAttribute('max', '2');
+  await reader(page).press('Home');
+  await expect(reader(page)).toHaveAttribute('aria-valuetext', /^After 1 month,(?!.*Kept)/);
+  await page.reload();
+  await expect(comparison).toContainText('10% a year for 2 years');
+
   await page.getByRole('button', { name: 'Stop comparing' }).click();
   await expect(comparison).toBeHidden();
-
   await page.getByRole('button', { name: 'Yearly table' }).press('Enter');
-  await expect(page.getByRole('table').getByRole('row')).toHaveCount(4);
+  await expect(page.getByRole('table', { name: 'Yearly table' }).getByRole('row')).toHaveCount(3);
 });
 
-test('copies an account balance into the form but not into the link', async ({ page, context }) => {
+test('an account balance stays out of the address, history and requests', async ({ page }) => {
+  const sent: string[] = [];
+  const addresses: string[] = [];
+  const record = (request: Request) =>
+    sent.push(`${request.url()} ${JSON.stringify(request.headers())} ${request.postData() ?? ''}`);
+  page.on('request', record);
+  await page.exposeFunction('recordAddress', (address: string) => addresses.push(address));
+  await page.addInitScript(() => {
+    for (const method of ['pushState', 'replaceState'] as const) {
+      const original = history[method].bind(history);
+      history[method] = (state, title, url) => {
+        const { recordAddress } = window as unknown as { recordAddress: (text: string) => void };
+        recordAddress(`${JSON.stringify(state)} ${url ?? ''}`);
+        original(state, title, url);
+      };
+    }
+  });
   await page.route('**/api/accounts?currency=*', (route) =>
     route.fulfill({
       json: {
         success: true,
         data: [
-          { name: 'Test savings', balance: '7654321', account_class: 'liquid' },
+          { name: 'Test savings', balance: BALANCE, account_class: 'liquid' },
           { name: 'Test card', balance: '999', account_class: 'debt' },
         ],
       },
@@ -96,14 +125,58 @@ test('copies an account balance into the form but not into the link', async ({ p
   await expect(page.getByRole('menuitem')).toHaveCount(1);
   await page.getByRole('menuitem', { name: 'Test savings' }).click();
   await expect(amount(page)).toHaveValue('7.654.321');
-  await expect(page).toHaveURL(/principal=account&/);
-  expect(page.url()).not.toContain('7654321');
 
+  await amount(page).focus();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.press('Backspace');
+  await expect(amount(page)).toHaveValue('');
+  await page.keyboard.press('ControlOrMeta+Z');
+  await page.keyboard.press('ControlOrMeta+Shift+Z');
+  await page.keyboard.press('ControlOrMeta+Z');
+  await expect(amount(page)).toHaveValue('7.654.321');
   await page.reload();
   await expect(amount(page)).toHaveValue('7.654.321');
+  await view(page, 'Savings Goal').click();
+  await expect(page).toHaveURL(/tab=savings$/);
+  await page.goBack();
+  await expect(amount(page)).toHaveValue('7.654.321');
 
-  const elsewhere = await context.newPage();
-  await elsewhere.goto(page.url());
-  await expect(elsewhere.getByText('This link leaves out an amount')).toBeVisible();
-  await expect(amount(elsewhere)).toHaveValue('');
+  await expect(page).toHaveURL(/\/calculators$/);
+  expect(await page.evaluate(() => JSON.stringify(history.state))).not.toMatch(BALANCE_IN_ANY_FORM);
+  expect(addresses.join('\n')).not.toMatch(BALANCE_IN_ANY_FORM);
+  expect(sent.length).toBeGreaterThan(0);
+  expect(sent.join('\n')).not.toMatch(BALANCE_IN_ANY_FORM);
+});
+
+test('signing out in one tab leaves nothing for a later sign-in in another', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ baseURL, storageState: undefined });
+  const signIn = () =>
+    context.request.post('/api/auth/sign-in/email', {
+      headers: { Origin: baseURL! },
+      data: { email: process.env.E2E_USER_EMAIL ?? 'demo@example.com', password: 'demo123456789' },
+    });
+  expect((await signIn()).ok()).toBe(true);
+  const left = await context.newPage();
+  await openCalculators(left);
+  await amount(left).fill(BALANCE);
+  await expect(left.getByTestId('calculator-example')).toBeHidden();
+
+  const signedOut = await context.request.post('/api/auth/sign-out', {
+    headers: { Origin: baseURL! },
+    data: {},
+  });
+  expect(signedOut.ok()).toBe(true);
+  await left.reload();
+  await expect(left).toHaveURL(/\/login/);
+
+  expect((await signIn()).ok()).toBe(true);
+  await openCalculators(left);
+  await expect(left.getByTestId('calculator-example')).toBeVisible();
+  await expect(amount(left)).toHaveValue('10.000.000');
+  const stored = await left.evaluate(() => JSON.stringify({ ...sessionStorage }));
+  expect(stored).not.toContain(BALANCE);
+  await context.close();
 });

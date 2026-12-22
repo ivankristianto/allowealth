@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'bun:test';
 import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 
 const ROOT = join(import.meta.dir, '..', '..');
 
@@ -31,18 +31,9 @@ describe('client UI rules', () => {
 
   // A canvas chart is invisible to screen readers, so its numbers need a table too
   it('gives every chart canvas a screen-reader data table', () => {
-    const components = sources('src/**/*.astro');
-    const hasTable = (source: string) =>
-      /<table class="sr-only"[^>]*aria-label=(?:"[^"]+"|\{[a-zA-Z_]\w*\})/.test(source);
-    const hostsOf = (file: string) =>
-      components.filter(([, source]) => source.includes(`/${basename(file)}'`));
-    const everyHostHasTable = (file: string) => {
-      const hosts = hostsOf(file);
-      return hosts.length > 0 && hosts.every(([, source]) => hasTable(source));
-    };
-    const offenders = components
+    const offenders = sources('src/**/*.astro')
       .filter(([, source]) => source.includes('<canvas'))
-      .filter(([file, source]) => !hasTable(source) && !everyHostHasTable(file))
+      .filter(([, source]) => !/<table class="sr-only"[^>]*aria-label="[^"]+"/.test(source))
       .map(([file]) => file);
 
     expect(offenders).toEqual([]);

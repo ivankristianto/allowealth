@@ -1,6 +1,7 @@
 import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
 import { formatMoneyString } from '@/lib/fire/format';
 import { currency as moneyUnits } from './money';
+import { yearEnds } from './growth-view';
 import { loan, PaymentPrecisionError } from './loan';
 import { isZeroAmount, subtractAmounts } from './plain-amount';
 import {
@@ -11,12 +12,8 @@ import {
 } from './scenario';
 import type { LoanInput, LoanResult } from './types';
 import type { CalculatorView } from './view';
-import { amountProblem, rateProblem, rateText, termProblem, termText } from './wording';
+import { monthName, amountProblem, rateProblem, rateText, termProblem, termText } from './wording';
 
-export const loanCharts = [
-  { id: 'owed', title: 'What you still owe' },
-  { id: 'paid', title: 'What each year pays for' },
-] as const;
 export const yearColumns = [
   'Year',
   'Paid',
@@ -37,55 +34,55 @@ export const monthColumns = [
 
 function charts(input: LoanInput, result: LoanResult, extras: boolean): CalculatorView['charts'] {
   const { yearly, baseline } = result;
-  const balances = [
-    input.amount,
-    ...baseline.yearly.map((_, index) => yearly[index]?.closing ?? '0'),
-  ];
-  const points = baseline.yearly.map(({ year }) => ({ tick: String(year), name: 'Year ' + year }));
-  return [
-    {
-      ...loanCharts[0],
-      points: [{ tick: '0', name: 'Start' }, ...points],
+  const paidMonths = yearEnds(yearly);
+  const elapsedMonths = [0, ...new Set([...paidMonths, ...yearEnds(baseline.yearly)])].sort(
+    (a, b) => a - b
+  );
+  const balances = elapsedMonths.map((month) =>
+    month === 0 ? input.amount : (result.monthly[month - 1]?.closing ?? '0')
+  );
+  return {
+    owed: {
+      elapsedMonths,
       series: [
-        { label: 'Balance', tone: 'balance', mark: 'line', values: balances },
+        { label: 'Balance', tone: 'balance', mark: 'line', amounts: balances },
         ...(extras
           ? ([
               {
                 label: 'Without extras',
                 tone: 'baseline',
                 mark: 'line',
-                values: [input.amount, ...baseline.yearly.map((row) => row.closing)],
+                amounts: elapsedMonths.map((month) =>
+                  month === 0 ? input.amount : baseline.monthly[month - 1]!.closing
+                ),
               },
             ] as const)
           : []),
       ],
-      keptLine: balances,
-      startAt: 'first',
+      lineWhenKept: balances,
     },
-    {
-      ...loanCharts[1],
-      points: points.slice(0, yearly.length),
+    paid: {
+      elapsedMonths: paidMonths,
       series: [
         {
           label: 'Principal',
           tone: 'own',
           mark: 'bar',
-          values: yearly.map((row) => row.principal),
+          amounts: yearly.map((row) => row.principal),
         },
         {
           label: 'Interest',
           tone: 'growth',
           mark: 'bar',
-          values: yearly.map((row) => row.interest),
+          amounts: yearly.map((row) => row.interest),
         },
       ],
-      total: { label: 'Paid', values: yearly.map((row) => row.payment) },
-      startAt: 'first',
+      total: { label: 'Paid', amounts: yearly.map((row) => row.payment) },
     },
-  ];
+  };
 }
 
-function loanView(input: LoanInput, currency: Currency): CalculatorView {
+function loanView(input: LoanInput, currency: Currency, thisMonth: string): CalculatorView {
   const result = loan(input);
   const {
     payments,
@@ -102,12 +99,6 @@ function loanView(input: LoanInput, currency: Currency): CalculatorView {
   const last = monthly.at(-1)!;
   const extras = !isZeroAmount(input.extraMonthly ?? '') || Boolean(input.extraPayments?.length);
   const instalment = (row: typeof first) => subtractAmounts(row.payment, row.extra);
-  const today = new Date();
-  const date = (month: number) =>
-    new Date(today.getFullYear(), today.getMonth() + month, 1).toLocaleDateString('en', {
-      month: 'short',
-      year: 'numeric',
-    });
   const changes = payments
     .slice(1)
     .map(
@@ -118,7 +109,7 @@ function loanView(input: LoanInput, currency: Currency): CalculatorView {
     (period) => rateText(period.annualRate, currency) + ' for ' + termText(period.months)
   );
   return {
-    lead: 'Your first payment in ' + date(1),
+    lead: 'Your first payment in ' + monthName(thisMonth, 1),
     figure: money(first.payment),
     split: [
       {
@@ -128,7 +119,7 @@ function loanView(input: LoanInput, currency: Currency): CalculatorView {
           (isZeroAmount(first.extra) ? '' : ' + ' + money(first.extra) + ' extra') +
           '.',
       },
-      { text: 'Paid off in ' + date(payoffMonth) + '.' },
+      { text: 'Paid off in ' + monthName(thisMonth, payoffMonth) + '.' },
       { text: money(totalInterest) + ' interest.' },
     ],
     details: [
@@ -149,16 +140,18 @@ function loanView(input: LoanInput, currency: Currency): CalculatorView {
       money(input.extraMonthly ?? '0') + ' extra per month',
       ...(input.extraPayments ?? []).map((row) => money(row.amount) + ' in month ' + row.month),
     ].join(', '),
-    facts: [
-      { label: 'First payment', amount: first.payment },
-      { label: 'Months to payoff', amount: String(payoffMonth), unit: 'months' },
-      { label: 'Total interest', amount: totalInterest },
-      { label: 'Total paid', amount: totalPaid },
-    ],
+    comparison: {
+      headline: 'first',
+      facts: [
+        { key: 'first', label: 'First payment', unit: 'money', amount: first.payment },
+        { key: 'term', label: 'Time to payoff', unit: 'months', months: payoffMonth },
+        { key: 'interest', label: 'Total interest', unit: 'money', amount: totalInterest },
+        { key: 'paid', label: 'Total paid', unit: 'money', amount: totalPaid },
+      ],
+    },
     charts: charts(input, result, extras),
-    table: {
-      columns: yearColumns,
-      rows: yearly.map((row) => [
+    tables: {
+      yearly: yearly.map((row) => [
         row.months === 12 ? String(row.year) : row.year + ' (' + termText(row.months) + ')',
         money(row.payment),
         money(row.principal),
@@ -166,10 +159,7 @@ function loanView(input: LoanInput, currency: Currency): CalculatorView {
         money(row.extra),
         money(row.closing),
       ]),
-    },
-    monthly: {
-      columns: monthColumns,
-      rows: monthly.map((row) => [
+      monthly: monthly.map((row) => [
         String(row.month),
         money(row.payment),
         money(instalment(row)),
@@ -182,7 +172,7 @@ function loanView(input: LoanInput, currency: Currency): CalculatorView {
   };
 }
 
-function evaluate(values: ScenarioValues, currency: Currency): Evaluation {
+function evaluate(values: ScenarioValues, currency: Currency, thisMonth: string): Evaluation {
   const { amount = '', months = '', rate = '', extra = '' } = values;
   const term = Number(months);
   const problems: Record<string, string | null> = {
@@ -238,7 +228,8 @@ function evaluate(values: ScenarioValues, currency: Currency): Evaluation {
           extraMonthly: extra || '0',
           extraPayments,
         },
-        currency
+        currency,
+        thisMonth
       ),
     };
   } catch (error) {
@@ -257,6 +248,10 @@ function evaluate(values: ScenarioValues, currency: Currency): Evaluation {
 
 export const loanCalculator: CalculatorDefinition = {
   id: 'loan',
+  charts: [
+    { id: 'owed', title: 'What you still owe', startAt: 'first' },
+    { id: 'paid', title: 'What each year pays for', startAt: 'first' },
+  ],
   fields: {
     amount: { kind: 'amount' },
     months: { kind: 'term' },

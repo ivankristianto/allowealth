@@ -1,0 +1,71 @@
+---
+import type { Currency } from '@/lib/constants/currency';
+import { savingsCalculator } from '@/lib/calculators/savings-calculator';
+import { blankValues, isAsked } from '@/lib/calculators/scenario';
+import CalculatorAmountField from './CalculatorAmountField.astro';
+import CalculatorQuestionField from './CalculatorQuestionField.astro';
+import CalculatorRateField from './CalculatorRateField.astro';
+import CalculatorShell from './CalculatorShell.astro';
+import CalculatorTable from './CalculatorTable.astro';
+import CalculatorTermField from './CalculatorTermField.astro';
+
+interface Props {
+  currency: Currency;
+  timeZone: string;
+  signIn: string;
+}
+
+const { currency } = Astro.props;
+const isHidden = (name: string) =>
+  !isAsked(savingsCalculator, name, blankValues(savingsCalculator));
+const calculator = savingsCalculator.id;
+---
+
+<CalculatorShell definition={savingsCalculator} {...Astro.props}>
+  <CalculatorQuestionField
+    calculator={calculator}
+    name="question"
+    label="I want to know"
+    options={[
+      { value: 'amount', label: 'How much a month' },
+      { value: 'time', label: 'How long' },
+    ]}
+  />
+  <CalculatorAmountField calculator={calculator} name="target" label="Target" currency={currency} />
+  <CalculatorAmountField
+    calculator={calculator}
+    name="saved"
+    label="Saved so far"
+    currency={currency}
+    copyFrom="assets"
+  />
+  <CalculatorTermField
+    calculator={calculator}
+    name="months"
+    label="Have it in"
+    hidden={isHidden('months')}
+  />
+  <CalculatorAmountField
+    calculator={calculator}
+    name="monthly"
+    label="You save each month"
+    currency={currency}
+    hidden={isHidden('monthly')}
+  />
+  <CalculatorRateField calculator={calculator} name="rate" label="Yearly return" />
+  <CalculatorTable
+    slot="details"
+    calculator={calculator}
+    id="yearly"
+    title="Yearly table"
+    columns={['Year', 'Put in', 'Growth', 'Saved']}
+  />
+</CalculatorShell>
+
+<script>
+  import { savingsCalculator } from '@/lib/calculators/savings-calculator';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+  import { mountCalculator } from './calculator-shell.client';
+
+  onPageReady((signal) => mountCalculator(savingsCalculator, signal));
+</script>

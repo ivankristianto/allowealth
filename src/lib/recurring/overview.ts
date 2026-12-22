@@ -35,21 +35,35 @@ import {
 } from './card-bills';
 import { openBillsCarryMonth, upcomingMonths } from './lookahead';
 import { groupUpcomingByMonth, type UpcomingMonth } from './upcoming';
-import { RECURRING_TEMPLATE_LIMIT, type RecurringOverviewParams } from './overview-params';
+import {
+  RECURRING_TEMPLATE_LIMIT,
+  type RecurringOverviewParams,
+  type RecurringView,
+} from './overview-params';
 
 export type RecurringOverviewPart = 'stats' | 'pending' | 'calendar' | 'upcoming' | 'templates';
 
-/** `month` is everything that follows the period navigator; `templates` is the template list alone. */
 export const RECURRING_OVERVIEW_PARTIALS: Record<string, RecurringOverviewPart[]> = {
   all: ['stats', 'pending', 'calendar', 'upcoming', 'templates'],
   month: ['stats', 'pending', 'calendar'],
   templates: ['templates'],
-  cancelled: ['calendar', 'templates'],
 };
+
+const VIEW_PARTS: Record<RecurringView, RecurringOverviewPart[]> = {
+  list: ['stats', 'pending', 'upcoming'],
+  calendar: ['stats', 'calendar', 'upcoming'],
+  templates: ['templates'],
+};
+
+export function recurringViewParts(
+  view: RecurringView,
+  parts: RecurringOverviewPart[] = RECURRING_OVERVIEW_PARTIALS.all!
+): RecurringOverviewPart[] {
+  return parts.filter((part) => VIEW_PARTS[view].includes(part));
+}
 
 export interface RecurringOverviewData {
   summary?: RecurringMonthTotals;
-  /** Income templates that repeat a holding's payments; loaded with the totals, shown above both views. */
   duplicates?: DuplicateIncomeTemplate[];
   pending?: {
     occurrences: RecurringOccurrenceOutput[];
@@ -62,7 +76,6 @@ export interface RecurringOverviewData {
   templates?: RecurringTemplatePage;
 }
 
-/** One page of the Schedules list: holdings with a payment ahead first, then templates. */
 export interface RecurringTemplatePage {
   templates: RecurringTemplateOutput[];
   holdings: NextHoldingPayment[];
@@ -240,10 +253,6 @@ async function loadUpcoming(
   };
 }
 
-/**
- * One page of the Schedules list: holdings with a payment ahead first, then templates. A page
- * past the end (an old URL, or the last row on the last page gone) shows the last page.
- */
 async function loadTemplatePage(
   workspaceId: string,
   params: RecurringOverviewParams,

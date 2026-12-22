@@ -1,3 +1,5 @@
+import { addMonths } from '@/lib/finance/months';
+import { formatPeriodLabel, shortPeriodLabel } from '@/lib/utils/date';
 import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
 import { rateError } from '@/lib/formatting/rate-input';
 import { isAmountAbove } from './plain-amount';
@@ -6,6 +8,10 @@ export const MAX_AMOUNT = '1000000000000';
 export const MAX_MONTHS = 600;
 
 const count = (amount: number, unit: string) => `${amount} ${unit}${amount === 1 ? '' : 's'}`;
+
+export function monthName(thisMonth: string, months: number): string {
+  return shortPeriodLabel(formatPeriodLabel(addMonths(thisMonth, months)));
+}
 
 export function termText(months: number): string {
   const years = Math.floor(months / 12);

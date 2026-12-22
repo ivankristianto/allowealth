@@ -13,7 +13,7 @@ test.describe('Recurring transactions', () => {
     // Day 1 of the current month is always due, so the occurrence is confirmable on any date.
     const startMonth = new Date().toISOString().slice(0, 7);
 
-    await page.goto('/recurring?type=all');
+    await page.goto('/recurring?view=templates&type=all');
     await expect(page.locator('[data-filter-type="all"]')).toHaveCount(0);
     await expect(page.locator('[data-filter-type="income"]')).toHaveAttribute(
       'aria-pressed',
@@ -74,6 +74,7 @@ test.describe('Recurring transactions', () => {
     await expect(selectedType).toHaveCSS('background-color', selectedBackground);
     await page.keyboard.press('Escape');
 
+    await page.locator('[data-recurring-view="list"]').click();
     const pendingCard = page
       .locator('[data-testid="recurring-pending-card"]:visible')
       .filter({ hasText: templateName });
@@ -86,5 +87,43 @@ test.describe('Recurring transactions', () => {
 
     await page.goto(`/transactions?type=expense&search=${encodeURIComponent(templateName)}`);
     await expect(page.locator('[data-transaction-card]', { hasText: templateName })).toBeVisible();
+  });
+
+  test('the four views keep the chosen month, and Back, Forward and old links work', async ({
+    page,
+  }) => {
+    const active = page.locator('[data-recurring-view][aria-current="page"]');
+    const open = async (view: string, label: string) => {
+      await page.locator(`[data-recurring-view="${view}"]`).click();
+      await expect(active).toHaveText(label);
+    };
+    const month = () => new URL(page.url()).searchParams.get('month');
+
+    await page.goto('/recurring');
+    await expect(active).toHaveText('Queue');
+    await page.locator('[data-period-nav="prev"]:visible').click();
+    await expect.poll(month).not.toBeNull();
+    const chosen = month();
+
+    await open('calendar', 'Calendar');
+    expect(month()).toBe(chosen);
+    await open('templates', 'Templates');
+    await open('coverage', 'Coverage');
+    await expect(page).toHaveURL(/\/recurring\/forecast/);
+    await open('list', 'Queue');
+    expect(month()).toBe(chosen);
+    await expect(page.locator('#recurring-page')).toHaveAttribute('data-initial-month', chosen!);
+
+    await page.goBack();
+    await expect(active).toHaveText('Coverage');
+    await page.goBack();
+    await expect(active).toHaveText('Templates');
+    await page.goForward();
+    await expect(active).toHaveText('Coverage');
+    await page.reload();
+    await expect(active).toHaveText('Coverage');
+
+    await page.goto('/recurring#recurring-schedules');
+    await expect(active).toHaveText('Templates');
   });
 });

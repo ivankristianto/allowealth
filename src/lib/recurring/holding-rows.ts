@@ -1,5 +1,3 @@
-/** Display rows for the scheduled holdings shown in Recurring's Schedules list. */
-
 import type { Currency } from '@/lib/constants/currency';
 import { SCHEDULE_FREQUENCY_LABELS } from '@/lib/constants/schedule';
 import type { NextHoldingPayment } from '@/lib/contracts/schedule';

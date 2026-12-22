@@ -1,9 +1,10 @@
 import { formatMoneyString } from '@/lib/fire/format';
 import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
 import { compound } from './compound';
-import { addAmounts, isZeroAmount, subtractAmounts } from './plain-amount';
+import { growthRows, growthSeries } from './growth-view';
+import { isZeroAmount } from './plain-amount';
 import type { CalculatorDefinition, Evaluation, ScenarioValues } from './scenario';
-import type { CompoundInput, GrowthYear } from './types';
+import type { CompoundInput } from './types';
 import type { CalculatorView } from './view';
 import { amountProblem, rateProblem, rateText, shareText, termProblem, termText } from './wording';
 
@@ -11,19 +12,11 @@ const FREQUENCIES = ['monthly', 'yearly'] as const;
 const TIMINGS = ['end', 'start'] as const;
 const COMPOUNDINGS = ['monthly', 'quarterly', 'yearly'] as const;
 
-function monthsBy(yearly: readonly GrowthYear[]): number[] {
-  let elapsed = 0;
-  return yearly.map((year) => (elapsed += year.months));
-}
-
 function compoundView(input: CompoundInput, currency: Currency): CalculatorView {
   const { finalBalance, totalInterest, yearly } = compound(input);
   const money = (amount: string) => formatMoneyString(amount, currency);
-  const elapsed = monthsBy(yearly);
-  let putIn = input.principal;
-  const own = yearly.map((year) => (putIn = addAmounts(putIn, year.deposits)));
-  const closing = yearly.map((year) => year.closing);
-  const totalPutIn = own.at(-1) ?? input.principal;
+  const { elapsedMonths, series, closing } = growthSeries(input.principal, yearly, 'Interest');
+  const totalPutIn = series[0].amounts.at(-1) ?? input.principal;
   const { contribution } = input;
   const share = isZeroAmount(totalInterest) ? '' : ` (${shareText(totalInterest, finalBalance)})`;
 
@@ -42,44 +35,24 @@ function compoundView(input: CompoundInput, currency: Currency): CalculatorView 
     ]
       .filter(Boolean)
       .join(', '),
-    facts: [
-      { label: 'Final balance', amount: finalBalance },
-      { label: 'You put in', amount: totalPutIn },
-      { label: 'Interest', amount: totalInterest },
-    ],
-    charts: [
-      {
-        id: 'balance',
-        title: 'Balance by year',
-        points: yearly.map((year, index) => ({
-          tick: String(year.year),
-          name: `After ${termText(elapsed[index]!)}`,
-        })),
-        series: [
-          { label: 'Put in', tone: 'own', mark: 'bar', values: own },
-          {
-            label: 'Interest',
-            tone: 'growth',
-            mark: 'bar',
-            values: closing.map((amount, index) => subtractAmounts(amount, own[index]!)),
-          },
-        ],
-        total: { label: 'Balance', values: closing },
-        keptLine: closing,
-        startAt: 'last',
-      },
-    ],
-    table: {
-      columns: ['Year', 'Put in', 'Interest', 'Balance'],
-      rows: [
-        ['Start', money(input.principal), money('0'), money(input.principal)],
-        ...yearly.map((year) => [
-          year.months < 12 ? `${year.year} (${termText(year.months)})` : String(year.year),
-          money(year.deposits),
-          money(year.interest),
-          money(year.closing),
-        ]),
+    comparison: {
+      headline: 'finalBalance',
+      facts: [
+        { key: 'finalBalance', label: 'Final balance', unit: 'money', amount: finalBalance },
+        { key: 'putIn', label: 'You put in', unit: 'money', amount: totalPutIn },
+        { key: 'interest', label: 'Interest', unit: 'money', amount: totalInterest },
       ],
+    },
+    charts: {
+      balance: {
+        elapsedMonths,
+        series,
+        total: { label: 'Balance', amounts: closing },
+        lineWhenKept: closing,
+      },
+    },
+    tables: {
+      yearly: growthRows(input.principal, yearly, money),
     },
   };
 }
@@ -132,6 +105,7 @@ export const compoundCalculator: CalculatorDefinition = {
     months: { kind: 'term' },
     compounding: { kind: 'choice', options: COMPOUNDINGS },
   },
+  charts: [{ id: 'balance', title: 'Balance by year', startAt: 'last' }],
   example: (currency) => {
     const large = ['IDR', 'KRW'].includes(currency);
     return {
