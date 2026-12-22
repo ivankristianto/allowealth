@@ -45,20 +45,22 @@ describe('payoutOptionShown', () => {
 });
 
 describe('holding form numbers', () => {
-  const globals = ['window', 'document', 'HTMLElement', 'HTMLInputElement'] as const;
-  const saved: Record<string, unknown> = {};
+  const globals = ['window', 'document', 'HTMLElement', 'HTMLInputElement', 'Event'] as const;
+  const saved = new Map<string, PropertyDescriptor | undefined>();
+  let window: Window;
   let form: HTMLFormElement;
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
   const read = (name: string) => field(name).value;
 
   beforeEach(() => {
-    for (const key of globals) saved[key] = (globalThis as Record<string, unknown>)[key];
-    const window = new Window({ url: 'http://localhost/schedule' });
+    for (const key of globals) saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    window = new Window({ url: 'http://localhost/schedule' });
     Object.assign(globalThis, {
       window,
       document: window.document,
       HTMLElement: window.HTMLElement,
       HTMLInputElement: window.HTMLInputElement,
+      Event: window.Event,
     });
     window.document.body.innerHTML = `
       <form>
@@ -69,9 +71,18 @@ describe('holding form numbers', () => {
     form = window.document.querySelector('form') as unknown as HTMLFormElement;
   });
 
-  afterEach(() => {
-    Object.assign(globalThis, saved);
+  afterEach(async () => {
+    await window.happyDOM.close();
+    for (const [key, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete (globalThis as Record<string, unknown>)[key];
+    }
   });
+
+  function type(name: string, value: string) {
+    field(name).value = value;
+    field(name).dispatchEvent(new Event('input'));
+  }
 
   test('stored values show formatted, and an unchanged save sends them back as stored', () => {
     const numbers = attachTermsNumbers(form, new AbortController().signal);
@@ -90,6 +101,24 @@ describe('holding form numbers', () => {
       coupon_rate_pct: '6.125',
       purchase_price: '29750000.25',
     });
+  });
+
+  test('a yen amount stored with a fraction is shown and saved back as stored', () => {
+    const numbers = attachTermsNumbers(form, new AbortController().signal);
+    field('principal').value = '1000.5';
+    numbers.showStoredIn('JPY');
+
+    expect(read('principal')).toBe('1,000.5');
+    expect(termNumbersToSend(read, 'JPY')).toMatchObject({ principal: '1000.5' });
+  });
+
+  test('typing groups amounts and keeps only digits and one separator in the rate', () => {
+    attachTermsNumbers(form, new AbortController().signal).showStoredIn('IDR');
+    type('principal', '30000000');
+    type('coupon_rate_pct', 'ssss');
+    expect([read('principal'), read('coupon_rate_pct')]).toEqual(['30.000.000', '']);
+    type('coupon_rate_pct', '6.25x');
+    expect(read('coupon_rate_pct')).toBe('6,25');
   });
 
   test('picking an account in another currency keeps the typed amounts', () => {

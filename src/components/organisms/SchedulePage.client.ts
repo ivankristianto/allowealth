@@ -6,7 +6,11 @@ import { setButtonLoading } from '@/lib/client-utils';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { csrfFetch } from '@/lib/csrf-client';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
-import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
+import {
+  attachAmountFormatter,
+  formatStoredAmount,
+  stripAmountFormatting,
+} from '@/lib/formatting/amount-input';
 import { attachRateFormatter, plainRate, rateError } from '@/lib/formatting/rate-input';
 import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
@@ -238,17 +242,26 @@ export function attachTermsNumbers(form: HTMLFormElement, signal: AbortSignal): 
     amountHandles.forEach((handle) => handle.cleanup());
     rateHandle?.cleanup();
   });
-  const showIn = (currency: Currency) => {
+  const showIn = (currency: Currency, plainAmounts: string[]) => {
     shownIn = currency;
+    amounts.forEach((field) => (field.value = ''));
     amountHandles.forEach((handle) => handle.updateCurrency(currency));
+    amounts.forEach((field, index) => {
+      field.value = formatStoredAmount(plainAmounts[index] ?? '', currency);
+    });
     rateHandle?.updateCurrency(currency);
   };
   return {
-    showStoredIn: showIn,
-    retypeIn: (currency) => {
-      for (const field of amounts) field.value = stripAmountFormatting(field.value, shownIn);
-      showIn(currency);
-    },
+    showStoredIn: (currency) =>
+      showIn(
+        currency,
+        amounts.map((field) => field.value)
+      ),
+    retypeIn: (currency) =>
+      showIn(
+        currency,
+        amounts.map((field) => stripAmountFormatting(field.value, shownIn))
+      ),
   };
 }
 

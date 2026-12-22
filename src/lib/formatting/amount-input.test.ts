@@ -3,7 +3,24 @@ import {
   stripAmountFormatting,
   formatAmountForDisplay,
   formatAmountForTyping,
+  formatStoredAmount,
 } from './amount-input';
+
+describe('formatStoredAmount', () => {
+  test('groups a stored amount and keeps every stored decimal, so it saves back unchanged', () => {
+    for (const [stored, currency, shown] of [
+      ['30000000.5', 'IDR', '30.000.000,5'],
+      ['1000.5', 'JPY', '1,000.5'],
+      ['0.5', 'KRW', '0.5'],
+      ['999999999999999.99', 'USD', '999,999,999,999,999.99'],
+      ['1200.00', 'EUR', '1.200'],
+    ] as const) {
+      expect(formatStoredAmount(stored, currency)).toBe(shown);
+      expect(stripAmountFormatting(shown, currency)).toBe(stored.replace(/\.?0+$/, ''));
+    }
+    expect(formatStoredAmount('', 'IDR')).toBe('');
+  });
+});
 
 describe('stripAmountFormatting', () => {
   describe('IDR (thousands=".", decimal=",")', () => {

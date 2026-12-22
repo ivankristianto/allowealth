@@ -186,6 +186,17 @@ export function formatAmountForTyping(value: string, currency: Currency = 'IDR')
   return result;
 }
 
+export function formatStoredAmount(stored: string, currency: Currency = 'IDR'): string {
+  const plain = stored.trim().match(/^(\d+)(?:\.(\d+))?$/);
+  if (!plain) return formatAmountForDisplay(stored, currency);
+  const meta = CURRENCY_META[currency];
+  const grouped = plain[1]!
+    .replace(/^0+(?=\d)/, '')
+    .replace(/\B(?=(\d{3})+(?!\d))/g, meta.thousandsSeparator);
+  const digits = (plain[2] ?? '').replace(/0+$/, '');
+  return digits ? `${grouped}${meta.decimalSeparator}${digits}` : grouped;
+}
+
 /** Handle returned by attachAmountFormatter for cleanup and currency updates. */
 export interface AmountFormatterHandle {
   /** Remove focus/blur event listeners from the input. */

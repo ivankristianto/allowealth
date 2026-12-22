@@ -7,7 +7,7 @@ function separatorOf(currency: Currency): string {
 
 export function formatRateForTyping(value: string, currency: Currency): string {
   const cleaned = value.replace(/[^\d.,]/g, '');
-  const separatorAt = cleaned.search(/[.,]/);
+  const separatorAt = Math.max(cleaned.lastIndexOf('.'), cleaned.lastIndexOf(','));
   if (separatorAt === -1) return cleaned.replace(/^0+(?=\d)/, '');
   const integer =
     cleaned
