@@ -238,10 +238,7 @@ export function attachTermsNumbers(form: HTMLFormElement): TermsNumbers {
   const rate = input('coupon_rate_pct');
   return {
     showStoredIn: (currency) => {
-      amounts.forEach((amount, index) => {
-        const field = input(AMOUNT_TERMS[index]!);
-        amount.showStored(field?.value ?? '', currency);
-      });
+      amounts.forEach((amount) => amount.showStored(amount.input.value, currency));
       if (rate) rateInput(rate, currency);
     },
     retypeIn: (currency) => {
@@ -381,7 +378,7 @@ function limitPayoutAccounts(form: HTMLFormElement, currency: string): void {
   if (payout.selectedOptions[0]?.disabled) payout.value = '';
 }
 
-async function saveTerms(form: HTMLFormElement): Promise<void> {
+export async function saveTerms(form: HTMLFormElement): Promise<void> {
   const data = new FormData(form);
   const accountSelect = form.elements.namedItem('account_id');
   const accountId =

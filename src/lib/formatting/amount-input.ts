@@ -1,13 +1,6 @@
 /**
- * Amount Input Formatting
- *
- * Format-on-blur approach for amount inputs:
- * - On blur: format with thousand separators via Intl.NumberFormat
- * - On submit: strip formatting before validation/API call
- *
- * Currency-aware: IDR uses '.' for thousands, USD uses ','
- *
- * @module lib/formatting/amount-input
+ * Amount inputs group thousands as you type and on blur in the currency's own separators,
+ * with Intl.NumberFormat: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat
  */
 
 import { CURRENCY_META } from '@/lib/constants/currency';
@@ -257,12 +250,6 @@ export function configureAmountInputElement(
   }
 }
 
-/**
- * Attach format-on-blur behavior to an amount input element.
- *
- * - On blur: formats with thousand separators
- * - Returns a handle with cleanup() and updateCurrency() methods
- */
 export function attachAmountFormatter(
   input: HTMLInputElement,
   currency: Currency = 'IDR'
@@ -313,6 +300,7 @@ export function attachAmountFormatter(
 }
 
 export interface StoredAmountInput {
+  input: HTMLInputElement;
   showStored: (plain: string, currency: Currency) => void;
   retype: (currency: Currency) => void;
   plain: () => string;
@@ -346,6 +334,7 @@ export function storedAmountInput(input: HTMLInputElement, currency: Currency): 
     input.value = formatStoredAmount(plain, next);
   };
   const handle: StoredAmountInput = {
+    input,
     showStored,
     retype: (next) => showStored(stripAmountFormatting(input.value, shownIn), next),
     plain: () => stripAmountFormatting(input.value, shownIn),

@@ -163,7 +163,6 @@ const showConverted = cell.converted !== null && holding.currency !== primary;
             currency={holding.currency}
             className={figure}
             value={formatStoredAmount(cell.override ?? '', holding.currency)}
-            placeholder={`e.g. ${overrideExample}`}
             ariaDescribedBy="schedule-override-hint"
             data-testid="cell-editor-input"
           />

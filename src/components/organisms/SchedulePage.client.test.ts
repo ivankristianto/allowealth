@@ -5,6 +5,7 @@ import {
   attachTermsNumbers,
   payoutOptionShown,
   payoutToSend,
+  saveTerms,
   termNumbersToSend,
   wireCellAmounts,
 } from './SchedulePage.client';
@@ -190,5 +191,29 @@ describe('month dialog amounts', () => {
     paid!.value = '1234567';
     paid!.dispatchEvent(new Event('input'));
     expect(paid!.value).toBe('1,234,567');
+  });
+});
+
+describe('holding form rate error', () => {
+  const dom = useHappyDom(`
+    <form data-terms-form data-account-id="acc-bond" data-currency="IDR">
+      <input name="instrument_group" value="government_bond" />
+      <input name="frequency" value="monthly" />
+      <input name="principal" value="1.000.000" />
+      <input id="terms-rate" name="coupon_rate_pct" value="6," data-rate-input aria-describedby="terms-rate-error" />
+      <p id="terms-rate-error" hidden></p>
+      <input name="purchase_price" />
+      <p data-terms-error class="hidden"></p>
+      <button type="submit">Save</button>
+    </form>`);
+
+  test('a bad rate is shown under the Rate field, not at the foot of the form', async () => {
+    const document = dom.window().document;
+    await saveTerms(document.querySelector('form') as unknown as HTMLFormElement);
+    const error = document.getElementById('terms-rate-error') as unknown as HTMLElement;
+    expect(error.hidden).toBe(false);
+    expect(error.textContent).toContain('for example 6,25');
+    expect(document.getElementById('terms-rate')?.getAttribute('aria-invalid')).toBe('true');
+    expect(document.querySelector('[data-terms-error]')?.classList.contains('hidden')).toBe(true);
   });
 });

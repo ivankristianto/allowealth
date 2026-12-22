@@ -6,11 +6,7 @@ import {
   type DepositDialogData,
 } from '@/lib/accounts/deposit-row';
 import { formatCurrency } from '@/lib/formatting/currency-client';
-import {
-  attachAmountFormatter,
-  stripAmountFormatting,
-  type AmountFormatterHandle,
-} from '@/lib/formatting/amount-input';
+import { stripAmountFormatting, storedAmountInput } from '@/lib/formatting/amount-input';
 import { plainRate, rateInput, readRateField, showRateError } from '@/lib/formatting/rate-input';
 
 type Kind = 'rollover' | 'close';
@@ -20,8 +16,6 @@ interface ChoiceAccount {
   name: string;
   currency: string;
 }
-
-const amountFormatters = new WeakMap<HTMLInputElement, AmountFormatterHandle>();
 
 const DIALOG_IDS: Record<Kind, string> = {
   rollover: 'deposit-rollover-modal',
@@ -102,7 +96,7 @@ export function closeBody(form: FormData, currency: Currency, withInterest: bool
   };
 }
 
-function open(kind: Kind, deposit: DepositDialogData, root: HTMLElement): void {
+export function openDepositDialog(kind: Kind, deposit: DepositDialogData, root: HTMLElement): void {
   const dialog = document.getElementById(DIALOG_IDS[kind]);
   if (!(dialog instanceof HTMLDialogElement)) return;
   const form = dialog.querySelector<HTMLFormElement>(`[data-deposit-form="${kind}"]`);
@@ -140,9 +134,10 @@ function open(kind: Kind, deposit: DepositDialogData, root: HTMLElement): void {
   }
   const amount = form.querySelector<HTMLInputElement>('input[name="interest_amount"]');
   if (amount) {
-    amountFormatters.get(amount)?.updateCurrency(currency);
-    amount.value = withInterest ? (deposit.interest ?? '') : '';
-    amount.dispatchEvent(new Event('input', { bubbles: true }));
+    storedAmountInput(amount, currency).showStored(
+      withInterest ? (deposit.interest ?? '') : '',
+      currency
+    );
   }
   form.dataset.withInterest = withInterest ? 'true' : 'false';
 
@@ -175,7 +170,7 @@ function open(kind: Kind, deposit: DepositDialogData, root: HTMLElement): void {
   dialog.showModal();
 }
 
-async function submit(kind: Kind, form: HTMLFormElement): Promise<void> {
+export async function submitDeposit(kind: Kind, form: HTMLFormElement): Promise<void> {
   const dialog = form.closest('dialog');
   const id = dialog?.dataset.depositId;
   if (!dialog || !id) return;
@@ -235,10 +230,6 @@ export function initTimeDepositDialogs(): void {
     const root = document.querySelector<HTMLElement>('[data-deposit-dialogs]');
     if (!root) return;
 
-    for (const input of root.querySelectorAll<HTMLInputElement>('input[name="interest_amount"]')) {
-      if (!amountFormatters.has(input)) amountFormatters.set(input, attachAmountFormatter(input));
-    }
-
     document.addEventListener(
       'click',
       (event) => {
@@ -254,7 +245,7 @@ export function initTimeDepositDialogs(): void {
         );
         if (!deposit) return;
         event.preventDefault();
-        open(kind, deposit, root);
+        openDepositDialog(kind, deposit, root);
       },
       { signal }
     );
@@ -278,7 +269,7 @@ export function initTimeDepositDialogs(): void {
         .querySelector<HTMLFormElement>(`[data-deposit-form="${kind}"]`)
         ?.addEventListener('submit', (event) => {
           event.preventDefault();
-          void submit(kind, event.currentTarget as HTMLFormElement);
+          void submitDeposit(kind, event.currentTarget as HTMLFormElement);
         });
     }
   });

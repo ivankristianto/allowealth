@@ -79,12 +79,16 @@ export function rateInput(input: HTMLInputElement, currency: Currency): RateForm
   }
   const handle = attachRateFormatter(input, currency);
   handle.updateCurrency(currency);
+  input.addEventListener('input', () => {
+    if (input.getAttribute('aria-invalid') === 'true') showRateError(input, null);
+  });
   rateInputs.set(input, handle);
   return handle;
 }
 
 export function showRateError(input: HTMLInputElement, message: string | null): void {
   input.setAttribute('aria-invalid', message ? 'true' : 'false');
+  input.classList.toggle('input-invalid', Boolean(message));
   const target = input.ownerDocument.getElementById(`${input.id}-error`);
   if (!target) return;
   target.textContent = message ?? '';
