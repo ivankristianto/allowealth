@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { compareFacts, headlineDifference } from './facts';
 import { savings } from './savings';
 import { savingsCalculator } from './savings-calculator';
 import type { CalculatorView } from './view';
@@ -21,8 +22,9 @@ function view(values: Partial<typeof base> = {}): CalculatorView {
   return evaluation.view;
 }
 
-const goalOf = ({ charts }: CalculatorView) => charts[0]!.goal!;
-const barsOf = ({ charts }: CalculatorView) => charts[0]!.series.map(({ values }) => values);
+const goalOf = ({ charts }: CalculatorView) => charts.progress!.goal!;
+const barsOf = ({ charts }: CalculatorView) =>
+  charts.progress!.series.map(({ amounts }) => amounts);
 
 describe('how much a month', () => {
   test('names the amount, the month it is reached and both parts', () => {
@@ -45,9 +47,9 @@ describe('how much a month', () => {
     expect(goalOf(answer)).toEqual({
       label: 'Target',
       amount: '30000',
-      reached: { index: 4, label: 'Reached Dec 2031' },
+      reached: { month: 60, label: 'Reached Dec 2031' },
     });
-    expect(answer.table.rows).toHaveLength(6);
+    expect(answer.tables.yearly).toHaveLength(6);
   });
 
   test('a single month asks for one payment', () => {
@@ -67,7 +69,7 @@ describe('how much a month', () => {
           'What you have now grows to the target on its own. That is 10 months sooner than you asked.',
       },
     });
-    expect(answer.facts).toContainEqual({ label: 'Time to the target', months: 2 });
+    expect(answer.comparison.facts[1]).toMatchObject({ key: 'time', months: 2 });
   });
 
   test('ignores a value typed for the other question', () => {
@@ -87,8 +89,11 @@ describe('how long', () => {
       split: [{ text: 'You put in $1,200.' }, { text: 'Growth adds $0.' }],
     });
     expect(barsOf(answer)[0]).toEqual(['960.00', '1200.00']);
-    expect(answer.table.rows.at(-1)![0]).toBe('2 (3 months)');
-    expect(answer.facts[0]).toEqual({ label: 'Time to the target', months: 15 });
+    expect(answer.tables.yearly!.at(-1)![0]).toBe('2 (3 months)');
+    expect(answer.comparison).toMatchObject({
+      headline: 'time',
+      facts: [{ key: 'time', months: 15 }, { key: 'monthly' }, { key: 'putIn' }, { key: 'growth' }],
+    });
   });
 
   test('reached within a month', () => {
@@ -97,7 +102,7 @@ describe('how long', () => {
       lead: 'You reach $1,200 in Jan 2027,',
       figure: 'Within a month',
     });
-    expect(goalOf(answer).reached).toEqual({ index: 0, label: 'Reached Jan 2027' });
+    expect(goalOf(answer).reached).toEqual({ month: 1, label: 'Reached Jan 2027' });
   });
 
   test('already reached needs nothing more and shows the balance against the target', () => {
@@ -108,7 +113,7 @@ describe('how long', () => {
       note: { strong: 'You already have the target.' },
     });
     expect(barsOf(answer)).toEqual([['1500'], ['0']]);
-    expect(goalOf(answer).reached).toEqual({ index: 0, label: 'Reached' });
+    expect(goalOf(answer).reached).toEqual({ month: 0, label: 'Reached' });
     expect(view({ saved: '1200' }).split).toEqual([{ text: 'You have $1,200.', tone: 'own' }]);
   });
 
@@ -139,9 +144,42 @@ describe('how long', () => {
       ],
       note: { strong: 'Saving $100 a month gets you there within 50 years.' },
     });
-    expect(answer.charts[0]!.points).toHaveLength(50);
+    expect(answer.charts.progress!.elapsedMonths).toHaveLength(50);
     expect(goalOf(answer).reached).toBeUndefined();
     expect(time({ target: '60000', monthly: '100' }).figure).toBe('50 years');
+  });
+});
+
+describe('comparing', () => {
+  const compare = (now: CalculatorView, kept: CalculatorView) => ({
+    headline: headlineDifference(now.comparison, kept.comparison, 'USD'),
+    facts: Object.fromEntries(
+      compareFacts(now.comparison, kept.comparison, 'USD').map((fact) => [
+        fact.key,
+        fact.difference,
+      ])
+    ),
+  });
+
+  test('two terms differ in the monthly amount and in time', () => {
+    const { headline, facts } = compare(view({ months: '24' }), view());
+    expect(headline).toBe('-$50');
+    expect(facts).toMatchObject({ monthly: '-$50', time: '+1 year' });
+  });
+
+  test('the two questions share facts of the same unit but no headline', () => {
+    const { headline, facts } = compare(view({ question: 'time', monthly: '50' }), view());
+    expect(headline).toBeNull();
+    expect(facts).toMatchObject({ monthly: '-$50', time: '+1 year' });
+  });
+
+  test('a scenario that never gets there has no time to compare', () => {
+    const { headline, facts } = compare(
+      view({ question: 'time', monthly: '0' }),
+      view({ question: 'time' })
+    );
+    expect(headline).toBeNull();
+    expect(facts.time).toBeNull();
   });
 });
 
@@ -174,7 +212,17 @@ describe('unfinished and wrong values', () => {
         const values = { ...savingsCalculator.example(currency), question };
         expect(savingsCalculator.evaluate(values, currency, '2026-12')).toMatchObject({
           state: 'ready',
-          view: { charts: [{ goal: { reached: { index: 4 } } }] },
+          view: {
+            charts: {
+              progress: {
+                goal: {
+                  reached: {
+                    label: question === 'amount' ? 'Reached Dec 2031' : 'Reached Aug 2031',
+                  },
+                },
+              },
+            },
+          },
         });
       }
     }

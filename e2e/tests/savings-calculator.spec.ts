@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const panel = (page: Page) => page.getByRole('tabpanel', { name: 'Savings Goal' });
+const panel = (page: Page) => page.locator('[data-calculator="savings"]');
 const figure = (page: Page) => panel(page).getByTestId('calculator-figure');
 const years = (page: Page) => panel(page).getByLabel('Years', { exact: true });
 const monthly = (page: Page) => panel(page).getByLabel('You save each month in IDR');
@@ -56,4 +56,12 @@ test('answers how long it takes and keeps the values of the other question', asy
   await panel(page).getByRole('button', { name: 'Reset' }).click();
   await expect(question(page, 'How long')).toBeChecked();
   await expect(monthly(page)).toHaveValue('');
+});
+
+test('a page left open names the right month after the month ends', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-15T06:00:00Z') });
+  await page.goto('/calculators?tab=savings');
+  await expect(panel(page).getByText('by Jan 2032')).toBeVisible();
+  await page.clock.fastForward(31 * 24 * 60 * 60 * 1000);
+  await expect(panel(page).getByText('by Feb 2032')).toBeVisible();
 });

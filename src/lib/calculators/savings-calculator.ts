@@ -7,7 +7,8 @@ import { addAmounts, isAmountAbove, isZeroAmount, subtractAmounts } from './plai
 import { savings } from './savings';
 import type { CalculatorDefinition, Evaluation, ScenarioValues } from './scenario';
 import type { SavingsInput, SavingsResult } from './types';
-import type { CalculatorFact, CalculatorView, ChartGoal } from './view';
+import type { ComparableFact } from './facts';
+import type { CalculatorView, ChartGoal } from './view';
 import {
   amountProblem,
   MAX_MONTHS,
@@ -24,7 +25,7 @@ const ASSUMPTION =
   'Assumes the return stays the same, with no taxes or fees, and one payment at the end of each month.';
 
 type Answer = Pick<CalculatorView, 'lead' | 'figure' | 'split' | 'note'> & {
-  time: CalculatorFact;
+  time?: ComparableFact;
   reached?: ChartGoal['reached'];
 };
 
@@ -36,7 +37,12 @@ interface Outcome {
   monthName: (months: number) => string;
 }
 
-const TIME = 'Time to the target';
+const timeFact = (months: number): ComparableFact => ({
+  key: 'time',
+  label: 'Time to the target',
+  unit: 'months',
+  months,
+});
 const sentences = (...parts: (string | false)[]) => parts.filter(Boolean).join(' ');
 
 function amountNeeded({ target, saved, annualRate, digits }: SavingsInput, months: number): string {
@@ -62,8 +68,8 @@ function alreadyReached({ input, money }: Outcome): Answer {
       strong: 'You already have the target.',
       text: 'Enter a higher target to plan the next step.',
     },
-    time: { label: TIME, months: 0 },
-    reached: { index: 0, label: 'Reached' },
+    time: timeFact(0),
+    reached: { month: 0, label: 'Reached' },
   };
 }
 
@@ -81,7 +87,6 @@ function neverReached({ input, money }: Outcome): Answer {
       strong: `Saving ${needed} a month gets you there in ${termText(SUGGESTED_MONTHS)}.`,
       text: `Enter an amount to save each month${hasSavings ? ', or a yearly return' : ''}.`,
     },
-    time: { label: TIME, text: 'Never' },
   };
 }
 
@@ -101,7 +106,6 @@ function beyondLimit({ input, result, putIn, money }: Outcome): Answer {
       strong: `Saving ${money(amountNeeded(input, MAX_MONTHS))} a month gets you there within ${limit}.`,
       text: 'A lower target or a higher return also shortens the time.',
     },
-    time: { label: TIME, text: `Not within ${limit}` },
   };
 }
 
@@ -145,8 +149,8 @@ function reached({ input, result, putIn, money, monthName }: Outcome): Answer {
         ASSUMPTION
       ),
     },
-    time: { label: TIME, months },
-    reached: { index: result.yearly.length - 1, label: `Reached ${month}` },
+    time: timeFact(months),
+    reached: { month: months, label: `Reached ${month}` },
   };
 }
 
@@ -160,10 +164,10 @@ const ANSWERS: Record<SavingsResult['status'], (outcome: Outcome) => Answer> = {
 
 function balanceNow(saved: string): GrowthSeries {
   return {
-    points: [{ tick: 'Now', name: 'Now' }],
+    elapsedMonths: [0],
     series: [
-      { label: 'Put in', tone: 'own', mark: 'bar', values: [saved] },
-      { label: 'Growth', tone: 'growth', mark: 'bar', values: ['0'] },
+      { label: 'Put in', tone: 'own', mark: 'bar', amounts: [saved] },
+      { label: 'Growth', tone: 'growth', mark: 'bar', amounts: ['0'] },
     ],
     closing: [saved],
   };
@@ -181,10 +185,16 @@ function savingsView(input: SavingsInput, currency: Currency, thisMonth: string)
     money,
     monthName: (months) => shortPeriodLabel(formatPeriodLabel(addMonths(thisMonth, months))),
   });
-  const { points, series, closing } = yearly.length
+  const { elapsedMonths, series, closing } = yearly.length
     ? growthSeries(input.saved, yearly, 'Growth')
     : balanceNow(input.saved);
-  const amountFact = { label: 'Save each month', amount: monthlyAmount };
+  const amountFact: ComparableFact = {
+    key: 'monthly',
+    label: 'Save each month',
+    unit: 'money',
+    amount: monthlyAmount,
+  };
+  const timeFacts = time ? [time] : [];
   const asksAmount = input.months !== undefined;
 
   return {
@@ -194,27 +204,24 @@ function savingsView(input: SavingsInput, currency: Currency, thisMonth: string)
       asksAmount ? `in ${termText(input.months)}` : `${money(input.monthlyAmount)} a month`,
       `${rateText(input.annualRate, currency)} a year`,
     ].join(', '),
-    facts: [
-      ...(asksAmount ? [amountFact, time] : [time, amountFact]),
-      { label: 'You put in', amount: putIn },
-      { label: 'Growth', amount: result.growth },
-    ],
-    charts: [
-      {
-        id: 'progress',
-        title: 'Progress to the target',
-        points,
-        series,
-        total: { label: 'Saved', values: closing },
-        keptLine: closing,
-        goal: { label: 'Target', amount: input.target, reached },
-        startAt: 'last',
-      },
-    ],
-    table: {
-      columns: ['Year', 'Put in', 'Growth', 'Saved'],
-      rows: growthRows(input.saved, yearly, money),
+    comparison: {
+      headline: asksAmount ? 'monthly' : 'time',
+      facts: [
+        ...(asksAmount ? [amountFact, ...timeFacts] : [...timeFacts, amountFact]),
+        { key: 'putIn', label: 'You put in', unit: 'money', amount: putIn },
+        { key: 'growth', label: 'Growth', unit: 'money', amount: result.growth },
+      ],
     },
+    charts: {
+      progress: {
+        elapsedMonths,
+        series,
+        total: { label: 'Saved', amounts: closing },
+        lineWhenKept: closing,
+        goal: { label: 'Target', amount: input.target, reached },
+      },
+    },
+    tables: { yearly: growthRows(input.saved, yearly, money) },
   };
 }
 
@@ -267,6 +274,7 @@ export const savingsCalculator: CalculatorDefinition = {
     months: { kind: 'term', when: { field: 'question', is: 'amount' } },
     monthly: { kind: 'amount', when: { field: 'question', is: 'time' } },
   },
+  charts: [{ id: 'progress', title: 'Progress to the target', startAt: 'last' }],
   example: (currency) => {
     const large = ['IDR', 'KRW'].includes(currency);
     return {

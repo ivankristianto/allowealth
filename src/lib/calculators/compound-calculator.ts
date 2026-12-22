@@ -15,8 +15,8 @@ const COMPOUNDINGS = ['monthly', 'quarterly', 'yearly'] as const;
 function compoundView(input: CompoundInput, currency: Currency): CalculatorView {
   const { finalBalance, totalInterest, yearly } = compound(input);
   const money = (amount: string) => formatMoneyString(amount, currency);
-  const { points, series, closing } = growthSeries(input.principal, yearly, 'Interest');
-  const totalPutIn = series[0].values.at(-1) ?? input.principal;
+  const { elapsedMonths, series, closing } = growthSeries(input.principal, yearly, 'Interest');
+  const totalPutIn = series[0].amounts.at(-1) ?? input.principal;
   const { contribution } = input;
   const share = isZeroAmount(totalInterest) ? '' : ` (${shareText(totalInterest, finalBalance)})`;
 
@@ -35,25 +35,24 @@ function compoundView(input: CompoundInput, currency: Currency): CalculatorView 
     ]
       .filter(Boolean)
       .join(', '),
-    facts: [
-      { label: 'Final balance', amount: finalBalance },
-      { label: 'You put in', amount: totalPutIn },
-      { label: 'Interest', amount: totalInterest },
-    ],
-    charts: [
-      {
-        id: 'balance',
-        title: 'Balance by year',
-        points,
+    comparison: {
+      headline: 'finalBalance',
+      facts: [
+        { key: 'finalBalance', label: 'Final balance', unit: 'money', amount: finalBalance },
+        { key: 'putIn', label: 'You put in', unit: 'money', amount: totalPutIn },
+        { key: 'interest', label: 'Interest', unit: 'money', amount: totalInterest },
+      ],
+    },
+    charts: {
+      balance: {
+        elapsedMonths,
         series,
-        total: { label: 'Balance', values: closing },
-        keptLine: closing,
-        startAt: 'last',
+        total: { label: 'Balance', amounts: closing },
+        lineWhenKept: closing,
       },
-    ],
-    table: {
-      columns: ['Year', 'Put in', 'Interest', 'Balance'],
-      rows: growthRows(input.principal, yearly, money),
+    },
+    tables: {
+      yearly: growthRows(input.principal, yearly, money),
     },
   };
 }
@@ -106,6 +105,7 @@ export const compoundCalculator: CalculatorDefinition = {
     months: { kind: 'term' },
     compounding: { kind: 'choice', options: COMPOUNDINGS },
   },
+  charts: [{ id: 'balance', title: 'Balance by year', startAt: 'last' }],
   example: (currency) => {
     const large = ['IDR', 'KRW'].includes(currency);
     return {

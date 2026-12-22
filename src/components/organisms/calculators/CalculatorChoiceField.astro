@@ -3,11 +3,10 @@ interface Props {
   calculator: string;
   name: string;
   label: string;
-  value: string;
   options: readonly { value: string; label: string }[];
 }
 
-const { calculator, name, label, value, options } = Astro.props;
+const { calculator, name, label, options } = Astro.props;
 const id = `${calculator}-${name}`;
 ---
 
@@ -17,9 +16,7 @@ const id = `${calculator}-${name}`;
   </label>
   <select id={id} name={name} class="select min-h-11 w-full" autocomplete="off">
     {options.map((option) => (
-      <option value={option.value} selected={option.value === value}>
-        {option.label}
-      </option>
+      <option value={option.value}>{option.label}</option>
     ))}
   </select>
 </div>

@@ -45,6 +45,7 @@ export function placeGoalLabels(
 export function drawGoal(
   { ctx, chartArea, scales }: Pick<Chart, 'ctx' | 'chartArea' | 'scales'>,
   goal: ChartGoal,
+  elapsedMonths: readonly number[],
   currency: Currency
 ): void {
   const { x, y } = scales;
@@ -67,7 +68,7 @@ export function drawGoal(
   ctx.setLineDash([]);
 
   const mark = goal.reached && {
-    x: x.getPixelForValue(goal.reached.index),
+    x: x.getPixelForValue(elapsedMonths.indexOf(goal.reached.month)),
     width: ctx.measureText(goal.reached.label).width + LABEL_PADDING * 2,
   };
   const labels = placeGoalLabels(

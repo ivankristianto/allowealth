@@ -39,7 +39,7 @@ Hover over chart segments to see exact amounts and percentages.
 
 ### Recent Transactions
 
-The last ten transactions appear in a list. Each row shows:
+The latest transactions appear in a list: 14 when it sits beside Your Accounts and Upcoming Bills, 10 when the cards stack, as on a phone. Each row shows:
 
 - Transaction date
 - Category icon and name

@@ -1,26 +1,62 @@
-import { expect, test } from 'bun:test';
-import { factDifference, factText } from './facts';
+import { describe, expect, test } from 'bun:test';
+import { compareFacts, headlineDifference, type ComparableFacts } from './facts';
 
-test('facts read as money, time or their own words', () => {
-  expect(factText({ label: 'a', amount: '1500000' }, 'IDR')).toBe('Rp1.500.000');
-  expect(factText({ label: 'a', months: 18 }, 'IDR')).toBe('1 year 6 months');
-  expect(factText({ label: 'a', months: 0 }, 'IDR')).toBe('0 months');
-  expect(factText({ label: 'a', text: 'Never' }, 'IDR')).toBe('Never');
-});
+const monthly: ComparableFacts = {
+  headline: 'monthlyAmount',
+  facts: [
+    { key: 'monthlyAmount', label: 'Each month', unit: 'money', amount: '250.50' },
+    { key: 'term', label: 'Time', unit: 'months', months: 24 },
+  ],
+};
+const time: ComparableFacts = {
+  headline: 'term',
+  facts: [{ key: 'term', label: 'Time to the target', unit: 'months', months: 38 }],
+};
 
-test('a difference keeps its sign and unit', () => {
-  const money = (amount: string) => ({ label: 'a', amount });
-  const time = (months: number) => ({ label: 'a', months });
-  expect(factDifference(money('150'), money('100'), 'IDR')).toBe('+Rp50');
-  expect(factDifference(money('100'), money('150'), 'IDR')).toBe('-Rp50');
-  expect(factDifference(money('100'), money('100'), 'IDR')).toBe('Rp0');
-  expect(factDifference(time(84), time(60), 'IDR')).toBe('+2 years');
-  expect(factDifference(time(60), time(75), 'IDR')).toBe('-1 year 3 months');
-  expect(factDifference(time(60), time(60), 'IDR')).toBe('0 months');
-});
+describe('comparing facts', () => {
+  test('subtracts money from money and months from months', () => {
+    const kept: ComparableFacts = {
+      ...monthly,
+      facts: [
+        { key: 'term', label: 'Time', unit: 'months', months: 38 },
+        { key: 'monthlyAmount', label: 'Each month', unit: 'money', amount: '200.25' },
+      ],
+    };
+    expect(compareFacts(monthly, kept, 'USD')).toEqual([
+      {
+        key: 'monthlyAmount',
+        label: 'Each month',
+        now: '$250.50',
+        kept: '$200.25',
+        difference: '+$50.25',
+      },
+      {
+        key: 'term',
+        label: 'Time',
+        now: '2 years',
+        kept: '3 years 2 months',
+        difference: '-1 year 2 months',
+      },
+    ]);
+    expect(headlineDifference(monthly, kept, 'USD')).toBe('+$50.25');
+  });
 
-test('there is no difference against something that has no figure', () => {
-  const time = { label: 'a', months: 12 };
-  expect(factDifference(time, { label: 'a', text: 'Never' }, 'IDR')).toBeNull();
-  expect(factDifference(time, undefined, 'IDR')).toBeNull();
+  test('a fact only one scenario has is missing, not zero', () => {
+    const [amount] = compareFacts(monthly, time, 'USD');
+    expect(amount).toMatchObject({ now: '$250.50', kept: null, difference: null });
+    const reversed = compareFacts(time, monthly, 'USD').find(({ key }) => key === 'monthlyAmount');
+    expect(reversed).toMatchObject({ now: null, kept: '$250.50', difference: null });
+  });
+
+  test('answers to different questions have no headline difference', () => {
+    expect(headlineDifference(monthly, time, 'USD')).toBeNull();
+  });
+
+  test('the same key in another unit is never subtracted', () => {
+    const asMoney: ComparableFacts = {
+      headline: 'term',
+      facts: [{ key: 'term', label: 'Time', unit: 'money', amount: '38' }],
+    };
+    expect(headlineDifference(time, asMoney, 'USD')).toBeNull();
+  });
 });

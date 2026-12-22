@@ -1,37 +1,29 @@
+import type { ComparableFacts } from './facts';
+
 export type SeriesTone = 'own' | 'growth' | 'balance' | 'baseline' | 'target' | 'kept';
+
+export type ChartAmounts = readonly (string | null)[];
 
 export interface ChartSeries {
   label: string;
   tone: SeriesTone;
   mark: 'bar' | 'line';
-  values: readonly string[];
-}
-
-export interface ChartPoint {
-  tick: string;
-  name: string;
+  amounts: ChartAmounts;
 }
 
 export interface ChartGoal {
   label: string;
   amount: string;
-  reached?: { index: number; label: string };
+  reached?: { month: number; label: string };
 }
 
 export interface CalculatorChart {
-  id: string;
-  title: string;
-  points: readonly ChartPoint[];
+  elapsedMonths: readonly number[];
   series: readonly ChartSeries[];
-  total?: { label: string; values: readonly string[] };
-  keptLine?: readonly string[];
+  total?: { label: string; amounts: ChartAmounts };
+  lineWhenKept?: ChartAmounts;
   goal?: ChartGoal;
-  startAt: 'first' | 'last';
 }
-
-export type CalculatorFact = { label: string } & (
-  { amount: string } | { months: number } | { text: string }
-);
 
 export interface CalculatorView {
   lead: string;
@@ -39,7 +31,7 @@ export interface CalculatorView {
   split: readonly { text: string; tone?: SeriesTone }[];
   note: { strong?: string; text: string };
   scenario: string;
-  facts: readonly CalculatorFact[];
-  charts: readonly CalculatorChart[];
-  table: { columns: readonly string[]; rows: readonly (readonly string[])[] };
+  comparison: ComparableFacts;
+  charts: Readonly<Record<string, CalculatorChart>>;
+  tables: Readonly<Record<string, readonly (readonly string[])[]>>;
 }

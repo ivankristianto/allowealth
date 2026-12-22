@@ -1,10 +1,10 @@
 import { addAmounts, subtractAmounts } from './plain-amount';
 import type { GrowthYear } from './types';
-import type { ChartPoint, ChartSeries } from './view';
+import type { ChartSeries } from './view';
 import { termText } from './wording';
 
 export interface GrowthSeries {
-  points: ChartPoint[];
+  elapsedMonths: number[];
   series: [own: ChartSeries, growth: ChartSeries];
   closing: string[];
 }
@@ -19,17 +19,14 @@ export function growthSeries(
   const own = yearly.map((year) => (putIn = addAmounts(putIn, year.deposits)));
   const closing = yearly.map((year) => year.closing);
   return {
-    points: yearly.map((year) => ({
-      tick: String(year.year),
-      name: `After ${termText((elapsed += year.months))}`,
-    })),
+    elapsedMonths: yearly.map((year) => (elapsed += year.months)),
     series: [
-      { label: 'Put in', tone: 'own', mark: 'bar', values: own },
+      { label: 'Put in', tone: 'own', mark: 'bar', amounts: own },
       {
         label: growthLabel,
         tone: 'growth',
         mark: 'bar',
-        values: closing.map((amount, index) => subtractAmounts(amount, own[index]!)),
+        amounts: closing.map((amount, index) => subtractAmounts(amount, own[index]!)),
       },
     ],
     closing,

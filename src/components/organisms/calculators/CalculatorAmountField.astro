@@ -2,20 +2,18 @@
 import AmountInput from '@/components/atoms/AmountInput.astro';
 import FieldError from '@/components/atoms/FieldError.astro';
 import type { Currency } from '@/lib/constants/currency';
-import { formatStoredAmount } from '@/lib/formatting/amount-input';
 import { WalletCards } from '@lucide/astro';
 
 interface Props {
   calculator: string;
   name: string;
   label: string;
-  value: string;
   hidden?: boolean;
   currency: Currency;
   copyFrom?: 'assets' | 'debts';
 }
 
-const { calculator, name, label, value, currency, copyFrom, hidden } = Astro.props;
+const { calculator, name, label, currency, copyFrom, hidden } = Astro.props;
 const id = `${calculator}-${name}`;
 ---
 
@@ -27,7 +25,6 @@ const id = `${calculator}-${name}`;
     <AmountInput
       id={id}
       name={name}
-      value={value && formatStoredAmount(value, currency)}
       currency={currency}
       ariaDescribedBy={`${id}-error`}
       className="min-h-11 pe-12 font-mono tabular-nums"
@@ -78,9 +75,6 @@ const id = `${calculator}-${name}`;
           </li>
         </template>
       </div>
-      <p class="text-xs text-ink-muted" data-calc-accounts-note hidden>
-        Copied from an account. Links to this page leave it out.
-      </p>
     </div>
   )}
 </div>

@@ -1,55 +1,41 @@
 ---
 import type { Currency } from '@/lib/constants/currency';
 import { savingsCalculator } from '@/lib/calculators/savings-calculator';
-import { isAsked, type Scenario } from '@/lib/calculators/scenario';
+import { blankValues, isAsked } from '@/lib/calculators/scenario';
 import CalculatorAmountField from './CalculatorAmountField.astro';
 import CalculatorQuestionField from './CalculatorQuestionField.astro';
 import CalculatorRateField from './CalculatorRateField.astro';
 import CalculatorShell from './CalculatorShell.astro';
+import CalculatorTable from './CalculatorTable.astro';
 import CalculatorTermField from './CalculatorTermField.astro';
 
 interface Props {
   currency: Currency;
-  thisMonth: string;
-  scenario: Scenario;
-  isExample: boolean;
-  storageScope: string;
+  timeZone: string;
+  signIn: string;
 }
 
-const { currency, scenario } = Astro.props;
-const value = (name: string) => scenario.values[name] ?? '';
-const isHidden = (name: string) => !isAsked(savingsCalculator, name, scenario.values);
+const { currency } = Astro.props;
+const isHidden = (name: string) =>
+  !isAsked(savingsCalculator, name, blankValues(savingsCalculator));
 const calculator = savingsCalculator.id;
 ---
 
-<CalculatorShell
-  definition={savingsCalculator}
-  charts={[{ id: 'progress', title: 'Progress to the target' }]}
-  columns={['Year', 'Put in', 'Growth', 'Saved']}
-  {...Astro.props}
->
+<CalculatorShell definition={savingsCalculator} {...Astro.props}>
   <CalculatorQuestionField
     calculator={calculator}
     name="question"
     label="I want to know"
-    value={value('question')}
     options={[
       { value: 'amount', label: 'How much a month' },
       { value: 'time', label: 'How long' },
     ]}
   />
-  <CalculatorAmountField
-    calculator={calculator}
-    name="target"
-    label="Target"
-    value={value('target')}
-    currency={currency}
-  />
+  <CalculatorAmountField calculator={calculator} name="target" label="Target" currency={currency} />
   <CalculatorAmountField
     calculator={calculator}
     name="saved"
     label="Saved so far"
-    value={value('saved')}
     currency={currency}
     copyFrom="assets"
   />
@@ -57,18 +43,23 @@ const calculator = savingsCalculator.id;
     calculator={calculator}
     name="months"
     label="Have it in"
-    value={value('months')}
     hidden={isHidden('months')}
   />
   <CalculatorAmountField
     calculator={calculator}
     name="monthly"
     label="You save each month"
-    value={value('monthly')}
     currency={currency}
     hidden={isHidden('monthly')}
   />
   <CalculatorRateField calculator={calculator} name="rate" label="Yearly return" />
+  <CalculatorTable
+    slot="details"
+    calculator={calculator}
+    id="yearly"
+    title="Yearly table"
+    columns={['Year', 'Put in', 'Growth', 'Saved']}
+  />
 </CalculatorShell>
 
 <script>

@@ -3,25 +3,24 @@ interface Props {
   calculator: string;
   name: string;
   label: string;
-  value: string;
   options: readonly { value: string; label: string }[];
 }
 
-const { calculator, name, label, value, options } = Astro.props;
+const { calculator, name, label, options } = Astro.props;
 const id = `${calculator}-${name}`;
 ---
 
 <fieldset data-calc-field={name} data-calc-kind="question">
   <legend class="mb-1 text-xs font-semibold">{label}</legend>
   <div class="grid grid-flow-col gap-1 rounded-lg bg-surface-raised p-1">
-    {options.map((option) => (
+    {options.map((option, index) => (
       <label class="button button-ghost relative min-h-11 cursor-pointer rounded-lg px-2 text-ink-muted hover:bg-surface has-checked:bg-surface-strong has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent">
         <input
           type="radio"
           id={`${id}-${option.value}`}
           name={name}
           value={option.value}
-          checked={option.value === value}
+          checked={index === 0}
           class="sr-only"
           autocomplete="off"
         />

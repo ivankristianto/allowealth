@@ -1,18 +1,18 @@
 import { Chart } from '@/lib/chart-setup';
 import { TONE_DASH, TONE_SWATCH, TONE_TOKEN } from '@/lib/calculators/tone-classes';
-import type { CalculatorChart, ChartGoal, ChartSeries } from '@/lib/calculators/view';
+import { monthTick, readChart, type ChartReading } from '@/lib/calculators/chart-reading';
+import type { CalculatorChart, SeriesTone } from '@/lib/calculators/view';
 import type { Currency } from '@/lib/constants/currency';
 import { axisCaption, axisTick, axisUnit, type AxisUnit } from '@/lib/fire/axis-unit';
-import { formatMoneyString } from '@/lib/fire/format';
 import { getChartThemeColors, getCssVar } from '@/lib/utils/chart-theme';
 import { drawGoal, GOAL_HEADROOM } from './calculator-goal.client';
 
 type MixedChart = Chart<'bar' | 'line', (number | null)[], string>;
 
 export interface ToneItem {
-  tone?: ChartSeries['tone'];
+  tone?: SeriesTone;
   text: string;
-  value?: string;
+  value?: string | null;
 }
 
 export function fillToneItems(
@@ -34,67 +34,34 @@ export function fillToneItems(
   );
 }
 
-export interface DrawnChart {
-  points: CalculatorChart['points'];
-  series: (ChartSeries & { pointNames?: readonly string[] })[];
-  total?: CalculatorChart['total'];
-  goal?: ChartGoal;
+const NOTHING_DRAWN: CalculatorChart = { elapsedMonths: [], series: [] };
+
+function tickText(value: number, unit: AxisUnit): string {
+  const tick = axisTick(value, unit);
+  return tick.length > 7 ? Number(tick).toExponential(0) : tick;
 }
 
-export function withKeptLine(
-  chart: CalculatorChart,
-  kept: CalculatorChart | undefined
-): DrawnChart {
-  const { series, total, goal } = chart;
-  if (!kept?.keptLine) return { points: chart.points, series: [...series], total, goal };
-  return {
-    points: [...chart.points, ...kept.points.slice(chart.points.length)],
-    series: [
-      ...series,
-      {
-        label: 'Kept',
-        tone: 'kept',
-        mark: 'line',
-        values: kept.keptLine,
-        pointNames: kept.points.map(({ name }) => name),
-      },
-    ],
-    total,
-    goal,
+export function fillChartTable(table: HTMLTableElement, readings: readonly ChartReading[]): void {
+  const cell = (tag: 'th' | 'td', text: string, scope?: 'col' | 'row') => {
+    const node = table.ownerDocument.createElement(tag);
+    node.textContent = text;
+    if (scope) node.setAttribute('scope', scope);
+    return node;
   };
-}
-
-export function readoutAt(
-  { points, series, total, goal }: DrawnChart,
-  index: number,
-  currency: Currency
-): { name: string; items: ToneItem[] } {
-  const items: ToneItem[] = [];
-  const name = points[index]?.name ?? '';
-  const add = (label: string, values: readonly string[], tone?: ChartSeries['tone']) => {
-    const value = values[index];
-    if (value !== undefined) {
-      items.push({ tone, text: label, value: formatMoneyString(value, currency) });
-    }
-  };
-  const labelAt = ({ label, pointNames }: DrawnChart['series'][number]) => {
-    const other = pointNames?.[index];
-    return other && other !== name ? `${label} ${other.toLowerCase()}` : label;
-  };
-  for (const one of series.filter(({ mark }) => mark === 'bar'))
-    add(one.label, one.values, one.tone);
-  if (total) add(total.label, total.values);
-  for (const one of series.filter(({ mark }) => mark === 'line'))
-    add(labelAt(one), one.values, one.tone);
-  if (goal) {
-    items.push({
-      tone: 'target',
-      text: goal.label,
-      value: formatMoneyString(goal.amount, currency),
-    });
-    if (goal.reached?.index === index) items.push({ text: goal.reached.label });
-  }
-  return { name, items };
+  const labels = readings[0]?.items.map(({ text }) => text) ?? [];
+  table
+    .querySelector('thead tr')!
+    .replaceChildren(...['Time', ...labels].map((label) => cell('th', label, 'col')));
+  table.querySelector('tbody')!.replaceChildren(
+    ...readings.map(({ name, note, items }) => {
+      const row = table.ownerDocument.createElement('tr');
+      row.append(
+        cell('th', [name, note].filter(Boolean).join(', '), 'row'),
+        ...items.map(({ value }) => cell('td', value ?? 'None'))
+      );
+      return row;
+    })
+  );
 }
 
 export function bindChart(figure: HTMLElement, currency: Currency, signal: AbortSignal) {
@@ -104,7 +71,10 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
   const readout = figure.querySelector<HTMLElement>('[data-calc-readout]')!;
   const template = figure.querySelector<HTMLTemplateElement>('[data-calc-readout-template]')!;
   const axis = figure.querySelector<HTMLElement>('[data-calc-axis]')!;
-  let drawn: DrawnChart = { points: [], series: [] };
+  const table = figure.querySelector<HTMLTableElement>('[data-calc-chart-table]')!;
+  const startsAtEnd = figure.dataset.startAt === 'last';
+  let drawn = NOTHING_DRAWN;
+  let readings: ChartReading[] = [];
   let resting = 0;
   let selected = 0;
   let picked = false;
@@ -133,7 +103,7 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
           ticks: {
             maxTicksLimit: 5,
             font: { size: 13 },
-            callback: (value) => axisTick(Number(value), unit),
+            callback: (value) => tickText(Number(value), unit),
           },
         },
       },
@@ -143,8 +113,8 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
         id: 'selected-year',
         beforeDatasetsDraw: ({ ctx, chartArea, scales }) => {
           const { x } = scales;
-          if (!x || drawn.points.length === 0) return;
-          const width = chartArea.width / drawn.points.length;
+          if (!x || drawn.elapsedMonths.length === 0) return;
+          const width = chartArea.width / drawn.elapsedMonths.length;
           ctx.save();
           ctx.fillStyle = getCssVar('--color-surface-strong');
           ctx.globalAlpha = 0.6;
@@ -153,7 +123,7 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
           ctx.restore();
         },
         afterDatasetsDraw: (drawing) => {
-          if (drawn.goal) drawGoal(drawing, drawn.goal, currency);
+          if (drawn.goal) drawGoal(drawing, drawn.goal, drawn.elapsedMonths, currency);
         },
       },
     ],
@@ -162,12 +132,10 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
   const paint = () => {
     const theme = getChartThemeColors();
     const surface = getCssVar('--color-surface');
-    chart.data.labels = drawn.points.map(({ tick }) => tick);
-    chart.data.datasets = drawn.series.map(({ label, tone, mark, values }, index) => {
+    chart.data.labels = drawn.elapsedMonths.map(monthTick);
+    chart.data.datasets = drawn.series.map(({ label, tone, mark, amounts }, index) => {
       const color = getCssVar(TONE_TOKEN[tone]);
-      const data = drawn.points.map((_, point) =>
-        values[point] === undefined ? null : Number(values[point])
-      );
+      const data = amounts.map((amount) => (amount === null ? null : Number(amount)));
       return mark === 'bar'
         ? {
             type: 'bar',
@@ -194,7 +162,8 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
             backgroundColor: color,
             borderWidth: 2,
             borderDash: TONE_DASH[tone],
-            pointRadius: drawn.points.length === 1 ? 4 : 0,
+            spanGaps: true,
+            pointRadius: amounts.filter((amount) => amount !== null).length === 1 ? 4 : 0,
           };
     });
     for (const scale of [chart.options.scales?.x, chart.options.scales?.y]) {
@@ -210,13 +179,21 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
   };
 
   const select = (index: number) => {
-    selected = Math.min(Math.max(index, 0), Math.max(drawn.points.length - 1, 0));
-    const { name, items } = readoutAt(drawn, selected, currency);
-    fillToneItems(readout, template, [{ text: name }, ...items]);
+    selected = Math.min(Math.max(index, 0), Math.max(drawn.elapsedMonths.length - 1, 0));
+    const reading = readings[selected];
+    const name = reading?.name ?? '';
+    const items = reading?.items.filter(({ value }) => value !== null) ?? [];
+    fillToneItems(readout, template, [
+      { text: name },
+      ...items,
+      ...(reading?.note ? [{ text: reading.note }] : []),
+    ]);
     reader.value = String(selected);
     reader.setAttribute(
       'aria-valuetext',
-      [name, ...items.map(({ text, value }) => (value ? `${text} ${value}` : text))].join(', ')
+      [name, ...items.map(({ text, value }) => `${text} ${value}`), reading?.note]
+        .filter(Boolean)
+        .join(', ')
     );
     chart.draw();
   };
@@ -227,9 +204,9 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
   };
   const pickAt = (event: PointerEvent) => {
     const x = chart.scales.x;
-    if (!x || drawn.points.length === 0) return;
+    if (!x || drawn.elapsedMonths.length === 0) return;
     const offset = event.clientX - canvas.getBoundingClientRect().left;
-    pick(Math.min(Math.max(x.getValueForPixel(offset) ?? 0, 0), drawn.points.length - 1));
+    pick(Math.min(Math.max(x.getValueForPixel(offset) ?? 0, 0), drawn.elapsedMonths.length - 1));
   };
   plot.addEventListener('pointermove', pickAt, { signal });
   plot.addEventListener('pointerdown', pickAt, { signal });
@@ -249,25 +226,25 @@ export function bindChart(figure: HTMLElement, currency: Currency, signal: Abort
     chart.destroy();
   });
 
-  return {
-    draw(next: DrawnChart, startAt: CalculatorChart['startAt']) {
-      drawn = next;
-      resting = startAt === 'last' ? Math.max(next.points.length - 1, 0) : 0;
-      reader.max = String(Math.max(next.points.length - 1, 0));
-      const highest = next.points.map((_, point) =>
-        Math.max(
-          Number(next.total?.values[point] ?? 0),
-          ...next.series.map(({ values }) => Number(values[point] ?? 0))
-        )
-      );
-      unit = axisUnit(Math.max(0, Number(next.goal?.amount ?? 0), ...highest));
-      axis.textContent = axisCaption(currency, unit);
-      paint();
-      const reading = picked ? Math.min(selected, next.points.length - 1) : resting;
-      readout.style.minHeight = '';
-      select(resting);
-      readout.style.minHeight = `${readout.offsetHeight}px`;
-      if (reading !== resting) select(reading);
-    },
+  const draw = (next: CalculatorChart) => {
+    const last = Math.max(next.elapsedMonths.length - 1, 0);
+    const monthBefore = drawn.elapsedMonths[selected];
+    drawn = next;
+    readings = readChart(next, currency);
+    resting = startsAtEnd ? last : 0;
+    reader.max = String(last);
+    const amounts = [next.total?.amounts ?? [], ...next.series.map((one) => one.amounts)].flat();
+    unit = axisUnit(Math.max(0, Number(next.goal?.amount ?? 0), ...amounts.map(Number)));
+    axis.textContent = axisCaption(currency, unit);
+    fillChartTable(table, readings);
+    paint();
+    const sameMonth = picked ? next.elapsedMonths.indexOf(monthBefore ?? -1) : -1;
+    picked = sameMonth !== -1;
+    readout.style.minHeight = '';
+    select(resting);
+    readout.style.minHeight = `${readout.offsetHeight}px`;
+    if (picked) select(sameMonth);
   };
+
+  return { draw, clear: () => draw(NOTHING_DRAWN) };
 }

@@ -60,6 +60,7 @@ interface LayoutData {
 
 interface Props {
   title?: string;
+  documentTitle?: string;
   currentPath?: string;
   subtitle?: string;
   userName?: string;
@@ -73,6 +74,7 @@ interface Props {
 
 const {
   title = 'Finance Manager',
+  documentTitle,
   currentPath = '/',
   subtitle,
   userName,
@@ -219,6 +221,7 @@ if (
 
 <MainLayout
   title={title}
+  documentTitle={documentTitle}
   currentPath={currentPath}
   user={user}
   subtitle={subtitle}

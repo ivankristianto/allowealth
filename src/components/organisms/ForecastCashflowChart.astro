@@ -52,12 +52,12 @@ import Button from '@/components/atoms/Button.astro';
   rounded="card-lg"
   className={className}
   role="region"
-  aria-label="Monthly cashflow forecast"
+  aria-label="Projected monthly cashflow"
 >
   <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-1">
       <div class="flex items-center gap-2">
-        <h2 class="font-bold text-base text-ink tracking-tight">Cashflow Forecast</h2>
+        <h2 class="font-bold text-base text-ink tracking-tight">Projected Cashflow</h2>
         <div
           class="inline-block"
           data-tip={`Shows your projected monthly income (green bars), expenses (red bars), and net cashflow (blue line) based on your ${tooltipQualifier} transactions.`}
@@ -69,7 +69,7 @@ import Button from '@/components/atoms/Button.astro';
             size="xs"
             shape="circle"
             className="border-0 bg-transparent text-ink/30 hover:bg-transparent hover:text-ink/60"
-            aria-label="What is cashflow forecast?"
+            aria-label="What is projected cashflow?"
           >
             <Info size={16} class="stroke-current" aria-hidden="true" />
           </Button>
@@ -84,7 +84,7 @@ import Button from '@/components/atoms/Button.astro';
       </div>
     ) : data.length === 0 ? (
       <div class="p-12 text-center">
-        <p class="text-ink/60 font-medium">No forecast data for this currency.</p>
+        <p class="text-ink/60 font-medium">No projected cashflow for this currency.</p>
       </div>
     ) : (
       <div
@@ -96,14 +96,14 @@ import Button from '@/components/atoms/Button.astro';
         <canvas
           class="block max-w-full"
           id={chartId}
-          aria-label={`Cashflow forecast chart for ${data.length} months`}
+          aria-label={`Projected cashflow chart for ${data.length} months`}
           role="img"
         />
       </div>
     )}
 
     {!loading && data.length > 0 && (
-      <table class="sr-only" aria-label="Cashflow forecast data table">
+      <table class="sr-only" aria-label="Projected cashflow data table">
         <thead>
           <tr>
             <th>Month</th>

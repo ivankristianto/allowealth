@@ -1,22 +1,16 @@
 ---
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
-import TabSwitcher from '@/components/molecules/TabSwitcher.astro';
+import ViewNav from '@/components/molecules/ViewNav.astro';
 import CompoundCalculator from '@/components/organisms/calculators/CompoundCalculator.astro';
 import SavingsCalculator from '@/components/organisms/calculators/SavingsCalculator.astro';
-import { compoundCalculator } from '@/lib/calculators/compound-calculator';
-import { savingsCalculator } from '@/lib/calculators/savings-calculator';
-import {
-  CURRENCY_PARAM,
-  readScenario,
-  type CalculatorDefinition,
-} from '@/lib/calculators/scenario';
-import { parseCalculatorTab } from '@/lib/calculators/tabs';
-import { getCurrentMonthISO } from '@/lib/utils/date';
+import { signInScope } from '@/lib/calculators/sign-in-scope';
+import { calculatorHref, CALCULATOR_TABS, parseCalculatorTab } from '@/lib/calculators/tabs';
 import { workspaceMetaService } from '@/services';
 
 const user = Astro.locals.user;
-if (!hasWorkspace(user)) {
+const session = Astro.locals.session;
+if (!hasWorkspace(user) || !session) {
   return Astro.redirect('/login');
 }
 const [primary, secondary, timeZone] = await Promise.all([
@@ -24,71 +18,46 @@ const [primary, secondary, timeZone] = await Promise.all([
   workspaceMetaService.getSecondaryCurrency(user.workspaceId),
   workspaceMetaService.getTimezone(user.workspaceId),
 ]);
-const currencies = [primary, secondary].filter((currency) => currency !== null);
-const params = Astro.url.searchParams;
-const linkedCurrency = params.get(CURRENCY_PARAM);
-const requested = linkedCurrency ?? Astro.cookies.get('activeCurrency')?.value;
-const currency = currencies.find((one) => one === requested) ?? primary;
-const linkIsUsable = linkedCurrency === null || linkedCurrency === currency;
+const selected = Astro.cookies.get('activeCurrency')?.value;
+const calculatorProps = {
+  currency: secondary !== null && secondary === selected ? secondary : primary,
+  timeZone,
+  signIn: signInScope({
+    userId: user.id,
+    workspaceId: user.workspaceId,
+    sessionId: session.id,
+  }),
+};
 
-const activeTab = parseCalculatorTab(params.get('tab'));
-const tabs = [
-  { id: 'compound', label: 'Compound Interest', shortLabel: 'Compound' },
-  { id: 'loan', label: 'Loan & Mortgage', shortLabel: 'Loan' },
-  { id: 'savings', label: 'Savings Goal', shortLabel: 'Savings' },
-];
-
-function calculatorProps(definition: CalculatorDefinition) {
-  const linked =
-    linkIsUsable && activeTab === definition.id ? readScenario(params, definition) : null;
-  return {
-    currency,
-    thisMonth: getCurrentMonthISO(timeZone),
-    storageScope: user!.id,
-    isExample: linked === null,
-    scenario: linked ?? { values: definition.example(currency), fromAccount: [] },
-  };
-}
+const activeTab = parseCalculatorTab(Astro.url.searchParams.get('tab'));
+const labels = {
+  compound: { label: 'Compound Interest', shortLabel: 'Compound' },
+  loan: { label: 'Loan & Mortgage', shortLabel: 'Loan' },
+  savings: { label: 'Savings Goal', shortLabel: 'Savings' },
+};
 ---
 
 <ProtectedLayout title="Calculators" currentPath="/calculators" subtitle="Financial planning tools">
-  <div class="space-y-4" data-calculator-page>
-    <TabSwitcher activeTab={activeTab} tabs={tabs} label="Calculators" />
+  <div class="space-y-4">
+    <ViewNav
+      label="Calculators"
+      items={CALCULATOR_TABS.map((tab) => ({
+        ...labels[tab],
+        href: calculatorHref(tab),
+        active: tab === activeTab,
+        attributes: { 'data-tab-id': tab },
+      }))}
+    />
 
-    <section
-      id="compound-panel"
-      role="tabpanel"
-      aria-labelledby="compound-tab"
-      hidden={activeTab !== 'compound'}
-    >
-      <CompoundCalculator {...calculatorProps(compoundCalculator)} />
-    </section>
-
-    {tabs
-      .filter(({ id }) => id === 'loan')
-      .map(({ id, label }) => (
-        <section
-          id={`${id}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${id}-tab`}
-          tabindex="0"
-          hidden={activeTab !== id}
-          class="space-y-1 rounded-card border border-edge bg-surface p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <h2 class="text-lg font-semibold text-primary">{label}</h2>
-          <p class="text-xs text-ink-muted">Coming soon</p>
-        </section>
-      ))}
-
-    <section
-      id="savings-panel"
-      role="tabpanel"
-      aria-labelledby="savings-tab"
-      hidden={activeTab !== 'savings'}
-    >
-      <SavingsCalculator {...calculatorProps(savingsCalculator)} />
-    </section>
+    {activeTab === 'compound' ? (
+      <CompoundCalculator {...calculatorProps} />
+    ) : activeTab === 'savings' ? (
+      <SavingsCalculator {...calculatorProps} />
+    ) : (
+      <section class="space-y-1 rounded-card border border-edge bg-surface p-4">
+        <h2 class="text-lg font-semibold text-primary">{labels[activeTab].label}</h2>
+        <p class="text-xs text-ink-muted">Coming soon</p>
+      </section>
+    )}
   </div>
 </ProtectedLayout>
-
-<script src="../../components/organisms/CalculatorsPage.client.ts"></script>

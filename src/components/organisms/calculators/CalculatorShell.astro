@@ -1,65 +1,57 @@
 ---
-import { ChevronDown } from '@lucide/astro';
 import Badge from '@/components/atoms/Badge.astro';
 import type { Currency } from '@/lib/constants/currency';
-import {
-  evaluateScenario,
-  type CalculatorDefinition,
-  type Scenario,
-} from '@/lib/calculators/scenario';
+import type { CalculatorDefinition } from '@/lib/calculators/scenario';
+import { getCurrentMonthISO } from '@/lib/utils/date';
 import CalculatorChart from './CalculatorChart.astro';
 import CalculatorToneText from './CalculatorToneText.astro';
 
 interface Props {
   definition: CalculatorDefinition;
   currency: Currency;
-  thisMonth: string;
-  scenario: Scenario;
-  isExample: boolean;
-  storageScope: string;
-  charts: readonly { id: string; title: string }[];
-  columns: readonly string[];
+  timeZone: string;
+  signIn: string;
 }
 
-const { definition, currency, thisMonth, scenario, isExample, storageScope, charts, columns } =
-  Astro.props;
-const { id } = definition;
-const evaluation = evaluateScenario(definition, scenario, currency, thisMonth);
-const view = evaluation.state === 'ready' ? evaluation.view : null;
+const { definition, currency, timeZone, signIn } = Astro.props;
+const { id, charts } = definition;
+const example = definition.evaluate(
+  definition.example(currency),
+  currency,
+  getCurrentMonthISO(timeZone)
+);
+const view = example.state === 'ready' ? example.view : null;
 const smallButton =
   'button button-ghost button-sm min-h-11 rounded-lg border border-edge px-3 text-sm';
-const unready =
-  'transition-opacity group-data-[state=incomplete]/calc:opacity-30 group-data-[state=invalid]/calc:opacity-30 motion-reduce:transition-none';
+const unready = 'group-not-data-[state=ready]/calc:invisible';
 ---
 
 <div
   class="group/calc flex flex-col gap-4 rounded-card border border-edge bg-surface px-3 pb-3 sm:px-4 sm:pb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-6 lg:pt-4"
   data-calculator={id}
   data-currency={currency}
-  data-this-month={thisMonth}
-  data-storage-scope={storageScope}
-  data-example={isExample ? 'true' : 'false'}
-  data-state={evaluation.state}
+  data-time-zone={timeZone}
+  data-sign-in={signIn}
+  data-example="true"
+  data-state="loading"
 >
   <div
     class="sticky top-[calc(var(--app-header-top)+var(--app-header-measured-h))] z-10 -mx-3 rounded-t-card border-b border-edge bg-surface px-3 py-2 sm:-mx-4 sm:px-4 lg:static lg:mx-0 lg:border-0 lg:p-0 [@media(max-height:30rem)]:static"
     data-calc-answer
   >
-    <p class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
-      <span data-calc-lead>
-        {view ? view.lead : evaluation.state !== 'ready' && evaluation.prompt}
-      </span>
+    <p class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted group-data-[state=loading]/calc:invisible">
+      <span data-calc-lead>{view?.lead}</span>
       <span class="hidden group-data-[example=true]/calc:inline" data-testid="calculator-example">
         <Badge size="sm">Example</Badge>
       </span>
     </p>
-    <div class="group-data-[state=incomplete]/calc:invisible group-data-[state=invalid]/calc:invisible">
+    <div class={unready}>
       <p
         class="font-mono text-2xl font-bold tracking-tight wrap-anywhere text-primary tabular-nums group-data-[example=true]/calc:text-ink-muted lg:text-3xl"
         data-calc-figure
         data-testid="calculator-figure"
       >
-        {view?.figure ?? '0'}
+        {view?.figure}
       </p>
       <p class="flex flex-wrap gap-x-3 text-sm" data-calc-split>
         {view?.split.map((item) => (
@@ -73,23 +65,31 @@ const unready =
     <p class="sr-only" role="status" data-calc-status></p>
   </div>
 
-  <div class:list={['min-w-0 space-y-4 lg:col-start-1', unready]} data-calc-charts>
+  <div class="min-w-0 space-y-4 lg:col-start-1" data-calc-charts>
     <p
-      class="hidden min-h-10 rounded-lg bg-info/10 px-3 py-2 text-sm group-data-[example=true]/calc:block"
+      class:list={[
+        'hidden min-h-10 rounded-lg bg-info/10 px-3 py-2 text-sm group-data-[example=true]/calc:block',
+        unready,
+      ]}
       data-testid="calculator-example-note"
     >
       <strong>Example numbers, not yours.</strong> Change any field to start your own.
     </p>
-    <p class="min-h-10 max-w-prose py-2 text-sm text-ink-muted group-data-[example=true]/calc:hidden">
+    <p
+      class:list={[
+        'min-h-10 max-w-prose py-2 text-sm text-ink-muted group-data-[example=true]/calc:hidden',
+        unready,
+      ]}
+    >
       <strong class="text-ink" data-calc-note-strong>
         {view?.note.strong}
       </strong>{' '}
       <span data-calc-note>{view?.note.text}</span>
     </p>
     {charts.map((chart, index) => (
-      <CalculatorChart id={chart.id} title={chart.title} currency={currency}>
+      <CalculatorChart chart={chart}>
         {index === 0 && (
-          <button type="button" class={smallButton} data-calc-keep>
+          <button type="button" class={smallButton} disabled data-calc-keep>
             Keep to compare
           </button>
         )}
@@ -163,62 +163,6 @@ const unready =
       </template>
     </section>
 
-    <div class="border-t border-edge" data-table-disclosure>
-      <button
-        type="button"
-        class="group flex min-h-11 w-full cursor-pointer items-center gap-2 text-left text-sm font-semibold"
-        aria-expanded="false"
-        aria-controls={`${id}-table`}
-        data-table-toggle
-      >
-        <ChevronDown
-          size={16}
-          class="transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none"
-          aria-hidden="true"
-        />
-        Yearly table
-      </button>
-      <div class="table-scroll-hint" data-table-panel>
-        <div
-          class="relative overflow-hidden"
-          data-table-scroll
-          data-shown-class="table w-full min-w-max text-xs [&_:where(th,td)]:px-2 [&_:where(th,td)]:py-1.5"
-        >
-          <table class="sr-only" id={`${id}-table`} aria-label="Yearly table">
-            <thead>
-              <tr>
-                {columns.map((column, index) => (
-                  <th
-                    scope="col"
-                    class={index === 0 ? 'sticky left-0 z-[1] bg-surface' : 'text-right'}
-                  >
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody data-calc-rows></tbody>
-          </table>
-        </div>
-      </div>
-      <template data-calc-row-template>
-        <tr>
-          {columns.map((_, index) =>
-            index === 0 ? (
-              <th
-                scope="row"
-                class="sticky left-0 z-[1] bg-surface font-medium whitespace-nowrap"
-              />
-            ) : (
-              <td class="text-right font-mono tabular-nums" />
-            )
-          )}
-        </tr>
-      </template>
-    </div>
+    <slot name="details" />
   </div>
 </div>
-
-<script>
-  import '@/components/organisms/fire/table-disclosure.client';
-</script>

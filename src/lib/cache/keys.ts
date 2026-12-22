@@ -30,7 +30,7 @@ export const CacheKeys = {
     `${PREFIX}:budget:${workspaceId}:${year}:${month}:${currency}`,
 
   dashboard: (workspaceId: string, year: number, month: number, currency: string): string =>
-    `${PREFIX}:dashboard:v2:${workspaceId}:${year}:${month}:${currency}`,
+    `${PREFIX}:dashboard:v3:${workspaceId}:${year}:${month}:${currency}`,
 
   /** Transaction list: cache:transactions:{workspaceId}:{filtersHash} */
   transactions: (workspaceId: string, filtersHash: string): string =>

@@ -49,11 +49,11 @@ The chart stacks what you put in and the interest for each year. Point at a year
 
 Select **Stop comparing** to drop the kept scenario.
 
-### Saving a scenario
+### Your numbers stay in this browser tab
 
-The address of the page holds your numbers, so you can bookmark it or send it. An amount copied from an account is left out of the address. It stays in that browser tab until you sign out or close the tab.
+The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. They go away when you close the tab or sign out.
 
-If your workspace has two currencies, the calculator uses the one selected in the header.
+If your workspace has two currencies, the calculator uses the one selected in the header and keeps separate numbers for each.
 
 ### Example
 

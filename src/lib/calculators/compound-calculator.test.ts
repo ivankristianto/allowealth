@@ -34,22 +34,19 @@ describe('compound interest', () => {
   });
 
   test('stacks the starting amount and contributions apart from interest', () => {
-    const { charts, table } = view({ contribution: '50', every: 'yearly' });
-    const [own, interest] = charts[0]!.series;
-    expect(own!.values).toEqual(['150.00', '200.00']);
-    expect(interest!.values).toEqual(['10.00', '26.00']);
-    expect(charts[0]!.total!.values).toEqual(['160.00', '226.00']);
-    expect(table.rows[0]).toEqual(['Start', '$100', '$0', '$100']);
+    const { charts, tables } = view({ contribution: '50', every: 'yearly' });
+    const [own, interest] = charts.balance!.series;
+    expect(own!.amounts).toEqual(['150.00', '200.00']);
+    expect(interest!.amounts).toEqual(['10.00', '26.00']);
+    expect(charts.balance!.total!.amounts).toEqual(['160.00', '226.00']);
+    expect(tables.yearly![0]).toEqual(['Start', '$100', '$0', '$100']);
   });
 
   test('names a last part-year by its months', () => {
-    const { charts, table, lead } = view({ months: '18' });
+    const { charts, tables, lead } = view({ months: '18' });
     expect(lead).toBe('After 1 year 6 months you have');
-    expect(charts[0]!.points.map(({ name }) => name)).toEqual([
-      'After 1 year',
-      'After 1 year 6 months',
-    ]);
-    expect(table.rows.at(-1)![0]).toBe('2 (6 months)');
+    expect(charts.balance!.elapsedMonths).toEqual([12, 18]);
+    expect(tables.yearly!.at(-1)![0]).toBe('2 (6 months)');
   });
 
   test('asks for what is missing instead of marking an unfinished form wrong', () => {
