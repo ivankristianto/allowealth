@@ -180,13 +180,15 @@ After seeding, you can log in with:
 The seeder creates sample data with invented names and amounts for an IDR household with a USD
 account. Every command that seeds (`bun run db:seed`, `bun run db:reset`, `aw db seed`,
 `aw demo reset` and `docker:seed`) seeds 12 months ending today unless you pass `--months=N`.
-The E2E setup seeds `E2E_SEED_MONTHS` from [`e2e/helpers/test-data.ts`](e2e/helpers/test-data.ts)
-so tests can use the months before it. The default run adds:
+Before the E2E tests run, [`e2e/tests/global-setup.ts`](e2e/tests/global-setup.ts) reseeds with
+`E2E_SEED_MONTHS` from [`e2e/helpers/test-data.ts`](e2e/helpers/test-data.ts), so tests can use the
+months before it. The default run adds:
 
 - **2 users** in one workspace: an admin (`demo@example.com`) and a member (`member@example.com`)
 - **21 budget categories** (6 income, 15 expense) and monthly budgets
 - **About 740 transactions**, including USD income and spending on `DBS - 5521`, quarterly USD to
-  IDR exchanges, and credit card bill payments (paid, partly paid and unpaid statements)
+  IDR exchanges, and credit card bill payments (older statements paid in full; the latest one
+  partly paid, or unpaid when the anchor falls within three days after its statement date)
 - **22 accounts** with balance history, update reminders, month-end snapshots and one custom
   account category
 - **9 recurring templates**: active, paused, cancelled and an installment plan
@@ -197,7 +199,7 @@ so tests can use the months before it. The default run adds:
 
 The data is reproducible. Dates follow an anchor date (`--anchor=YYYY-MM-DD`, default today) and
 amounts, days and IDs follow a random seed (`--seed=N`, default 518). The same anchor and seed
-always give the same rows, apart from password hashes. Hide decimals stays off unless you pass
+always give the same rows, apart from password hashes, in any machine timezone. Hide decimals stays off unless you pass
 `--hide-decimals=IDR` (or another currency). Run `bun run db:seed --help` for every flag.
 
 [`seed-contract.integration.test.ts`](src/db/seed/seed-contract.integration.test.ts) checks that

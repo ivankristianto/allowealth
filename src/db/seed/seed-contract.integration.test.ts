@@ -13,12 +13,12 @@ const SEED_TIMEOUT_MS = 60_000;
 let scratch = '';
 let templateDb = '';
 
-function seedInto(name: string, flags: string[]): string {
+function seedInto(name: string, flags: string[], timeZone = 'UTC'): string {
   const dbPath = join(scratch, `${name}.sqlite`);
   copyFileSync(templateDb, dbPath);
   execFileSync('bun', ['run', 'src/db/seed/index.ts', '--yes', ...flags], {
     cwd: process.cwd(),
-    env: { ...process.env, DATABASE_URL: dbPath },
+    env: { ...process.env, DATABASE_URL: dbPath, TZ: timeZone },
     stdio: 'ignore',
   });
   return dbPath;
@@ -91,10 +91,8 @@ const FEATURE_COVERAGE: Array<[feature: string, sql: string]> = [
     'card bill payments tied to a statement',
     "SELECT COUNT(*) AS count FROM transactions WHERE type = 'transfer' AND card_statement_date IS NOT NULL",
   ],
-  [
-    'edited and deleted transactions in the audit log',
-    'SELECT COUNT(DISTINCT action) - 1 AS count FROM audit_logs',
-  ],
+  ['edited transactions', "SELECT COUNT(*) AS count FROM audit_logs WHERE action = 'update'"],
+  ['deleted transactions', "SELECT COUNT(*) AS count FROM audit_logs WHERE action = 'delete'"],
   [
     'soft-deleted transactions',
     'SELECT COUNT(*) AS count FROM transactions WHERE deleted_at IS NOT NULL',
@@ -121,8 +119,12 @@ const FEATURE_COVERAGE: Array<[feature: string, sql: string]> = [
     'SELECT COUNT(*) AS count FROM recurring_templates WHERE is_installment = 1',
   ],
   [
-    'confirmed and skipped occurrences',
-    'SELECT COUNT(DISTINCT status) - 1 AS count FROM recurring_occurrences',
+    'confirmed occurrences',
+    "SELECT COUNT(*) AS count FROM recurring_occurrences WHERE status = 'confirmed'",
+  ],
+  [
+    'skipped occurrences',
+    "SELECT COUNT(*) AS count FROM recurring_occurrences WHERE status = 'skipped'",
   ],
   [
     'cost basis contributions',
@@ -178,8 +180,8 @@ describe('demo seed contract', () => {
       stdio: 'ignore',
     });
     const flags = [`--anchor=${ANCHOR}`, `--seed=${SEED}`];
-    first = seedInto('first', flags);
-    second = seedInto('second', flags);
+    first = seedInto('first', flags, 'Asia/Jakarta');
+    second = seedInto('second', flags, 'America/Los_Angeles');
     otherSeed = seedInto('other-seed', [`--anchor=${ANCHOR}`, '--seed=8']);
     withHiddenDecimals = seedInto('hidden-decimals', [...flags, '--hide-decimals=IDR']);
   }, SEED_TIMEOUT_MS);
@@ -188,7 +190,7 @@ describe('demo seed contract', () => {
     rmSync(scratch, { recursive: true, force: true });
   });
 
-  it('writes the same rows for the same anchor and seed', () => {
+  it('writes the same rows for the same anchor and seed in any timezone', () => {
     expect(dumpTables(second)).toEqual(dumpTables(first));
   });
 
@@ -207,6 +209,15 @@ describe('demo seed contract', () => {
     );
     expect(latest).toBe(0);
     expect(months).toBe(12);
+  });
+
+  it('keeps cash and card balance history at zero or above', () => {
+    const negative = `SELECT COUNT(*) AS count FROM account_history h
+      JOIN accounts a ON a.id = h.account_id
+      WHERE a.account_class <> 'non_liquid' AND a.type <> 'loan' AND CAST(h.balance AS REAL) < 0`;
+    for (const dbPath of [first, otherSeed]) {
+      expect(countRows(dbPath, negative)).toBe(0);
+    }
   });
 
   it('leaves hide decimals off unless a flag asks for it', () => {

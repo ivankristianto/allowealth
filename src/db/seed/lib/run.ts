@@ -26,8 +26,10 @@ function localIsoDate(date: Date): string {
 export function isValidAnchor(value: string): boolean {
   if (!ANCHOR_PATTERN.test(value)) return false;
   const [year, month, day] = value.split('-').map(Number) as [number, number, number];
-  const date = new Date(year, month - 1, day);
-  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
 }
 
 const state = {
@@ -59,7 +61,7 @@ export function anchorIso(): string {
 
 export function seedNow(): Date {
   const [year, month, day] = state.anchorIso.split('-').map(Number) as [number, number, number];
-  return new Date(year, month - 1, day, ANCHOR_HOUR, 0, 0, 0);
+  return new Date(Date.UTC(year, month - 1, day, ANCHOR_HOUR, 0, 0, 0));
 }
 
 export function seedRandom(): number {

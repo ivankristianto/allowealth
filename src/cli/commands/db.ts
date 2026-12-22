@@ -105,6 +105,10 @@ export default defineCommand({
           type: 'string',
           description: `Random seed for reproducible data (default: ${DEFAULT_SEED})`,
         },
+        'hide-decimals': {
+          type: 'string',
+          description: 'Turn on hide decimals for these currencies, comma-separated (default: off)',
+        },
         transactions: {
           type: 'string',
           description: 'Number of extra transactions to add (default: 0)',
@@ -132,6 +136,7 @@ export default defineCommand({
         }
         if (args.anchor) seedArgs.push(`--anchor=${args.anchor}`);
         if (args.seed) seedArgs.push(`--seed=${args.seed}`);
+        if (args['hide-decimals']) seedArgs.push(`--hide-decimals=${args['hide-decimals']}`);
         if (args.benchmark) {
           seedArgs.push('--benchmark');
         } else if (args.stress) {

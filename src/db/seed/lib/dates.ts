@@ -6,8 +6,8 @@ export type SeedMonth = { year: number; month: number };
 
 export function daysAgo(days: number): Date {
   const date = seedNow();
-  date.setDate(date.getDate() - days);
-  date.setHours(SEED_TIME_HOUR, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() - days);
+  date.setUTCHours(SEED_TIME_HOUR, 0, 0, 0);
   return date;
 }
 
@@ -27,24 +27,24 @@ export function getTrailingMonths(count: number): SeedMonth[] {
   const now = seedNow();
   const months: SeedMonth[] = [];
   for (let i = count - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push({ year: d.getFullYear(), month: d.getMonth() + 1 });
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    months.push({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 });
   }
   return months;
 }
 
 export function maxDayForMonth(year: number, month: number): number {
   const now = seedNow();
-  const daysInMonth = new Date(year, month, 0).getDate();
-  if (year === now.getFullYear() && month === now.getMonth() + 1) {
-    return Math.min(now.getDate(), daysInMonth);
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (year === now.getUTCFullYear() && month === now.getUTCMonth() + 1) {
+    return Math.min(now.getUTCDate(), daysInMonth);
   }
   return daysInMonth;
 }
 
 export function anchorMonthDay(months: number, day: number): string {
   const now = seedNow();
-  const first = new Date(Date.UTC(now.getFullYear(), now.getMonth() + months, 1));
+  const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + months, 1));
   const lastDay = new Date(
     Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)
   ).getUTCDate();

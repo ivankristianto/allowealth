@@ -116,22 +116,63 @@ function fail(message: string): never {
   process.exit(1);
 }
 
+const SWITCHES = new Set([
+  '--yes',
+  '--force',
+  '--with-super-admin',
+  '--benchmark',
+  '--stress',
+  '--help',
+  '-h',
+]);
+const VALUE_OPTIONS = new Set([
+  'months',
+  'transactions',
+  'anchor',
+  'seed',
+  'hide-decimals',
+  'primary-currency',
+  'secondary-currency',
+]);
+
 function parseArgs(): SeedOptions {
   const args = process.argv.slice(2);
+  const wantsHelp = args.includes('--help') || args.includes('-h');
+  for (const arg of wantsHelp ? [] : args) {
+    const valueOption = /^--([a-z-]+)=/.exec(arg)?.[1];
+    if (!SWITCHES.has(arg) && !(valueOption && VALUE_OPTIONS.has(valueOption))) {
+      fail(`Unknown option ${arg}. Value options take the form --name=value; see --help.`);
+    }
+  }
   const flagValue = (name: string) =>
     args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
   const countFlag = (name: string, fallback: number) => {
     const raw = flagValue(name);
     if (raw === undefined) return fallback;
-    const value = Number(raw);
-    if (!Number.isInteger(value) || value < 0) fail(`--${name} must be a whole number, got ${raw}`);
-    return value;
+    if (!/^\d+$/.test(raw)) fail(`--${name} must be a whole number, got "${raw}"`);
+    return Number(raw);
   };
   const currencyFlag = (name: string, fallback: string) => {
     const value = (flagValue(name) ?? fallback).toUpperCase();
     if (!/^[A-Z]{3}$/.test(value)) fail(`Invalid --${name}: ${value}. Use a 3-letter code.`);
     return value;
   };
+  if (wantsHelp) {
+    return {
+      withSuperAdmin: false,
+      months: DEFAULT_SEED_MONTHS,
+      transactions: 0,
+      recurringTemplates: 0,
+      primaryCurrency: 'IDR',
+      secondaryCurrency: 'USD',
+      anchor: undefined,
+      seed: DEFAULT_SEED,
+      hideDecimals: [],
+      showHelp: true,
+      isLegacyBenchmark: false,
+      isLegacyStress: false,
+    };
+  }
 
   const isLegacyBenchmark = args.includes('--benchmark');
   const isLegacyStress = args.includes('--stress');
@@ -169,7 +210,7 @@ function parseArgs(): SeedOptions {
     anchor,
     seed: countFlag('seed', DEFAULT_SEED),
     hideDecimals,
-    showHelp: args.includes('--help') || args.includes('-h'),
+    showHelp: false,
     isLegacyBenchmark,
     isLegacyStress,
   };
@@ -372,24 +413,6 @@ async function seed() {
 
     await seedFireAnalytics(workspaceId, adminUserId, categoryMap);
     await seedSchedules(workspaceId, adminUserId, categoryMap, accountMap);
-    console.log('💳 Seeding credit card bill payments...');
-    const cardPayments = await seedCardBillPayments(workspaceId, adminUserId, accountMap);
-    console.log(`✓ Created ${cardPayments} card bill payments`);
-    console.log('📊 Seeding investment cashflows for cost basis and returns...');
-    const cashflows = await seedInvestmentCashflows(
-      workspaceId,
-      adminUserId,
-      accountMap,
-      monthsToSeed
-    );
-    console.log(`✓ Created ${cashflows} investment cashflows`);
-
-    await seedAccountHistory(accountMap, monthsToSeed.length);
-    await seedAccountUpdateReminders(workspaceId, adminUserId, accountMap);
-    await seedAccountSnapshots(workspaceId, adminUserId, accountMap, monthsToSeed);
-
-    // Backfill initial_balance for any accounts that don't have it
-    await backfillInitialBalance();
 
     // Bulk/benchmark transactions (if requested)
     if (options.transactions > 0 && !options.isLegacyStress) {
@@ -412,6 +435,25 @@ async function seed() {
         options.months
       );
     }
+
+    console.log('💳 Seeding credit card bill payments...');
+    const cardPayments = await seedCardBillPayments(workspaceId, adminUserId, accountMap);
+    console.log(`✓ Created ${cardPayments} card bill payments`);
+    console.log('📊 Seeding investment cashflows for cost basis and returns...');
+    const cashflows = await seedInvestmentCashflows(
+      workspaceId,
+      adminUserId,
+      accountMap,
+      monthsToSeed
+    );
+    console.log(`✓ Created ${cashflows} investment cashflows`);
+
+    await seedAccountHistory(accountMap, monthsToSeed.length);
+    await seedAccountUpdateReminders(workspaceId, adminUserId, accountMap);
+    await seedAccountSnapshots(workspaceId, adminUserId, accountMap, monthsToSeed);
+
+    // Backfill initial_balance for any accounts that don't have it
+    await backfillInitialBalance();
 
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
 

@@ -71,7 +71,7 @@ export async function seedAccounts(
   const now = seedNow();
   const firstMonth = monthsToSeed[0];
   const createdAt = firstMonth
-    ? new Date(firstMonth.year, firstMonth.month - 1, 1, SEED_TIME_HOUR, 0, 0, 0)
+    ? new Date(Date.UTC(firstMonth.year, firstMonth.month - 1, 1, SEED_TIME_HOUR, 0, 0, 0))
     : daysAgo(90);
   const billsFrom = createdAt.toISOString().slice(0, 10);
 
@@ -153,6 +153,18 @@ function balanceChangeCents(row: LedgerRow, accountId: string, isDebt: boolean):
   return (row.type === 'income' ? 1 : -1) * owedSign * toCents(row.amount);
 }
 
+const BALANCE_FLOOR_STEP = { primary: 500_000, secondary: 100 } as const;
+
+function lowestRunningCents(changes: Array<{ at: number; cents: number }>, openingCents: number) {
+  let running = openingCents;
+  let lowest = openingCents;
+  for (const change of [...changes].sort((a, b) => a.at - b.at)) {
+    running += change.cents;
+    lowest = Math.min(lowest, running);
+  }
+  return lowest;
+}
+
 const followsLedger = (account: AccountSeed) =>
   account.type !== 'loan' && deriveAccountClass(account.type) !== 'non_liquid';
 
@@ -187,30 +199,44 @@ export async function seedAccountHistory(
         cents: balanceChangeCents(row, accountId, isDebt),
       }))
       .filter((change) => change.cents !== 0);
-    const currentCents = toCents(seedAmount(accountConfig.balance, accountConfig));
+    let currentCents = toCents(seedAmount(accountConfig.balance, accountConfig));
     if (followsLedger(accountConfig)) {
-      const openingCents = currentCents - changes.reduce((sum, change) => sum + change.cents, 0);
+      const netCents = changes.reduce((sum, change) => sum + change.cents, 0);
+      const lowestCents = lowestRunningCents(changes, currentCents - netCents);
+      const stepCents = toCents(
+        seedAmount(BALANCE_FLOOR_STEP[accountConfig.baseScale ?? 'primary'], accountConfig)
+      );
+      if (lowestCents < stepCents) {
+        currentCents += Math.ceil((stepCents - lowestCents) / stepCents) * stepCents;
+      }
       await db
         .update(accounts)
-        .set({ initial_balance: roundAmount(openingCents / 100, accountConfig.currency) })
+        .set({
+          balance: roundAmount(currentCents / 100, accountConfig.currency),
+          initial_balance: roundAmount((currentCents - netCents) / 100, accountConfig.currency),
+        })
         .where(eq(accounts.id, accountId));
     }
 
     for (let monthsAgo = monthCount - 1; monthsAgo >= 0; monthsAgo--) {
-      const monthDate = new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1);
-      const lastDay = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
+      const monthDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, 1));
+      const lastDay = new Date(
+        Date.UTC(monthDate.getUTCFullYear(), monthDate.getUTCMonth() + 1, 0)
+      ).getUTCDate();
       const days = monthsAgo <= 2 ? [15, lastDay] : [lastDay];
       const spread = monthsAgo <= 2 ? 0.02 : 0.03;
 
       for (const day of days) {
         const recordedAt = new Date(
-          monthDate.getFullYear(),
-          monthDate.getMonth(),
-          day,
-          SEED_TIME_HOUR,
-          0,
-          0,
-          0
+          Date.UTC(
+            monthDate.getUTCFullYear(),
+            monthDate.getUTCMonth(),
+            day,
+            SEED_TIME_HOUR,
+            0,
+            0,
+            0
+          )
         );
         if (recordedAt > now) continue;
 
@@ -281,7 +307,7 @@ export async function seedAccountUpdateReminders(
       workspace_id: workspaceId,
       account_id: accountId,
       frequency: 'monthly',
-      next_reminder: new Date(now.getFullYear(), now.getMonth() + 1, 1),
+      next_reminder: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)),
       created_by_user_id: userId,
       created_at: now,
     });
@@ -298,7 +324,7 @@ export async function seedAccountUpdateReminders(
       workspace_id: workspaceId,
       account_id: accountId,
       frequency: 'quarterly',
-      next_reminder: new Date(now.getFullYear(), now.getMonth() + 3, 1),
+      next_reminder: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 3, 1)),
       created_by_user_id: userId,
       created_at: now,
     });
@@ -329,7 +355,7 @@ export async function seedAccountSnapshots(
   let snapshotCount = 0;
 
   for (const { year, month } of months) {
-    const snapshotDate = new Date(year, month - 1, 1, SEED_TIME_HOUR, 0, 0, 0);
+    const snapshotDate = new Date(Date.UTC(year, month - 1, 1, SEED_TIME_HOUR, 0, 0, 0));
     const snapshotId = seedId();
 
     await db.insert(accountSnapshots).values({
@@ -343,7 +369,7 @@ export async function seedAccountSnapshots(
     });
 
     // Get market growth factor (simulated - older months have lower values)
-    const monthsAgo = (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month);
+    const monthsAgo = (now.getUTCFullYear() - year) * 12 + (now.getUTCMonth() + 1 - month);
     for (const { accountId, accountConfig } of snapshotAccounts) {
       const isDebtAccount = deriveAccountClass(accountConfig.type) === 'debt';
       const trajectoryFactor = isDebtAccount

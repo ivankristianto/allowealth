@@ -294,10 +294,10 @@ export async function seedStressData(
 
   for (let monthIndex = 0; monthIndex < months.length; monthIndex++) {
     const { year, month } = months[monthIndex]!;
-    const daysInMonth = new Date(year, month, 0).getDate();
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
     const maxDay =
-      year === now.getFullYear() && month === now.getMonth() + 1
-        ? Math.min(now.getDate(), daysInMonth)
+      year === now.getUTCFullYear() && month === now.getUTCMonth() + 1
+        ? Math.min(now.getUTCDate(), daysInMonth)
         : daysInMonth;
     const progressPct = Math.round(((monthIndex + 1) / months.length) * 100);
     console.log(
@@ -317,7 +317,7 @@ export async function seedStressData(
       const variation = 0.92 + seedRandom() * 0.18;
       const amount = Math.round(profile.incomeBase * variation);
       const createdAt = new Date(txDate);
-      createdAt.setHours(8 + Math.floor(seedRandom() * 3), 0, 0, 0);
+      createdAt.setUTCHours(8 + Math.floor(seedRandom() * 3), 0, 0, 0);
 
       txBatch.push({
         id: seedId(),
@@ -354,7 +354,9 @@ export async function seedStressData(
           fallbackAccountIds[Math.floor(seedRandom() * fallbackAccountIds.length)];
         if (!accountId) continue;
 
-        const weekEndBoost = [0, 6].includes(new Date(year, month - 1, day).getDay()) ? 1.12 : 1;
+        const weekEndBoost = [0, 6].includes(new Date(Date.UTC(year, month - 1, day)).getUTCDay())
+          ? 1.12
+          : 1;
         const amount = Math.round(
           (chosenSpend.min + seedRandom() * (chosenSpend.max - chosenSpend.min)) * weekEndBoost
         );
@@ -365,7 +367,12 @@ export async function seedStressData(
         const txDate = specificDate(year, month, day);
         if (!txDate) continue;
         const createdAt = new Date(txDate);
-        createdAt.setHours(7 + Math.floor(seedRandom() * 14), Math.floor(seedRandom() * 60), 0, 0);
+        createdAt.setUTCHours(
+          7 + Math.floor(seedRandom() * 14),
+          Math.floor(seedRandom() * 60),
+          0,
+          0
+        );
 
         txBatch.push({
           id: seedId(),
@@ -440,7 +447,9 @@ export async function seedStressData(
         account_id: accountId,
         balance: amt(balance, accountConfig.currency),
         notes: `Stress monthly close ${year}-${String(month).padStart(2, '0')}`,
-        recorded_at: new Date(year, month - 1, Math.min(28, maxDay), SEED_TIME_HOUR, 0, 0, 0),
+        recorded_at: new Date(
+          Date.UTC(year, month - 1, Math.min(28, maxDay), SEED_TIME_HOUR, 0, 0, 0)
+        ),
       });
     }
     if (historyValues.length > 0) {
@@ -454,7 +463,7 @@ export async function seedStressData(
     }
 
     // 5) Monthly snapshot + items for each account
-    const snapshotDate = new Date(year, month - 1, 1, SEED_TIME_HOUR, 0, 0, 0);
+    const snapshotDate = new Date(Date.UTC(year, month - 1, 1, SEED_TIME_HOUR, 0, 0, 0));
     const snapshotId = seedId();
     await db.insert(accountSnapshots).values({
       id: snapshotId,

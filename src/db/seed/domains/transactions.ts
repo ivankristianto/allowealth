@@ -137,13 +137,13 @@ export async function seedIncomeTransactions(
         accountMap.get(income.account) ?? accountMap.get(CURRENT_ACCOUNT_NAME) ?? null;
       if (!accountId) continue;
 
-      const daysInMonth = new Date(year, month, 0).getDate();
+      const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
       const day = Math.min(income.day, daysInMonth);
       const transactionDate = specificDate(year, month, day);
       if (!transactionDate) continue;
 
       const createdAt = new Date(transactionDate);
-      createdAt.setHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 4), 0, 0, 0);
+      createdAt.setUTCHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 4), 0, 0, 0);
 
       await db.insert(transactions).values({
         id: seedId(),
@@ -227,7 +227,7 @@ export async function seedExpenseTransactions(
       if (!transactionDate) continue;
 
       const createdAt = new Date(transactionDate);
-      createdAt.setHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 6), 0, 0, 0);
+      createdAt.setUTCHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 6), 0, 0, 0);
 
       await db.insert(transactions).values({
         id: seedId(),
@@ -252,7 +252,7 @@ export async function seedExpenseTransactions(
       minDailyAmount,
       maxDailyAmount
     );
-    const daysInMonth = new Date(year, month, 0).getDate();
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
 
     for (let index = 0; index < dailyAmounts.length; index++) {
       const dailyTemplate = pickOne(DAILY_LIVING_EXPENSES);
@@ -274,7 +274,7 @@ export async function seedExpenseTransactions(
       if (!transactionDate) continue;
 
       const createdAt = new Date(transactionDate);
-      createdAt.setHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 10), 0, 0, 0);
+      createdAt.setUTCHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 10), 0, 0, 0);
 
       await db.insert(transactions).values({
         id: seedId(),
@@ -322,7 +322,7 @@ export async function seedTransferTransactions(
       if (!transactionDate) continue;
 
       const createdAt = new Date(transactionDate);
-      createdAt.setHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 8), 0, 0, 0);
+      createdAt.setUTCHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 8), 0, 0, 0);
 
       await db.insert(transactions).values({
         id: seedId(),
@@ -366,7 +366,7 @@ export async function seedMemberTransactions(
   const memberAccountNames = ['GoPay', 'OVO', 'Mandiri Credit Card'];
 
   for (const { year, month } of months) {
-    const daysInMonth = new Date(year, month, 0).getDate();
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
 
     for (let day = 2; day <= daysInMonth; day += 3 + Math.floor(seedRandom() * 4)) {
       const categoryName = pickOne([
@@ -383,7 +383,7 @@ export async function seedMemberTransactions(
       if (!transactionDate) continue;
 
       const createdAt = new Date(transactionDate);
-      createdAt.setHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 10), 0, 0, 0);
+      createdAt.setUTCHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 10), 0, 0, 0);
 
       const descriptions: Record<string, string[]> = {
         'Food & Groceries': ['Fruit Shop', 'Supermarket', 'Bakery', 'Milk Refill'],

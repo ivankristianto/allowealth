@@ -77,7 +77,7 @@ export async function seedTransactionAuditLogs(
     const editDate = new Date(
       t.created_at instanceof Date ? t.created_at.getTime() : Number(t.created_at)
     );
-    editDate.setDate(editDate.getDate() + 1 + Math.floor(seedRandom() * 3));
+    editDate.setUTCDate(editDate.getUTCDate() + 1 + Math.floor(seedRandom() * 3));
 
     await db.insert(auditLogs).values({
       id: seedId(),
@@ -100,7 +100,7 @@ export async function seedTransactionAuditLogs(
 
     if (seedRandom() > 0.5) {
       const secondEditDate = new Date(editDate);
-      secondEditDate.setHours(secondEditDate.getHours() + 2);
+      secondEditDate.setUTCHours(secondEditDate.getUTCHours() + 2);
       const newDesc = `${t.description || 'Transaction'} (updated)`;
 
       await db.insert(auditLogs).values({
@@ -129,7 +129,7 @@ export async function seedTransactionAuditLogs(
     const deleteDate = new Date(
       t.created_at instanceof Date ? t.created_at.getTime() : Number(t.created_at)
     );
-    deleteDate.setDate(deleteDate.getDate() + 5);
+    deleteDate.setUTCDate(deleteDate.getUTCDate() + 5);
 
     await db.insert(auditLogs).values({
       id: seedId(),

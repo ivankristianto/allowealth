@@ -479,7 +479,7 @@ export async function seedBulkTransactions(
   for (let i = 0; i < secondUserTransactionCount; i++) {
     const catId = expenseCategoryIds[i % expenseCategoryIds.length];
     const accountId = paymentAccountIds[i % paymentAccountIds.length];
-    const txDate = utcDay(now.getFullYear(), now.getMonth() + 1, 1 + (i % 28));
+    const txDate = utcDay(now.getUTCFullYear(), now.getUTCMonth() + 1, 1 + (i % 28));
 
     batch.push({
       id: seedId(),

@@ -40,7 +40,7 @@ export async function seedFireAnalytics(
 
   const settings: FireSettings = {
     ...FIRE_SETTINGS_DEFAULTS,
-    birth_year: now.getFullYear() - 38,
+    birth_year: now.getUTCFullYear() - 38,
     target_fire_age: 50,
     default_fx_rate: withDemoRates ? '16000' : null,
     classification_reviewed: [],
