@@ -1,6 +1,6 @@
 import type { DepositTerm } from '@/lib/contracts/time-deposit';
 import { formatUpdatedDate } from '@/lib/utils/account-row';
-import { addMonths, lastDayOfMonth, monthOfDate } from '@/lib/finance/months';
+import { shiftDate } from '@/lib/finance/months';
 
 export interface DepositRowLabels {
   meta: string;
@@ -65,12 +65,7 @@ export function depositDialogData(
   };
 }
 
-export function maturityAfter(startIso: string, months: number): string {
-  const month = addMonths(monthOfDate(startIso), months);
-  const wanted = `${month}-${startIso.slice(8, 10)}`;
-  const lastDay = lastDayOfMonth(month);
-  return wanted > lastDay ? lastDay : wanted;
-}
+export const maturityAfter = shiftDate;
 
 export function defaultInterestCategory(categories: Array<{ id: string; name: string }>): string {
   return (

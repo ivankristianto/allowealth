@@ -13,8 +13,7 @@ import {
   type DepositTermsInput,
   type RolloverDepositInput,
 } from '@/lib/contracts/time-deposit';
-import { daysBetween, monthOfDate } from '@/lib/finance/months';
-import { shiftDate } from '@/lib/finance/schedule';
+import { daysBetween, monthOfDate, shiftDate } from '@/lib/finance/months';
 import { decimalCompare } from '@/lib/utils/decimal';
 import { normalizeAmount } from '@/lib/validation/amount';
 import type { AccountService, CreateAccountInput } from './account.service';
@@ -177,6 +176,11 @@ export class TimeDepositService {
     }
     if (!schedule?.maturity_date) refuse('Add the terms of this deposit first');
     if (schedule.maturity_date > today) refuse('This deposit has not matured yet');
+    const maturityMonth = monthOfDate(schedule.maturity_date);
+    const { payments } = await this.schedules.listOpenPayments(workspaceId, { accountId }, now);
+    if (payments.some((payment) => payment.recordable && payment.month < maturityMonth)) {
+      refuse('Record the open interest payments of this term on Schedule first', 409);
+    }
     return { account, schedule: schedule as ScheduleRow & { maturity_date: string }, today };
   }
 

@@ -62,3 +62,33 @@ CloseDepositRequest:
       nullable: true
       allOf:
         - $ref: '#/MaturityInterest'
+RolloverDepositResult:
+  type: object
+  required: [account_id, purchase_date, maturity_date, interest_transaction_id]
+  properties:
+    account_id:
+      type: string
+    purchase_date:
+      type: string
+      format: date
+      description: Start of the new term, the old maturity date.
+    maturity_date:
+      type: string
+      format: date
+    interest_transaction_id:
+      type: string
+      nullable: true
+      description: The income transaction recorded for the finished term, when `interest` was sent.
+CloseDepositResult:
+  type: object
+  required: [account_id, transfer_transaction_id, interest_transaction_id]
+  properties:
+    account_id:
+      type: string
+    transfer_transaction_id:
+      type: string
+      nullable: true
+      description: The transfer of the balance; null when the balance was already zero.
+    interest_transaction_id:
+      type: string
+      nullable: true

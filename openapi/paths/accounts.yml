@@ -502,6 +502,15 @@ paths:
       responses:
         '200':
           description: Next term started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '../schemas/TimeDeposit.yml#/RolloverDepositResult'
         '400':
           description: Not a time deposit, not matured, closed, or invalid terms
           content:
@@ -513,7 +522,13 @@ paths:
         '404':
           $ref: '../responses/common.yml#/NotFound'
         '409':
-          description: The maturity month's interest is already recorded or cannot be recorded
+          description: >-
+            An earlier month of the term is still open on Schedule, or the maturity month's
+            interest is already recorded or cannot be recorded
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
   /api/accounts/{id}/time-deposit/close:
     post:
       tags: [Accounts]
@@ -535,6 +550,15 @@ paths:
       responses:
         '200':
           description: Deposit closed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '../schemas/TimeDeposit.yml#/CloseDepositResult'
         '400':
           description: Not a time deposit, not matured, already closed, or the receiving account is not a liquid account in its currency
           content:
@@ -546,7 +570,13 @@ paths:
         '404':
           $ref: '../responses/common.yml#/NotFound'
         '409':
-          description: The maturity month's interest is already recorded or cannot be recorded
+          description: >-
+            An earlier month of the term is still open on Schedule, or the maturity month's
+            interest is already recorded or cannot be recorded
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
   /api/accounts/{id}/close:
     post:
       tags: [Accounts]

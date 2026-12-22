@@ -35,6 +35,12 @@ function readJson<T>(value: string | undefined, fallback: T): T {
   }
 }
 
+function shiftDay(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 function formatDay(isoDate: string): string {
   return new Date(`${isoDate}T00:00:00`).toLocaleDateString('en-GB', {
     day: 'numeric',
@@ -49,17 +55,24 @@ export function fillAccountOptions(
   currency: string,
   selectedId: string
 ): void {
-  select.replaceChildren(
-    ...accounts
-      .filter((account) => account.currency === currency)
-      .map((account) => {
-        const option = document.createElement('option');
-        option.value = account.id;
-        option.textContent = account.name;
-        option.selected = account.id === selectedId;
-        return option;
-      })
-  );
+  const options = accounts
+    .filter((account) => account.currency === currency)
+    .map((account) => {
+      const option = document.createElement('option');
+      option.value = account.id;
+      option.textContent = account.name;
+      option.selected = account.id === selectedId;
+      return option;
+    });
+  if (!options.some((option) => option.selected)) {
+    const choose = document.createElement('option');
+    choose.value = '';
+    choose.textContent = 'Choose an account';
+    choose.selected = true;
+    choose.disabled = true;
+    options.unshift(choose);
+  }
+  select.replaceChildren(...options);
 }
 
 export function rolloverBody(form: FormData, currency: Currency, withInterest: boolean) {
@@ -142,8 +155,9 @@ function open(kind: Kind, deposit: DepositDialogData, root: HTMLElement): void {
     const chosen =
       preset ?? form.querySelector<HTMLInputElement>('input[name="term"][value="date"]');
     if (chosen) chosen.checked = true;
+    form.dataset.termStart = deposit.maturityDate;
     if (maturity) {
-      maturity.min = deposit.maturityDate;
+      maturity.min = shiftDay(deposit.maturityDate, 1);
       maturity.value = maturityAfter(deposit.maturityDate, deposit.termMonths);
     }
   }
@@ -168,6 +182,15 @@ async function submit(kind: Kind, form: HTMLFormElement): Promise<void> {
       ? rolloverBody(data, currency, withInterest)
       : closeBody(data, currency, withInterest);
   const error = form.querySelector<HTMLElement>('[data-deposit-error]');
+  const landing = form.querySelector<HTMLSelectElement>('[data-deposit-accounts-select]');
+  if (landing && !landing.disabled && !landing.closest('fieldset:disabled') && !landing.value) {
+    if (error) {
+      error.textContent = 'Choose the account the money goes to.';
+      error.classList.remove('hidden');
+    }
+    landing.focus();
+    return;
+  }
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
   if (button) button.disabled = true;
   const [{ csrfFetch }, { addToast }, { announceAccountsChanged }] = await Promise.all([
@@ -238,7 +261,8 @@ export function initTimeDepositDialogs(): void {
         const date = rollover.querySelector<HTMLInputElement>('input[name="term"][value="date"]');
         if (date) date.checked = true;
       } else if (input.name === 'term' && input.value !== 'date' && maturity) {
-        maturity.value = maturityAfter(maturity.min, Number(input.value));
+        const start = rollover.dataset.termStart;
+        if (start) maturity.value = maturityAfter(start, Number(input.value));
       }
     });
 

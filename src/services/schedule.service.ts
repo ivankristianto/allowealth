@@ -1587,8 +1587,7 @@ export class ScheduleService {
     const holdingAlias = this.holdingAccounts;
     const receiptMonth = sql<string>`COALESCE(${scheduleReceipts.due_month}, strftime('%Y-%m', ${transactions.transaction_date}, 'unixepoch'))`;
     const counts = this.countsAsReceipt(payment.capitalGainCategoryIds);
-    // Another request may have recorded or linked this month since the read above
-    const taken = tx
+    const takenSinceTheChecks = tx
       .select({ id: scheduleReceipts.transaction_id })
       .from(scheduleReceipts)
       .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
@@ -1604,7 +1603,7 @@ export class ScheduleService {
         )
       )
       .get();
-    if (taken) {
+    if (takenSinceTheChecks) {
       throw new ScheduleServiceError(
         ServiceErrorCode.CONFLICT,
         'A receipt already counts for this month',

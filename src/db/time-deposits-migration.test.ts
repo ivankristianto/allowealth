@@ -18,6 +18,7 @@ describe('0022_time_deposits', () => {
   const raw = memory.raw;
   const filed = createFinanceFixture('ws-filed', memory);
   const fresh = createFinanceFixture('ws-fresh', memory);
+  const plural = createFinanceFixture('ws-plural', memory);
   createFinanceFixture('ws-unverified', memory);
 
   const addCategory = (ws: string, owner: string, name: string, order: number, system = true) => {
@@ -30,7 +31,7 @@ describe('0022_time_deposits', () => {
     return id;
   };
   const categoryIds = new Map<string, string>();
-  for (const fixture of [filed, fresh]) {
+  for (const fixture of [filed, fresh, plural]) {
     for (const [name, order] of OLD_DEFAULTS) {
       categoryIds.set(
         `${fixture.workspaceId}:${name}`,
@@ -39,6 +40,7 @@ describe('0022_time_deposits', () => {
     }
   }
   const customDeposits = addCategory('ws-filed', filed.userId, 'Time Deposit', 0, false);
+  const pluralDeposits = addCategory('ws-plural', plural.userId, 'time deposits', 0, false);
   const other = categoryIds.get('ws-filed:Other')!;
 
   const account = (name: string, type: string, categoryId: string | null) => {
@@ -103,6 +105,22 @@ describe('0022_time_deposits', () => {
       )
       .get() as { id: string };
     expect(id).toMatch(/^[A-Za-z0-9_-]{21}$/);
+  });
+
+  test('a custom category named in another case or the plural becomes the default one', () => {
+    expect(categories('ws-plural')).toEqual([
+      { name: 'Bank Account', sort_order: 1, is_system: 1 },
+      { name: 'Time Deposit', sort_order: 2, is_system: 1 },
+      { name: 'E-Wallet', sort_order: 3, is_system: 1 },
+      { name: 'Other', sort_order: 8, is_system: 1 },
+      { name: 'Loan', sort_order: 11, is_system: 1 },
+    ]);
+    const { id } = raw
+      .query(
+        `SELECT id FROM account_categories WHERE workspace_id = 'ws-plural' AND name = 'Time Deposit'`
+      )
+      .get() as { id: string };
+    expect(id).toBe(pluralDeposits);
   });
 
   test('a workspace that has no categories yet is left for its first sign-in to seed', () => {

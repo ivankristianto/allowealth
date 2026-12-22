@@ -738,7 +738,7 @@ export class AccountService {
     if (fromAccount.status === 'closed' || toAccount.status === 'closed') {
       throw new AccountServiceError(
         ServiceErrorCode.ACCOUNT_CLOSED,
-        'Cannot transfer — one or both accounts are deactivated',
+        'Cannot transfer: one or both accounts are deactivated',
         400
       );
     }

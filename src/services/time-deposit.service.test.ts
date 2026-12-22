@@ -197,6 +197,28 @@ describe('time deposits', () => {
       });
     });
 
+    test('waits until the earlier open months of the term are recorded', async () => {
+      const { id } = await createDeposit({
+        frequency: 'monthly',
+        purchase_date: '2026-06-05',
+        maturity_date: '2026-12-05',
+      });
+      const roll = () =>
+        deposits.rollover(
+          ws,
+          user,
+          id,
+          { maturity_date: '2027-03-05', coupon_rate_pct: '4', interest: null },
+          NOW
+        );
+
+      expect(await refusal(roll)).toBeInstanceOf(ServiceError);
+      expect(scheduleOf(id)?.purchase_date).toBe('2026-06-05');
+
+      await linkInterest(id, '2026-11-05', '509589');
+      expect(await refusal(roll)).toBeNull();
+    });
+
     test("the new term's rate outranks a rate change of the finished term", async () => {
       const { id } = await createDeposit({
         frequency: 'monthly',
@@ -204,6 +226,7 @@ describe('time deposits', () => {
         maturity_date: '2026-12-05',
       });
       await schedules.addRateStep(ws, id, { effective_from: '2026-09-05', rate_pct: '6.5' });
+      await linkInterest(id, '2026-11-05', '541667');
 
       await deposits.rollover(
         ws,

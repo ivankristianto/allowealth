@@ -10,8 +10,22 @@ WHERE `is_system` = 1
   );
 --> statement-breakpoint
 UPDATE `account_categories`
-SET `is_system` = 1, `sort_order` = 2, `updated_at` = unixepoch()
-WHERE `name` = 'Time Deposit' AND `is_system` = 0 AND `is_liability` = 0;
+SET `name` = 'Time Deposit', `is_system` = 1, `sort_order` = 2, `updated_at` = unixepoch()
+WHERE `rowid` = (
+    SELECT c.`rowid` FROM `account_categories` c
+    WHERE c.`workspace_id` = `account_categories`.`workspace_id`
+      AND c.`is_system` = 0
+      AND c.`is_liability` = 0
+      AND lower(trim(c.`name`)) IN ('time deposit', 'time deposits')
+    ORDER BY c.`name` = 'Time Deposit' DESC, c.`rowid`
+    LIMIT 1
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM `account_categories` td
+    WHERE td.`workspace_id` = `account_categories`.`workspace_id`
+      AND td.`name` = 'Time Deposit'
+      AND td.`rowid` <> `account_categories`.`rowid`
+  );
 --> statement-breakpoint
 INSERT INTO `account_categories`
   (`id`, `workspace_id`, `created_by_user_id`, `name`, `description`, `is_liability`, `is_system`, `sort_order`, `created_at`, `updated_at`)
