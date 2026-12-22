@@ -126,7 +126,9 @@ export function summarizeAccounts(accounts: AccountOutput[], currencies: Currenc
     accountTotalsByCurrency: calculateAccountTotalsByCurrency(accounts, currencies),
     debtTotalsByCurrency: calculateDebtTotalsByCurrency(accounts, currencies),
     allocationCurrency,
-    accountAllocation: calculateAccountAllocation(accounts, allocationCurrency),
+    accountAllocation: allocationCurrency
+      ? calculateAccountAllocation(accounts, allocationCurrency)
+      : [],
     latestUpdate: accounts.reduce<Date | null>((latest, account) => {
       const updated = new Date(account.last_updated);
       return !latest || updated > latest ? updated : latest;

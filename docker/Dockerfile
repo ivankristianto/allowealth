@@ -1,11 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# Keep in step with .bun-version; a guard test fails when they drift
-ARG BUN_VERSION=1.4.4
-
 # ─── Stage 1: Install ALL dependencies (needed for build) ───────────────────
-# TODO: pin to sha256 digest for reproducible builds
-FROM oven/bun:${BUN_VERSION} AS deps
+FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d AS deps
 WORKDIR /app
 
 COPY package.json bun.lock ./
@@ -13,8 +9,7 @@ RUN --mount=type=cache,target=/home/bun/.bun/install/cache \
     bun install --frozen-lockfile
 
 # ─── Stage 2: Build ──────────────────────────────────────────────────────────
-# TODO: pin to sha256 digest for reproducible builds
-FROM oven/bun:${BUN_VERSION} AS build
+FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d AS build
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
@@ -28,8 +23,7 @@ RUN bun run build
 RUN bun run build:scripts
 
 # ─── Stage 3: Production dependencies only ──────────────────────────────────
-# TODO: pin to sha256 digest for reproducible builds
-FROM oven/bun:${BUN_VERSION} AS prod-deps
+FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d AS prod-deps
 WORKDIR /app
 
 COPY package.json bun.lock ./
@@ -39,8 +33,7 @@ RUN --mount=type=cache,target=/home/bun/.bun/install/cache \
     rm -rf node_modules/@libsql node_modules/libsql
 
 # ─── Stage 4: Runtime ────────────────────────────────────────────────────────
-# TODO: pin to sha256 digest for reproducible builds
-FROM oven/bun:${BUN_VERSION}-slim AS runtime
+FROM oven/bun:1.4.4-slim@sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4 AS runtime
 
 LABEL org.opencontainers.image.title="Allowealth"
 LABEL org.opencontainers.image.description="Personal and family financial application"

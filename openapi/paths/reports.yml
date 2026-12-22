@@ -1,7 +1,4 @@
 # Report endpoint paths
-# P2: TODO - Add description notes about dynamic error message values (e.g., "Invalid month: {value}")
-# P2: TODO - Add separate example for yearly period format validation error
-# P3: TODO - Consider adding rate limiting documentation to security section
 paths:
   /api/reports:
     get:
@@ -23,7 +20,8 @@ paths:
         `user_id`. The first failure returns 400 with one of these codes:
         `INVALID_PARTIAL`, `INVALID_RANGE`, `MISSING_PERIOD`,
         `INVALID_PERIOD_FORMAT`, `INVALID_MONTH`, `INVALID_YEAR`,
-        `INVALID_CURRENCY`, `INVALID_USER_ID`.
+        `INVALID_CURRENCY`, `INVALID_USER_ID`. Period validation messages can
+        include the submitted value. Use the error code for programmatic handling.
 
         **Report Types:**
         - Monthly: one month (`period=YYYY-MM`)
@@ -177,6 +175,12 @@ paths:
                     success: false
                     error:
                       message: "Invalid monthly period format. Expected 'YYYY-MM', got '2026-3'."
+                      code: "INVALID_PERIOD_FORMAT"
+                invalidYearlyPeriod:
+                  value:
+                    success: false
+                    error:
+                      message: "Invalid yearly period format. Expected 'YYYY', got '2026-03'."
                       code: "INVALID_PERIOD_FORMAT"
                 invalidMonth:
                   value:

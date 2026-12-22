@@ -160,6 +160,17 @@ export const colors = {
   },
 } as const;
 
+export const EXPENSE_CHART_COLORS = [
+  colors.accent,
+  '#3b82f6',
+  '#10b981',
+  '#f59e0b',
+  '#ef4444',
+  '#ec4899',
+  '#8b5cf6',
+  '#06b6d4',
+] as const;
+
 /**
  * Category color map for chart/icon backgrounds
  * Returns a semantic class that follows the theme

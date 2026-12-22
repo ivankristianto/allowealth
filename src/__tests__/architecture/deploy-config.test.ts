@@ -42,14 +42,22 @@ describe('bun version', () => {
     expect(pkg.packageManager).toBe(`bun@${pinned}`);
   });
 
-  it('the Dockerfile builds every stage on the pinned version', () => {
+  it('the Dockerfile pins the Bun version and base image digests', () => {
     const dockerfile = read('docker/Dockerfile');
     const fromLines = dockerfile.split('\n').filter((line) => line.startsWith('FROM '));
 
-    expect(dockerfile).toContain(`ARG BUN_VERSION=${pinned}\n`);
-    expect(fromLines.length).toBeGreaterThan(0);
-    for (const line of fromLines) {
-      expect(line).toMatch(/^FROM oven\/bun:\$\{BUN_VERSION\}(-slim)? AS /);
+    const references = fromLines.map((line) => line.split(' ')[1] ?? '');
+    const referencePattern = new RegExp(
+      `^oven/bun:${pinned.replaceAll('.', '\\.')}(-slim)?@sha256:[0-9a-f]{64}$`
+    );
+
+    expect(new Set(references).size).toBe(2);
+    expect(references.some((reference) => reference.startsWith(`oven/bun:${pinned}-slim@`))).toBe(
+      true
+    );
+    expect(references.some((reference) => reference.startsWith(`oven/bun:${pinned}@`))).toBe(true);
+    for (const reference of references) {
+      expect(reference).toMatch(referencePattern);
     }
   });
 

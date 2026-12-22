@@ -51,7 +51,7 @@ export function getAccountTypeColor(type: string, index?: number): string {
 export interface AccountAllocationItem {
   type: string;
   percentage: number;
-  totalIdr: number;
+  amount: number;
   color: string;
 }
 
@@ -63,94 +63,35 @@ function getAccountGroupLabel(account: AccountOutput): string {
   return account.category_name || formatTypeForDisplay(account.type);
 }
 
-/**
- * @TODO: Wire with backend - Get actual exchange rate from API
- * Default exchange rate for IDR to USD conversion
- */
-const IDR_TO_USD_RATE = 15000;
-
-/**
- * Convert amount between currencies
- * @TODO: Wire with backend - Use real-time exchange rates
- */
-export function convertToIdr(amount: number, currency: Currency): number {
-  return currency === 'IDR' ? amount : amount * IDR_TO_USD_RATE;
-}
-
-/**
- * Convert IDR to USD
- * @TODO: Wire with backend - Use real-time exchange rates
- */
-export function convertIdrToUsd(amountIdr: number): number {
-  return amountIdr / IDR_TO_USD_RATE;
-}
-
-/**
- * Calculate account allocation distribution by type.
- * Optionally scoped to a single currency to avoid cross-currency mixing.
- *
- * @param accounts - Array of accounts
- * @returns Array of allocation items sorted by percentage (largest first)
- */
 export function calculateAccountAllocation(
   accounts: AccountOutput[],
-  currencyFilter?: Currency
+  currency: Currency
 ): AccountAllocationItem[] {
-  if (!accounts || accounts.length === 0) {
-    return [];
-  }
-
-  const typeGroups: Record<
-    string,
-    { key: string; label: string; totalIdr: number; accounts: AccountOutput[] }
-  > = {};
+  const groups = new Map<string, { label: string; amount: number }>();
 
   for (const account of accounts) {
-    if (currencyFilter && account.currency !== currencyFilter) continue;
+    if (account.currency !== currency || account.account_class === 'debt') continue;
 
     const balance = parseFloat(account.balance || '0');
-    if (isNaN(balance) || balance <= 0) continue;
+    if (!Number.isFinite(balance) || balance <= 0) continue;
 
-    // Exclude debt accounts from allocation chart
-    if (account.account_class === 'debt') continue;
-
-    const balanceInIdr = convertToIdr(balance, account.currency);
-
-    const groupKey = getAccountGroupKey(account);
-    const groupLabel = getAccountGroupLabel(account);
-
-    if (!typeGroups[groupKey]) {
-      typeGroups[groupKey] = {
-        key: groupKey,
-        label: groupLabel,
-        totalIdr: 0,
-        accounts: [],
-      };
-    }
-
-    typeGroups[groupKey].totalIdr += balanceInIdr;
-    typeGroups[groupKey].accounts.push(account);
+    const key = getAccountGroupKey(account);
+    const group = groups.get(key);
+    if (group) group.amount += balance;
+    else groups.set(key, { label: getAccountGroupLabel(account), amount: balance });
   }
 
-  const totalAccountsIdr = Object.values(typeGroups).reduce(
-    (sum, group) => sum + group.totalIdr,
-    0
-  );
+  const entries = [...groups.entries()];
+  const total = entries.reduce((sum, [, group]) => sum + group.amount, 0);
 
-  if (totalAccountsIdr === 0) {
-    return [];
-  }
-
-  const allocation = Object.values(typeGroups)
-    .map((group, index) => ({
+  return entries
+    .map(([key, group], index) => ({
       type: group.label,
-      percentage: Math.round((group.totalIdr / totalAccountsIdr) * 100),
-      totalIdr: group.totalIdr,
-      color: getAccountTypeColor(group.key, index),
+      percentage: Math.round((group.amount / total) * 100),
+      amount: group.amount,
+      color: getAccountTypeColor(key, index),
     }))
     .sort((a, b) => b.percentage - a.percentage);
-
-  return allocation;
 }
 
 /**

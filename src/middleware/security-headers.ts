@@ -80,11 +80,7 @@ function cloneHeaders(response: Response): Headers {
   return headers;
 }
 
-// TODO(ALL-62): Astro security.csp is enabled in astro.config.ts (hash-based).
-// This middleware currently overwrites Astro's CSP header with a nonce-based one.
-// To fully migrate to Astro native CSP: validate all inline scripts can be
-// statically hashed, then remove this middleware's CSP logic and the nonce
-// generation. See docs/superpowers/specs/2026-03-21-astro-6-upgrade-design.md.
+// CSP frame-ancestors requires an HTTP header. https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors
 // ---------- Middleware ----------
 
 export const securityHeaders: MiddlewareHandler = async (context, next) => {

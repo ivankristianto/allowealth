@@ -16,6 +16,7 @@
 import Card from '@/components/atoms/Card.astro';
 import StatLabel from '@/components/atoms/StatLabel.astro';
 import Skeleton from '@/components/atoms/Skeleton.astro';
+import { EXPENSE_CHART_COLORS } from '@/lib/tokens';
 
 export interface ExpenseCategory {
   name: string;
@@ -47,25 +48,12 @@ const {
   className = '',
 } = Astro.props;
 
-// @TODO: P1 - Move chart colors to design tokens (@/lib/tokens)
-// Chart colors from design system (v1.1.0 - Forest Green)
-const DEFAULT_COLORS = [
-  '#15803d', // forest - Utilities (accent)
-  '#3b82f6', // blue - Groceries/Dining
-  '#10b981', // emerald - Health
-  '#f59e0b', // amber - Transport
-  '#ef4444', // red - Entertainment
-  '#ec4899', // pink - Other categories
-  '#8b5cf6', // purple
-  '#06b6d4',
-];
-
 const total = data.reduce((sum, item) => sum + item.value, 0);
 
 const dataWithPercentage = data.map((item, index) => ({
   ...item,
   percentage: total > 0 ? ((item.value / total) * 100).toFixed(1) : '0',
-  color: item.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length],
+  color: item.color || EXPENSE_CHART_COLORS[index % EXPENSE_CHART_COLORS.length],
 }));
 
 // Serialize data for client-side script with XSS prevention
@@ -73,7 +61,7 @@ const serializedData = JSON.stringify(dataWithPercentage)
   .replace(/</g, '\\u003c')
   .replace(/>/g, '\\u003e')
   .replace(/&/g, '\\u0026');
-const serializedColors = JSON.stringify(DEFAULT_COLORS)
+const serializedColors = JSON.stringify(EXPENSE_CHART_COLORS)
   .replace(/</g, '\\u003c')
   .replace(/>/g, '\\u003e')
   .replace(/&/g, '\\u0026');
