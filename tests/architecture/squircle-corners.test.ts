@@ -7,9 +7,15 @@ const globals = readFileSync('src/styles/globals.css', 'utf8');
 const squircleBlock = (): string => {
   const start = globals.indexOf('@supports (corner-shape: squircle)');
   expect(start).toBeGreaterThan(-1);
-  const end = globals.indexOf('\n}\n', start);
-  return globals.slice(start, end);
+  return globals.slice(start, globals.indexOf('\n}\n', start));
 };
+
+const DECLARATION = 'corner-shape: var(--corner-shape);';
+
+const ruleSelectors = (block: string): string[] =>
+  [...block.matchAll(/([^{}]+)\{\s*([^{}]*)\}/g)]
+    .filter(([, , body]) => body.trim() === DECLARATION)
+    .map(([, selector]) => selector.trim());
 
 describe('squircle corners', () => {
   it('defines the corner-shape token', () => {
@@ -22,20 +28,30 @@ describe('squircle corners', () => {
     "[class*='rounded-2xl']",
     "[class*='rounded-3xl']",
     "[class*='rounded-card']",
+    "[class*='rounded-t-[var(--radius-card)]']",
+    ".card:not([class*='rounded-'])",
     '.modal',
     '.alert',
-    '.select::picker(select)',
+    '.table',
+    '.dashboard-rank-other > summary',
   ])('draws %s as a squircle where supported', (selector) => {
-    const block = squircleBlock();
-    expect(block).toContain(selector);
-    expect(block).toContain('corner-shape: var(--corner-shape);');
+    const [main] = ruleSelectors(squircleBlock());
+    expect(main).toContain(selector);
+    expect(main).toEndWith(":not(.badge, [class*='rounded-full'])");
   });
 
-  it('keeps pills and circles round', () => {
+  it('keeps the picker in its own @supports so an unknown ::picker cannot drop the main rule', () => {
     const block = squircleBlock();
-    expect(block).toContain(":not(.badge, [class*='rounded-full'])");
+    expect(block).toMatch(
+      /@supports selector\(::picker\(select\)\) \{\s*\.select::picker\(select\) \{\s*corner-shape: var\(--corner-shape\);/
+    );
+    expect(ruleSelectors(block)[0]).not.toContain('::picker');
+  });
+
+  it('keeps pills, circles and radii under 8px round', () => {
+    const block = squircleBlock();
     expect(block).not.toContain('.button-circle');
-    expect(block).not.toMatch(/\[class\*='rounded-(sm|md|xs)'\]/);
+    expect(block).not.toMatch(/\[class\*='rounded-(sm|md|xs|full)'\],/);
   });
 
   it('sets no radius inside the block, so unsupported browsers draw the same size', () => {

@@ -350,7 +350,7 @@ Inter for text, the SF Mono stack for figures (section 3). The scale is Tailwind
 
 ### Radius
 
-Tailwind's scale, with `rounded-sm` at 2px. Fields are square (0). Buttons declare `rounded-lg` to `rounded-2xl` explicitly. Cards use `rounded-card` (12px) or `rounded-card-lg` (20px); at a breakpoint use the utility equivalent (`md:rounded-xl`).
+Tailwind's scale, with `rounded-sm` at 2px. Field classes (`.input`, `.select`, `.textarea`) set no radius, so a bare field is square; most call sites add `rounded-lg` or larger. Buttons declare `rounded-lg` to `rounded-2xl` explicitly. Cards use `rounded-card` (12px) or `rounded-card-lg` (20px); at a breakpoint use the utility equivalent (`md:rounded-xl`).
 
 From `rounded-lg` (8px) up, corners draw as a squircle where the browser supports `corner-shape` (the `--corner-shape` token, from the ik2 brand tokens v0.5.0). Other browsers keep a round corner at the same radius. Pills and circles (`rounded-full`, `.badge`) stay round. [design-system/01-foundations.md](design-system/01-foundations.md#border-radius) lists the radii.
 
