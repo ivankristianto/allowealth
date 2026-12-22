@@ -68,7 +68,7 @@ const depositInput =
 const depositSelect =
   'select w-full rounded-xl border border-edge bg-surface-raised font-semibold text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent';
 const termChip =
-  'flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-edge bg-surface px-2 text-sm font-semibold text-ink has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-2 has-focus-visible:outline-accent';
+  'flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl border border-edge bg-surface px-1 text-sm font-semibold text-ink has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-2 has-focus-visible:outline-accent';
 const title = isEditMode ? 'Edit Account' : 'Register Account';
 const subtitle = isEditMode
   ? 'Update the details of your account.'
@@ -378,7 +378,7 @@ import Button from '@/components/atoms/Button.astro';
               data-deposit-payout
             ></select>
             <p id={`${id}-deposit-payout-hint`} class="ml-1 text-sm text-ink-muted">
-              The amount above is the principal. Schedule shows the interest each term.
+              Amount Placed is the principal. Schedule shows the interest each term.
             </p>
           </div>
         </fieldset>
