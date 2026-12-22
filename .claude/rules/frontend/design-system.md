@@ -304,7 +304,7 @@ Native controls and helpers:
 ```
 
 - ✅ **Format displayed money with `formatCurrency` or `formatExactCurrency` (`@/lib/formatting/currency`, or `currency-client` in client scripts), or a helper built on them** - they apply the workspace Hide decimals setting; a new formatter takes its fraction digits from `displayDecimals(currency)`
-- ❌ **Display money with `toLocaleString()` or an `Intl.NumberFormat` whose fraction digits come from anywhere but `displayDecimals(currency)`** - the amount ignores Hide decimals; amount inputs (`@/lib/formatting/amount-input`) keep every digit on purpose
+- ❌ **Display a money amount with `toLocaleString()`, or with a fraction digit count other than `displayDecimals(currency)`** - the amount ignores Hide decimals; amount inputs (`@/lib/formatting/amount-input`) and scaled forms (compact, thousands, K/M/B ticks) are exempt
 
 ### Loading State
 
