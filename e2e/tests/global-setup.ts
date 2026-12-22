@@ -3,6 +3,7 @@ import { execSync } from 'child_process';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { E2E_BASE_URL } from '../helpers/server-url';
+import { E2E_SEED_MONTHS } from '../helpers/test-data';
 
 const E2E_CAPTCHA_TOKEN = process.env.E2E_TURNSTILE_TOKEN;
 
@@ -67,7 +68,7 @@ setup('reset database', async () => {
 
   // eslint-disable-next-line no-console -- Informational output for test setup
   console.info('🌱 Seeding database...');
-  execSync('bun run db:seed --yes', {
+  execSync(`bun run db:seed --yes --months=${E2E_SEED_MONTHS}`, {
     cwd: PROJECT_ROOT,
     env: { ...process.env, DATABASE_URL: 'db/.e2e.db' },
     stdio: 'inherit',
@@ -80,8 +81,6 @@ setup('reset database', async () => {
 /**
  * Global setup for E2E tests.
  * Authenticates with demo user and saves session state.
- *
- * Credentials must match src/db/seed.ts DEMO_USER configuration.
  */
 setup('authenticate', async ({ page }) => {
   // Timeout for authentication (E2E uses lighter Argon2 params for speed)

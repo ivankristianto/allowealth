@@ -1,3 +1,4 @@
+import { seedRandom } from './run';
 export type BaseScale = 'primary' | 'secondary';
 
 /**
@@ -26,7 +27,10 @@ export function amt(
   currency: string = 'IDR',
   baseScale: BaseScale = 'primary'
 ): string {
-  const amount = scale(rawAmount, currency, baseScale);
+  return roundAmount(scale(rawAmount, currency, baseScale), currency);
+}
+
+export function roundAmount(amount: number, currency: string): string {
   if (currency === 'IDR') {
     return (Math.round(amount / 100) * 100).toString();
   }
@@ -39,7 +43,7 @@ export function randomAmount(
   currency: string = 'IDR',
   baseScale: BaseScale = 'primary'
 ): string {
-  const amount = min + Math.random() * (max - min);
+  const amount = min + seedRandom() * (max - min);
   return amt(amount, currency, baseScale);
 }
 

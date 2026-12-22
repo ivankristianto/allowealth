@@ -22,10 +22,6 @@ for arg in "$@"; do
   esac
 done
 
-if [ "${#seed_args[@]}" -eq 0 ]; then
-  seed_args=(--months=6)
-fi
-
 echo "Target: ${DB_PATH} in Docker volume ${VOLUME}"
 
 if [ "${confirmed}" != true ]; then
@@ -50,9 +46,12 @@ if ! docker image inspect allowealth-app >/dev/null 2>&1; then
   docker compose -f docker/docker-compose.yml build app
 fi
 
-guard_args=(--yes)
+run_args=(--yes)
 if [ "${forced}" = true ]; then
-  guard_args+=(--force)
+  run_args+=(--force)
+fi
+if [ "${#seed_args[@]}" -gt 0 ]; then
+  run_args+=("${seed_args[@]}")
 fi
 
 echo "Seeding demo data into ${DB_PATH} in Docker volume ${VOLUME}..."
@@ -61,4 +60,4 @@ docker run --rm --entrypoint bun \
   -v "${VOLUME}:/data" \
   -e ALLOW_SEED=true \
   -e DATABASE_URL="${DB_PATH}" \
-  allowealth-app /app/dist/scripts/seed.js "${guard_args[@]}" "${seed_args[@]}"
+  allowealth-app /app/dist/scripts/seed.js "${run_args[@]}"

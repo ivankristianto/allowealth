@@ -19,7 +19,7 @@ import {
 } from '@/db/schema';
 import { USER_META_KEYS } from '@/lib/constants/user-meta-keys';
 import { hashPassword } from '@/lib/auth/password';
-import { nanoid } from 'nanoid';
+import { seedId, seedRandom, seedNow } from '../lib/run';
 import { getTrailingMonths, specificDate, SEED_TIME_HOUR } from '../lib/dates';
 import { amt, approxAmt } from '../lib/amounts';
 import { EXPENSE_CATEGORIES } from '../data/categories';
@@ -45,7 +45,7 @@ export type FamilyMemberProfile = {
 
 function pickWeighted<T extends { weight: number }>(items: T[]): T {
   const total = items.reduce((sum, item) => sum + item.weight, 0);
-  let target = Math.random() * total;
+  let target = seedRandom() * total;
   for (const item of items) {
     target -= item.weight;
     if (target <= 0) return item;
@@ -56,7 +56,7 @@ function pickWeighted<T extends { weight: number }>(items: T[]): T {
 export async function seedStressFamilyMembers(
   workspaceId: string
 ): Promise<Array<{ id: string; label: string }>> {
-  const now = new Date();
+  const now = seedNow();
   const extraMembers = [
     { email: 'teen@example.com', name: 'Teen Child' },
     { email: 'youngest@example.com', name: 'Youngest Child' },
@@ -65,7 +65,7 @@ export async function seedStressFamilyMembers(
   const memberIds: Array<{ id: string; label: string }> = [];
 
   for (const member of extraMembers) {
-    const id = nanoid();
+    const id = seedId();
     await db.insert(users).values({
       id,
       workspace_id: workspaceId,
@@ -80,7 +80,7 @@ export async function seedStressFamilyMembers(
 
     await db.insert(userMeta).values([
       {
-        meta_id: nanoid(),
+        meta_id: seedId(),
         user_id: id,
         meta_key: USER_META_KEYS.SHOW_CONVERTED_TOTALS,
         meta_value: 'true',
@@ -88,7 +88,7 @@ export async function seedStressFamilyMembers(
         updated_at: now,
       },
       {
-        meta_id: nanoid(),
+        meta_id: seedId(),
         user_id: id,
         meta_key: USER_META_KEYS.SHOW_INDIVIDUAL_CURRENCIES,
         meta_value: 'true',
@@ -117,7 +117,7 @@ export async function seedStressData(
   console.log(`\n🔥 Seeding stress-test data (${monthsCount} months of family history)...`);
   const startTime = Date.now();
   const months = getTrailingMonths(monthsCount);
-  const now = new Date();
+  const now = seedNow();
 
   // Rebuild monthly datasets to guarantee full coverage
   await db.delete(accountSnapshotItems);
@@ -314,13 +314,13 @@ export async function seedStressData(
       const txDate = specificDate(year, month, incomeDay);
       if (!txDate) continue;
 
-      const variation = 0.92 + Math.random() * 0.18;
+      const variation = 0.92 + seedRandom() * 0.18;
       const amount = Math.round(profile.incomeBase * variation);
       const createdAt = new Date(txDate);
-      createdAt.setHours(8 + Math.floor(Math.random() * 3), 0, 0, 0);
+      createdAt.setHours(8 + Math.floor(seedRandom() * 3), 0, 0, 0);
 
       txBatch.push({
-        id: nanoid(),
+        id: seedId(),
         workspace_id: workspaceId,
         created_by_user_id: profile.userId,
         category_id: categoryId,
@@ -337,7 +337,7 @@ export async function seedStressData(
 
     // 2) Daily family expenses (3-8/day, distributed across family members)
     for (let day = 1; day <= maxDay; day++) {
-      const dailyCount = 3 + Math.floor(Math.random() * 6);
+      const dailyCount = 3 + Math.floor(seedRandom() * 6);
       for (let i = 0; i < dailyCount; i++) {
         const selectedMember = pickWeighted(memberWeights);
         const profile = memberProfileById.get(selectedMember.userId);
@@ -348,32 +348,27 @@ export async function seedStressData(
         if (!categoryId) continue;
 
         const accountName =
-          profile.preferredAccounts[Math.floor(Math.random() * profile.preferredAccounts.length)];
+          profile.preferredAccounts[Math.floor(seedRandom() * profile.preferredAccounts.length)];
         const accountId =
           (accountName && accountMap.get(accountName)) ||
-          fallbackAccountIds[Math.floor(Math.random() * fallbackAccountIds.length)];
+          fallbackAccountIds[Math.floor(seedRandom() * fallbackAccountIds.length)];
         if (!accountId) continue;
 
         const weekEndBoost = [0, 6].includes(new Date(year, month - 1, day).getDay()) ? 1.12 : 1;
         const amount = Math.round(
-          (chosenSpend.min + Math.random() * (chosenSpend.max - chosenSpend.min)) * weekEndBoost
+          (chosenSpend.min + seedRandom() * (chosenSpend.max - chosenSpend.min)) * weekEndBoost
         );
         const description =
-          chosenSpend.descriptions[Math.floor(Math.random() * chosenSpend.descriptions.length)] ||
+          chosenSpend.descriptions[Math.floor(seedRandom() * chosenSpend.descriptions.length)] ||
           `${profile.label} expense`;
 
         const txDate = specificDate(year, month, day);
         if (!txDate) continue;
         const createdAt = new Date(txDate);
-        createdAt.setHours(
-          7 + Math.floor(Math.random() * 14),
-          Math.floor(Math.random() * 60),
-          0,
-          0
-        );
+        createdAt.setHours(7 + Math.floor(seedRandom() * 14), Math.floor(seedRandom() * 60), 0, 0);
 
         txBatch.push({
-          id: nanoid(),
+          id: seedId(),
           workspace_id: workspaceId,
           created_by_user_id: profile.userId,
           category_id: categoryId,
@@ -393,7 +388,7 @@ export async function seedStressData(
     const budgetValues = EXPENSE_CATEGORIES.map((category) => {
       const inflationFactor = 1 + monthIndex * 0.0025;
       return {
-        id: nanoid(),
+        id: seedId(),
         workspace_id: workspaceId,
         created_by_user_id: adminUserId,
         category_id: categoryMap.get(category.name)!,
@@ -438,10 +433,10 @@ export async function seedStressData(
       }
       const baseBalance = Number(accountConfig.balance || 0);
       const trendFactor = 1 + monthIndex * 0.0015;
-      const variation = 0.94 + Math.random() * 0.12;
+      const variation = 0.94 + seedRandom() * 0.12;
       const balance = Math.round(baseBalance * trendFactor * variation);
       historyValues.push({
-        id: nanoid(),
+        id: seedId(),
         account_id: accountId,
         balance: amt(balance, accountConfig.currency),
         notes: `Stress monthly close ${year}-${String(month).padStart(2, '0')}`,
@@ -460,7 +455,7 @@ export async function seedStressData(
 
     // 5) Monthly snapshot + items for each account
     const snapshotDate = new Date(year, month - 1, 1, SEED_TIME_HOUR, 0, 0, 0);
-    const snapshotId = nanoid();
+    const snapshotId = seedId();
     await db.insert(accountSnapshots).values({
       id: snapshotId,
       workspace_id: workspaceId,
@@ -479,9 +474,9 @@ export async function seedStressData(
           throw new Error(`Account template not found for name: ${accountName}`);
         }
         const baseBalance = Number(accountConfig.balance || 0);
-        const variation = 0.9 + Math.random() * 0.2;
+        const variation = 0.9 + seedRandom() * 0.2;
         return {
-          id: nanoid(),
+          id: seedId(),
           snapshot_id: snapshotId,
           account_id: accountId,
           balance: amt(Math.round(baseBalance * variation), accountConfig.currency),

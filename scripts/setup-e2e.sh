@@ -28,10 +28,9 @@ if [ ! -f ".env.e2e" ]; then
         sed -i 's|PORT=4321|PORT=4320|g' .env.e2e
     fi
 
-    # Add E2E test user credentials (must match src/db/seed.ts DEMO_USER)
     {
         echo ""
-        echo "# E2E Test User Credentials (must match src/db/seed.ts DEMO_USER)"
+        echo "# E2E Test User Credentials (must match DEMO_ADMIN in src/db/seed/config.ts)"
         echo "E2E_USER_EMAIL=demo@example.com"
         echo "E2E_USER_PASSWORD=demo123456789"
     } >> .env.e2e

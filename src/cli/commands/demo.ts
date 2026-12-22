@@ -2,6 +2,7 @@
 import { defineCommand } from 'citty';
 import { legacyTargetArgs } from '../lib/common-args';
 
+import { DEFAULT_SEED_MONTHS } from '@/db/seed/lib/run';
 import { exec } from '../lib/exec';
 import { toWipeFlags, wipeArgs, wipeFlagArgv } from '../lib/wipe-args';
 import type { WipeFlags } from '@/db/wipe-guard';
@@ -14,7 +15,7 @@ export function demoResetSteps(flags: WipeFlags): string[][] {
   const forwarded = wipeFlagArgv(flags);
   return [
     ['run', 'src/db/empty.ts', ...forwarded],
-    ['run', 'src/db/seed/index.ts', '--months=3', ...forwarded],
+    ['run', 'src/db/seed/index.ts', ...forwarded],
   ];
 }
 
@@ -24,7 +25,7 @@ export default defineCommand({
     reset: defineCommand({
       meta: {
         name: 'reset',
-        description: 'Wipe all data and reseed with demo dataset (empty + seed --months=3)',
+        description: `Wipe all data and reseed with the default demo dataset (${DEFAULT_SEED_MONTHS} months)`,
       },
       args: {
         ...legacyTargetArgs,

@@ -3,7 +3,8 @@
 import { db } from '@/db';
 import { transactions, auditLogs } from '@/db/schema';
 import { eq, sql } from 'drizzle-orm';
-import { nanoid } from 'nanoid';
+import { roundAmount } from '../lib/amounts';
+import { seedId, seedRandom } from '../lib/run';
 
 /**
  * Seed transaction audit logs for demo history feature
@@ -43,7 +44,7 @@ export async function seedTransactionAuditLogs(
 
   for (const t of recentTransactions) {
     await db.insert(auditLogs).values({
-      id: nanoid(),
+      id: seedId(),
       workspace_id: workspaceId,
       user_id: adminUserId,
       action: 'create',
@@ -71,15 +72,15 @@ export async function seedTransactionAuditLogs(
   const editCandidates = recentTransactions.slice(0, 10);
   for (const t of editCandidates) {
     const oldAmount = t.amount;
-    const newAmount = String(Math.round(Number(oldAmount) * (0.8 + Math.random() * 0.4)));
+    const newAmount = roundAmount(Number(oldAmount) * (0.8 + seedRandom() * 0.4), t.currency);
 
     const editDate = new Date(
       t.created_at instanceof Date ? t.created_at.getTime() : Number(t.created_at)
     );
-    editDate.setDate(editDate.getDate() + 1 + Math.floor(Math.random() * 3));
+    editDate.setDate(editDate.getDate() + 1 + Math.floor(seedRandom() * 3));
 
     await db.insert(auditLogs).values({
-      id: nanoid(),
+      id: seedId(),
       workspace_id: workspaceId,
       user_id: memberUserId,
       action: 'update',
@@ -97,13 +98,13 @@ export async function seedTransactionAuditLogs(
 
     updateCount++;
 
-    if (Math.random() > 0.5) {
+    if (seedRandom() > 0.5) {
       const secondEditDate = new Date(editDate);
       secondEditDate.setHours(secondEditDate.getHours() + 2);
       const newDesc = `${t.description || 'Transaction'} (updated)`;
 
       await db.insert(auditLogs).values({
-        id: nanoid(),
+        id: seedId(),
         workspace_id: workspaceId,
         user_id: adminUserId,
         action: 'update',
@@ -131,7 +132,7 @@ export async function seedTransactionAuditLogs(
     deleteDate.setDate(deleteDate.getDate() + 5);
 
     await db.insert(auditLogs).values({
-      id: nanoid(),
+      id: seedId(),
       workspace_id: workspaceId,
       user_id: memberUserId,
       action: 'delete',

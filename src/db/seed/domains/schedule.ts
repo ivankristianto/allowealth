@@ -6,7 +6,7 @@
  */
 
 import { and, eq, inArray } from 'drizzle-orm';
-import { nanoid } from 'nanoid';
+import { seedId, seedNow, anchorIso } from '../lib/run';
 import { db } from '@/db';
 import {
   accountRateSteps,
@@ -28,7 +28,9 @@ export async function seedSchedules(
 ): Promise<void> {
   console.log('🗓️  Seeding investment schedules...');
 
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  const currentMonth = anchorIso().slice(0, 7);
+  const now = seedNow();
+  const stamps = { created_at: now, updated_at: now };
   const day = (monthOffset: number, dayOfMonth: string) =>
     `${addMonths(currentMonth, monthOffset)}-${dayOfMonth}`;
 
@@ -108,29 +110,32 @@ export async function seedSchedules(
       workspace_id: workspaceId,
       created_by_user_id: userId,
       ...holding.terms,
+      ...stamps,
     }))
   );
 
   const floating = seeded.find((holding) => holding.account === 'SBR012 Bond');
   if (floating) {
     await db.insert(accountRateSteps).values({
-      id: nanoid(),
+      id: seedId(),
       workspace_id: workspaceId,
       account_id: floating.accountId,
       effective_from: day(3, '01'),
       rate_pct: '6.4',
+      ...stamps,
     });
   }
   const sukuk = seeded.find((holding) => holding.account === 'SR018 Sukuk');
   if (sukuk) {
     await db.insert(accountScheduleOverrides).values({
-      id: nanoid(),
+      id: seedId(),
       workspace_id: workspaceId,
       account_id: sukuk.accountId,
       created_by_user_id: userId,
       month: addMonths(currentMonth, 7),
       amount: '350000',
       note: 'Final coupon covers a longer period',
+      ...stamps,
     });
   }
 
@@ -155,6 +160,7 @@ export async function seedSchedules(
         account_id: holding.accountId,
         workspace_id: workspaceId,
         created_by_user_id: userId,
+        created_at: now,
       }))
     );
     linked += receipts.length;

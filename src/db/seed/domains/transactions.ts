@@ -4,12 +4,13 @@ import { SEEDER_CONFIG } from '../config';
 import { db } from '@/db';
 import { accounts, categories, transactions } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { nanoid } from 'nanoid';
-import { getSeedMonths, specificDate, SEED_TIME_HOUR } from '../lib/dates';
+import { pickOne, seedId, seedRandom, seedNow } from '../lib/run';
+import { specificDate, SEED_TIME_HOUR, type SeedMonth } from '../lib/dates';
 import { amt, randomAmount } from '../lib/amounts';
 import { DEFAULT_CATEGORY_COLOR } from '@/lib/category-colors';
 import { CATEGORY_STYLES } from '../data/categories';
-import { CURRENT_ACCOUNT_NAME } from '../data/accounts';
+import { CURRENT_ACCOUNT_NAME, SECONDARY_ACCOUNT_NAME } from '../data/accounts';
+import { demoRateMonthsAgo, hasDemoPair } from '../data/exchange-rates';
 import {
   DAILY_LIVING_EXPENSES,
   getExpensePlanForMonth,
@@ -26,13 +27,13 @@ const TRANSFER_TEMPLATES = [
   {
     from: CURRENT_ACCOUNT_NAME,
     to: 'GoPay',
-    amount: [250_000, 600_000] as [number, number],
+    amount: [600_000, 1_200_000] as [number, number],
     description: 'Top-up GoPay',
   },
   {
     from: CURRENT_ACCOUNT_NAME,
     to: 'OVO',
-    amount: [250_000, 600_000] as [number, number],
+    amount: [600_000, 1_200_000] as [number, number],
     description: 'Top-up OVO',
   },
   {
@@ -40,12 +41,6 @@ const TRANSFER_TEMPLATES = [
     to: CURRENT_ACCOUNT_NAME,
     amount: [500_000, 1_500_000] as [number, number],
     description: 'Cash Deposit',
-  },
-  {
-    from: CURRENT_ACCOUNT_NAME,
-    to: 'BCA Credit Card',
-    amount: [2_500_000, 6_000_000] as [number, number],
-    description: 'Credit Card Payment',
   },
   {
     from: CURRENT_ACCOUNT_NAME,
@@ -67,16 +62,12 @@ const TRANSFER_TEMPLATES = [
   },
 ];
 
-function pickRandom<T>(items: T[]): T {
-  return items[Math.floor(Math.random() * items.length)]!;
-}
-
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
 function varyAmount(amount: number, variance = 0.05): number {
-  return Math.round(amount * (1 - variance + Math.random() * variance * 2));
+  return Math.round(amount * (1 - variance + seedRandom() * variance * 2));
 }
 
 async function ensureIncomeCategory(
@@ -91,7 +82,7 @@ async function ensureIncomeCategory(
     return existingId;
   }
 
-  const newId = nanoid();
+  const newId = seedId();
   const style = CATEGORY_STYLES[categoryName] || {
     icon: 'circle-dot',
     color: DEFAULT_CATEGORY_COLOR,
@@ -121,13 +112,13 @@ export async function seedIncomeTransactions(
   momUserId: string,
   categoryMap: Map<string, string>,
   accountMap: Map<string, string>,
-  monthsToSeed?: Array<{ year: number; month: number }>
+  monthsToSeed: SeedMonth[]
 ): Promise<number> {
   console.log('💰 Seeding income transactions...');
 
   let count = 0;
-  const now = new Date();
-  const seedMonths = monthsToSeed ?? getSeedMonths();
+  const now = seedNow();
+  const seedMonths = monthsToSeed;
 
   for (let monthIndex = 0; monthIndex < seedMonths.length; monthIndex++) {
     const { year, month } = seedMonths[monthIndex]!;
@@ -152,10 +143,10 @@ export async function seedIncomeTransactions(
       if (!transactionDate) continue;
 
       const createdAt = new Date(transactionDate);
-      createdAt.setHours(SEED_TIME_HOUR + Math.floor(Math.random() * 4), 0, 0, 0);
+      createdAt.setHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 4), 0, 0, 0);
 
       await db.insert(transactions).values({
-        id: nanoid(),
+        id: seedId(),
         workspace_id: workspaceId,
         created_by_user_id: createdByUserId,
         category_id: categoryId,
@@ -210,12 +201,12 @@ export async function seedExpenseTransactions(
   userId: string,
   categoryMap: Map<string, string>,
   accountMap: Map<string, string>,
-  monthsToSeed?: Array<{ year: number; month: number }>
+  monthsToSeed: SeedMonth[]
 ): Promise<number> {
   console.log('💸 Seeding expense transactions...');
 
   let count = 0;
-  const months = monthsToSeed ?? getSeedMonths();
+  const months = monthsToSeed;
 
   for (let monthIndex = 0; monthIndex < months.length; monthIndex++) {
     const { year, month } = months[monthIndex]!;
@@ -236,10 +227,10 @@ export async function seedExpenseTransactions(
       if (!transactionDate) continue;
 
       const createdAt = new Date(transactionDate);
-      createdAt.setHours(SEED_TIME_HOUR + Math.floor(Math.random() * 6), 0, 0, 0);
+      createdAt.setHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 6), 0, 0, 0);
 
       await db.insert(transactions).values({
-        id: nanoid(),
+        id: seedId(),
         workspace_id: workspaceId,
         created_by_user_id: userId,
         category_id: categoryId,
@@ -264,18 +255,18 @@ export async function seedExpenseTransactions(
     const daysInMonth = new Date(year, month, 0).getDate();
 
     for (let index = 0; index < dailyAmounts.length; index++) {
-      const dailyTemplate = pickRandom(DAILY_LIVING_EXPENSES);
+      const dailyTemplate = pickOne(DAILY_LIVING_EXPENSES);
       const categoryId = categoryMap.get(dailyTemplate.category);
       if (!categoryId) continue;
 
       const day = clamp(
         Math.round(((index + 1) * daysInMonth) / (dailyAmounts.length + 1)) +
-          Math.floor(Math.random() * 3) -
+          Math.floor(seedRandom() * 3) -
           1,
         1,
         daysInMonth
       );
-      const accountName = pickRandom(dailyTemplate.accountOptions);
+      const accountName = pickOne(dailyTemplate.accountOptions);
       const accountId = accountMap.get(accountName);
       if (!accountId) continue;
 
@@ -283,10 +274,10 @@ export async function seedExpenseTransactions(
       if (!transactionDate) continue;
 
       const createdAt = new Date(transactionDate);
-      createdAt.setHours(SEED_TIME_HOUR + Math.floor(Math.random() * 10), 0, 0, 0);
+      createdAt.setHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 10), 0, 0, 0);
 
       await db.insert(transactions).values({
-        id: nanoid(),
+        id: seedId(),
         workspace_id: workspaceId,
         created_by_user_id: userId,
         category_id: categoryId,
@@ -294,7 +285,7 @@ export async function seedExpenseTransactions(
         type: 'expense',
         amount: amt(dailyAmounts[index]!, SEEDER_CONFIG.PRIMARY_CURRENCY),
         currency: SEEDER_CONFIG.PRIMARY_CURRENCY,
-        description: pickRandom(dailyTemplate.descriptions),
+        description: pickOne(dailyTemplate.descriptions),
         transaction_date: transactionDate,
         created_at: createdAt,
         updated_at: createdAt,
@@ -314,12 +305,12 @@ export async function seedTransferTransactions(
   workspaceId: string,
   userId: string,
   accountMap: Map<string, string>,
-  monthsToSeed?: Array<{ year: number; month: number }>
+  monthsToSeed: SeedMonth[]
 ): Promise<number> {
   console.log('🔄 Seeding transfer transactions...');
 
   let count = 0;
-  const seedMonths = monthsToSeed ?? getSeedMonths();
+  const seedMonths = monthsToSeed;
 
   for (const { year, month } of seedMonths) {
     for (const template of TRANSFER_TEMPLATES) {
@@ -327,23 +318,21 @@ export async function seedTransferTransactions(
       const toAccountId = accountMap.get(template.to);
       if (!fromAccountId || !toAccountId) continue;
 
-      const transactionDate = specificDate(year, month, 1 + Math.floor(Math.random() * 26));
+      const transactionDate = specificDate(year, month, 1 + Math.floor(seedRandom() * 26));
       if (!transactionDate) continue;
 
       const createdAt = new Date(transactionDate);
-      createdAt.setHours(SEED_TIME_HOUR + Math.floor(Math.random() * 8), 0, 0, 0);
+      createdAt.setHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 8), 0, 0, 0);
 
       await db.insert(transactions).values({
-        id: nanoid(),
+        id: seedId(),
         workspace_id: workspaceId,
         created_by_user_id: userId,
         account_id: fromAccountId,
         to_account_id: toAccountId,
         type: 'transfer',
         amount: amt(
-          Math.round(
-            template.amount[0] + Math.random() * (template.amount[1] - template.amount[0])
-          ),
+          Math.round(template.amount[0] + seedRandom() * (template.amount[1] - template.amount[0])),
           SEEDER_CONFIG.PRIMARY_CURRENCY
         ),
         currency: SEEDER_CONFIG.PRIMARY_CURRENCY,
@@ -368,33 +357,33 @@ export async function seedMemberTransactions(
   memberUserId: string,
   categoryMap: Map<string, string>,
   accountMap: Map<string, string>,
-  monthsToSeed?: Array<{ year: number; month: number }>
+  monthsToSeed: SeedMonth[]
 ): Promise<number> {
   console.log('👩 Seeding mom transactions...');
 
   let count = 0;
-  const months = monthsToSeed ?? getSeedMonths();
+  const months = monthsToSeed;
   const memberAccountNames = ['GoPay', 'OVO', 'Mandiri Credit Card'];
 
   for (const { year, month } of months) {
     const daysInMonth = new Date(year, month, 0).getDate();
 
-    for (let day = 2; day <= daysInMonth; day += 3 + Math.floor(Math.random() * 4)) {
-      const categoryName = pickRandom([
+    for (let day = 2; day <= daysInMonth; day += 3 + Math.floor(seedRandom() * 4)) {
+      const categoryName = pickOne([
         'Food & Groceries',
         'Kids Expenses',
         'Entertainment',
         'Pocket Money',
       ]);
       const categoryId = categoryMap.get(categoryName);
-      const accountId = accountMap.get(pickRandom(memberAccountNames));
+      const accountId = accountMap.get(pickOne(memberAccountNames));
       if (!categoryId || !accountId) continue;
 
       const transactionDate = specificDate(year, month, day);
       if (!transactionDate) continue;
 
       const createdAt = new Date(transactionDate);
-      createdAt.setHours(SEED_TIME_HOUR + Math.floor(Math.random() * 10), 0, 0, 0);
+      createdAt.setHours(SEED_TIME_HOUR + Math.floor(seedRandom() * 10), 0, 0, 0);
 
       const descriptions: Record<string, string[]> = {
         'Food & Groceries': ['Fruit Shop', 'Supermarket', 'Bakery', 'Milk Refill'],
@@ -404,7 +393,7 @@ export async function seedMemberTransactions(
       };
 
       await db.insert(transactions).values({
-        id: nanoid(),
+        id: seedId(),
         workspace_id: workspaceId,
         created_by_user_id: memberUserId,
         category_id: categoryId,
@@ -412,7 +401,7 @@ export async function seedMemberTransactions(
         type: 'expense',
         amount: randomAmount(40_000, 420_000, SEEDER_CONFIG.PRIMARY_CURRENCY),
         currency: SEEDER_CONFIG.PRIMARY_CURRENCY,
-        description: pickRandom(descriptions[categoryName]!),
+        description: pickOne(descriptions[categoryName]!),
         transaction_date: transactionDate,
         created_at: createdAt,
         updated_at: createdAt,
@@ -422,6 +411,106 @@ export async function seedMemberTransactions(
   }
 
   console.log(`✓ Created ${count} mom transactions`);
+  return count;
+}
+
+const SECONDARY_ACTIVITY = [
+  {
+    type: 'income' as const,
+    category: 'Other Side Income',
+    description: 'Design Retainer - Harbor Studio',
+    amount: 650,
+    variance: 0.08,
+    day: 5,
+  },
+  {
+    type: 'expense' as const,
+    category: 'Work Support',
+    description: 'Cloud Storage Plan',
+    amount: 12.99,
+    variance: 0,
+    day: 14,
+  },
+  {
+    type: 'expense' as const,
+    category: 'Kids Expenses',
+    description: 'Online Coding Course',
+    amount: 45,
+    variance: 0.3,
+    day: 21,
+  },
+];
+
+const EXCHANGE_EVERY_MONTHS = 3;
+const EXCHANGE_AMOUNT = 1_500;
+
+export async function seedSecondaryCurrencyTransactions(
+  workspaceId: string,
+  userId: string,
+  categoryMap: Map<string, string>,
+  accountMap: Map<string, string>,
+  monthsToSeed: SeedMonth[]
+): Promise<number> {
+  console.log(`💵 Seeding ${SEEDER_CONFIG.SECONDARY_CURRENCY} account activity and exchanges...`);
+
+  const secondaryAccountId = accountMap.get(SECONDARY_ACCOUNT_NAME);
+  const currentAccountId = accountMap.get(CURRENT_ACCOUNT_NAME);
+  if (!secondaryAccountId || !currentAccountId) return 0;
+
+  const secondary = SEEDER_CONFIG.SECONDARY_CURRENCY;
+  const primary = SEEDER_CONFIG.PRIMARY_CURRENCY;
+  let count = 0;
+
+  for (const [monthIndex, { year, month }] of monthsToSeed.entries()) {
+    const monthsAgo = monthsToSeed.length - 1 - monthIndex;
+
+    for (const entry of SECONDARY_ACTIVITY) {
+      const categoryId = categoryMap.get(entry.category);
+      const transactionDate = specificDate(year, month, entry.day);
+      if (!categoryId || !transactionDate) continue;
+      const variation = 1 - entry.variance + seedRandom() * entry.variance * 2;
+      await db.insert(transactions).values({
+        id: seedId(),
+        workspace_id: workspaceId,
+        created_by_user_id: userId,
+        category_id: categoryId,
+        account_id: secondaryAccountId,
+        type: entry.type,
+        amount: amt(entry.amount * variation, secondary, 'secondary'),
+        currency: secondary,
+        description: entry.description,
+        transaction_date: transactionDate,
+        created_at: transactionDate,
+        updated_at: transactionDate,
+      });
+      count++;
+    }
+
+    const exchangeDate = specificDate(year, month, 8);
+    if (monthsAgo % EXCHANGE_EVERY_MONTHS !== 0 || !exchangeDate || secondary === primary) continue;
+    const received = hasDemoPair()
+      ? amt(EXCHANGE_AMOUNT * demoRateMonthsAgo(monthsAgo), primary)
+      : amt(EXCHANGE_AMOUNT, primary, 'secondary');
+    await db.insert(transactions).values({
+      id: seedId(),
+      workspace_id: workspaceId,
+      created_by_user_id: userId,
+      account_id: secondaryAccountId,
+      to_account_id: currentAccountId,
+      type: 'transfer',
+      amount: amt(EXCHANGE_AMOUNT, secondary, 'secondary'),
+      currency: secondary,
+      to_amount: received,
+      to_currency: primary,
+      description: `Exchange ${secondary} to ${primary}`,
+      transaction_date: exchangeDate,
+      created_at: exchangeDate,
+      updated_at: exchangeDate,
+    });
+    count++;
+  }
+
+  console.log(`✓ Created ${count} ${secondary} transactions and exchanges`);
   return count;
 }
 

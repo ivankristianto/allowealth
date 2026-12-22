@@ -1,23 +1,3 @@
-/**
- * Database Seeder
- *
- * Seeds the database with realistic sample data for testing and development.
- * It clears existing data first, so it refuses to run without --yes, and refuses a
- * database holding non-demo users unless --force is also given (see src/db/wipe-guard.ts).
- *
- * Usage: bun run src/db/seed/index.ts --yes [options]
- *
- * Options:
- *   --yes               Confirm wiping the target database (required)
- *   --force             Also wipe a database that holds non-demo users
- *   --with-super-admin  Seed a super admin with a random password, printed once
- *   --months=N          Seed transactions for this many months (default: 6)
- *   --transactions=N    Seed this many extra transactions (default: 0)
- *   --benchmark         Legacy: adds 10,000 transactions over 12 months
- *   --stress            Legacy: generates 5 years of family data
- *   --help              Show this help message
- */
-
 /* eslint-disable no-console -- Console output is intentional for seeder progress feedback */
 
 import { randomBytes } from 'node:crypto';
@@ -66,6 +46,8 @@ import { seedCategories, seedAccountCategories } from './domains/categories';
 import { seedBudgets } from './domains/budgets';
 import { seedFireAnalytics } from './domains/fire';
 import { seedSchedules } from './domains/schedule';
+import { seedCardBillPayments } from './domains/cards';
+import { seedInvestmentCashflows } from './domains/investments';
 import {
   seedAccounts,
   seedAccountHistory,
@@ -77,6 +59,7 @@ import {
   seedExpenseTransactions,
   seedTransferTransactions,
   seedMemberTransactions,
+  seedSecondaryCurrencyTransactions,
   backfillInitialBalance,
 } from './domains/transactions';
 import { seedRecurringData } from './domains/recurring';
@@ -86,6 +69,14 @@ import { seedBulkTransactions, type BulkSeedOptions } from './bulk';
 
 import { DEMO_ADMIN, DEMO_MEMBER, DEMO_SUPER_ADMIN, setSeederConfig } from './config';
 import { getTrailingMonths } from './lib/dates';
+import {
+  configureSeedRun,
+  DEFAULT_SEED,
+  DEFAULT_SEED_MONTHS,
+  isValidAnchor,
+  seedRunSettings,
+} from './lib/run';
+import { isValidCurrency } from '@/lib/constants/currency';
 
 // ============================================================================
 // PRODUCTION GUARD
@@ -112,82 +103,60 @@ interface SeedOptions {
   recurringTemplates: number;
   primaryCurrency: string;
   secondaryCurrency: string;
-}
-
-function parseArgs(): SeedOptions & {
+  anchor: string | undefined;
+  seed: number;
+  hideDecimals: string[];
   showHelp: boolean;
   isLegacyBenchmark: boolean;
   isLegacyStress: boolean;
-} {
+}
+
+function fail(message: string): never {
+  console.error(`❌ ${message}`);
+  process.exit(1);
+}
+
+function parseArgs(): SeedOptions {
   const args = process.argv.slice(2);
+  const flagValue = (name: string) =>
+    args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+  const countFlag = (name: string, fallback: number) => {
+    const raw = flagValue(name);
+    if (raw === undefined) return fallback;
+    const value = Number(raw);
+    if (!Number.isInteger(value) || value < 0) fail(`--${name} must be a whole number, got ${raw}`);
+    return value;
+  };
+  const currencyFlag = (name: string, fallback: string) => {
+    const value = (flagValue(name) ?? fallback).toUpperCase();
+    if (!/^[A-Z]{3}$/.test(value)) fail(`Invalid --${name}: ${value}. Use a 3-letter code.`);
+    return value;
+  };
 
-  if (args.includes('--help') || args.includes('-h')) {
-    return {
-      withSuperAdmin: false,
-      months: 6,
-      transactions: 0,
-      recurringTemplates: 0,
-      primaryCurrency: 'IDR',
-      secondaryCurrency: 'USD',
-      showHelp: true,
-      isLegacyBenchmark: false,
-      isLegacyStress: false,
-    };
-  }
-
-  // Check for legacy flags (for CI compatibility)
   const isLegacyBenchmark = args.includes('--benchmark');
   const isLegacyStress = args.includes('--stress');
 
-  let months = 6;
-  const monthsArg = args.find((arg) => arg.startsWith('--months='));
-  if (monthsArg) {
-    const value = parseInt(monthsArg.split('=')[1], 10);
-    if (!isNaN(value) && value >= 0) {
-      months = value;
-    }
+  const anchor = flagValue('anchor');
+  if (anchor !== undefined && !isValidAnchor(anchor)) {
+    fail(`Invalid --anchor: ${anchor}. Use a real date as YYYY-MM-DD.`);
+  }
+  const hideDecimals = (flagValue('hide-decimals') ?? '')
+    .split(',')
+    .map((code) => code.trim().toUpperCase())
+    .filter(Boolean);
+  for (const code of hideDecimals) {
+    if (!isValidCurrency(code)) fail(`Invalid --hide-decimals currency: ${code}`);
   }
 
-  let transactions = 0;
-  const transactionsArg = args.find((arg) => arg.startsWith('--transactions='));
-  if (transactionsArg) {
-    const value = parseInt(transactionsArg.split('=')[1], 10);
-    if (!isNaN(value) && value >= 0) {
-      transactions = value;
-    }
-  }
-
-  let primaryCurrency = 'IDR';
-  const primaryCurrencyArg = args.find((arg) => arg.startsWith('--primary-currency='));
-  if (primaryCurrencyArg) {
-    const val = primaryCurrencyArg.split('=')[1].toUpperCase();
-    if (!/^[A-Z]{3}$/.test(val)) {
-      console.error(`❌ Invalid primary currency: ${val}. Must be a 3-letter code (e.g. IDR).`);
-      process.exit(1);
-    }
-    primaryCurrency = val;
-  }
-
-  let secondaryCurrency = 'USD';
-  const secondaryCurrencyArg = args.find((arg) => arg.startsWith('--secondary-currency='));
-  if (secondaryCurrencyArg) {
-    const val = secondaryCurrencyArg.split('=')[1].toUpperCase();
-    if (!/^[A-Z]{3}$/.test(val)) {
-      console.error(`❌ Invalid secondary currency: ${val}. Must be a 3-letter code (e.g. USD).`);
-      process.exit(1);
-    }
-    secondaryCurrency = val;
-  }
-
-  // Legacy flag mappings
+  let months = countFlag('months', DEFAULT_SEED_MONTHS);
+  let transactions = countFlag('transactions', 0);
   if (isLegacyBenchmark) {
     months = 12;
     transactions = 10000;
   }
-
   if (isLegacyStress) {
     months = 60;
-    transactions = 0; // Stress mode handles its own transaction generation
+    transactions = 0;
   }
 
   return {
@@ -195,9 +164,12 @@ function parseArgs(): SeedOptions & {
     months,
     transactions,
     recurringTemplates: isLegacyBenchmark ? 20 : 0,
-    primaryCurrency,
-    secondaryCurrency,
-    showHelp: false,
+    primaryCurrency: currencyFlag('primary-currency', 'IDR'),
+    secondaryCurrency: currencyFlag('secondary-currency', 'USD'),
+    anchor,
+    seed: countFlag('seed', DEFAULT_SEED),
+    hideDecimals,
+    showHelp: args.includes('--help') || args.includes('-h'),
     isLegacyBenchmark,
     isLegacyStress,
   };
@@ -209,11 +181,16 @@ Database Seeder
 
 Usage: bun run db:seed --yes [options]
 
+The same --anchor and --seed always produce the same rows (except password hashes).
+
 Options:
   --yes                    Confirm wiping the target database (required)
   --force                  Also wipe a database that holds non-demo users
   --with-super-admin       Seed superadmin@example.com with a random password, printed once
-  --months=N               Seed transactions for this many months (default: 6)
+  --months=N               Seed transactions for this many months (default: ${DEFAULT_SEED_MONTHS})
+  --anchor=YYYY-MM-DD      Date the data ends on, as if it were today (default: today)
+  --seed=N                 Random seed for amounts, days and IDs (default: ${DEFAULT_SEED})
+  --hide-decimals=CUR[,..] Turn on the hide decimals setting for these currencies (default: off)
   --transactions=N         Seed this many extra transactions (default: 0)
   --primary-currency=CUR   Set primary currency (default: IDR)
   --secondary-currency=CUR Set secondary currency (default: USD)
@@ -222,10 +199,11 @@ Options:
   --help, -h               Show this help message
 
 Examples:
-  bun run db:seed --yes                             # Default: 6 months of base data
+  bun run db:seed --yes                                   # ${DEFAULT_SEED_MONTHS} months ending today
+  bun run db:seed --yes --anchor=2026-12-15 --seed=7      # Reproducible data set
   bun run db:seed --yes --primary-currency=EUR --secondary-currency=GBP
-  bun run db:seed --yes --months=6                        # 6 months of base data
-  bun run db:seed --yes --months=12 --transactions=5000   # 12 months + 5000 extra transactions
+  bun run db:seed --yes --months=3                        # 3 months of base data
+  bun run db:seed --yes --transactions=5000               # Default months + 5000 extra transactions
   bun run db:seed --yes --benchmark                       # Legacy CI mode: 12 months + ~10k transactions
   bun run db:seed --yes --stress                          # 5 years of family history
 `);
@@ -318,6 +296,8 @@ async function seed() {
     PRIMARY_CURRENCY: options.primaryCurrency,
     SECONDARY_CURRENCY: options.secondaryCurrency,
   });
+  configureSeedRun({ anchor: options.anchor, seed: options.seed });
+  const run = seedRunSettings();
 
   console.log('🌱 Starting database seed...\n');
   console.log(
@@ -326,6 +306,7 @@ async function seed() {
   console.log(
     `   Currencies: ${options.primaryCurrency} (Primary), ${options.secondaryCurrency} (Secondary)`
   );
+  console.log(`   Anchor: ${run.anchor}, seed: ${run.seed}`);
   if (options.isLegacyBenchmark) {
     console.log('   (Legacy --benchmark mode enabled)');
   }
@@ -340,7 +321,7 @@ async function seed() {
     await clearAllTables();
 
     // Seed in dependency order
-    const workspaceId = await seedWorkspace();
+    const workspaceId = await seedWorkspace({ hideDecimals: options.hideDecimals });
     const { adminUserId, memberUserId }: SeededUsers = await seedUsers(workspaceId, {
       superAdminPassword,
     });
@@ -360,7 +341,8 @@ async function seed() {
       workspaceId,
       adminUserId,
       memberUserId,
-      accountCategoryMap
+      accountCategoryMap,
+      monthsToSeed
     );
 
     await seedIncomeTransactions(
@@ -375,6 +357,13 @@ async function seed() {
     await seedTransferTransactions(workspaceId, adminUserId, accountMap, monthsToSeed);
 
     await seedMemberTransactions(workspaceId, memberUserId, categoryMap, accountMap, monthsToSeed);
+    await seedSecondaryCurrencyTransactions(
+      workspaceId,
+      adminUserId,
+      categoryMap,
+      accountMap,
+      monthsToSeed
+    );
 
     await seedTransactionAuditLogs(workspaceId, adminUserId, memberUserId);
 
@@ -383,8 +372,19 @@ async function seed() {
 
     await seedFireAnalytics(workspaceId, adminUserId, categoryMap);
     await seedSchedules(workspaceId, adminUserId, categoryMap, accountMap);
+    console.log('💳 Seeding credit card bill payments...');
+    const cardPayments = await seedCardBillPayments(workspaceId, adminUserId, accountMap);
+    console.log(`✓ Created ${cardPayments} card bill payments`);
+    console.log('📊 Seeding investment cashflows for cost basis and returns...');
+    const cashflows = await seedInvestmentCashflows(
+      workspaceId,
+      adminUserId,
+      accountMap,
+      monthsToSeed
+    );
+    console.log(`✓ Created ${cashflows} investment cashflows`);
 
-    await seedAccountHistory(accountMap);
+    await seedAccountHistory(accountMap, monthsToSeed.length);
     await seedAccountUpdateReminders(workspaceId, adminUserId, accountMap);
     await seedAccountSnapshots(workspaceId, adminUserId, accountMap, monthsToSeed);
 

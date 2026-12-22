@@ -8,11 +8,11 @@ import {
   shouldGenerateOccurrence,
   generateInstallmentDescription,
 } from '@/lib/utils/recurring-dates';
-import { nanoid } from 'nanoid';
+import { seedId, seedNow } from '../lib/run';
 import { eq } from 'drizzle-orm';
-import { SEED_TIME_HOUR } from '../lib/dates';
-import { getISODateParts, getCurrentDateISO } from '@/lib/utils/date';
-import { DEFAULT_WORKSPACE_SETTINGS } from '@/lib/constants/workspace-meta-keys';
+import { anchorMonthDay, SEED_TIME_HOUR } from '../lib/dates';
+import { anchorIso } from '../lib/run';
+import { getISODateParts } from '@/lib/utils/date';
 import { amt } from '../lib/amounts';
 import { RECURRING_TEMPLATE_DATA } from '../data/recurring';
 
@@ -32,9 +32,8 @@ export async function seedRecurringData(
 }> {
   console.log('🔁 Seeding recurring templates and occurrences...');
 
-  const now = new Date();
-  // Seeded workspaces keep the default timezone, so "today" here must be that zone's today
-  const todayIso = getCurrentDateISO(DEFAULT_WORKSPACE_SETTINGS.timezone, now);
+  const now = seedNow();
+  const todayIso = anchorIso();
   const { year: todayYear, month: todayMonth } = getISODateParts(todayIso);
   const windowStartIso = new Date(Date.UTC(todayYear, todayMonth - 3, 1))
     .toISOString()
@@ -57,9 +56,14 @@ export async function seedRecurringData(
       continue;
     }
 
-    const templateId = nanoid();
+    const templateId = seedId();
     const templateStatus = seedTemplate.status || 'active';
     const startingOccurrence = seedTemplate.startingOccurrenceNumber || 1;
+    const startDate = anchorMonthDay(seedTemplate.start.months, seedTemplate.start.day);
+    const endDate = seedTemplate.end
+      ? anchorMonthDay(seedTemplate.end.months, seedTemplate.end.day)
+      : null;
+    const lastDueDate = templateStatus === 'cancelled' ? todayIso : windowEndIso;
 
     await db.insert(recurringTemplates).values({
       id: templateId,
@@ -72,8 +76,8 @@ export async function seedRecurringData(
       category_id: categoryId,
       account_id: accountId,
       day_of_month: seedTemplate.dayOfMonth,
-      start_date: seedTemplate.startDate,
-      end_date: seedTemplate.endDate || null,
+      start_date: startDate,
+      end_date: endDate,
       total_occurrences: seedTemplate.totalOccurrences || null,
       is_installment: seedTemplate.isInstallment || false,
       installment_label: seedTemplate.installmentLabel || null,
@@ -94,7 +98,7 @@ export async function seedRecurringData(
     for (let offset = 0; offset < 72; offset++) {
       const occurrenceNumber = startingOccurrence + offset;
       const dueDate = calculateDueDate(
-        seedTemplate.startDate,
+        startDate,
         seedTemplate.dayOfMonth,
         offset,
         seedTemplate.frequency || 'monthly',
@@ -105,7 +109,7 @@ export async function seedRecurringData(
         continue;
       }
 
-      if (dueDate > windowEndIso) {
+      if (dueDate > lastDueDate) {
         break;
       }
 
@@ -113,7 +117,7 @@ export async function seedRecurringData(
         !shouldGenerateOccurrence(
           {
             total_occurrences: seedTemplate.totalOccurrences || null,
-            end_date: seedTemplate.endDate || null,
+            end_date: endDate,
           },
           occurrenceNumber,
           dueDate
@@ -122,7 +126,7 @@ export async function seedRecurringData(
         break;
       }
 
-      const occurrenceId = nanoid();
+      const occurrenceId = seedId();
       const dueAt = new Date(`${dueDate}T${String(SEED_TIME_HOUR).padStart(2, '0')}:00:00.000Z`);
 
       await db.insert(recurringOccurrences).values({
@@ -144,7 +148,7 @@ export async function seedRecurringData(
       occurrenceCount++;
     }
 
-    if (templateStatus !== 'active') {
+    if (templateStatus !== 'active' && templateStatus !== 'cancelled') {
       continue;
     }
 
@@ -152,16 +156,15 @@ export async function seedRecurringData(
       .filter((occurrence) => occurrence.dueDate < todayIso)
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
-    const firstPast = pastOccurrences[0];
-    if (firstPast) {
-      const transactionId = nanoid();
-      const transactionDate = new Date(`${firstPast.dueDate}T00:00:00.000Z`);
+    const confirmOccurrence = async (occurrence: (typeof generatedOccurrences)[number]) => {
+      const transactionId = seedId();
+      const transactionDate = new Date(`${occurrence.dueDate}T00:00:00.000Z`);
       const description =
         seedTemplate.isInstallment && seedTemplate.totalOccurrences
           ? generateInstallmentDescription(
               seedTemplate.name,
               seedTemplate.installmentLabel || 'Installment',
-              firstPast.occurrenceNumber,
+              occurrence.occurrenceNumber,
               seedTemplate.totalOccurrences
             )
           : seedTemplate.description || seedTemplate.name;
@@ -190,10 +193,18 @@ export async function seedRecurringData(
           confirmed_at: transactionDate,
           updated_at: transactionDate,
         })
-        .where(eq(recurringOccurrences.id, firstPast.id));
+        .where(eq(recurringOccurrences.id, occurrence.id));
 
       confirmedCount++;
+    };
+
+    if (templateStatus === 'cancelled') {
+      for (const occurrence of pastOccurrences) await confirmOccurrence(occurrence);
+      continue;
     }
+
+    const firstPast = pastOccurrences[0];
+    if (firstPast) await confirmOccurrence(firstPast);
 
     const secondPast = pastOccurrences[1];
     if (secondPast) {

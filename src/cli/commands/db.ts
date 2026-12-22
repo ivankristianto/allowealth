@@ -4,6 +4,7 @@ import { basename, dirname, resolve } from 'node:path';
 import { defineCommand } from 'citty';
 import { legacyTargetArgs } from '../lib/common-args';
 import type { SqliteBackup } from '../lib/db-backup';
+import { DEFAULT_SEED, DEFAULT_SEED_MONTHS } from '@/db/seed/lib/run';
 import { exec } from '../lib/exec';
 import { toWipeFlags, wipeArgs, wipeFlagArgv } from '../lib/wipe-args';
 
@@ -94,8 +95,15 @@ export default defineCommand({
         'with-super-admin': superAdminArg,
         months: {
           type: 'string',
-          description: 'Number of months to seed transactions for (default: 3)',
-          default: '3',
+          description: `Number of months to seed transactions for (default: ${DEFAULT_SEED_MONTHS})`,
+        },
+        anchor: {
+          type: 'string',
+          description: 'Date the data ends on, as YYYY-MM-DD (default: today)',
+        },
+        seed: {
+          type: 'string',
+          description: `Random seed for reproducible data (default: ${DEFAULT_SEED})`,
         },
         transactions: {
           type: 'string',
@@ -122,12 +130,14 @@ export default defineCommand({
         if (args['with-super-admin']) {
           seedArgs.push('--with-super-admin');
         }
+        if (args.anchor) seedArgs.push(`--anchor=${args.anchor}`);
+        if (args.seed) seedArgs.push(`--seed=${args.seed}`);
         if (args.benchmark) {
           seedArgs.push('--benchmark');
         } else if (args.stress) {
           seedArgs.push('--stress');
         } else {
-          seedArgs.push(`--months=${args.months}`);
+          if (args.months) seedArgs.push(`--months=${args.months}`);
           if (args.transactions !== '0') {
             seedArgs.push(`--transactions=${args.transactions}`);
           }

@@ -135,9 +135,14 @@ bun run aw db seed --yes
 # Seed 6 months of history
 bun run aw db seed --yes --months=6
 
-# Seed 12 months + 5,000 extra transactions
-bun run aw db seed --yes --months=12 --transactions=5000
+# Seed the default months + 5,000 extra transactions
+bun run aw db seed --yes --transactions=5000
+
+# Seed data that ends on a fixed date, with the same rows on every run
+bun run aw db seed --yes --anchor=2026-12-15 --seed=7
 ```
+
+The default length and what the seeder covers are listed in the [README](https://github.com/ivankristianto/allowealth#seeded-data).
 
 ### Add benchmark data
 

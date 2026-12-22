@@ -241,11 +241,11 @@ docker exec allowealth-app bun run src/db/migrate.ts
 The image ships pre-bundled maintenance scripts in `/app/dist/scripts/`. Seed writes demo workspaces, users, and transactions, so it is gated by `ALLOW_SEED=true` whenever `NODE_ENV=production` (which is the default for this image).
 
 ```bash
-# Default: 6 months of transactions
+# Default length: see Seeded Data in the README (https://github.com/ivankristianto/allowealth#seeded-data)
 docker exec -e ALLOW_SEED=true allowealth-app bun /app/dist/scripts/seed.js --yes
 
 # Custom options
-docker exec -e ALLOW_SEED=true allowealth-app bun /app/dist/scripts/seed.js --yes --months=12
+docker exec -e ALLOW_SEED=true allowealth-app bun /app/dist/scripts/seed.js --yes --months=3
 docker exec -e ALLOW_SEED=true allowealth-app bun /app/dist/scripts/seed.js --yes --stress
 ```
 

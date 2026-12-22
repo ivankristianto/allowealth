@@ -83,7 +83,7 @@ After editing `.env`, run the command again to start the containers.
 bun run docker:seed -- --yes --force
 ```
 
-This wipes the app's Docker database and seeds 6 months of sample transactions. Without `--yes` it refuses. Without `--force` it refuses the live `allowealth-data` volume.
+This wipes the app's Docker database and seeds 12 months of sample transactions ([what the seeder adds](https://github.com/ivankristianto/allowealth#seeded-data)). Without `--yes` it refuses. Without `--force` it refuses the live `allowealth-data` volume.
 
 ### Stop the Docker stack
 
