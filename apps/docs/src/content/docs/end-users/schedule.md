@@ -63,6 +63,8 @@ A transaction pays one holding only. If you later change its category, type or c
 
 The summary shows **Received**, **Still expected** and the monthly average for the year. Use **Owner** to see one member's holdings, and **Amounts** to switch between exact figures and thousands.
 
+On a phone, the year is a row of twelve bars, one per month. Tap a bar to see that month in a sheet: its total, what was received and what is still expected, how many payments it has, and the three largest. A month with no income says so and counts the holdings that pay nothing in it. Swipe sideways or use the arrows to move between months, swipe the top of the sheet down to close it, and use its **View** button to open the month on the page.
+
 A holding in your secondary currency is converted for the totals. A received month uses that month's exchange rate. Every month not received yet uses the latest stored rate, or your default rate if none is stored. Add rates under **Settings → Exchange rates**.
 
 ## Estimated expenses

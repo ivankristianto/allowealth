@@ -85,47 +85,54 @@ const listMonthPayments = mock((_workspaceId: string, month: string) =>
     ],
   })
 );
-const findPending = mock(() =>
-  Promise.resolve({
-    occurrences: [
-      {
-        id: 'o1',
-        status: 'pending',
-        templateType: 'income',
-        templateAmount: '1000000',
-        currency: 'IDR',
-      },
-      {
-        id: 'o2',
-        status: 'pending',
-        templateType: 'expense',
-        templateAmount: '300000',
-        currency: 'IDR',
-      },
-      {
-        id: 'o3',
-        status: 'confirmed',
-        templateType: 'expense',
-        templateAmount: '100000',
-        confirmed_amount: '120000',
-        currency: 'IDR',
-      },
-      {
-        id: 'o4',
-        status: 'skipped',
-        templateType: 'expense',
-        templateAmount: '50000',
-        currency: 'IDR',
-      },
-    ],
-    total: 4,
-  })
+const carriedOccurrences: Array<{ id: string; status: string; due_date: string }> = [];
+const findPending = mock((_workspaceId: string, filters: { due_from?: string }) =>
+  Promise.resolve(
+    filters.due_from === '2026-11-01'
+      ? { occurrences: carriedOccurrences, total: carriedOccurrences.length }
+      : monthOccurrences()
+  )
 );
+const monthOccurrences = () => ({
+  occurrences: [
+    {
+      id: 'o1',
+      status: 'pending',
+      templateType: 'income',
+      templateAmount: '1000000',
+      currency: 'IDR',
+    },
+    {
+      id: 'o2',
+      status: 'pending',
+      templateType: 'expense',
+      templateAmount: '300000',
+      currency: 'IDR',
+    },
+    {
+      id: 'o3',
+      status: 'confirmed',
+      templateType: 'expense',
+      templateAmount: '100000',
+      confirmed_amount: '120000',
+      currency: 'IDR',
+    },
+    {
+      id: 'o4',
+      status: 'skipped',
+      templateType: 'expense',
+      templateAmount: '50000',
+      currency: 'IDR',
+    },
+  ],
+  total: 4,
+});
 
 mockModuleForFile('@/services', realServices, () => ({
   recurringTemplateService: { findAll, hasTemplates: () => Promise.resolve(true) },
   recurringOccurrenceService: { findPending, getCalendarData: () => Promise.resolve([]) },
   scheduleService: { listNextHoldingPayments, listMonthPayments },
+  workspaceMetaService: { getWorkspaceToday: () => Promise.resolve('2026-12-19') },
 }));
 
 let loadRecurringOverview: typeof import('./overview').loadRecurringOverview;
@@ -286,6 +293,21 @@ describe('loadRecurringOverview month', () => {
     ]);
     expect(data.summary?.scheduledIncomeCount).toBe(3);
     expect(data.pending?.occurrences.map((row) => row.id)).toEqual(['o1', 'o2']);
+  });
+
+  it("carries last month's unpaid occurrences into this month's queue, not its totals", async () => {
+    carriedOccurrences.push({ id: 'o0', status: 'pending', due_date: '2026-11-03' });
+    try {
+      const december = await loadMonth('2026-12');
+      expect(december.pending?.occurrences.map((row) => row.id)).toEqual(['o0', 'o1', 'o2']);
+      expect(december.summary?.expenses).toEqual([
+        { currency: 'IDR', total: '420000', settled: '120000', pending: '300000' },
+      ]);
+      const january = await loadMonth('2027-01');
+      expect(january.pending?.occurrences.map((row) => row.id)).toEqual(['o1', 'o2']);
+    } finally {
+      carriedOccurrences.length = 0;
+    }
   });
 
   it('asks for the month the period navigator moved to', async () => {
