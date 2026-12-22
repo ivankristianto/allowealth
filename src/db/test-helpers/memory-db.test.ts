@@ -1,7 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { MIGRATIONS_DIR } from '@/db/migrate';
 import { countRows, createMemoryDb, seedWorkspaceOwner } from './memory-db';
 import { applyMigrations } from './migrations';

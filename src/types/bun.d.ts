@@ -5,27 +5,6 @@
  * that don't have separate type definitions.
  */
 
-declare module 'bun:sqlite' {
-  export default class Database {
-    constructor(path: string, options?: { readonly?: boolean });
-    close(): void;
-    exec(sql: string): void;
-    query(sql: string): (params?: any[]) => any[];
-    prepare(sql: string): PreparedStatement;
-    serialize(): Uint8Array;
-    load(buffer: Uint8Array): void;
-    inTransaction: boolean;
-  }
-
-  export interface PreparedStatement {
-    run(params?: any[]): void;
-    get(params?: any[]): any | null;
-    all(params?: any[]): any[];
-    values(params?: any[]): any[][];
-    finalize(): void;
-  }
-}
-
 declare module 'bun:test' {
   export function beforeEach(fn: () => void | Promise<void>): void;
   export function afterEach(fn: () => void | Promise<void>): void;
