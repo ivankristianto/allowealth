@@ -98,6 +98,7 @@ Component patterns for atoms, molecules, and organisms.
 | AccountsWidget              | `src/components/organisms/AccountsWidget.astro`              | Accounts overview widget  |
 | ResourceAllocationChart     | `src/components/organisms/ResourceAllocationChart.astro`     | Allocation chart          |
 | SetNewBudgetModal           | `src/components/organisms/SetNewBudgetModal.astro`           | New budget modal          |
+| RecurringBillsDialogs       | `src/components/organisms/RecurringBillsDialogs.astro`       | Dashboard bill dialogs    |
 | SpendingCard                | `src/components/organisms/SpendingCard.astro`                | Spending card             |
 | SpendingChart               | `src/components/organisms/SpendingChart.astro`               | Spending chart            |
 | TransactionFiltersBar       | `src/components/organisms/TransactionFiltersBar.astro`       | Filters bar               |

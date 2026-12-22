@@ -56,6 +56,24 @@ describe('DashboardService', () => {
       expect(result.recentTransactions.map((tx) => tx.id)).toEqual(['tx-1']);
     });
 
+    it('gives a recent transfer both of its accounts', async () => {
+      seedAccount(memory.raw, 'savings');
+      seedTransaction(memory.raw, 'to-savings', {
+        amount: '25',
+        accountId: 'acc',
+        toAccountId: 'savings',
+        type: 'transfer',
+        date,
+      });
+
+      const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
+      const transfer = result.recentTransactions.find((tx) => tx.id === 'to-savings');
+
+      expect(transfer?.account.name).toBe('Account acc');
+      expect(transfer?.toAccount?.name).toBe('Account savings');
+      expect(transfer?.is_recurring).toBe(false);
+    });
+
     it('returns string amounts in every section', async () => {
       const result = await dashboardService.getDashboardData(FIXTURE_WORKSPACE, month, year, 'USD');
 

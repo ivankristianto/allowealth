@@ -10,6 +10,7 @@ let transactionsGetRoute: any;
 let transactionHistoryGetRoute: any;
 let accountCategoriesGetRoute: any;
 let forecastGetRoute: any;
+let dashboardGetRoute: any;
 
 const originalTransactionFindAll = transactionService.findAll;
 const originalTransactionCount = transactionService.count;
@@ -41,6 +42,7 @@ describe('HTML render guard', () => {
     ({ GET: transactionHistoryGetRoute } = await import('@/pages/api/transactions/[id]/history'));
     ({ GET: accountCategoriesGetRoute } = await import('@/pages/api/account-categories/index'));
     ({ GET: forecastGetRoute } = await import('@/pages/api/forecast/index'));
+    ({ GET: dashboardGetRoute } = await import('@/pages/api/dashboard'));
   });
 
   beforeEach(() => {
@@ -102,6 +104,17 @@ describe('HTML render guard', () => {
     expect(response.status).toBe(403);
     expect(accountCategoryService.findAll).not.toHaveBeenCalled();
     expect(accountService.countByCategory).not.toHaveBeenCalled();
+  });
+
+  it('serves the dashboard only as html partials to requests from the page', async () => {
+    const withoutHeader = await dashboardGetRoute(
+      createBaseContext('http://localhost/api/dashboard?_render=html')
+    );
+    const asJson = await dashboardGetRoute(createBaseContext('http://localhost/api/dashboard'));
+
+    expect(withoutHeader.status).toBe(403);
+    expect(asJson.status).toBe(400);
+    expect(workspaceMetaService.getWorkspaceCurrencies).not.toHaveBeenCalled();
   });
 
   it('rejects forecast html requests before loading the forecast', async () => {

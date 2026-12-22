@@ -10,7 +10,7 @@ describe('CacheKeys', () => {
 
   it('should build dashboard key correctly', () => {
     const key = CacheKeys.dashboard('ws_123', 2026, 2, 'IDR');
-    expect(key).toBe('cache:dashboard:ws_123:2026:2:IDR');
+    expect(key).toBe('cache:dashboard:v2:ws_123:2026:2:IDR');
   });
 
   it('should build transactions key correctly', () => {

@@ -4,7 +4,7 @@
  * Opens the row details, swipes on touch, shows Edit/Delete on hover from @lg.
  */
 
-import { Pencil, Repeat, Trash } from '@lucide/astro';
+import { ArrowLeftRight, Pencil, Repeat, Trash } from '@lucide/astro';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import { getCurrentDateISO } from '@/lib/utils/date';
 import { buildTransactionRow, rowButtonContext, rowSheetData } from '@/lib/utils/transaction-row';
@@ -50,7 +50,10 @@ const sheetData = row ? rowSheetData(row, showActions) : null;
 const canChange = !!sheetData?.canChange;
 const editAttributes = row ? rowActionAttributes('edit', row.id, primaryText) : {};
 const deleteAttributes = row ? rowActionAttributes('delete', row.id, primaryText) : {};
-const RowIcon = resolveCategoryIconComponent(row?.categoryIcon);
+const RowIcon = resolveCategoryIconComponent(
+  row?.categoryIcon,
+  row?.type === 'transfer' ? ArrowLeftRight : undefined
+);
 const rowIconStyle = row ? `color: ${row.iconColor}; background-color: ${row.iconFill}` : '';
 // Under the hover overlay's left edge when the account column is off, so it never covers the category
 const accountSpacer = !showAccount && showActions;

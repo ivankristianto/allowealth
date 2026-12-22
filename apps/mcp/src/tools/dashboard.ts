@@ -108,9 +108,9 @@ export async function handleGetDashboard(args: Record<string, unknown>, ctx: Too
       currency: t.currency,
       category: t.category?.name ?? null,
       date:
-        t.transactionDate instanceof Date
-          ? t.transactionDate.toISOString().split('T')[0]
-          : String(t.transactionDate).split('T')[0],
+        t.transaction_date instanceof Date
+          ? t.transaction_date.toISOString().split('T')[0]
+          : String(t.transaction_date).split('T')[0],
     })),
   };
 

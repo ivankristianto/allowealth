@@ -183,6 +183,27 @@ export function syncRowPanel(): void {
   });
 }
 
+function liftIntoView(panel: HTMLElement): void {
+  panel.style.translate = '';
+  if (panel.hidden) return;
+  const { top, bottom } = panel.getBoundingClientRect();
+  const style = getComputedStyle(panel);
+  const overflow = bottom + parseFloat(style.scrollMarginBottom) - window.innerHeight;
+  const lift = Math.min(overflow, top - parseFloat(style.top));
+  if (lift > 0) panel.style.translate = `0 ${-lift}px`;
+}
+
+function liftPanelsIntoView(signal: AbortSignal): void {
+  const panels = document.querySelectorAll<HTMLElement>('[data-row-panel-lift]');
+  if (panels.length === 0) return;
+  const liftAll = () => panels.forEach(liftIntoView);
+  const resizes = new ResizeObserver(liftAll);
+  panels.forEach((panel) => resizes.observe(panel));
+  signal.addEventListener('abort', () => resizes.disconnect());
+  document.addEventListener('scroll', liftAll, { capture: true, passive: true, signal });
+  window.addEventListener('resize', liftAll, { signal });
+}
+
 function stepRow(panel: HTMLElement, from: HTMLElement | null, step: 1 | -1): HTMLElement | null {
   const rows = panelRows(panel);
   const index = from ? rows.indexOf(from) : -1;
@@ -250,6 +271,7 @@ function handlePanelKeydown(event: KeyboardEvent): void {
 /** Binds the docked panel's document listeners for each page; they re-query the DOM on every event. */
 export function initRowPanel(): void {
   onPageReady((signal) => {
+    liftPanelsIntoView(signal);
     document.addEventListener('keydown', handlePanelKeydown, { signal });
     document.addEventListener(
       'click',

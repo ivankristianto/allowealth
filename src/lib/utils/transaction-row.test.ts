@@ -215,7 +215,13 @@ describe('buildTransactionRow in a ledger', () => {
         account_id: 'acc-usd',
         to_account_id: 'acc-1',
       });
-      expect(sheet.exchangeRate).toBe('1 USD = 16.300 IDR\n1 IDR = 0.0000613 USD');
+      expect(sheet).toMatchObject({
+        transferFrom: 'Dollar savings',
+        transferTo: 'BCA - 2332',
+        amountSent: 'USD 1,000',
+        amountReceived: 'Rp16.300.000',
+        exchangeRate: '1 USD = 16.300 IDR\n1 IDR = 0.0000613 USD',
+      });
     });
 
     it('rounds both sides with IDR decimals hidden, keeping the rate and edit amounts exact', () => {
@@ -241,16 +247,23 @@ describe('buildTransactionRow in a ledger', () => {
         buildTransactionRow(transfer({ account: bca, toAccount: loan }), '2026-12-06'),
         true
       );
-      expect(sheet.canChange).toBe(false);
-      expect(sheet.exchange).toBe('');
-      expect(sheet.exchangeRate).toBe('');
+      expect(sheet).toMatchObject({
+        canChange: false,
+        transferFrom: 'BCA - 2332',
+        transferTo: 'Car loan',
+        account: '',
+        category: '',
+        amountSent: '',
+        amountReceived: '',
+        exchangeRate: '',
+      });
     });
   });
 
-  it('leaves a plain list unchanged', () => {
+  it('names a transfer as one outside a ledger', () => {
     const row = buildTransactionRow(transfer({ account: bca, toAccount: loan }), '2026-12-06');
     expect(row.title).toBe('Transfer');
     expect(row.meta).toBe('Transfer · BCA - 2332');
-    expect(row.ariaLabel).toBe('Expense: Transfer, Rp185.268,00');
+    expect(row.ariaLabel).toBe('Transfer: Transfer, Rp185.268,00');
   });
 });

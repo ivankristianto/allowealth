@@ -1,0 +1,50 @@
+# Dashboard endpoint paths
+paths:
+  /api/dashboard:
+    get:
+      tags: [Dashboard]
+      summary: Get the Dashboard page regions
+      description: |
+        Browser-only. Renders the regions of the /dashboard page for the current month in the
+        workspace timezone, so the page can reload them together after a transaction changes.
+        There is no JSON form.
+
+        Requires `_render=html` and the header `X-Requested-With: XMLHttpRequest`. Without
+        `_render=html` the request gets 400; without the header it gets 403. App passwords get 403.
+      operationId: getDashboardRegions
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: _render
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [html]
+        - name: currency
+          in: query
+          description: >-
+            The workspace's primary or secondary currency, for the month figures and the recent
+            transactions. Any other value reads as the primary currency.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Server-rendered regions
+          content:
+            text/html:
+              schema:
+                type: string
+                description: |
+                  HTML fragments, each prefixed with a marker comment such as
+                  `<!-- PARTIAL:summary -->`. Markers: summary, transactions, accounts, bills.
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

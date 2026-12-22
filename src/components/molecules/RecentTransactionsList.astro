@@ -1,16 +1,4 @@
 ---
-/**
- * Recent Transactions List Component (Organism)
- *
- * Displays the last 10 transactions with date, category, amount,
- * and account. Shows income in green and expenses in red.
- *
- * @param {Array} transactions - Array of recent transactions
- * @param {boolean} loading - Show loading skeleton
- * @param {string} viewAllUrl - URL for "View All" link
- * @param {string} className - Additional CSS classes
- */
-
 import Card from '../atoms/Card.astro';
 import EmptyState from '../atoms/EmptyState.astro';
 import TransactionCard from './TransactionCard.astro';
@@ -87,7 +75,7 @@ const dateGroups = groupTransactionsByDate(displayTransactions, todayIso);
       />
     ) : (
       // Transactions list grouped by date
-      <TransactionDateGroups groups={dateGroups} showActions={false} todayIso={todayIso} listRows />
+      <TransactionDateGroups showActions groups={dateGroups} todayIso={todayIso} listRows />
     )}
   </Card>
 </section>

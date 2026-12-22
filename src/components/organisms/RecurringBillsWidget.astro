@@ -1,21 +1,15 @@
 ---
-import RecurringConfirmModal from '@/components/organisms/RecurringConfirmModal.astro';
-import RecurringSkipModal from '@/components/organisms/RecurringSkipModal.astro';
 import DashboardWidget from '@/components/organisms/DashboardWidget.astro';
 import IconBadge from '@/components/atoms/IconBadge.astro';
 import CurrencyDisplay from '@/components/atoms/Currency.astro';
 import { getCurrentDateISO } from '@/lib/utils/date';
 import { addMonths, firstDayOfMonth, lastDayOfMonth, monthOfDate } from '@/lib/finance/months';
 import { openBillsCarryMonth } from '@/lib/recurring/lookahead';
-import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from '@/lib/constants/currency';
 import {
-  accountService,
-  categoryService,
   creditCardBillService,
   recurringOccurrenceService,
   workspaceMetaService,
 } from '@/services';
-import CardBillPayModal from '@/components/organisms/CardBillPayModal.astro';
 import { unpaidCardBills, type UpcomingCardBill } from '@/lib/recurring/card-bills';
 import { cardBillView } from '@/lib/recurring/card-bill-view';
 import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
@@ -40,21 +34,6 @@ interface QueueRow {
   payload: string;
 }
 
-interface LayoutCategory {
-  id: string;
-  name: string;
-  type: string;
-  currency?: string;
-}
-
-interface LayoutAccount {
-  id: string;
-  name: string;
-  type: string;
-  currency?: string;
-  account_class?: string;
-}
-
 const { className = '' } = Astro.props;
 const user = Astro.locals.user;
 const perf = Astro.locals.perf;
@@ -62,23 +41,10 @@ const workspaceId = user?.workspaceId;
 const todayIso = getCurrentDateISO(
   workspaceId ? await workspaceMetaService.getTimezone(workspaceId) : undefined
 );
-const layoutCategories: LayoutCategory[] = [...(Astro.locals.layoutCategories ?? [])];
-const layoutAccounts: LayoutAccount[] = [...(Astro.locals.layoutAccounts ?? [])];
 
 let fetchError: string | null = null;
 let pendingOccurrences: RecurringOccurrenceOutput[] = [];
-let categoryOptions: Array<{ id: string; name: string; type: string }> = [];
-let accountOptions: Array<{
-  id: string;
-  name: string;
-  type: string;
-  account_class: string;
-  currency?: string;
-}> = [];
-let payingAccounts: Array<{ id: string; name: string; currency: string; account_class: string }> =
-  [];
 let cardBills: UpcomingCardBill[] = [];
-let defaultCurrency: Currency = DEFAULT_CURRENCY;
 
 function formatDueDateLabel(isoDate: string): string {
   return new Date(`${isoDate}T00:00:00`).toLocaleDateString('en-US', {
@@ -117,58 +83,7 @@ if (!workspaceId) {
       ),
     ]);
     cardBills = unpaidCardBills(cardStatements.cards);
-    const [fetchedCategories, fetchedAccounts] = await Promise.all([
-      layoutCategories.length === 0
-        ? categoryService.findAll(workspaceId, { is_active: true }, perf)
-        : Promise.resolve([]),
-      layoutAccounts.length === 0
-        ? accountService.findAll(workspaceId, undefined, perf)
-        : Promise.resolve([]),
-    ]);
-    const categorySource: LayoutCategory[] =
-      layoutCategories.length > 0
-        ? layoutCategories
-        : fetchedCategories.map((category): LayoutCategory => ({
-            id: category.id,
-            name: category.name,
-            type: category.type,
-            currency: category.currency,
-          }));
-    const accountSource: LayoutAccount[] =
-      layoutAccounts.length > 0
-        ? layoutAccounts
-        : fetchedAccounts.map((account): LayoutAccount => ({
-            id: account.id,
-            name: account.name,
-            type: account.type,
-            currency: account.currency,
-            account_class: account.account_class,
-          }));
-
     pendingOccurrences = pendingResult.occurrences;
-    categoryOptions = categorySource.map((category) => ({
-      id: category.id,
-      name: category.name,
-      type: category.type,
-    }));
-    accountOptions = accountSource.map((account) => ({
-      id: account.id,
-      name: account.name,
-      type: account.type,
-      account_class: account.account_class ?? '',
-      currency: account.currency,
-    }));
-    payingAccounts = accountSource.map((account) => ({
-      id: account.id,
-      name: account.name,
-      currency: account.currency ?? '',
-      account_class: account.account_class ?? '',
-    }));
-
-    const primaryAccountCurrency = accountSource[0]?.currency;
-    if (primaryAccountCurrency && isValidCurrency(primaryAccountCurrency)) {
-      defaultCurrency = primaryAccountCurrency;
-    }
   } catch (error) {
     console.error('Failed to load recurring widget data:', error);
     fetchError = 'Unable to load recurring queue.';
@@ -422,16 +337,4 @@ const menuUid = Math.random().toString(36).slice(2, 7);
       })}
     </ul>
   </section>
-
-  <RecurringConfirmModal
-    categories={categoryOptions}
-    accounts={accountOptions}
-    defaultCurrency={defaultCurrency}
-  />
-  <RecurringSkipModal />
-  {cardBills.length > 0 && <CardBillPayModal accounts={payingAccounts} />}
 </DashboardWidget>
-
-<script>
-  import '@/components/organisms/RecurringBillsWidget.client';
-</script>

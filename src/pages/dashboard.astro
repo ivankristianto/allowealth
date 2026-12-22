@@ -1,60 +1,27 @@
 ---
-/**
- * Dashboard Page
- *
- * Main dashboard showing financial overview, quick stats, and recent activity.
- * Protected by authentication.
- *
- * Displays:
- * - Quick actions (Add Expense, Log Income)
- * - Total accounts (IDR + USD)
- * - Monthly spending vs budget
- * - Budget health alerts
- * - Spending summary card with progress
- * - Spending analysis chart
- * - Recent transactions
- * - Net worth widget
- */
-
-import { DEFAULT_WORKSPACE_TIMEZONE } from '@/lib/constants/workspace-meta-keys';
-import { getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
 import { hasWorkspace } from '@/lib/auth/workspace-user';
 import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
-import { dashboardService, workspaceMetaService, workspaceService } from '@/services';
+import { workspaceService } from '@/services';
+import { loadDashboardView, type DashboardView } from '@/services/dashboard-view.service';
 import { auth } from '@/lib/auth/server';
 import { isTwoFactorEnabled } from '@/lib/auth/two-factor-status';
-import type { DashboardData } from '@/services/dashboard.service';
-import type { OnboardingStatus } from '@/services/workspace.service';
 import '@/styles/dashboard-summary.css';
-import SpendingCard from '@/components/organisms/SpendingCard.astro';
-import SpendingChart from '@/components/organisms/SpendingChart.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import AccountsWidget from '@/components/organisms/AccountsWidget.astro';
 import RecurringBillsWidget from '@/components/organisms/RecurringBillsWidget.astro';
+import RecurringBillsDialogs from '@/components/organisms/RecurringBillsDialogs.astro';
 import RecentTransactionsList from '@/components/molecules/RecentTransactionsList.astro';
+import TransactionDeleteDialog from '@/components/molecules/TransactionDeleteDialog.astro';
+import TransactionRowPanel from '@/components/molecules/TransactionRowPanel.astro';
 import DashboardError from '@/components/molecules/DashboardError.astro';
 import MfaEnableBanner from '@/components/molecules/MfaEnableBanner.astro';
-import type { TransactionOutput } from '@/lib/types/transaction';
-import { MONTH_NAMES_SHORT } from '@/lib/utils/date';
-import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import DashboardSummaryPartial from '@/components/partials/DashboardSummaryPartial.astro';
 
 const currentPath = '/dashboard';
 const user = Astro.locals.user;
-const perf = Astro.locals.perf;
-
 const now = new Date();
-const workspaceTimezone = hasWorkspace(user)
-  ? await workspaceMetaService.getTimezone(user.workspaceId)
-  : DEFAULT_WORKSPACE_TIMEZONE;
-const todayIso = getCurrentDateISO(workspaceTimezone, now);
-const { year: currentYear, month: currentMonth } = getDatePartsInTimeZone(workspaceTimezone, now);
-const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value;
 
-let onboardingStatus: OnboardingStatus | null = null;
-let isOnboardingComplete = false;
-let primaryCurrency: Currency | null = null;
-let secondaryCurrency: Currency | null = null;
-let selectedDetailCurrency: Currency | null = null;
-let dashboardData: DashboardData | null = null;
+let view: DashboardView | null = null;
 let error: Error | null = null;
 let mfaEnabled = false;
 
@@ -63,121 +30,33 @@ try {
     throw new Error('User not authenticated. Please log in again.');
   }
 
-  // Fetch onboarding status and currency in parallel (saves ~10-20ms CPU)
-  const [onboardingResult, { primary: primaryValue, secondary: secondaryValue }] =
-    await Promise.all([
-      workspaceService.getOnboardingStatus(user.workspaceId),
-      workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
-    ]);
-
-  onboardingStatus = onboardingResult;
-
-  // Validate currency from workspace meta before computing completion
-  if (onboardingStatus.currency) {
-    primaryCurrency = isValidCurrency(primaryValue) ? primaryValue : null;
-    secondaryCurrency = secondaryValue && isValidCurrency(secondaryValue) ? secondaryValue : null;
-  }
-
-  // Tie completion to validated currency so checklist stays visible if currency is unsupported
-  isOnboardingComplete =
-    Boolean(primaryCurrency) &&
-    onboardingStatus.categories &&
-    onboardingStatus.budgets &&
-    onboardingStatus.accounts &&
-    onboardingStatus.transactions &&
-    onboardingStatus.income;
-
+  const onboarding = await workspaceService.getOnboardingStatus(user.workspaceId);
+  const isOnboardingComplete =
+    onboarding.currency &&
+    onboarding.categories &&
+    onboarding.budgets &&
+    onboarding.accounts &&
+    onboarding.transactions &&
+    onboarding.income;
   if (!isOnboardingComplete) {
     return Astro.redirect('/onboarding', 302);
   }
 
-  // Only fetch dashboard data if currency is set
-  if (primaryCurrency) {
-    const availableCurrencies = [
-      primaryCurrency,
-      ...(secondaryCurrency ? [secondaryCurrency] : []),
-    ];
-    selectedDetailCurrency =
-      activeCurrencyCookie &&
-      isValidCurrency(activeCurrencyCookie) &&
-      availableCurrencies.includes(activeCurrencyCookie)
-        ? activeCurrencyCookie
-        : primaryCurrency;
-
-    // Fetch dashboard data and Better Auth MFA status in parallel (MFA is non-critical)
-    const [dashResult, authSession] = await Promise.all([
-      dashboardService.getDashboardData(
-        user.workspaceId,
-        currentMonth,
-        currentYear,
-        selectedDetailCurrency,
-        perf
-      ),
-      auth.api.getSession({ headers: Astro.request.headers }).catch(() => null),
-    ]);
-
-    dashboardData = dashResult;
-    mfaEnabled = isTwoFactorEnabled(authSession?.user);
-  }
+  const [loadedView, authSession] = await Promise.all([
+    loadDashboardView({
+      workspaceId: user.workspaceId,
+      requestedCurrency: Astro.cookies.get('activeCurrency')?.value,
+      perf: Astro.locals.perf,
+      now,
+    }),
+    auth.api.getSession({ headers: Astro.request.headers }).catch(() => null),
+  ]);
+  view = loadedView;
+  mfaEnabled = isTwoFactorEnabled(authSession?.user);
 } catch (err) {
   console.error('Error loading dashboard data:', err);
   error = err instanceof Error ? err : new Error('Unknown error occurred');
-  dashboardData = null;
 }
-
-// Categories and accounts for transaction modals are provided by ProtectedLayout
-
-// Get month name for remaining label
-const currentMonthName = MONTH_NAMES_SHORT[currentMonth - 1];
-
-// Transform recent transactions to match component format
-const recentTransactions: TransactionOutput[] =
-  dashboardData?.recentTransactions.map((tx) => ({
-    id: tx.id,
-    type: tx.type,
-    amount: tx.amount,
-    currency: tx.currency,
-    description: tx.description,
-    transaction_date: tx.transactionDate,
-    updated_by_user_id: null,
-    deleted_by_user_id: null,
-    deleted_at: null,
-    created_at: new Date(),
-    updated_at: new Date(),
-    category: tx.category
-      ? {
-          id: tx.category.id,
-          name: tx.category.name,
-          type: tx.category.type,
-          icon: tx.category.icon,
-          color: tx.category.color,
-        }
-      : null,
-    account: {
-      id: tx.account.id,
-      name: tx.account.name,
-      type: tx.account.type,
-    },
-    has_history: tx.hasHistory,
-    created_by_user_name: tx.createdByName,
-  })) || [];
-
-// Safe parseFloat helper to prevent NaN propagation
-const safeParseFloat = (value: string | undefined | null): number => {
-  const parsed = parseFloat(value ?? '0');
-  return Number.isFinite(parsed) ? parsed : 0;
-};
-
-const accountTotalsByCurrency = (dashboardData?.totalAccounts.byCurrency ?? []).map((row) => ({
-  currency: row.currency,
-  amount: safeParseFloat(row.amount),
-}));
-const debtTotalsByCurrency = (dashboardData?.totalDebt.byCurrency ?? []).map((row) => ({
-  currency: row.currency,
-  amount: safeParseFloat(row.amount),
-}));
-
-const periodLabel = `${currentMonthName} ${currentYear}`;
 ---
 
 <ProtectedLayout
@@ -186,8 +65,12 @@ const periodLabel = `${currentMonthName} ${currentYear}`;
   userName={user?.name}
   currentDate={now}
 >
-  <div class="@container space-y-4 md:space-y-6" data-testid="dashboard-page">
-    <!-- Error State -->
+  <div
+    id="dashboard-page"
+    class="@container space-y-4 md:space-y-6"
+    data-testid="dashboard-page"
+    data-currency={view?.currency}
+  >
     {error && (
       <DashboardError
         message="Unable to load dashboard data. Please try again."
@@ -195,61 +78,53 @@ const periodLabel = `${currentMonthName} ${currentYear}`;
       />
     )}
 
-    {/* MFA Encouragement Banner (shown when MFA not enabled and onboarding is complete) */}
-    {isOnboardingComplete && !mfaEnabled && <MfaEnableBanner />}
+    {view && !mfaEnabled && <MfaEnableBanner />}
 
-    <!-- Dashboard Content (only shown when currency is set) -->
-    {!error && primaryCurrency && (
+    {view && (
       <>
-        {/* Spending Summary Card & Spending Analysis Chart (side by side) */}
-        <div class="dashboard-summary">
-          <SpendingCard
-            spent={dashboardData?.monthlySpent.total ?? '0'}
-            budgetedSpent={dashboardData?.monthlySpent.budgetedTotal ?? '0'}
-            budget={dashboardData?.monthlySpent.budget ?? '0'}
-            income={dashboardData?.monthlyIncome.total ?? '0'}
-            currency={selectedDetailCurrency || primaryCurrency}
-            periodLabel={periodLabel}
-            loading={!dashboardData}
-          />
-          <SpendingChart
-            data={dashboardData?.topSpending ?? []}
-            totalSpent={dashboardData?.monthlySpent.total ?? '0'}
-            currency={selectedDetailCurrency || primaryCurrency}
-            periodLabel={periodLabel}
-            loading={!dashboardData}
-          />
-        </div>
+        <IslandRegion name="summary" class="inert:opacity-50">
+          <DashboardSummaryPartial {...view.summary} />
+        </IslandRegion>
 
-        <div class="grid grid-cols-1 @3xl:grid-cols-3 gap-4 md:gap-6">
-          <div class="@3xl:col-span-2">
-            <RecentTransactionsList
-              transactions={recentTransactions}
-              loading={!dashboardData}
-              viewAllUrl="/transactions"
-              todayIso={todayIso}
-            />
-          </div>
+        <div
+          class="group/dashboard grid grid-cols-1 gap-4 md:gap-6 @3xl:max-lg:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-3"
+          data-row-panel-host
+        >
+          <IslandRegion
+            name="transactions"
+            id="transaction-list"
+            class="min-w-0 inert:opacity-50 @3xl:max-lg:col-span-2 xl:col-span-2"
+          >
+            <RecentTransactionsList {...view.transactions} />
+          </IslandRegion>
 
-          <div class="space-y-4 md:space-y-6">
-            <AccountsWidget
-              accountTotals={accountTotalsByCurrency}
-              debtTotals={debtTotalsByCurrency}
-              primaryCurrency={primaryCurrency}
-              secondaryCurrency={secondaryCurrency}
-              loading={!dashboardData}
-            />
-            {dashboardData && <RecurringBillsWidget className="border border-edge" />}
+          <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start">
+            <div class="col-start-1 row-start-1 min-w-0 space-y-4 md:space-y-6 group-has-[[data-row-panel]:not([hidden])]/dashboard:invisible">
+              <IslandRegion name="accounts" class="inert:opacity-50">
+                <AccountsWidget {...view.accounts} />
+              </IslandRegion>
+              <IslandRegion name="bills" class="inert:opacity-50">
+                <RecurringBillsWidget className="border border-edge" />
+              </IslandRegion>
+            </div>
+            <TransactionRowPanel class="col-start-1 row-start-1" liftIntoView />
           </div>
         </div>
       </>
     )}
   </div>
+
+  {view && (
+    <>
+      <TransactionDeleteDialog />
+      <RecurringBillsDialogs />
+      <p id="dashboard-live" class="sr-only" aria-live="polite"></p>
+    </>
+  )}
 </ProtectedLayout>
 
-<style>
-  /* Ensure smooth loading transitions */
-  [data-recent-transactions-list] {
-    transition: opacity 0.2s ease-in-out;
-  }
-</style>
+<script>
+  import { initDashboardPage } from '@/components/organisms/DashboardPage.client';
+
+  initDashboardPage();
+</script>

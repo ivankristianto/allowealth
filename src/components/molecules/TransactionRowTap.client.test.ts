@@ -15,7 +15,10 @@ const sheetData: RowSheetData = {
   hasHistory: false,
   canChange: true,
   convertToRecurringHref: '/recurring?convert=1',
-  exchange: '',
+  transferFrom: '',
+  transferTo: '',
+  amountSent: '',
+  amountReceived: '',
   exchangeRate: '',
   editPayload: {
     id: 't1',

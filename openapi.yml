@@ -64,6 +64,8 @@ tags:
     description: User profile and settings management
   - name: Workspace
     description: Workspace management (settings, members, invitations)
+  - name: Dashboard
+    description: Regions of the Dashboard page
   - name: Transactions
     description: Transaction management (income and expenses)
   - name: Categories
@@ -312,6 +314,8 @@ paths:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1calendar'
   /api/recurring/forecast:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1forecast'
+  /api/dashboard:
+    $ref: './openapi/paths/dashboard.yml#/paths/~1api~1dashboard'
   /api/recurring/overview:
     $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1overview'
   /api/recurring/stats:
