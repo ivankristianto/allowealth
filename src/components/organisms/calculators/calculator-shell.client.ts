@@ -1,76 +1,50 @@
-import { subtractAmounts } from '@/lib/calculators/plain-amount';
+import { withKept } from '@/lib/calculators/chart-reading';
+import { compareFacts, headlineDifference } from '@/lib/calculators/facts';
 import {
-  blankScenario,
-  CURRENCY_PARAM,
-  evaluateScenario,
-  readScenario,
-  writeScenario,
+  blankValues,
   type CalculatorDefinition,
   type Evaluation,
-  type Scenario,
+  type ScenarioValues,
 } from '@/lib/calculators/scenario';
 import { loadStored, saveStored } from '@/lib/calculators/scenario-storage.client';
-import { parseCalculatorTab, writeCalculatorTab } from '@/lib/calculators/tabs';
+import {
+  forgetStoredScenarios,
+  storedScenarioKey,
+} from '@/lib/calculators/stored-scenarios.client';
 import type { CalculatorView } from '@/lib/calculators/view';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
-import { formatMoneyString } from '@/lib/fire/format';
 import { bindAccountPicker } from './calculator-accounts.client';
-import { bindChart, fillToneItems, withKeptLine } from './calculator-chart.client';
+import { bindChart, fillToneItems } from './calculator-chart.client';
 import { bindFields } from './calculator-fields.client';
 
-export const CALCULATOR_SHOWN = 'calculator-shown';
-
-const SAVE_DELAY_MS = 400;
 const ANNOUNCE_DELAY_MS = 600;
-
-function restore(
-  definition: CalculatorDefinition,
-  stored: Scenario | null,
-  currency: Currency
-): Scenario | null {
-  const params = new URLSearchParams(window.location.search);
-  const otherCurrency = (params.get(CURRENCY_PARAM) ?? currency) !== currency;
-  const forThisTab = parseCalculatorTab(params.get('tab')) === definition.id;
-  const linked = otherCurrency || !forThisTab ? null : readScenario(params, definition);
-  if (!linked) return stored;
-  const values = { ...linked.values };
-  for (const name of linked.fromAccount) {
-    if (stored?.fromAccount.includes(name)) values[name] = stored.values[name] ?? '';
-  }
-  return { ...linked, values };
-}
-
-export function signedDifference(now: string, kept: string, currency: Currency): string {
-  const difference = subtractAmounts(now, kept);
-  const text = formatMoneyString(difference, currency);
-  return difference.startsWith('-') || !/[1-9]/.test(difference) ? text : `+${text}`;
-}
 
 export function mountCalculator(definition: CalculatorDefinition, signal: AbortSignal): void {
   const root = document.querySelector<HTMLElement>(`[data-calculator="${definition.id}"]`);
   if (!root) return;
   const currencyName = root.dataset.currency ?? '';
   const currency: Currency = isValidCurrency(currencyName) ? currencyName : 'IDR';
-  const scope = `${root.dataset.storageScope}:${currency}`;
+  const signIn = root.dataset.signIn ?? '';
+  const storageKey = storedScenarioKey(signIn, currency, definition.id);
   const find = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const form = find<HTMLFormElement>('[data-calc-form]');
-  const compare = find('[data-calc-compare]');
+  const comparison = find('[data-calc-compare]');
   const keep = find<HTMLButtonElement>('[data-calc-keep]');
   const status = find('[data-calc-status]');
   const fields = bindFields(form, definition.fields, currency);
   const names = Object.keys(definition.fields);
   const charts = [...root.querySelectorAll<HTMLElement>('[data-calc-chart]')].map((figure) => ({
-    id: figure.dataset.calcChart,
+    id: figure.dataset.calcChart ?? '',
     ...bindChart(figure, currency, signal),
   }));
+  const tables = [...root.querySelectorAll<HTMLElement>('[data-calc-table]')];
 
-  const stored = loadStored(scope, definition);
-  const restored = restore(definition, stored.current, currency);
-  let isExample = restored === null;
-  let current: Scenario = restored ?? { values: definition.example(currency), fromAccount: [] };
+  forgetStoredScenarios({ except: signIn });
+  const stored = loadStored(storageKey, definition);
+  let isExample = stored.current === null;
+  let current: ScenarioValues = stored.current ?? definition.example(currency);
   let kept = stored.kept;
   let frame = 0;
-  let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let announceTimer: ReturnType<typeof setTimeout> | undefined;
 
   const announce = (message: string) => {
@@ -80,107 +54,87 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     }, ANNOUNCE_DELAY_MS);
   };
 
-  const save = () => {
-    clearTimeout(saveTimer);
-    saveTimer = undefined;
-    saveStored(scope, definition, { current: isExample ? null : current, kept });
-    if (root.closest('[hidden]')) return;
-    const url = new URL(window.location.href);
-    const params = new URLSearchParams();
-    writeCalculatorTab(params, definition.id);
-    if (!isExample) writeScenario(params, definition, current, currency);
-    url.search = params.toString();
-    if (url.href !== window.location.href) {
-      window.history.replaceState(window.history.state, '', url);
-    }
-  };
-  const saveSoon = () => {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(save, SAVE_DELAY_MS);
-  };
+  const save = () => saveStored(storageKey, { current: isExample ? null : current, kept });
 
-  const renderFacts = (view: CalculatorView, keptView: CalculatorView) => {
+  const renderComparison = (view: CalculatorView, keptView: CalculatorView) => {
     const template = find<HTMLTemplateElement>('[data-calc-fact-template]');
     find('[data-calc-kept-scenario]').textContent = keptView.scenario;
     find('[data-calc-facts]').replaceChildren(
-      ...view.facts.map(({ label, amount }) => {
-        const fact = template.content.cloneNode(true) as DocumentFragment;
-        const other = keptView.facts.find((one) => one.label === label)?.amount ?? '0';
-        const set = (key: string, text: string) => {
-          fact.querySelector(`[data-calc-fact="${key}"]`)!.textContent = text;
-        };
-        fact.querySelector('[data-calc-fact-label]')!.textContent = label;
-        set('now', formatMoneyString(amount, currency));
-        set('kept', formatMoneyString(other, currency));
-        set('difference', signedDifference(amount, other, currency));
-        return fact;
-      })
-    );
-  };
-
-  const renderRows = ({ table }: CalculatorView) => {
-    const template = find<HTMLTemplateElement>('[data-calc-row-template]');
-    find('[data-calc-rows]').replaceChildren(
-      ...table.rows.map((cells) => {
+      ...compareFacts(view.comparison, keptView.comparison, currency).map((fact) => {
         const row = template.content.cloneNode(true) as DocumentFragment;
-        [...row.firstElementChild!.children].forEach((cell, index) => {
-          cell.textContent = cells[index] ?? '';
-        });
+        row.querySelector('[data-calc-fact-label]')!.textContent = fact.label;
+        for (const column of ['now', 'kept', 'difference'] as const) {
+          row.querySelector(`[data-calc-fact="${column}"]`)!.textContent = fact[column] ?? 'None';
+        }
         return row;
       })
     );
   };
 
+  const renderTables = (view: CalculatorView | null) => {
+    for (const table of tables) {
+      const template = table.querySelector<HTMLTemplateElement>('[data-calc-row-template]')!;
+      const rows = view?.tables[table.dataset.calcTable ?? ''] ?? [];
+      table.querySelector('[data-calc-rows]')!.replaceChildren(
+        ...rows.map((cells) => {
+          const row = template.content.cloneNode(true) as DocumentFragment;
+          [...row.firstElementChild!.children].forEach((cell, index) => {
+            cell.textContent = cells[index] ?? '';
+          });
+          return row;
+        })
+      );
+    }
+  };
+
   const evaluateKept = (): CalculatorView | null => {
-    const evaluation = kept && evaluateScenario(definition, kept, currency);
+    const evaluation = kept && definition.evaluate(kept, currency);
     return evaluation?.state === 'ready' ? evaluation.view : null;
   };
 
   const renderView = (view: CalculatorView) => {
     const keptView = evaluateKept();
+    const against = keptView && headlineDifference(view.comparison, keptView.comparison, currency);
     find('[data-calc-lead]').textContent = view.lead;
     find('[data-calc-figure]').textContent = view.figure;
-    const [headline] = view.facts;
-    const [keptHeadline] = keptView?.facts ?? [];
-    const against =
-      headline && keptHeadline
-        ? signedDifference(headline.amount, keptHeadline.amount, currency)
-        : null;
     fillToneItems(find('[data-calc-split]'), find('[data-calc-split-template]'), [
       ...view.split,
       ...(against ? [{ tone: 'kept' as const, text: `${against} against the kept one.` }] : []),
     ]);
     find('[data-calc-note-strong]').textContent = view.note.strong ?? '';
     find('[data-calc-note]').textContent = view.note.text;
-    for (const drawer of charts) {
-      const chart = view.charts.find(({ id }) => id === drawer.id);
-      const keptChart = keptView?.charts.find(({ id }) => id === drawer.id);
-      if (chart) drawer.draw(withKeptLine(chart, keptChart), chart.startAt);
+    for (const { id, draw, clear } of charts) {
+      const chart = view.charts[id];
+      if (chart) draw(withKept(chart, keptView?.charts[id]));
+      else clear();
     }
-    renderRows(view);
-    compare.hidden = !keptView;
-    if (keptView) renderFacts(view, keptView);
+    renderTables(view);
+    comparison.hidden = !keptView;
+    if (keptView) renderComparison(view, keptView);
+  };
+
+  const clearView = () => {
+    for (const { clear } of charts) clear();
+    renderTables(null);
+    comparison.hidden = true;
+    find('[data-calc-facts]').replaceChildren();
   };
 
   const render = (): Evaluation => {
-    const evaluation = evaluateScenario(definition, current, currency);
+    const evaluation = definition.evaluate(current, currency);
     const ready = evaluation.state === 'ready';
     root.dataset.state = evaluation.state;
     root.dataset.example = String(isExample);
-    for (const region of root.querySelectorAll('[data-calc-charts], [data-calc-details]')) {
-      region.toggleAttribute('inert', !ready);
-    }
-    for (const name of names) {
-      const errors = evaluation.state === 'invalid' ? evaluation.errors : {};
-      fields[name]!.showError(errors[name] ?? null);
-      const note = root.querySelector<HTMLElement>(
-        `[data-calc-field="${name}"] [data-calc-accounts-note]`
-      );
-      if (note) note.hidden = !current.fromAccount.includes(name);
-    }
+    const errors = evaluation.state === 'invalid' ? evaluation.errors : {};
+    for (const name of names) fields[name]!.showError(errors[name] ?? null);
+    keep.disabled = !ready;
     keep.textContent = kept ? 'Stop comparing' : 'Keep to compare';
-    if (ready) renderView(evaluation.view);
-    else find('[data-calc-lead]').textContent = evaluation.prompt;
+    if (ready) {
+      renderView(evaluation.view);
+    } else {
+      find('[data-calc-lead]').textContent = evaluation.prompt;
+      clearView();
+    }
     return evaluation;
   };
 
@@ -194,24 +148,20 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
           ].join(' ')
         : evaluation.prompt
     );
-    saveSoon();
   };
 
   const readForm = () => {
-    const values = Object.fromEntries(names.map((name) => [name, fields[name]!.read()]));
-    current = {
-      values,
-      fromAccount: current.fromAccount.filter((name) => values[name] !== ''),
-    };
+    current = Object.fromEntries(names.map((name) => [name, fields[name]!.read()]));
     isExample = false;
+    save();
   };
 
-  const show = (next: Scenario, example: boolean) => {
+  const show = (values: ScenarioValues, example: boolean) => {
     cancelAnimationFrame(frame);
     frame = 0;
-    current = next;
+    current = values;
     isExample = example;
-    for (const name of names) fields[name]!.write(next.values[name] ?? '');
+    for (const name of names) fields[name]!.write(values[name] ?? '');
   };
 
   form.addEventListener(
@@ -231,12 +181,9 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     (event) => {
       event.preventDefault();
       kept = null;
-      show(blankScenario(definition), false);
-      for (const drawer of charts) drawer.draw({ points: [], series: [] }, 'last');
-      find('[data-calc-rows]').replaceChildren();
-      compare.hidden = true;
-      render();
+      show(blankValues(definition), false);
       save();
+      render();
       announce('Scenario cleared.');
       fields[names[0]!]!.focus();
     },
@@ -245,9 +192,9 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
   find('[data-calc-example]').addEventListener(
     'click',
     () => {
-      show({ values: definition.example(currency), fromAccount: [] }, true);
-      renderAndAnnounce();
+      show(definition.example(currency), true);
       save();
+      renderAndAnnounce();
     },
     { signal }
   );
@@ -255,8 +202,8 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     'click',
     () => {
       kept = kept ? null : current;
-      render();
       save();
+      render();
       announce(kept ? 'Scenario kept. Change the numbers to compare.' : 'Comparison closed.');
     },
     { signal }
@@ -267,30 +214,15 @@ export function mountCalculator(definition: CalculatorDefinition, signal: AbortS
     const pick = (balance: string) => {
       fields[name]!.write(balance);
       readForm();
-      current = { ...current, fromAccount: [...new Set([...current.fromAccount, name])] };
       renderAndAnnounce();
     };
     bindAccountPicker(picker, currency, pick, signal);
   }
-  document.addEventListener(
-    CALCULATOR_SHOWN,
-    (event) => {
-      if ((event as CustomEvent<string>).detail === definition.id) save();
-    },
-    { signal }
-  );
-  const saveNow = () => {
-    if (saveTimer !== undefined) save();
-  };
-  window.addEventListener('pagehide', saveNow, { signal });
-  document.addEventListener('astro:before-preparation', saveNow, { signal });
   signal.addEventListener('abort', () => {
     cancelAnimationFrame(frame);
-    clearTimeout(saveTimer);
     clearTimeout(announceTimer);
   });
 
   show(current, isExample);
   render();
-  save();
 }

@@ -57,7 +57,6 @@ Component patterns for atoms, molecules, and organisms.
 | SecurityMfaCard               | `src/components/molecules/SecurityMfaCard.astro`                | MFA card                 |
 | SecurityPasskeysCard          | `src/components/molecules/SecurityPasskeysCard.astro`           | Passkeys card            |
 | SummaryStrip                  | `src/components/molecules/SummaryStrip.astro`                   | Page headline figures    |
-| TabSwitcher                   | `src/components/molecules/TabSwitcher.astro`                    | Tab switcher             |
 | ToastContainer                | `src/components/molecules/ToastContainer.astro`                 | Toast container          |
 | TransactionCard               | `src/components/molecules/TransactionCard.astro`                | Transaction display      |
 | TransactionEntryForm          | `src/components/molecules/TransactionEntryForm.astro`           | Transaction form         |

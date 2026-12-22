@@ -1,5 +1,6 @@
 import type { FieldRule } from '@/lib/calculators/scenario';
 import { parsePastedAmount } from '@/lib/calculators/pasted-amount';
+import { termText } from '@/lib/calculators/wording';
 import type { Currency } from '@/lib/constants/currency';
 import { storedAmountInput } from '@/lib/formatting/amount-input';
 import {
@@ -54,6 +55,9 @@ const bindAmount: Binder = (field, currency) => {
   };
 };
 
+const COMMON_RATE_MAX = 20;
+const HIGHEST_RATE = '99.75';
+
 const bindRate: Binder = (field, currency) => {
   const input = field.querySelector<HTMLInputElement>('[data-rate-input]')!;
   const slider = field.querySelector<HTMLInputElement>('[data-calc-slider]')!;
@@ -63,14 +67,17 @@ const bindRate: Binder = (field, currency) => {
     input.value = formatRateForDisplay(plain, currency);
     formatter.updateCurrency(currency);
   };
+  const describeSlider = () => slider.setAttribute('aria-valuetext', `${input.value || '0'}%`);
   const syncSlider = () => {
-    slider.value = read() || '0';
-    slider.setAttribute('aria-valuetext', `${input.value || '0'}%`);
+    const rate = read() || '0';
+    slider.max = Number(rate) > COMMON_RATE_MAX ? HIGHEST_RATE : String(COMMON_RATE_MAX);
+    slider.value = rate;
+    describeSlider();
   };
   input.addEventListener('input', syncSlider);
   slider.addEventListener('input', () => {
     write(slider.value);
-    syncSlider();
+    describeSlider();
   });
   return {
     read,
@@ -92,8 +99,10 @@ const bindTerm: Binder = (field) => {
       ? ''
       : String(Number(years.value) * 12 + Number(months.value));
   const syncSlider = () => {
-    slider.value = String(Math.floor(Number(read()) / 12));
-    slider.setAttribute('aria-valuetext', `${years.value || '0'} years`);
+    const total = Number(read());
+    slider.min = total % 12 > 0 ? '0' : '1';
+    slider.value = String(Math.floor(total / 12));
+    slider.setAttribute('aria-valuetext', termText(total) || 'Not set');
   };
   const write = (plain: string) => {
     years.value = plain === '' ? '' : String(Math.floor(Number(plain) / 12));
@@ -109,7 +118,7 @@ const bindTerm: Binder = (field) => {
   months.addEventListener('change', () => write(read()));
   slider.addEventListener('input', () => {
     years.value = slider.value;
-    months.value ||= '0';
+    if (months.value === '' || years.value === slider.max) months.value = '0';
     syncSlider();
   });
   return {

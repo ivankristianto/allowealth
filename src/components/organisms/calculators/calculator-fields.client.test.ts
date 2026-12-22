@@ -18,7 +18,7 @@ const dom = useHappyDom(`
     </div>
     <div data-calc-field="months">
       <input data-calc-part="years" /><input data-calc-part="months" /><p data-field-error hidden></p>
-      <input type="range" min="1" max="40" data-calc-slider />
+      <input type="range" min="1" max="50" data-calc-slider />
     </div>
   </form>`);
 
@@ -72,6 +72,34 @@ describe('calculator fields', () => {
     type(slider, '7.5');
     expect(field('#rate').value).toBe('7,5');
     expect(bound.rate!.read()).toBe('7.5');
+  });
+
+  test('a rate above the common range moves its slider instead of jumping', () => {
+    const { field, type, bound } = setUp();
+    const slider = field('[data-calc-field="rate"] [data-calc-slider]');
+    type(field('#rate'), '25');
+    expect(slider.value).toBe('25');
+    expect(Number(slider.max)).toBeGreaterThan(25);
+    type(slider, '24.75');
+    expect(bound.rate!.read()).toBe('24.75');
+    type(slider, '10');
+    expect(Number(slider.max)).toBeGreaterThan(25);
+    type(field('#rate'), '10');
+    expect(slider.max).toBe('20');
+  });
+
+  test('the term slider covers one month to 50 years', () => {
+    const { field, type, bound } = setUp();
+    const slider = field('[data-calc-field="months"] [data-calc-slider]');
+    bound.months!.write('600');
+    expect(slider.value).toBe('50');
+    type(slider, '49');
+    expect(bound.months!.read()).toBe('588');
+    bound.months!.write('7');
+    expect(slider.value).toBe('0');
+    expect(slider.getAttribute('aria-valuetext')).toBe('7 months');
+    type(slider, '50');
+    expect(bound.months!.read()).toBe('600');
   });
 
   test('years and months read as one term, and the slider keeps the months', () => {

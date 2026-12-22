@@ -5,41 +5,35 @@ interface Props {
   calculator: string;
   name: string;
   label: string;
-  value: string;
 }
 
-const { calculator, name, label, value } = Astro.props;
+const { calculator, name, label } = Astro.props;
 const id = `${calculator}-${name}`;
-const total = value === '' ? null : Number(value);
-const parts = [
-  { unit: 'years', value: total === null ? '' : Math.floor(total / 12) },
-  { unit: 'months', value: total === null ? '' : total % 12 },
-];
+const UNITS = ['years', 'months'] as const;
 ---
 
 <fieldset data-calc-field={name} data-calc-kind="term">
   <legend class="mb-1 text-xs font-semibold">{label}</legend>
   <div class="grid grid-cols-2 gap-3">
-    {parts.map((part) => (
+    {UNITS.map((unit) => (
       <div class="relative">
         <input
-          id={`${id}-${part.unit}`}
+          id={`${id}-${unit}`}
           type="text"
           inputmode="numeric"
           maxlength="3"
           autocomplete="off"
-          value={part.value}
           class="input min-h-11 w-full pe-16 font-mono tabular-nums"
-          aria-label={part.unit === 'years' ? 'Years' : 'Months'}
+          aria-label={unit === 'years' ? 'Years' : 'Months'}
           aria-describedby={`${id}-error`}
           aria-invalid="false"
-          data-calc-part={part.unit}
+          data-calc-part={unit}
         />
         <span
           class="pointer-events-none absolute end-3 top-0 flex h-11 items-center text-xs text-ink-muted"
           aria-hidden="true"
         >
-          {part.unit}
+          {unit}
         </span>
       </div>
     ))}
@@ -48,9 +42,9 @@ const parts = [
   <input
     type="range"
     min="1"
-    max="40"
+    max="50"
     step="1"
-    value={total === null ? 1 : Math.floor(total / 12)}
+    value="1"
     class="h-11 w-full cursor-pointer accent-accent lg:h-8 focus-visible:-outline-offset-4"
     aria-label="Years, slider"
     data-calc-slider

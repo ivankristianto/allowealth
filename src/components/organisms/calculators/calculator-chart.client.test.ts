@@ -1,37 +1,48 @@
 import { describe, expect, test } from 'bun:test';
-import type { CalculatorChart } from '@/lib/calculators/view';
-import { readoutAt, withKeptLine } from './calculator-chart.client';
+import { readChart, withKept } from '@/lib/calculators/chart-reading';
+import { compoundCalculator } from '@/lib/calculators/compound-calculator';
+import type { CalculatorDefinition, ScenarioValues } from '@/lib/calculators/scenario';
+import { formatMoneyString } from '@/lib/fire/format';
+import { useHappyDom } from '@/lib/test-helpers/happy-dom-globals';
+import { fillChartTable } from './calculator-chart.client';
 
-const chart = (closing: string[]): CalculatorChart => ({
-  id: 'balance',
-  title: 'Balance by year',
-  points: closing.map((_, index) => ({ tick: `${index + 1}`, name: `After ${index + 1} years` })),
-  series: [{ label: 'Put in', tone: 'own', mark: 'bar', values: closing.map(() => '100') }],
-  total: { label: 'Balance', values: closing },
-  keptLine: closing,
-  startAt: 'last',
-});
+const dom = useHappyDom('<table><thead><tr></tr></thead><tbody></tbody></table>');
 
-describe('reading a chart', () => {
-  test('names the year and every value, the kept scenario last', () => {
-    const drawn = withKeptLine(chart(['110', '121']), chart(['105', '110.25']));
-    expect(readoutAt(drawn, 1, 'USD')).toEqual({
-      name: 'After 2 years',
-      items: [
-        { text: 'Put in', tone: 'own', value: '$100' },
-        { text: 'Balance', tone: undefined, value: '$121' },
-        { text: 'Kept', tone: 'kept', value: '$110.25' },
-      ],
-    });
+const CALCULATORS: { definition: CalculatorDefinition; change: ScenarioValues }[] = [
+  { definition: compoundCalculator, change: { rate: '8', months: '30' } },
+];
+
+function viewOf(definition: CalculatorDefinition, values: ScenarioValues) {
+  const evaluation = definition.evaluate(values, 'USD');
+  if (evaluation.state !== 'ready') throw new Error(`${definition.id} has no answer`);
+  return evaluation.view;
+}
+
+for (const { definition, change } of CALCULATORS) {
+  describe(`${definition.id} chart tables`, () => {
+    for (const { id } of definition.charts) {
+      test(`${id} lists every drawn amount, the kept scenario included`, () => {
+        const example = definition.example('USD');
+        const now = viewOf(definition, { ...example, ...change }).charts[id]!;
+        const kept = viewOf(definition, example).charts[id]!;
+        const drawn = withKept(now, kept);
+        const table = dom.window().document.querySelector('table') as unknown as HTMLTableElement;
+        fillChartTable(table, readChart(drawn, 'USD'));
+
+        const headings = [...table.querySelectorAll('thead th')].map((cell) => cell.textContent);
+        const rows = [...table.querySelectorAll('tbody tr')].map((row) =>
+          [...row.children].map((cell) => cell.textContent)
+        );
+        expect(rows).toHaveLength(drawn.elapsedMonths.length);
+        const columns = [...drawn.series, ...(drawn.total ? [drawn.total] : [])];
+        expect(headings).toHaveLength(columns.length + 1);
+        if (kept.lineWhenKept) expect(headings).toContain('Kept');
+        for (const { label, amounts } of columns) {
+          expect(rows.map((row) => row[headings.indexOf(label)])).toEqual(
+            amounts.map((amount) => (amount === null ? 'None' : formatMoneyString(amount, 'USD')))
+          );
+        }
+      });
+    }
   });
-
-  test('a longer kept scenario stretches the years and reads alone past the end', () => {
-    const drawn = withKeptLine(chart(['110']), chart(['105', '110']));
-    expect(drawn.points).toHaveLength(2);
-    expect(readoutAt(drawn, 1, 'USD').items.map(({ text }) => text)).toEqual(['Kept']);
-  });
-
-  test('without a kept scenario the chart is unchanged', () => {
-    expect(withKeptLine(chart(['110']), undefined).series).toHaveLength(1);
-  });
-});
+}

@@ -1,6 +1,7 @@
 ---
 export interface ViewNavItem {
   label: string;
+  shortLabel?: string;
   href: string;
   active: boolean;
   attributes?: Record<string, string>;
@@ -26,10 +27,18 @@ const { label, items } = Astro.props;
         'flex min-h-11 items-center justify-center rounded-lg px-1.5 text-center text-sm font-semibold whitespace-nowrap transition-colors sm:px-4',
         item.active ? 'bg-surface text-primary shadow-sm' : 'text-ink-muted hover:text-ink',
       ]}
+      aria-label={item.shortLabel && item.label}
       aria-current={item.active ? 'page' : undefined}
       {...item.attributes}
     >
-      {item.label}
+      {item.shortLabel ? (
+        <>
+          <span class="sm:hidden">{item.shortLabel}</span>
+          <span class="max-sm:hidden">{item.label}</span>
+        </>
+      ) : (
+        item.label
+      )}
     </a>
   ))}
 </nav>

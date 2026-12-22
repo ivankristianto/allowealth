@@ -19,7 +19,6 @@ function monthsBy(yearly: readonly GrowthYear[]): number[] {
 function compoundView(input: CompoundInput, currency: Currency): CalculatorView {
   const { finalBalance, totalInterest, yearly } = compound(input);
   const money = (amount: string) => formatMoneyString(amount, currency);
-  const elapsed = monthsBy(yearly);
   let putIn = input.principal;
   const own = yearly.map((year) => (putIn = addAmounts(putIn, year.deposits)));
   const closing = yearly.map((year) => year.closing);
@@ -42,36 +41,32 @@ function compoundView(input: CompoundInput, currency: Currency): CalculatorView 
     ]
       .filter(Boolean)
       .join(', '),
-    facts: [
-      { label: 'Final balance', amount: finalBalance },
-      { label: 'You put in', amount: totalPutIn },
-      { label: 'Interest', amount: totalInterest },
-    ],
-    charts: [
-      {
-        id: 'balance',
-        title: 'Balance by year',
-        points: yearly.map((year, index) => ({
-          tick: String(year.year),
-          name: `After ${termText(elapsed[index]!)}`,
-        })),
+    comparison: {
+      headline: 'finalBalance',
+      facts: [
+        { key: 'finalBalance', label: 'Final balance', unit: 'money', amount: finalBalance },
+        { key: 'putIn', label: 'You put in', unit: 'money', amount: totalPutIn },
+        { key: 'interest', label: 'Interest', unit: 'money', amount: totalInterest },
+      ],
+    },
+    charts: {
+      balance: {
+        elapsedMonths: monthsBy(yearly),
         series: [
-          { label: 'Put in', tone: 'own', mark: 'bar', values: own },
+          { label: 'Put in', tone: 'own', mark: 'bar', amounts: own },
           {
             label: 'Interest',
             tone: 'growth',
             mark: 'bar',
-            values: closing.map((amount, index) => subtractAmounts(amount, own[index]!)),
+            amounts: closing.map((amount, index) => subtractAmounts(amount, own[index]!)),
           },
         ],
-        total: { label: 'Balance', values: closing },
-        keptLine: closing,
-        startAt: 'last',
+        total: { label: 'Balance', amounts: closing },
+        lineWhenKept: closing,
       },
-    ],
-    table: {
-      columns: ['Year', 'Put in', 'Interest', 'Balance'],
-      rows: [
+    },
+    tables: {
+      yearly: [
         ['Start', money(input.principal), money('0'), money(input.principal)],
         ...yearly.map((year) => [
           year.months < 12 ? `${year.year} (${termText(year.months)})` : String(year.year),
@@ -132,6 +127,7 @@ export const compoundCalculator: CalculatorDefinition = {
     months: { kind: 'term' },
     compounding: { kind: 'choice', options: COMPOUNDINGS },
   },
+  charts: [{ id: 'balance', title: 'Balance by year', startAt: 'last' }],
   example: (currency) => {
     const large = ['IDR', 'KRW'].includes(currency);
     return {
