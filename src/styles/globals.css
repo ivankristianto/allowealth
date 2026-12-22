@@ -160,6 +160,33 @@ dialog.modal:focus-visible {
   border-radius: var(--radius-card-lg);
 }
 
+/* Same radius everywhere, only the curve changes where corner-shape is supported:
+   https://developer.mozilla.org/en-US/docs/Web/CSS/corner-shape */
+@supports (corner-shape: squircle) {
+  :where(
+    [class*='rounded-lg'],
+    [class*='rounded-l-lg'],
+    [class*='rounded-r-lg'],
+    [class*='rounded-t-lg'],
+    [class*='rounded-xl'],
+    [class*='rounded-2xl'],
+    [class*='rounded-3xl'],
+    [class*='rounded-card'],
+    [class*='rounded-b-card'],
+    [class*='rounded-t-[var(--radius-card)]'],
+    .modal,
+    .alert,
+    .table,
+    .dashboard-rank-other > summary
+  ):not(.badge, [class*='rounded-full']) {
+    corner-shape: var(--corner-shape);
+  }
+
+  .select::picker(select) {
+    corner-shape: var(--corner-shape);
+  }
+}
+
 /* Typography utilities - premium label styles */
 .label-caps {
   text-transform: uppercase;

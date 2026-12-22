@@ -262,10 +262,19 @@ const className = toBudgetStatusClassName(status); // status-danger
 
 ## Border Radius
 
-```css
---radius-md: 0.375rem /* 6px - default */ --radius-lg: 0.5rem /* 8px - cards, buttons */
-  --radius-xl: 0.75rem /* 12px - large cards */ --radius-full: 9999px /* pills, avatars */;
-```
+Tailwind's scale plus the tokens in `src/styles/tokens.css`:
+
+| Class or token               | Value          | Use                                     |
+| ---------------------------- | -------------- | --------------------------------------- |
+| `rounded-sm`                 | 0.125rem (2px) | Tiny marks                              |
+| `rounded-lg`                 | 0.5rem (8px)   | Form buttons, icon badges, menus        |
+| `rounded-xl`, `rounded-card` | 0.75rem (12px) | Cards, toolbar buttons from `sm`        |
+| `rounded-2xl`                | 1rem (16px)    | Action buttons, rounded-square icons    |
+| `rounded-card-lg`            | 1.25rem (20px) | Hero cards                              |
+| `rounded-full`               | 9999px         | Pills (chips, badges, toggles), avatars |
+| `--corner-shape`             | `squircle`     | Curve for `rounded-lg` and larger       |
+
+Squircle corners come from the ik2 brand tokens (v0.5.0). `globals.css` sets `corner-shape: var(--corner-shape)` inside `@supports (corner-shape: squircle)` on `rounded-lg` and larger (`xl`, `2xl`, `3xl`, `card`, side variants) and on `.modal`, `.alert`, `.table` and the select picker. A browser without `corner-shape` draws a round corner at the same radius, so only the curve changes. Pills, circles, `.badge` and radii below 8px stay round. `tests/architecture/squircle-corners.test.ts` checks the block.
 
 ## Z-Index
 
