@@ -6,9 +6,6 @@ export function parseCalculatorTab(value: string | null | undefined): Calculator
   return CALCULATOR_TABS.find((tab) => tab === value) ?? DEFAULT_CALCULATOR_TAB;
 }
 
-/** Writes `tab` the way the page reads it: left out for the default tab. */
-export function writeCalculatorTab(params: URLSearchParams, tab: CalculatorTab): URLSearchParams {
-  if (tab === DEFAULT_CALCULATOR_TAB) params.delete('tab');
-  else params.set('tab', tab);
-  return params;
+export function calculatorHref(tab: CalculatorTab): string {
+  return tab === DEFAULT_CALCULATOR_TAB ? '/calculators' : `/calculators?tab=${tab}`;
 }

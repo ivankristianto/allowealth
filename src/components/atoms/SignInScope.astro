@@ -1,0 +1,21 @@
+---
+import { signInScope } from '@/lib/calculators/sign-in-scope';
+
+const { user, session } = Astro.locals;
+const scope =
+  user && session
+    ? signInScope({ userId: user.id, workspaceId: user.workspaceId, sessionId: session.id })
+    : '';
+---
+
+<meta name="sign-in-scope" content={scope} />
+<script>
+  import { currentSignIn, forgetStoredScenarios } from '@/lib/calculators/stored-scenarios.client';
+
+  function forgetOtherSignIns() {
+    forgetStoredScenarios({ except: currentSignIn() || undefined });
+  }
+
+  forgetOtherSignIns();
+  document.addEventListener('astro:after-swap', forgetOtherSignIns);
+</script>

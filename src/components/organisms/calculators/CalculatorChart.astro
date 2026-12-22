@@ -1,0 +1,55 @@
+---
+import type { ChartOutline } from '@/lib/calculators/scenario';
+import CalculatorToneText from './CalculatorToneText.astro';
+
+interface Props {
+  chart: ChartOutline;
+}
+
+const { id, title, startAt } = Astro.props.chart;
+const unready = 'group-not-data-[state=ready]/calc:invisible';
+---
+
+<figure class="space-y-1" data-calc-chart={id} data-start-at={startAt}>
+  <div class="flex min-h-11 items-center justify-between gap-3">
+    <figcaption class="text-base font-semibold text-primary">{title}</figcaption>
+    <slot />
+  </div>
+  <p
+    class:list={['flex min-h-10 flex-wrap content-start gap-x-4 text-xs text-ink-muted', unready]}
+    aria-hidden="true"
+    data-calc-readout
+  ></p>
+  <template data-calc-readout-template>
+    <CalculatorToneText value="" />
+  </template>
+  <p class:list={['min-h-5 text-xs text-ink-muted', unready]} aria-hidden="true" data-calc-axis></p>
+  <div
+    class="relative h-48 touch-pan-y rounded-lg group-not-data-[state=ready]/calc:border group-not-data-[state=ready]/calc:border-dashed group-not-data-[state=ready]/calc:border-edge has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent sm:h-64"
+    data-calc-plot
+  >
+    <p class="absolute inset-0 hidden place-content-center p-4 text-center text-sm text-ink-muted group-data-[state=incomplete]/calc:grid group-data-[state=invalid]/calc:grid">
+      The chart appears when your numbers are complete.
+    </p>
+    <canvas class:list={['block max-w-full', unready]} aria-hidden="true"></canvas>
+    <input
+      type="range"
+      min="0"
+      max="0"
+      step="1"
+      value="0"
+      class:list={['pointer-events-none absolute inset-0 size-full opacity-0', unready]}
+      aria-label={`${title}, read by year`}
+      data-calc-reader
+    />
+  </div>
+  <div class:list={['relative overflow-hidden', unready]}>
+    <table class="sr-only" aria-label="Chart values" data-calc-chart-table>
+      <caption>{title}</caption>
+      <thead>
+        <tr></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</figure>

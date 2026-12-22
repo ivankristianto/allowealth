@@ -39,13 +39,11 @@ Component patterns for atoms, molecules, and organisms.
 | AccountPageActions            | `src/components/molecules/AccountPageActions.astro`             | Accounts header menu     |
 | AccountPageHeader             | `src/components/molecules/AccountPageHeader.astro`              | Account page header      |
 | BudgetActions                 | `src/components/molecules/BudgetActions.astro`                  | Budget action buttons    |
-| CalculatorResultCard          | `src/components/molecules/CalculatorResultCard.astro`           | Calculator result card   |
 | ConfirmationModal             | `src/components/molecules/ConfirmationModal.astro`              | Confirmation dialog      |
 | CSVImportForm                 | `src/components/molecules/CSVImportForm.astro`                  | CSV import form          |
 | DashboardError                | `src/components/molecules/DashboardError.astro`                 | Dashboard error block    |
 | ForgotPasswordForm            | `src/components/molecules/ForgotPasswordForm.astro`             | Password reset form      |
 | FormField                     | `src/components/molecules/FormField.astro`                      | Label + input wrapper    |
-| GrowthScheduleTable           | `src/components/molecules/GrowthScheduleTable.astro`            | Forecast schedule table  |
 | FeaturesGrid                  | `apps/site/src/components/molecules/landing/FeaturesGrid.astro` | Landing feature grid     |
 | HeroSection                   | `apps/site/src/components/molecules/landing/HeroSection.astro`  | Landing hero section     |
 | LoginForm                     | `src/components/molecules/LoginForm.astro`                      | Login form               |
@@ -59,7 +57,6 @@ Component patterns for atoms, molecules, and organisms.
 | SecurityMfaCard               | `src/components/molecules/SecurityMfaCard.astro`                | MFA card                 |
 | SecurityPasskeysCard          | `src/components/molecules/SecurityPasskeysCard.astro`           | Passkeys card            |
 | SummaryStrip                  | `src/components/molecules/SummaryStrip.astro`                   | Page headline figures    |
-| TabSwitcher                   | `src/components/molecules/TabSwitcher.astro`                    | Tab switcher             |
 | ToastContainer                | `src/components/molecules/ToastContainer.astro`                 | Toast container          |
 | TransactionCard               | `src/components/molecules/TransactionCard.astro`                | Transaction display      |
 | TransactionEntryForm          | `src/components/molecules/TransactionEntryForm.astro`           | Transaction form         |
@@ -72,40 +69,42 @@ Component patterns for atoms, molecules, and organisms.
 
 ### Organisms
 
-| Component                   | Path                                                         | Purpose                   |
-| --------------------------- | ------------------------------------------------------------ | ------------------------- |
-| AccountCategoryDeleteDialog | `src/components/organisms/AccountCategoryDeleteDialog.astro` | Delete dialog             |
-| AccountCategoryModal        | `src/components/organisms/AccountCategoryModal.astro`        | Account category modal    |
-| AccountDeleteConfirmModal   | `src/components/organisms/AccountDeleteConfirmModal.astro`   | Account delete modal      |
-| AccountFormModal            | `src/components/organisms/AccountFormModal.astro`            | Account form modal        |
-| AccountHistoryModal         | `src/components/organisms/AccountHistoryModal.astro`         | Account history modal     |
-| AccountPortfolioSummary     | `src/components/organisms/AccountPortfolioSummary.astro`     | Portfolio summary         |
-| AccountUpdateValueModal     | `src/components/organisms/AccountUpdateValueModal.astro`     | Update value modal        |
-| BudgetAdviceBanner          | `src/components/organisms/BudgetAdviceBanner.astro`          | Budget advice             |
-| BudgetCard                  | `src/components/organisms/BudgetCard.astro`                  | Budget summary card       |
-| BudgetCardGrid              | `src/components/organisms/BudgetCardGrid.astro`              | Budget grid               |
-| BudgetPageHeader            | `src/components/organisms/BudgetPageHeader.astro`            | Budget page header        |
-| BudgetSummary               | `src/components/organisms/BudgetSummary.astro`               | Budget summary panel      |
-| CategoryDeleteDialog        | `src/components/organisms/CategoryDeleteDialog.astro`        | Category delete modal     |
-| CategoryDrillDownModal      | `src/components/organisms/CategoryDrillDownModal.astro`      | Category drilldown modal  |
-| CategoryIntelligenceTable   | `src/components/organisms/CategoryIntelligenceTable.astro`   | Category table            |
-| CategoryModal               | `src/components/organisms/CategoryModal.astro`               | Category modal            |
-| CopyBudgetModal             | `src/components/organisms/CopyBudgetModal.astro`             | Copy budget modal         |
-| FinancialVelocityChart      | `src/components/organisms/FinancialVelocityChart.astro`      | Velocity chart            |
-| InviteMemberModal           | `src/components/organisms/InviteMemberModal.astro`           | Invite modal              |
-| LedgerProjections           | `src/components/organisms/LedgerProjections.astro`           | Projections panel         |
-| ManageAccountForms          | `src/components/organisms/ManageAccountForms.astro`          | Account forms             |
-| MemberList                  | `src/components/organisms/MemberList.astro`                  | Member list               |
-| AccountsWidget              | `src/components/organisms/AccountsWidget.astro`              | Accounts overview widget  |
-| ResourceAllocationChart     | `src/components/organisms/ResourceAllocationChart.astro`     | Allocation chart          |
-| SetNewBudgetModal           | `src/components/organisms/SetNewBudgetModal.astro`           | New budget modal          |
-| RecurringBillsDialogs       | `src/components/organisms/RecurringBillsDialogs.astro`       | Dashboard bill dialogs    |
-| SpendingCard                | `src/components/organisms/SpendingCard.astro`                | Spending card             |
-| SpendingChart               | `src/components/organisms/SpendingChart.astro`               | Spending chart            |
-| TransactionFiltersBar       | `src/components/organisms/TransactionFiltersBar.astro`       | Filters bar               |
-| TransactionDrawer           | `src/components/organisms/TransactionDrawer.astro`           | Transaction drawer        |
-| TransactionSummaryCards     | `src/components/organisms/TransactionSummaryCards.astro`     | Transaction summary cards |
-| ForecastComparison          | `src/components/organisms/ForecastComparison.astro`          | Forecast chart by mode    |
+| Component                   | Path                                                         | Purpose                                                 |
+| --------------------------- | ------------------------------------------------------------ | ------------------------------------------------------- |
+| AccountCategoryDeleteDialog | `src/components/organisms/AccountCategoryDeleteDialog.astro` | Delete dialog                                           |
+| AccountCategoryModal        | `src/components/organisms/AccountCategoryModal.astro`        | Account category modal                                  |
+| AccountDeleteConfirmModal   | `src/components/organisms/AccountDeleteConfirmModal.astro`   | Account delete modal                                    |
+| AccountFormModal            | `src/components/organisms/AccountFormModal.astro`            | Account form modal                                      |
+| AccountHistoryModal         | `src/components/organisms/AccountHistoryModal.astro`         | Account history modal                                   |
+| AccountPortfolioSummary     | `src/components/organisms/AccountPortfolioSummary.astro`     | Portfolio summary                                       |
+| AccountUpdateValueModal     | `src/components/organisms/AccountUpdateValueModal.astro`     | Update value modal                                      |
+| BudgetAdviceBanner          | `src/components/organisms/BudgetAdviceBanner.astro`          | Budget advice                                           |
+| BudgetCard                  | `src/components/organisms/BudgetCard.astro`                  | Budget summary card                                     |
+| BudgetCardGrid              | `src/components/organisms/BudgetCardGrid.astro`              | Budget grid                                             |
+| BudgetPageHeader            | `src/components/organisms/BudgetPageHeader.astro`            | Budget page header                                      |
+| CalculatorShell             | `src/components/organisms/calculators/CalculatorShell.astro` | Calculator answer, charts, inputs, comparison and table |
+| CalculatorChart             | `src/components/organisms/calculators/CalculatorChart.astro` | Chart read by hover, touch or arrow keys                |
+| BudgetSummary               | `src/components/organisms/BudgetSummary.astro`               | Budget summary panel                                    |
+| CategoryDeleteDialog        | `src/components/organisms/CategoryDeleteDialog.astro`        | Category delete modal                                   |
+| CategoryDrillDownModal      | `src/components/organisms/CategoryDrillDownModal.astro`      | Category drilldown modal                                |
+| CategoryIntelligenceTable   | `src/components/organisms/CategoryIntelligenceTable.astro`   | Category table                                          |
+| CategoryModal               | `src/components/organisms/CategoryModal.astro`               | Category modal                                          |
+| CopyBudgetModal             | `src/components/organisms/CopyBudgetModal.astro`             | Copy budget modal                                       |
+| FinancialVelocityChart      | `src/components/organisms/FinancialVelocityChart.astro`      | Velocity chart                                          |
+| InviteMemberModal           | `src/components/organisms/InviteMemberModal.astro`           | Invite modal                                            |
+| LedgerProjections           | `src/components/organisms/LedgerProjections.astro`           | Projections panel                                       |
+| ManageAccountForms          | `src/components/organisms/ManageAccountForms.astro`          | Account forms                                           |
+| MemberList                  | `src/components/organisms/MemberList.astro`                  | Member list                                             |
+| AccountsWidget              | `src/components/organisms/AccountsWidget.astro`              | Accounts overview widget                                |
+| ResourceAllocationChart     | `src/components/organisms/ResourceAllocationChart.astro`     | Allocation chart                                        |
+| SetNewBudgetModal           | `src/components/organisms/SetNewBudgetModal.astro`           | New budget modal                                        |
+| RecurringBillsDialogs       | `src/components/organisms/RecurringBillsDialogs.astro`       | Dashboard bill dialogs                                  |
+| SpendingCard                | `src/components/organisms/SpendingCard.astro`                | Spending card                                           |
+| SpendingChart               | `src/components/organisms/SpendingChart.astro`               | Spending chart                                          |
+| TransactionFiltersBar       | `src/components/organisms/TransactionFiltersBar.astro`       | Filters bar                                             |
+| TransactionDrawer           | `src/components/organisms/TransactionDrawer.astro`           | Transaction drawer                                      |
+| TransactionSummaryCards     | `src/components/organisms/TransactionSummaryCards.astro`     | Transaction summary cards                               |
+| ForecastComparison          | `src/components/organisms/ForecastComparison.astro`          | Forecast chart by mode                                  |
 
 ## Structure Template
 

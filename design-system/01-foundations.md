@@ -272,7 +272,7 @@ Tailwind's scale plus the tokens in `src/styles/tokens.css`:
 | `rounded-xl`, `rounded-card` | 0.75rem (12px) | Cards, menus, toolbar buttons from `sm`                  |
 | `rounded-2xl`                | 1rem (16px)    | Action buttons, rounded-square icons                     |
 | `rounded-card-lg`            | 1.25rem (20px) | Hero cards                                               |
-| `rounded-3xl`                | 1.5rem (24px)  | Stat and calculator result cards                         |
+| `rounded-3xl`                | 1.5rem (24px)  | Stat cards                                               |
 | `rounded-full`               | 9999px         | Pills (chips, badges, toggles), avatars                  |
 | `--corner-shape`             | `squircle`     | Curve for `rounded-lg` and larger                        |
 

@@ -1,6 +1,6 @@
 ---
 title: Calculators
-description: Run financial scenarios with built-in calculators. Test compound interest, loan payments, and savings goals.
+description: See how savings grow, compare loan payments, and plan a savings goal.
 draft: false
 head: []
 sidebar:
@@ -10,179 +10,118 @@ audience:
   - user
 ---
 
-Calculators help you answer financial questions quickly. Test scenarios before making major decisions.
+Calculators answer "what if" questions about money without touching your accounts or transactions.
 
-## Available Calculators
+| Calculator        | Answers                                           | Status    |
+| ----------------- | ------------------------------------------------- | --------- |
+| Compound Interest | What a balance grows to, and how much is interest | Available |
+| Loan & Mortgage   | What you pay each month and in total              | Available |
+| Savings Goal      | How much to save a month, or how long it takes    | Available |
 
-### Compound Interest Calculator
+## Compound Interest
 
-Calculate how investments grow over time with compound returns.
+The page opens with an example, marked **Example**. Change any number and the answer, chart and table follow as you type. There is no button to press.
 
-**Available now.**
+### Your numbers
 
-### Loan & Mortgage Calculator
+| Field                 | What to enter                                                                             |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| Starting amount       | What you have now. **Use an account balance** copies the balance of one of your accounts. |
+| Regular contribution  | What you add each month or year. Leave it empty if you add nothing.                       |
+| How often, Paid in at | Whether you contribute monthly or yearly, and at the start or end of that period.         |
+| Yearly rate           | The interest rate a year, from 0 to 100%. Type it or drag the slider.                     |
+| For how long          | Years and months, up to 50 years.                                                         |
+| Interest is added     | How often interest joins the balance: every month, every three months or every year.      |
 
-Calculate monthly payments, total interest, and amortization schedules.
+**Reset** empties the form. **Example** brings the example back.
 
-**Coming soon.**
+### Reading the answer
 
-### Savings Goal Calculator
+The answer shows the final balance, what you put in, and what interest adds. On a phone it stays at the top while you change the numbers.
 
-Determine how much to save monthly to reach a target amount.
+The chart stacks what you put in and the interest for each year. Point at a year, touch it, or focus the chart and press the arrow keys to read its values above the chart. **Yearly table** lists every year.
 
-**Coming soon.**
+### Comparing two scenarios
 
-## Using the Compound Interest Calculator
+1. Enter the first scenario and select **Keep to compare**.
+2. Change any of the numbers.
+3. Read both results and the difference below the chart. The dashed line in the chart is the kept scenario.
 
-### Inputs
+Select **Stop comparing** to drop the kept scenario.
 
-Enter three values to calculate growth:
+### Your numbers stay in this browser tab
 
-#### Principal Amount
+The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. Signing out removes them from the tab where you sign out. In any other tab they are removed when it next shows the login page or a page of a new sign-in; until then, a calculator left open there still shows them. Closing a tab removes them too. App Lock keeps them through a lock and unlock; signing out on the lock screen removes them.
 
-The starting balance of your investment.
+A window or tab opened from the calculator, for example with your browser's Duplicate Tab, can start with a copy of the numbers.
 
-**Examples:**
+If your workspace has two currencies, the calculator uses the one selected in the header and keeps separate numbers for each.
 
-- Initial retirement account balance
-- Current savings account amount
-- Starting investment principal
+### Example
 
-#### Annual Interest Rate
+Rp10.000.000 at 5% a year for 10 years, with Rp500.000 added at the end of every month and interest added monthly, grows to about Rp94.111.000. You put in Rp70.000.000 and interest adds about Rp24.111.000.
 
-The expected yearly return percentage.
+## Loan & Mortgage
 
-**Common rates:**
+Enter the **Loan amount** and **Loan term** in years and months. For an existing loan, **Use an account balance** copies what you owe without putting it in the link. Enter the time remaining.
 
-- **3-4%** - Savings accounts, CDs
-- **5-6%** - Bonds, conservative portfolios
-- **7-8%** - Balanced stock/bond portfolios
-- **9-10%** - Stock-heavy portfolios
+1. Choose **Annuity** if interest applies to the balance you still owe. Choose **Flat rate** if the lender charges interest on the original amount throughout the loan. For an existing flat loan, use the original amount and full term to model the whole loan.
+2. Enter the **Yearly rate** from 0 to 100%. The same range applies to later rates. For a mortgage fixed for three years, choose **Add rate change**, enter 3 years and set the rate you expect after that. Count each change from the start of the loan. The last rate continues until payoff.
+3. Choose **Keep to compare** before you change the term or add extra payments. The comparison lists the starting monthly payment, time to payoff, interest and total paid.
 
-#### Time Period
+### Extra payments
 
-How many years the money will grow.
+Open **Extra payments** to add a monthly amount or a one-off payment. Enter 1 year for payment 12, or 1 year and 6 months for payment 18. Extras reduce the balance and can shorten the loan. Scheduled instalments stay the same until a rate change.
 
-**Common periods:**
+The savings estimate assumes your lender cancels remaining interest after early payoff and charges no fee. Many lenders do not. Check your agreement before paying extra.
 
-- **5 years** - Short-term goals
-- **10 years** - Medium-term goals
-- **20-30 years** - Retirement planning
+### Reading the schedule
 
-### Results
+The first payment falls next month. The headline includes your monthly extra. If the first payment also includes a one-off, its full amount appears separately. Check each new instalment above the charts. The final payment and total paid appear beside **Yearly table**.
 
-Click **Calculate** to see:
+**What you still owe** compares the balance with and without extras. **What each year pays for** splits payments into principal and interest. Open **Yearly table** for totals or **Monthly schedule** for individual payments. The last payment can differ because of rounding or early payoff.
 
-- **Final Amount** - Total value at the end of the period
-- **Total Interest** - Earnings from growth alone
-- **Growth Multiple** - How many times the original principal multiplied
+## Savings Goal
 
-### Example Scenarios
+This calculator works backwards from an amount you want to reach. The example, chart and comparison work as in Compound Interest.
 
-#### Retirement Growth
+### Choosing the question
 
-- Principal: $50,000
-- Rate: 7%
-- Years: 30
-- Result: $380,000+ (7.6x growth)
+- **How much a month** gives the amount to save each month to have the target in the time you enter.
+- **How long** gives the time it takes with the amount you save each month.
 
-#### Emergency Fund Growth
+Only the fields for the chosen question show. A value you typed for the other question is still there when you switch back.
 
-- Principal: $10,000
-- Rate: 4%
-- Years: 5
-- Result: $12,200+ (1.2x growth)
+| Field               | What to enter                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| Target              | The amount you want to have.                                                            |
+| Saved so far        | What you have for it now. **Use an account balance** copies the balance of one account. |
+| Have it in          | Years and months, up to 50 years. For **How much a month**.                             |
+| You save each month | What you add at the end of each month. For **How long**.                                |
+| Yearly return       | The return a year, from 0 to 100%. Enter 0 for money that earns nothing.                |
 
-#### College Savings
+### Reading the result
 
-- Principal: $20,000
-- Rate: 6%
-- Years: 18
-- Result: $57,000+ (2.85x growth)
+The answer names the month you reach the target, what you put in and what growth adds. The dashed line in the chart is the target, and a dot marks where you reach it. The last payment can be smaller than the others.
 
-## Comparing Scenarios
+| Answer              | What it means                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Nothing more        | You already have the target.                                                                                             |
+| Within a month      | The next payment is enough.                                                                                              |
+| Never               | Nothing is added and nothing grows. The page shows an amount that gets you there within 10 years, and how long it takes. |
+| Not within 50 years | The amount is too small. The page shows the monthly amount that gets you there within 50 years.                          |
 
-Test multiple inputs to compare outcomes:
+If growth alone reaches the target sooner than you asked, the monthly amount is 0 and the answer shows the earlier month.
 
-### Rate Comparison
+### Example
 
-1. Calculate with 6% return
-2. Note the final amount
-3. Change to 8% return
-4. Compare the difference
+To have Rp300.000.000 in 5 years, with Rp40.000.000 saved and a return of 5% a year, you save about Rp3.657.000 a month. You put in about Rp259.391.000, including what you had, and growth adds about Rp40.609.000. Saving Rp4.000.000 a month gets you there in 4 years 8 months.
 
-A 2% higher return over 20+ years produces significantly more wealth.
+## Limits
 
-### Time Comparison
+Compound Interest and Savings Goal assume the rate stays the same, with no taxes, fees or inflation. Treat it as an estimate, not advice.
 
-1. Calculate with 10 years
-2. Note the final amount
-3. Change to 20 years (same rate and principal)
-4. Compare results
+## Related features
 
-Starting earlier more than doubles the outcome due to compounding.
-
-### Principal Comparison
-
-1. Calculate with your current savings
-2. Note the final amount
-3. Add $5,000 to the principal
-4. See how much extra starting capital produces
-
-## Understanding Compound Interest
-
-Compound interest means you earn returns on previous returns:
-
-- **Year 1:** $100 at 10% = $110
-- **Year 2:** $110 at 10% = $121 (not $120)
-- **Year 3:** $121 at 10% = $133.10
-
-Over decades, this "interest on interest" produces most of the growth.
-
-### The Rule of 72
-
-Estimate doubling time by dividing 72 by the interest rate:
-
-- 6% return → doubles in ~12 years (72 ÷ 6)
-- 8% return → doubles in ~9 years (72 ÷ 8)
-- 10% return → doubles in ~7 years (72 ÷ 10)
-
-## Best Practices
-
-### Use Realistic Rates
-
-Historical stock market returns average 7-10% annually. Use conservative estimates (6-7%) for planning.
-
-### Factor in Inflation
-
-The calculator shows nominal returns. Subtract 2-3% for inflation to estimate real purchasing power.
-
-### Combine with Budget
-
-Use calculated results to inform your budget:
-
-1. Calculate required savings for your goal
-2. Adjust spending to meet that savings target
-3. Track progress in Allowealth budgets
-
-## Limitations
-
-### Simplified Model
-
-The calculator assumes:
-
-- Constant interest rates (rates fluctuate)
-- No additional contributions (unrealistic for most)
-- No taxes or fees
-
-Use results as estimates, not guarantees.
-
-### Not Investment Advice
-
-This tool demonstrates mathematical growth. It does not recommend specific investments or strategies.
-
-## Related Features
-
-- **Forecast** - Project wealth with ongoing contributions
-- **Budget** - Set savings targets based on calculations
-- **Accounts** - Track actual investment balances
+- [Forecast](./forecast/) projects your wealth from your own accounts.
+- [Budget](./budget/) sets monthly limits.
