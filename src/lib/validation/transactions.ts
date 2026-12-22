@@ -41,7 +41,7 @@ const futureTransactionCheck = check(
 const transactionDateValidation = pipe(date(), futureTransactionCheck);
 const transactionDateWithoutFutureValidation = date();
 
-const dateStringValidation = pipe(
+export const dateStringValidation = pipe(
   string(),
   minLength(1, 'Transaction date is required'),
   regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format'),

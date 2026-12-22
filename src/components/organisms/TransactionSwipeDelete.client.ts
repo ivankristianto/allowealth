@@ -11,6 +11,7 @@ import {
   LONG_PRESS_EVENT,
   SWIPE_DELETE_EVENT,
 } from '@/components/molecules/TransactionSwipe.client';
+import { rowDataForAction } from '@/components/molecules/TransactionRowSheet.client';
 import { syncRowPanel } from '@/components/molecules/TransactionRowPanel.client';
 import { setSelectMode } from './BulkActions.client';
 import { animateRowCollapse } from './TransactionsRenderer.client';
@@ -89,11 +90,17 @@ function undoSwipeDelete(transactionId: string): void {
   page?.announce('Transaction restored');
 }
 
+function deletedRowName(row: HTMLElement): string {
+  const transfer = rowDataForAction(row)?.deleteDetails?.transfer;
+  if (transfer) return `${transfer.amount} from ${transfer.from} to ${transfer.to}`;
+  return row.querySelector('[data-row-title]')?.textContent?.trim() || 'transaction';
+}
+
 /** A full swipe: hide the row now, send the DELETE only if Undo isn't chosen in time. */
 async function startSwipeDelete(transactionId: string): Promise<void> {
   const rows = rowsOf(transactionId);
   if (rows.length === 0) return;
-  const title = rows[0].querySelector('[data-row-title]')?.textContent?.trim() || 'transaction';
+  const title = deletedRowName(rows[0]);
   pendingTitles.set(transactionId, title);
   pendingDeletes.schedule(transactionId);
   const toastId = addToast(`Deleted ${title}`, 'info', {

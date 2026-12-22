@@ -252,6 +252,13 @@ describe('demo seed contract', () => {
     }
   });
 
+  it('links every transfer to the balance change it made on both accounts', () => {
+    const unlinked = `SELECT COUNT(*) AS count FROM transactions t
+      WHERE t.type = 'transfer' AND t.deleted_at IS NULL
+        AND (SELECT COUNT(*) FROM account_history h WHERE h.transaction_id = t.id) <> 2`;
+    expect(countRows(first, unlinked)).toBe(0);
+  });
+
   it('keeps time deposit history, snapshots and receipts inside each deposit term', () => {
     const outsideTerm = [
       `SELECT COUNT(*) AS count FROM account_history h

@@ -13,7 +13,7 @@ import {
   stripAmountFormatting,
 } from '@/lib/formatting/amount-input';
 import { addToast } from '@/lib/stores/toastStore';
-import type { ExchangeFormData } from '@/lib/types/transaction';
+import type { TransferFormData } from '@/lib/types/transaction';
 
 export interface TransferPrefill {
   fromAccountId?: string;
@@ -31,6 +31,8 @@ interface TransferFields {
   toCurrencyBadge: HTMLElement | null;
   rate: HTMLElement | null;
   notes: HTMLInputElement | null;
+  dateField: HTMLElement | null;
+  date: HTMLInputElement | null;
   error: HTMLElement | null;
   submit: HTMLButtonElement | null;
 }
@@ -51,6 +53,8 @@ function fieldsOf(form: HTMLFormElement): TransferFields | null {
     toCurrencyBadge: form.querySelector('[data-transfer-to-currency]'),
     rate: form.querySelector('[data-transfer-rate]'),
     notes: form.querySelector('input[name="notes"]'),
+    dateField: form.querySelector('[data-transfer-date]'),
+    date: form.querySelector('input[name="transactionDate"]'),
     error: form.querySelector('[data-transfer-error]'),
     submit: form.querySelector('button[type="submit"]'),
   };
@@ -137,22 +141,46 @@ export function prefillTransfer(form: HTMLFormElement, prefill: TransferPrefill)
   form.dispatchEvent(new Event('change'));
 }
 
-export function editExchange(form: HTMLFormElement, exchange: ExchangeFormData): void {
+function showTransferError(fields: TransferFields, message: string | null): void {
+  if (!fields.error) return;
+  fields.error.textContent = message ?? '';
+  fields.error.classList.toggle('hidden', !message);
+}
+
+export function editTransfer(form: HTMLFormElement, transfer: TransferFormData): void {
   const fields = fieldsOf(form);
   if (!fields) return;
   form.dataset.mode = 'edit';
-  form.dataset.transactionId = exchange.id;
+  form.dataset.transactionId = transfer.id;
   prefillTransfer(form, {
-    fromAccountId: exchange.account_id,
-    toAccountId: exchange.to_account_id,
+    fromAccountId: transfer.account_id,
+    toAccountId: transfer.to_account_id,
   });
-  const from = isValidCurrency(exchange.currency) ? exchange.currency : DEFAULT_CURRENCY;
-  const to = isValidCurrency(exchange.to_currency) ? exchange.to_currency : DEFAULT_CURRENCY;
-  fields.amount.value = formatAmountForDisplay(exchange.amount, from);
-  if (fields.toAmount) fields.toAmount.value = formatAmountForDisplay(exchange.to_amount, to);
-  if (fields.notes) fields.notes.value = exchange.title;
+  const from = isValidCurrency(transfer.currency) ? transfer.currency : DEFAULT_CURRENCY;
+  fields.amount.value = formatAmountForDisplay(transfer.amount, from);
+  if (fields.toAmount) {
+    const to =
+      transfer.to_currency && isValidCurrency(transfer.to_currency) ? transfer.to_currency : from;
+    fields.toAmount.value = transfer.to_amount
+      ? formatAmountForDisplay(transfer.to_amount, to)
+      : '';
+  }
+  if (fields.notes) fields.notes.value = transfer.title;
+  if (fields.date) fields.date.value = transfer.transaction_date;
+  fields.dateField?.classList.remove('hidden');
   if (fields.submit) fields.submit.textContent = 'Save Changes';
   form.dispatchEvent(new Event('change'));
+
+  const missing = [
+    fields.from.value === transfer.account_id ? '' : transfer.account_name,
+    fields.to.value === transfer.to_account_id ? '' : transfer.to_account_name,
+  ].find(Boolean);
+  showTransferError(
+    fields,
+    missing
+      ? `"${missing}" is deactivated. Reopen it from Closed accounts, then change this transfer.`
+      : null
+  );
 }
 
 export function resetTransferMode(form: HTMLFormElement): void {
@@ -161,6 +189,8 @@ export function resetTransferMode(form: HTMLFormElement): void {
   form.dataset.mode = 'create';
   form.dataset.transactionId = '';
   form.reset();
+  fields.dateField?.classList.add('hidden');
+  showTransferError(fields, null);
   if (fields.submit) fields.submit.textContent = 'Transfer';
   form.dispatchEvent(new Event('change'));
 }
@@ -183,11 +213,7 @@ export function initTransferForm(
     toFormatter?.cleanup();
   });
 
-  const showError = (message: string | null) => {
-    if (!fields.error) return;
-    fields.error.textContent = message ?? '';
-    fields.error.classList.toggle('hidden', !message);
-  };
+  const showError = (message: string | null) => showTransferError(fields, message);
 
   const showRate = () => {
     if (!fields.rate) return;
@@ -263,9 +289,9 @@ export function initTransferForm(
       }
       const notes = new FormData(form).get('notes')?.toString().trim() || undefined;
       const editingId = form.dataset.mode === 'edit' ? form.dataset.transactionId : '';
-      if (editingId && !toAmount) {
-        return showError('An exchange needs accounts in two different currencies.');
-      }
+      const transactionDate = editingId ? fields.date?.value : undefined;
+      if (editingId && !transactionDate) return showError('Choose the date of this transfer.');
+      if (fields.submit?.disabled) return;
 
       if (fields.submit) fields.submit.disabled = true;
       try {
@@ -280,6 +306,7 @@ export function initTransferForm(
               amount,
               toAmount,
               notes: editingId ? (notes ?? '') : notes,
+              transactionDate,
             }),
           }
         );
@@ -287,7 +314,8 @@ export function initTransferForm(
         if (!response.ok || !result?.success) {
           throw new Error(result?.error?.message || 'Transfer failed');
         }
-        addToast(editingId ? 'Exchange updated' : 'Transfer saved', 'success');
+        const kind = toAmount ? 'Exchange' : 'Transfer';
+        addToast(editingId ? `${kind} updated` : 'Transfer saved', 'success');
         resetTransferMode(form);
         form.reset();
         chooseLiquidSource();

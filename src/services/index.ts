@@ -42,7 +42,7 @@ import { AnalyticsService } from './analytics.service';
 import { ScheduleService } from './schedule.service';
 import { TimeDepositService } from './time-deposit.service';
 import { CreditCardBillService } from './credit-card-bill.service';
-import { ExchangeService } from './exchange.service';
+import { TransferService } from './transfer.service';
 
 export * from './transaction.service';
 export * from './category.service';
@@ -108,4 +108,4 @@ export const analyticsService = new AnalyticsService(db);
 export const scheduleService = new ScheduleService(db);
 export const timeDepositService = new TimeDepositService(db, accountService, scheduleService);
 export const creditCardBillService = new CreditCardBillService(db);
-export const exchangeService = new ExchangeService(db);
+export const transferService = new TransferService(db);

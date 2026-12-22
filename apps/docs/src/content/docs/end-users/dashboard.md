@@ -47,7 +47,7 @@ The last ten transactions appear in a list. Each row shows:
 - Account
 - Amount (expenses in red, income in green)
 
-Click a transaction to see its details, with Edit, Duplicate and Delete. On a computer the details open in the right column, over Your Accounts and Upcoming Bills, until you close them; on a phone they open from the bottom of the screen. A transfer shows the accounts it moved between; a transfer in one currency has no Edit or Delete here. Click **View All** to see the complete transaction history.
+Click a transaction to see its details, with Edit, Duplicate and Delete. On a computer the details open in the right column, over Your Accounts and Upcoming Bills, until you close them; on a phone they open from the bottom of the screen. A transfer shows the accounts it moved between and has Edit and Delete, but no Duplicate. Click **View All** to see the complete transaction history.
 
 ### Account Summary
 

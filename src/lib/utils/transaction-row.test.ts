@@ -242,13 +242,22 @@ describe('buildTransactionRow in a ledger', () => {
       });
     });
 
-    it('keeps a same-currency transfer read-only', () => {
+    it('offers changes on a same-currency transfer, naming both accounts to delete', () => {
       const sheet = rowSheetData(
         buildTransactionRow(transfer({ account: bca, toAccount: loan }), '2026-12-06'),
         true
       );
       expect(sheet).toMatchObject({
-        canChange: false,
+        canChange: true,
+        editPayload: {
+          type: 'transfer',
+          account_id: 'acc-1',
+          to_account_id: 'acc-2',
+          transaction_date: '2026-12-04',
+        },
+        deleteDetails: {
+          transfer: { from: 'BCA - 2332', to: 'Car loan', amount: 'Rp185.268,00' },
+        },
         transferFrom: 'BCA - 2332',
         transferTo: 'Car loan',
         account: '',

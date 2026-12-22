@@ -9,6 +9,7 @@ import {
   isValidCurrency,
   type Currency,
 } from '@/lib/constants/currency';
+import { getCurrentDateISO } from '@/lib/utils/date';
 
 export interface Props {
   formId: string;
@@ -20,9 +21,11 @@ export interface Props {
     currency?: string;
   }>;
   activeCurrency?: Currency;
+  timeZone?: string;
 }
 
-const { formId, accounts: givenAccounts, activeCurrency } = Astro.props;
+const { formId, accounts: givenAccounts, activeCurrency, timeZone } = Astro.props;
+const today = getCurrentDateISO(timeZone);
 const accounts = [...givenAccounts].sort(
   (a, b) => Number(b.currency === activeCurrency) - Number(a.currency === activeCurrency)
 );
@@ -142,6 +145,20 @@ const selectClass =
       data-transfer-rate
       data-testid="transfer-rate"
     ></p>
+  </div>
+
+  <div class="hidden" data-transfer-date>
+    <label for={`${formId}-date`} class={labelClass}>
+      Date
+    </label>
+    <input
+      type="date"
+      id={`${formId}-date`}
+      name="transactionDate"
+      max={today}
+      class="input h-11 w-full rounded-lg border border-edge bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+      data-testid="transfer-date-input"
+    />
   </div>
 
   <div>

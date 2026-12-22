@@ -4,20 +4,7 @@ import { createLogger } from '@/lib/logger';
 import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
 
 const log = createLogger('transaction');
-import {
-  eq,
-  and,
-  or,
-  gte,
-  lte,
-  desc,
-  asc,
-  sql,
-  like,
-  inArray,
-  isNull,
-  isNotNull,
-} from 'drizzle-orm';
+import { eq, and, or, gte, lte, desc, asc, sql, like, inArray, isNull } from 'drizzle-orm';
 import { moneyCents, sumMoney } from './base/money-sql';
 import { nanoid } from 'nanoid';
 import { parse } from 'valibot';
@@ -33,7 +20,12 @@ import {
 import { TransactionServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { syncCardBalances } from './card-balance.service';
-import { undoExchangeInTx } from './exchange.service';
+import {
+  balanceMovingTransferIds,
+  closedAccountMessage,
+  reviseTransferInTx,
+  transferNote,
+} from './transfer-balances';
 import { isExchange, receivedAmount } from '@/lib/finance/exchange';
 import { getCacheManager, CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
@@ -59,6 +51,7 @@ export interface CSVImportResult {
 
 /** The fields of a bulk-edit target that the per-row checks and audit diff read. */
 interface BulkTarget {
+  id: string;
   type: string;
   currency: string;
   to_amount: string | null;
@@ -140,10 +133,10 @@ function limitedCategory(row: { type: string; category_id?: string | null }): st
 export const EXCHANGE_IMPORT_MESSAGE =
   'A transfer between accounts in different currencies is recorded with the Transfer form, not imported';
 
-export const EXCHANGE_TERMS_MESSAGE =
-  'Change the accounts or amounts of an exchange from its transfer form';
+export const TRANSFER_TERMS_MESSAGE =
+  'Change the accounts or amounts of a transfer from its transfer form';
 
-const EXCHANGE_TERM_FIELDS = [
+const TRANSFER_TERM_FIELDS = [
   'type',
   'amount',
   'currency',
@@ -152,13 +145,13 @@ const EXCHANGE_TERM_FIELDS = [
   'to_account_id',
 ] as const;
 
-function changesExchangeTerms(
-  existing: Record<(typeof EXCHANGE_TERM_FIELDS)[number], unknown>,
-  update: Partial<Record<(typeof EXCHANGE_TERM_FIELDS)[number], unknown>>
+function changesTransferTerms(
+  existing: Record<(typeof TRANSFER_TERM_FIELDS)[number], unknown>,
+  update: Partial<Record<(typeof TRANSFER_TERM_FIELDS)[number], unknown>>
 ): boolean {
   const comparable = (field: string, value: unknown) =>
     field === 'amount' && typeof value === 'string' ? normalizeAmount(value) : value;
-  return EXCHANGE_TERM_FIELDS.some(
+  return TRANSFER_TERM_FIELDS.some(
     (field) =>
       update[field] !== undefined &&
       comparable(field, update[field]) !== comparable(field, existing[field])
@@ -876,10 +869,13 @@ export class TransactionService {
     }
     await assertOwnTransaction(existing);
     const existingIsExchange = isExchange(existing);
-    if (existingIsExchange && changesExchangeTerms(existing, validated)) {
+    const movedBalances =
+      existing.type === 'transfer' &&
+      runTransaction(this.db, (tx) => balanceMovingTransferIds(tx, [id]).size > 0);
+    if (movedBalances && changesTransferTerms(existing, validated)) {
       throw new TransactionServiceError(
         ServiceErrorCode.VALIDATION_ERROR,
-        EXCHANGE_TERMS_MESSAGE,
+        TRANSFER_TERMS_MESSAGE,
         400
       );
     }
@@ -1114,8 +1110,9 @@ export class TransactionService {
       deleteData.deleted_by_user_id = userId;
     }
 
-    runTransaction(this.db, (tx) => {
-      const [liveExchange] = this.liveExchanges(tx, workspaceId, [id]);
+    const deleted = runTransaction(this.db, (tx) => {
+      const [live] = this.liveRows(tx, workspaceId, [id]);
+      if (!live) return false;
       tx.update(this.schema.transactions)
         .set(deleteData)
         .where(
@@ -1125,9 +1122,21 @@ export class TransactionService {
           )
         )
         .run();
-      if (liveExchange) undoExchangeInTx(tx, workspaceId, liveExchange, deleteData.deleted_at);
-      else syncCardBalances(tx, workspaceId);
+      if (live.type === 'transfer') {
+        reviseTransferInTx(
+          tx,
+          workspaceId,
+          live,
+          null,
+          transferNote(live, 'deleted'),
+          deleteData.deleted_at
+        );
+      } else {
+        syncCardBalances(tx, workspaceId);
+      }
+      return true;
     });
+    if (!deleted) return { success: true };
 
     // Log audit event for deletion with full snapshot (fire-and-forget)
     if (userId) {
@@ -1172,25 +1181,20 @@ export class TransactionService {
     }
   }
 
-  private liveExchanges(tx: DbTransaction, workspaceId: string, ids: string[]) {
+  private liveRows(tx: DbTransaction, workspaceId: string, ids: string[]) {
     const t = this.schema.transactions;
     return tx
       .select({
+        id: t.id,
+        type: t.type,
         account_id: t.account_id,
         to_account_id: t.to_account_id,
         amount: t.amount,
         to_amount: t.to_amount,
+        created_at: t.created_at,
       })
       .from(t)
-      .where(
-        and(
-          inArray(t.id, ids),
-          eq(t.workspace_id, workspaceId),
-          eq(t.type, 'transfer'),
-          isNull(t.deleted_at),
-          isNotNull(t.to_amount)
-        )
-      )
+      .where(and(inArray(t.id, ids), eq(t.workspace_id, workspaceId), isNull(t.deleted_at)))
       .all();
   }
 
@@ -1217,7 +1221,7 @@ export class TransactionService {
     source: { currency: string } | null | undefined,
     destination: { currency: string } | null | undefined
   ): string | null {
-    if (isExchange(row)) return EXCHANGE_TERMS_MESSAGE;
+    if (isExchange(row)) return TRANSFER_TERMS_MESSAGE;
     if (!source) return 'Source account not found';
     if (row.currency !== source.currency) {
       return 'Transaction currency must match source account currency';
@@ -1356,8 +1360,11 @@ export class TransactionService {
       );
     }
 
+    const movedBalances = runTransaction(this.db, (tx) => balanceMovingTransferIds(tx, ids));
     return this.bulkSetField(ids, workspaceId, userId, 'account_id', accountId, (row) =>
-      this.bulkUpdateRowError(row, account, row.toAccount)
+      movedBalances.has(row.id)
+        ? TRANSFER_TERMS_MESSAGE
+        : this.bulkUpdateRowError(row, account, row.toAccount)
     );
   }
 
@@ -1373,6 +1380,7 @@ export class TransactionService {
     await assertNoBulkWriteLimits({ changesExisting: true });
 
     const targets = await this.loadBulkTargets(ids, workspaceId);
+    const movedBalances = runTransaction(this.db, (tx) => balanceMovingTransferIds(tx, ids));
     const result: BulkOperationResult = { updated: 0, failed: 0, errors: [] };
     const auditRows: Array<typeof this.schema.auditLogs.$inferInsert> = [];
 
@@ -1381,6 +1389,14 @@ export class TransactionService {
       if (!row) {
         result.failed++;
         result.errors.push({ id, error: 'Transaction not found' });
+        continue;
+      }
+      const refusal = movedBalances.has(id)
+        ? closedAccountMessage([row.account, row.toAccount])
+        : null;
+      if (refusal) {
+        result.failed++;
+        result.errors.push({ id, error: refusal });
         continue;
       }
       // A repeated id is already deleted by the time it comes round again.
@@ -1412,16 +1428,27 @@ export class TransactionService {
     if (auditRows.length > 0) {
       const tx = this.schema.transactions;
       const now = new Date();
-      const deletedIds = auditRows.map((row) => row.entity_id!);
       runTransaction(this.db, (dbTx) => {
-        const exchanges = this.liveExchanges(dbTx, workspaceId, deletedIds);
+        const live = this.liveRows(
+          dbTx,
+          workspaceId,
+          auditRows.map((row) => row.entity_id!)
+        );
+        if (live.length === 0) return;
+        const liveIds = new Set(live.map((row) => row.id));
         dbTx
           .update(tx)
           .set({ deleted_at: now, updated_at: now, deleted_by_user_id: userId })
-          .where(and(inArray(tx.id, deletedIds), eq(tx.workspace_id, workspaceId)))
+          .where(and(inArray(tx.id, [...liveIds]), eq(tx.workspace_id, workspaceId)))
           .run();
-        dbTx.insert(this.schema.auditLogs).values(auditRows).run();
-        for (const exchange of exchanges) undoExchangeInTx(dbTx, workspaceId, exchange, now);
+        dbTx
+          .insert(this.schema.auditLogs)
+          .values(auditRows.filter((row) => liveIds.has(row.entity_id!)))
+          .run();
+        for (const row of live) {
+          if (!movedBalances.has(row.id)) continue;
+          reviseTransferInTx(dbTx, workspaceId, row, null, transferNote(row, 'deleted'), now);
+        }
         syncCardBalances(dbTx, workspaceId);
       });
       await this.invalidateWorkspaceCaches(workspaceId);

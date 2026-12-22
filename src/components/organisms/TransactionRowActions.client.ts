@@ -1,7 +1,7 @@
 import { deleteTransaction } from '@/lib/api/transactionsApiClient';
 import { formatCurrency } from '@/lib/formatting/currency-client';
 import { addToast } from '@/lib/stores/toastStore';
-import type { ExchangeFormData, TransactionFormData } from '@/lib/types/transaction';
+import type { TransferFormData, TransactionFormData } from '@/lib/types/transaction';
 import type { DeleteDetails } from '@/lib/utils/transaction-row';
 import {
   clearConfirmError,
@@ -42,19 +42,18 @@ function isTransactionFormData(value: unknown): value is TransactionFormData {
   );
 }
 
-function isExchangeFormData(value: unknown): value is ExchangeFormData {
+function isTransferFormData(value: unknown): value is TransferFormData {
   if (!value || typeof value !== 'object') return false;
-  const data = value as Partial<ExchangeFormData>;
+  const data = value as Partial<TransferFormData>;
   return (
     data.type === 'transfer' &&
     [
       data.id,
       data.amount,
       data.currency,
-      data.to_amount,
-      data.to_currency,
       data.account_id,
       data.to_account_id,
+      data.transaction_date,
     ].every((field) => typeof field === 'string' && field.length > 0)
   );
 }
@@ -72,10 +71,10 @@ async function handleDelete(transactionId: string, details: DeleteDetails): Prom
 
   if (deleteDetails) {
     const description = details.description;
-    const formattedAmount = formatCurrency(
-      Number.parseFloat(details.amount),
-      details.currency || 'IDR'
-    );
+    const { transfer } = details;
+    const formattedAmount =
+      transfer?.amount ??
+      formatCurrency(Number.parseFloat(details.amount), details.currency || 'IDR');
     const date = new Date(details.transaction_date).toLocaleDateString();
 
     deleteDetails.innerHTML = '';
@@ -84,6 +83,12 @@ async function handleDelete(transactionId: string, details: DeleteDetails): Prom
 
     const items = [
       { label: 'Description:', value: description },
+      ...(transfer
+        ? [
+            { label: 'From:', value: transfer.from },
+            { label: 'To:', value: transfer.to },
+          ]
+        : []),
       { label: 'Amount:', value: formattedAmount },
       { label: 'Date:', value: date },
     ];
@@ -169,8 +174,8 @@ export function initTransactionRowActions(
         e.preventDefault();
         const isDuplicate = editBtn.hasAttribute('data-duplicate-transaction');
         const payload = rowDataForAction(editBtn)?.editPayload;
-        if (!isDuplicate && isExchangeFormData(payload)) {
-          document.dispatchEvent(new CustomEvent('edit-exchange-drawer', { detail: payload }));
+        if (!isDuplicate && isTransferFormData(payload)) {
+          document.dispatchEvent(new CustomEvent('edit-transfer-drawer', { detail: payload }));
           return;
         }
         if (!isTransactionFormData(payload)) {

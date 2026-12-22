@@ -161,7 +161,21 @@ When the **From** and **To** accounts use different currencies, for example when
 4. Click **Transfer**.
 </Steps>
 
-The From account goes down by the amount sent and the To account goes up by the amount received. Like any transfer, an exchange is not income or an expense, and each currency's totals stay separate. In the account's transactions it shows as one row with both amounts. Tap it to edit the accounts or amounts, or to delete it; deleting gives both accounts back what the exchange moved.
+The From account goes down by the amount sent and the To account goes up by the amount received. Like any transfer, an exchange is not income or an expense, and each currency's totals stay separate. In the account's transactions it shows as one row with both amounts. Tap it to edit or delete it, as with any transfer.
+
+### Edit or Delete a Transfer
+
+<Steps>
+1. Open the transfer from the account's page or from Recent Transactions on the Dashboard.
+2. Click **Edit** to change the amount, date, accounts or note, then **Save Changes**. Or click **Delete** and confirm.
+</Steps>
+
+Both accounts end up as if the transfer had been entered that way from the start, and earlier month-end balances follow. If you pick an account in another currency, the form asks for the amount received and saves an exchange. If the currencies match again, it becomes a plain transfer.
+
+- **Card payments:** the card's balance and its bill follow the change. A payment made with **Pay** keeps its bill while the card stays the same and the date is after the statement date. Otherwise it settles the oldest unpaid bill that had closed by its date.
+- **Balances you set by hand:** a balance you entered with **Update balance** after the transfer stays in the history. The current balance still moves by the difference, so check it afterwards. A credit card does not move if you set its balance after the payment date.
+- **Imported transfers:** a transfer from a CSV file never changed your bank balances, so editing or deleting it does not change them either. It cannot become an exchange.
+- **Deactivated accounts:** reopen the account from **Closed accounts** first. This includes the transfer made when you closed a time deposit: reopen the deposit, then delete the transfer.
 
 ### Pay a Credit Card
 
