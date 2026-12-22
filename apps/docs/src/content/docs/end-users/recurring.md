@@ -23,6 +23,8 @@ At the top, **Recurring** with the month you select shows that month's recurring
 
 The top section shows upcoming transactions requiring your attention. You can filter this queue using the **Income** and **Expenses** buttons to focus on specific item types. The heading automatically reflects the month you select, such as "Due This Month" or "Due in APRIL".
 
+In the current month, the queue also lists last month's recurring items that are still pending, marked **Overdue**, because the dashboard's **Upcoming bills** lists them too. They stay out of this month's totals. If you already recorded that payment as a transaction, **Skip** the item so it is not counted twice.
+
 ### Confirm an Occurrence
 
 When an expense is due or an income arrives:
