@@ -11,6 +11,7 @@ const originalFindById = workspaceService.findById;
 const originalGetSettings = workspaceMetaService.getSettings;
 const originalSetMonthlyIncome = workspaceMetaService.setMonthlyIncome;
 const originalSetTimezone = workspaceMetaService.setTimezone;
+const originalSetHiddenDecimals = workspaceMetaService.setHiddenDecimals;
 
 function createApiContext(method: 'GET' | 'PUT', body?: unknown) {
   return {
@@ -42,6 +43,7 @@ describe('/api/workspace/settings monthly income contract', () => {
     workspaceMetaService.getSettings = originalGetSettings;
     workspaceMetaService.setMonthlyIncome = originalSetMonthlyIncome;
     workspaceMetaService.setTimezone = originalSetTimezone;
+    workspaceMetaService.setHiddenDecimals = originalSetHiddenDecimals;
   });
 
   it('returns monthlyIncome as a currency map in GET responses', async () => {
@@ -182,5 +184,59 @@ describe('/api/workspace/settings monthly income contract', () => {
       expect(read('openapi/schemas/UpdateWorkspaceSettingsRequest.yml')).toContain('timezone');
       expect(read('openapi/paths/workspace.yml')).toContain('timezone');
     });
+  });
+
+  describe('hideDecimals', () => {
+    function mockWorkspace(hideDecimals: string[]) {
+      workspaceService.findById = mock(async () => ({
+        id: 'ws-1',
+        name: 'Family Budget',
+        created_at: 1_741_403_200_000,
+      })) as any;
+      workspaceMetaService.getSettings = mock(async () => ({
+        currency: 'IDR',
+        secondaryCurrency: 'USD',
+        weekStart: 'monday',
+        monthlyIncome: {},
+        forecastMonthlyTopup: 5_000_000,
+        forecastAnnualRate: 7,
+        timezone: 'UTC',
+        hideDecimals,
+      })) as any;
+    }
+
+    it('returns the hidden-decimal currencies in GET responses', async () => {
+      mockWorkspace(['IDR']);
+
+      const payload = await (await GET(createApiContext('GET'))).json();
+
+      expect(payload.data.settings.hideDecimals).toEqual(['IDR']);
+    });
+
+    it('saves the list on PUT and returns it', async () => {
+      mockWorkspace(['IDR']);
+      workspaceMetaService.setHiddenDecimals = mock(async () => {}) as any;
+
+      const response = await PUT(createApiContext('PUT', { hideDecimals: ['IDR'] }));
+      const payload = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(workspaceMetaService.setHiddenDecimals).toHaveBeenCalledWith('ws-1', ['IDR']);
+      expect(payload.data.settings.hideDecimals).toEqual(['IDR']);
+    });
+
+    for (const hideDecimals of [['XYZ'], 'IDR', [1]]) {
+      it(`rejects ${JSON.stringify(hideDecimals)} with a 400 before touching storage`, async () => {
+        mockWorkspace([]);
+        workspaceMetaService.setHiddenDecimals = mock(async () => {}) as any;
+
+        const response = await PUT(createApiContext('PUT', { hideDecimals }));
+        const payload = await response.json();
+
+        expect(response.status).toBe(400);
+        expect(payload.error.code).toBe('VALIDATION_ERROR');
+        expect(workspaceMetaService.setHiddenDecimals).not.toHaveBeenCalled();
+      });
+    }
   });
 });

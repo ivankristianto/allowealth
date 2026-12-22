@@ -210,3 +210,17 @@ it('loads the currency pair together and preserves the defaults for invalid stor
   expect(db.query.workspaceMeta.findMany).toHaveBeenCalledTimes(1);
   expect(db.query.workspaceMeta.findFirst).not.toHaveBeenCalled();
 });
+
+it('saves hidden-decimal currencies once each and rejects unknown codes', async () => {
+  const db = createMockDb();
+  const service = new WorkspaceMetaService(db as never);
+  expect((await service.getSettings('workspace-1')).hideDecimals).toEqual([]);
+
+  await service.setHiddenDecimals('workspace-1', ['USD', 'IDR', 'IDR']);
+  expect(db.__metaStore.get(WORKSPACE_META_KEYS.HIDE_DECIMALS)).toBe('["IDR","USD"]');
+  expect(await service.getHiddenDecimals('workspace-1')).toEqual(['IDR', 'USD']);
+
+  await expect(
+    service.set('workspace-1', WORKSPACE_META_KEYS.HIDE_DECIMALS, '["XYZ"]')
+  ).rejects.toThrow('Hidden decimals must be a JSON list of currency codes');
+});

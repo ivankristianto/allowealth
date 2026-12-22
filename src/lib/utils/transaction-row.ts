@@ -10,7 +10,7 @@ import {
   receivedAmount,
   receivedCurrency,
 } from '@/lib/finance/exchange';
-import { formatCurrency } from '@/lib/formatting/currency-core';
+import { formatCurrency, showsAsZero } from '@/lib/formatting/currency-core';
 import { categoryColorVar, UNCATEGORIZED_BG } from '@/lib/category-colors';
 import { dateKeyOf } from './transaction-grouping';
 
@@ -97,12 +97,12 @@ export function formatRowAmount(amount: number, currency: string, isIncome: bool
     trimZeroFraction: true,
     symbol: false,
   });
+  if (showsAsZero(digits)) return digits;
   return `${isIncome ? '+' : MINUS_SIGN}${digits}`;
 }
 
 /** A signed net such as a ledger day total: "+986.917", "−1.514.922", or "0". */
 export function formatNetAmount(total: number, currency: string): string {
-  if (total === 0) return formatRowAmount(0, currency, true).slice(1);
   return formatRowAmount(total, currency, total > 0);
 }
 

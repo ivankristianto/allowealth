@@ -131,7 +131,7 @@ import Button from '@/components/atoms/Button.astro';
   import { Chart } from '@/lib/chart-setup';
   import { isValidCurrency, CURRENCY_META } from '@/lib/constants/currency';
   import type { Currency } from '@/lib/constants/currency';
-  import { formatCurrency } from '@/lib/formatting/currency-client';
+  import { displayDecimals, formatCurrency } from '@/lib/formatting/currency-client';
   import { createChartLifecycle } from '@/lib/utils/chart-lifecycle';
   import { getChartThemeColors } from '@/lib/utils/chart-theme';
 
@@ -151,9 +151,10 @@ import Button from '@/components/atoms/Button.astro';
     const meta = CURRENCY_META[currency] ?? CURRENCY_META['IDR'];
     const abs = Math.abs(value);
     const sign = value < 0 ? '-' : '';
+    const decimals = displayDecimals(meta.code);
     const numberFormatter = new Intl.NumberFormat(meta.locale, {
-      minimumFractionDigits: meta.decimals,
-      maximumFractionDigits: meta.decimals,
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
     });
 
     const formatWithSymbol = (formattedNumber: string): string =>

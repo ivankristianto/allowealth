@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { withHiddenDecimals } from '@/lib/formatting/hidden-decimals-context';
 import type { TransactionOutput } from '@/lib/types/transaction';
 import {
   buildTransactionRow,
@@ -215,6 +216,24 @@ describe('buildTransactionRow in a ledger', () => {
         to_account_id: 'acc-1',
       });
       expect(sheet.exchangeRate).toBe('1 USD = 16.300 IDR\n1 IDR = 0.0000613 USD');
+    });
+
+    it('rounds both sides with IDR decimals hidden, keeping the rate and edit amounts exact', () => {
+      const withCents = { ...exchange, amount: '1000.25', to_amount: '16300000.50' };
+      withHiddenDecimals(['IDR'], () => {
+        const destination = buildTransactionRow(withCents, '2026-12-06', {
+          ledgerAccountId: 'acc-1',
+        });
+        expect(destination.title).toBe('USD 1,000.25 → Rp16.300.001');
+        expect(destination.signedAmount).toBe('+16.300.001');
+        expect(destination.fullAmount).toBe('Rp16.300.001');
+        expect(destination.ariaLabel).toContain(', Rp16.300.001');
+        expect(destination.exchangeRate).toBe('1 USD = 16.295,93 IDR\n1 IDR = 0.0000614 USD');
+        expect(destination.editPayload).toMatchObject({
+          amount: '1000.25',
+          to_amount: '16300000.50',
+        });
+      });
     });
 
     it('keeps a same-currency transfer read-only', () => {

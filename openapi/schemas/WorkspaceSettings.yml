@@ -9,6 +9,7 @@ WorkspaceSettings:
     - forecastMonthlyTopup
     - forecastAnnualRate
     - timezone
+    - hideDecimals
   properties:
     currency:
       type: string
@@ -52,3 +53,13 @@ WorkspaceSettings:
         IANA timezone of the workspace. Decides which calendar day counts as "today" and which
         month as the current month. Defaults to UTC until a member sets it.
       example: "Asia/Jakarta"
+    hideDecimals:
+      type: array
+      description: >
+        Currencies whose amounts the app shows in whole units, rounded half up. Display only:
+        stored values and API amounts keep full precision. Empty by default.
+      maxItems: 12
+      items:
+        type: string
+        enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+      example: ["IDR"]

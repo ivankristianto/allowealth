@@ -11,6 +11,7 @@ import {
 import { logError } from '@/lib/utils';
 import { WorkspaceMetaServiceError, WorkspaceServiceError } from '@/services/service-errors';
 import {
+  array,
   check,
   literal,
   maxLength,
@@ -55,6 +56,7 @@ const updateWorkspaceSettingsSchema = object({
   ),
   forecastMonthlyTopup: optional(pipe(number(), minValue(0), maxValue(MAX_FORECAST_MONTHLY_TOPUP))),
   forecastAnnualRate: optional(pipe(number(), minValue(0), maxValue(MAX_FORECAST_ANNUAL_RATE))),
+  hideDecimals: optional(pipe(array(currencySchema), maxLength(AVAILABLE_CURRENCIES.length))),
   timezone: optional(
     pipe(
       string(),
@@ -96,6 +98,7 @@ export const GET: APIRoute = async (context) => {
         forecastMonthlyTopup: settings.forecastMonthlyTopup,
         forecastAnnualRate: settings.forecastAnnualRate,
         timezone: settings.timezone,
+        hideDecimals: settings.hideDecimals,
       },
     });
   } catch (error) {
@@ -110,13 +113,6 @@ export const GET: APIRoute = async (context) => {
   }
 };
 
-/**
- * PUT /api/workspace/settings
- *
- * Updates workspace settings. Admin only for name changes.
- * All members can update preferences (currency, secondaryCurrency, weekStart, monthlyIncome,
- * forecastMonthlyTopup, forecastAnnualRate, timezone).
- */
 export const PUT: APIRoute = async (context) => {
   try {
     const auth = getWorkspaceUser(context);
@@ -136,6 +132,7 @@ export const PUT: APIRoute = async (context) => {
       forecastMonthlyTopup,
       forecastAnnualRate,
       timezone,
+      hideDecimals,
     } = validation.data;
 
     // Name changes require admin role
@@ -176,6 +173,9 @@ export const PUT: APIRoute = async (context) => {
     if (timezone !== undefined) {
       await workspaceMetaService.setTimezone(auth.workspaceId, timezone);
     }
+    if (hideDecimals !== undefined) {
+      await workspaceMetaService.setHiddenDecimals(auth.workspaceId, hideDecimals);
+    }
 
     // Invalidate layout cache since workspace settings changed (best-effort)
     try {
@@ -201,6 +201,7 @@ export const PUT: APIRoute = async (context) => {
         forecastMonthlyTopup: settings.forecastMonthlyTopup,
         forecastAnnualRate: settings.forecastAnnualRate,
         timezone: settings.timezone,
+        hideDecimals: settings.hideDecimals,
       },
     });
   } catch (error) {

@@ -18,6 +18,7 @@ import { csrf } from './csrf';
 import { migrationGuard } from './migration-guard';
 import { routeGuard } from './route-guard';
 import { appLock } from './app-lock';
+import { hiddenDecimals } from './hidden-decimals';
 import { withWorkspaceContext } from '@/lib/workspace-context';
 
 export const onRequest = sequence(
@@ -32,5 +33,6 @@ export const onRequest = sequence(
   migrationGuard,
   appLock,
   (_context, next) => withWorkspaceContext(next),
+  hiddenDecimals,
   routeGuard
 );

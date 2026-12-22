@@ -11,7 +11,7 @@ import AmountInput from '@/components/atoms/AmountInput.astro';
 import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
 import type { Currency } from '@/lib/constants/currency';
 import { CURRENCY_META } from '@/lib/constants/currency';
-import { formatAmountForDisplay } from '@/lib/formatting/amount-input';
+import { formatCurrency } from '@/lib/formatting/currency';
 
 export interface SimpleAccount {
   id: string;
@@ -52,7 +52,10 @@ import Button from '@/components/atoms/Button.astro';
           <div class="text-right">
             <p class="font-bold text-ink">
               {CURRENCY_META[account.currency].symbol}{' '}
-              {formatAmountForDisplay(account.balance, account.currency)}
+              {formatCurrency(account.balance, account.currency, {
+                symbol: false,
+                trimZeroFraction: true,
+              })}
             </p>
             <p class="text-xs text-ink/55">{account.currency}</p>
           </div>
