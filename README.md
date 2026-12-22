@@ -179,7 +179,8 @@ After seeding, you can log in with:
 
 The seeder creates sample data with invented names and amounts for an IDR household with a USD
 account. Every command that seeds (`bun run db:seed`, `bun run db:reset`, `aw db seed`,
-`aw demo reset` and `docker:seed`) seeds 12 months ending today unless you pass `--months=N`.
+`aw demo reset` and `docker:seed`) seeds 12 months ending today, in the workspace's UTC calendar.
+`db:seed`, `aw db seed` and `docker:seed` take `--months=N` to change that.
 Before the E2E tests run, [`e2e/tests/global-setup.ts`](e2e/tests/global-setup.ts) reseeds with
 `E2E_SEED_MONTHS` from [`e2e/helpers/test-data.ts`](e2e/helpers/test-data.ts), so tests can use the
 months before it. The default run adds:

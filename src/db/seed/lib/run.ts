@@ -1,4 +1,8 @@
+import { DEFAULT_WORKSPACE_TIMEZONE } from '@/lib/constants/workspace-meta-keys';
+import { getCurrentDateISO } from '@/lib/utils/date';
+
 export const DEFAULT_SEED_MONTHS = 12;
+export const MAX_SEED = 0xffffffff;
 export const DEFAULT_SEED = 518;
 
 const ANCHOR_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -17,11 +21,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-function localIsoDate(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
+const workspaceToday = () => getCurrentDateISO(DEFAULT_WORKSPACE_TIMEZONE, new Date());
 
 export function isValidAnchor(value: string): boolean {
   if (!ANCHOR_PATTERN.test(value)) return false;
@@ -33,14 +33,14 @@ export function isValidAnchor(value: string): boolean {
 }
 
 const state = {
-  anchorIso: localIsoDate(new Date()),
+  anchorIso: workspaceToday(),
   seed: DEFAULT_SEED,
   values: mulberry32(DEFAULT_SEED),
   ids: mulberry32(DEFAULT_SEED ^ 0x5eed),
 };
 
 export function configureSeedRun(options: { anchor?: string; seed?: number } = {}): void {
-  const anchorIso = options.anchor ?? localIsoDate(new Date());
+  const anchorIso = options.anchor ?? workspaceToday();
   if (!isValidAnchor(anchorIso)) {
     throw new Error(`Invalid anchor date: ${anchorIso}. Use YYYY-MM-DD.`);
   }

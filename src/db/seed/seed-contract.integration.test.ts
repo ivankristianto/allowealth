@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -232,6 +232,25 @@ describe('demo seed contract', () => {
   for (const [feature, sql] of FEATURE_COVERAGE) {
     it(`seeds rows for ${feature}`, () => {
       expect(countRows(withHiddenDecimals, sql)).toBeGreaterThan(0);
+    });
+  }
+
+  for (const badArgs of [
+    ['--anchor', '2026-12-15'],
+    ['--months='],
+    ['--seed=1e3'],
+    ['--seed=4294967296'],
+    ['--anchor=2026-02-30'],
+    ['--bogus'],
+  ]) {
+    it(`refuses ${badArgs.join(' ')} before touching the database`, () => {
+      const result = spawnSync('bun', ['run', 'src/db/seed/index.ts', '--yes', ...badArgs], {
+        cwd: process.cwd(),
+        env: { ...process.env, DATABASE_URL: first },
+        encoding: 'utf8',
+      });
+      expect(result.status).not.toBe(0);
+      expect(countRows(first, 'SELECT COUNT(*) AS count FROM users')).toBeGreaterThan(0);
     });
   }
 });

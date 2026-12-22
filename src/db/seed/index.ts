@@ -74,6 +74,7 @@ import {
   DEFAULT_SEED,
   DEFAULT_SEED_MONTHS,
   isValidAnchor,
+  MAX_SEED,
   seedRunSettings,
 } from './lib/run';
 import { isValidCurrency } from '@/lib/constants/currency';
@@ -189,6 +190,12 @@ function parseArgs(): SeedOptions {
     if (!isValidCurrency(code)) fail(`Invalid --hide-decimals currency: ${code}`);
   }
 
+  const seedFlag = () => {
+    const seed = countFlag('seed', DEFAULT_SEED);
+    if (seed > MAX_SEED) fail(`--seed must be at most ${MAX_SEED}, got ${seed}`);
+    return seed;
+  };
+
   let months = countFlag('months', DEFAULT_SEED_MONTHS);
   let transactions = countFlag('transactions', 0);
   if (isLegacyBenchmark) {
@@ -208,7 +215,7 @@ function parseArgs(): SeedOptions {
     primaryCurrency: currencyFlag('primary-currency', 'IDR'),
     secondaryCurrency: currencyFlag('secondary-currency', 'USD'),
     anchor,
-    seed: countFlag('seed', DEFAULT_SEED),
+    seed: seedFlag(),
     hideDecimals,
     showHelp: false,
     isLegacyBenchmark,
@@ -229,7 +236,7 @@ Options:
   --force                  Also wipe a database that holds non-demo users
   --with-super-admin       Seed superadmin@example.com with a random password, printed once
   --months=N               Seed transactions for this many months (default: ${DEFAULT_SEED_MONTHS})
-  --anchor=YYYY-MM-DD      Date the data ends on, as if it were today (default: today)
+  --anchor=YYYY-MM-DD      Date the data ends on (default: today in UTC)
   --seed=N                 Random seed for amounts, days and IDs (default: ${DEFAULT_SEED})
   --hide-decimals=CUR[,..] Turn on the hide decimals setting for these currencies (default: off)
   --transactions=N         Seed this many extra transactions (default: 0)
@@ -448,7 +455,9 @@ async function seed() {
     );
     console.log(`✓ Created ${cashflows} investment cashflows`);
 
-    await seedAccountHistory(accountMap, monthsToSeed.length);
+    await seedAccountHistory(accountMap, monthsToSeed.length, {
+      followLedger: options.transactions === 0 && !options.isLegacyStress,
+    });
     await seedAccountUpdateReminders(workspaceId, adminUserId, accountMap);
     await seedAccountSnapshots(workspaceId, adminUserId, accountMap, monthsToSeed);
 

@@ -170,7 +170,8 @@ const followsLedger = (account: AccountSeed) =>
 
 export async function seedAccountHistory(
   accountMap: Map<string, string>,
-  monthCount: number
+  monthCount: number,
+  options: { followLedger: boolean } = { followLedger: true }
 ): Promise<number> {
   console.log('📈 Seeding account history...');
 
@@ -200,7 +201,7 @@ export async function seedAccountHistory(
       }))
       .filter((change) => change.cents !== 0);
     let currentCents = toCents(seedAmount(accountConfig.balance, accountConfig));
-    if (followsLedger(accountConfig)) {
+    if (options.followLedger && followsLedger(accountConfig)) {
       const netCents = changes.reduce((sum, change) => sum + change.cents, 0);
       const lowestCents = lowestRunningCents(changes, currentCents - netCents);
       const stepCents = toCents(
@@ -240,23 +241,24 @@ export async function seedAccountHistory(
         );
         if (recordedAt > now) continue;
 
-        const balance = followsLedger(accountConfig)
-          ? roundAmount(
-              (currentCents -
-                changes
-                  .filter((change) => change.at > recordedAt.getTime())
-                  .reduce((sum, change) => sum + change.cents, 0)) /
-                100,
-              accountConfig.currency
-            )
-          : seedAmount(
-              calculateHistoricalBalance(
-                accountConfig,
-                monthsAgo,
-                1 - spread + seedRandom() * spread * 2
-              ),
-              accountConfig
-            );
+        const balance =
+          options.followLedger && followsLedger(accountConfig)
+            ? roundAmount(
+                (currentCents -
+                  changes
+                    .filter((change) => change.at > recordedAt.getTime())
+                    .reduce((sum, change) => sum + change.cents, 0)) /
+                  100,
+                accountConfig.currency
+              )
+            : seedAmount(
+                calculateHistoricalBalance(
+                  accountConfig,
+                  monthsAgo,
+                  1 - spread + seedRandom() * spread * 2
+                ),
+                accountConfig
+              );
         await db.insert(accountHistory).values({
           id: seedId(),
           account_id: accountId,

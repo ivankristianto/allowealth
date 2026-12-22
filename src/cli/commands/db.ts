@@ -99,7 +99,7 @@ export default defineCommand({
         },
         anchor: {
           type: 'string',
-          description: 'Date the data ends on, as YYYY-MM-DD (default: today)',
+          description: 'Date the data ends on, as YYYY-MM-DD (default: today in UTC)',
         },
         seed: {
           type: 'string',
