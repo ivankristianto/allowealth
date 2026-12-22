@@ -1,3 +1,8 @@
+export interface AnchorOffset {
+  months: number;
+  day: number;
+}
+
 export interface RecurringTemplateSeed {
   name: string;
   type: 'expense' | 'income';
@@ -7,14 +12,15 @@ export interface RecurringTemplateSeed {
   account: string;
   frequency?: 'weekly' | 'monthly';
   intervalCount?: number;
-  startDate: string;
-  endDate?: string;
+  start: AnchorOffset;
+  end?: AnchorOffset;
   totalOccurrences?: number;
   isInstallment?: boolean;
   installmentLabel?: string;
   startingOccurrenceNumber?: number;
   description?: string;
   status?: 'active' | 'paused' | 'completed' | 'cancelled';
+  leavePastUnpaid?: boolean;
 }
 
 export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
@@ -26,7 +32,7 @@ export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
     category: 'Installment Debt',
     account: 'BCA - 2332',
     totalOccurrences: 180,
-    startDate: '2026-01-01',
+    start: { months: -24, day: 1 },
   },
   {
     name: 'Netflix Family',
@@ -36,7 +42,8 @@ export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
     category: 'Entertainment',
     account: 'BCA Credit Card',
     totalOccurrences: 12,
-    startDate: '2026-01-01',
+    start: { months: -6, day: 1 },
+    leavePastUnpaid: true,
   },
   {
     name: 'Family Gadget Installment',
@@ -49,7 +56,7 @@ export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
     isInstallment: true,
     installmentLabel: 'Installment',
     startingOccurrenceNumber: 5,
-    startDate: '2025-10-01',
+    start: { months: -3, day: 1 },
   },
   {
     name: 'Kids Swimming Class',
@@ -59,7 +66,7 @@ export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
     category: 'Kids Expenses',
     account: 'BCA - 2332',
     status: 'paused',
-    startDate: '2026-01-01',
+    start: { months: -6, day: 1 },
     totalOccurrences: 12,
   },
   {
@@ -69,18 +76,18 @@ export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
     dayOfMonth: 25,
     category: 'Dad Salary',
     account: 'BCA - 2332',
-    endDate: '2027-12-31',
-    startDate: '2026-01-01',
+    end: { months: 12, day: 31 },
+    start: { months: -24, day: 1 },
   },
   {
     name: 'Fixed Deposit Interest',
     type: 'income',
-    amount: '950000',
+    amount: '177000',
     dayOfMonth: 11,
     category: 'Fixed Deposits',
     account: 'BCA - 2332',
-    startDate: '2026-01-11',
-    endDate: '2027-12-31',
+    start: { months: -11, day: 11 },
+    end: { months: 12, day: 31 },
   },
   {
     name: 'Bond Coupon',
@@ -91,8 +98,8 @@ export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
     account: 'BCA - 2332',
     frequency: 'monthly',
     intervalCount: 1,
-    startDate: '2026-01-07',
-    endDate: '2028-12-31',
+    start: { months: -11, day: 7 },
+    end: { months: 24, day: 31 },
   },
   {
     name: 'Quarterly Insurance',
@@ -103,7 +110,17 @@ export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
     account: 'BCA - 2332',
     frequency: 'monthly',
     intervalCount: 3,
-    startDate: '2026-01-01',
-    endDate: '2027-12-31',
+    start: { months: -11, day: 1 },
+    end: { months: 12, day: 31 },
+  },
+  {
+    name: 'Gym Membership',
+    type: 'expense',
+    amount: '450000',
+    dayOfMonth: 2,
+    category: 'Entertainment',
+    account: 'BCA Credit Card',
+    status: 'cancelled',
+    start: { months: -8, day: 1 },
   },
 ];

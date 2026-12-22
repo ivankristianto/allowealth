@@ -177,20 +177,40 @@ After seeding, you can log in with:
 
 ### Seeded Data
 
-The seeder creates sample data with invented names and amounts. `bun run db:seed --yes` and
-`bun run db:reset --yes` seed 6 months and add:
+The seeder creates sample data with invented names and amounts for an IDR household with a USD
+account. Every command that seeds (`bun run db:seed`, `bun run db:reset`, `aw db seed`,
+`aw demo reset` and `docker:seed`) seeds 12 months ending today, in the workspace's UTC calendar.
+`db:seed`, `aw db seed` and `docker:seed` take `--months=N` to change that.
+Before the E2E tests run, [`e2e/tests/global-setup.ts`](e2e/tests/global-setup.ts) reseeds with
+`E2E_SEED_MONTHS` from [`e2e/helpers/test-data.ts`](e2e/helpers/test-data.ts), so tests can use the
+months before it. The default run adds:
 
 - **2 users** in one workspace: an admin (`demo@example.com`) and a member (`member@example.com`)
 - **21 budget categories** (6 income, 15 expense) and monthly budgets
-- **About 340 transactions** over recent months
-- **22 accounts** with balance history, update reminders and month-end snapshots
-- **8 recurring templates**, including installments
+- **About 700 transactions**, including USD income and spending on `DBS - 5521`, quarterly USD to
+  IDR exchanges, and credit card bill payments (older statements paid in full; the latest one
+  partly paid, or unpaid when the anchor falls within three days after its statement date)
+- **23 accounts** with balance history, update reminders, month-end snapshots and one custom
+  account category
+- **3 time deposits** in the Time Deposit category: one matured 4 days before the anchor (ready to
+  roll over or close), one maturing 9 days after it, and one paying monthly interest with received
+  payments
+- **9 recurring templates**: active, paused, cancelled and an installment plan, with last
+  month's Netflix bill left unpaid
+- **Investment cashflows** (contributions, a withdrawal and valuations) for cost basis and returns
 - **12 monthly USD to IDR exchange rates**, 2 sinking funds and a FIRE plan
-- **5 holding schedules** (bonds and time deposits) with a rate change, a hand-edited month and
-  receipt links
+- **6 holding schedules** (bonds and time deposits) with a rate change, a hand-edited month and
+  receipt links; dividends show as passive income on Schedule
 
-`bun run aw db seed --yes` defaults to 3 months, so it adds about 160 transactions. Pass
-`--months=6` to match.
+The data is reproducible. Dates follow an anchor date (`--anchor=YYYY-MM-DD`, default today in
+UTC) and amounts, days and IDs follow a random seed (`--seed=N`, default 518). The same anchor and
+seed always give the same rows, apart from password hashes, in any machine timezone. Hide decimals
+stays off unless you pass `--hide-decimals=IDR` (or another currency). Run
+`bun run db:seed --help` for every flag.
+
+[`seed-contract.integration.test.ts`](src/db/seed/seed-contract.integration.test.ts) checks that
+two runs match and that every feature above has seeded rows. When you add a feature to the
+seeder, add its row to `FEATURE_COVERAGE` in that test.
 
 ### Seed Commands
 

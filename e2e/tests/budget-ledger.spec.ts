@@ -4,6 +4,7 @@ import {
   createCategoryViaAPI,
   createTransactionViaAPI,
   generateTestId,
+  MONTHS_BEFORE_E2E_SEED,
   setBudgetViaAPI,
 } from '../helpers';
 
@@ -11,8 +12,12 @@ test('the ledger keeps amounts, review filters and focus in sync across month ch
   page,
 }) => {
   const today = new Date();
-  const selected = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 7, 14));
-  const previous = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 8, 14));
+  const selected = new Date(
+    Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - MONTHS_BEFORE_E2E_SEED, 14)
+  );
+  const previous = new Date(
+    Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - MONTHS_BEFORE_E2E_SEED - 1, 14)
+  );
   const year = selected.getUTCFullYear();
   const month = selected.getUTCMonth() + 1;
   const name = `E2E Allowance ${generateTestId()}`;

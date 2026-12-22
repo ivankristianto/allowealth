@@ -1,19 +1,15 @@
 /* eslint-disable no-console -- Console output is intentional for seeder progress feedback */
 
-import { nanoid } from 'nanoid';
+import { seedId, seedNow, anchorIso } from '../lib/run';
 import { db } from '@/db';
 import { exchangeRates, sinkingFunds, workspaceMeta } from '@/db/schema';
 import { WORKSPACE_META_KEYS } from '@/lib/constants/workspace-meta-keys';
 import { FIRE_SETTINGS_DEFAULTS, type FireSettings } from '@/lib/contracts/fire-analytics';
 import { addMonths } from '@/lib/finance/months';
 import { SEEDER_CONFIG } from '../config';
+import { DEMO_PAIR, DEMO_RATES, hasDemoPair } from '../data/exchange-rates';
 
-const RATE_MONTHS = 12;
-// Demo rates only exist for this pair; other currency setups start with an empty rate table
-const DEMO_PAIR = { base: 'USD', quote: 'IDR' };
-const DEMO_RATES = [
-  15890, 15950, 16120, 16240, 16310, 16180, 16090, 16220, 16370, 16450, 16390, 16480,
-];
+const RATE_MONTHS = DEMO_RATES.length;
 
 export async function seedFireAnalytics(
   workspaceId: string,
@@ -22,37 +18,40 @@ export async function seedFireAnalytics(
 ): Promise<void> {
   console.log('🔥 Seeding FX rates, FIRE settings and sinking funds...');
 
-  const currentMonth = new Date().toISOString().slice(0, 7);
-  const hasDemoPair =
-    SEEDER_CONFIG.SECONDARY_CURRENCY === DEMO_PAIR.base &&
-    SEEDER_CONFIG.PRIMARY_CURRENCY === DEMO_PAIR.quote;
+  const currentMonth = anchorIso().slice(0, 7);
+  const withDemoRates = hasDemoPair();
+  const now = seedNow();
 
-  if (hasDemoPair) {
+  if (withDemoRates) {
     await db.insert(exchangeRates).values(
       DEMO_RATES.map((rate, index) => ({
-        id: nanoid(),
+        id: seedId(),
         workspace_id: workspaceId,
         created_by_user_id: userId,
         base_currency: DEMO_PAIR.base,
         quote_currency: DEMO_PAIR.quote,
         month: addMonths(currentMonth, index - (RATE_MONTHS - 1)),
         rate: String(rate),
+        created_at: now,
+        updated_at: now,
       }))
     );
   }
 
   const settings: FireSettings = {
     ...FIRE_SETTINGS_DEFAULTS,
-    birth_year: new Date().getUTCFullYear() - 38,
+    birth_year: now.getUTCFullYear() - 38,
     target_fire_age: 50,
-    default_fx_rate: hasDemoPair ? '16000' : null,
+    default_fx_rate: withDemoRates ? '16000' : null,
     classification_reviewed: [],
   };
   await db.insert(workspaceMeta).values({
-    id: nanoid(),
+    id: seedId(),
     workspace_id: workspaceId,
     meta_key: WORKSPACE_META_KEYS.FIRE_SETTINGS,
     meta_value: JSON.stringify(settings),
+    created_at: now,
+    updated_at: now,
   });
 
   const funds = [
@@ -61,7 +60,7 @@ export async function seedFireAnalytics(
   ];
   await db.insert(sinkingFunds).values(
     funds.map((fund) => ({
-      id: nanoid(),
+      id: seedId(),
       workspace_id: workspaceId,
       created_by_user_id: userId,
       name: fund.name,
@@ -70,10 +69,12 @@ export async function seedFireAnalytics(
       currency: SEEDER_CONFIG.PRIMARY_CURRENCY,
       linked_category_id: categoryMap.get(fund.category) ?? null,
       start_month: addMonths(currentMonth, -5),
+      created_at: now,
+      updated_at: now,
     }))
   );
 
   console.log(
-    `✓ Created ${hasDemoPair ? RATE_MONTHS : 0} FX rates and ${funds.length} sinking funds`
+    `✓ Created ${withDemoRates ? RATE_MONTHS : 0} FX rates and ${funds.length} sinking funds`
   );
 }

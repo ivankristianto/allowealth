@@ -14,3 +14,6 @@ export const TEST_AMOUNTS = {
   BUDGET_SMALL: 500000,
   BUDGET_MEDIUM: 1500000,
 } as const;
+
+export const E2E_SEED_MONTHS = 6;
+export const MONTHS_BEFORE_E2E_SEED = E2E_SEED_MONTHS + 1;

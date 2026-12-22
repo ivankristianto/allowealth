@@ -19,7 +19,7 @@ import {
 import { USER_META_KEYS } from '@/lib/constants/user-meta-keys';
 import { hashPassword } from '@/lib/auth/password';
 import { calculateDueDate, shouldGenerateOccurrence } from '@/lib/utils/recurring-dates';
-import { nanoid } from 'nanoid';
+import { seedId, seedRandom, seedNow } from './lib/run';
 import { getTrailingMonths, maxDayForMonth, SEED_TIME_HOUR, utcDay } from './lib/dates';
 import { amt, randomAmount } from './lib/amounts';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from './data/categories';
@@ -98,7 +98,7 @@ export async function seedBulkTransactions(
     .map((n) => accountNameToId.get(n))
     .filter((id): id is string => !!id);
 
-  const now = new Date();
+  const now = seedNow();
   const benchMonths = getTrailingMonths(options.monthsCount);
 
   console.log('   Inserting benchmark income transactions...');
@@ -147,8 +147,8 @@ export async function seedBulkTransactions(
       const accountId =
         tmpl.amount >= 5_000_000
           ? (largeAmountAccountIds[0] ?? paymentAccountIds[0])
-          : paymentAccountIds[Math.floor(Math.random() * paymentAccountIds.length)];
-      const id = nanoid();
+          : paymentAccountIds[Math.floor(seedRandom() * paymentAccountIds.length)];
+      const id = seedId();
       allTxnIds.push(id);
 
       batch.push({
@@ -158,7 +158,7 @@ export async function seedBulkTransactions(
         category_id: catId,
         account_id: accountId,
         type: 'income',
-        amount: amt(tmpl.amount * (0.9 + Math.random() * 0.2), SEEDER_CONFIG.PRIMARY_CURRENCY),
+        amount: amt(tmpl.amount * (0.9 + seedRandom() * 0.2), SEEDER_CONFIG.PRIMARY_CURRENCY),
         currency: SEEDER_CONFIG.PRIMARY_CURRENCY,
         description: tmpl.description,
         transaction_date: txDate,
@@ -168,13 +168,13 @@ export async function seedBulkTransactions(
       if (batch.length >= BATCH_SIZE) await flushBatch();
     }
 
-    const extraIncome = 10 + Math.floor(Math.random() * 5);
+    const extraIncome = 10 + Math.floor(seedRandom() * 5);
     for (let j = 0; j < extraIncome && canQueueMoreTransactions(); j++) {
-      const day = 1 + Math.floor(Math.random() * maxDay);
+      const day = 1 + Math.floor(seedRandom() * maxDay);
       const txDate = utcDay(year, month, day);
       const catId =
-        uniqueIncomeCategoryIds[Math.floor(Math.random() * uniqueIncomeCategoryIds.length)];
-      const id = nanoid();
+        uniqueIncomeCategoryIds[Math.floor(seedRandom() * uniqueIncomeCategoryIds.length)];
+      const id = seedId();
       allTxnIds.push(id);
 
       batch.push({
@@ -182,12 +182,12 @@ export async function seedBulkTransactions(
         workspace_id: workspaceId,
         created_by_user_id: userId,
         category_id: catId,
-        account_id: paymentAccountIds[Math.floor(Math.random() * paymentAccountIds.length)],
+        account_id: paymentAccountIds[Math.floor(seedRandom() * paymentAccountIds.length)],
         type: 'income',
         amount: randomAmount(500_000, 5_000_000, SEEDER_CONFIG.PRIMARY_CURRENCY),
         currency: SEEDER_CONFIG.PRIMARY_CURRENCY,
         description: ['Freelance payment', 'Bonus', 'Cashback', 'Gift money', 'Refund'][
-          Math.floor(Math.random() * 5)
+          Math.floor(seedRandom() * 5)
         ],
         transaction_date: txDate,
         created_at: txDate,
@@ -213,11 +213,11 @@ export async function seedBulkTransactions(
     if (monthCount <= 0) break;
 
     for (let i = 0; i < monthCount && canQueueMoreTransactions(); i++) {
-      const day = 1 + Math.floor(Math.random() * maxDay);
+      const day = 1 + Math.floor(seedRandom() * maxDay);
       const txDate = utcDay(year, month, day);
-      const catId = expenseCategoryIds[Math.floor(Math.random() * expenseCategoryIds.length)];
-      const accountId = paymentAccountIds[Math.floor(Math.random() * paymentAccountIds.length)];
-      const id = nanoid();
+      const catId = expenseCategoryIds[Math.floor(seedRandom() * expenseCategoryIds.length)];
+      const accountId = paymentAccountIds[Math.floor(seedRandom() * paymentAccountIds.length)];
+      const id = seedId();
       allTxnIds.push(id);
 
       const descriptions = [
@@ -232,7 +232,7 @@ export async function seedBulkTransactions(
         'Utilities',
         'Miscellaneous',
       ];
-      const description = descriptions[Math.floor(Math.random() * descriptions.length)];
+      const description = descriptions[Math.floor(seedRandom() * descriptions.length)];
 
       batch.push({
         id,
@@ -264,18 +264,18 @@ export async function seedBulkTransactions(
   for (let mi = 0; mi < benchMonths.length && canQueueMoreTransactions(); mi++) {
     const { year, month } = benchMonths[mi];
     const maxDay = maxDayForMonth(year, month);
-    const numTransfers = Math.min(3 + Math.floor(Math.random() * 5), remainingTransactionSlots());
+    const numTransfers = Math.min(3 + Math.floor(seedRandom() * 5), remainingTransactionSlots());
     if (numTransfers <= 0) break;
 
     for (let i = 0; i < numTransfers && canQueueMoreTransactions(); i++) {
-      const pair = transferPairs[Math.floor(Math.random() * transferPairs.length)];
+      const pair = transferPairs[Math.floor(seedRandom() * transferPairs.length)];
       const fromId = accountMap.get(pair.from);
       const toId = accountMap.get(pair.to);
       if (!fromId || !toId) continue;
 
-      const day = 1 + Math.floor(Math.random() * maxDay);
+      const day = 1 + Math.floor(seedRandom() * maxDay);
       const txDate = utcDay(year, month, day);
-      const id = nanoid();
+      const id = seedId();
       allTxnIds.push(id);
 
       batch.push({
@@ -308,7 +308,7 @@ export async function seedBulkTransactions(
 
   for (const txnId of auditSample) {
     auditBatch.push({
-      id: nanoid(),
+      id: seedId(),
       workspace_id: workspaceId,
       user_id: userId,
       action: 'create',
@@ -320,9 +320,9 @@ export async function seedBulkTransactions(
     });
     auditCount++;
 
-    if (Math.random() > 0.7) {
+    if (seedRandom() > 0.7) {
       auditBatch.push({
-        id: nanoid(),
+        id: seedId(),
         workspace_id: workspaceId,
         user_id: userId,
         action: 'update',
@@ -369,7 +369,7 @@ export async function seedBulkTransactions(
     const accountId = paymentAccountIds[t % paymentAccountIds.length];
     if (!categoryId) continue;
 
-    const templateId = nanoid();
+    const templateId = seedId();
     const dayOfMonth = 1 + (t % 28);
     const amount = String(100_000 + (t % 50) * 10_000);
     const totalOccurrences = 12;
@@ -419,7 +419,7 @@ export async function seedBulkTransactions(
       const dueAt = new Date(`${dueDate}T${String(SEED_TIME_HOUR).padStart(2, '0')}:00:00.000Z`);
 
       await db.insert(recurringOccurrences).values({
-        id: nanoid(),
+        id: seedId(),
         template_id: templateId,
         workspace_id: workspaceId,
         due_date: dueDate,
@@ -439,7 +439,7 @@ export async function seedBulkTransactions(
   console.log(`   ✓ ${options.recurringTemplateCount} templates, ${occurrenceCount} occurrences`);
 
   console.log('   Seeding second benchmark user...');
-  const secondUserId = nanoid();
+  const secondUserId = seedId();
   const secondPasswordHash = await hashPassword('demo123456789');
 
   await db.insert(users).values({
@@ -456,7 +456,7 @@ export async function seedBulkTransactions(
 
   await db.insert(userMeta).values([
     {
-      meta_id: nanoid(),
+      meta_id: seedId(),
       user_id: secondUserId,
       meta_key: USER_META_KEYS.SHOW_CONVERTED_TOTALS,
       meta_value: 'true',
@@ -464,7 +464,7 @@ export async function seedBulkTransactions(
       updated_at: now,
     },
     {
-      meta_id: nanoid(),
+      meta_id: seedId(),
       user_id: secondUserId,
       meta_key: USER_META_KEYS.SHOW_INDIVIDUAL_CURRENCIES,
       meta_value: 'true',
@@ -479,10 +479,10 @@ export async function seedBulkTransactions(
   for (let i = 0; i < secondUserTransactionCount; i++) {
     const catId = expenseCategoryIds[i % expenseCategoryIds.length];
     const accountId = paymentAccountIds[i % paymentAccountIds.length];
-    const txDate = utcDay(now.getFullYear(), now.getMonth() + 1, 1 + (i % 28));
+    const txDate = utcDay(now.getUTCFullYear(), now.getUTCMonth() + 1, 1 + (i % 28));
 
     batch.push({
-      id: nanoid(),
+      id: seedId(),
       workspace_id: workspaceId,
       created_by_user_id: secondUserId,
       category_id: catId,

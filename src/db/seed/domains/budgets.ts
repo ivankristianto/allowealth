@@ -3,8 +3,7 @@ import { SEEDER_CONFIG } from '../config';
 
 import { db } from '@/db';
 import { budgets } from '@/db/schema';
-import { nanoid } from 'nanoid';
-import { getSeedMonths } from '../lib/dates';
+import { seedId, seedNow } from '../lib/run';
 import { approxAmt } from '../lib/amounts';
 import { EXPENSE_CATEGORIES } from '../data/categories';
 
@@ -17,12 +16,12 @@ export async function seedBudgets(
   workspaceId: string,
   userId: string,
   categoryMap: Map<string, string>,
-  monthsToSeed?: Array<{ year: number; month: number }>
+  monthsToSeed: Array<{ year: number; month: number }>
 ): Promise<number> {
   console.log('📊 Seeding budgets...');
 
-  const now = new Date();
-  const months = monthsToSeed ?? getSeedMonths();
+  const now = seedNow();
+  const months = monthsToSeed;
 
   const budgetRecords: Array<{
     id: string;
@@ -45,7 +44,7 @@ export async function seedBudgets(
       if (!categoryId || cat.budget === 0) continue;
 
       budgetRecords.push({
-        id: nanoid(),
+        id: seedId(),
         workspace_id: workspaceId,
         created_by_user_id: userId,
         category_id: categoryId,

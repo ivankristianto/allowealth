@@ -72,7 +72,8 @@ describe('seed integration', () => {
       workspaceId,
       adminUserId,
       memberUserId,
-      accountCategoryMap
+      accountCategoryMap,
+      monthsToSeed
     );
 
     await seedIncomeTransactions(
@@ -83,7 +84,7 @@ describe('seed integration', () => {
       accountMap,
       monthsToSeed
     );
-    await seedAccountHistory(accountMap);
+    await seedAccountHistory(accountMap, monthsToSeed.length);
     await seedAccountSnapshots(workspaceId, adminUserId, accountMap, monthsToSeed);
 
     const momSalaryTransactions = await db.query.transactions.findMany({

@@ -76,14 +76,14 @@ docker exec allowealth-app bun run src/db/migrate.ts
 docker compose -f docker/docker-compose.yml down -v
 bun run docker:start
 
-# Seed demo data into the app volume (default: --months=6)
+# Seed demo data into the app volume (default months: see README, Seeded Data)
 bun run docker:seed -- --yes --force
 
 # Seed another volume that already has the schema (an app container has started on it once)
 SEED_VOLUME=allowealth-demo bun run docker:seed -- --yes
 
 # Seed with custom options
-bun run docker:seed -- --yes --force --months=12
+bun run docker:seed -- --yes --force --months=3
 bun run docker:seed -- --yes --force --stress
 ```
 
@@ -94,7 +94,7 @@ Note: The runtime image ships pre-bundled maintenance scripts at `/app/dist/scri
 
 ```bash
 # Both wipe the live app database, so they need --yes, plus --force when it holds real users
-docker exec -e ALLOW_SEED=true allowealth-app bun /app/dist/scripts/seed.js --yes --months=6
+docker exec -e ALLOW_SEED=true allowealth-app bun /app/dist/scripts/seed.js --yes
 docker exec allowealth-app bun /app/dist/scripts/empty.js --yes
 ```
 
@@ -222,7 +222,7 @@ bun run lint:fix && bun run stylelint:fix && bun run format:fix && bun run typec
 | `bun run db:generate`    | Generate SQLite migration from schema changes     |
 | `bun run db:migrate`     | Apply pending SQLite migrations                   |
 | `bun run db:studio`      | Open Drizzle Studio (visual DB browser)           |
-| `bun run db:seed --yes`  | Wipe and seed demo data (6 months default)        |
+| `bun run db:seed --yes`  | Wipe and seed demo data                           |
 | `bun run db:seed:stress` | Seed 5 years of family stress-test data (`--yes`) |
 | `bun run db:reset --yes` | Same as `aw db reset --yes`                       |
 | `bun run db:empty --yes` | Delete all rows; keep schema and migrations       |
@@ -238,10 +238,13 @@ bun run db:generate          # Generate migration
 bun run db:migrate           # Apply migration
 
 # Seed with custom options
-bun run db:seed --yes              # Default: 6 months of data
+bun run db:seed --yes              # Default months, ending today
 bun run db:seed --yes --months=3   # Seed 3 months of transactions
-bun run db:seed --yes --months=12 --transactions=5000  # 12 months + 5k extra
+bun run db:seed --yes --anchor=2026-12-15 --seed=7  # Same rows on every run
+bun run db:seed --yes --transactions=5000  # Default months + 5k extra
 ```
+
+The seeded data, its default length and the reproducibility flags are described in [README, Seeded Data](README.md#seeded-data).
 
 See `docs/architecture/007-database-migrations.md` for full migration workflow.
 
@@ -351,8 +354,9 @@ Aliases provide shorter commands that map to resource operations.
 | `bun run aw db generate`                       | Generate migration from schema changes                              |
 | `bun run aw db studio`                         | Open Drizzle Studio                                                 |
 | `bun run aw db docs`                           | Regenerate `database-schema.html` and `.md` in `docs/architecture/` |
-| `bun run aw db seed --yes`                     | Wipe and seed with demo data (3 months default)                     |
+| `bun run aw db seed --yes`                     | Wipe and seed with demo data                                        |
 | `bun run aw db seed --yes --months=6`          | Seed with 6 months of transaction data                              |
+| `bun run aw db seed --yes --anchor=2026-12-15` | Seed data that ends on that date instead of today (UTC)             |
 | `bun run aw db seed --yes --transactions=5000` | Add 5,000 extra transactions                                        |
 | `bun run aw db seed --yes --benchmark`         | Seed with ~10k transactions (12 months)                             |
 | `bun run aw db seed --yes --stress`            | Seed with 5-year family stress-test dataset                         |

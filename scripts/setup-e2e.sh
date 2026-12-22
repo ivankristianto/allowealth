@@ -28,10 +28,9 @@ if [ ! -f ".env.e2e" ]; then
         sed -i 's|PORT=4321|PORT=4320|g' .env.e2e
     fi
 
-    # Add E2E test user credentials (must match src/db/seed.ts DEMO_USER)
     {
         echo ""
-        echo "# E2E Test User Credentials (must match src/db/seed.ts DEMO_USER)"
+        echo "# E2E Test User Credentials (must match DEMO_ADMIN in src/db/seed/config.ts)"
         echo "E2E_USER_EMAIL=demo@example.com"
         echo "E2E_USER_PASSWORD=demo123456789"
     } >> .env.e2e
@@ -50,11 +49,8 @@ echo -e "${YELLOW}Removing old E2E database...${NC}"
 rm -f db/.e2e.db db/.e2e.db-wal db/.e2e.db-shm
 echo -e "${GREEN}Old database removed${NC}\n"
 
-# 4. Migrate schema and seed database using E2E database
-echo -e "${YELLOW}Migrating schema on E2E database...${NC}"
+echo -e "${YELLOW}Migrating schema on E2E database (the tests seed it)...${NC}"
 DATABASE_URL=db/.e2e.db bun run db:migrate
-echo -e "${YELLOW}Seeding E2E database...${NC}"
-DATABASE_URL=db/.e2e.db bun run db:seed --yes
 echo -e "${GREEN}E2E database ready${NC}\n"
 
 echo -e "${GREEN}=== E2E Environment Ready ===${NC}"

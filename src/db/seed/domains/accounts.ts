@@ -8,13 +8,21 @@ import {
   accountUpdateReminders,
   accountSnapshots,
   accountSnapshotItems,
+  accountSchedules,
+  transactions,
 } from '@/db/schema';
+import { and, eq, isNull } from 'drizzle-orm';
 import { deriveAccountClass } from '@/lib/types/account';
-import { nanoid } from 'nanoid';
-import { daysAgo, getTrailingMonths, SEED_TIME_HOUR } from '../lib/dates';
-import { amt } from '../lib/amounts';
+import { seedId, seedRandom, seedNow } from '../lib/run';
+import { daysAgo, SEED_TIME_HOUR, type SeedMonth } from '../lib/dates';
+import { amt, roundAmount } from '../lib/amounts';
 import { SNAPSHOT_GROWTH_RATE } from '../config';
-import { getPaymentAccounts, getLoanAccounts, getAccountTypes } from '../data/accounts';
+import {
+  getPaymentAccounts,
+  getLoanAccounts,
+  getAccountTypes,
+  type AccountSeed,
+} from '../data/accounts';
 
 // Accounts created by the mom user
 const MEMBER_OWNED_ACCOUNTS = new Set([
@@ -26,45 +34,55 @@ const MEMBER_OWNED_ACCOUNTS = new Set([
   'Car Loan - Innova',
 ]);
 
-const getAllAccounts = () => [...getPaymentAccounts(), ...getLoanAccounts(), ...getAccountTypes()];
+const getAllAccounts = (): AccountSeed[] => [
+  ...getPaymentAccounts(),
+  ...getLoanAccounts(),
+  ...getAccountTypes(),
+];
+
+const seedAmount = (amount: number, account: AccountSeed) =>
+  amt(amount, account.currency, account.baseScale ?? 'primary');
 
 function calculateHistoricalBalance(
-  accountConfig: ReturnType<typeof getAllAccounts>[number],
+  accountConfig: AccountSeed,
   monthsAgo: number,
   variationRatio: number
 ): number {
-  const currentBalance = parseFloat(accountConfig.balance.toString());
   const isDebtAccount = deriveAccountClass(accountConfig.type) === 'debt';
+
+  if (accountConfig.type === 'time_deposit') return accountConfig.balance;
 
   if (isDebtAccount) {
     const debtFactor = 1 + monthsAgo * 0.04;
-    return currentBalance * debtFactor * variationRatio;
+    return accountConfig.balance * debtFactor * variationRatio;
   }
 
   const assetFactor = Math.max(0.7, 1 - monthsAgo * 0.03);
-  return currentBalance * assetFactor * variationRatio;
+  return accountConfig.balance * assetFactor * variationRatio;
 }
 
-/**
- * Seed accounts (both payment accounts and investment accounts)
- */
 export async function seedAccounts(
   workspaceId: string,
   userId: string,
   memberUserId: string,
-  accountCategoryMap: Map<string, string>
+  accountCategoryMap: Map<string, string>,
+  monthsToSeed: SeedMonth[]
 ): Promise<Map<string, string>> {
   console.log('💰 Seeding accounts...');
 
   const accountMap = new Map<string, string>();
-  const now = new Date();
-  const createdAt = daysAgo(90);
+  const now = seedNow();
+  const firstMonth = monthsToSeed[0];
+  const createdAt = firstMonth
+    ? new Date(Date.UTC(firstMonth.year, firstMonth.month - 1, 1, SEED_TIME_HOUR, 0, 0, 0))
+    : daysAgo(90);
+  const billsFrom = createdAt.toISOString().slice(0, 10);
 
   const ownerFor = (name: string) => (MEMBER_OWNED_ACCOUNTS.has(name) ? memberUserId : userId);
 
-  for (const account of getPaymentAccounts()) {
-    const id = nanoid();
-    const categoryId = accountCategoryMap.get(account.type) || null;
+  for (const account of getAllAccounts()) {
+    const id = seedId();
+    const hasCardTerms = account.statementDay !== undefined && account.dueDay !== undefined;
     await db.insert(accounts).values({
       id,
       workspace_id: workspaceId,
@@ -72,76 +90,25 @@ export async function seedAccounts(
       name: account.name,
       type: account.type,
       account_class: deriveAccountClass(account.type),
-      category_id: categoryId,
-      balance: amt(account.balance, account.currency, (account as any).baseScale || 'primary'),
-      initial_balance: amt(
-        account.balance,
-        account.currency,
-        (account as any).baseScale || 'primary'
-      ),
+      category_id: accountCategoryMap.get(account.customCategory ?? account.type) || null,
+      balance: seedAmount(account.balance, account),
+      initial_balance: seedAmount(account.initialBalance ?? account.balance, account),
       currency: account.currency,
-      is_cash_account: account.is_cash_account,
+      is_cash_account: account.is_cash_account ?? false,
       credit_limit:
-        account.credit_limit !== undefined
-          ? amt(account.credit_limit, account.currency, (account as any).baseScale || 'primary')
-          : null,
+        account.credit_limit !== undefined ? seedAmount(account.credit_limit, account) : null,
+      statement_day: hasCardTerms ? account.statementDay : null,
+      due_day: hasCardTerms ? account.dueDay : null,
+      card_bills_from: hasCardTerms ? billsFrom : null,
       last_updated: now,
       created_at: createdAt,
       updated_at: now,
     });
     accountMap.set(account.name, id);
-  }
-
-  for (const account of getAccountTypes()) {
-    const id = nanoid();
-    const categoryId = accountCategoryMap.get(account.type) || null;
-    await db.insert(accounts).values({
-      id,
-      workspace_id: workspaceId,
-      created_by_user_id: ownerFor(account.name),
-      name: account.name,
-      type: account.type,
-      account_class: deriveAccountClass(account.type),
-      category_id: categoryId,
-      balance: amt(account.balance, account.currency, (account as any).baseScale || 'primary'),
-      initial_balance: amt(
-        account.balance,
-        account.currency,
-        (account as any).baseScale || 'primary'
-      ),
-      currency: account.currency,
-      is_cash_account: false, // Investment accounts are not cash accounts
-      last_updated: now,
-      created_at: createdAt,
-      updated_at: now,
-    });
-    accountMap.set(account.name, id);
-  }
-
-  for (const loan of getLoanAccounts()) {
-    const id = nanoid();
-    const categoryId = accountCategoryMap.get(loan.type) || null;
-    await db.insert(accounts).values({
-      id,
-      workspace_id: workspaceId,
-      created_by_user_id: ownerFor(loan.name),
-      name: loan.name,
-      type: loan.type,
-      account_class: deriveAccountClass(loan.type),
-      category_id: categoryId,
-      balance: amt(loan.balance, loan.currency, (loan as any).baseScale || 'primary'),
-      initial_balance: amt(loan.balance, loan.currency, (loan as any).baseScale || 'primary'),
-      currency: loan.currency,
-      is_cash_account: false,
-      last_updated: now,
-      created_at: createdAt,
-      updated_at: now,
-    });
-    accountMap.set(loan.name, id);
   }
 
   // Add a closed test account for testing the closed accounts page
-  const closedId = nanoid();
+  const closedId = seedId();
   const closedCategoryId = accountCategoryMap.get('bank_account') || null;
   const closedAt = daysAgo(30);
   await db.insert(accounts).values({
@@ -160,7 +127,7 @@ export async function seedAccounts(
     closed_at: closedAt,
     closed_by_user_id: userId,
     last_updated: closedAt,
-    created_at: daysAgo(180),
+    created_at: daysAgo(400),
     updated_at: closedAt,
   });
   accountMap.set('Old Savings (Closed)', closedId);
@@ -170,75 +137,147 @@ export async function seedAccounts(
   return accountMap;
 }
 
-/**
- * Seed account history (monthly entries for 6 months, plus biweekly for recent 2 months)
- * Generates enough data so historical month navigation shows realistic values.
- */
-export async function seedAccountHistory(accountMap: Map<string, string>): Promise<number> {
+type LedgerRow = Pick<
+  typeof transactions.$inferSelect,
+  'account_id' | 'to_account_id' | 'type' | 'amount' | 'to_amount' | 'transaction_date'
+>;
+
+const toCents = (amount: string | null) => Math.round(Number(amount ?? '0') * 100);
+
+function balanceChangeCents(row: LedgerRow, accountId: string, isDebt: boolean): number {
+  const owedSign = isDebt ? -1 : 1;
+  if (row.type === 'transfer') {
+    if (row.to_account_id === accountId && row.account_id !== accountId) {
+      return owedSign * toCents(row.to_amount ?? row.amount);
+    }
+    return row.account_id === accountId ? -owedSign * toCents(row.amount) : 0;
+  }
+  if (row.account_id !== accountId) return 0;
+  return (row.type === 'income' ? 1 : -1) * owedSign * toCents(row.amount);
+}
+
+const BALANCE_FLOOR_STEP = { primary: 500_000, secondary: 100 } as const;
+
+function lowestRunningCents(changes: Array<{ at: number; cents: number }>, openingCents: number) {
+  let running = openingCents;
+  let lowest = openingCents;
+  for (const change of [...changes].sort((a, b) => a.at - b.at)) {
+    running += change.cents;
+    lowest = Math.min(lowest, running);
+  }
+  return lowest;
+}
+
+async function depositPlacementDates(): Promise<Map<string, string>> {
+  const rows = await db
+    .select({ accountId: accountSchedules.account_id, placedOn: accountSchedules.purchase_date })
+    .from(accountSchedules)
+    .innerJoin(accounts, eq(accounts.id, accountSchedules.account_id))
+    .where(
+      and(eq(accounts.type, 'time_deposit'), eq(accountSchedules.instrument_group, 'time_deposit'))
+    );
+  return new Map(rows.map((row) => [row.accountId, row.placedOn]));
+}
+
+const followsLedger = (account: AccountSeed) =>
+  account.type !== 'loan' && deriveAccountClass(account.type) !== 'non_liquid';
+
+export async function seedAccountHistory(
+  accountMap: Map<string, string>,
+  monthCount: number,
+  options: { followLedger: boolean } = { followLedger: true }
+): Promise<number> {
   console.log('📈 Seeding account history...');
 
   let historyCount = 0;
-  const now = new Date();
+  const now = seedNow();
+  const configs = new Map(getAllAccounts().map((account) => [account.name, account]));
+  const depositPlacedOn = await depositPlacementDates();
+  const ledger: LedgerRow[] = await db
+    .select({
+      account_id: transactions.account_id,
+      to_account_id: transactions.to_account_id,
+      type: transactions.type,
+      amount: transactions.amount,
+      to_amount: transactions.to_amount,
+      transaction_date: transactions.transaction_date,
+    })
+    .from(transactions)
+    .where(isNull(transactions.deleted_at));
 
   for (const [accountName, accountId] of accountMap.entries()) {
-    const accountConfig = getAllAccounts().find((a) => a.name === accountName);
+    const accountConfig = configs.get(accountName);
     if (!accountConfig) continue;
+    const isDebt = deriveAccountClass(accountConfig.type) === 'debt';
+    const changes = ledger
+      .map((row) => ({
+        at: row.transaction_date.getTime(),
+        cents: balanceChangeCents(row, accountId, isDebt),
+      }))
+      .filter((change) => change.cents !== 0);
+    let currentCents = toCents(seedAmount(accountConfig.balance, accountConfig));
+    if (options.followLedger && followsLedger(accountConfig)) {
+      const netCents = changes.reduce((sum, change) => sum + change.cents, 0);
+      const lowestCents = lowestRunningCents(changes, currentCents - netCents);
+      const stepCents = toCents(
+        seedAmount(BALANCE_FLOOR_STEP[accountConfig.baseScale ?? 'primary'], accountConfig)
+      );
+      if (lowestCents < stepCents) {
+        currentCents += Math.ceil((stepCents - lowestCents) / stepCents) * stepCents;
+      }
+      await db
+        .update(accounts)
+        .set({
+          balance: roundAmount(currentCents / 100, accountConfig.currency),
+          initial_balance: roundAmount((currentCents - netCents) / 100, accountConfig.currency),
+        })
+        .where(eq(accounts.id, accountId));
+    }
 
-    // Generate entries for each of the past 6 months
-    for (let monthsAgo = 6; monthsAgo >= 0; monthsAgo--) {
-      const monthDate = new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1);
+    for (let monthsAgo = monthCount - 1; monthsAgo >= 0; monthsAgo--) {
+      const monthDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, 1));
+      const lastDay = new Date(
+        Date.UTC(monthDate.getUTCFullYear(), monthDate.getUTCMonth() + 1, 0)
+      ).getUTCDate();
+      const days = monthsAgo <= 2 ? [15, lastDay] : [lastDay];
+      const spread = monthsAgo <= 2 ? 0.02 : 0.03;
 
-      if (monthsAgo <= 2) {
-        for (const day of [1, 15]) {
-          const recordedAt = new Date(
-            monthDate.getFullYear(),
-            monthDate.getMonth(),
+      for (const day of days) {
+        const recordedAt = new Date(
+          Date.UTC(
+            monthDate.getUTCFullYear(),
+            monthDate.getUTCMonth(),
             day,
             SEED_TIME_HOUR,
             0,
             0,
             0
-          );
-          if (recordedAt > now) continue;
-
-          const variationRatio = 0.98 + Math.random() * 0.04;
-          const balance = amt(
-            calculateHistoricalBalance(accountConfig, monthsAgo, variationRatio),
-            accountConfig.currency,
-            (accountConfig as any).baseScale || 'primary'
-          );
-
-          await db.insert(accountHistory).values({
-            id: nanoid(),
-            account_id: accountId,
-            balance,
-            notes: null,
-            recorded_at: recordedAt,
-          });
-          historyCount++;
-        }
-      } else {
-        const lastDay = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
-        const recordedAt = new Date(
-          monthDate.getFullYear(),
-          monthDate.getMonth(),
-          lastDay,
-          SEED_TIME_HOUR,
-          0,
-          0,
-          0
+          )
         );
         if (recordedAt > now) continue;
+        const placedOn = depositPlacedOn.get(accountId);
+        if (placedOn && recordedAt.toISOString().slice(0, 10) < placedOn) continue;
 
-        const variationRatio = 0.97 + Math.random() * 0.06;
-        const balance = amt(
-          calculateHistoricalBalance(accountConfig, monthsAgo, variationRatio),
-          accountConfig.currency,
-          (accountConfig as any).baseScale || 'primary'
-        );
-
+        const balance =
+          options.followLedger && followsLedger(accountConfig)
+            ? roundAmount(
+                (currentCents -
+                  changes
+                    .filter((change) => change.at > recordedAt.getTime())
+                    .reduce((sum, change) => sum + change.cents, 0)) /
+                  100,
+                accountConfig.currency
+              )
+            : seedAmount(
+                calculateHistoricalBalance(
+                  accountConfig,
+                  monthsAgo,
+                  1 - spread + seedRandom() * spread * 2
+                ),
+                accountConfig
+              );
         await db.insert(accountHistory).values({
-          id: nanoid(),
+          id: seedId(),
           account_id: accountId,
           balance,
           notes: null,
@@ -260,7 +299,7 @@ export async function seedAccountUpdateReminders(
 ): Promise<number> {
   console.log('🔔 Seeding account update reminders...');
 
-  const now = new Date();
+  const now = seedNow();
   let reminderCount = 0;
 
   const investmentAccountIds = [
@@ -283,12 +322,13 @@ export async function seedAccountUpdateReminders(
 
   for (const accountId of investmentAccountIds) {
     await db.insert(accountUpdateReminders).values({
-      id: nanoid(),
+      id: seedId(),
       workspace_id: workspaceId,
       account_id: accountId,
       frequency: 'monthly',
-      next_reminder: new Date(now.getFullYear(), now.getMonth() + 1, 1),
+      next_reminder: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)),
       created_by_user_id: userId,
+      created_at: now,
     });
     reminderCount++;
   }
@@ -299,12 +339,13 @@ export async function seedAccountUpdateReminders(
 
   for (const accountId of loanAccountIds) {
     await db.insert(accountUpdateReminders).values({
-      id: nanoid(),
+      id: seedId(),
       workspace_id: workspaceId,
       account_id: accountId,
       frequency: 'quarterly',
-      next_reminder: new Date(now.getFullYear(), now.getMonth() + 3, 1),
+      next_reminder: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 3, 1)),
       created_by_user_id: userId,
+      created_at: now,
     });
     reminderCount++;
   }
@@ -320,23 +361,22 @@ export async function seedAccountSnapshots(
   workspaceId: string,
   userId: string,
   accountMap: Map<string, string>,
-  monthsToSeed?: Array<{ year: number; month: number }>
+  months: SeedMonth[]
 ): Promise<number> {
   console.log('📸 Seeding account snapshots...');
 
-  const now = new Date();
-  const months = monthsToSeed ?? getTrailingMonths(3);
-
-  const snapshotAccountIds = getAllAccounts()
-    .map((account) => account.name)
-    .map((name) => accountMap.get(name))
-    .filter((id): id is string => !!id);
+  const now = seedNow();
+  const snapshotAccounts = getAllAccounts().flatMap((account) => {
+    const accountId = accountMap.get(account.name);
+    return accountId ? [{ accountId, accountConfig: account }] : [];
+  });
 
   let snapshotCount = 0;
+  const depositPlacedOn = await depositPlacementDates();
 
   for (const { year, month } of months) {
-    const snapshotDate = new Date(year, month - 1, 1, SEED_TIME_HOUR, 0, 0, 0);
-    const snapshotId = nanoid();
+    const snapshotDate = new Date(Date.UTC(year, month - 1, 1, SEED_TIME_HOUR, 0, 0, 0));
+    const snapshotId = seedId();
 
     await db.insert(accountSnapshots).values({
       id: snapshotId,
@@ -345,34 +385,38 @@ export async function seedAccountSnapshots(
       month,
       year,
       created_by_user_id: userId,
+      created_at: snapshotDate,
     });
 
     // Get market growth factor (simulated - older months have lower values)
-    const monthsAgo = (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month);
-    for (const accountId of snapshotAccountIds) {
-      const accountName = [...accountMap.entries()].find(([, id]) => id === accountId)?.[0];
-      const accountConfig = getAllAccounts().find((a) => a.name === accountName);
-      if (!accountConfig) continue;
-
+    const monthsAgo = (now.getUTCFullYear() - year) * 12 + (now.getUTCMonth() + 1 - month);
+    const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+    for (const { accountId, accountConfig } of snapshotAccounts) {
+      const placedOn = depositPlacedOn.get(accountId);
+      if (placedOn && placedOn > monthEnd) continue;
+      if (placedOn) {
+        await db.insert(accountSnapshotItems).values({
+          id: seedId(),
+          snapshot_id: snapshotId,
+          account_id: accountId,
+          balance: seedAmount(accountConfig.balance, accountConfig),
+          currency: accountConfig.currency,
+        });
+        snapshotCount++;
+        continue;
+      }
       const isDebtAccount = deriveAccountClass(accountConfig.type) === 'debt';
       const trajectoryFactor = isDebtAccount
         ? 1 + monthsAgo * SNAPSHOT_GROWTH_RATE
         : Math.pow(1 + SNAPSHOT_GROWTH_RATE, -monthsAgo);
-      const variationRatio = isDebtAccount
-        ? 0.99 + Math.random() * 0.02
-        : 0.95 + Math.random() * 0.1;
-      const snapshotBalance =
-        parseFloat(accountConfig.balance.toString()) * trajectoryFactor * variationRatio;
+      const variationRatio = isDebtAccount ? 0.99 + seedRandom() * 0.02 : 0.95 + seedRandom() * 0.1;
+      const snapshotBalance = accountConfig.balance * trajectoryFactor * variationRatio;
 
       await db.insert(accountSnapshotItems).values({
-        id: nanoid(),
+        id: seedId(),
         snapshot_id: snapshotId,
         account_id: accountId,
-        balance: amt(
-          snapshotBalance,
-          accountConfig.currency,
-          (accountConfig as any).baseScale || 'primary'
-        ),
+        balance: seedAmount(snapshotBalance, accountConfig),
         currency: accountConfig.currency,
       });
       snapshotCount++;

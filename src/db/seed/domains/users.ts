@@ -4,7 +4,7 @@ import { db } from '@/db';
 import { account as authAccounts, user as authUsers, users, userMeta } from '@/db/schema';
 import { USER_META_KEYS } from '@/lib/constants/user-meta-keys';
 import { hashPassword } from '@/lib/auth/password';
-import { nanoid } from 'nanoid';
+import { seedId, seedNow } from '../lib/run';
 import { DEMO_ADMIN, DEMO_MEMBER, DEMO_SUPER_ADMIN } from '../config';
 
 export interface SeedUsersOptions {
@@ -71,9 +71,9 @@ export async function seedUsers(
 ): Promise<SeededUsers> {
   console.log('👤 Seeding users...');
 
-  const now = new Date();
+  const now = seedNow();
 
-  const adminUserId = nanoid();
+  const adminUserId = seedId();
   await createSeededCredentialIdentity(
     adminUserId,
     DEMO_ADMIN.email,
@@ -87,7 +87,7 @@ export async function seedUsers(
   // Insert admin user meta values (without currency - it's workspace-scoped only)
   await db.insert(userMeta).values([
     {
-      meta_id: nanoid(),
+      meta_id: seedId(),
       user_id: adminUserId,
       meta_key: USER_META_KEYS.SHOW_CONVERTED_TOTALS,
       meta_value: 'true',
@@ -95,7 +95,7 @@ export async function seedUsers(
       updated_at: now,
     },
     {
-      meta_id: nanoid(),
+      meta_id: seedId(),
       user_id: adminUserId,
       meta_key: USER_META_KEYS.SHOW_INDIVIDUAL_CURRENCIES,
       meta_value: 'true',
@@ -104,7 +104,7 @@ export async function seedUsers(
     },
   ]);
 
-  const memberUserId = nanoid();
+  const memberUserId = seedId();
   await createSeededCredentialIdentity(
     memberUserId,
     DEMO_MEMBER.email,
@@ -118,7 +118,7 @@ export async function seedUsers(
   // Insert member user meta values (without currency - it's workspace-scoped only)
   await db.insert(userMeta).values([
     {
-      meta_id: nanoid(),
+      meta_id: seedId(),
       user_id: memberUserId,
       meta_key: USER_META_KEYS.SHOW_CONVERTED_TOTALS,
       meta_value: 'true',
@@ -126,7 +126,7 @@ export async function seedUsers(
       updated_at: now,
     },
     {
-      meta_id: nanoid(),
+      meta_id: seedId(),
       user_id: memberUserId,
       meta_key: USER_META_KEYS.SHOW_INDIVIDUAL_CURRENCIES,
       meta_value: 'true',
@@ -140,7 +140,7 @@ export async function seedUsers(
 
   if (options.superAdminPassword) {
     await createSeededCredentialIdentity(
-      nanoid(),
+      seedId(),
       DEMO_SUPER_ADMIN.email,
       DEMO_SUPER_ADMIN.name,
       DEMO_SUPER_ADMIN.role,
