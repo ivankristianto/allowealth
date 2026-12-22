@@ -123,6 +123,15 @@ describe('holding form numbers', () => {
     expect(read('coupon_rate_pct')).toBe('6,25');
   });
 
+  test('a second decimal separator typed into the rate is ignored', () => {
+    attachTermsNumbers(form, new AbortController().signal).showStoredIn('IDR');
+    type('coupon_rate_pct', '6,2');
+    type('coupon_rate_pct', '6,2,');
+    expect(read('coupon_rate_pct')).toBe('6,2');
+    type('coupon_rate_pct', '.6,2');
+    expect(read('coupon_rate_pct')).toBe('6,2');
+  });
+
   test('a yen amount the person retypes is rounded to whole yen on leaving the field', () => {
     attachTermsNumbers(form, new AbortController().signal).showStoredIn('JPY');
     field('principal').dispatchEvent(new Event('focus'));

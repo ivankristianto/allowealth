@@ -45,10 +45,14 @@ export function attachRateFormatter(
   currency: Currency
 ): RateFormatterHandle {
   let current = currency;
+  let accepted = input.value;
+  const separators = (value: string) => value.replace(/[^.,]/g, '').length;
   function handleInput() {
     const before = input.value;
     const caret = input.selectionStart ?? before.length;
-    const formatted = formatRateForTyping(before, current);
+    const secondSeparator = separators(accepted) === 1 && separators(before) > 1;
+    const formatted = secondSeparator ? accepted : formatRateForTyping(before, current);
+    accepted = formatted;
     if (formatted === before) return;
     input.value = formatted;
     const next = Math.max(0, caret + (formatted.length - before.length));
@@ -59,6 +63,7 @@ export function attachRateFormatter(
     cleanup: () => input.removeEventListener('input', handleInput),
     updateCurrency: (next: Currency) => {
       input.value = formatRateForDisplay(plainRate(input.value), next);
+      accepted = input.value;
       current = next;
     },
   };

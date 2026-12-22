@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { AVAILABLE_CURRENCIES } from '@/lib/constants/currency';
 import {
   stripAmountFormatting,
   formatAmountForDisplay,
@@ -19,6 +20,15 @@ describe('formatStoredAmount', () => {
       expect(stripAmountFormatting(shown, currency)).toBe(stored.replace(/\.?0+$/, ''));
     }
     expect(formatStoredAmount('', 'IDR')).toBe('');
+  });
+
+  test('every currency gets back exactly the amount it stored', () => {
+    for (const currency of AVAILABLE_CURRENCIES) {
+      for (const stored of ['0.01', '1000.05', '1234567.5', '999999999999999.99', '42']) {
+        const shown = formatStoredAmount(stored, currency);
+        expect(stripAmountFormatting(shown, currency)).toBe(stored);
+      }
+    }
   });
 });
 
