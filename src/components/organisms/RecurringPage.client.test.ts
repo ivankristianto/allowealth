@@ -110,3 +110,20 @@ it('writes the list into the first address, so Back to it is recognised', async 
   win.history.pushState = pushState;
   expect(written).toEqual(['?view=templates&type=expense&month=2026-03']);
 });
+
+it('adds one history entry for a page that fails to load and is retried', async () => {
+  const entries = win.history.length;
+  const respond = globals.fetch;
+  globals.fetch = async () => new Response('', { status: 500 });
+  step('next').click();
+  await settle();
+  globals.fetch = respond;
+  step('next').click();
+  await settle();
+
+  expect(address().page).toBe('2');
+  expect(win.document.querySelector('[data-pagination]')?.getAttribute('data-current-page')).toBe(
+    '2'
+  );
+  expect(win.history.length - entries).toBe(1);
+});

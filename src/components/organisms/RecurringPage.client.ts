@@ -88,9 +88,10 @@ function updateUrl(entry: 'replace' | 'push' = 'replace'): void {
 }
 
 function openTemplatePage(page: number): void {
+  const alreadyAddressed = page === state.page;
   updateUrl();
   state.page = page;
-  updateUrl('push');
+  if (!alreadyAddressed) updateUrl('push');
   void reload('templates', 'Failed to load page');
 }
 

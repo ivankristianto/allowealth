@@ -23,9 +23,6 @@ export function setTableShown(disclosure: HTMLElement, shown: boolean): void {
     scroll.setAttribute('tabindex', '0');
     scroll.setAttribute('role', 'region');
     scroll.setAttribute('aria-label', table.getAttribute('aria-label') ?? 'Table');
-    // The left scroll cue starts after the pinned first column
-    const pinned = table.querySelector<HTMLElement>('thead th');
-    panel.style.setProperty('--scroll-hint-left', `${pinned?.offsetWidth ?? 0}px`);
     document.dispatchEvent(new CustomEvent('scroll-hints:reinit'));
   } else {
     scroll.scrollLeft = 0;
@@ -33,8 +30,20 @@ export function setTableShown(disclosure: HTMLElement, shown: boolean): void {
   }
 }
 
-onPageReady(() => {
+function keepScrollCueBesidePinnedColumn(disclosure: HTMLElement, signal: AbortSignal): void {
+  const panel = disclosure.querySelector<HTMLElement>('[data-table-panel]');
+  const pinned = panel?.querySelector<HTMLElement>('thead th');
+  if (!panel || !pinned) return;
+  const observer = new ResizeObserver(() => {
+    panel.style.setProperty('--scroll-hint-left', `${pinned.offsetWidth}px`);
+  });
+  observer.observe(pinned);
+  signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+}
+
+onPageReady((signal) => {
   for (const disclosure of document.querySelectorAll<HTMLElement>('[data-table-disclosure]')) {
+    keepScrollCueBesidePinnedColumn(disclosure, signal);
     disclosure.querySelector('[data-table-toggle]')?.addEventListener('click', (event) => {
       const toggle = event.currentTarget as HTMLElement;
       setTableShown(disclosure, toggle.getAttribute('aria-expanded') !== 'true');

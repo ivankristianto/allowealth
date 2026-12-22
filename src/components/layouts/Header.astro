@@ -108,7 +108,7 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
       <div class="min-w-0">
         {userName ? (
           <>
-            <h1 class="truncate text-xl font-bold tracking-tight text-primary leading-none lg:sr-only">
+            <h1 class="-mb-[3px] truncate pb-[3px] text-xl font-bold tracking-tight text-primary leading-none lg:sr-only">
               {title}
             </h1>
             <div class="hidden lg:block">
@@ -123,8 +123,8 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
                 settingsPage
                   ? 'wrap-anywhere leading-tight'
                   : wrapMobileTitle
-                    ? 'wrap-anywhere leading-tight sm:truncate sm:leading-none'
-                    : 'truncate leading-none',
+                    ? 'wrap-anywhere leading-tight sm:-mb-[3px] sm:truncate sm:pb-[3px] sm:leading-none'
+                    : '-mb-[3px] truncate pb-[3px] leading-none',
                 showAppLock &&
                   hasHeaderSlot &&
                   !settingsPage &&
