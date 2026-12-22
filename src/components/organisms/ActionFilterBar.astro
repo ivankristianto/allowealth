@@ -87,7 +87,7 @@ const optionClass =
       data-account-filter-form
       data-placement="bottom-start"
       aria-label="Filter accounts"
-      class="popover-panel mt-2 flex max-h-[min(36rem,calc(100dvh-15rem))] w-[min(20rem,calc(100vw-1rem))] flex-col rounded-xl border border-edge bg-surface shadow-lg"
+      class="popover-panel mt-2 max-h-[min(36rem,calc(100dvh-15rem))] w-[min(20rem,calc(100vw-1rem))] flex-col rounded-xl border border-edge bg-surface shadow-lg open:flex"
     >
       {carriedParams.map(([key, value]) => (
         <input type="hidden" name={key} value={value} data-filter-carried={key} />

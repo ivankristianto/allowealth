@@ -1,5 +1,6 @@
 ---
 import DashboardWidget from '@/components/organisms/DashboardWidget.astro';
+import EndKeptText from '@/components/atoms/EndKeptText.astro';
 import IconBadge from '@/components/atoms/IconBadge.astro';
 import CurrencyDisplay from '@/components/atoms/Currency.astro';
 import { getCurrentDateISO } from '@/lib/utils/date';
@@ -33,6 +34,8 @@ interface QueueRow {
   dueStateClass: string;
   payload: string;
 }
+
+const ACCOUNT_ENDING_LENGTH = 6;
 
 const { className = '' } = Astro.props;
 const user = Astro.locals.user;
@@ -100,10 +103,12 @@ const shownItems = [
 const billRows = shownItems.flatMap((item) => {
   if (!('bill' in item)) return [];
   const dueState = getDueState(item.bill.dueDate);
+  const view = cardBillView(item.bill);
   return [
     {
       bill: item.bill,
-      view: cardBillView(item.bill),
+      view,
+      titleEndingLength: view.title.length - item.bill.accountName.length + ACCOUNT_ENDING_LENGTH,
       dueStateLabel: dueState.label,
       dueStateClass: dueState.className,
       payload: JSON.stringify(item.bill),
@@ -197,8 +202,8 @@ const menuUid = Math.random().toString(36).slice(2, 7);
             <li data-card-bill-row>
               <article class="border-l-4 border-l-transparent bg-surface px-4 py-2 transition-colors hover:border-l-danger/35 hover:bg-surface-raised/30">
                 <div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3">
-                  <p class="truncate text-sm font-bold tracking-tight leading-tight text-ink">
-                    {billRow.view.title}
+                  <p class="min-w-0 text-sm font-bold tracking-tight leading-tight text-ink">
+                    <EndKeptText text={billRow.view.title} keep={billRow.titleEndingLength} />
                   </p>
                   <p class="text-end text-sm font-bold tracking-tight text-danger tabular-nums">
                     {billRow.view.remaining}
@@ -323,13 +328,19 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                     </div>
                   )}
                 </div>
-                <p class="col-span-2 mt-0.5 truncate text-xs text-ink/60">
-                  <span class="font-medium text-ink/85">{row.dueLabel}</span>
-                  <span aria-hidden="true">{' · '}</span>
-                  <span class:list={['font-semibold', row.dueStateClass]}>{row.dueStateLabel}</span>
-                  <span aria-hidden="true">{' · '}</span>
-                  <span class="text-ink/80">{row.occurrence.account.name}</span>
-                </p>
+                <div class="col-span-2 mt-0.5 flex min-w-0 text-xs text-ink/60">
+                  <p class="shrink-0 whitespace-pre">
+                    <span class="font-medium text-ink/85">{row.dueLabel}</span>
+                    <span aria-hidden="true">{' · '}</span>
+                    <span class:list={['font-semibold', row.dueStateClass]}>
+                      {row.dueStateLabel}
+                    </span>
+                    <span aria-hidden="true">{' · '}</span>
+                  </p>
+                  <p class="min-w-0 text-ink/80">
+                    <EndKeptText text={row.occurrence.account.name} keep={ACCOUNT_ENDING_LENGTH} />
+                  </p>
+                </div>
               </div>
             </article>
           </li>
