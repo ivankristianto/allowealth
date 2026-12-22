@@ -25,11 +25,7 @@ const { forecast, error, currency, assumptions } = await loadForecastPage(user.w
 ---
 
 <ProtectedLayout title="Forecast" currentPath={currentPath} subtitle="Reality-check forecast">
-  <div
-    class="mx-auto max-w-7xl min-w-0 space-y-3 sm:px-2 lg:px-6"
-    data-forecast-page
-    data-currency={currency}
-  >
+  <div class="min-w-0 space-y-3" data-forecast-page data-currency={currency}>
     <IslandRegion name="summary" class="inert:opacity-50 [&:not(:has(*))]:hidden">
       <ForecastTrajectorySummaryPartial forecast={forecast} currency={currency} />
     </IslandRegion>

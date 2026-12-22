@@ -60,11 +60,7 @@ const workspaceMembers = view.members.map((member) => ({ id: member.id, name: me
     newestFirst
   />
 
-  <div
-    id="accounts-page"
-    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-3 sm:space-y-4"
-    data-testid="accounts-page"
-  >
+  <div id="accounts-page" class="space-y-3 sm:space-y-4" data-testid="accounts-page">
     <IslandRegion name="notice" class="space-y-2 empty:hidden">
       <AccountNoticePartial
         isCurrentMonth={view.isCurrentMonth}

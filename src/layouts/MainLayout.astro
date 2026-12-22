@@ -20,6 +20,7 @@ import MobileCommandCenter from '../components/layouts/MobileCommandCenter.astro
 import type { AuthUser as User } from '@/lib/auth/types';
 import type { Currency } from '@/lib/constants/currency';
 import { isDemoMode } from '@/lib/demo-mode';
+import { APP_GUTTER_CLASS, appContainerClass } from '../components/layouts/app-container';
 
 interface Props {
   title?: string;
@@ -35,6 +36,7 @@ interface Props {
   timeZone?: string;
   headerSlotOnMobile?: boolean;
   backHref?: string;
+  fullWidth?: boolean;
 }
 
 const {
@@ -51,6 +53,7 @@ const {
   timeZone,
   headerSlotOnMobile = true,
   backHref,
+  fullWidth = false,
 } = Astro.props;
 const hasHeaderSlot = Astro.slots.has('header');
 const demoMode = isDemoMode();
@@ -87,6 +90,7 @@ const demoMode = isDemoMode();
         currentDate={currentDate}
         timeZone={timeZone}
         backHref={backHref}
+        fullWidth={fullWidth}
       >
         {hasHeaderSlot && <slot name="header" slot="header" />}
         {Astro.slots.has('header-actions') && <slot name="header-actions" slot="header-actions" />}
@@ -95,17 +99,22 @@ const demoMode = isDemoMode();
       <!-- Main content -->
       <main
         id="main-content"
-        class="flex-1 px-4 pt-4 pb-6 lg:px-6 lg:pt-6 bg-surface-raised theme-transition"
+        class:list={[
+          'flex-1 pt-4 pb-6 lg:pt-6 bg-surface-raised theme-transition',
+          APP_GUTTER_CLASS,
+        ]}
       >
-        {hasHeaderSlot && headerSlotOnMobile && (
-          <div
-            class="mb-4 flex flex-wrap items-center gap-3 empty:hidden lg:hidden"
-            data-header-slot-mobile
-          >
-            <slot name="header" />
-          </div>
-        )}
-        <slot />
+        <div class={appContainerClass(fullWidth)} data-app-container>
+          {hasHeaderSlot && headerSlotOnMobile && (
+            <div
+              class="mb-4 flex flex-wrap items-center gap-3 empty:hidden lg:hidden"
+              data-header-slot-mobile
+            >
+              <slot name="header" />
+            </div>
+          )}
+          <slot />
+        </div>
       </main>
 
       <!-- Footer -->
