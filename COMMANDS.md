@@ -89,8 +89,8 @@ bun run docker:seed -- --yes --force --stress
 
 `docker:seed` wipes `/data/allowealth.db` before seeding. It refuses without `--yes`, and refuses the live `allowealth-data` volume unless `--force` is also given. Inside the container the seeder runs the same wipe guard as `aw db seed`.
 
-Note: Migrations run automatically on every container start via the entrypoint script.
-Note: The runtime image ships pre-bundled maintenance scripts at `/app/dist/scripts/seed.js` and `/app/dist/scripts/empty.js`, built by `bun run build:scripts` during the image build. `bun run docker:seed` invokes the seed bundle directly — no source tree is bind-mounted. To seed manually against a running container:
+Note: On start, the container applies pending migrations after a checked backup. See [Backups before an update](https://docs.allowealth.io/self-host/#backups-before-an-update).
+Note: The runtime image ships pre-bundled maintenance scripts at `/app/dist/scripts/seed.js` and `/app/dist/scripts/empty.js`, and the startup step at `/app/dist/scripts/prepare-database.js`, built by `bun run build:scripts` during the image build. `bun run docker:seed` invokes the seed bundle directly — no source tree is bind-mounted. To seed manually against a running container:
 
 ```bash
 # Both wipe the live app database, so they need --yes, plus --force when it holds real users

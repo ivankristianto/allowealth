@@ -1,0 +1,212 @@
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { Database } from 'bun:sqlite';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runSqliteMigrations } from './migrate';
+import { prepareDatabase, removeOldBackups } from './prepare-database';
+
+let dir: string;
+let dbPath: string;
+let oldRelease: string;
+let newRelease: string;
+
+function writeRelease(name: string, migrations: string[]): string {
+  const folder = join(dir, name);
+  mkdirSync(join(folder, 'meta'), { recursive: true });
+  const entries = migrations.map((sql, idx) => {
+    writeFileSync(join(folder, `${idx}.sql`), sql);
+    return { idx, version: '6', when: 1_000 + idx, tag: `${idx}`, breakpoints: true };
+  });
+  writeFileSync(join(folder, 'meta/_journal.json'), JSON.stringify({ entries }));
+  return folder;
+}
+
+function backups(): string[] {
+  return readdirSync(dir).filter((file) => file.includes('.pre-migration-'));
+}
+
+function rowCount(path: string, table = 'entries'): number {
+  const database = new Database(path, { readonly: true });
+  try {
+    return database.query<{ n: number }, []>(`SELECT COUNT(*) AS n FROM ${table}`).get()!.n;
+  } finally {
+    database.close();
+  }
+}
+
+function columns(path: string): string[] {
+  const database = new Database(path, { readonly: true });
+  try {
+    return database
+      .query<{ name: string }, []>('PRAGMA table_info(entries)')
+      .all()
+      .map(({ name }) => name);
+  } finally {
+    database.close();
+  }
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'allowealth-prepare-'));
+  dbPath = join(dir, 'app.db');
+  const create = 'CREATE TABLE entries (id INTEGER PRIMARY KEY, body TEXT)';
+  oldRelease = writeRelease('old', [create]);
+  newRelease = writeRelease('new', [create, 'ALTER TABLE entries ADD note TEXT']);
+});
+
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+describe('prepareDatabase', () => {
+  it('creates a new database without a backup', () => {
+    prepareDatabase(dbPath, newRelease);
+
+    expect(columns(dbPath)).toContain('note');
+    expect(backups()).toEqual([]);
+  });
+
+  it('keeps a private copy of the data as it was before the migration', () => {
+    runSqliteMigrations(dbPath, oldRelease);
+    const server = new Database(dbPath);
+    server.run('PRAGMA journal_mode = WAL');
+    server.run('PRAGMA wal_autocheckpoint = 0');
+    server.run("INSERT INTO entries (body) VALUES ('only in the WAL')");
+
+    prepareDatabase(dbPath, newRelease);
+    server.close();
+
+    const [backup, ...others] = backups();
+    expect(others).toEqual([]);
+    expect(rowCount(join(dir, backup))).toBe(1);
+    expect(columns(join(dir, backup))).toEqual(['id', 'body']);
+    expect(statSync(join(dir, backup)).mode & 0o777).toBe(0o600);
+    expect(columns(dbPath)).toContain('note');
+  });
+
+  it('makes no backup when nothing is pending, also when the database is newer', () => {
+    runSqliteMigrations(dbPath, newRelease);
+
+    prepareDatabase(dbPath, newRelease);
+    prepareDatabase(dbPath, oldRelease);
+
+    expect(backups()).toEqual([]);
+  });
+
+  it('does not migrate a database that fails the integrity check', () => {
+    runSqliteMigrations(dbPath, oldRelease);
+    const database = new Database(dbPath);
+    database.run('CREATE INDEX entries_body ON entries (body)');
+    database.run("INSERT INTO entries (body) VALUES ('first-body')");
+    database.close();
+    const bytes = readFileSync(dbPath);
+    bytes.write('wrong-body', bytes.lastIndexOf('first-body'));
+    writeFileSync(dbPath, bytes);
+
+    expect(() => prepareDatabase(dbPath, newRelease)).toThrow('Integrity check failed');
+
+    expect(columns(dbPath)).toEqual(['id', 'body']);
+    expect(backups()).toEqual([]);
+  });
+
+  it('clears a partial backup left by a stopped container', () => {
+    runSqliteMigrations(dbPath, oldRelease);
+    writeFileSync(`${dbPath}.pre-migration-20260101-000000.partial`, 'half');
+
+    prepareDatabase(dbPath, newRelease);
+
+    expect(backups()).toHaveLength(1);
+    expect(backups()[0]).not.toEndWith('.partial');
+  });
+
+  it('backs up and migrates while another process keeps writing', async () => {
+    runSqliteMigrations(dbPath, oldRelease);
+    const stopFile = join(dir, 'stop');
+    const writer = Bun.spawn(
+      [
+        'bun',
+        '-e',
+        `const { Database } = require('bun:sqlite');
+         const db = new Database(process.argv[1]);
+         db.run('PRAGMA busy_timeout = 5000');
+         db.run('PRAGMA journal_mode = WAL');
+         let written = 0;
+         while (!require('node:fs').existsSync(process.argv[2])) {
+           db.run("INSERT INTO entries (body) VALUES (hex(randomblob(400)))");
+           if (++written === 200) console.log('ready');
+         }
+         console.log(written);`,
+        dbPath,
+        stopFile,
+      ],
+      { stdout: 'pipe', stderr: 'pipe' }
+    );
+    const reader = writer.stdout.getReader();
+    const decoder = new TextDecoder();
+    let output = '';
+    while (!output.includes('ready')) output += decoder.decode((await reader.read()).value);
+
+    prepareDatabase(dbPath, newRelease);
+    writeFileSync(stopFile, '');
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      output += decoder.decode(chunk.value);
+    }
+
+    expect(await writer.exited).toBe(0);
+    expect(rowCount(dbPath)).toBe(Number(output.trim().split('\n').at(-1)));
+    expect(rowCount(join(dir, backups()[0]))).toBeGreaterThanOrEqual(200);
+  });
+});
+
+describe('removeOldBackups', () => {
+  function addBackup(day: number, suffixes = ['']): void {
+    for (const suffix of suffixes) {
+      const path = `${dbPath}${suffix}.pre-migration-2026010${day}-000000`;
+      writeFileSync(path, `${day}`);
+      utimesSync(path, day, day);
+    }
+  }
+
+  it('keeps the five newest backups and the WAL files that belong to them', () => {
+    for (const day of [1, 2, 3, 4, 5]) addBackup(day, ['', '-wal', '-shm']);
+    for (const day of [6, 7]) addBackup(day);
+
+    removeOldBackups(dbPath);
+
+    const kept = [3, 4, 5].flatMap((day) =>
+      ['', '-shm', '-wal'].map((suffix) => `app.db${suffix}.pre-migration-2026010${day}-000000`)
+    );
+    expect(backups().sort()).toEqual(
+      [
+        ...kept,
+        'app.db.pre-migration-20260106-000000',
+        'app.db.pre-migration-20260107-000000',
+      ].sort()
+    );
+  });
+
+  it('removes WAL files without a database and leaves other files alone', () => {
+    addBackup(1, ['-wal', '-shm']);
+    const manual = `${dbPath}.pre-v0.41.0-20261207`;
+    const otherDatabase = join(dir, 'other.db.pre-migration-20260101-000000');
+    writeFileSync(manual, 'manual');
+    writeFileSync(otherDatabase, 'other');
+
+    removeOldBackups(dbPath);
+
+    expect(backups()).toEqual(['other.db.pre-migration-20260101-000000']);
+    expect(readFileSync(manual, 'utf8')).toBe('manual');
+    expect(existsSync(otherDatabase)).toBe(true);
+  });
+});

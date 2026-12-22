@@ -36,6 +36,7 @@ bun run db:migrate
 - ❌ **Manually edit migration SQL files** - regenerate instead
 - ❌ **Check for double-prefix bugs** during mass replace (`this.schema.this.schema`)
 - ✅ **Always add `.default()` when adding NOT NULL columns** - `ALTER TABLE ADD COLUMN ... NOT NULL` without `DEFAULT` fails on non-empty tables in SQLite
+- ✅ **Keep a release's migrations under 5 seconds in total on a production-sized database** - they run in one transaction, and the previous release's writes fail after its 5-second `busy_timeout`
 - ✅ **Squash broken migrations before committing** - if iterating on schema locally, delete intermediate migrations and regenerate a clean one
 - ❌ **Use `parseFloat` chains for financial calculations** - JS floats lose precision; use decimal.js (`@/lib/utils/decimal`) in JS
 - ✅ **Sum money in SQL with `sumAmount()` / `sumMoney(moneyCents(...))` from `@/services/base/money-sql`** - they sum integer cents and divide once; put conditions inside: `sumMoney(sql\`CASE WHEN ... THEN ${moneyCents(amount)} ELSE 0 END\`)`
