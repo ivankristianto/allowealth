@@ -19,8 +19,8 @@ export function project(
   let scale = 1n;
   let accrued = 0n;
   let opening = principal;
-  let contributed = 0n;
-  let total = principal;
+  let deposits = 0n;
+  let total = 0n;
   for (let month = 1; month <= months; month++) {
     const start = input.contribution?.timing === 'start';
     const due = input.contribution?.frequency === 'monthly' || month % 12 === (start ? 1 : 0);
@@ -39,7 +39,7 @@ export function project(
       deposit = remaining > 0n ? remaining : 0n;
     }
     if (!start) balance += deposit * scale;
-    contributed += deposit;
+    deposits += deposit;
     total += deposit;
 
     if (month % 12 === 0 || month === months || reached) {
@@ -48,12 +48,12 @@ export function project(
         year: yearly.length + 1,
         months: month % 12 || 12,
         opening: format(opening),
-        contributed: format(contributed),
-        interest: format(closing - opening - contributed),
+        deposits: format(deposits),
+        interest: format(closing - opening - deposits),
         closing: format(closing),
       });
       opening = closing;
-      contributed = 0n;
+      deposits = 0n;
       if (reached) break;
     }
   }
@@ -61,8 +61,8 @@ export function project(
     reached: target !== undefined && opening >= target,
     result: {
       finalBalance: format(opening),
-      totalContributed: format(total),
-      totalInterest: format(opening - total),
+      totalDeposits: format(total),
+      totalInterest: format(opening - principal - total),
       yearly,
     },
   };

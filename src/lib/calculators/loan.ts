@@ -8,30 +8,19 @@ function charge(amount: bigint, rate: Rate) {
   return rounded(amount * rate.numerator, rate.denominator);
 }
 
-const precision = 128n;
-const unit = 1n << precision;
-
-function discountFactor(rate: Rate, months: number) {
-  let factor = unit;
-  let base = (unit * rate.denominator) / (rate.denominator + rate.numerator);
-  for (let exponent = months; exponent > 0; exponent = Math.floor(exponent / 2)) {
-    if (exponent % 2) factor = (factor * base) >> precision;
-    base = (base * base) >> precision;
+export class PaymentPrecisionError extends RangeError {
+  constructor() {
+    super('Payment must exceed interest at this precision');
+    this.name = 'PaymentPrecisionError';
   }
-  return factor;
 }
 
-function annuity(balance: bigint, months: number, rate: Rate, discount: bigint) {
+function installmentFactor(rate: Rate, months: number) {
   const { numerator, denominator } = rate;
-  if (!numerator) return rounded(balance, BigInt(months));
-  const scaledInterest = balance * numerator * unit;
-  const lower = rounded(scaledInterest, denominator * (unit - discount));
-  const maxTruncation = 2n * BigInt(months);
-  const upper = rounded(scaledInterest, denominator * (unit - discount - maxTruncation));
-  if (lower === upper) return lower;
+  if (!numerator) return { numerator: 1n, denominator: BigInt(months) };
   const growth = (denominator + numerator) ** BigInt(months);
   const scale = denominator ** BigInt(months);
-  return rounded(balance * numerator * growth, denominator * (growth - scale));
+  return { numerator: numerator * growth, denominator: denominator * (growth - scale) };
 }
 
 function ratePlan(input: LoanInput) {
@@ -40,9 +29,9 @@ function ratePlan(input: LoanInput) {
     const months = term(period.months);
     if (months > remaining) throw new RangeError('Rate periods must cover the loan term');
     const rate = monthlyRate(period.annualRate);
-    const discount = input.method === 'annuity' ? discountFactor(rate, remaining) : 0n;
+    const factor = input.method === 'annuity' ? installmentFactor(rate, remaining) : null;
     remaining -= months;
-    return { months, rate, discount };
+    return { months, rate, factor };
   });
   if (remaining) throw new RangeError('Rate periods must cover the loan term');
   return periods;
@@ -52,7 +41,8 @@ function schedule(
   input: LoanInput,
   periods: ReturnType<typeof ratePlan>,
   extras: Map<number, bigint>,
-  monthlyExtra: bigint
+  monthlyExtra: bigint,
+  baselinePayments?: bigint[]
 ) {
   const { parse, format } = currency(input.digits);
   const original = parse(input.amount);
@@ -60,6 +50,7 @@ function schedule(
   const monthly: Schedule['monthly'] = [];
   const yearly: Schedule['yearly'] = [];
   const payments: Schedule['payments'] = [];
+  const installments: bigint[] = [];
   let balance = original;
   let totalInterest = 0n;
   let yearOpening = original;
@@ -76,12 +67,14 @@ function schedule(
       closing: format(balance),
     };
   }
-  for (const { months, rate, discount } of periods) {
+  for (const { months, rate, factor } of periods) {
     if (!balance) break;
     const payment =
-      input.method === 'flat'
-        ? rounded(original, BigInt(input.months)) + charge(original, rate)
-        : annuity(balance, input.months - monthly.length, rate, discount);
+      baselinePayments?.[payments.length] ??
+      (factor
+        ? rounded(balance * factor.numerator, factor.denominator)
+        : rounded(original, BigInt(input.months)) + charge(original, rate));
+    installments.push(payment);
     payments.push({ startMonth: monthly.length + 1, payment: format(payment) });
     for (let i = 0; i < months && balance; i++) {
       const month = monthly.length + 1;
@@ -91,8 +84,7 @@ function schedule(
         month === input.months || payment >= interest + balance ? balance : payment - interest;
       const requested = monthlyExtra + (extras.get(month) ?? 0n);
       const extra = requested > balance - regular ? balance - regular : requested;
-      if (regular + extra <= 0n && interest > 0n)
-        throw new RangeError('Payment must exceed interest at this precision');
+      if (regular + extra <= 0n && interest > 0n) throw new PaymentPrecisionError();
       balance -= regular + extra;
       totalInterest += interest;
       yearInterest += interest;
@@ -111,13 +103,16 @@ function schedule(
     }
   }
   return {
+    installments,
     interestUnits: totalInterest,
-    payments,
-    monthly,
-    yearly,
-    payoffMonth: monthly.length,
-    totalInterest: format(totalInterest),
-    totalPaid: format(original + totalInterest),
+    result: {
+      payments,
+      monthly,
+      yearly,
+      payoffMonth: monthly.length,
+      totalInterest: format(totalInterest),
+      totalPaid: format(original + totalInterest),
+    },
   };
 }
 
@@ -131,13 +126,14 @@ export function loan(input: LoanInput): LoanResult {
   }
   const monthly = parse(input.extraMonthly ?? '0');
   const standard = schedule(input, periods, new Map(), 0n);
-  const { interestUnits: standardInterest, ...baseline } = standard;
-  const { interestUnits, ...actual } =
-    monthly || extras.size ? schedule(input, periods, extras, monthly) : standard;
+  const actual =
+    monthly || extras.size
+      ? schedule(input, periods, extras, monthly, standard.installments)
+      : standard;
   return {
-    ...actual,
-    baseline,
-    monthsSaved: baseline.payoffMonth - actual.payoffMonth,
-    interestSaved: format(standardInterest - interestUnits),
+    ...actual.result,
+    baseline: standard.result,
+    monthsSaved: standard.result.payoffMonth - actual.result.payoffMonth,
+    interestSaved: format(standard.interestUnits - actual.interestUnits),
   };
 }

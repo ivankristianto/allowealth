@@ -19,8 +19,7 @@ function decimal(value: string) {
 
 export function monthlyRate(value: string) {
   const { numerator, denominator } = decimal(value);
-  if (denominator > 10n ** 12n)
-    throw new RangeError('Annual rate supports up to 12 decimal places');
+  if (denominator > 10n ** 4n) throw new RangeError('Annual rate supports up to 4 decimal places');
   if (numerator > 100n * denominator) throw new RangeError('Annual rate must be 0 to 100 percent');
   const divisor = 1200n * denominator;
   let a = divisor;

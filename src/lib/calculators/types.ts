@@ -2,7 +2,7 @@ export interface GrowthYear {
   year: number;
   months: number;
   opening: string;
-  contributed: string;
+  deposits: string;
   interest: string;
   closing: string;
 }
@@ -22,7 +22,7 @@ export interface CompoundInput {
 
 export interface CompoundResult {
   finalBalance: string;
-  totalContributed: string;
+  totalDeposits: string;
   totalInterest: string;
   yearly: GrowthYear[];
 }
@@ -73,7 +73,7 @@ export interface SavingsResult {
   months: number | null;
   monthlyAmount: string;
   finalBalance: string;
-  totalContributed: string;
+  totalDeposits: string;
   growth: string;
   yearly: GrowthYear[];
 }

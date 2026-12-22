@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import Decimal from 'decimal.js';
 import { compound } from './compound';
-import { loan } from './loan';
+import { loan, PaymentPrecisionError } from './loan';
 import { savings } from './savings';
 
 const base = { principal: '1000', annualRate: '12', months: 12, compounding: 'monthly' } as const;
@@ -28,7 +28,7 @@ test('yearly deposits fall on anniversaries and a last partial quarter earns sim
     year: 2,
     months: 1,
     opening: '100.00',
-    contributed: '0.00',
+    deposits: '0.00',
     interest: '1.00',
     closing: '101.00',
   });
@@ -37,7 +37,7 @@ test('solve the monthly deposit upward and stop at the target', () => {
   expect(savings({ saved: '0', target: '100', annualRate: '0', months: 3 })).toMatchObject({
     monthlyAmount: '33.34',
     months: 3,
-    totalContributed: '100.00',
+    totalDeposits: '100.00',
   });
 });
 const credit = {
@@ -144,15 +144,19 @@ test('one-off payments in the same month add up and stop at the outstanding bala
   });
 });
 test('payments that only cover interest at currency precision cannot amortize the loan', () => {
-  expect(() =>
+  try {
     loan({
       amount: '100',
       digits: 0,
       method: 'annuity',
       months: 600,
       ratePeriods: [{ months: 600, annualRate: '12' }],
-    })
-  ).toThrow('exceed interest');
+    });
+  } catch (error) {
+    expect(error).toBeInstanceOf(PaymentPrecisionError);
+    return;
+  }
+  throw new Error('Expected a payment precision error');
 });
 for (const digits of [0, 2, 3]) {
   test(`every payment and summary reconciles at ${digits} decimal places after a rate reset`, () => {
@@ -168,7 +172,7 @@ for (const digits of [0, 2, 3]) {
       extraMonthly: '10',
       extraPayments: [{ month: 12, amount: '500' }],
     });
-    const opening = new Decimal(result.monthly[12].opening);
+    const opening = new Decimal(result.baseline.monthly[12].opening);
     const rate = new Decimal('0.0775').div(12);
     expect(result.payments[1].payment).toBe(
       opening
@@ -248,18 +252,6 @@ test('reject invalid amounts, terms, rates and incomplete rate schedules', () =>
   );
 });
 
-test('resolve a half-unit installment exactly when the discount bounds straddle a rounding threshold', () => {
-  const amount = '100000000000000000000000000000000000050';
-  const result = loan({
-    amount,
-    months: 1,
-    method: 'annuity',
-    digits: 0,
-    ratePeriods: [{ months: 1, annualRate: '12' }],
-  });
-  expect(result.payments[0].payment).toBe(String(BigInt(amount) + BigInt(amount) / 100n + 1n));
-});
-
 test('a rate change every month still pays the loan off in 600 months', () => {
   const result = loan({
     amount: '1000000',
@@ -267,10 +259,118 @@ test('a rate change every month still pays the loan off in 600 months', () => {
     method: 'annuity',
     ratePeriods: Array.from({ length: 600 }, (_, i) => ({
       months: 1,
-      annualRate: i % 2 ? '6.123456789012' : '4.5',
+      annualRate: i % 2 ? '6.1234' : '4.5',
     })),
     extraMonthly: '1',
   });
   expect(result.baseline.payments.length).toBe(600);
   expect(result.monthly.at(-1)?.closing).toBe('0.00');
+});
+
+test('extra principal shortens the term even across rate changes', () => {
+  const mortgage = {
+    amount: '500000000',
+    digits: 0,
+    months: 180,
+    method: 'annuity',
+    extraPayments: [{ month: 12, amount: '50000000' }],
+  } as const;
+  function compare(first: string, second: string) {
+    return loan({
+      ...mortgage,
+      extraPayments: [...mortgage.extraPayments],
+      ratePeriods: [
+        { months: 36, annualRate: first },
+        { months: 144, annualRate: second },
+      ],
+    });
+  }
+  const fixed = loan({
+    ...mortgage,
+    extraPayments: [...mortgage.extraPayments],
+    ratePeriods: [{ months: 180, annualRate: '7' }],
+  });
+  const split = compare('7', '7');
+  const variable = compare('4', '11');
+  expect(fixed.monthsSaved).toBe(27);
+  expect(split.monthsSaved).toBe(fixed.monthsSaved);
+  expect(new Decimal(split.interestSaved).minus(fixed.interestSaved).abs().lte(27)).toBe(true);
+  expect(variable.payments).toEqual(variable.baseline.payments);
+  expect(variable).toMatchObject({ monthsSaved: 32, interestSaved: '123654383' });
+});
+
+test('a zero rate reset divides the baseline balance over the remaining months', () => {
+  const result = loan({
+    amount: '1200',
+    months: 12,
+    method: 'annuity',
+    ratePeriods: [
+      { months: 6, annualRate: '12' },
+      { months: 6, annualRate: '0' },
+    ],
+  });
+  expect(result.payments[1].payment).toBe(new Decimal(result.monthly[6].opening).div(6).toFixed(2));
+});
+
+test('quarterly interest compounds at month three before the partial fourth month', () => {
+  expect(compound({ ...base, months: 4, compounding: 'quarterly' }).finalBalance).toBe('1040.30');
+});
+
+test('annual deposits at the start earn interest in months one and thirteen', () => {
+  const result = compound({
+    ...base,
+    compounding: 'yearly',
+    months: 13,
+    contribution: { frequency: 'yearly', timing: 'start', amount: '100' },
+  });
+  expect(result.yearly.map((row) => row.deposits)).toEqual(['100.00', '100.00']);
+  expect(result.totalDeposits).toBe('200.00');
+  expect(result.finalBalance).toBe('1345.32');
+  expect(
+    new Decimal(base.principal).plus(result.totalDeposits).plus(result.totalInterest).toFixed(2)
+  ).toBe(result.finalBalance);
+});
+
+test('savings exclude the opening balance and reconcile when the second deposit reaches the target', () => {
+  const result = savings({ saved: '100', monthlyAmount: '10', target: '122.11', annualRate: '12' });
+  expect(result).toMatchObject({
+    status: 'reached',
+    months: 2,
+    totalDeposits: '20.00',
+    growth: '2.11',
+    yearly: [{ deposits: '20.00' }],
+  });
+  expect(new Decimal(100).plus(result.totalDeposits).plus(result.growth).toFixed(2)).toBe(
+    result.finalBalance
+  );
+});
+
+test('a balance already equal to the target requires no deposits', () => {
+  expect(savings({ saved: '100', target: '100', annualRate: '0', months: 1 })).toMatchObject({
+    status: 'already-reached',
+    months: 0,
+    totalDeposits: '0.00',
+  });
+});
+
+test('growth alone can round up to the target or pass it without a final deposit', () => {
+  const goal = { saved: '50', digits: 0, target: '51', annualRate: '12', monthlyAmount: '0' };
+  expect(savings(goal)).toMatchObject({ status: 'within-month', finalBalance: '51' });
+  expect(savings({ ...goal, annualRate: '48', monthlyAmount: '10' })).toMatchObject({
+    finalBalance: '52',
+    totalDeposits: '0',
+    growth: '2',
+  });
+});
+
+test('enforce amount, rate, currency, period and extra payment limits', () => {
+  const input = { ...credit, ratePeriods: [...credit.ratePeriods] };
+  expect(() => loan({ ...input, extraPayments: [{ month: 4, amount: '1' }] })).toThrow(
+    'outside term'
+  );
+  expect(() => loan({ ...input, months: 2 })).toThrow('cover');
+  expect(() => loan({ ...input, amount: '0' })).toThrow('positive');
+  expect(() => compound({ ...base, digits: 5 })).toThrow();
+  expect(() => compound({ ...base, annualRate: '1.12345' })).toThrow();
+  expect(() => compound({ ...base, principal: '1'.repeat(129) })).toThrow();
 });

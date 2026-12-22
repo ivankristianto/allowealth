@@ -35,7 +35,7 @@ export function savings(input: SavingsInput): SavingsResult {
       months: already ? 0 : null,
       monthlyAmount: format(0n),
       finalBalance: format(saved),
-      totalContributed: format(saved),
+      totalDeposits: format(0n),
       growth: format(0n),
       yearly: [],
     };
@@ -58,7 +58,7 @@ export function savings(input: SavingsInput): SavingsResult {
     months: reached ? elapsed : null,
     monthlyAmount,
     finalBalance: result.finalBalance,
-    totalContributed: result.totalContributed,
+    totalDeposits: result.totalDeposits,
     growth: result.totalInterest,
     yearly: result.yearly,
   };

@@ -19,7 +19,7 @@ import {
   isRejectedHtmlRenderRequest,
 } from '@/lib/api/renderResponse';
 import { workspaceMetaService } from '@/services';
-import { yearlyCompoundResponse } from '@/lib/calculators/compound';
+import type { YearlyData } from '@/components/molecules/GrowthScheduleTable.astro';
 import CalculatorResultsPartial from '@/components/partials/CalculatorResultsPartial.astro';
 import { createLogger } from '@/lib/logger';
 
@@ -68,7 +68,27 @@ export const POST: APIRoute = async (context) => {
 
     const { principal, rate, years } = validation.data;
 
-    const results = { ...yearlyCompoundResponse(principal, rate, years), currency };
+    // Calculate compound interest
+    const yearlyData: YearlyData[] = [];
+    let currentBalance = principal;
+
+    for (let year = 1; year <= years; year++) {
+      const openingBalance = currentBalance;
+      const interest = currentBalance * (rate / 100);
+      currentBalance += interest;
+
+      yearlyData.push({
+        year,
+        openingBalance,
+        interest,
+        closingBalance: currentBalance,
+      });
+    }
+
+    const totalInterest = yearlyData.reduce((sum, res) => sum + res.interest, 0);
+    const finalBalance = yearlyData[yearlyData.length - 1].closingBalance;
+
+    const results = { totalInterest, finalBalance, yearlyData, currency };
 
     if (render.wantsHtml()) {
       const container = await AstroContainer.create();
