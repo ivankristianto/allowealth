@@ -33,6 +33,7 @@ paths:
                     forecastMonthlyTopup: 5000000
                     forecastAnnualRate: 7
                     timezone: "Asia/Jakarta"
+                    hideDecimals: ["IDR"]
         '401':
           $ref: '../responses/common.yml#/Unauthorized'
         '500':
@@ -45,7 +46,7 @@ paths:
         Update workspace settings. Workspace admins can update the workspace name, and all members
         can update saved preferences.
         Available settings: name, currency, secondaryCurrency, weekStart, monthlyIncome,
-        forecastMonthlyTopup, forecastAnnualRate, timezone.
+        forecastMonthlyTopup, forecastAnnualRate, timezone, hideDecimals.
         `timezone` decides which calendar day counts as "today" and which month as the current
         month for defaults, due and overdue bills, and reports. It must be an IANA zone name.
       security:
@@ -78,6 +79,7 @@ paths:
                     forecastMonthlyTopup: 5000000
                     forecastAnnualRate: 7
                     timezone: "Asia/Jakarta"
+                    hideDecimals: ["IDR"]
         '400':
           description: Validation error or invalid input
           content:

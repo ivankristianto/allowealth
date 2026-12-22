@@ -28,7 +28,10 @@ export interface WorkspaceSettingsData {
   id: string;
   name: string;
   createdAt: string;
-  settings: Pick<WorkspaceSettings, 'currency' | 'secondaryCurrency' | 'weekStart' | 'timezone'>;
+  settings: Pick<
+    WorkspaceSettings,
+    'currency' | 'secondaryCurrency' | 'weekStart' | 'timezone' | 'hideDecimals'
+  >;
 }
 
 const toIso = (value: Date | string): string =>
@@ -59,6 +62,7 @@ export async function loadWorkspaceSettings(
           secondaryCurrency: settings.secondaryCurrency,
           weekStart: settings.weekStart,
           timezone: settings.timezone,
+          hideDecimals: settings.hideDecimals,
         },
       };
       if (includeCurrencyLock) {

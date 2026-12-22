@@ -6,6 +6,7 @@ import {
   decimalRound,
   decimalSubtract,
 } from '@/lib/utils/decimal';
+import { hidesDecimals } from '@/lib/formatting/currency-core';
 import type { BudgetOverview } from '@/services/budget.service';
 
 const percent = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
@@ -18,15 +19,15 @@ export function formatBudgetPercent(value: number): string {
 export function formatBudgetMoney(value: string | number, currency: Currency): string {
   const { decimals, decimalSeparator, locale, symbol } = CURRENCY_META[currency];
   const signed = String(value);
-  const [integer, storedFraction = ''] = decimalRound(
+  const [integer = '0', storedFraction = ''] = decimalRound(
     decimalAbs(signed),
-    Math.max(decimals, 2)
+    hidesDecimals(currency) ? 0 : Math.max(decimals, 2)
   ).split('.');
   const fraction =
     storedFraction.length > decimals && /^0+$/.test(storedFraction)
       ? storedFraction.slice(0, decimals)
       : storedFraction;
-  const sign = decimalCompare(signed, '0') < 0 ? '-' : '';
+  const sign = decimalCompare(signed, '0') < 0 && /[1-9]/.test(integer + fraction) ? '-' : '';
   let formatter = integerFormatters.get(currency);
   if (!formatter) {
     formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });

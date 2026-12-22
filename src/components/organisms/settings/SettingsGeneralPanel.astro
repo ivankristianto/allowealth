@@ -4,11 +4,19 @@ import Button from '@/components/atoms/Button.astro';
 import { BuildingComplex, Info, Save } from '@lucide/astro';
 import { CURRENCY_META, CURRENCY_OPTIONS } from '@/lib/constants/currency';
 import TimezonePicker from '@/components/molecules/TimezonePicker.astro';
+import { switchSmClass } from '@/lib/ui/switch';
+import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 
 export interface Props {
   isAdmin: boolean;
   workspaceName: string;
-  settings: { currency: string; secondaryCurrency: string; weekStart: string; timezone: string };
+  settings: {
+    currency: string;
+    secondaryCurrency: string;
+    weekStart: string;
+    timezone: string;
+    hideDecimals: readonly Currency[];
+  };
   canChangeCurrency: boolean;
 }
 
@@ -25,6 +33,24 @@ const timezoneInputClass =
   'input min-h-11 w-full rounded-lg border border-edge bg-surface py-3 pl-4 pr-12 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
 const lockedClass = 'cursor-not-allowed bg-surface-raised text-ink';
 const cardClass = 'card rounded-card border border-edge bg-surface shadow-sm';
+
+const SAMPLE_AMOUNT = 1234567.89;
+const sampleAmount = (code: Currency, decimals: number) =>
+  CURRENCY_META[code].symbol +
+  new Intl.NumberFormat(CURRENCY_META[code].locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(SAMPLE_AMOUNT);
+const decimalCurrencies = [settings.currency, settings.secondaryCurrency]
+  .filter((code): code is Currency => isValidCurrency(code))
+  .filter((code) => CURRENCY_META[code].decimals > 0)
+  .map((code) => ({
+    code,
+    name: CURRENCY_META[code].name,
+    hidden: settings.hideDecimals.includes(code),
+    exact: sampleAmount(code, CURRENCY_META[code].decimals),
+    whole: sampleAmount(code, 0),
+  }));
 
 const weekStartOptions = [
   { value: 'monday', label: 'Monday' },
@@ -171,6 +197,56 @@ const weekStartOptions = [
       </p>
     </div>
   </section>
+
+  {decimalCurrencies.length > 0 && (
+    <section class={cardClass} aria-labelledby="settings-workspace-decimals">
+      <div class="card-section gap-3 p-3 sm:p-4">
+        <div>
+          <h2 id="settings-workspace-decimals" class="text-base font-semibold text-primary">
+            Decimals
+          </h2>
+          <p class="text-sm text-ink-muted">
+            Hide the fraction on screen, rounded to the nearest whole unit. Stored amounts, exports
+            and edit forms keep every digit.
+          </p>
+        </div>
+        <ul class="divide-y divide-edge-subtle" data-hide-decimals-list>
+          {decimalCurrencies.map((currency) => (
+            <li>
+              <label
+                class="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-2"
+                for={`hide-decimals-${currency.code}`}
+              >
+                <span class="min-w-0">
+                  <span class="block text-sm font-semibold text-ink">
+                    Hide {currency.code} decimals
+                  </span>
+                  <span
+                    class="block font-mono text-sm text-ink-muted tabular-nums"
+                    data-hide-decimals-example
+                    data-exact={currency.exact}
+                    data-whole={currency.whole}
+                  >
+                    {currency.hidden ? currency.whole : currency.exact}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id={`hide-decimals-${currency.code}`}
+                  name="hideDecimals"
+                  value={currency.code}
+                  class={switchSmClass}
+                  checked={currency.hidden}
+                  aria-describedby="settings-workspace-decimals"
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
 
   <div class="flex justify-end">
     <Button

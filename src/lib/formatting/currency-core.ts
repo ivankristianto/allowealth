@@ -38,6 +38,49 @@ export interface FormatCurrencyOptions {
   symbol?: boolean;
 }
 
+type HiddenDecimalsSource = () => readonly string[];
+
+const HIDE_DECIMALS_ATTRIBUTE = 'hideDecimals';
+const NO_CURRENCIES: readonly string[] = [];
+let documentListCache = { attribute: '', currencies: NO_CURRENCIES };
+
+function readDocumentHiddenDecimals(): readonly string[] {
+  if (typeof document === 'undefined') return NO_CURRENCIES;
+  const attribute = document.documentElement.dataset[HIDE_DECIMALS_ATTRIBUTE] ?? '';
+  if (attribute !== documentListCache.attribute) {
+    documentListCache = { attribute, currencies: attribute.split(' ').filter(Boolean) };
+  }
+  return documentListCache.currencies;
+}
+
+let hiddenDecimalsSource: HiddenDecimalsSource = readDocumentHiddenDecimals;
+
+export function setHiddenDecimalsSource(source: HiddenDecimalsSource): void {
+  hiddenDecimalsSource = source;
+}
+
+export function hiddenDecimalCurrencies(): readonly string[] {
+  return hiddenDecimalsSource();
+}
+
+export function hidesDecimals(currency: Currency | string): boolean {
+  return hiddenDecimalsSource().includes(currency);
+}
+
+export function displayDecimals(currency: Currency): number {
+  return hidesDecimals(currency) ? 0 : CURRENCY_META[currency].decimals;
+}
+
+export function roundDigitsToWhole(whole: string, fraction: string): string {
+  const roundsUp = (fraction[0] ?? '0') >= '5';
+  return roundsUp ? (BigInt(whole || '0') + 1n).toString() : whole || '0';
+}
+
+function wholeUnitsOf(absolute: number, decimals: number): bigint | number {
+  const [whole = '0', fraction = ''] = absolute.toFixed(decimals).split('.');
+  return /^\d+$/.test(whole) ? BigInt(roundDigitsToWhole(whole, fraction)) : Math.round(absolute);
+}
+
 function normalizeCurrency(code?: Currency | string): Currency {
   if (code && isValidCurrency(code)) {
     return code;
@@ -60,13 +103,18 @@ export function formatCurrency(
   const absolute = Math.abs(safeAmount);
   const scale = 10 ** meta.decimals;
   const hasZeroFraction = Math.round(absolute * scale) % scale === 0;
+  const wholeUnits = hidesDecimals(normalizedCurrency);
   const formatter = options.compact
     ? compactFormatters[normalizedCurrency]
-    : options.trimZeroFraction && hasZeroFraction
+    : wholeUnits || (options.trimZeroFraction && hasZeroFraction)
       ? wholeNumberFormatters[normalizedCurrency]
       : numberFormatters[normalizedCurrency];
-  const formatted = formatter.format(absolute);
-  const sign = safeAmount < 0 ? '-' : '';
+  const formatted =
+    wholeUnits && !options.compact
+      ? formatter.format(wholeUnitsOf(absolute, meta.decimals))
+      : formatter.format(absolute);
+  const roundsToZero = wholeUnits && /^[^1-9]*$/.test(formatted);
+  const sign = safeAmount < 0 && !roundsToZero ? '-' : '';
   const symbol = options.symbol === false ? '' : meta.symbol;
   return `${sign}${symbol}${formatted}`;
 }

@@ -3,7 +3,8 @@ import {
   stripAmountFormatting,
   type AmountFormatterHandle,
 } from '@/lib/formatting/amount-input';
-import type { Currency } from '@/lib/constants/currency';
+import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { formatCurrency } from '@/lib/formatting/currency-client';
 
 let controller: AbortController | null = null;
 let formatterHandles: AmountFormatterHandle[] = [];
@@ -24,6 +25,10 @@ function initStepAllocate() {
 
   const totalIncomeStr = container.getAttribute('data-allocation-total') || '0';
   const totalIncome = parseFloat(totalIncomeStr);
+  const currencyAttribute = container.getAttribute('data-allocation-currency') ?? '';
+  const currency: Currency = isValidCurrency(currencyAttribute) ? currencyAttribute : 'IDR';
+  const formatAllocation = (amount: number) =>
+    formatCurrency(amount, currency, { symbol: false, trimZeroFraction: true });
   const barFill = container.querySelector('[data-allocation-bar]') as HTMLElement | null;
   const remainingEl = container.querySelector('[data-allocation-remaining]') as HTMLElement | null;
   const allocatedEl = container.querySelector('[data-allocation-allocated]') as HTMLElement | null;
@@ -42,10 +47,10 @@ function initStepAllocate() {
 
     if (barFill) barFill.style.width = `${percent}%`;
     if (remainingEl) {
-      remainingEl.textContent = remaining.toLocaleString();
+      remainingEl.textContent = formatAllocation(remaining);
       remainingEl.classList.toggle('text-danger', remaining < 0);
     }
-    if (allocatedEl) allocatedEl.textContent = allocated.toLocaleString();
+    if (allocatedEl) allocatedEl.textContent = formatAllocation(allocated);
   }
 
   inputs.forEach((input) => {

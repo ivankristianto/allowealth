@@ -12,6 +12,7 @@ import Modal from '@/components/molecules/Modal.astro';
 import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
 import type { Currency } from '@/lib/constants/currency';
 import { CURRENCY_META } from '@/lib/constants/currency';
+import { formatCurrency } from '@/lib/formatting/currency';
 import { DEFAULT_EXPENSE_CATEGORIES } from '@/lib/constants/default-categories';
 
 export interface CategoryForAllocation {
@@ -30,6 +31,8 @@ export interface Props {
 const { categories, income, currencies } = Astro.props;
 const primaryCurrency = currencies[0];
 const totalIncome = parseFloat(income[primaryCurrency] || '0');
+const formatAllocation = (amount: number) =>
+  formatCurrency(amount, primaryCurrency, { symbol: false, trimZeroFraction: true });
 
 const defaultAmounts = new Map<string, string>();
 for (const cat of categories) {
@@ -42,7 +45,12 @@ for (const cat of categories) {
 import Button from '@/components/atoms/Button.astro';
 ---
 
-<div class="space-y-6" data-onboarding-allocate data-allocation-total={totalIncome.toString()}>
+<div
+  class="space-y-6"
+  data-onboarding-allocate
+  data-allocation-total={totalIncome.toString()}
+  data-allocation-currency={primaryCurrency}
+>
   <p class="max-w-2xl text-base leading-relaxed text-ink/70">
     Give every amount a job. Adjust the suggested category budgets until the allocation reflects how
     you actually spend.
@@ -59,7 +67,7 @@ import Button from '@/components/atoms/Button.astro';
       <span>
         Remaining:{' '}
         <span data-allocation-remaining class="text-ink">
-          {totalIncome.toLocaleString()}
+          {formatAllocation(totalIncome)}
         </span>
       </span>
     </div>
@@ -73,7 +81,7 @@ import Button from '@/components/atoms/Button.astro';
     </div>
 
     <p class="mt-2 text-xs text-ink/55">
-      Total income: {CURRENCY_META[primaryCurrency].symbol} {totalIncome.toLocaleString()}
+      Total income: {CURRENCY_META[primaryCurrency].symbol} {formatAllocation(totalIncome)}
     </p>
   </div>
 

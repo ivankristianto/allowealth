@@ -151,10 +151,6 @@ import Button from '@/components/atoms/Button.astro';
     const meta = CURRENCY_META[currency] ?? CURRENCY_META['IDR'];
     const abs = Math.abs(value);
     const sign = value < 0 ? '-' : '';
-    const numberFormatter = new Intl.NumberFormat(meta.locale, {
-      minimumFractionDigits: meta.decimals,
-      maximumFractionDigits: meta.decimals,
-    });
 
     const formatWithSymbol = (formattedNumber: string): string =>
       meta.symbolPosition === 'after'
@@ -171,7 +167,7 @@ import Button from '@/components/atoms/Button.astro';
       return formatWithSymbol(`${(abs / 1_000).toFixed(1).replace(/\.0$/, '')}K`);
     }
 
-    return formatWithSymbol(numberFormatter.format(abs));
+    return formatCurrency(value, currency);
   }
 
   const charts: Record<string, ChartEntry> = {};

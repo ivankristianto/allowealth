@@ -1,5 +1,6 @@
 /** Display formatting for the contract's decimal strings. No decimal.js, so client scripts can use it. */
 import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
+import { hidesDecimals, roundDigitsToWhole } from '@/lib/formatting/currency-core';
 
 const groupers = new Map<string, Intl.NumberFormat>();
 
@@ -16,7 +17,10 @@ function groupDigits(digits: string, locale: string): string {
 export function formatMoneyString(amount: string, currency: Currency): string {
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(amount);
   if (!match) return amount;
-  const [, sign = '', whole = '0', fraction = ''] = match;
+  const [, sign = '', storedWhole = '0', storedFraction = ''] = match;
+  const wholeUnits = hidesDecimals(currency);
+  const whole = wholeUnits ? roundDigitsToWhole(storedWhole, storedFraction) : storedWhole;
+  const fraction = wholeUnits ? '' : storedFraction;
   const meta = CURRENCY_META[currency];
   const cents = /[1-9]/.test(fraction) ? meta.decimalSeparator + fraction : '';
   const isZero = !/[1-9]/.test(whole + fraction);

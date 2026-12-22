@@ -38,6 +38,23 @@ export function bindTimezoneSuggestion(signal?: AbortSignal): void {
   );
 }
 
+function bindHideDecimalsExamples(signal: AbortSignal): void {
+  document.querySelectorAll<HTMLInputElement>('input[name="hideDecimals"]').forEach((toggle) => {
+    const example = toggle
+      .closest('label')
+      ?.querySelector<HTMLElement>('[data-hide-decimals-example]');
+    if (!example) return;
+    toggle.addEventListener(
+      'change',
+      () => {
+        example.textContent =
+          (toggle.checked ? example.dataset.whole : example.dataset.exact) ?? '';
+      },
+      { signal }
+    );
+  });
+}
+
 function initSettingsPage(signal: AbortSignal) {
   const container = document.querySelector('[data-settings-page]') as HTMLElement | null;
   if (!container) return;
@@ -67,6 +84,9 @@ function initSettingsPage(signal: AbortSignal) {
         weekStart: formData.get('weekStart'),
         timezone: formData.get('timezone'),
       };
+      if (settingsForm!.querySelector('[data-hide-decimals-list]')) {
+        payload.hideDecimals = formData.getAll('hideDecimals');
+      }
       if (canEditCurrencySettings) {
         payload.currency = primaryCurrencySelect?.value ?? formData.get('currency');
         payload.secondaryCurrency = secondaryCurrencySelect?.value ?? '';
@@ -92,6 +112,9 @@ function initSettingsPage(signal: AbortSignal) {
       const result = await response.json();
 
       if (response.ok && result.success) {
+        const hidden: string[] = result.data?.settings?.hideDecimals ?? [];
+        if (hidden.length > 0) document.documentElement.dataset.hideDecimals = hidden.join(' ');
+        else delete document.documentElement.dataset.hideDecimals;
         addToast('Settings saved successfully!', 'success');
       } else {
         const errorMessage = result.error?.message || 'Failed to save settings. Please try again.';
@@ -106,6 +129,7 @@ function initSettingsPage(signal: AbortSignal) {
   }
 
   bindTimezoneSuggestion(signal);
+  bindHideDecimalsExamples(signal);
 
   if (saveBtnBottom && settingsForm) {
     saveBtnBottom.addEventListener('click', handleSave);

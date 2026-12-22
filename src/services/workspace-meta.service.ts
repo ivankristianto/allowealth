@@ -37,6 +37,7 @@ import {
   WEEK_START_VALUES,
   DEFAULT_WORKSPACE_SETTINGS,
   isValidWorkspaceMetaKey,
+  parseHiddenDecimalsValue,
 } from '@/lib/constants/workspace-meta-keys';
 import { MAX_FORECAST_ANNUAL_RATE, MAX_FORECAST_MONTHLY_TOPUP } from '@/lib/forecast/assumptions';
 import { readWorkspaceTimezone, forgetWorkspaceTimezone } from '@/lib/workspace-timezone-context';
@@ -197,6 +198,22 @@ function validateMetaValue(key: WorkspaceMetaKey, value: string): void {
         }
       }
       break;
+
+    case WORKSPACE_META_KEYS.HIDE_DECIMALS: {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(value);
+      } catch {
+        throw new Error('Hidden decimals must be a JSON list of currency codes');
+      }
+      if (
+        !Array.isArray(parsed) ||
+        !parsed.every((code) => typeof code === 'string' && isValidCurrency(code))
+      ) {
+        throw new Error('Hidden decimals must be a JSON list of currency codes');
+      }
+      break;
+    }
 
     default:
       // Unknown key - should never happen if isValidWorkspaceMetaKey is checked first
@@ -430,6 +447,17 @@ export class WorkspaceMetaService {
     this.assertCurrencyPairValid(current.primary, currency);
     await this.assertCurrencySettingsCanChange(workspaceId);
     await this.set(workspaceId, WORKSPACE_META_KEYS.SECONDARY_CURRENCY, currency);
+  }
+
+  async getHiddenDecimals(workspaceId: string): Promise<Currency[]> {
+    return parseHiddenDecimalsValue(
+      await this.meta.get(workspaceId, WORKSPACE_META_KEYS.HIDE_DECIMALS)
+    );
+  }
+
+  async setHiddenDecimals(workspaceId: string, currencies: readonly Currency[]): Promise<void> {
+    const unique = parseHiddenDecimalsValue(JSON.stringify(currencies));
+    await this.set(workspaceId, WORKSPACE_META_KEYS.HIDE_DECIMALS, JSON.stringify(unique));
   }
 
   async getWorkspaceCurrencies(
@@ -749,6 +777,7 @@ export class WorkspaceMetaService {
       timezone:
         normalizeTimeZone(metaAll[WORKSPACE_META_KEYS.TIMEZONE]) ??
         DEFAULT_WORKSPACE_SETTINGS.timezone,
+      hideDecimals: parseHiddenDecimalsValue(metaAll[WORKSPACE_META_KEYS.HIDE_DECIMALS]),
     };
   }
 

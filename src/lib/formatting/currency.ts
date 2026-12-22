@@ -1,6 +1,11 @@
 import Decimal from 'decimal.js';
 import { CURRENCY_META, DEFAULT_CURRENCY, type Currency } from '@/lib/constants/currency';
-import { formatCurrency as formatCurrencyCore, type FormatCurrencyOptions } from './currency-core';
+import {
+  displayDecimals,
+  formatCurrency as formatCurrencyCore,
+  hidesDecimals,
+  type FormatCurrencyOptions,
+} from './currency-core';
 
 Decimal.set({
   precision: 28,
@@ -16,8 +21,8 @@ function safeDecimal(value: unknown): Decimal | null {
   }
 }
 
-function toNumber(value: string | number): number {
-  if (typeof value === 'number') {
+function toNumber(value: string | number, wholeUnits: boolean): number {
+  if (typeof value === 'number' && !wholeUnits) {
     return Number.isFinite(value) ? value : 0;
   }
 
@@ -26,7 +31,9 @@ function toNumber(value: string | number): number {
     return 0;
   }
 
-  return decimal.toNumber();
+  return wholeUnits
+    ? decimal.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber()
+    : decimal.toNumber();
 }
 
 export function formatCurrency(
@@ -34,14 +41,19 @@ export function formatCurrency(
   currency: Currency | string = DEFAULT_CURRENCY,
   options?: FormatCurrencyOptions
 ): string {
-  return formatCurrencyCore(toNumber(amount), currency, options);
+  const wholeUnits = hidesDecimals(currency) && !options?.compact;
+  return formatCurrencyCore(toNumber(amount, wholeUnits), currency, options);
 }
 
 /** Formats decimal text without passing the amount through a floating-point number. */
 export function formatExactCurrency(amount: string, currency: Currency): string {
   const meta = CURRENCY_META[currency];
-  const rounded = (safeDecimal(amount) ?? new Decimal(0)).toDecimalPlaces(meta.decimals);
-  const [integer, fraction] = rounded.abs().toFixed(meta.decimals).split('.');
+  const decimals = displayDecimals(currency);
+  const rounded = (safeDecimal(amount) ?? new Decimal(0)).toDecimalPlaces(
+    decimals,
+    Decimal.ROUND_HALF_UP
+  );
+  const [integer, fraction] = rounded.abs().toFixed(decimals).split('.');
   const whole = new Intl.NumberFormat(meta.locale).format(BigInt(integer));
   const fractionLabel = fraction && /[1-9]/.test(fraction) ? meta.decimalSeparator + fraction : '';
   return `${rounded.isNegative() && !rounded.isZero() ? '-' : ''}${meta.symbol}${whole}${fractionLabel}`;
