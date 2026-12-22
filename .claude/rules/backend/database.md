@@ -47,9 +47,9 @@ The previous release can run on a database that the new release has already migr
 
 1. The release only adds: tables, nullable or defaulted columns, indexes. Removing, renaming, tightening (`NOT NULL`, `UNIQUE`, `CHECK`, foreign keys) or writing a value the last published release cannot read ships at least one release after the code that stopped needing the old form.
 2. The new release reads rows that the previous release writes after the migration. A backfill in a migration does not cover those rows.
-3. `bun run test:previous-release` exits 0. It opens the main pages on the last published release, once on its own data after the new migrations and once on the new release's data. It does not submit forms, so check conditions 1 and 2 against the write paths in the diff.
+3. `bun run test:previous-release` exits 0. It fails when a migration removes a column or requires a new one, and it opens the main pages on the last published release, once on its own data after the new migrations and once on the new release's data. It does not submit forms, so check conditions 1 and 2 against the write paths in the diff.
 
-Record a deliberate exception in `e2e/previous-release/exceptions.ts`: one entry per page and database that breaks, or one marked `outside this check` for anything else. The repository owner approves it on the pull request that adds it. An entry applies to one previous release and means that the old container must stop before the new one starts. The check prints each active entry as a warning, and fails if a page listed as broken works.
+Record a deliberate exception in `e2e/previous-release/exceptions.ts`: one entry per page and database that breaks, one per removed or newly required column, or one marked `outside this check` for anything else. The repository owner approves it on the pull request that adds it. An entry applies to one previous release and means that the old container must stop before the new one starts. The check prints each active entry as a warning, and fails if a listed page works or a listed column did not change.
 
 ## Service Pattern
 

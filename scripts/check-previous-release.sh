@@ -31,10 +31,16 @@ migrate_to_this_checkout() {
   DATABASE_URL="$work/$1/allowealth.db" bun --no-env-file run src/db/migrate.ts
 }
 
+describe_schema() {
+  bun e2e/previous-release/describe-schema.ts "$work/upgraded/allowealth.db" "$work/schema-$1.json"
+}
+
 prepare_upgraded() {
   previous --rm -v "$work/upgraded:/data" --entrypoint sh "$image" -c \
     'bun run src/db/migrate.ts && ALLOW_SEED=true bun dist/scripts/seed.js --yes --months=6'
+  describe_schema before
   migrate_to_this_checkout upgraded
+  describe_schema after
 }
 
 prepare_new_data() {
@@ -75,6 +81,8 @@ UPGRADED_URL=$(start_previous upgraded)
 NEW_DATA_URL=$(start_previous new-data)
 UPGRADED_CONTAINER=previous-upgraded-$run_id
 NEW_DATA_CONTAINER=previous-new-data-$run_id
-export PREVIOUS_RELEASE UPGRADED_URL NEW_DATA_URL UPGRADED_CONTAINER NEW_DATA_CONTAINER
+SCHEMA_BEFORE=$work/schema-before.json
+SCHEMA_AFTER=$work/schema-after.json
+export PREVIOUS_RELEASE UPGRADED_URL NEW_DATA_URL UPGRADED_CONTAINER NEW_DATA_CONTAINER SCHEMA_BEFORE SCHEMA_AFTER
 
 node_modules/.bin/playwright test --config=e2e/previous-release/playwright.config.ts

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import {
   CONTAINERS,
   PAGE_NAMES,
@@ -50,6 +50,10 @@ for (const name of PAGE_NAMES) {
     test.fail(approved, 'Approved in exceptions.ts');
 
     const problems: string[] = [];
+    const openRequests = new Set<Request>();
+    page.on('request', (request) => openRequests.add(request));
+    page.on('requestfinished', (request) => openRequests.delete(request));
+    page.on('requestfailed', (request) => openRequests.delete(request));
     page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
     page.on('console', (message) => {
       if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
@@ -67,6 +71,7 @@ for (const name of PAGE_NAMES) {
     const startedAt = new Date();
     for (const path of await pathsFor(name, page)) {
       await openCompletePage(page, path);
+      await expect.poll(() => openRequests.size, { message: `${path} open requests` }).toBe(0);
     }
     expect(problems).toEqual([]);
     expect(serverErrorsSince(CONTAINERS[project.name as DatabaseName], startedAt)).toBe('');

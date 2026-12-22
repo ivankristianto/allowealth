@@ -12,12 +12,19 @@ export interface PageException extends ExceptionRecord {
   database: DatabaseName;
 }
 
+export interface SchemaException extends ExceptionRecord {
+  breaks: 'schema';
+  change: `${'removed' | 'required'} ${string}.${string}`;
+}
+
 export interface UncheckedException extends ExceptionRecord {
   breaks: 'outside this check';
 }
 
-export const EXCEPTIONS: (PageException | UncheckedException)[] = [];
+export type PreviousReleaseException = PageException | SchemaException | UncheckedException;
 
-export function exceptionsFor(previousRelease: string): (PageException | UncheckedException)[] {
+export const EXCEPTIONS: PreviousReleaseException[] = [];
+
+export function exceptionsFor(previousRelease: string): PreviousReleaseException[] {
   return EXCEPTIONS.filter((entry) => entry.previousRelease === previousRelease);
 }

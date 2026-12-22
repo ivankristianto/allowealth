@@ -24,6 +24,10 @@ export const DATABASE_URLS: Record<DatabaseName, string> = {
   upgraded: requiredEnv('UPGRADED_URL'),
   'new-data': requiredEnv('NEW_DATA_URL'),
 };
+export const SCHEMA_FILES = {
+  before: requiredEnv('SCHEMA_BEFORE'),
+  after: requiredEnv('SCHEMA_AFTER'),
+};
 export const CONTAINERS: Record<DatabaseName, string> = {
   upgraded: requiredEnv('UPGRADED_CONTAINER'),
   'new-data': requiredEnv('NEW_DATA_CONTAINER'),
