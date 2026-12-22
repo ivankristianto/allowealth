@@ -10,6 +10,8 @@ describe('rate input', () => {
     expect(formatRateForTyping('6,2,5', 'IDR')).toBe('6,25');
     expect(formatRateForTyping(',5', 'IDR')).toBe('0,5');
     expect(formatRateForTyping('6,123456', 'IDR')).toBe('6,1234');
+    expect(formatRateForTyping('00,5', 'IDR')).toBe('0,5');
+    expect(formatRateForTyping('07', 'IDR')).toBe('7');
   });
 
   test('a stored rate shows in the locale form and saves back unchanged', () => {

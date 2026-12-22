@@ -1,7 +1,5 @@
 import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
-
-export const RATE_PATTERN = /^\d{1,2}(\.\d{1,4})?$/;
-export const RATE_DECIMALS = 4;
+import { RATE_DECIMALS, RATE_PATTERN } from '@/lib/validation/rate';
 
 function separatorOf(currency: Currency): string {
   return CURRENCY_META[currency].decimalSeparator;
@@ -10,8 +8,12 @@ function separatorOf(currency: Currency): string {
 export function formatRateForTyping(value: string, currency: Currency): string {
   const cleaned = value.replace(/[^\d.,]/g, '');
   const separatorAt = cleaned.search(/[.,]/);
-  if (separatorAt === -1) return cleaned;
-  const integer = cleaned.slice(0, separatorAt).replace(/\D/g, '') || '0';
+  if (separatorAt === -1) return cleaned.replace(/^0+(?=\d)/, '');
+  const integer =
+    cleaned
+      .slice(0, separatorAt)
+      .replace(/\D/g, '')
+      .replace(/^0+(?=\d)/, '') || '0';
   const fraction = cleaned
     .slice(separatorAt + 1)
     .replace(/\D/g, '')

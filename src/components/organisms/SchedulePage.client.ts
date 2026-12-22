@@ -204,7 +204,27 @@ interface TermsNumbers {
   retypeIn: (currency: Currency) => void;
 }
 
-function attachTermsNumbers(form: HTMLFormElement, signal: AbortSignal): TermsNumbers {
+interface TermNumbers {
+  principal: string;
+  coupon_rate_pct: string | null;
+  purchase_price: string | null;
+}
+
+export function termNumbersToSend(
+  read: (name: string) => string,
+  currency: Currency
+): TermNumbers | { rateProblem: string } {
+  const rate = plainRate(read('coupon_rate_pct'));
+  const rateProblem = rate === '' ? null : rateError(rate, currency);
+  if (rateProblem) return { rateProblem };
+  return {
+    principal: stripAmountFormatting(read('principal'), currency),
+    coupon_rate_pct: rate || null,
+    purchase_price: stripAmountFormatting(read('purchase_price'), currency) || null,
+  };
+}
+
+export function attachTermsNumbers(form: HTMLFormElement, signal: AbortSignal): TermsNumbers {
   const input = (name: string) => {
     const control = form.elements.namedItem(name);
     return control instanceof HTMLInputElement ? control : null;
@@ -379,14 +399,12 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
   const payoutField = form.elements.namedItem('payout_account_id');
   const payoutSelect = payoutField instanceof HTMLSelectElement ? payoutField : null;
   const optional = (name: string) => text(name) || null;
-  const amount = (name: string) => stripAmountFormatting(text(name), currency) || null;
-  const rate = plainRate(text('coupon_rate_pct'));
-  const rateProblem = rate === '' ? null : rateError(rate, currency);
-  if (rateProblem) {
+  const numbers = termNumbersToSend(text, currency);
+  if ('rateProblem' in numbers) {
     const rateField = form.elements.namedItem('coupon_rate_pct');
     showError(
       form.querySelector('[data-terms-error]'),
-      rateProblem,
+      numbers.rateProblem,
       rateField instanceof HTMLElement ? rateField : null
     );
     return;
@@ -398,13 +416,13 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
     {
       instrument_group: text('instrument_group'),
       frequency: text('frequency'),
-      principal: amount('principal') ?? '',
-      coupon_rate_pct: rate || null,
+      principal: numbers.principal,
+      coupon_rate_pct: numbers.coupon_rate_pct,
       purchase_date: text('purchase_date'),
       maturity_date: optional('maturity_date'),
       first_payment_date: optional('first_payment_date'),
       disposed_on: optional('disposed_on'),
-      purchase_price: amount('purchase_price'),
+      purchase_price: numbers.purchase_price,
       payout_account_id: payoutSelect
         ? payoutToSend(
             payoutSelect.value,

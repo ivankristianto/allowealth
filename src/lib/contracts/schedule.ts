@@ -23,8 +23,8 @@ import {
 import type { Currency } from '@/lib/constants/currency';
 import { isoDateSchema } from '@/lib/contracts/fire-analytics';
 import { INSTRUMENT_GROUPS, SCHEDULE_FREQUENCIES } from '@/lib/constants/schedule';
-import { RATE_PATTERN } from '@/lib/formatting/rate-input';
 import { nonNegativeAmountSchema, positiveAmountSchema } from '@/lib/validation/amount';
+import { RATE_PATTERN } from '@/lib/validation/rate';
 
 export const instrumentGroupSchema = picklist(INSTRUMENT_GROUPS);
 export const scheduleFrequencySchema = picklist(SCHEDULE_FREQUENCIES);

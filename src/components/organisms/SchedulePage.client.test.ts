@@ -1,5 +1,11 @@
-import { describe, expect, test } from 'bun:test';
-import { payoutOptionShown, payoutToSend } from './SchedulePage.client';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { Window } from 'happy-dom';
+import {
+  attachTermsNumbers,
+  payoutOptionShown,
+  payoutToSend,
+  termNumbersToSend,
+} from './SchedulePage.client';
 
 describe('payoutToSend', () => {
   test('a prefilled suggestion left alone is not sent, so it stays a suggestion', () => {
@@ -35,5 +41,76 @@ describe('payoutOptionShown', () => {
     expect(payoutOptionShown(option('IDR', true), 'IDR')).toBe(false);
     expect(payoutOptionShown(option('IDR', true, true), 'IDR')).toBe(true);
     expect(payoutOptionShown(option('USD', true, true), 'IDR')).toBe(false);
+  });
+});
+
+describe('holding form numbers', () => {
+  const globals = ['window', 'document', 'HTMLElement', 'HTMLInputElement'] as const;
+  const saved: Record<string, unknown> = {};
+  let form: HTMLFormElement;
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+  const read = (name: string) => field(name).value;
+
+  beforeEach(() => {
+    for (const key of globals) saved[key] = (globalThis as Record<string, unknown>)[key];
+    const window = new Window({ url: 'http://localhost/schedule' });
+    Object.assign(globalThis, {
+      window,
+      document: window.document,
+      HTMLElement: window.HTMLElement,
+      HTMLInputElement: window.HTMLInputElement,
+    });
+    window.document.body.innerHTML = `
+      <form>
+        <input name="principal" data-amount-input />
+        <input name="coupon_rate_pct" />
+        <input name="purchase_price" data-amount-input />
+      </form>`;
+    form = window.document.querySelector('form') as unknown as HTMLFormElement;
+  });
+
+  afterEach(() => {
+    Object.assign(globalThis, saved);
+  });
+
+  test('stored values show formatted, and an unchanged save sends them back as stored', () => {
+    const numbers = attachTermsNumbers(form, new AbortController().signal);
+    field('principal').value = '30000000.5';
+    field('coupon_rate_pct').value = '6.125';
+    field('purchase_price').value = '29750000.25';
+    numbers.showStoredIn('IDR');
+
+    expect([read('principal'), read('coupon_rate_pct'), read('purchase_price')]).toEqual([
+      '30.000.000,5',
+      '6,125',
+      '29.750.000,25',
+    ]);
+    expect(termNumbersToSend(read, 'IDR')).toEqual({
+      principal: '30000000.5',
+      coupon_rate_pct: '6.125',
+      purchase_price: '29750000.25',
+    });
+  });
+
+  test('picking an account in another currency keeps the typed amounts', () => {
+    const numbers = attachTermsNumbers(form, new AbortController().signal);
+    numbers.showStoredIn('IDR');
+    field('principal').value = '1.250.000,5';
+    field('coupon_rate_pct').value = '6,5';
+    numbers.retypeIn('USD');
+
+    expect([read('principal'), read('coupon_rate_pct')]).toEqual(['1,250,000.5', '6.5']);
+    expect(termNumbersToSend(read, 'USD')).toEqual({
+      principal: '1250000.5',
+      coupon_rate_pct: '6.5',
+      purchase_price: null,
+    });
+  });
+
+  test('a rate the API would refuse is not sent', () => {
+    field('principal').value = '1000';
+    field('coupon_rate_pct').value = '6,';
+    const sent = termNumbersToSend(read, 'IDR');
+    expect('rateProblem' in sent && sent.rateProblem).toContain('for example 6,25');
   });
 });
