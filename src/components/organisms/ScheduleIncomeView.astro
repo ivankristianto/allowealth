@@ -680,9 +680,11 @@ const realizedSections = [
     {months.map((entry, index) => (
       <a
         href={monthHref(index)}
-        class="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded focus-visible:outline-2 focus-visible:outline-accent"
+        class="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded focus-visible:outline-2 focus-visible:outline-accent data-sheet-month:bg-accent/15 data-sheet-month:outline-2 data-sheet-month:outline-accent"
         aria-current={index === monthIndex ? 'true' : undefined}
+        aria-haspopup="dialog"
         aria-label={`${longMonth(entry.month)}: ${formatExactCurrency(data.totals.months[index]!, primary)} ${phaseWords(index)}`}
+        data-ribbon-index={index}
         data-testid="schedule-ribbon-month"
       >
         <span class="flex w-full flex-1 flex-col items-center justify-end">
@@ -719,7 +721,7 @@ const realizedSections = [
     ))}
   </nav>
 
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex scroll-mt-24 items-center justify-between gap-2" id="schedule-month">
     {monthIndex > 0 ? (
       <a
         href={monthHref(monthIndex - 1)}

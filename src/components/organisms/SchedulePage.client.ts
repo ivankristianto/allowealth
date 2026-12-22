@@ -8,6 +8,7 @@ import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
+import { initMonthSheet } from './ScheduleMonthSheet.client';
 
 const SCROLL_KEY = 'schedule-scroll';
 const TERM_FIELDS = [
@@ -491,6 +492,7 @@ function initSchedulePage(signal: AbortSignal): void {
   if (!page) return;
   restoreScroll();
   scrollToLinkedHolding(page);
+  initMonthSheet(signal);
 
   const cellDialog = document.querySelector<HTMLDialogElement>('#schedule-cell-modal');
   const termsDialog = document.querySelector<HTMLDialogElement>('#schedule-terms-modal');
