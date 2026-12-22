@@ -11,6 +11,7 @@ import {
   stripAmountFormatting,
   type AmountFormatterHandle,
 } from '@/lib/formatting/amount-input';
+import { plainRate, rateInput, readRateField, showRateError } from '@/lib/formatting/rate-input';
 
 type Kind = 'rollover' | 'close';
 
@@ -78,7 +79,7 @@ export function fillAccountOptions(
 export function rolloverBody(form: FormData, currency: Currency, withInterest: boolean) {
   return {
     maturity_date: String(form.get('maturity_date') ?? ''),
-    coupon_rate_pct: String(form.get('coupon_rate_pct') ?? '').trim(),
+    coupon_rate_pct: plainRate(String(form.get('coupon_rate_pct') ?? '')),
     interest: withInterest
       ? {
           amount: stripAmountFormatting(String(form.get('interest_amount') ?? ''), currency),
@@ -147,7 +148,11 @@ function open(kind: Kind, deposit: DepositDialogData, root: HTMLElement): void {
 
   if (kind === 'rollover') {
     const rate = form.querySelector<HTMLInputElement>('input[name="coupon_rate_pct"]');
-    if (rate) rate.value = String(Number(deposit.ratePct));
+    if (rate) {
+      rate.value = String(Number(deposit.ratePct));
+      rateInput(rate, currency);
+      showRateError(rate, null);
+    }
     const maturity = form.querySelector<HTMLInputElement>('input[name="maturity_date"]');
     const preset = form.querySelector<HTMLInputElement>(
       `input[name="term"][value="${deposit.termMonths}"]`
@@ -176,6 +181,8 @@ async function submit(kind: Kind, form: HTMLFormElement): Promise<void> {
   if (!dialog || !id) return;
   const currency = (dialog.dataset.depositCurrency ?? 'IDR') as Currency;
   const withInterest = form.dataset.withInterest === 'true';
+  const rate = form.querySelector<HTMLInputElement>('input[name="coupon_rate_pct"]');
+  if (kind === 'rollover' && rate && readRateField(rate, currency, true) === null) return;
   const data = new FormData(form);
   const body =
     kind === 'rollover'

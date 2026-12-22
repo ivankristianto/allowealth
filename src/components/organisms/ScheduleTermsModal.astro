@@ -5,6 +5,7 @@
  */
 import { X } from '@lucide/astro';
 import AmountInput from '@/components/atoms/AmountInput.astro';
+import RateInput from '@/components/atoms/RateInput.astro';
 import {
   INSTRUMENT_GROUPS,
   INSTRUMENT_GROUP_LABELS,
@@ -142,19 +143,12 @@ const hint = 'mt-1 text-xs text-ink-muted';
         <label for="terms-rate" class={label}>
           Rate, % a year
         </label>
-        <input
+        <RateInput
           id="terms-rate"
           name="coupon_rate_pct"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          class="input w-full font-mono tabular-nums"
-          aria-describedby="terms-rate-hint"
+          hint="As it lands in the bank. Leave empty when typed by hand."
           data-testid="schedule-terms-rate"
         />
-        <p id="terms-rate-hint" class={hint}>
-          As it lands in the bank. Leave empty when typed by hand.
-        </p>
       </div>
 
       <div>

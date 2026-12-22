@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
+import { useHappyDom } from '@/lib/test-helpers/happy-dom-globals';
 import {
   attachTermsNumbers,
   payoutOptionShown,
   payoutToSend,
   termNumbersToSend,
+  wireCellAmounts,
 } from './SchedulePage.client';
 
 describe('payoutToSend', () => {
@@ -85,7 +87,7 @@ describe('holding form numbers', () => {
   }
 
   test('stored values show formatted, and an unchanged save sends them back as stored', () => {
-    const numbers = attachTermsNumbers(form, new AbortController().signal);
+    const numbers = attachTermsNumbers(form);
     field('principal').value = '30000000.5';
     field('coupon_rate_pct').value = '6.125';
     field('purchase_price').value = '29750000.25';
@@ -104,7 +106,7 @@ describe('holding form numbers', () => {
   });
 
   test('a yen amount stored with a fraction is shown and saved back as stored', () => {
-    const numbers = attachTermsNumbers(form, new AbortController().signal);
+    const numbers = attachTermsNumbers(form);
     field('principal').value = '1000.5';
     numbers.showStoredIn('JPY');
     field('principal').dispatchEvent(new Event('focus'));
@@ -119,7 +121,7 @@ describe('holding form numbers', () => {
   });
 
   test('typing groups amounts and keeps only digits and one separator in the rate', () => {
-    attachTermsNumbers(form, new AbortController().signal).showStoredIn('IDR');
+    attachTermsNumbers(form).showStoredIn('IDR');
     type('principal', '30000000');
     type('coupon_rate_pct', 'ssss');
     expect([read('principal'), read('coupon_rate_pct')]).toEqual(['30.000.000', '']);
@@ -128,7 +130,7 @@ describe('holding form numbers', () => {
   });
 
   test('a second decimal separator typed into the rate is ignored', () => {
-    attachTermsNumbers(form, new AbortController().signal).showStoredIn('IDR');
+    attachTermsNumbers(form).showStoredIn('IDR');
     type('coupon_rate_pct', '6,2');
     type('coupon_rate_pct', '6,2,');
     expect(read('coupon_rate_pct')).toBe('6,2');
@@ -137,7 +139,7 @@ describe('holding form numbers', () => {
   });
 
   test('a yen amount the person retypes is rounded to whole yen on leaving the field', () => {
-    attachTermsNumbers(form, new AbortController().signal).showStoredIn('JPY');
+    attachTermsNumbers(form).showStoredIn('JPY');
     field('principal').dispatchEvent(new Event('focus'));
     type('principal', '1000.4');
     field('principal').dispatchEvent(new Event('blur'));
@@ -145,7 +147,7 @@ describe('holding form numbers', () => {
   });
 
   test('picking an account in another currency keeps the typed amounts', () => {
-    const numbers = attachTermsNumbers(form, new AbortController().signal);
+    const numbers = attachTermsNumbers(form);
     numbers.showStoredIn('IDR');
     field('principal').value = '1.250.000,5';
     field('coupon_rate_pct').value = '6,5';
@@ -164,5 +166,29 @@ describe('holding form numbers', () => {
     field('coupon_rate_pct').value = '6,';
     const sent = termNumbersToSend(read, 'IDR');
     expect('rateProblem' in sent && sent.rateProblem).toContain('for example 6,25');
+  });
+});
+
+describe('month dialog amounts', () => {
+  const dom = useHappyDom(`
+    <div data-cell-body>
+      <div data-schedule-editor data-currency="JPY">
+        <form data-override-form><input name="amount" value="1,000.5" /></form>
+        <form data-payment-form><input name="amount" value="2,500" /></form>
+      </div>
+    </div>`);
+
+  test('amounts from the server keep their stored decimals and group what is typed', () => {
+    const document = dom.window().document;
+    wireCellAmounts(document.querySelector('[data-cell-body]') as unknown as HTMLElement);
+    const [override, paid] = Array.from(
+      document.querySelectorAll('input[name="amount"]')
+    ) as unknown as HTMLInputElement[];
+    override!.dispatchEvent(new Event('focus'));
+    override!.dispatchEvent(new Event('blur'));
+    expect(override!.value).toBe('1,000.5');
+    paid!.value = '1234567';
+    paid!.dispatchEvent(new Event('input'));
+    expect(paid!.value).toBe('1,234,567');
   });
 });

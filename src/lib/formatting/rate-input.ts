@@ -68,3 +68,40 @@ export function attachRateFormatter(
     },
   };
 }
+
+const rateInputs = new WeakMap<HTMLInputElement, RateFormatterHandle>();
+
+export function rateInput(input: HTMLInputElement, currency: Currency): RateFormatterHandle {
+  const existing = rateInputs.get(input);
+  if (existing) {
+    existing.updateCurrency(currency);
+    return existing;
+  }
+  const handle = attachRateFormatter(input, currency);
+  handle.updateCurrency(currency);
+  rateInputs.set(input, handle);
+  return handle;
+}
+
+export function showRateError(input: HTMLInputElement, message: string | null): void {
+  input.setAttribute('aria-invalid', message ? 'true' : 'false');
+  const target = input.ownerDocument.getElementById(`${input.id}-error`);
+  if (!target) return;
+  target.textContent = message ?? '';
+  target.hidden = !message;
+}
+
+export function readRateField(
+  input: HTMLInputElement,
+  currency: Currency,
+  required: boolean
+): string | null {
+  const rate = plainRate(input.value);
+  const example = `for example 6${separatorOf(currency)}25`;
+  const problem =
+    rate === '' ? (required ? `Type the rate, ${example}.` : null) : rateError(rate, currency);
+  showRateError(input, problem);
+  if (!problem) return rate;
+  input.focus();
+  return null;
+}

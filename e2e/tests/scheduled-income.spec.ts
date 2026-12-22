@@ -131,7 +131,7 @@ for (const size of SIZES) {
       .click();
     const record = page.getByTestId('cell-editor-record');
     await expect(record).toBeVisible();
-    await expect(record.getByTestId('payment-amount')).toHaveValue('600000');
+    await expect(record.getByTestId('payment-amount')).toHaveValue('600.000');
     await page
       .locator('#schedule-cell-modal')
       .screenshot({ path: testInfo.outputPath(`cell-record-${size.name}.png`) });
@@ -156,7 +156,7 @@ test('Recording a scheduled payment on Recurring shows it received on the schedu
 
   const dialog = page.locator('#scheduled-payment-modal');
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByTestId('payment-amount')).toHaveValue('600000');
+  await expect(dialog.getByTestId('payment-amount')).toHaveValue('600.000');
   await dialog.getByTestId('payment-account').selectOption(holding.landingId);
   await dialog.getByTestId('payment-category').selectOption(holding.categoryId);
   const posted = page.waitForResponse(

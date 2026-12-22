@@ -6,12 +6,8 @@ import { setButtonLoading } from '@/lib/client-utils';
 import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { csrfFetch } from '@/lib/csrf-client';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
-import {
-  attachAmountFormatter,
-  formatStoredAmount,
-  stripAmountFormatting,
-} from '@/lib/formatting/amount-input';
-import { attachRateFormatter, plainRate, rateError } from '@/lib/formatting/rate-input';
+import { stripAmountFormatting, storedAmountInput } from '@/lib/formatting/amount-input';
+import { plainRate, rateError, rateInput, showRateError } from '@/lib/formatting/rate-input';
 import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
@@ -38,13 +34,6 @@ interface ApiError {
 async function errorMessage(response: Response, fallback: string): Promise<string> {
   const body = (await response.json().catch(() => null)) as ApiError | null;
   return body?.error?.details?.[0]?.message ?? body?.error?.message ?? fallback;
-}
-
-/** Plain digits with a dot for decimals, from what a person types ("16.500.000" or "960,50"). */
-export function plainAmount(value: string, currency: string): string {
-  const trimmed = value.replace(/\s/g, '');
-  if (currency === 'IDR') return trimmed.replace(/\./g, '').replace(',', '.');
-  return trimmed.replace(/,/g, '');
 }
 
 /** Shows a form error and moves focus to the field at fault, or to the message when none is known. */
@@ -105,6 +94,7 @@ async function openCell(dialog: HTMLDialogElement, cell: HTMLElement): Promise<v
       params: { account_id: cell.dataset.accountId ?? '', month: cell.dataset.month ?? '' },
     });
     replaceWithSanitizedHtml(body, html);
+    wireCellAmounts(body);
   } catch (error) {
     const message =
       error instanceof PartialRequestError ? error.message : 'This month could not be loaded.';
@@ -113,6 +103,15 @@ async function openCell(dialog: HTMLDialogElement, cell: HTMLElement): Promise<v
   } finally {
     loading.hidden = true;
   }
+}
+
+export function wireCellAmounts(body: HTMLElement): void {
+  const currency = termsCurrency(
+    body.querySelector<HTMLElement>('[data-schedule-editor]')?.dataset.currency ?? ''
+  );
+  body
+    .querySelectorAll<HTMLInputElement>('form input[name="amount"]')
+    .forEach((input) => storedAmountInput(input, currency));
 }
 
 function editorOf(element: Element): HTMLElement | null {
@@ -135,7 +134,7 @@ async function saveOverride(form: HTMLFormElement): Promise<void> {
   const editor = editorOf(form);
   const input = form.querySelector<HTMLInputElement>('input[name="amount"]');
   if (!editor || !input) return;
-  const amount = plainAmount(input.value, editor.dataset.currency ?? 'IDR');
+  const amount = stripAmountFormatting(input.value, termsCurrency(editor.dataset.currency ?? ''));
   if (amount === '') {
     showError(
       form.querySelector('[data-override-error]'),
@@ -228,61 +227,37 @@ export function termNumbersToSend(
   };
 }
 
-function keepUntypedValueOnBlur(field: HTMLInputElement, signal: AbortSignal): void {
-  let shownOnFocus = '';
-  let typed = false;
-  const remember = () => {
-    shownOnFocus = field.value;
-    typed = false;
-  };
-  const restoreUntyped = () => {
-    if (!typed) field.value = shownOnFocus;
-  };
-  const noteTyping = (event: Event) => {
-    if (event.target !== field) return;
-    typed ||= field.value.replace(/[^\d.,]/g, '') !== shownOnFocus;
-  };
-  field.addEventListener('focus', remember, { signal });
-  field.form?.addEventListener('input', noteTyping, { signal, capture: true });
-  field.addEventListener('blur', restoreUntyped, { signal });
-}
-
-export function attachTermsNumbers(form: HTMLFormElement, signal: AbortSignal): TermsNumbers {
+export function attachTermsNumbers(form: HTMLFormElement): TermsNumbers {
   const input = (name: string) => {
     const control = form.elements.namedItem(name);
     return control instanceof HTMLInputElement ? control : null;
   };
-  const amounts = AMOUNT_TERMS.map(input).filter((field) => field !== null);
+  const amounts = AMOUNT_TERMS.map(input)
+    .filter((field) => field !== null)
+    .map((field) => storedAmountInput(field, 'IDR'));
   const rate = input('coupon_rate_pct');
-  let shownIn: Currency = 'IDR';
-  const amountHandles = amounts.map((field) => attachAmountFormatter(field, shownIn));
-  for (const field of amounts) keepUntypedValueOnBlur(field, signal);
-  const rateHandle = rate ? attachRateFormatter(rate, shownIn) : null;
-  signal.addEventListener('abort', () => {
-    amountHandles.forEach((handle) => handle.cleanup());
-    rateHandle?.cleanup();
-  });
-  const showIn = (currency: Currency, plainAmounts: string[]) => {
-    shownIn = currency;
-    amounts.forEach((field) => (field.value = ''));
-    amountHandles.forEach((handle) => handle.updateCurrency(currency));
-    amounts.forEach((field, index) => {
-      field.value = formatStoredAmount(plainAmounts[index] ?? '', currency);
-    });
-    rateHandle?.updateCurrency(currency);
-  };
   return {
-    showStoredIn: (currency) =>
-      showIn(
-        currency,
-        amounts.map((field) => field.value)
-      ),
-    retypeIn: (currency) =>
-      showIn(
-        currency,
-        amounts.map((field) => stripAmountFormatting(field.value, shownIn))
-      ),
+    showStoredIn: (currency) => {
+      amounts.forEach((amount, index) => {
+        const field = input(AMOUNT_TERMS[index]!);
+        amount.showStored(field?.value ?? '', currency);
+      });
+      if (rate) rateInput(rate, currency);
+    },
+    retypeIn: (currency) => {
+      amounts.forEach((amount) => amount.retype(currency));
+      if (rate) rateInput(rate, currency);
+    },
   };
+}
+
+function clearFieldErrors(form: HTMLFormElement): void {
+  form
+    .querySelectorAll('[aria-invalid="true"]')
+    .forEach((field) => field.setAttribute('aria-invalid', 'false'));
+  form
+    .querySelectorAll<HTMLInputElement>('[data-rate-input]')
+    .forEach((field) => showRateError(field, null));
 }
 
 function openTerms(
@@ -337,9 +312,7 @@ function openTerms(
     delete payout.dataset.chosen;
   }
   dialog.querySelector('[data-terms-error]')?.classList.add('hidden');
-  form
-    .querySelectorAll('[aria-invalid="true"]')
-    .forEach((field) => field.setAttribute('aria-invalid', 'false'));
+  clearFieldErrors(form);
   trigger.focus();
   dialog.showModal();
 }
@@ -432,17 +405,14 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
   const payoutField = form.elements.namedItem('payout_account_id');
   const payoutSelect = payoutField instanceof HTMLSelectElement ? payoutField : null;
   const optional = (name: string) => text(name) || null;
-  form
-    .querySelectorAll('[aria-invalid="true"]')
-    .forEach((field) => field.setAttribute('aria-invalid', 'false'));
+  clearFieldErrors(form);
   const numbers = termNumbersToSend(text, currency);
   if ('rateProblem' in numbers) {
     const rateField = form.elements.namedItem('coupon_rate_pct');
-    showError(
-      form.querySelector('[data-terms-error]'),
-      numbers.rateProblem,
-      rateField instanceof HTMLElement ? rateField : null
-    );
+    if (rateField instanceof HTMLInputElement) {
+      showRateError(rateField, numbers.rateProblem);
+      rateField.focus();
+    }
     return;
   }
 
@@ -613,7 +583,7 @@ function initSchedulePage(signal: AbortSignal): void {
   const cellDialog = document.querySelector<HTMLDialogElement>('#schedule-cell-modal');
   const termsDialog = document.querySelector<HTMLDialogElement>('#schedule-terms-modal');
   const termsForm = termsDialog?.querySelector<HTMLFormElement>('[data-terms-form]');
-  const termsNumbers = termsForm ? attachTermsNumbers(termsForm, signal) : null;
+  const termsNumbers = termsForm ? attachTermsNumbers(termsForm) : null;
   const table = page.querySelector<HTMLTableElement>('[data-schedule-table]');
   if (table) ensureTabStop(table);
   const scroller = page.querySelector<HTMLElement>('[data-schedule-scroll]');

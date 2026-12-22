@@ -443,7 +443,8 @@ test('An invalid amount keeps the month dialog open with the error and what was 
   await expect(input).toBeFocused();
   await expect(input).toHaveAttribute('aria-invalid', 'true');
 
-  await input.fill('abc');
+  const sixteenDigitsTheApiRefuses = '1234567890123456';
+  await input.fill(sixteenDigitsTheApiRefuses);
   await Promise.all([
     page.waitForResponse(
       (response) =>
@@ -454,7 +455,7 @@ test('An invalid amount keeps the month dialog open with the error and what was 
   await expect(error).toBeVisible();
   await expect(error).not.toHaveText('');
   await expect(dialog).toBeVisible();
-  await expect(input).toHaveValue('abc');
+  await expect(input).toHaveValue('1.234.567.890.123.456');
   await expect(input).toBeFocused();
   await expect(dialog.getByTestId('cell-editor-save')).toBeEnabled();
   // The client router must not have submitted the form as a page navigation

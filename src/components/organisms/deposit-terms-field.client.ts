@@ -1,5 +1,7 @@
 import { maturityAfter } from '@/lib/accounts/deposit-row';
+import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import type { DepositTermsInput } from '@/lib/contracts/time-deposit';
+import { plainRate, rateInput, readRateField, showRateError } from '@/lib/formatting/rate-input';
 
 interface PayoutChoice {
   id: string;
@@ -62,11 +64,23 @@ export function syncDepositTerms(
 ): void {
   field.classList.toggle('hidden', !show);
   field.disabled = !show;
+  const rate = input(field, 'deposit_rate');
+  if (rate) showRateError(rate, null);
   if (!show) return;
+  if (rate) rateInput(rate, depositCurrency(currency));
   fillPayoutChoices(field, currency);
   const start = input(field, 'deposit_start');
   if (start && !start.value) start.value = todayIso();
   if (!input(field, 'deposit_maturity')?.value) fillMaturityFromTerm(field);
+}
+
+function depositCurrency(code: string): Currency {
+  return isValidCurrency(code) ? code : 'IDR';
+}
+
+export function checkDepositRate(field: HTMLFieldSetElement, currency: Currency): boolean {
+  const rate = input(field, 'deposit_rate');
+  return !rate || readRateField(rate, currency, true) !== null;
 }
 
 export function bindDepositTerms(field: HTMLFieldSetElement): void {
@@ -85,7 +99,7 @@ export function bindDepositTerms(field: HTMLFieldSetElement): void {
 }
 
 export function readDepositTerms(form: FormData): DepositTermsInput | string {
-  const rate = String(form.get('deposit_rate') ?? '').trim();
+  const rate = plainRate(String(form.get('deposit_rate') ?? ''));
   const start = String(form.get('deposit_start') ?? '');
   const maturity = String(form.get('deposit_maturity') ?? '');
   if (!rate) return 'Enter the deposit rate.';

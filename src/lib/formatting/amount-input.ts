@@ -2,7 +2,6 @@
  * Amount Input Formatting
  *
  * Format-on-blur approach for amount inputs:
- * - On focus: show raw number for easy editing
  * - On blur: format with thousand separators via Intl.NumberFormat
  * - On submit: strip formatting before validation/API call
  *
@@ -261,7 +260,6 @@ export function configureAmountInputElement(
 /**
  * Attach format-on-blur behavior to an amount input element.
  *
- * - On focus: strips formatting to show raw number
  * - On blur: formats with thousand separators
  * - Returns a handle with cleanup() and updateCurrency() methods
  */
@@ -312,4 +310,46 @@ export function attachAmountFormatter(
       }
     },
   };
+}
+
+export interface StoredAmountInput {
+  showStored: (plain: string, currency: Currency) => void;
+  retype: (currency: Currency) => void;
+  plain: () => string;
+}
+
+const storedAmountInputs = new WeakMap<HTMLInputElement, StoredAmountInput>();
+
+export function storedAmountInput(input: HTMLInputElement, currency: Currency): StoredAmountInput {
+  const existing = storedAmountInputs.get(input);
+  if (existing) return existing;
+  let shownIn = currency;
+  let shownOnFocus = '';
+  let typed = false;
+  input.addEventListener('focus', () => {
+    shownOnFocus = input.value;
+    typed = false;
+  });
+  input.addEventListener('input', () => {
+    typed ||= input.value.replace(/[^\d.,]/g, '') !== shownOnFocus;
+  });
+  const rendered = input.value;
+  const formatter = attachAmountFormatter(input, currency);
+  input.value = rendered;
+  input.addEventListener('blur', () => {
+    if (!typed) input.value = shownOnFocus;
+  });
+  const showStored = (plain: string, next: Currency) => {
+    shownIn = next;
+    input.value = '';
+    formatter.updateCurrency(next);
+    input.value = formatStoredAmount(plain, next);
+  };
+  const handle: StoredAmountInput = {
+    showStored,
+    retype: (next) => showStored(stripAmountFormatting(input.value, shownIn), next),
+    plain: () => stripAmountFormatting(input.value, shownIn),
+  };
+  storedAmountInputs.set(input, handle);
+  return handle;
 }
