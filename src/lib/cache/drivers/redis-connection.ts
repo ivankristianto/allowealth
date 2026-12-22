@@ -21,12 +21,14 @@ export class RedisUnavailableError extends Error {
  * after `maxRetries`: https://bun.com/docs/runtime/redis#reconnection-behavior
  */
 export class RedisConnection {
-  private client: RedisClient | null = null;
+  private client: RedisClient;
   private opening: Promise<RedisClient> | null = null;
   private retryAt = 0;
   private reportedDown = false;
 
-  constructor(private readonly url: string) {}
+  constructor(private readonly url: string) {
+    this.client = this.createClient();
+  }
 
   async run<T>(command: (client: RedisClient) => Promise<T>): Promise<T> {
     const client = await this.connectedClient();
@@ -39,12 +41,12 @@ export class RedisConnection {
         throw error;
       }
       this.reportDown(error);
-      throw new RedisUnavailableError(describeCacheError(error));
+      throw asUnavailable(error);
     }
   }
 
   private connectedClient(): Promise<RedisClient> {
-    if (this.client?.connected) return Promise.resolve(this.client);
+    if (this.client.connected) return Promise.resolve(this.client);
     if (this.opening) return this.opening;
     if (performance.now() < this.retryAt) {
       return Promise.reject(new RedisUnavailableError('Redis is unavailable'));
@@ -56,18 +58,19 @@ export class RedisConnection {
     return this.opening;
   }
 
+  private createClient(): RedisClient {
+    return new Bun.RedisClient(this.url, { autoReconnect: false });
+  }
+
   private async open(): Promise<RedisClient> {
-    const client = new Bun.RedisClient(this.url, {
-      autoReconnect: false,
-      connectionTimeout: CONNECT_LIMIT_MS,
-    });
+    const client = this.createClient();
 
     try {
       await withLimit(client.ping(), CONNECT_LIMIT_MS, 'Redis did not connect in time');
     } catch (error) {
       this.pauseRetries(client);
       this.reportDown(error);
-      throw new RedisUnavailableError(describeCacheError(error));
+      throw asUnavailable(error);
     }
 
     this.client = client;
@@ -88,6 +91,12 @@ export class RedisConnection {
     this.reportedDown = true;
     log.warn('Redis is unavailable:', describeCacheError(error));
   }
+}
+
+function asUnavailable(error: unknown): RedisUnavailableError {
+  return error instanceof RedisUnavailableError
+    ? error
+    : new RedisUnavailableError(describeCacheError(error));
 }
 
 async function withLimit<T>(work: Promise<T>, limitMs: number, message: string): Promise<T> {

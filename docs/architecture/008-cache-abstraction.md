@@ -47,7 +47,7 @@ export interface CacheDriver {
 
 ### Redis Outages
 
-`RedisConnection` opens a client when a command needs one. A failed attempt pauses new attempts for one second, and commands fail at once during the pause. There is no limit on the number of attempts. A command without a reply for two seconds fails and closes its connection. The log gets one line when Redis goes away and one when it returns.
+`RedisConnection` opens a client when a command needs one. A failed attempt pauses new attempts for one second, and commands fail at once during the pause. There is no limit on the number of attempts. A command without a reply for two seconds fails and closes its connection. The app cache and auth storage each have their own connection, and each logs one line when Redis goes away and one when it returns.
 
 The image sets `BUN_CONFIG_DNS_TIME_TO_LIVE_SECONDS=2` so that a Redis container that returns with a new address is found within seconds.
 

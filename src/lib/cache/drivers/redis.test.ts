@@ -74,7 +74,7 @@ describe('RedisDriver', () => {
       return;
     }
 
-    (driver as any).connection.client?.close();
+    (driver as any).connection.client.close();
   });
 
   beforeEach(async () => {
