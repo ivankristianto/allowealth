@@ -133,6 +133,29 @@ export class ExchangeService {
     };
 
     runTransaction(this.db, (tx) => {
+      const current = tx
+        .select({
+          account_id: transactions.account_id,
+          to_account_id: transactions.to_account_id,
+          amount: transactions.amount,
+          to_amount: transactions.to_amount,
+        })
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.id, id),
+            eq(transactions.workspace_id, workspaceId),
+            isNull(transactions.deleted_at)
+          )
+        )
+        .get();
+      if (!current || !isExchange(current)) {
+        throw new TransactionServiceError(
+          ServiceErrorCode.TRANSACTION_NOT_FOUND,
+          'Transaction not found',
+          404
+        );
+      }
       tx.update(transactions)
         .set({
           ...updated,
@@ -150,7 +173,7 @@ export class ExchangeService {
       moveTransferBalances(
         tx,
         workspaceId,
-        { undo: movementOf(existing), apply: movementOf(updated) },
+        { undo: movementOf(current), apply: movementOf(updated) },
         () => 'Exchange edited',
         now
       );

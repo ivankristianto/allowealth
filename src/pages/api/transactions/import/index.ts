@@ -67,8 +67,6 @@ export const POST: APIRoute = async (context) => {
       category: (formData.get('map_category') as string) || 'category',
       account: (formData.get('map_account') as string) || 'account',
       description: (formData.get('map_description') as string) || 'description',
-      to_account: (formData.get('map_to_account') as string) || 'to_account',
-      to_amount: (formData.get('map_to_amount') as string) || 'to_amount',
     };
 
     // Parse data rows

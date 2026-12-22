@@ -445,10 +445,9 @@ paths:
         - `map_category`: Category column (category name)
         - `map_account`: Account column (account name)
         - `map_description`: Description column (optional notes)
-        - `map_to_account`: Destination account column for transfers (default `to_account`)
-        - `map_to_amount`: Amount received column (default `to_amount`). A transfer between
-          accounts in different currencies is imported only when this column holds a positive
-          amount in the destination currency; a same-currency transfer with it is rejected.
+
+        A transfer between accounts in different currencies (an exchange) is rejected; record it
+        with `POST /api/accounts/transfer`, which also moves both balances.
 
         **Import Result:**
         Returns counts of successfully imported transactions, skipped transactions,
@@ -496,14 +495,7 @@ paths:
                   type: string
                   description: CSV column name for description field
                   example: description
-                map_to_account:
-                  type: string
-                  description: CSV column name for the destination account of a transfer
-                  example: to_account
-                map_to_amount:
-                  type: string
-                  description: CSV column name for the amount received by the destination
-                  example: to_amount
+
       responses:
         '200':
           description: Import completed successfully

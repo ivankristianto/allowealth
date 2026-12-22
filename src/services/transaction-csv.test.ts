@@ -3,7 +3,7 @@ import { resetCacheManager } from '@/lib/cache';
 import { countRows, createMemoryDb, seedWorkspaceOwner } from '@/db/test-helpers/memory-db';
 import type { MemoryDb } from '@/db/test-helpers/memory-db';
 import { transactions } from '@/db/schema/sqlite';
-import { TransactionService } from './transaction.service';
+import { EXCHANGE_IMPORT_MESSAGE, TransactionService } from './transaction.service';
 
 const WORKSPACE_ID = 'ws-csv';
 const USER_ID = 'user-csv';
@@ -148,7 +148,7 @@ describe('TransactionService CSV', () => {
       expect(countRows(memory.raw, 'transactions', `currency = 'USD'`)).toBe(0);
     });
 
-    it('rejects a transfer to another currency without the amount received', async () => {
+    it('rejects a transfer whose destination account uses another currency', async () => {
       const result = await service.importFromCSV(
         WORKSPACE_ID,
         USER_ID,
@@ -160,12 +160,7 @@ describe('TransactionService CSV', () => {
       );
 
       expect(result.imported).toBe(1);
-      expect(result.errors).toEqual([
-        {
-          row: 1,
-          message: 'A transfer between currencies needs the amount received (to_amount) in USD',
-        },
-      ]);
+      expect(result.errors).toEqual([{ row: 1, message: EXCHANGE_IMPORT_MESSAGE }]);
       expect(countRows(memory.raw, 'transactions', `to_account_id = 'acc-usd'`)).toBe(0);
     });
   });

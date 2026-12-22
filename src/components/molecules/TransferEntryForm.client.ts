@@ -263,6 +263,9 @@ export function initTransferForm(
       }
       const notes = new FormData(form).get('notes')?.toString().trim() || undefined;
       const editingId = form.dataset.mode === 'edit' ? form.dataset.transactionId : '';
+      if (editingId && !toAmount) {
+        return showError('An exchange needs accounts in two different currencies.');
+      }
 
       if (fields.submit) fields.submit.disabled = true;
       try {

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { resetCacheManager } from '@/lib/cache';
 import { AccountService } from './account.service';
 import { ExchangeService } from './exchange.service';
-import { TransactionService } from './transaction.service';
+import { EXCHANGE_IMPORT_MESSAGE, TransactionService } from './transaction.service';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { ServiceError } from './service-errors';
 import { createFinanceFixture, type FinanceFixture } from './test-helpers/finance-fixtures';
@@ -227,6 +227,18 @@ describe('exchange between currencies', () => {
       expect(balanceOf(idr)).toBe('1000000');
     });
 
+    it('reverses once when the same exchange is deleted twice at the same time', async () => {
+      const { transactionId } = await exchange(usd, idr, '1000', '16300000');
+
+      await Promise.all([
+        transactions.delete(transactionId, fixture.workspaceId, fixture.userId),
+        transactions.bulkDelete([transactionId], fixture.workspaceId, fixture.userId),
+      ]);
+
+      expect(balanceOf(usd)).toBe('2500');
+      expect(balanceOf(idr)).toBe('1000000');
+    });
+
     it('does the same in a bulk delete', async () => {
       const { transactionId } = await exchange(usd, idr, '1000', '16300000');
 
@@ -265,8 +277,8 @@ describe('exchange between currencies', () => {
       expect(row).toBe(`${today},transfer,1000,USD,,Dollar savings,,Rupiah bank,16300000,IDR`);
     });
 
-    const importRow = (toAmount: string) =>
-      transactions.importFromCSV(
+    it('rejects an imported transfer between currencies, even with the amount received', async () => {
+      const result = await transactions.importFromCSV(
         fixture.workspaceId,
         fixture.userId,
         [
@@ -279,29 +291,15 @@ describe('exchange between currencies', () => {
             account: 'Dollar savings',
             description: '',
             to_account: 'Rupiah bank',
-            to_amount: toAmount,
+            to_amount: '1630000',
           },
         ],
         { to_account: 'to_account', to_amount: 'to_amount' }
       );
 
-    it('imports a row between currencies when it has the amount received', async () => {
-      const result = await importRow('1630000');
-
-      expect(result.errors).toEqual([]);
-      expect(result.imported).toBe(1);
-      expect(
-        fixture.memory.raw
-          .query("SELECT amount, to_amount, to_currency FROM transactions WHERE type = 'transfer'")
-          .get()
-      ).toEqual({ amount: '100', to_amount: '1630000', to_currency: 'IDR' });
-    });
-
-    it('rejects a row between currencies without the amount received', async () => {
-      const result = await importRow('');
-
       expect(result.imported).toBe(0);
-      expect(result.errors[0]?.message).toContain('needs the amount received');
+      expect(result.errors).toEqual([{ row: 1, message: EXCHANGE_IMPORT_MESSAGE }]);
+      expect(balanceOf(usd)).toBe('2500');
     });
   });
 });

@@ -4,7 +4,20 @@ import { createLogger } from '@/lib/logger';
 import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
 
 const log = createLogger('transaction');
-import { eq, and, or, gte, lte, desc, asc, sql, like, inArray, isNull } from 'drizzle-orm';
+import {
+  eq,
+  and,
+  or,
+  gte,
+  lte,
+  desc,
+  asc,
+  sql,
+  like,
+  inArray,
+  isNull,
+  isNotNull,
+} from 'drizzle-orm';
 import { moneyCents, sumMoney } from './base/money-sql';
 import { nanoid } from 'nanoid';
 import { parse } from 'valibot';
@@ -82,8 +95,6 @@ interface TransactionInsertRow {
   category_id: string | null;
   account_id: string;
   to_account_id: string | null;
-  to_amount: string | null;
-  to_currency: string | null;
   transaction_date: Date;
   description: string;
   created_at: Date;
@@ -126,6 +137,9 @@ function limitedCategory(row: { type: string; category_id?: string | null }): st
   return row.type === 'transfer' ? null : (row.category_id ?? null);
 }
 
+export const EXCHANGE_IMPORT_MESSAGE =
+  'A transfer between accounts in different currencies is recorded with the Transfer form, not imported';
+
 export const EXCHANGE_TERMS_MESSAGE =
   'Change the accounts or amounts of an exchange from its transfer form';
 
@@ -142,8 +156,12 @@ function changesExchangeTerms(
   existing: Record<(typeof EXCHANGE_TERM_FIELDS)[number], unknown>,
   update: Partial<Record<(typeof EXCHANGE_TERM_FIELDS)[number], unknown>>
 ): boolean {
+  const comparable = (field: string, value: unknown) =>
+    field === 'amount' && typeof value === 'string' ? normalizeAmount(value) : value;
   return EXCHANGE_TERM_FIELDS.some(
-    (field) => update[field] !== undefined && update[field] !== existing[field]
+    (field) =>
+      update[field] !== undefined &&
+      comparable(field, update[field]) !== comparable(field, existing[field])
   );
 }
 
@@ -1097,6 +1115,7 @@ export class TransactionService {
     }
 
     runTransaction(this.db, (tx) => {
+      const [liveExchange] = this.liveExchanges(tx, workspaceId, [id]);
       tx.update(this.schema.transactions)
         .set(deleteData)
         .where(
@@ -1106,8 +1125,7 @@ export class TransactionService {
           )
         )
         .run();
-      if (isExchange(transaction))
-        undoExchangeInTx(tx, workspaceId, transaction, deleteData.deleted_at);
+      if (liveExchange) undoExchangeInTx(tx, workspaceId, liveExchange, deleteData.deleted_at);
       else syncCardBalances(tx, workspaceId);
     });
 
@@ -1152,6 +1170,28 @@ export class TransactionService {
         400
       );
     }
+  }
+
+  private liveExchanges(tx: DbTransaction, workspaceId: string, ids: string[]) {
+    const t = this.schema.transactions;
+    return tx
+      .select({
+        account_id: t.account_id,
+        to_account_id: t.to_account_id,
+        amount: t.amount,
+        to_amount: t.to_amount,
+      })
+      .from(t)
+      .where(
+        and(
+          inArray(t.id, ids),
+          eq(t.workspace_id, workspaceId),
+          eq(t.type, 'transfer'),
+          isNull(t.deleted_at),
+          isNotNull(t.to_amount)
+        )
+      )
+      .all();
   }
 
   /** Live transactions among `ids`, keyed by id, with both accounts loaded. */
@@ -1335,12 +1375,6 @@ export class TransactionService {
     const targets = await this.loadBulkTargets(ids, workspaceId);
     const result: BulkOperationResult = { updated: 0, failed: 0, errors: [] };
     const auditRows: Array<typeof this.schema.auditLogs.$inferInsert> = [];
-    const exchanges: Array<{
-      account_id: string;
-      to_account_id: string | null;
-      amount: string;
-      to_amount: string | null;
-    }> = [];
 
     for (const id of ids) {
       const row = targets.get(id);
@@ -1351,7 +1385,6 @@ export class TransactionService {
       }
       // A repeated id is already deleted by the time it comes round again.
       targets.delete(id);
-      if (isExchange(row)) exchanges.push(row);
       result.updated++;
       auditRows.push({
         id: nanoid(),
@@ -1379,19 +1412,13 @@ export class TransactionService {
     if (auditRows.length > 0) {
       const tx = this.schema.transactions;
       const now = new Date();
+      const deletedIds = auditRows.map((row) => row.entity_id!);
       runTransaction(this.db, (dbTx) => {
+        const exchanges = this.liveExchanges(dbTx, workspaceId, deletedIds);
         dbTx
           .update(tx)
           .set({ deleted_at: now, updated_at: now, deleted_by_user_id: userId })
-          .where(
-            and(
-              inArray(
-                tx.id,
-                auditRows.map((row) => row.entity_id!)
-              ),
-              eq(tx.workspace_id, workspaceId)
-            )
-          )
+          .where(and(inArray(tx.id, deletedIds), eq(tx.workspace_id, workspaceId)))
           .run();
         dbTx.insert(this.schema.auditLogs).values(auditRows).run();
         for (const exchange of exchanges) undoExchangeInTx(dbTx, workspaceId, exchange, now);
@@ -1603,7 +1630,6 @@ export class TransactionService {
         ? row[columnMapping.description]
         : row.description;
       const toAccountStr = columnMapping.to_account ? row[columnMapping.to_account] : undefined;
-      const toAmountStr = (columnMapping.to_amount ? row[columnMapping.to_amount] : '')?.trim();
 
       // Validate date
       const transactionDate = new Date(dateStr ?? '');
@@ -1691,8 +1717,6 @@ export class TransactionService {
 
       // Validate destination account for transfers
       let toAccountId: string | null = null;
-      let toAmount: string | null = null;
-      let toCurrency: string | null = null;
       if (typeStr === 'transfer') {
         if (!toAccountStr) {
           result.errors.push({
@@ -1717,27 +1741,7 @@ export class TransactionService {
           continue;
         }
         if (toAccount.currency !== account.currency) {
-          if (!toAmountStr) {
-            result.errors.push({
-              row: i + 1,
-              message: `A transfer between currencies needs the amount received (to_amount) in ${toAccount.currency}`,
-            });
-            continue;
-          }
-          if (!isValidAmount(toAmountStr)) {
-            result.errors.push({
-              row: i + 1,
-              message: `Invalid amount received "${toAmountStr}": ${positiveAmountMessage('Amount received')}`,
-            });
-            continue;
-          }
-          toAmount = normalizeAmount(toAmountStr);
-          toCurrency = toAccount.currency;
-        } else if (toAmountStr) {
-          result.errors.push({
-            row: i + 1,
-            message: 'Amount received applies only between accounts in different currencies',
-          });
+          result.errors.push({ row: i + 1, message: EXCHANGE_IMPORT_MESSAGE });
           continue;
         }
         toAccountId = toAccount.id;
@@ -1763,8 +1767,6 @@ export class TransactionService {
         category_id: categoryId,
         account_id: account.id,
         to_account_id: toAccountId,
-        to_amount: toAmount,
-        to_currency: toCurrency,
         transaction_date: transactionDate,
         description,
         created_at: now,

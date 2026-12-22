@@ -54,8 +54,8 @@ A transfer between accounts in different currencies records both sides instead o
 - **Data model:** the transfer row keeps `amount` and `currency` for the source and sets the nullable `to_amount` and `to_currency` for the destination. Same-currency transfers leave both null, so existing rows need no migration.
 - **Balances:** the source moves by `amount`, the destination by `to_amount`. Every reader of the destination side (account ledgers and checks, credit card balances and bills, investment cash flows, CSV export) uses `to_amount` when it is set.
 - **Totals:** an exchange is a transfer, so it stays out of income, expense, budget and cash flow totals. Each basket moves by its own amount (the source basket down, the destination basket up). Totals are still never converted between currencies.
-- **Edits:** changing the accounts or amounts of an exchange goes through `PUT /api/accounts/transfer/{id}`, which reverses the old balance movement and applies the new one. Deleting an exchange reverses its movement.
-- **CSV import:** a cross-currency transfer row is imported only when its `to_amount` column holds the amount received.
+- **Creation:** an exchange is created only by the Transfer action (`POST /api/accounts/transfer`), which moves both stored balances. CSV import and `POST /api/transactions` reject cross-currency transfers, so every exchange row has moved the balances it records.
+- **Edits:** changing the accounts or amounts of an exchange goes through `PUT /api/accounts/transfer/{id}`, which reverses the old balance movement and applies the new one. Deleting an exchange reverses its movement. Deleting a same-currency transfer still leaves stored balances as they are (only card balances follow the ledger).
 
 **Settings:** Primary and Secondary dropdowns with flag emoji + code + name. Lock state with info alert when data exists.
 
