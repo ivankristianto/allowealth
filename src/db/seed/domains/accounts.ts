@@ -275,6 +275,7 @@ export async function seedAccountHistory(
         recorded_at: row.created_at,
         transaction_id: row.id,
         balance_change: roundAmount(cents / 100, accountConfig.currency),
+        transfer_side: leaving ? 'from' : 'to',
       });
       historyCount++;
     }
