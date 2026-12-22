@@ -76,6 +76,7 @@ describe('/api/reports/expenses contract', () => {
   });
 
   it('returns expense-detail partials', async () => {
+    const year = getReportPeriods('UTC').yearlyPeriods[0].key;
     workspaceMetaService.getWorkspaceCurrencies = mock(async () => ({
       primary: 'IDR',
       secondary: null,
@@ -85,7 +86,7 @@ describe('/api/reports/expenses contract', () => {
 
     const response = await GET(
       createApiContext(
-        `http://localhost/api/reports/expenses?range=yearly&period=${getReportPeriods('UTC').yearlyPeriods[0].key}&_render=html&_partial=all`
+        `http://localhost/api/reports/expenses?range=yearly&period=${year}&_render=html&_partial=all`
       )
     );
 
@@ -96,7 +97,7 @@ describe('/api/reports/expenses contract', () => {
     expect(html).toContain('<!-- PARTIAL:table -->');
     expect(html).toContain('<!-- PARTIAL:members -->');
     expect(html).toContain('financialVelocitySubtitle="MONTHLY BREAKDOWN"');
-    expect(html).toContain('resourceAllocationSubtitle="2026"');
+    expect(html).toContain(`resourceAllocationSubtitle="${year}"`);
     expect(html).toContain('totalExpenses="7000000"');
   });
 
