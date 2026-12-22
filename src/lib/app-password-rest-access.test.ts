@@ -191,6 +191,8 @@ describe('authorizeAppPasswordRequest', () => {
       ['DELETE', '/api/transactions/bulk'],
       ['PUT', '/api/transactions/import'],
       ['GET', '/api/accounts/transfer'],
+      ['POST', '/api/accounts/transfer'],
+      ['PUT', '/api/accounts/transfer/tx-1'],
       ['GET', '/api/budgets/initialize'],
       ['PUT', '/api/recurring/calendar'],
     ] as const) {

@@ -104,6 +104,59 @@ test.describe('Accounts', () => {
     await expect(balance(source)).toHaveText(/1,500/);
   });
 
+  test('a mistyped transfer can be corrected and deleted from the account timeline', async ({
+    request,
+    page,
+  }) => {
+    const testId = generateTestId();
+    const source = await createAccountViaAPI(request, {
+      name: `E2E Fix From ${testId}`,
+      type: 'bank_account',
+      balance: 1000000,
+    });
+    const target = await createAccountViaAPI(request, {
+      name: `E2E Fix To ${testId}`,
+      type: 'bank_account',
+      balance: 0,
+    });
+    const balances = async () => {
+      const response = await request.get('/api/accounts');
+      const { data } = (await response.json()) as { data: Array<{ id: string; balance: string }> };
+      return [source.id, target.id].map((id) =>
+        Number(data.find((account) => account.id === id)?.balance)
+      );
+    };
+
+    await page.goto(`/accounts/${source.id}`);
+    await page.evaluate(
+      (detail) => document.dispatchEvent(new CustomEvent('open-transaction-drawer', { detail })),
+      { type: 'transfer', fromAccountId: source.id, toAccountId: target.id }
+    );
+    const form = page.getByTestId('transfer-form');
+    await expect(form.getByTestId('transfer-to-select')).toHaveValue(target.id);
+    await form.getByTestId('transfer-amount-input').fill('250000');
+    await form.getByTestId('transfer-submit-btn').click();
+    await expect.poll(balances).toEqual([750000, 250000]);
+
+    const row = page.locator('#transaction-list [data-row-open]').first();
+    const details = page.locator('[data-row-details]:visible');
+    await row.click();
+    await details.locator('[data-sheet-edit]').click();
+    await expect(form.getByTestId('transfer-amount-input')).toHaveValue(/250/);
+    await form.getByTestId('transfer-amount-input').fill('25000');
+    await form.getByTestId('transfer-submit-btn').click();
+    await expect.poll(balances).toEqual([975000, 25000]);
+
+    await expect(row).toContainText('25.000');
+    await row.click();
+    await details.locator('[data-sheet-delete]').click();
+    const dialog = page.locator('#delete-dialog');
+    await expect(dialog).toContainText(`E2E Fix From ${testId}`);
+    await expect(dialog).toContainText(`E2E Fix To ${testId}`);
+    await dialog.getByTestId('confirm-delete-btn').click();
+    await expect.poll(balances).toEqual([1000000, 0]);
+  });
+
   test('an account added in place can start a transfer', async ({ accountsPage, page }) => {
     const name = `E2E New Source ${generateTestId()}`;
     await accountsPage.goto();

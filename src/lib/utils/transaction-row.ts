@@ -1,5 +1,5 @@
 import type {
-  ExchangeFormData,
+  TransferFormData,
   TransactionFormData,
   TransactionOutput,
 } from '@/lib/types/transaction';
@@ -24,6 +24,7 @@ export interface DeleteDetails {
   amount: string;
   currency: string;
   transaction_date: string;
+  transfer?: { from: string; to: string; amount: string };
 }
 
 /** Everything the phone row sheet shows, read from the row's `data-row-sheet` attribute. */
@@ -42,7 +43,7 @@ export interface RowSheetData {
   /** Edit, Duplicate and Delete show only where the list allows changes. */
   canChange: boolean;
   convertToRecurringHref: string;
-  editPayload: TransactionFormData | ExchangeFormData | null;
+  editPayload: TransactionFormData | TransferFormData | null;
   deleteDetails: DeleteDetails;
   transferFrom: string;
   transferTo: string;
@@ -89,7 +90,7 @@ export interface TransactionRowView {
   longDate: string;
   dateKey: string;
   ariaLabel: string;
-  editPayload: TransactionFormData | ExchangeFormData | null;
+  editPayload: TransactionFormData | TransferFormData | null;
   deleteDetails: DeleteDetails;
   convertToRecurringHref: string;
   amountSent: string;
@@ -210,6 +211,26 @@ function transferCounterparty(transaction: TransactionOutput, transferIn: boolea
   return `${transferIn ? 'From' : 'To'} ${other}`;
 }
 
+function transferPayload(transaction: TransactionOutput, dateKey: string): TransferFormData | null {
+  if (!transaction.toAccount) return null;
+  return {
+    id: transaction.id,
+    type: 'transfer',
+    title: transaction.description ?? '',
+    amount: transaction.amount,
+    currency: transaction.currency,
+    ...(isExchange(transaction) && {
+      to_amount: receivedAmount(transaction),
+      to_currency: receivedCurrency(transaction),
+    }),
+    account_id: transaction.account.id,
+    account_name: transaction.account.name,
+    to_account_id: transaction.toAccount.id,
+    to_account_name: transaction.toAccount.name,
+    transaction_date: dateKey,
+  };
+}
+
 export interface TransactionRowOptions {
   /** Read the row from this account's side: transfers into it count as money in */
   ledgerAccountId?: string;
@@ -250,21 +271,9 @@ export function buildTransactionRow(
   const createdByName = transaction.created_by_user_name ?? '';
   const fullAmount = formatCurrency(amount, rowCurrency);
 
-  const editPayload: TransactionFormData | ExchangeFormData | null = exchange
-    ? {
-        id: transaction.id,
-        type: 'transfer',
-        title: transaction.description ?? '',
-        amount: transaction.amount,
-        currency: transaction.currency,
-        to_amount: receivedAmount(transaction),
-        to_currency: receivedCurrency(transaction),
-        account_id: transaction.account.id,
-        to_account_id: transaction.toAccount?.id ?? '',
-        transaction_date: dateKey,
-      }
-    : transaction.type === 'transfer'
-      ? null
+  const editPayload: TransactionFormData | TransferFormData | null =
+    transaction.type === 'transfer'
+      ? transferPayload(transaction, dateKey)
       : {
           id: transaction.id,
           type: transaction.type,
@@ -318,6 +327,14 @@ export function buildTransactionRow(
       amount: transaction.amount,
       currency: transaction.currency,
       transaction_date: dateKey,
+      ...(isTransfer &&
+        transaction.toAccount && {
+          transfer: {
+            from: accountName,
+            to: transaction.toAccount.name,
+            amount: exchangePair || fullAmount,
+          },
+        }),
     },
     convertToRecurringHref: convertToRecurringHref(transaction, title, dateKey),
     amountSent: exchangeAmounts?.sent ?? '',

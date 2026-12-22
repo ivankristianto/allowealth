@@ -19,7 +19,7 @@ import type { AccountType, Currency } from '@/lib/types/account';
 import { deriveAccountClass } from '@/lib/types/account';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { cardBalancesOnDay, syncCardBalances } from './card-balance.service';
-import { moveTransferBalances } from './transfer-balances';
+import { applyTransferInTx } from './transfer-balances';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { decimalCompare } from '@/lib/utils/decimal';
 import { isStatementDate } from '@/lib/finance/card-cycles';
@@ -789,16 +789,16 @@ export class AccountService {
       })
       .run();
 
-    const moved = moveTransferBalances(
+    const moved = applyTransferInTx(
       tx,
       workspaceId,
       {
-        apply: {
-          fromId,
-          toId,
-          sent: transfer.amount,
-          received: exchange?.toAmount ?? transfer.amount,
-        },
+        id: transactionId,
+        account_id: fromId,
+        to_account_id: toId,
+        amount: transfer.amount,
+        to_amount: exchange?.toAmount ?? null,
+        created_at: now,
       },
       (id) =>
         id === fromId ? `Transfer to ${toAccount.name}` : `Transfer from ${fromAccount.name}`,

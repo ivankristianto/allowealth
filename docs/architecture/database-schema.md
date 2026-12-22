@@ -2,7 +2,7 @@
 
 # Database schema reference
 
-44 tables and 82 foreign keys, read from the Drizzle schema. Design notes and conventions live in [004-database-schema.md](004-database-schema.md). The drawn diagrams are in `database-schema.html` in this folder.
+44 tables and 83 foreign keys, read from the Drizzle schema. Design notes and conventions live in [004-database-schema.md](004-database-schema.md). The drawn diagrams are in `database-schema.html` in this folder.
 
 Each diagram shows one group with its key columns and every foreign key it holds. A table from another group appears without columns. Every column is listed in the tables under the diagram.
 
@@ -213,6 +213,7 @@ erDiagram
   workspaces ||--o{ account_categories : "workspace_id"
   users ||--o{ account_categories : "created_by_user_id"
   accounts ||--o{ account_history : "account_id"
+  transactions |o--o{ account_history : "transaction_id"
   workspaces ||--o{ account_update_reminders : "workspace_id"
   users ||--o{ account_update_reminders : "created_by_user_id"
   accounts ||--o{ account_update_reminders : "account_id"
@@ -235,6 +236,7 @@ erDiagram
   account_history {
     text id PK
     text account_id FK
+    text transaction_id FK
   }
   account_update_reminders {
     text id PK
@@ -309,9 +311,12 @@ erDiagram
 | `account_id` | text | no |  | FK → `accounts`, cascade |
 | `balance` | decimal as text | no |  |  |
 | `notes` | text | yes |  |  |
+| `transaction_id` | text | yes |  | FK → `transactions`, set null |
+| `balance_change` | text | yes |  |  |
+| `transfer_side` | from \| to | yes |  |  |
 | `recorded_at` | timestamp | no | now |  |
 
-3 indexes. Composite or unique: `(account_id, recorded_at)`.
+4 indexes. Composite or unique: `(account_id, recorded_at)`.
 
 ### `account_update_reminders`
 

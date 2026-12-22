@@ -339,12 +339,15 @@ paths:
   /api/accounts/transfer/{id}:
     put:
       tags: [Accounts]
-      summary: Edit an exchange between currencies
+      summary: Edit a transfer or an exchange
       description: >-
-        Change the accounts, the amount sent and the amount received of an exchange (a
-        transfer between accounts in different currencies). The previous balance movement is
-        reversed and the new one applied in one database transaction. The two accounts must
-        still use different currencies.
+        Change the accounts, amounts, date and note of a transfer. The balance movement the
+        transfer recorded is reversed and the new one applied in one database transaction.
+        Between accounts in different currencies the result is an exchange and `toAmount` is
+        required; between accounts in the same currency `toAmount` is rejected. A transfer that
+        never moved balances (CSV import or `POST /api/transactions`) moves none here either and
+        cannot become an exchange. A card payment keeps the bill it names while the card is the
+        same and the date is after the statement date.
       security:
         - sessionAuth: []
       parameters:
@@ -355,7 +358,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [fromAccountId, toAccountId, amount, toAmount]
+              required: [fromAccountId, toAccountId, amount]
               properties:
                 fromAccountId:
                   type: string
@@ -368,13 +371,21 @@ paths:
                 toAmount:
                   type: string
                   pattern: '^\d{1,15}(\.\d{1,2})?$'
-                  description: Amount received, in the destination currency
+                  description: >-
+                    Amount received in the destination currency. Required when the two accounts
+                    use different currencies, rejected otherwise.
                 notes:
                   type: string
                   maxLength: 500
+                transactionDate:
+                  type: string
+                  format: date
+                  description: >-
+                    Date in YYYY-MM-DD, not later than today in the workspace timezone. Keeps the
+                    current date when omitted.
       responses:
         '200':
-          description: Exchange updated
+          description: Transfer updated
           content:
             application/json:
               schema:
@@ -393,12 +404,15 @@ paths:
                         type: string
                       toAmount:
                         type: string
+                        description: Present for an exchange between currencies
                       transactionId:
                         type: string
         '400':
           description: >-
-            Invalid body, the transaction is not an exchange, same source and destination,
-            accounts in the same currency, or a deactivated account (code ACCOUNT_CLOSED)
+            Invalid body, the transaction is not a transfer, same source and destination, a
+            missing `toAmount` between different currencies, a `toAmount` between the same
+            currency, a future date, or a deactivated account on either side before or after the
+            change (code ACCOUNT_CLOSED)
           content:
             application/json:
               schema:

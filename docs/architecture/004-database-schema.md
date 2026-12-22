@@ -84,6 +84,7 @@ erDiagram
   accounts ||--o{ account_rate_steps : "account_id"
   accounts ||--o{ schedule_receipts : "account_id"
   transactions ||--o| schedule_receipts : "transaction_id"
+  transactions |o--o{ account_history : "transaction_id"
 ```
 
 Things the diagram shows that are easy to miss:
@@ -92,6 +93,16 @@ Things the diagram shows that are easy to miss:
   `accounts.balance`. Balances change through `AccountService.updateBalance` or
   `AccountService.transfer`, which append to `account_history`. A transfer transaction sets
   `account_id` (source) and `to_account_id` and has no category.
+- **A history row links to the transfer that wrote it.** `account_history.transaction_id` and
+  `balance_change` (signed, in the account's currency) record what a transfer moved, and
+  `transfer_side` which side the account was on, so an account that later switches between asset
+  and debt keeps the direction it was recorded with. Editing or
+  deleting the transfer reverses exactly that. A transfer from a CSV import or
+  `POST /api/transactions` has no linked rows because it never moved a balance, so changing it
+  moves none. A row without `transaction_id` is a balance someone set. A correction to an earlier
+  transfer rewrites the linked rows that follow it and stops at the first balance someone set.
+  Rows noted `Exchange edited` or `Exchange deleted` from before migration 0023 have no link and
+  count as set balances here.
 - **A holding is an account.** Bonds and time deposits are rows in `accounts`. The investment
   schedule adds a 1:1 side table, `account_schedules`, keyed by `account_id`, so `accounts` has
   no schedule columns. Overrides (one hand-typed amount per account and month) and rate steps

@@ -170,7 +170,7 @@ Record money moved between your own accounts:
 5. Add a description (optional).
 6. Click **Transfer**.
 
-The transfer creates two linked transactions: an expense from the source account and an income to the destination account.
+A transfer is one entry that shows in both accounts. It is not income or an expense, so it does not appear in the Transactions list. To fix or delete one, see [Edit or Delete a Transfer](/end-users/accounts#edit-or-delete-a-transfer).
 
 ## Pagination
 
@@ -199,7 +199,7 @@ Transaction lists paginate when you have more than 25 records. Use the paginatio
 ### Cannot Edit Transaction
 
 1. Verify you have permission (admins can edit all; members edit their own).
-2. Check if the transaction is part of a transfer (edit from the Accounts page).
+2. Check if the transaction is part of a transfer (open it from the account's page or the Dashboard).
 3. Confirm the account remains open.
 
 ### Duplicate Transactions

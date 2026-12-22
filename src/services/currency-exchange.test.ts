@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { resetCacheManager } from '@/lib/cache';
 import { AccountService } from './account.service';
-import { ExchangeService } from './exchange.service';
+import { TransferService } from './transfer.service';
 import { EXCHANGE_IMPORT_MESSAGE, TransactionService } from './transaction.service';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { ServiceError } from './service-errors';
@@ -10,7 +10,7 @@ import { createFinanceFixture, type FinanceFixture } from './test-helpers/financ
 describe('exchange between currencies', () => {
   let fixture: FinanceFixture;
   let accounts: AccountService;
-  let exchanges: ExchangeService;
+  let exchanges: TransferService;
   let transactions: TransactionService;
   let today: string;
   let usd: string;
@@ -33,7 +33,7 @@ describe('exchange between currencies', () => {
     resetCacheManager();
     fixture = createFinanceFixture();
     accounts = new AccountService(fixture.memory.db);
-    exchanges = new ExchangeService(fixture.memory.db);
+    exchanges = new TransferService(fixture.memory.db);
     transactions = new TransactionService(fixture.memory.db);
     today = await new WorkspaceMetaService(fixture.memory.db).getWorkspaceToday(
       fixture.workspaceId

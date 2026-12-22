@@ -79,16 +79,18 @@ export interface TransactionFormData {
   transaction_date: string;
 }
 
-export interface ExchangeFormData {
+export interface TransferFormData {
   id: string;
   type: 'transfer';
   title: string;
   amount: string;
   currency: string;
-  to_amount: string;
-  to_currency: string;
+  to_amount?: string;
+  to_currency?: string;
   account_id: string;
+  account_name: string;
   to_account_id: string;
+  to_account_name: string;
   transaction_date: string;
 }
 

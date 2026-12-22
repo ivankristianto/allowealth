@@ -494,6 +494,9 @@ describe('TransactionService', () => {
       (mockDb.query.accounts.findFirst as any).mockResolvedValueOnce(
         createMockAccount({ id: 'account-3', currency: 'USD' })
       );
+      const noRows = () => ({ from: () => ({ where: () => Promise.resolve([]) }) });
+      (mockDb.select as any).mockImplementationOnce(noRows);
+      (mockDb as any).selectDistinct = mock(noRows);
 
       await expect(
         transactionService.update('txn-1', 'user-1', {
@@ -513,6 +516,9 @@ describe('TransactionService', () => {
       );
 
       (mockDb.query.transactions.findFirst as any).mockResolvedValueOnce(transactionWithRelations);
+      (mockDb.select as any).mockReturnValueOnce({
+        from: () => ({ where: () => Promise.resolve([transactionWithRelations]) }),
+      });
 
       const result = await transactionService.delete('txn-1', 'user-1');
 

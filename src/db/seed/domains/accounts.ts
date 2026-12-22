@@ -139,7 +139,14 @@ export async function seedAccounts(
 
 type LedgerRow = Pick<
   typeof transactions.$inferSelect,
-  'account_id' | 'to_account_id' | 'type' | 'amount' | 'to_amount' | 'transaction_date'
+  | 'id'
+  | 'account_id'
+  | 'to_account_id'
+  | 'type'
+  | 'amount'
+  | 'to_amount'
+  | 'transaction_date'
+  | 'created_at'
 >;
 
 const toCents = (amount: string | null) => Math.round(Number(amount ?? '0') * 100);
@@ -195,15 +202,19 @@ export async function seedAccountHistory(
   const depositPlacedOn = await depositPlacementDates();
   const ledger: LedgerRow[] = await db
     .select({
+      id: transactions.id,
       account_id: transactions.account_id,
       to_account_id: transactions.to_account_id,
       type: transactions.type,
       amount: transactions.amount,
       to_amount: transactions.to_amount,
       transaction_date: transactions.transaction_date,
+      created_at: transactions.created_at,
     })
     .from(transactions)
-    .where(isNull(transactions.deleted_at));
+    .where(isNull(transactions.deleted_at))
+    .orderBy(transactions.created_at, transactions.id);
+  const accountNames = new Map([...accountMap].map(([name, id]) => [id, name]));
 
   for (const [accountName, accountId] of accountMap.entries()) {
     const accountConfig = configs.get(accountName);
@@ -234,6 +245,41 @@ export async function seedAccountHistory(
         .where(eq(accounts.id, accountId));
     }
 
+    const ledgerBalanceAt = (at: Date) =>
+      roundAmount(
+        (currentCents -
+          changes
+            .filter((change) => change.at > at.getTime())
+            .reduce((sum, change) => sum + change.cents, 0)) /
+          100,
+        accountConfig.currency
+      );
+    const tracksLedger = options.followLedger && followsLedger(accountConfig);
+
+    for (const row of ledger) {
+      const leaving = row.account_id === accountId;
+      if (row.type !== 'transfer' || (!leaving && row.to_account_id !== accountId)) continue;
+      const cents = balanceChangeCents(row, accountId, isDebt);
+      const otherName = accountNames.get((leaving ? row.to_account_id : row.account_id) ?? '');
+      const monthsAgo =
+        (now.getUTCFullYear() - row.created_at.getUTCFullYear()) * 12 +
+        now.getUTCMonth() -
+        row.created_at.getUTCMonth();
+      await db.insert(accountHistory).values({
+        id: seedId(),
+        account_id: accountId,
+        balance: tracksLedger
+          ? ledgerBalanceAt(row.created_at)
+          : seedAmount(calculateHistoricalBalance(accountConfig, monthsAgo, 1), accountConfig),
+        notes: `Transfer ${leaving ? 'to' : 'from'} ${otherName}`,
+        recorded_at: row.created_at,
+        transaction_id: row.id,
+        balance_change: roundAmount(cents / 100, accountConfig.currency),
+        transfer_side: leaving ? 'from' : 'to',
+      });
+      historyCount++;
+    }
+
     for (let monthsAgo = monthCount - 1; monthsAgo >= 0; monthsAgo--) {
       const monthDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, 1));
       const lastDay = new Date(
@@ -258,24 +304,16 @@ export async function seedAccountHistory(
         const placedOn = depositPlacedOn.get(accountId);
         if (placedOn && recordedAt.toISOString().slice(0, 10) < placedOn) continue;
 
-        const balance =
-          options.followLedger && followsLedger(accountConfig)
-            ? roundAmount(
-                (currentCents -
-                  changes
-                    .filter((change) => change.at > recordedAt.getTime())
-                    .reduce((sum, change) => sum + change.cents, 0)) /
-                  100,
-                accountConfig.currency
-              )
-            : seedAmount(
-                calculateHistoricalBalance(
-                  accountConfig,
-                  monthsAgo,
-                  1 - spread + seedRandom() * spread * 2
-                ),
-                accountConfig
-              );
+        const balance = tracksLedger
+          ? ledgerBalanceAt(recordedAt)
+          : seedAmount(
+              calculateHistoricalBalance(
+                accountConfig,
+                monthsAgo,
+                1 - spread + seedRandom() * spread * 2
+              ),
+              accountConfig
+            );
         await db.insert(accountHistory).values({
           id: seedId(),
           account_id: accountId,
