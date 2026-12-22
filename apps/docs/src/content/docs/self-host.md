@@ -220,7 +220,7 @@ When an update has migrations to apply, the container first writes a copy of the
 
 The volume needs free space for one more copy of the database, plus room for the migration itself. The five newest copies are kept.
 
-To go back to a copy, stop the app, put the copy in place and start the release that made it:
+To go back to a copy, stop the app, put the copy in place and start the release you ran before the update. The new release would migrate the copy again.
 
 ```bash
 docker compose -f docker/docker-compose.prod.yml stop app
@@ -237,6 +237,8 @@ docker run --rm -v allowealth-data:/data busybox sh -c '
   if [ -f "allowealth.db-wal.$backup" ]; then cp "allowealth.db-wal.$backup" allowealth.db-wal; fi
   chown 1000:1000 allowealth.db*
 '
+
+# The version you ran before the update
 APP_IMAGE_TAG=vX.Y.Z docker compose -f docker/docker-compose.prod.yml up -d
 ```
 
@@ -259,6 +261,8 @@ To pin to a known-good release instead of tracking `:latest`, set `APP_IMAGE_TAG
 ## Database management
 
 ### Run migrations manually
+
+This applies pending migrations without the checked backup that a container start makes.
 
 ```bash
 docker exec allowealth-app bun run src/db/migrate.ts

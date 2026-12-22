@@ -115,7 +115,7 @@ Important:
 1. It compares the newest applied migration with the newest one in the release. If nothing is pending, it does nothing else. A database from a newer release counts as up to date.
 2. It checks the free space, writes the backup with `VACUUM INTO` under a `.partial` name, runs `PRAGMA integrity_check` and renames the file. A failure removes the partial file and stops the start.
 3. It keeps the five newest `pre-migration` backups and removes older ones with their `-wal` and `-shm` files.
-4. It applies all pending migrations in one transaction and waits up to 30 seconds for the write lock.
+4. It takes the write lock, waiting up to 30 seconds, then reads which migrations are applied and runs the rest in that same transaction. Two containers that start together apply each migration once.
 
 Another process can use the database the whole time. Its writes continue during the backup, so the backup does not contain writes made after it started. Its writes wait while the migration transaction runs and fail after the server's five-second `busy_timeout`. A migration that needs longer than that on a production-sized copy needs the old container stopped first.
 

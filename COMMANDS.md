@@ -64,7 +64,7 @@ Once the Docker stack is running, you can run database operations inside the con
 
 | Command                                                | Description                                                    |
 | ------------------------------------------------------ | -------------------------------------------------------------- |
-| `docker exec allowealth-app bun run src/db/migrate.ts` | Apply pending SQLite migrations                                |
+| `docker exec allowealth-app bun run src/db/migrate.ts` | Apply pending SQLite migrations, without a backup              |
 | `bun run docker:seed -- --yes`                         | Seed demo data into a Docker volume (see guard below)          |
 | `docker compose -f docker/docker-compose.yml down -v`  | Reset database from scratch (removes `allowealth-data` volume) |
 

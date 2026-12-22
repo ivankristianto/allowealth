@@ -6,6 +6,7 @@ import { hasPendingMigrations, MIGRATIONS_DIR, runSqliteMigrations } from './mig
 
 const BACKUPS_TO_KEEP = 5;
 const PARTIAL_SUFFIX = '.partial';
+const ABANDONED_AFTER_MS = 60 * 60 * 1000;
 
 function fileSize(path: string): number {
   return existsSync(path) ? statSync(path).size : 0;
@@ -26,7 +27,7 @@ function backupTimestamp(now: Date): string {
   return `${date.replaceAll('-', '')}-${time.slice(0, 8).replaceAll(':', '')}`;
 }
 
-export function removeOldBackups(dbPath: string): void {
+export function removeOldBackups(dbPath: string, newBackupPath: string): void {
   const dir = dirname(dbPath);
   const name = basename(dbPath);
   const databases = new Map<string, number>();
@@ -37,13 +38,14 @@ export function removeOldBackups(dbPath: string): void {
     if (!timestamp) continue;
     const source = file.slice(0, -`.pre-migration-${timestamp}`.length);
     const path = join(dir, file);
-    if (source === name) databases.set(timestamp, statSync(path).mtimeMs);
+    if (source === name && path !== newBackupPath) databases.set(timestamp, statSync(path).mtimeMs);
     if (source === `${name}-wal` || source === `${name}-shm`) sidecars.push({ timestamp, path });
   }
 
   const newestFirst = [...databases].sort(([, a], [, b]) => b - a).map(([timestamp]) => timestamp);
-  const kept = new Set(newestFirst.slice(0, BACKUPS_TO_KEEP));
-  for (const timestamp of newestFirst.slice(BACKUPS_TO_KEEP)) {
+  const olderToKeep = BACKUPS_TO_KEEP - 1;
+  const kept = new Set(newestFirst.slice(0, olderToKeep));
+  for (const timestamp of newestFirst.slice(olderToKeep)) {
     rmSync(`${dbPath}.pre-migration-${timestamp}`);
   }
   for (const { timestamp, path } of sidecars) {
@@ -51,20 +53,20 @@ export function removeOldBackups(dbPath: string): void {
   }
 }
 
-function removePartialBackups(dbPath: string): void {
+function removeAbandonedBackups(dbPath: string): void {
   const prefix = `${basename(dbPath)}.pre-migration-`;
   for (const file of readdirSync(dirname(dbPath))) {
-    if (file.startsWith(prefix) && file.endsWith(PARTIAL_SUFFIX)) {
-      deleteSqliteDatabase(join(dirname(dbPath), file));
-    }
+    if (!file.startsWith(prefix) || !file.endsWith(PARTIAL_SUFFIX)) continue;
+    const path = join(dirname(dbPath), file);
+    if (Date.now() - statSync(path).mtimeMs > ABANDONED_AFTER_MS) deleteSqliteDatabase(path);
   }
 }
 
 export function backUpBeforeMigration(dbPath: string, now = new Date()): string {
   const backupPath = `${dbPath}.pre-migration-${backupTimestamp(now)}`;
-  const partialPath = `${backupPath}${PARTIAL_SUFFIX}`;
+  const partialPath = `${backupPath}.${crypto.randomUUID()}${PARTIAL_SUFFIX}`;
 
-  removePartialBackups(dbPath);
+  removeAbandonedBackups(dbPath);
   assertRoomForBackup(dbPath);
   try {
     backupDatabase(dbPath, partialPath);
@@ -74,7 +76,7 @@ export function backUpBeforeMigration(dbPath: string, now = new Date()): string 
     deleteSqliteDatabase(partialPath);
     throw error;
   }
-  removeOldBackups(dbPath);
+  removeOldBackups(dbPath, backupPath);
   return backupPath;
 }
 

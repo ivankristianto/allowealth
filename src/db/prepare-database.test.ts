@@ -122,12 +122,17 @@ describe('prepareDatabase', () => {
 
   it('clears a partial backup left by a stopped container', () => {
     runSqliteMigrations(dbPath, oldRelease);
-    writeFileSync(`${dbPath}.pre-migration-20260101-000000.partial`, 'half');
+    const abandoned = `${dbPath}.pre-migration-20260101-000000.a.partial`;
+    const inProgress = `${dbPath}.pre-migration-20260101-000001.b.partial`;
+    writeFileSync(abandoned, 'half');
+    utimesSync(abandoned, 1, 1);
+    writeFileSync(inProgress, 'half');
 
     prepareDatabase(dbPath, newRelease);
 
-    expect(backups()).toHaveLength(1);
-    expect(backups()[0]).not.toEndWith('.partial');
+    expect(existsSync(abandoned)).toBe(false);
+    expect(existsSync(inProgress)).toBe(true);
+    expect(backups()).toHaveLength(2);
   });
 
   it('backs up and migrates while another process keeps writing', async () => {
@@ -169,6 +174,60 @@ describe('prepareDatabase', () => {
   });
 });
 
+describe('starting while another process holds the database', () => {
+  const HOLD_LOCK = `const { Database } = require('bun:sqlite');
+    const db = new Database(process.argv[1]);
+    db.run('BEGIN IMMEDIATE');
+    console.log('locked');
+    Bun.sleepSync(1500);
+    db.run('COMMIT');`;
+  const PREPARE = `const { prepareDatabase } = await import(process.argv[1]);
+    prepareDatabase(process.argv[2], process.argv[3]);`;
+
+  it('waits for the write lock and applies each migration once across two containers', async () => {
+    const create = 'CREATE TABLE entries (id INTEGER PRIMARY KEY, body TEXT)';
+    const addOne = writeRelease('add-one', [create, "INSERT INTO entries (body) VALUES ('once')"]);
+    runSqliteMigrations(dbPath, oldRelease);
+    const holder = Bun.spawn(['bun', '-e', HOLD_LOCK, dbPath], { stdout: 'pipe' });
+    await holder.stdout.getReader().read();
+
+    const containers = [1, 2].map(() =>
+      Bun.spawn(
+        ['bun', '-e', PREPARE, join(import.meta.dir, 'prepare-database.ts'), dbPath, addOne],
+        {
+          stdout: 'ignore',
+          stderr: 'pipe',
+        }
+      )
+    );
+
+    expect(await Promise.all(containers.map((container) => container.exited))).toEqual([0, 0]);
+    expect(rowCount(dbPath)).toBe(1);
+    expect(rowCount(dbPath, '__drizzle_migrations')).toBe(2);
+  });
+
+  it('recovers a database that a crash left with a rollback journal', async () => {
+    runSqliteMigrations(dbPath, oldRelease);
+    const crash = Bun.spawn([
+      'bun',
+      '-e',
+      `const db = new (require('bun:sqlite').Database)(process.argv[1]);
+       db.run('PRAGMA cache_size = 1');
+       db.run('BEGIN');
+       for (let i = 0; i < 500; i++) db.run('INSERT INTO entries (body) VALUES (hex(randomblob(500)))');
+       process.kill(process.pid, 'SIGKILL');`,
+      dbPath,
+    ]);
+    await crash.exited;
+    expect(existsSync(`${dbPath}-journal`)).toBe(true);
+
+    prepareDatabase(dbPath, newRelease);
+
+    expect(rowCount(dbPath)).toBe(0);
+    expect(columns(dbPath)).toContain('note');
+  });
+});
+
 describe('removeOldBackups', () => {
   function addBackup(day: number, suffixes = ['']): void {
     for (const suffix of suffixes) {
@@ -182,7 +241,7 @@ describe('removeOldBackups', () => {
     for (const day of [1, 2, 3, 4, 5]) addBackup(day, ['', '-wal', '-shm']);
     for (const day of [6, 7]) addBackup(day);
 
-    removeOldBackups(dbPath);
+    removeOldBackups(dbPath, `${dbPath}.pre-migration-20260107-000000`);
 
     const kept = [3, 4, 5].flatMap((day) =>
       ['', '-shm', '-wal'].map((suffix) => `app.db${suffix}.pre-migration-2026010${day}-000000`)
@@ -196,6 +255,16 @@ describe('removeOldBackups', () => {
     );
   });
 
+  it('never removes the backup it just made, even when the others look newer', () => {
+    for (const day of [2, 3, 4, 5, 6]) addBackup(day);
+    addBackup(1);
+
+    removeOldBackups(dbPath, `${dbPath}.pre-migration-20260101-000000`);
+
+    expect(backups()).toHaveLength(5);
+    expect(backups()).toContain('app.db.pre-migration-20260101-000000');
+  });
+
   it('removes WAL files without a database and leaves other files alone', () => {
     addBackup(1, ['-wal', '-shm']);
     const manual = `${dbPath}.pre-v0.41.0-20261207`;
@@ -203,7 +272,7 @@ describe('removeOldBackups', () => {
     writeFileSync(manual, 'manual');
     writeFileSync(otherDatabase, 'other');
 
-    removeOldBackups(dbPath);
+    removeOldBackups(dbPath, `${dbPath}.pre-migration-20260102-000000`);
 
     expect(backups()).toEqual(['other.db.pre-migration-20260101-000000']);
     expect(readFileSync(manual, 'utf8')).toBe('manual');
