@@ -3,11 +3,15 @@
  * Every write reloads the page from the server, so no figure is computed in the browser.
  */
 import { setButtonLoading } from '@/lib/client-utils';
+import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import { csrfFetch } from '@/lib/csrf-client';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
+import { stripAmountFormatting, storedAmountInput } from '@/lib/formatting/amount-input';
+import { plainRate, rateError, rateInput, showRateError } from '@/lib/formatting/rate-input';
 import { fetchPartial, PartialRequestError } from '@/lib/islands/fetch-partial.client';
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
+import { initMonthSheet } from './ScheduleMonthSheet.client';
 
 const SCROLL_KEY = 'schedule-scroll';
 const TERM_FIELDS = [
@@ -22,6 +26,7 @@ const TERM_FIELDS = [
   'purchase_price',
   'payout_account_id',
 ] as const;
+const AMOUNT_TERMS = ['principal', 'purchase_price'] as const;
 
 interface ApiError {
   error?: { message?: string; details?: Array<{ message?: string }> };
@@ -30,13 +35,6 @@ interface ApiError {
 async function errorMessage(response: Response, fallback: string): Promise<string> {
   const body = (await response.json().catch(() => null)) as ApiError | null;
   return body?.error?.details?.[0]?.message ?? body?.error?.message ?? fallback;
-}
-
-/** Plain digits with a dot for decimals, from what a person types ("16.500.000" or "960,50"). */
-export function plainAmount(value: string, currency: string): string {
-  const trimmed = value.replace(/\s/g, '');
-  if (currency === 'IDR') return trimmed.replace(/\./g, '').replace(',', '.');
-  return trimmed.replace(/,/g, '');
 }
 
 /** Shows a form error and moves focus to the field at fault, or to the message when none is known. */
@@ -97,6 +95,7 @@ async function openCell(dialog: HTMLDialogElement, cell: HTMLElement): Promise<v
       params: { account_id: cell.dataset.accountId ?? '', month: cell.dataset.month ?? '' },
     });
     replaceWithSanitizedHtml(body, html);
+    wireCellAmounts(body);
   } catch (error) {
     const message =
       error instanceof PartialRequestError ? error.message : 'This month could not be loaded.';
@@ -105,6 +104,15 @@ async function openCell(dialog: HTMLDialogElement, cell: HTMLElement): Promise<v
   } finally {
     loading.hidden = true;
   }
+}
+
+export function wireCellAmounts(body: HTMLElement): void {
+  const currency = termsCurrency(
+    body.querySelector<HTMLElement>('[data-schedule-editor]')?.dataset.currency ?? ''
+  );
+  body
+    .querySelectorAll<HTMLInputElement>('form input[name="amount"]')
+    .forEach((input) => storedAmountInput(input, currency));
 }
 
 function editorOf(element: Element): HTMLElement | null {
@@ -127,7 +135,7 @@ async function saveOverride(form: HTMLFormElement): Promise<void> {
   const editor = editorOf(form);
   const input = form.querySelector<HTMLInputElement>('input[name="amount"]');
   if (!editor || !input) return;
-  const amount = plainAmount(input.value, editor.dataset.currency ?? 'IDR');
+  const amount = stripAmountFormatting(input.value, termsCurrency(editor.dataset.currency ?? ''));
   if (amount === '') {
     showError(
       form.querySelector('[data-override-error]'),
@@ -191,7 +199,70 @@ async function changeReceipt(button: HTMLElement): Promise<void> {
   await reload();
 }
 
-function openTerms(dialog: HTMLDialogElement, trigger: HTMLElement): void {
+function termsCurrency(code: string): Currency {
+  return isValidCurrency(code) ? code : 'IDR';
+}
+
+interface TermsNumbers {
+  showStoredIn: (currency: Currency) => void;
+  retypeIn: (currency: Currency) => void;
+}
+
+interface TermNumbers {
+  principal: string;
+  coupon_rate_pct: string | null;
+  purchase_price: string | null;
+}
+
+export function termNumbersToSend(
+  read: (name: string) => string,
+  currency: Currency
+): TermNumbers | { rateProblem: string } {
+  const rate = plainRate(read('coupon_rate_pct'));
+  const rateProblem = rate === '' ? null : rateError(rate, currency);
+  if (rateProblem) return { rateProblem };
+  return {
+    principal: stripAmountFormatting(read('principal'), currency),
+    coupon_rate_pct: rate || null,
+    purchase_price: stripAmountFormatting(read('purchase_price'), currency) || null,
+  };
+}
+
+export function attachTermsNumbers(form: HTMLFormElement): TermsNumbers {
+  const input = (name: string) => {
+    const control = form.elements.namedItem(name);
+    return control instanceof HTMLInputElement ? control : null;
+  };
+  const amounts = AMOUNT_TERMS.map(input)
+    .filter((field) => field !== null)
+    .map((field) => storedAmountInput(field, 'IDR'));
+  const rate = input('coupon_rate_pct');
+  return {
+    showStoredIn: (currency) => {
+      amounts.forEach((amount) => amount.showStored(amount.input.value, currency));
+      if (rate) rateInput(rate, currency);
+    },
+    retypeIn: (currency) => {
+      amounts.forEach((amount) => amount.retype(currency));
+      if (rate) rateInput(rate, currency);
+    },
+  };
+}
+
+function clearFieldErrors(form: HTMLFormElement): void {
+  form
+    .querySelectorAll('[aria-invalid="true"]')
+    .forEach((field) => field.setAttribute('aria-invalid', 'false'));
+  form
+    .querySelectorAll<HTMLInputElement>('[data-rate-input]')
+    .forEach((field) => showRateError(field, null));
+}
+
+function openTerms(
+  dialog: HTMLDialogElement,
+  trigger: HTMLElement,
+  numbers: TermsNumbers | null
+): void {
   const form = dialog.querySelector<HTMLFormElement>('[data-terms-form]');
   const title = dialog.querySelector<HTMLElement>('[data-terms-title]');
   const accountField = dialog.querySelector<HTMLElement>('[data-terms-account-field]');
@@ -220,8 +291,12 @@ function openTerms(dialog: HTMLDialogElement, trigger: HTMLElement): void {
       ? (accountSelect.selectedOptions[0]?.textContent?.match(/\((\w{3})\)\s*$/)?.[1] ?? '')
       : '');
   limitPayoutAccounts(form, currencyOf());
+  numbers?.showStoredIn(termsCurrency(currencyOf()));
   if (!terms && accountSelect instanceof HTMLSelectElement) {
-    accountSelect.onchange = () => limitPayoutAccounts(form, currencyOf());
+    accountSelect.onchange = () => {
+      limitPayoutAccounts(form, currencyOf());
+      numbers?.retypeIn(termsCurrency(currencyOf()));
+    };
   }
   const payout = form.elements.namedItem('payout_account_id');
   const suggested = form.querySelector<HTMLElement>('[data-payout-suggested]');
@@ -235,6 +310,7 @@ function openTerms(dialog: HTMLDialogElement, trigger: HTMLElement): void {
     delete payout.dataset.chosen;
   }
   dialog.querySelector('[data-terms-error]')?.classList.add('hidden');
+  clearFieldErrors(form);
   trigger.focus();
   dialog.showModal();
 }
@@ -303,7 +379,7 @@ function limitPayoutAccounts(form: HTMLFormElement, currency: string): void {
   if (payout.selectedOptions[0]?.disabled) payout.value = '';
 }
 
-async function saveTerms(form: HTMLFormElement): Promise<void> {
+export async function saveTerms(form: HTMLFormElement): Promise<void> {
   const data = new FormData(form);
   const accountSelect = form.elements.namedItem('account_id');
   const accountId =
@@ -317,16 +393,26 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
     );
     return;
   }
-  const currency =
+  const currency = termsCurrency(
     form.dataset.currency ||
-    (accountSelect instanceof HTMLSelectElement
-      ? (accountSelect.selectedOptions[0]?.textContent?.match(/\((\w{3})\)\s*$/)?.[1] ?? 'IDR')
-      : 'IDR');
+      (accountSelect instanceof HTMLSelectElement
+        ? (accountSelect.selectedOptions[0]?.textContent?.match(/\((\w{3})\)\s*$/)?.[1] ?? '')
+        : '')
+  );
   const text = (name: string) => String(data.get(name) ?? '').trim();
   const payoutField = form.elements.namedItem('payout_account_id');
   const payoutSelect = payoutField instanceof HTMLSelectElement ? payoutField : null;
   const optional = (name: string) => text(name) || null;
-  const amount = (name: string) => plainAmount(text(name), currency) || null;
+  clearFieldErrors(form);
+  const numbers = termNumbersToSend(text, currency);
+  if ('rateProblem' in numbers) {
+    const rateField = form.elements.namedItem('coupon_rate_pct');
+    if (rateField instanceof HTMLInputElement) {
+      showRateError(rateField, numbers.rateProblem);
+      rateField.focus();
+    }
+    return;
+  }
 
   const failure = await send(
     `/api/accounts/${accountId}/schedule`,
@@ -334,13 +420,13 @@ async function saveTerms(form: HTMLFormElement): Promise<void> {
     {
       instrument_group: text('instrument_group'),
       frequency: text('frequency'),
-      principal: amount('principal') ?? '',
-      coupon_rate_pct: optional('coupon_rate_pct')?.replace(',', '.') ?? null,
+      principal: numbers.principal,
+      coupon_rate_pct: numbers.coupon_rate_pct,
       purchase_date: text('purchase_date'),
       maturity_date: optional('maturity_date'),
       first_payment_date: optional('first_payment_date'),
       disposed_on: optional('disposed_on'),
-      purchase_price: amount('purchase_price'),
+      purchase_price: numbers.purchase_price,
       payout_account_id: payoutSelect
         ? payoutToSend(
             payoutSelect.value,
@@ -491,9 +577,12 @@ function initSchedulePage(signal: AbortSignal): void {
   if (!page) return;
   restoreScroll();
   scrollToLinkedHolding(page);
+  initMonthSheet(signal);
 
   const cellDialog = document.querySelector<HTMLDialogElement>('#schedule-cell-modal');
   const termsDialog = document.querySelector<HTMLDialogElement>('#schedule-terms-modal');
+  const termsForm = termsDialog?.querySelector<HTMLFormElement>('[data-terms-form]');
+  const termsNumbers = termsForm ? attachTermsNumbers(termsForm) : null;
   const table = page.querySelector<HTMLTableElement>('[data-schedule-table]');
   if (table) ensureTabStop(table);
   const scroller = page.querySelector<HTMLElement>('[data-schedule-scroll]');
@@ -514,7 +603,7 @@ function initSchedulePage(signal: AbortSignal): void {
       if (edit && termsDialog) {
         edit.closest<HTMLElement>('[popover]')?.hidePopover();
         edit.closest<HTMLDialogElement>('#schedule-cell-modal')?.close();
-        return openTerms(termsDialog, edit);
+        return openTerms(termsDialog, edit, termsNumbers);
       }
       const reset = target.closest<HTMLElement>('[data-override-reset]');
       if (reset) return void resetOverride(reset);

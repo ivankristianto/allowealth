@@ -1,9 +1,36 @@
 import { describe, expect, test } from 'bun:test';
+import { AVAILABLE_CURRENCIES } from '@/lib/constants/currency';
 import {
   stripAmountFormatting,
   formatAmountForDisplay,
   formatAmountForTyping,
+  formatStoredAmount,
 } from './amount-input';
+
+describe('formatStoredAmount', () => {
+  test('groups a stored amount and keeps every stored decimal, so it saves back unchanged', () => {
+    for (const [stored, currency, shown] of [
+      ['30000000.5', 'IDR', '30.000.000,5'],
+      ['1000.5', 'JPY', '1,000.5'],
+      ['0.5', 'KRW', '0.5'],
+      ['999999999999999.99', 'USD', '999,999,999,999,999.99'],
+      ['1200.00', 'EUR', '1.200'],
+    ] as const) {
+      expect(formatStoredAmount(stored, currency)).toBe(shown);
+      expect(stripAmountFormatting(shown, currency)).toBe(stored.replace(/\.?0+$/, ''));
+    }
+    expect(formatStoredAmount('', 'IDR')).toBe('');
+  });
+
+  test('every currency gets back exactly the amount it stored', () => {
+    for (const currency of AVAILABLE_CURRENCIES) {
+      for (const stored of ['0.01', '1000.05', '1234567.5', '999999999999999.99', '42']) {
+        const shown = formatStoredAmount(stored, currency);
+        expect(stripAmountFormatting(shown, currency)).toBe(stored);
+      }
+    }
+  });
+});
 
 describe('stripAmountFormatting', () => {
   describe('IDR (thousands=".", decimal=",")', () => {

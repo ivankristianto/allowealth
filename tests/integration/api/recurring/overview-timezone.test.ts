@@ -114,7 +114,15 @@ async function renderRecurring({
 
     const occurrences = dueDates.map(pendingOccurrence);
     getTimezone.mockResolvedValue(timeZone);
-    findPending.mockResolvedValue({ occurrences, total: occurrences.length });
+    findPending.mockImplementation(async (_workspaceId, filters) => {
+      const inRange = occurrences.filter(
+        (occurrence) =>
+          occurrence.due_date.startsWith(filters?.month ?? '') &&
+          occurrence.due_date >= (filters?.due_from ?? '') &&
+          occurrence.due_date <= (filters?.due_before ?? '9999-12-31')
+      );
+      return { occurrences: inRange, total: inRange.length };
+    });
     getCalendarData.mockResolvedValue([]);
     hasTemplates.mockResolvedValue(true);
     findTemplates.mockResolvedValue({ templates: [], total: 0, page: 1, limit: 10 });
@@ -163,7 +171,7 @@ async function renderRecurring({
       queriedMonths: findPending.mock.calls
         .filter(([, filters]) => filters?.month !== undefined)
         .map(([workspaceId, filters]) => ({ workspaceId, month: filters?.month })),
-      upcomingFrom: findPending.mock.calls.flatMap(([, filters]) => filters?.due_from ?? []),
+      rangeStarts: findPending.mock.calls.flatMap(([, filters]) => filters?.due_from ?? []).sort(),
     };
   } finally {
     setSystemTime();
@@ -178,6 +186,7 @@ describe('Recurring overview workspace dates', () => {
       month: '2026-11',
       monthLabel: 'November 2026',
       nextMonth: '2026-12',
+      carryMonth: '2026-10',
     },
     {
       timeZone: 'Pacific/Pago_Pago',
@@ -185,16 +194,17 @@ describe('Recurring overview workspace dates', () => {
       month: '2026-10',
       monthLabel: 'October 2026',
       nextMonth: '2026-11',
+      carryMonth: '2026-09',
     },
   ])('defaults to the workspace month at $instant in $timeZone', async (fixture) => {
-    const { month, monthLabel, nextMonth } = fixture;
-    const { pageHtml, queueHtml, queriedMonths, upcomingFrom } = await renderRecurring(fixture);
+    const { month, monthLabel, nextMonth, carryMonth } = fixture;
+    const { pageHtml, queueHtml, queriedMonths, rangeStarts } = await renderRecurring(fixture);
 
     expect(pageHtml).toContain(`data-initial-month="${month}"`);
     expect(queueHtml).toContain(`Pending items in ${monthLabel}`);
     const query = { workspaceId: WORKSPACE_ID, month };
     expect(queriedMonths).toEqual([query, query]);
-    expect(upcomingFrom).toEqual([`${nextMonth}-01`]);
+    expect(rangeStarts).toEqual([`${carryMonth}-01`, `${carryMonth}-01`, `${nextMonth}-01`]);
   });
 
   test.each([
@@ -216,6 +226,23 @@ describe('Recurring overview workspace dates', () => {
       expect(html).toContain('1 overdue');
       expect(html).toContain('1 due today');
       expect(html).toContain('1 scheduled');
+    }
+  });
+});
+
+describe('Recurring overview carried occurrences', () => {
+  test("lists last month's pending occurrence as overdue on both paths", async () => {
+    const { pageHtml, queueHtml } = await renderRecurring({
+      timeZone: 'UTC',
+      instant: '2026-03-15T10:00:00Z',
+      dueDates: ['2026-02-20', '2026-03-20'],
+    });
+
+    const pageQueue = between(pageHtml, 'id="recurring-list-view"', 'id="recurring-calendar-view"');
+    for (const html of [pageQueue, queueHtml]) {
+      expect(html).toContain('1 overdue');
+      expect(html).toContain('1 scheduled');
+      expect(html).toContain('data-occurrence-id="pending-2026-02-20"');
     }
   });
 });

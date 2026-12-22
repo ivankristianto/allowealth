@@ -12,3 +12,7 @@ export function upcomingMonths(currentMonth: string): string[] {
 export function occurrenceLookaheadEnd(todayIso: string): string {
   return lastDayOfMonth(addMonths(monthOfDate(todayIso), RECURRING_LOOKAHEAD_MONTHS));
 }
+
+export function openBillsCarryMonth(currentMonth: string): string {
+  return addMonths(currentMonth, -1);
+}

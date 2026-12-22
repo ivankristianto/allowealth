@@ -3,7 +3,13 @@ import { alias } from 'drizzle-orm/sqlite-core';
 import type Decimal from 'decimal.js';
 import { nanoid } from 'nanoid';
 import { safeParse } from 'valibot';
-import { type Database, type IDatabase, getActiveSchema, runTransaction } from '@/db';
+import {
+  type Database,
+  type DbTransaction,
+  type IDatabase,
+  getActiveSchema,
+  runTransaction,
+} from '@/db';
 import { CacheTags, invalidateTags } from '@/lib/cache';
 import type { Currency } from '@/lib/constants/currency';
 import { INSTRUMENT_GROUPS } from '@/lib/constants/schedule';
@@ -77,10 +83,18 @@ import { sumExactMoneyCents } from './base/money-sql';
 import { parseInput } from './base/parse-input';
 import { ExchangeRateService, type FxConverter } from './exchange-rate.service';
 import { ScheduleServiceError, ServiceErrorCode } from './service-errors';
-import { TransactionService } from './transaction.service';
+import { TransactionService, type PreparedTransaction } from './transaction.service';
 import { WorkspaceMetaService } from './workspace-meta.service';
 
 type ScheduleRow = typeof import('@/db').accountSchedules.$inferSelect;
+
+export interface PreparedPayment {
+  workspaceId: string;
+  userId: string;
+  transaction: PreparedTransaction;
+  capitalGainCategoryIds: readonly string[];
+  recorded: RecordedPayment;
+}
 
 interface FutureFx {
   currency: Currency;
@@ -418,7 +432,7 @@ export class ScheduleService {
    * A payout account is an open asset account of the workspace in the holding's currency. One
    * already stored stays acceptable after it closes, so the other terms can still be edited.
    */
-  private async checkPayoutAccount(
+  async checkPayoutAccount(
     workspaceId: string,
     holdingId: string,
     currency: string,
@@ -1443,6 +1457,18 @@ export class ScheduleService {
     input: RecordPaymentInput,
     now: Date = new Date()
   ): Promise<RecordedPayment> {
+    const prepared = await this.prepareRecordPayment(workspaceId, userId, input, now);
+    runTransaction(this.db, (tx) => this.writeRecordedPayment(tx, prepared));
+    await this.touch(workspaceId);
+    return prepared.recorded;
+  }
+
+  async prepareRecordPayment(
+    workspaceId: string,
+    userId: string,
+    input: RecordPaymentInput,
+    now: Date = new Date()
+  ): Promise<PreparedPayment> {
     const valid = parseInput(recordPaymentSchema, input);
     const holding = await this.requireAccount(workspaceId, valid.account_id);
     await this.requireSchedule(workspaceId, valid.account_id);
@@ -1474,7 +1500,7 @@ export class ScheduleService {
       );
     }
 
-    const { accounts, categories, scheduleReceipts, transactions } = this.schema;
+    const { accounts, categories } = this.schema;
     const [[landing], [category], settings] = await Promise.all([
       this.typedDb
         .select({ currency: accounts.currency, account_class: accounts.account_class })
@@ -1528,7 +1554,6 @@ export class ScheduleService {
       throw new ScheduleServiceError(ServiceErrorCode.VALIDATION_ERROR, LINK_REFUSALS[issue]);
     }
 
-    // Every check runs first; the writes below share one database transaction
     const prepared = await this.transactions.prepareCreate({
       workspace_id: workspaceId,
       created_by_user_id: userId,
@@ -1542,54 +1567,59 @@ export class ScheduleService {
     });
     const transactionId = prepared.values.id;
     const dueMonth = arrived === valid.month ? null : valid.month;
+    return {
+      workspaceId,
+      userId,
+      transaction: prepared,
+      capitalGainCategoryIds: settings.capital_gain_category_ids,
+      recorded: {
+        transaction_id: transactionId,
+        account_id: valid.account_id,
+        month: valid.month,
+        due_month: dueMonth,
+      },
+    };
+  }
+
+  writeRecordedPayment(tx: DbTransaction, payment: PreparedPayment): void {
+    const { scheduleReceipts, transactions, categories } = this.schema;
+    const { workspaceId, userId, recorded } = payment;
     const holdingAlias = this.holdingAccounts;
     const receiptMonth = sql<string>`COALESCE(${scheduleReceipts.due_month}, strftime('%Y-%m', ${transactions.transaction_date}, 'unixepoch'))`;
-    const counts = this.countsAsReceipt(settings.capital_gain_category_ids);
-
-    runTransaction(this.db, (tx) => {
-      // Another request may have recorded or linked this month since the read above
-      const taken = tx
-        .select({ id: scheduleReceipts.transaction_id })
-        .from(scheduleReceipts)
-        .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
-        .innerJoin(holdingAlias, eq(holdingAlias.id, scheduleReceipts.account_id))
-        .leftJoin(categories, eq(categories.id, transactions.category_id))
-        .where(
-          and(
-            eq(scheduleReceipts.workspace_id, workspaceId),
-            eq(scheduleReceipts.account_id, valid.account_id),
-            isNull(transactions.deleted_at),
-            sql`${counts} = 1`,
-            sql`${receiptMonth} = ${valid.month}`
-          )
+    const counts = this.countsAsReceipt(payment.capitalGainCategoryIds);
+    const takenSinceTheChecks = tx
+      .select({ id: scheduleReceipts.transaction_id })
+      .from(scheduleReceipts)
+      .innerJoin(transactions, eq(transactions.id, scheduleReceipts.transaction_id))
+      .innerJoin(holdingAlias, eq(holdingAlias.id, scheduleReceipts.account_id))
+      .leftJoin(categories, eq(categories.id, transactions.category_id))
+      .where(
+        and(
+          eq(scheduleReceipts.workspace_id, workspaceId),
+          eq(scheduleReceipts.account_id, recorded.account_id),
+          isNull(transactions.deleted_at),
+          sql`${counts} = 1`,
+          sql`${receiptMonth} = ${recorded.month}`
         )
-        .get();
-      if (taken) {
-        throw new ScheduleServiceError(
-          ServiceErrorCode.CONFLICT,
-          'A receipt already counts for this month',
-          409
-        );
-      }
-      this.transactions.insertPrepared(tx, prepared);
-      tx.insert(scheduleReceipts)
-        .values({
-          transaction_id: transactionId,
-          account_id: valid.account_id,
-          workspace_id: workspaceId,
-          created_by_user_id: userId,
-          due_month: dueMonth,
-        })
-        .run();
-    });
-
-    await this.touch(workspaceId);
-    return {
-      transaction_id: transactionId,
-      account_id: valid.account_id,
-      month: valid.month,
-      due_month: dueMonth,
-    };
+      )
+      .get();
+    if (takenSinceTheChecks) {
+      throw new ScheduleServiceError(
+        ServiceErrorCode.CONFLICT,
+        'A receipt already counts for this month',
+        409
+      );
+    }
+    this.transactions.insertPrepared(tx, payment.transaction);
+    tx.insert(scheduleReceipts)
+      .values({
+        transaction_id: recorded.transaction_id,
+        account_id: recorded.account_id,
+        workspace_id: workspaceId,
+        created_by_user_id: userId,
+        due_month: recorded.due_month,
+      })
+      .run();
   }
 
   // -------------------------------------------------------------------------

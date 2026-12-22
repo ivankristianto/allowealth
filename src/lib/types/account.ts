@@ -20,6 +20,7 @@ export type AccountType =
   | 'gold'
   | 'insurance_cash_value'
   | 'retirement'
+  | 'time_deposit'
   | 'other'
   | 'credit_card'
   | 'loan';
@@ -44,6 +45,7 @@ export const ACCOUNT_TYPE_TO_CLASS: Record<AccountType, AccountClass> = {
   gold: 'non_liquid',
   insurance_cash_value: 'non_liquid',
   retirement: 'non_liquid',
+  time_deposit: 'non_liquid',
   other: 'non_liquid',
   credit_card: 'debt',
   loan: 'debt',
@@ -189,6 +191,7 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   gold: 'Gold',
   insurance_cash_value: 'Insurance Cash Value',
   retirement: 'Retirement',
+  time_deposit: 'Time Deposit',
   other: 'Other',
   credit_card: 'Credit Card',
   loan: 'Loan',

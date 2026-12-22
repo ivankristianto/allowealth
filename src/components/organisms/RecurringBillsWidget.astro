@@ -4,7 +4,9 @@ import RecurringSkipModal from '@/components/organisms/RecurringSkipModal.astro'
 import DashboardWidget from '@/components/organisms/DashboardWidget.astro';
 import IconBadge from '@/components/atoms/IconBadge.astro';
 import CurrencyDisplay from '@/components/atoms/Currency.astro';
-import { getISODateParts, getCurrentDateISO } from '@/lib/utils/date';
+import { getCurrentDateISO } from '@/lib/utils/date';
+import { addMonths, firstDayOfMonth, lastDayOfMonth, monthOfDate } from '@/lib/finance/months';
+import { openBillsCarryMonth } from '@/lib/recurring/lookahead';
 import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from '@/lib/constants/currency';
 import {
   accountService,
@@ -22,7 +24,6 @@ import {
   CircleAlert,
   CircleCheckBig,
   CircleMinus,
-  CreditCard,
   EllipsisVertical,
 } from '@lucide/astro';
 
@@ -98,23 +99,21 @@ function getDueState(isoDate: string): { label: string; className: string } {
   return { label: 'Upcoming', className: 'text-ink/70' };
 }
 
-function toMonthKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
-
 if (!workspaceId) {
   fetchError = 'Unable to load recurring queue.';
 } else {
   try {
-    const { year: todayYear, month: todayMonth } = getISODateParts(todayIso);
-    const monthKeys = [-1, 0, 1].map((offset) =>
-      toMonthKey(new Date(todayYear, todayMonth - 1 + offset, 1))
-    );
-
-    const [cardStatements, ...pendingResults] = await Promise.all([
+    const currentMonth = monthOfDate(todayIso);
+    const [cardStatements, pendingResult] = await Promise.all([
       creditCardBillService.listStatements(workspaceId, perf),
-      ...monthKeys.map((month) =>
-        recurringOccurrenceService.findPending(workspaceId, { status: 'pending', month }, perf)
+      recurringOccurrenceService.findPending(
+        workspaceId,
+        {
+          status: 'pending',
+          due_from: firstDayOfMonth(openBillsCarryMonth(currentMonth)),
+          due_before: lastDayOfMonth(addMonths(currentMonth, 1)),
+        },
+        perf
       ),
     ]);
     cardBills = unpaidCardBills(cardStatements.cards);
@@ -146,13 +145,7 @@ if (!workspaceId) {
             account_class: account.account_class,
           }));
 
-    const pendingById = new Map(
-      pendingResults
-        .flatMap((result) => result.occurrences)
-        .filter((occurrence) => occurrence.status === 'pending')
-        .map((occurrence) => [occurrence.id, occurrence])
-    );
-    pendingOccurrences = Array.from(pendingById.values());
+    pendingOccurrences = pendingResult.occurrences;
     categoryOptions = categorySource.map((category) => ({
       id: category.id,
       name: category.name,
@@ -287,41 +280,37 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           const billRow = entry.bill;
           return (
             <li data-card-bill-row>
-              <article class="border-l-4 border-l-transparent bg-surface px-4 py-2.5 transition-colors hover:border-l-danger/35 hover:bg-surface-raised/30">
-                <div class="flex items-start gap-2.5">
-                  <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm font-bold tracking-tight leading-tight text-ink">
-                      {billRow.view.title}
-                    </p>
-                    <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink/60">
-                      <span class="whitespace-nowrap font-medium text-ink/85">
-                        {billRow.view.dueLabel}
-                      </span>
-                      <span aria-hidden="true">&middot;</span>
-                      <span class:list={['whitespace-nowrap font-semibold', billRow.dueStateClass]}>
-                        {billRow.dueStateLabel}
-                      </span>
-                      <span aria-hidden="true">&middot;</span>
-                      <span class="text-ink/80">{`Statement ${billRow.view.statementLabel}`}</span>
-                      {billRow.view.paidNote && (
-                        <>
-                          <span aria-hidden="true">&middot;</span>
-                          <span class="text-ink/80">{billRow.view.paidNote}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <p class="shrink-0 text-sm font-bold tracking-tight text-danger tabular-nums">
+              <article class="border-l-4 border-l-transparent bg-surface px-4 py-2 transition-colors hover:border-l-danger/35 hover:bg-surface-raised/30">
+                <div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3">
+                  <p class="truncate text-sm font-bold tracking-tight leading-tight text-ink">
+                    {billRow.view.title}
+                  </p>
+                  <p class="text-end text-sm font-bold tracking-tight text-danger tabular-nums">
                     {billRow.view.remaining}
                   </p>
                   <button
                     type="button"
-                    class="button button-outline button-xs min-h-11 shrink-0 rounded-lg"
+                    class="button button-outline button-xs row-span-2 min-h-11 rounded-lg"
                     data-pay-card-bill={billRow.payload}
                     aria-label={billRow.view.payLabel}
                   >
                     Pay
                   </button>
+                  <p class="col-span-2 mt-0.5 text-xs text-ink/60">
+                    <span class="font-medium text-ink/85">{billRow.view.dueLabel}</span>
+                    <span aria-hidden="true">{' · '}</span>
+                    <span class:list={['font-semibold', billRow.dueStateClass]}>
+                      {billRow.dueStateLabel}
+                    </span>
+                    <span aria-hidden="true">{' · '}</span>
+                    <span class="text-ink/80">{`Statement ${billRow.view.statementLabel}`}</span>
+                    {billRow.view.paidNote && (
+                      <>
+                        <span aria-hidden="true">{' · '}</span>
+                        <span class="text-ink/80">{billRow.view.paidNote}</span>
+                      </>
+                    )}
+                  </p>
                 </div>
               </article>
             </li>
@@ -336,113 +325,96 @@ const menuUid = Math.random().toString(36).slice(2, 7);
           <li>
             <article
               class:list={[
-                'border-l-4 border-l-transparent bg-surface px-4 py-2.5 transition-colors hover:bg-surface-raised/30 active:bg-surface-raised/30',
+                'border-l-4 border-l-transparent bg-surface px-4 py-2 transition-colors hover:bg-surface-raised/30 active:bg-surface-raised/30',
                 isExpense
                   ? 'hover:border-l-danger/35 active:border-l-danger/35'
                   : 'hover:border-l-success/35 active:border-l-success/35',
               ]}
               data-occurrence-id={row.occurrence.id}
             >
-              <div class="flex items-start gap-2.5">
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-start gap-2.5">
-                    <div class="min-w-0 flex-1">
-                      <p class="truncate text-sm font-bold tracking-tight leading-tight text-ink">
-                        {row.occurrence.templateName}
-                      </p>
-                    </div>
-
-                    <CurrencyDisplay
-                      amount={resolvedAmount}
-                      currency={row.occurrence.currency}
-                      showSign={false}
-                      variant={isExpense ? 'negative' : 'positive'}
-                      size="sm"
-                      className="font-bold tracking-tight shrink-0"
-                    />
-
-                    <div class="shrink-0 flex h-11 w-11 items-start justify-end">
-                      {row.canAct ? (
-                        <div>
-                          <Button
+              <div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3">
+                <p class="truncate text-sm font-bold tracking-tight leading-tight text-ink">
+                  {row.occurrence.templateName}
+                </p>
+                <CurrencyDisplay
+                  amount={resolvedAmount}
+                  currency={row.occurrence.currency}
+                  showSign={false}
+                  variant={isExpense ? 'negative' : 'positive'}
+                  size="sm"
+                  className="font-bold tracking-tight shrink-0 text-end"
+                />
+                <div class="row-span-2 flex h-11 w-11 items-center justify-end">
+                  {row.canAct ? (
+                    <div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        shape="square"
+                        popovertarget={`bill-actions-${row.occurrence.id}-${menuUid}`}
+                        className="h-11 w-11 rounded-lg border-0"
+                        aria-label={`Actions for ${row.occurrence.templateName}`}
+                        aria-haspopup="menu"
+                      >
+                        <EllipsisVertical size={14} aria-hidden="true" />
+                      </Button>
+                      <ul
+                        id={`bill-actions-${row.occurrence.id}-${menuUid}`}
+                        popover
+                        data-placement="bottom-end"
+                        class="popover-panel menu w-36 rounded-xl border border-edge bg-surface p-2 shadow-lg"
+                        role="menu"
+                      >
+                        <li role="none">
+                          <button
                             type="button"
-                            variant="ghost"
-                            size="xs"
-                            shape="square"
-                            popovertarget={`bill-actions-${row.occurrence.id}-${menuUid}`}
-                            className="h-11 w-11 rounded-lg border-0"
-                            aria-label={`Actions for ${row.occurrence.templateName}`}
-                            aria-haspopup="menu"
+                            role="menuitem"
+                            class="rounded-xl"
+                            data-open-confirm-modal
+                            data-occurrence={row.payload}
                           >
-                            <EllipsisVertical size={14} aria-hidden="true" />
-                          </Button>
-                          <ul
-                            id={`bill-actions-${row.occurrence.id}-${menuUid}`}
-                            popover
-                            data-placement="bottom-end"
-                            class="popover-panel menu w-36 rounded-xl border border-edge bg-surface p-2 shadow-lg"
-                            role="menu"
+                            <CircleCheckBig size={14} aria-hidden="true" />
+                            Confirm
+                          </button>
+                        </li>
+                        <li role="none">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            class="rounded-xl"
+                            data-open-skip-modal
+                            data-occurrence={row.payload}
                           >
-                            <li role="none">
-                              <button
-                                type="button"
-                                role="menuitem"
-                                class="rounded-xl"
-                                data-open-confirm-modal
-                                data-occurrence={row.payload}
-                              >
-                                <CircleCheckBig size={14} aria-hidden="true" />
-                                Confirm
-                              </button>
-                            </li>
-                            <li role="none">
-                              <button
-                                type="button"
-                                role="menuitem"
-                                class="rounded-xl"
-                                data-open-skip-modal
-                                data-occurrence={row.payload}
-                              >
-                                <CircleMinus size={14} aria-hidden="true" />
-                                Skip
-                              </button>
-                            </li>
-                          </ul>
-                        </div>
-                      ) : (
-                        <div
-                          class="inline-block"
-                          data-tip="Scheduled item. You can confirm or skip it on its due date."
-                          data-tip-side="left"
-                        >
-                          <span
-                            class="inline-flex h-11 w-11 items-center justify-center text-ink/45"
-                            role="img"
-                            aria-label="Scheduled item. Available for actions on its due date."
-                          >
-                            <CircleAlert size={14} aria-hidden="true" />
-                          </span>
-                        </div>
-                      )}
+                            <CircleMinus size={14} aria-hidden="true" />
+                            Skip
+                          </button>
+                        </li>
+                      </ul>
                     </div>
-                  </div>
-
-                  <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink/60">
-                    <span class="whitespace-nowrap font-medium text-ink/85">{row.dueLabel}</span>
-                    <span aria-hidden="true">&middot;</span>
-                    <span class:list={['whitespace-nowrap font-semibold', row.dueStateClass]}>
-                      {row.dueStateLabel}
-                    </span>
-                    <span aria-hidden="true">&middot;</span>
-                    <span class="font-semibold text-ink/80">{row.occurrence.category.name}</span>
-                    <span class="inline-flex min-w-0 items-center gap-1">
-                      <CreditCard size={10} class="stroke-current shrink-0" aria-hidden="true" />
-                      <span class="whitespace-normal break-words text-ink/80">
-                        {row.occurrence.account.name}
+                  ) : (
+                    <div
+                      class="inline-block"
+                      data-tip="Scheduled item. You can confirm or skip it on its due date."
+                      data-tip-side="left"
+                    >
+                      <span
+                        class="inline-flex h-11 w-11 items-center justify-center text-ink/45"
+                        role="img"
+                        aria-label="Scheduled item. Available for actions on its due date."
+                      >
+                        <CircleAlert size={14} aria-hidden="true" />
                       </span>
-                    </span>
-                  </div>
+                    </div>
+                  )}
                 </div>
+                <p class="col-span-2 mt-0.5 truncate text-xs text-ink/60">
+                  <span class="font-medium text-ink/85">{row.dueLabel}</span>
+                  <span aria-hidden="true">{' · '}</span>
+                  <span class:list={['font-semibold', row.dueStateClass]}>{row.dueStateLabel}</span>
+                  <span aria-hidden="true">{' · '}</span>
+                  <span class="text-ink/80">{row.occurrence.account.name}</span>
+                </p>
               </div>
             </article>
           </li>

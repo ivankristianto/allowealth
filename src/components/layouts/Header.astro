@@ -21,6 +21,7 @@ import type { AuthUser as User } from '@/lib/auth/types';
 import type { Currency } from '@/lib/constants/currency';
 import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
 import { isNavPathActive } from './nav-path';
+import { APP_GUTTER_CLASS, appContainerClass } from './app-container';
 
 interface Props {
   title: string;
@@ -39,6 +40,7 @@ interface Props {
   timeZone?: string;
   /** Link to the parent page. */
   backHref?: string;
+  fullWidth?: boolean;
 }
 
 const {
@@ -52,6 +54,7 @@ const {
   currentDate,
   timeZone,
   backHref,
+  fullWidth = false,
 } = Astro.props;
 const settingsPage = isNavPathActive(SETTINGS_INDEX_PATH, currentPath);
 // These pages report in the primary currency only, so a switch there would do nothing
@@ -71,14 +74,19 @@ const showNewTransactionButton = user != null && user.role !== 'super_admin';
 ---
 
 <header
-  class="sticky top-(--app-header-top) z-30 bg-surface/95 border-b border-edge/50"
+  class:list={[
+    'sticky top-(--app-header-top) z-30 bg-surface/95 border-b border-edge/50',
+    APP_GUTTER_CLASS,
+  ]}
   data-app-header
 >
   <div
     class:list={[
-      'flex items-center justify-between gap-3 px-4 sm:px-6 lg:h-auto lg:min-h-(--app-header-h) lg:gap-4 lg:px-10 lg:py-5',
+      'flex items-center justify-between gap-3 lg:h-auto lg:min-h-(--app-header-h) lg:gap-4 lg:py-5',
+      appContainerClass(fullWidth),
       headerHeight,
     ]}
+    data-app-container
   >
     <div
       class:list={[

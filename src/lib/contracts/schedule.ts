@@ -24,13 +24,14 @@ import type { Currency } from '@/lib/constants/currency';
 import { isoDateSchema } from '@/lib/contracts/fire-analytics';
 import { INSTRUMENT_GROUPS, SCHEDULE_FREQUENCIES } from '@/lib/constants/schedule';
 import { nonNegativeAmountSchema, positiveAmountSchema } from '@/lib/validation/amount';
+import { RATE_DECIMALS, RATE_PATTERN } from '@/lib/validation/rate';
 
 export const instrumentGroupSchema = picklist(INSTRUMENT_GROUPS);
 export const scheduleFrequencySchema = picklist(SCHEDULE_FREQUENCIES);
 
-const ratePctSchema = pipe(
+export const ratePctSchema = pipe(
   string(),
-  regex(/^\d{1,2}(\.\d{1,4})?$/, 'Rate must be a percentage with up to 4 decimal places'),
+  regex(RATE_PATTERN, `Rate must be a percentage with up to ${RATE_DECIMALS} decimal places`),
   check((value) => Number(value) < 100, 'Rate must be below 100')
 );
 
@@ -125,7 +126,7 @@ export const linkReceiptSchema = object({
 });
 export type LinkReceiptInput = InferOutput<typeof linkReceiptSchema>;
 
-const idSchema = (label: string) =>
+export const idSchema = (label: string) =>
   pipe(string(), regex(/^[A-Za-z0-9_-]{1,64}$/, `Invalid ${label} id`));
 
 /** POST /api/schedule/payments: record an open payment month as an income transaction. */

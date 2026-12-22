@@ -146,6 +146,7 @@ const ACCOUNT_TYPE_GROUP_LABELS: Record<AccountType, string> = {
   gold: 'Gold',
   insurance_cash_value: 'Insurance Cash Value',
   retirement: 'Retirement',
+  time_deposit: 'Time Deposits',
   other: 'Other',
   credit_card: 'Credit Cards',
   loan: 'Loans',
@@ -303,7 +304,7 @@ perf?.recordMilestone('preRender.elapsed');
   />
   <div
     id="transactions-page"
-    class="max-w-7xl mx-auto sm:px-2 lg:px-6 space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500"
+    class="space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500"
     data-ssr-data={JSON.stringify(ssrData)}
     data-bulk-scope
     data-select-mode="false"

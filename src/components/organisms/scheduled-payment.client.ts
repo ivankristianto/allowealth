@@ -4,8 +4,9 @@
  */
 import { setButtonLoading } from '@/lib/client-utils';
 import { csrfFetch } from '@/lib/csrf-client';
+import { isValidCurrency, type Currency } from '@/lib/constants/currency';
 import type { OpenPayment } from '@/lib/contracts/schedule';
-import { plainAmount } from './SchedulePage.client';
+import { stripAmountFormatting, storedAmountInput } from '@/lib/formatting/amount-input';
 
 interface ApiError {
   error?: { message?: string; details?: Array<{ message?: string }> };
@@ -51,7 +52,10 @@ export function fillPaymentForm(form: HTMLFormElement, payment: OpenPayment): vo
   set('account_id', payment.account_id);
   set('month', payment.month);
   set('currency', payment.currency);
-  set('amount', payment.amount);
+  const amount = control(form, 'amount');
+  if (amount instanceof HTMLInputElement) {
+    storedAmountInput(amount, payment.currency).showStored(payment.amount, payment.currency);
+  }
   set('date', payment.default_date);
   const accounts = control(form, 'landing_account_id') as HTMLSelectElement | null;
   accounts?.querySelectorAll<HTMLOptionElement>('option[data-currency]').forEach((option) => {
@@ -67,6 +71,10 @@ export function fillPaymentForm(form: HTMLFormElement, payment: OpenPayment): vo
   set('category_id', payment.category?.id ?? '');
   const currency = form.querySelector('[data-payment-currency]');
   if (currency) currency.textContent = `(${payment.currency})`;
+}
+
+function paymentCurrency(code: string): Currency {
+  return isValidCurrency(code) ? code : 'IDR';
 }
 
 /** Posts the form. True when the payment was recorded; otherwise the form shows why. */
@@ -89,7 +97,7 @@ export async function submitPayment(form: HTMLFormElement): Promise<boolean> {
       body: JSON.stringify({
         account_id: value('account_id'),
         month: value('month'),
-        amount: plainAmount(value('amount'), value('currency') || 'IDR'),
+        amount: stripAmountFormatting(value('amount'), paymentCurrency(value('currency'))),
         date: value('date'),
         landing_account_id: value('landing_account_id'),
         category_id: value('category_id'),

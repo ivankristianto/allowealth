@@ -3,7 +3,6 @@ import type { AssetClass } from '@/lib/contracts/fire-analytics';
 
 export type AccountAssetClass = AssetClass | 'debt';
 
-/** Cash, bank and e-wallet accounts are one asset class; every other type is its own. */
 export const ASSET_CLASS_BY_ACCOUNT_TYPE: Record<AccountType, AccountAssetClass> = {
   cash: 'cash',
   bank_account: 'cash',
@@ -15,6 +14,7 @@ export const ASSET_CLASS_BY_ACCOUNT_TYPE: Record<AccountType, AccountAssetClass>
   crypto: 'crypto',
   insurance_cash_value: 'insurance_cash_value',
   retirement: 'retirement',
+  time_deposit: 'cash',
   other: 'other',
   credit_card: 'debt',
   loan: 'debt',

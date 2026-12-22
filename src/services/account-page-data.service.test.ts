@@ -167,6 +167,36 @@ describe('summarizeAccounts', () => {
     ]);
   });
 
+  it('puts time deposits after liquid, matured first and then by soonest maturity', () => {
+    const deposit = (id: string, name: string) =>
+      account({ id, name, type: 'time_deposit', account_class: 'non_liquid' });
+    const { sortedGroups } = summarizeAccounts(
+      [
+        account({ id: 'fund', account_class: 'non_liquid', type: 'mutual_fund' }),
+        deposit('later', 'Alpha'),
+        deposit('untermed', 'Beta'),
+        deposit('matured', 'Gamma'),
+        deposit('sooner', 'Delta'),
+        account({ id: 'bank', account_class: 'liquid' }),
+      ],
+      ['IDR'],
+      new Map([
+        ['later', '2027-06-11'],
+        ['matured', '2026-11-30'],
+        ['sooner', '2027-01-05'],
+      ])
+    );
+
+    expect(
+      sortedGroups.map((group) => [group.groupKey, group.accounts.map((row) => row.id)])
+    ).toEqual([
+      ['liquid', ['bank']],
+      ['time_deposit', ['matured', 'sooner', 'later', 'untermed']],
+      ['non_liquid', ['fund']],
+    ]);
+    expect(sortedGroups[1]?.label).toBe('Time deposits');
+  });
+
   it('returns the latest update across accounts, or null without accounts', () => {
     const latest = new Date(2026, 10, 9);
     const { latestUpdate } = summarizeAccounts(

@@ -14,6 +14,7 @@ describe('account type labels', () => {
       gold: 'Gold',
       insurance_cash_value: 'Insurance Cash Value',
       retirement: 'Retirement',
+      time_deposit: 'Time Deposit',
       other: 'Other',
       credit_card: 'Credit Card',
       loan: 'Loan',

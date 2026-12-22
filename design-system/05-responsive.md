@@ -116,7 +116,7 @@ sm: 640px   md: 768px   lg: 1024px   xl: 1280px   2xl: 1536px
 
 ## Page Container Standard
 
-MainLayout provides base padding: `px-4 pt-4 pb-6 lg:px-6 lg:pt-6`. The header is sticky and in flow, so nothing offsets content for it, and the scroll container pads its bottom by `--app-bottom-nav-h` (the docked tab bar below lg, `0px` from lg).
+MainLayout owns the page width. The header row and `<main>` share one gutter (`px-4 lg:px-6`) and one container (`mx-auto w-full max-w-7xl`, 1280px) from `src/components/layouts/app-container.ts`, so the greeting, the header buttons and the cards share left and right edges at every width. Pages add no width cap or side padding of their own (`tests/architecture/app-container.test.ts`). A page that needs every column, such as `/schedule`, passes `fullWidth` to ProtectedLayout, which drops the cap for the header and the content together. Vertical padding stays `pt-4 pb-6 lg:pt-6`. The header is sticky and in flow, so nothing offsets content for it, and the scroll container pads its bottom by `--app-bottom-nav-h` (the docked tab bar below lg, `0px` from lg).
 
 ### Mobile Shell (below lg)
 
@@ -131,23 +131,15 @@ MainLayout provides base padding: `px-4 pt-4 pb-6 lg:px-6 lg:pt-6`. The header i
 
 **Do NOT add extra horizontal padding on mobile** - use only MainLayout's padding.
 
-### Full-Width Pages (dashboard, transactions, budget)
+### Standard Pages (dashboard, transactions, budget)
 
 ```html
-<div class="@container max-w-7xl mx-auto @sm:px-2 @3xl:px-6 space-y-6 @sm:space-y-8">
+<div class="@container space-y-4 md:space-y-6">
   <!-- Page content with container query context -->
 </div>
 ```
 
-> **Note:** This is an intentional exception to the "no padding on `@container`" rule.
-> The padding here is minimal (8-24px) and only activates at/above its own breakpoint,
-> so it does not meaningfully shift downstream thresholds. For components with larger
-> padding (e.g. `p-6`/`p-10`), always use a separate wrapper div.
-
-- **Mobile**: No extra padding (uses MainLayout's `p-4` = 16px)
-- **@sm** (384px): `px-2` adds 8px extra (24px total)
-- **@3xl** (768px): `px-6` adds 24px extra (48px total)
-- **Vertical**: `space-y-6` mobile, `space-y-8` on @sm+
+The layout already caps and pads the content, so the page wrapper sets only vertical rhythm and its container query context.
 
 ### Narrower Pages (forms, settings)
 
@@ -159,7 +151,7 @@ MainLayout provides base padding: `px-4 pt-4 pb-6 lg:px-6 lg:pt-6`. The header i
 </div>
 ```
 
-No extra padding needed - container is already narrow.
+Keep a narrow column left-aligned (no `mx-auto`) so its left edge stays on the header's edge. No extra padding.
 
 ## Common Patterns
 

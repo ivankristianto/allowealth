@@ -12,8 +12,11 @@ import {
   Coins,
   CreditCard,
   HandCoins,
+  Hourglass,
   Landmark,
   Pencil,
+  Repeat,
+  ArrowRightLeft,
   PiggyBank,
   PowerOff,
   ScrollText,
@@ -31,6 +34,8 @@ import {
 import type { AccountType } from '@/lib/types/account';
 import type { UpcomingCardBill } from '@/lib/recurring/card-bills';
 import { accountRowActions } from '@/lib/accounts/row-actions';
+import type { DepositTerm } from '@/lib/contracts/time-deposit';
+import { depositDialogData, depositRowLabels } from '@/lib/accounts/deposit-row';
 
 export interface Props {
   row: AccountRowView;
@@ -45,6 +50,8 @@ export interface Props {
   /** What needs a look about this account this month, in words; shown in its panel */
   check?: string | null;
   payBill?: UpcomingCardBill | null;
+  deposit?: DepositTerm | null;
+  todayIso?: string;
 }
 
 const {
@@ -58,6 +65,8 @@ const {
   readOnly,
   check = null,
   payBill = null,
+  deposit = null,
+  todayIso = new Date().toISOString().slice(0, 10),
 } = Astro.props;
 
 const TYPE_ICONS = {
@@ -73,6 +82,7 @@ const TYPE_ICONS = {
   gold: Coins,
   insurance_cash_value: ShieldCheck,
   retirement: PiggyBank,
+  time_deposit: Hourglass,
   other: CircleDashed,
 } satisfies Record<AccountType, unknown>;
 const iconType = accountIconType(type, categoryName);
@@ -82,6 +92,17 @@ const iconStyle = `color: ${iconColor}; background-color: ${iconFill}`;
 
 const canChange = !readOnly;
 const categoryLabel = categoryName || row.typeLabel;
+const depositLabels = deposit ? depositRowLabels(deposit, todayIso) : null;
+const depositData = deposit ? depositDialogData(row, deposit) : null;
+const maturedDeposit = canChange && depositLabels?.matured === true;
+const shown = depositLabels
+  ? {
+      ...row,
+      meta: [depositLabels.meta, row.ownerName].filter(Boolean).join(' · '),
+      typeLabel: depositLabels.terms,
+      updatedLabel: depositLabels.countdown,
+    }
+  : row;
 const actions = accountRowActions(type, payBill, { statementDay, dueDay });
 const sheetData = {
   ...accountSheetData(
@@ -91,7 +112,11 @@ const sheetData = {
     canChange,
     check
   ),
+  ...(depositLabels && {
+    meta: [depositLabels.meta, row.ownerName, row.currency].filter(Boolean).join(' · '),
+  }),
   ...actions,
+  deposit: maturedDeposit ? depositData : null,
 };
 // The modals read these from whichever button opened them
 const accountData = {
@@ -117,22 +142,48 @@ const editAttributes = {
   'aria-label': `Edit ${row.name} details`,
   'data-testid': 'account-edit-btn',
 };
-const closeAttributes = {
-  ...accountData,
-  'data-close-account': row.id,
-  'data-account-type': categoryLabel,
-  'aria-label': `Deactivate ${row.name}`,
-  'data-testid': 'account-close-btn',
-};
+const closeAttributes = maturedDeposit
+  ? {
+      'data-deposit-close': JSON.stringify(depositData),
+      'aria-label': `Close ${row.name}`,
+      'data-testid': 'deposit-close-btn',
+    }
+  : {
+      ...accountData,
+      'data-close-account': row.id,
+      'data-account-type': categoryLabel,
+      'aria-label': `Deactivate ${row.name}`,
+      'data-testid': 'account-close-btn',
+    };
+const CloseIcon = maturedDeposit ? ArrowRightLeft : PowerOff;
+const closeLabel = maturedDeposit ? 'Close' : 'Deactivate';
 const payAttributes = actions.payBill
   ? { 'data-pay-card-bill': JSON.stringify(actions.payBill) }
   : { 'data-transfer-to': row.id };
-const primaryAttributes =
-  actions.primary === 'pay'
-    ? { ...payAttributes, 'aria-label': `Pay ${row.name}`, 'data-testid': 'account-pay-btn' }
-    : updateAttributes;
-const PrimaryIcon = actions.primary === 'pay' ? Banknote : TrendingUp;
-const primaryLabel = actions.primary === 'pay' ? 'Pay' : 'Update';
+const primary = maturedDeposit
+  ? {
+      attributes: {
+        'data-deposit-rollover': JSON.stringify(depositData),
+        'aria-label': `Roll over ${row.name}`,
+        'data-testid': 'deposit-rollover-btn',
+      },
+      Icon: Repeat,
+      label: 'Roll over',
+    }
+  : actions.primary === 'pay'
+    ? {
+        attributes: {
+          ...payAttributes,
+          'aria-label': `Pay ${row.name}`,
+          'data-testid': 'account-pay-btn',
+        },
+        Icon: Banknote,
+        label: 'Pay',
+      }
+    : { attributes: updateAttributes, Icon: TrendingUp, label: 'Update' };
+const primaryAttributes = primary.attributes;
+const PrimaryIcon = primary.Icon;
+const primaryLabel = primary.label;
 
 const swipeActionClass =
   'flex w-18 shrink-0 flex-col items-center justify-center gap-0.5 text-xs font-semibold';
@@ -184,12 +235,15 @@ const balanceWidthClass =
         </button>
         <button
           type="button"
-          class:list={[swipeActionClass, 'bg-warning text-on-warning']}
+          class:list={[
+            swipeActionClass,
+            maturedDeposit ? 'bg-surface-raised text-ink' : 'bg-warning text-on-warning',
+          ]}
           tabindex="-1"
           {...closeAttributes}
         >
-          <PowerOff size={18} aria-hidden="true" />
-          Deactivate
+          <CloseIcon size={18} aria-hidden="true" />
+          {closeLabel}
         </button>
       </div>
     )}
@@ -222,7 +276,7 @@ const balanceWidthClass =
               class="min-w-0 flex-1 truncate text-base font-semibold leading-snug text-ink @lg:text-sm @min-[39rem]:order-1"
               data-testid="account-name"
             >
-              {row.name}
+              {shown.name}
             </span>
             <span
               class="shrink-0 text-right text-base font-semibold leading-snug tabular-nums text-ink @lg:text-sm @min-[39rem]:order-5 @min-[39rem]:min-w-(--amount-w)"
@@ -239,13 +293,13 @@ const balanceWidthClass =
             </span>
           </span>
           <span class="min-w-0 truncate text-xs leading-snug text-ink-muted @min-[39rem]:hidden">
-            {row.meta}
+            {shown.meta}
           </span>
         </span>
         <span
           class={`hidden shrink-0 truncate text-sm text-ink-muted @min-[39rem]:order-2 @min-[39rem]:block ${typeColumnClass}`}
         >
-          {row.typeLabel}
+          {shown.typeLabel}
         </span>
         <span class="hidden w-6 shrink-0 justify-center @min-[39rem]:order-3 @min-[39rem]:flex">
           {row.ownerInitial && (
@@ -260,9 +314,14 @@ const balanceWidthClass =
           )}
         </span>
         <span
-          class={`hidden shrink-0 text-sm tabular-nums text-ink-muted @min-[39rem]:order-4 @min-[39rem]:block ${updatedColumnClass}`}
+          class:list={[
+            'hidden shrink-0 text-sm tabular-nums @min-[39rem]:order-4 @min-[39rem]:block',
+            updatedColumnClass,
+            maturedDeposit ? 'font-semibold text-ink' : 'text-ink-muted',
+          ]}
+          data-testid={depositLabels ? 'deposit-countdown' : undefined}
         >
-          {row.updatedLabel}
+          {shown.updatedLabel}
         </span>
       </button>
       {/* Mouse shortcuts over the type and date columns; touch has swipe, the keyboard has the account page */}

@@ -262,7 +262,7 @@ erDiagram
 | `workspace_id` | text | no |  | FK → `workspaces`, cascade |
 | `created_by_user_id` | text | no |  | FK → `users` |
 | `name` | text | no |  |  |
-| `type` | cash \| bank_account \| e_wallet \| mutual_fund \| bond \| crypto \| stock \| gold \| insurance_cash_value \| retirement \| other \| credit_card \| loan | no |  |  |
+| `type` | cash \| bank_account \| e_wallet \| mutual_fund \| bond \| crypto \| stock \| gold \| insurance_cash_value \| retirement \| time_deposit \| other \| credit_card \| loan | no |  |  |
 | `account_class` | liquid \| non_liquid \| debt | no | "liquid" |  |
 | `category_id` | text | yes |  | FK → `account_categories` |
 | `balance` | decimal as text | no |  |  |

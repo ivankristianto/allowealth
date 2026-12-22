@@ -22,6 +22,7 @@ export const VALID_ACCOUNT_TYPES = [
   'gold',
   'insurance_cash_value',
   'retirement',
+  'time_deposit',
   'other',
   'credit_card',
   'loan',
