@@ -214,6 +214,36 @@ docker compose -f docker/docker-compose.prod.yml up -d
 
 No `git checkout` or rebuild is required — Compose fetches the new image from GHCR and recreates the `app` container. Migrations run automatically when the container starts.
 
+### Backups before an update
+
+When an update has migrations to apply, the container first writes a copy of the database to `/data/allowealth.db.pre-migration-<date>-<time>` and checks it with `PRAGMA integrity_check`. The copy includes recent changes that are still in the WAL file, and it is safe while another container is using the database. If the copy or the check fails, the container stops without migrating. A start without pending migrations makes no copy.
+
+The volume needs free space for one more copy of the database, plus room for the migration itself. The five newest copies are kept.
+
+To go back to a copy, stop the app, put the copy in place and start the release you ran before the update. The new release would migrate the copy again.
+
+```bash
+docker compose -f docker/docker-compose.prod.yml stop app
+docker run --rm -v allowealth-data:/data busybox ls /data
+
+# Replace the date and time with the ones from the list
+docker run --rm -v allowealth-data:/data busybox sh -c '
+  set -e
+  cd /data
+  backup=pre-migration-YYYYMMDD-HHMMSS
+  test -f "allowealth.db.$backup"
+  rm -f allowealth.db-wal allowealth.db-shm
+  cp "allowealth.db.$backup" allowealth.db
+  if [ -f "allowealth.db-wal.$backup" ]; then cp "allowealth.db-wal.$backup" allowealth.db-wal; fi
+  chown 1000:1000 allowealth.db*
+'
+
+# The version you ran before the update
+APP_IMAGE_TAG=vX.Y.Z docker compose -f docker/docker-compose.prod.yml up -d
+```
+
+Changes made after the copy are lost. Copies from v0.62.0 and earlier can have `-wal` and `-shm` files beside them, and the commands above restore the `-wal` file too.
+
 ### Pinning a specific version
 
 To pin to a known-good release instead of tracking `:latest`, set `APP_IMAGE_TAG`. The variable is only honoured for that single shell invocation, so persistence depends on how you set it:
@@ -231,6 +261,8 @@ To pin to a known-good release instead of tracking `:latest`, set `APP_IMAGE_TAG
 ## Database management
 
 ### Run migrations manually
+
+This applies pending migrations without the checked backup that a container start makes.
 
 ```bash
 docker exec allowealth-app bun run src/db/migrate.ts
@@ -275,7 +307,7 @@ docker compose -f docker/docker-compose.prod.yml up -d
 
 ### Container exits immediately
 
-A migration failed or a required environment variable is missing. Check the logs:
+A migration or the backup before it failed, or a required environment variable is missing. Check the logs:
 
 ```bash
 docker compose -f docker/docker-compose.prod.yml logs app

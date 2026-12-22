@@ -32,6 +32,6 @@ A release can add tables, optional columns and indexes. Removing, renaming or ti
 
 ## Migrate a deployed database
 
-Confirm that `DATABASE_URL` points to the SQLite file on the persistent volume. Verify a fresh backup and test the upgrade on an isolated copy before rollout. The production container applies pending migrations at startup. If you manage migrations separately, apply them using the release you are deploying and the database path for that environment.
+Confirm that `DATABASE_URL` points to the SQLite file on the persistent volume. Verify a fresh backup and test the upgrade on an isolated copy before rollout. The production container applies pending migrations at startup, after a [checked backup](/self-host/#backups-before-an-update). If you manage migrations separately, apply them using the release you are deploying and the database path for that environment.
 
 Follow the [Deployment Guide](/admins/deployment-guide/) for startup and rollback checks. See [Database Management](/developers/database-management/#backup) for backup and restore commands.
