@@ -66,7 +66,7 @@ Run financial scenarios with built-in tools. Calculate compound interest growth 
 
 ### Recurring
 
-Manage repeating transactions like subscriptions, rent, and salary. View pending occurrences and confirm or skip upcoming items.
+Manage repeating transactions like subscriptions, rent, and salary. Four views share one row at the top: Queue, Calendar, Templates and Coverage.
 
 **Best for:** Subscription tracking, bill management, automation
 

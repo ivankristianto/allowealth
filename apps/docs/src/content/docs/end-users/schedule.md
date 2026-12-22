@@ -61,7 +61,7 @@ A transaction pays one holding only. If you later change its category, type or c
 
 ## Totals and currencies
 
-The summary shows **Received**, **Still expected** and the monthly average for the year. Use **Owner** to see one member's holdings, and **Amounts** to switch between exact figures and thousands.
+The summary shows **Received**, **Still expected** and the monthly average for the year. Above it, choose **Everyone** or one member to see their holdings. With more than two members, or longer names, the members sit in one menu. On a larger screen, choose **Exact** or **Thousands** for the amounts.
 
 On a phone, the year is a row of twelve bars, one per month. Tap a bar to see that month in a sheet: its total, what was received and what is still expected, how many payments it has, and the three largest. A month with no income says so and counts the holdings that pay nothing in it. Swipe sideways or use the arrows to move between months, swipe the top of the sheet down to close it, and use its **View** button to open the month on the page.
 
@@ -71,7 +71,7 @@ A holding in your secondary currency is converted for the totals. A received mon
 
 This view reads your recurring expense bills and installments and places each due date in its month. Installments show their number and the month they end. Nothing here is stored separately: edit the bill on the Recurring page and the schedule follows.
 
-Holding payments also show on the Recurring page under **Scheduled income**, where you can record one once it arrives. If you set up the same payment as recurring income, the Recurring page flags it so you can mark it completed.
+Holding payments also show in the Queue on the Recurring page, marked **From the schedule**, where you can record one once it arrives. If you set up the same payment as recurring income, the Recurring page flags it so you can mark it completed.
 
 ## Related Features
 

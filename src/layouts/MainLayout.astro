@@ -24,6 +24,7 @@ import { APP_GUTTER_CLASS, appContainerClass } from '../components/layouts/app-c
 
 interface Props {
   title?: string;
+  documentTitle?: string;
   currentPath?: string;
   user?: User | null;
   subtitle?: string;
@@ -41,6 +42,7 @@ interface Props {
 
 const {
   title = 'allowealth',
+  documentTitle,
   currentPath = '/',
   user,
   subtitle,
@@ -60,7 +62,7 @@ const demoMode = isDemoMode();
 ---
 
 <BaseLayout
-  title={title}
+  title={documentTitle ?? title}
   ssrTheme={ssrTheme}
   workspaceName={workspaceName}
   timeZone={timeZone}

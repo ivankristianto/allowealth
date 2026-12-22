@@ -80,6 +80,7 @@ const queueRows = rows.map((row) => {
 
 const hasMatches = queueRows.some((row) => !row.hidden);
 const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as const;
+const shortTypeLabels: Record<string, string> = { income: 'Inc', expense: 'Exp' };
 ---
 
 <section
@@ -94,23 +95,25 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
           class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium tabular-nums"
           aria-label="Pending items by due date"
         >
-          {Object.entries(timingCounts).map(([label, count]) => (
-            <li
-              class:list={[
-                'whitespace-nowrap',
-                count > 0 && label === 'Overdue'
-                  ? 'font-semibold text-danger'
-                  : count > 0 && label === 'Due today'
-                    ? 'font-semibold text-warning'
-                    : 'text-ink-muted',
-              ]}
-            >
-              {count} {label.toLowerCase()}
-            </li>
-          ))}
+          {Object.entries(timingCounts)
+            .filter(([, count]) => count > 0)
+            .map(([label, count]) => (
+              <li
+                class:list={[
+                  'whitespace-nowrap',
+                  label === 'Overdue'
+                    ? 'font-semibold text-danger'
+                    : label === 'Due today'
+                      ? 'font-semibold text-warning'
+                      : 'text-ink-muted',
+                ]}
+              >
+                {count} {label.toLowerCase()}
+              </li>
+            ))}
         </ul>
         <div
-          class="inline-flex flex-wrap items-center gap-1"
+          class="inline-flex items-center rounded-xl border border-edge bg-surface"
           role="group"
           aria-label="Filter queue by type"
         >
@@ -119,11 +122,20 @@ const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as con
               type="button"
               size="sm"
               variant="ghost"
-              className={`min-h-11 rounded-lg ${typeFilter === type ? 'button-active' : ''}`}
+              className={`min-h-11 min-w-11 rounded-xl border-0 px-2 sm:px-3 ${typeFilter === type ? 'button-active' : ''}`}
               data-pending-filter={type}
               aria-pressed={typeFilter === type}
             >
-              {label}
+              {shortTypeLabels[type] ? (
+                <>
+                  <span class="sm:hidden" aria-hidden="true">
+                    {shortTypeLabels[type]}
+                  </span>
+                  <span class="max-sm:sr-only">{label}</span>
+                </>
+              ) : (
+                label
+              )}
             </Button>
           ))}
         </div>
