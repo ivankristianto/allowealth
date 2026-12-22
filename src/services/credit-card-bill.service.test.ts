@@ -12,7 +12,7 @@ import { AccountService } from './account.service';
 import { CreditCardBillService } from './credit-card-bill.service';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { ServiceError } from './service-errors';
-import { TransactionService } from './transaction.service';
+import { TransferService } from './transfer.service';
 
 const terms = { statementDay: 17, dueDay: 2 };
 const utcDay = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
@@ -166,8 +166,10 @@ describe('CreditCardBillService', () => {
       cardStatementDate: lastClosed.statementDate,
     });
 
-    await new TransactionService(memory.db).update(transactionId, FIXTURE_WORKSPACE, {
-      to_account_id: 'savings',
+    await new TransferService(memory.db).update(transactionId, FIXTURE_WORKSPACE, FIXTURE_USER, {
+      fromAccountId: 'bank',
+      toAccountId: 'savings',
+      amount: '1000',
     });
     const row = memory.raw
       .query('SELECT card_statement_date AS link FROM transactions WHERE id = ?')

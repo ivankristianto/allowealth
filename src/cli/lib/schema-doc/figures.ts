@@ -142,7 +142,8 @@ export function financialCoreFigure(): string {
   const history = box(COL_D, 190, 'account_history', [
     ['id', 'pk'],
     ['account_id', 'fk'],
-    ['balance', 'money', 'append-only'],
+    ['balance', 'money'],
+    ['transaction_id', 'fkn', 'transfers only'],
     ['recorded_at'],
   ]);
   const reminders = box(
@@ -546,7 +547,7 @@ export function moneyLanesFigure(): string {
   return svg(
     1070,
     balanceY + 66,
-    'Two independent lanes. Ledger: an active recurring template generates pending occurrences; confirming one inserts a transaction, and transactions are summed into budgets and reports. Balances: the user sets an account balance, which logs an account_history row and feeds month-end snapshots and the net worth trend. No arrow connects the two lanes: transactions never change the balance of a bank, cash or investment account. A credit card is the exception: its balance is its opening balance plus card purchases and cash advances, minus refunds and payments.',
+    'Two independent lanes. Ledger: an active recurring template generates pending occurrences; confirming one inserts a transaction, and transactions are summed into budgets and reports. Balances: the user sets an account balance, which logs an account_history row and feeds month-end snapshots and the net worth trend. A transfer made with the Transfer form does both. Other transactions never change the balance of a bank, cash or investment account. A credit card is the exception: its balance is its opening balance plus card purchases and cash advances, minus refunds and payments.',
     markerDefs(p) + parts
   );
 }

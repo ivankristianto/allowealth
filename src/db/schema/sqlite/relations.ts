@@ -248,6 +248,10 @@ export const accountHistoryRelations = relations(accountHistory, ({ one }) => ({
     fields: [accountHistory.account_id],
     references: [accounts.id],
   }),
+  transaction: one(transactions, {
+    fields: [accountHistory.transaction_id],
+    references: [transactions.id],
+  }),
 }));
 
 export const accountUpdateRemindersRelations = relations(accountUpdateReminders, ({ one }) => ({

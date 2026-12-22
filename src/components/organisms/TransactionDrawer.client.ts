@@ -5,14 +5,14 @@ import type { Currency } from '@/lib/constants/currency';
 import { renderTransactionDate } from '@/lib/ui/transaction-date.client';
 import { showEntryAccounts } from '@/lib/accounts/entry-account-options.client';
 import {
-  editExchange,
+  editTransfer,
   initTransferForm,
   prefillTransfer,
   reloadTransferChoices,
   resetTransferMode,
   type TransferPrefill,
 } from '@/components/molecules/TransferEntryForm.client';
-import type { ExchangeFormData } from '@/lib/types/transaction';
+import type { TransferFormData } from '@/lib/types/transaction';
 import { applyAccountChoices } from '@/lib/accounts/account-choices.client';
 import { ACCOUNTS_CHANGED } from '@/lib/accounts/accounts-changed.client';
 import { fetchPartial } from '@/lib/islands/fetch-partial.client';
@@ -302,19 +302,19 @@ function initTransactionDrawer(): void {
   );
 
   document.addEventListener(
-    'edit-exchange-drawer',
-    ((event: CustomEvent<ExchangeFormData>) => {
+    'edit-transfer-drawer',
+    ((event: CustomEvent<TransferFormData>) => {
       const detail = event.detail;
       if (!detail?.id || !transferForm) return;
       setActiveTab('transfer');
       drawer.querySelector('[role="tablist"]')?.classList.add('hidden');
       isEditMode = true;
       syncRecentSection();
-      const edit = () => editExchange(transferForm, detail);
+      const edit = () => editTransfer(transferForm, detail);
       if (listsAccount(detail.account_id) && listsAccount(detail.to_account_id)) edit();
       else void reloadAccountChoices().then(edit);
       const titleEl = drawer.querySelector('[id$="-title"]');
-      if (titleEl) titleEl.textContent = 'Edit Exchange';
+      if (titleEl) titleEl.textContent = detail.to_amount ? 'Edit Exchange' : 'Edit Transfer';
       drawer.dispatchEvent(new CustomEvent('drawer:open'));
     }) as EventListener,
     { signal }

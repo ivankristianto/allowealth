@@ -266,7 +266,11 @@ paths:
     delete:
       tags: [Transactions]
       summary: Delete a transaction
-      description: Soft delete. The row is kept with `deleted_at` set and no longer appears in lists or lookups.
+      description: >-
+        Soft delete. The row is kept with `deleted_at` set and no longer appears in lists or
+        lookups. Deleting a transfer made with `POST /api/accounts/transfer` also reverses the
+        balances it moved; it returns 400 `ACCOUNT_CLOSED` while one of its accounts is
+        deactivated.
       x-required-permission: transactions:delete
       security:
         - sessionAuth: []

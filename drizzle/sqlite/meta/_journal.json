@@ -162,6 +162,13 @@
       "when": 1797910109150,
       "tag": "0022_time_deposits",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1797923398449,
+      "tag": "0023_transfer_balance_links",
+      "breakpoints": true
     }
   ]
 }
