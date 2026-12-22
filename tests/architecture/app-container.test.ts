@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { Glob } from 'bun';
-import { APP_GUTTER_CLASS, appContainerClass } from '@/components/layouts/app-container';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
 describe('app container', () => {
-  it('caps content at 1280px unless the page asks for the full width', () => {
+  it('caps content at 1280px unless the page asks for the full width', async () => {
+    const { APP_GUTTER_CLASS, appContainerClass } =
+      await import('@/components/layouts/app-container');
     expect(appContainerClass()).toBe('mx-auto w-full max-w-7xl');
     expect(appContainerClass(true)).toBe('w-full');
     expect(APP_GUTTER_CLASS).toBe('px-4 lg:px-6');
@@ -15,14 +16,15 @@ describe('app container', () => {
   it('gives the header row and the main content the same gutter and container', () => {
     for (const file of ['src/components/layouts/Header.astro', 'src/layouts/MainLayout.astro']) {
       const source = read(file);
-      expect(source).toContain('APP_GUTTER_CLASS,');
-      expect(source).toContain('appContainerClass(fullWidth)');
+      expect(source).toMatch(/class:list=\{\[[^\]]*\bAPP_GUTTER_CLASS\b/);
+      expect(source).toMatch(/appContainerClass\(fullWidth\)/);
     }
     expect(read('src/components/layouts/Header.astro')).not.toContain('lg:px-10');
   });
 
-  it('leaves the width and side padding of every page to the layout', () => {
-    const offenders = Array.from(new Glob('src/pages/**/*.astro').scanSync('.')).filter((file) =>
+  it('leaves the width and side padding of every page and bar to the layout', () => {
+    const files = new Glob('src/{pages,components}/**/*.astro').scanSync('.');
+    const offenders = Array.from(files).filter((file) =>
       /max-w-7xl|max-w-6xl|sm:px-2|@3xl:px-6/.test(read(file))
     );
     expect(offenders).toEqual([]);
