@@ -331,7 +331,7 @@ test('app lock keeps the inputs, signing out on the lock page removes them', asy
   await expect(page).toHaveURL(/\/app-lock/);
   await expect(lockScreen).toBeVisible();
   for (const [, , value] of inputs) expect(await stored()).toContain(value);
-  await page.getByRole('button', { name: 'Unlock with passkey' }).click();
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Lock now' })).toBeVisible();
   for (const [, , value] of inputs) expect(await stored()).toContain(value);
 
