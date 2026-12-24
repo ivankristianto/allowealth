@@ -73,7 +73,7 @@ describe('drawOnce', () => {
     drawing.play();
     nextFrame!(1000);
     nextFrame!(1000 + animationDuration.slow * 500);
-    expect(drawnShare()).toBeGreaterThan(0.5);
+    expect(drawnShare()).toBe(0.875);
     const lastFrame = nextFrame!;
     nextFrame = null;
     lastFrame(1000 + animationDuration.slow * 1000);
