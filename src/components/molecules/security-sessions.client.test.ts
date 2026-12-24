@@ -51,11 +51,11 @@ describe('refreshSessionList', () => {
 
   it('replaces the list with the load error, then recovers on retry', async () => {
     answerWith('{"success":false}', 500);
-    await refreshSessionList(card);
+    expect(await refreshSessionList(card)).toBe(false);
     expect(visible()).toEqual({ list: false, error: true, revokeAll: false });
 
     answerWith(THIS_DEVICE + OTHER_DEVICE);
-    await refreshSessionList(card);
+    expect(await refreshSessionList(card)).toBe(true);
     expect(visible()).toEqual({ list: true, error: false, revokeAll: true });
   });
 

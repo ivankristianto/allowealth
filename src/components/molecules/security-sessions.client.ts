@@ -1,11 +1,11 @@
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 import { fetchPartial } from '@/lib/islands/fetch-partial.client';
 
-export async function refreshSessionList(card: HTMLElement): Promise<void> {
+export async function refreshSessionList(card: HTMLElement): Promise<boolean> {
   const list = card.querySelector<HTMLElement>('[data-sessions-list]');
   const loadError = card.querySelector<HTMLElement>('[data-sessions-error]');
   const revokeAll = card.querySelector<HTMLElement>('[data-revoke-all-action]');
-  if (!list || !loadError || !revokeAll) return;
+  if (!list || !loadError || !revokeAll) return false;
 
   let loaded = false;
   try {
@@ -17,4 +17,5 @@ export async function refreshSessionList(card: HTMLElement): Promise<void> {
   list.hidden = !loaded;
   loadError.hidden = loaded;
   revokeAll.hidden = !loaded || !list.querySelector('[data-revoke-session]');
+  return loaded;
 }

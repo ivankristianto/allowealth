@@ -39,22 +39,24 @@ const hasOtherSessions = sessions?.some((s) => !s.isCurrent) ?? false;
     </Button>
   </span>
 
-  <div data-sessions-list hidden={!sessions}>
-    {sessions && <SecuritySessionsListPartial sessions={sessions} />}
-  </div>
-  <div
-    class="flex items-center justify-between gap-3 rounded-lg border border-edge bg-surface-raised px-3 py-1 text-sm"
-    data-sessions-error
-    hidden={sessions !== null}
-  >
-    <span role="alert">Your sessions could not be loaded.</span>
-    <button
-      type="button"
-      class="min-h-11 shrink-0 font-bold whitespace-nowrap underline underline-offset-2"
-      data-retry-sessions
+  <div>
+    <div data-sessions-list tabindex="-1" class="outline-none" hidden={!sessions}>
+      {sessions && <SecuritySessionsListPartial sessions={sessions} />}
+    </div>
+    <div
+      class="flex items-center justify-between gap-3 rounded-lg border border-edge bg-surface-raised px-3 py-1 text-sm"
+      data-sessions-error
+      hidden={sessions !== null}
     >
-      Try again
-    </button>
+      <span role="alert">Your sessions could not be loaded.</span>
+      <button
+        type="button"
+        class="min-h-11 shrink-0 font-bold whitespace-nowrap underline underline-offset-2"
+        data-retry-sessions
+      >
+        Try again
+      </button>
+    </div>
   </div>
 
   <!-- Revoke Single Session Confirmation Modal -->
@@ -151,8 +153,10 @@ const hasOtherSessions = sessions?.some((s) => !s.isCurrent) ?? false;
 
       retryBtn?.addEventListener('click', async () => {
         setButtonLoading(retryBtn, true);
-        await refreshSessionList(card);
+        const loaded = await refreshSessionList(card);
         setButtonLoading(retryBtn, false);
+        if (!loaded) addToast('Your sessions could not be loaded.', 'error');
+        (loaded ? listContainer : retryBtn).focus();
       });
 
       card.addEventListener('click', (e) => {
