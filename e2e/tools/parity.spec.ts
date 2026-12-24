@@ -1064,7 +1064,6 @@ test('/budget/history: trends then monthly with a slow trends response end on mo
   expect(after, firstDiff(after, fresh)).toBe(fresh);
 });
 
-// Text parity misses empty bars: ProgressBar's script loads only where the first paint renders one
 test('/budget/history: Monthly after a trends first paint fills the progress bars', async ({
   page,
 }) => {
@@ -1077,8 +1076,11 @@ test('/budget/history: Monthly after a trends first paint fills the progress bar
 
   const bars = await page.evaluate(() =>
     Array.from(
-      document.querySelectorAll<HTMLElement>('#budget-history-table-body [data-target-width]')
-    ).map((bar) => ({ target: bar.dataset.targetWidth, width: bar.style.width }))
+      document.querySelectorAll<HTMLElement>('#budget-history-table-body [role="progressbar"]')
+    ).map((bar) => ({
+      target: bar.getAttribute('aria-valuenow'),
+      width: (bar.firstElementChild as HTMLElement).style.width,
+    }))
   );
   const empty = bars.filter((bar) => Number(bar.target) > 0 && parseFloat(bar.width || '0') === 0);
   const pass = bars.length > 0 && empty.length === 0;

@@ -195,8 +195,8 @@ export const GET: APIRoute = async (context) => {
 
     if (renderFormat === 'html') {
       const container = await AstroContainer.create();
+      const isShared = (await workspaceService.getMembers(auth.workspaceId)).length > 1;
 
-      // Render complete modal content with CategoryIcon
       const html = await container.renderToString(CategoryDrillDownPartial, {
         props: {
           categoryId,
@@ -208,7 +208,9 @@ export const GET: APIRoute = async (context) => {
           budgetLimit,
           period,
           currency,
-          transactions,
+          transactions: isShared
+            ? transactions
+            : transactions.map((txn) => ({ ...txn, created_by_user_name: undefined })),
           todayIso: await workspaceMetaService.getWorkspaceToday(auth.workspaceId),
           total: categoryTransactionsData.totalCount,
           limit: categoryTransactionsData.limit,

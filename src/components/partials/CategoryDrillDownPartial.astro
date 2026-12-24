@@ -1,31 +1,12 @@
 ---
-/**
- * CategoryDrillDownPartial Component
- *
- * Server-rendered partial for category drill-down modal content.
- * Returns complete modal content including header with CategoryIcon and transaction list.
- *
- * This follows the Interactive Pages Architecture pattern (002-interactive-pages.md)
- */
-
 import CategoryIcon from '../atoms/CategoryIcon.astro';
-import PaginationPartial from './PaginationPartial.astro';
-import Badge from '../atoms/Badge.astro';
 import EmptyState from '../atoms/EmptyState.astro';
 import ProgressBar from '../atoms/ProgressBar.astro';
-import TransactionDateGroups from '../molecules/TransactionDateGroups.astro';
-import { TrendingUp, TrendingDown, TriangleAlert } from '@lucide/astro';
-import {
-  formatBudgetMoney,
-  formatBudgetPercent,
-  getBudgetBalance,
-  getBudgetUsage,
-} from '@/lib/budget/ledger';
-import { getBudgetStatus } from '@/lib/utils/budget';
-import { formatExactCurrency } from '@/lib/formatting/currency';
-import { decimalCompare } from '@/lib/utils/decimal';
+import TransactionCard from '../molecules/TransactionCard.astro';
+import PaginationPartial from './PaginationPartial.astro';
+import { daysToGo, summarizeCategory } from '@/lib/budget/category-summary';
 import { formatPeriodLabel } from '@/lib/utils/date';
-import { groupTransactionsByDate } from '@/lib/utils/transaction-grouping';
+import { longestRowAmountChars } from '@/lib/utils/transaction-row';
 
 import type { TransactionOutput } from '@/lib/types/transaction';
 import type { Currency } from '@/lib/constants/currency';
@@ -44,8 +25,7 @@ export interface Props {
   total: number;
   limit: number;
   offset: number;
-  /** Today (YYYY-MM-DD) in the workspace zone, for Today/Yesterday labels */
-  todayIso?: string;
+  todayIso: string;
 }
 
 const {
@@ -64,191 +44,125 @@ const {
   todayIso,
 } = Astro.props;
 
-const displayPeriod = formatPeriodLabel(period);
-
-const dateGroups = groupTransactionsByDate(transactions, todayIso);
-
-const hasAllocation =
-  budgetLimit != null &&
-  Number.isFinite(Number(budgetLimit)) &&
-  decimalCompare(budgetLimit, '0') >= 0;
-const resolvedBudgetLimit = hasAllocation ? budgetLimit : '0';
-const usage = getBudgetUsage(resolvedBudgetLimit, spent);
-const hasBudget = usage !== null;
-const percentage = usage ?? 0;
-const balance = getBudgetBalance(resolvedBudgetLimit, spent);
-const budgetStatus = hasBudget ? getBudgetStatus(percentage) : null;
-
-let badgeVariant: 'neutral' | 'optimal' | 'review' | 'exceeded' = 'neutral';
-let badgeClassName = 'inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest';
-let badgeText = '';
-let showAlertIcon = false;
-let showTrendingUpIcon = false;
-let showTrendingDownIcon = false;
-
-if (!hasBudget) {
-  badgeVariant = hasAllocation && balance.overspent ? 'exceeded' : 'neutral';
-  badgeClassName = `${badgeClassName} bg-surface-strong text-ink-muted`;
-  badgeText = hasAllocation && balance.overspent ? 'Overspent · No allocation' : 'No allocation';
-} else if (budgetStatus) {
-  badgeVariant = balance.overspent ? 'exceeded' : budgetStatus.badgeVariant;
-  badgeText = `${formatBudgetPercent(percentage)} used`;
-  if (balance.overspent) {
-    showAlertIcon = true;
-  } else {
-    showTrendingUpIcon = budgetStatus.status === 'warning';
-    showTrendingDownIcon = budgetStatus.status === 'ok';
-  }
-}
-
-const progressStatus: 'ok' | 'warning' | 'danger' = balance.overspent
-  ? 'danger'
-  : (budgetStatus?.status ?? 'ok');
-const remainingColorClass = balance.overspent ? 'text-danger' : 'text-success';
+const periodLabel = formatPeriodLabel(period);
+const summary = summarizeCategory({ type: categoryType, spent, budgetLimit, currency });
+const remainingDays = daysToGo(period, todayIso);
+const statusText = {
+  ok: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-danger',
+};
+const headlineColor = summary.status ? statusText[summary.status] : 'text-primary';
 ---
 
 <div
   data-category-drilldown-content
   data-drilldown-offset={offset}
   data-drilldown-limit={limit}
-  class="flex flex-col gap-6"
+  class="@container min-h-0 flex-1 scroll-pt-20 overflow-y-auto overscroll-contain"
 >
-  {/* Header with category info */}
-  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-    <div class="flex items-center gap-4">
-      <CategoryIcon icon={categoryIcon} color={categoryColor} size="lg" />
-      <div>
-        <h2
-          class="text-2xl font-bold tracking-tight text-primary leading-none"
-          data-drilldown-title
-          tabindex="-1"
-        >
-          {categoryName}
-        </h2>
-        <p class="text-ink-muted text-sm mt-2 font-medium uppercase tracking-widest">
-          {displayPeriod.toUpperCase()} · {currency}
+  <header class="sticky top-0 z-10 flex items-center gap-3 bg-surface pt-5 pr-16 pb-3 pl-4 [@media(max-height:32rem)]:static [@media(max-height:32rem)]:pt-0 [@media(max-height:32rem)]:pr-4">
+    <div class="hidden @2xs:block">
+      <CategoryIcon icon={categoryIcon} color={categoryColor} className="shadow-none" />
+    </div>
+    <div class="min-w-0">
+      <h2
+        class="text-lg leading-tight font-bold text-primary wrap-anywhere"
+        data-drilldown-title
+        tabindex="-1"
+      >
+        {categoryName}
+      </h2>
+      <p class="text-sm text-ink-muted">{periodLabel}</p>
+    </div>
+  </header>
+
+  <div class="px-4 pt-1 pb-4" data-drilldown-summary>
+    <p class:list={['text-2xl leading-tight font-bold wrap-anywhere', headlineColor]}>
+      {summary.amount && (
+        <span class="font-mono tracking-tight tabular-nums">{summary.amount}</span>
+      )}{' '}
+      {summary.words}
+    </p>
+    <p class="mt-1 text-sm text-ink-muted tabular-nums wrap-anywhere">{summary.detail}</p>
+    {summary.bar && (
+      <div class="mt-3">
+        <ProgressBar
+          value={summary.bar.percent}
+          limitAt={summary.bar.limitAt}
+          status={summary.status ?? 'ok'}
+          size="sm"
+          animate={false}
+          ariaLabel={`Spending against the ${categoryName} budget`}
+          ariaValueText={summary.bar.label}
+        />
+        <p class="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-ink-muted">
+          {summary.bar.limitAt !== undefined && (
+            <span
+              class="min-w-fit flex-1 text-right"
+              style={`max-width: ${summary.bar.limitAt}%`}
+              aria-hidden="true"
+            >
+              Budget
+            </span>
+          )}
+          <span class:list={['shrink-0', summary.bar.limitAt && 'font-semibold text-danger']}>
+            {summary.bar.label}
+          </span>
+          {summary.bar.limitAt === undefined && remainingDays !== null && (
+            <span class="shrink-0" data-drilldown-days>
+              {remainingDays === 0
+                ? 'Last day'
+                : `${remainingDays} ${remainingDays === 1 ? 'day' : 'days'} to go`}
+            </span>
+          )}
         </p>
       </div>
-    </div>
-
-    <div class="flex flex-col items-start md:items-end">
-      <p class="text-2xl md:text-3xl font-mono tabular-nums font-bold text-ink tracking-tight">
-        {formatExactCurrency(spent, currency)}
-      </p>
-      {categoryType === 'income' ? (
-        <p class="text-sm text-ink-muted">Total income</p>
-      ) : (
-        <div class="mt-2">
-          <Badge variant={badgeVariant} size="sm" className={badgeClassName}>
-            {showAlertIcon && <TriangleAlert size={12} class="stroke-current" aria-hidden="true" />}
-            {showTrendingUpIcon && (
-              <TrendingUp size={12} class="stroke-current" aria-hidden="true" />
-            )}
-            {showTrendingDownIcon && (
-              <TrendingDown size={12} class="stroke-current" aria-hidden="true" />
-            )}
-            <span>{badgeText}</span>
-          </Badge>
-        </div>
-      )}
-    </div>
+    )}
   </div>
 
-  {/* Budget Progress Section */}
-  {categoryType === 'expense' && (
-    <div class="bg-surface-raised/50 rounded-card p-6 border border-edge/50">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-sm font-bold text-ink-muted uppercase tracking-widest">Budget Overview</h3>
-      </div>
-
-      <div class="space-y-3">
-        <div class="flex justify-between items-center text-sm">
-          <span class="text-ink-muted">Spent</span>
-          <span class="font-mono tabular-nums font-bold">
-            {formatExactCurrency(spent, currency)}
-          </span>
-        </div>
-        <div class="flex justify-between items-center gap-2 text-sm">
-          <span class="text-ink-muted">Budget Limit</span>
-          <span class="min-w-0 text-right font-mono tabular-nums font-bold [overflow-wrap:anywhere]">
-            {hasAllocation ? formatBudgetMoney(resolvedBudgetLimit, currency) : 'Not set'}
-          </span>
-        </div>
-        <div class="flex justify-between items-center gap-2 text-sm">
-          <span class="text-ink-muted">{hasAllocation ? balance.label : 'Remaining'}</span>
-          <span
-            class={`min-w-0 text-right font-mono tabular-nums font-bold [overflow-wrap:anywhere] ${remainingColorClass}`}
-          >
-            {hasAllocation ? formatBudgetMoney(balance.amount, currency) : '—'}
-          </span>
-        </div>
-
-        {/* Progress Bar */}
-        {hasBudget && (
-          <ProgressBar
-            value={percentage}
-            status={progressStatus}
-            size="sm"
-            ariaLabel={`Spending against ${categoryName} allocation`}
-            ariaValueText={`${formatBudgetPercent(percentage)} used`}
-          />
-        )}
-      </div>
-    </div>
-  )}
-
-  {/* Transactions Section */}
-  <div class="bg-surface-raised/50 rounded-card border border-edge/50 overflow-hidden">
-    <div class="px-6 pt-6 pb-4">
-      <h3 class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-bold text-ink-muted">
-        <span class="uppercase tracking-widest">Transactions</span>
-        <span class="text-xs">
-          Showing {transactions.length === 0 ? 0 : offset + 1}–
-          {Math.min(offset + transactions.length, total)} of {total}
-        </span>
-      </h3>
-    </div>
-
+  <section class="border-t border-edge">
     {transactions.length === 0 ? (
-      <div role="status" aria-live="polite" class="px-6 pb-6">
-        <EmptyState
-          title="No transactions"
-          message="No transactions in this period."
-          iconName="info"
-          variant="centered"
-          className="py-0"
-        />
-      </div>
+      <EmptyState
+        title="No transactions"
+        message={`Nothing recorded in ${periodLabel}.`}
+        iconName="receipt"
+        variant="centered"
+        className="px-4"
+      />
     ) : (
-      <TransactionDateGroups
-        groups={dateGroups}
-        showActions={false}
-        variant="compact"
-        todayIso={todayIso}
-        showCategory={false}
+      <>
+        <h3 class="px-4 pt-3 pb-1 text-sm font-semibold text-ink" data-drilldown-count>
+          {total} {total === 1 ? 'transaction' : 'transactions'}
+        </h3>
+        <ol
+          class="divide-y divide-edge-subtle"
+          style={`--amount-chars: ${longestRowAmountChars(transactions)}`}
+        >
+          {transactions.map((transaction) => (
+            <li>
+              <TransactionCard
+                transaction={transaction}
+                showActions={false}
+                showCategory={false}
+                showDate
+                todayIso={todayIso}
+              />
+            </li>
+          ))}
+        </ol>
+      </>
+    )}
+    {total > limit && (
+      <PaginationPartial
+        label="Category transactions"
+        total={total}
+        limit={limit}
+        page={Math.floor(offset / limit) + 1}
+        totalPages={Math.ceil(total / limit)}
+        linkPages={false}
+        hideSummary
       />
     )}
-
-    <PaginationPartial
-      label="Category transactions"
-      total={total}
-      limit={limit}
-      page={Math.floor(offset / limit) + 1}
-      totalPages={Math.ceil(total / limit)}
-      linkPages={false}
-      hideSummary
-      showSinglePage
-    />
-  </div>
-
-  {/* Close action */}
-  <form method="dialog" class="flex justify-center pt-2 pb-16 border-t border-edge/50">
-    <button
-      type="submit"
-      class="button button-ghost button-wide rounded-2xl font-bold text-ink-muted"
-      aria-label="Close modal"
-    >
-      Close
-    </button>
-  </form>
+  </section>
 </div>

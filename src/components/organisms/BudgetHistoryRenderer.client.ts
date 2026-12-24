@@ -32,7 +32,6 @@ export function renderHistoryTable(region: HTMLElement, html: string): void {
     });
   }
 
-  // ProgressBar and ScrollHint only set up rows they were told about; bars stayed at 0% after a reload
   document.dispatchEvent(new CustomEvent('budget-content-updated'));
 
   const historyRows = region.querySelectorAll('[data-history-row]').length;

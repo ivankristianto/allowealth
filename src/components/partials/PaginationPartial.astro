@@ -14,7 +14,6 @@ export interface Props {
   label?: string;
   linkPages?: boolean;
   pageParam?: string;
-  showSinglePage?: boolean;
 }
 
 const {
@@ -26,13 +25,12 @@ const {
   label = 'Pagination',
   linkPages = true,
   pageParam = 'page',
-  showSinglePage = false,
 } = Astro.props;
 
 const start = total === 0 ? 0 : (page - 1) * limit + 1;
 const end = Math.min(page * limit, total);
 const shownTotal = Math.max(1, totalPages);
-const isHidden = total <= limit && !showSinglePage;
+const isHidden = total <= limit;
 
 const stepClass = 'min-h-11 min-w-11 shrink-0 rounded-2xl bg-surface text-ink hover:border-accent';
 
