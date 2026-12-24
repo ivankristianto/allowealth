@@ -308,4 +308,4 @@ curl -s -X POST "$ALLOWEALTH_URL/api/recurring/occurrences/OCCURRENCE_ID/confirm
 - Set an expiry, and revoke the token when you stop using the agent
 - Keep the token in the agent machine's secret store, never in a repository
 - **Last used** under **Settings → Apps & API access** shows when the token last made a request
-- Every change the token makes appears in **Settings → Security activity** as "via" its name, and **Activity** on the token's row lists only its events. Refused requests (`403 APP_PASSWORD_PERMISSION_MISSING`, `APP_PASSWORD_ROUTE_NOT_ALLOWED` or `APP_PASSWORD_LIMIT`) are recorded there too, each kind at most once, and at most five in all, per token every 10 minutes
+- Every change the token makes appears in **Settings → Security activity** under its name, and **Activity** on the token's row lists only its events. Refused requests (`403 APP_PASSWORD_PERMISSION_MISSING`, `APP_PASSWORD_ROUTE_NOT_ALLOWED` or `APP_PASSWORD_LIMIT`) are recorded there too, each kind at most once, and at most five in all, per token every 10 minutes

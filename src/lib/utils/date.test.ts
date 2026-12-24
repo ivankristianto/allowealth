@@ -24,6 +24,7 @@ import {
   getCurrentMonthISO,
   addDaysISO,
   getDatePartsInTimeZone,
+  getStartOfDayInTimeZone,
   getTimeZoneOptions,
   normalizeTimeZone,
   parseMonthKey,
@@ -599,4 +600,19 @@ describe('getTimeZoneOptions', () => {
     expect(zones).toContain('Asia/Kolkata');
     expect(zones).not.toContain('Asia/Calcutta');
   });
+});
+
+describe('getStartOfDayInTimeZone', () => {
+  const cases: Array<[string, string, string]> = [
+    ['2026-03-10', 'Asia/Jakarta', '2026-03-09T17:00:00.000Z'],
+    ['2026-03-09', 'America/New_York', '2026-03-09T04:00:00.000Z'],
+    ['2026-03-10', 'Asia/Kathmandu', '2026-03-09T18:15:00.000Z'],
+    ['2026-03-10', 'Pacific/Kiritimati', '2026-03-09T10:00:00.000Z'],
+    ['2026-09-06', 'America/Santiago', '2026-09-06T04:00:00.000Z'],
+  ];
+  for (const [date, timeZone, expected] of cases) {
+    test(`${date} in ${timeZone}`, () => {
+      expect(getStartOfDayInTimeZone(date, timeZone).toISOString()).toBe(expected);
+    });
+  }
 });

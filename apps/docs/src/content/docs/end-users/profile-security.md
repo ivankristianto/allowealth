@@ -215,14 +215,18 @@ Creating, editing and revoking app passwords appears in **Settings → Security 
 
 ### Security Events
 
-Recent security activity appears in **Settings → Security activity**:
+**Settings → Security activity** starts with an overview:
 
-- Logins from new devices or locations
-- Password changes
-- MFA setup or removal
-- Passkeys added, renamed or removed
-- Changes made with an app password or connected app, marked "via" and the token's name. A revoked token keeps its name here
-- **Permission Denied** when a token asked for something it may not do, including routes and MCP tools it can never use and writes its limits refuse. Each token shows the same refusal at most once, and at most five refusals in all, every 10 minutes
+- A card for requests blocked in the last 7 days. It shows only when there were some
+- **Who made changes**, a chart of the last 30 days that separates your changes from those of connected apps. Tap a day to see its numbers. A very busy day has its bar cut short, with the real number below the chart
+
+The list below it groups events by day and folds repeats into one line, such as "Agent added 4 transactions". Open a line to see each item. Filter the list with:
+
+- **Access**: sign-ins, sessions, passwords, passkeys, MFA, connected apps, members and profile
+- **Money**: transactions, accounts, budgets, categories and recurring items
+- **Blocked**: requests a token was refused, including routes and MCP tools it can never use and writes its limits refuse. Each token shows the same refusal at most once, and at most five refusals in all, every 10 minutes
+
+Changes made with an app password or connected app start with the token's name. A revoked token keeps its name here. **Download all raw data (CSV)** contains every record.
 
 Review this log periodically for unauthorized activity.
 

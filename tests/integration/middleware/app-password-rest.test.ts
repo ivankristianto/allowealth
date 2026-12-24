@@ -533,11 +533,11 @@ describe('app password authentication on the REST API', () => {
 
       await service.revoke(USER_ID, readWrite.id);
 
-      const events = await auditLogService.listForUser(USER_ID, WORKSPACE_ID, {
-        actorTokenId: readWrite.id,
-      });
-      expect(events).toHaveLength(1);
-      expect(events[0].via).toBe(readWrite.name);
+      const { lines } = await auditLogService.listActivity(
+        { userId: USER_ID, workspaceId: WORKSPACE_ID, timeZone: 'UTC' },
+        { filter: 'all', tokenId: readWrite.id }
+      );
+      expect(lines.map((line) => line.sentence)).toEqual([`${readWrite.name} added a transaction`]);
     });
 
     test('a denied request is recorded once per token and subject every 10 minutes', async () => {

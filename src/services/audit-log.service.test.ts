@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
 import { Database as SqliteDatabase } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { existsSync, unlinkSync } from 'node:fs';
@@ -8,17 +7,18 @@ import { nanoid } from 'nanoid';
 import type { Database } from '@/db';
 import * as schema from '@/db/schema/sqlite';
 import { applyMigrations } from '@/db/test-helpers/migrations';
-import * as auditLogModule from './audit-log.service';
-
-const { AuditLogService } = auditLogModule;
+import { seedWorkspaceUser } from '../../tests/helpers/setup-sql-db';
+import { AuditLogService } from './audit-log.service';
 
 const DB_PATH = join(import.meta.dir, `audit-log-test-${nanoid(8)}.sqlite`);
 const WORKSPACE_ID = `ws-${nanoid(8)}`;
 const USER_ID = `usr-${nanoid(8)}`;
+const OTHER_WORKSPACE_ID = `ws-${nanoid(8)}`;
+const OTHER_USER_ID = `usr-${nanoid(8)}`;
 
 let rawDb: SqliteDatabase;
 let db: Database;
-let auditLogService: InstanceType<typeof AuditLogService>;
+let auditLogService: AuditLogService;
 
 function seedWorkspaceAndUser() {
   const now = new Date();
@@ -47,7 +47,7 @@ function seedWorkspaceAndUser() {
     .run();
 }
 
-function insertAuditLog(values: {
+interface AuditLogValues {
   id?: string;
   action: string;
   entityType: string;
@@ -57,12 +57,16 @@ function insertAuditLog(values: {
   newValue?: string | null;
   actorTokenId?: string;
   actorTokenName?: string;
-}) {
+  userId?: string;
+  workspaceId?: string;
+}
+
+function insertAuditLog(values: AuditLogValues) {
   db.insert(schema.auditLogs)
     .values({
       id: values.id ?? `log-${nanoid(8)}`,
-      workspace_id: WORKSPACE_ID,
-      user_id: USER_ID,
+      workspace_id: values.workspaceId ?? WORKSPACE_ID,
+      user_id: values.userId ?? USER_ID,
       action: values.action,
       entity_type: values.entityType,
       entity_id: values.entityId ?? null,
@@ -85,6 +89,7 @@ beforeAll(async () => {
 
   db = drizzle(rawDb, { schema });
   seedWorkspaceAndUser();
+  seedWorkspaceUser(db, { workspaceId: OTHER_WORKSPACE_ID, userId: OTHER_USER_ID });
 
   auditLogService = new AuditLogService(db);
 });
@@ -143,76 +148,6 @@ describe('AuditLogService', () => {
     });
   });
 
-  describe('formatTimestamp', () => {
-    test('returns "Today, HH:MM AM/PM" for today', () => {
-      const now = new Date();
-      const result = AuditLogService.formatTimestamp(now);
-      expect(result).toMatch(/^Today, \d+:\d{2} (AM|PM)$/);
-    });
-
-    test('returns "Mon DD, YYYY" for past dates', () => {
-      const pastDate = new Date('2024-01-15T14:30:00');
-      const result = AuditLogService.formatTimestamp(pastDate);
-      expect(result).toMatch(/^Jan 15, 2024$/);
-    });
-
-    test('returns "Mon DD, YYYY" for another past date', () => {
-      const pastDate = new Date('2023-06-01T09:00:00');
-      const result = AuditLogService.formatTimestamp(pastDate);
-      expect(result).toMatch(/^Jun 1, 2023$/);
-    });
-
-    test('decides "today" in the workspace zone, not the server zone', () => {
-      const now = new Date('2026-03-01T09:00:00Z');
-      const earlier = new Date('2026-03-01T01:00:00Z');
-
-      expect(AuditLogService.formatTimestamp(earlier, 'UTC', now)).toBe('Today, 1:00 AM');
-      expect(AuditLogService.formatTimestamp(earlier, 'Asia/Jakarta', now)).toBe('Today, 8:00 AM');
-      expect(AuditLogService.formatTimestamp(earlier, 'America/Los_Angeles', now)).toBe(
-        'Feb 28, 2026'
-      );
-    });
-
-    test('handles Date object from timestamp number', () => {
-      // Ensure formatTimestamp works correctly when passed a Date
-      // created from a millisecond timestamp (as stored in SQLite)
-      const msTimestamp = new Date('2025-01-24T12:00:00Z').getTime();
-      const date = new Date(msTimestamp);
-      const result = AuditLogService.formatTimestamp(date);
-      expect(result).toMatch(/Jan 24, 2025/);
-    });
-  });
-
-  describe('getTone', () => {
-    test('login and create actions are success', () => {
-      expect(AuditLogService.getTone('login')).toBe('success');
-      expect(AuditLogService.getTone('create')).toBe('success');
-      expect(AuditLogService.getTone('mfa_enable')).toBe('success');
-    });
-
-    test('update and info-level actions are info', () => {
-      expect(AuditLogService.getTone('update')).toBe('info');
-      expect(AuditLogService.getTone('logout')).toBe('info');
-      expect(AuditLogService.getTone('mfa_setup_init')).toBe('info');
-    });
-
-    test('password_change and mfa_disable are warning', () => {
-      expect(AuditLogService.getTone('password_change')).toBe('warning');
-      expect(AuditLogService.getTone('mfa_disable')).toBe('warning');
-      expect(AuditLogService.getTone('member_remove')).toBe('warning');
-    });
-
-    test('delete and admin_delete are error', () => {
-      expect(AuditLogService.getTone('delete')).toBe('error');
-      expect(AuditLogService.getTone('admin_delete')).toBe('error');
-      expect(AuditLogService.getTone('admin_deactivate')).toBe('error');
-    });
-
-    test('unknown action defaults to info', () => {
-      expect(AuditLogService.getTone('unknown_action')).toBe('info');
-    });
-  });
-
   describe('summarizeChanges', () => {
     test('returns empty string when both values are null', () => {
       expect(AuditLogService.summarizeChanges(null, null)).toBe('');
@@ -250,95 +185,182 @@ describe('AuditLogService', () => {
     });
   });
 
-  describe('shared UI exports', () => {
-    test('exports toneDotClasses for UI reuse', () => {
-      expect(auditLogModule.toneDotClasses).toEqual({
-        success: 'bg-success',
-        info: 'bg-info',
-        warning: 'bg-warning',
-        error: 'bg-danger',
-      });
-    });
-  });
+  describe('activity', () => {
+    const TIME_ZONE = 'Asia/Jakarta';
+    const NOW = new Date('2026-03-10T05:00:00Z');
+    const scope = { userId: USER_ID, workspaceId: WORKSPACE_ID, timeZone: TIME_ZONE };
+    const all = { filter: 'all', tokenId: null } as const;
+    const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000);
 
-  describe('integration', () => {
-    test('listForUser returns newest events first with formatted labels and tones', async () => {
-      insertAuditLog({
-        action: 'password_change',
-        entityType: 'user',
-        createdAt: new Date('2024-01-14T08:00:00Z'),
-      });
-      insertAuditLog({
-        action: 'login',
-        entityType: 'session',
-        createdAt: new Date('2024-01-15T09:30:00Z'),
-      });
+    function insertTransactions(size: number, overrides: Partial<AuditLogValues> = {}) {
+      for (let index = 0; index < size; index += 1) {
+        insertAuditLog({
+          action: 'create',
+          entityType: 'transaction',
+          createdAt: minutesAgo(index / 10),
+          newValue: JSON.stringify({ description: `Coffee ${index}`, amount: 5, currency: 'USD' }),
+          actorTokenId: 'pat_agent',
+          actorTokenName: 'Agent',
+          ...overrides,
+        });
+      }
+    }
 
-      const events = await auditLogService.listForUser(USER_ID, WORKSPACE_ID, { limit: 10 });
+    test('folds consecutive events of one kind, actor and workspace day', async () => {
+      const events: Array<[number, Partial<AuditLogValues>]> = [
+        [0, { actorTokenId: 'pat_agent', actorTokenName: 'Agent' }],
+        [1, { actorTokenId: 'pat_agent', actorTokenName: 'Agent' }],
+        [2, {}],
+        [3, { action: 'delete' }],
+        [4, { actorTokenId: 'pat_agent', actorTokenName: 'Agent' }],
+        [12 * 60 + 1, { actorTokenId: 'pat_agent', actorTokenName: 'Agent' }],
+      ];
+      for (const [minutes, values] of events) {
+        insertAuditLog({
+          action: 'create',
+          entityType: 'transaction',
+          createdAt: minutesAgo(minutes),
+          ...values,
+        });
+      }
 
-      expect(events).toHaveLength(2);
-      expect(events[0]?.label).toBe('Signed In');
-      expect(events[0]?.tone).toBe('success');
-      expect(events[1]?.label).toBe('Password Changed');
-      expect(events[1]?.tone).toBe('warning');
-    });
+      const { lines, older } = await auditLogService.listActivity(scope, all);
 
-    test('listForUser respects the limit parameter', async () => {
-      insertAuditLog({
-        action: 'login',
-        entityType: 'session',
-        createdAt: new Date('2024-01-15T09:30:00Z'),
-      });
-      insertAuditLog({
-        action: 'logout',
-        entityType: 'session',
-        createdAt: new Date('2024-01-15T08:30:00Z'),
-      });
-      insertAuditLog({
-        action: 'password_change',
-        entityType: 'user',
-        createdAt: new Date('2024-01-15T07:30:00Z'),
-      });
-
-      const events = await auditLogService.listForUser(USER_ID, WORKSPACE_ID, { limit: 2 });
-
-      expect(events).toHaveLength(2);
-      expect(events.map((event) => event.label)).toEqual(['Signed In', 'Signed Out']);
+      expect(lines.map(({ day, sentence }) => [day, sentence])).toEqual([
+        ['2026-03-10', 'Agent added 2 transactions'],
+        ['2026-03-10', 'You added a transaction'],
+        ['2026-03-10', 'You deleted a transaction'],
+        ['2026-03-10', 'Agent added a transaction'],
+        ['2026-03-09', 'Agent added a transaction'],
+      ]);
+      expect(older).toBeNull();
     });
 
-    test('listForUser names the token behind each event, and filters to one token', async () => {
-      insertAuditLog({
-        action: 'login',
-        entityType: 'session',
-        createdAt: new Date('2024-01-15T07:00:00Z'),
-      });
+    test('finds a sign-in behind more transactions than one read holds', async () => {
+      insertTransactions(230);
+      insertAuditLog({ action: 'login', entityType: 'session', createdAt: minutesAgo(600) });
+
+      const { lines } = await auditLogService.listActivity(scope, { ...all, filter: 'access' });
+
+      expect(lines.map((line) => line.sentence)).toEqual(['You signed in']);
+    });
+
+    test('keeps the true count of a long line and reads the rest of its items once', async () => {
+      insertTransactions(230, { createdAt: NOW });
+      insertAuditLog({ action: 'login', entityType: 'session', createdAt: minutesAgo(1) });
+
+      const { lines } = await auditLogService.listActivity(scope, all);
+      expect(lines.map((line) => line.sentence)).toEqual([
+        'Agent added 230 transactions',
+        'You signed in',
+      ]);
+      const seen = lines[0].items.map((item) => item.id);
+      let rest = lines[0].rest;
+      while (rest) {
+        const next = await auditLogService.listActivityItems(scope, { ...all, ...rest });
+        seen.push(...next.items.map((item) => item.id));
+        rest = next.rest;
+      }
+      expect(seen).toHaveLength(230);
+      expect(new Set(seen).size).toBe(230);
+    });
+
+    test('pages to older lines without repeating or losing one', async () => {
+      for (let index = 0; index < 25; index += 1) {
+        insertAuditLog({
+          action: index % 2 === 0 ? 'login' : 'logout',
+          entityType: 'session',
+          createdAt: minutesAgo(index),
+        });
+      }
+
+      const first = await auditLogService.listActivity(scope, all);
+      const second = await auditLogService.listActivity(scope, { ...all, before: first.older });
+
+      const ids = [...first.lines, ...second.lines].flatMap((line) =>
+        line.items.map((item) => item.id)
+      );
+      expect(ids).toHaveLength(25);
+      expect(new Set(ids).size).toBe(25);
+      expect(second.older).toBeNull();
+    });
+
+    test('counts changes on days that start at midnight in the workspace zone', async () => {
+      const midnight = new Date('2026-03-09T17:00:00Z');
+      insertAuditLog({ action: 'create', entityType: 'budget', createdAt: midnight });
       insertAuditLog({
         action: 'create',
-        entityType: 'transaction',
-        createdAt: new Date('2024-01-15T08:00:00Z'),
-        actorTokenId: 'pat_nightly',
-        actorTokenName: 'Nightly import',
+        entityType: 'budget',
+        createdAt: new Date(midnight.getTime() - 1),
+        actorTokenId: 'pat_agent',
+        actorTokenName: 'Agent',
       });
+      insertAuditLog({ action: 'login', entityType: 'session', createdAt: midnight });
       insertAuditLog({
         action: 'token_denied',
         entityType: 'app_password',
-        createdAt: new Date('2024-01-15T09:00:00Z'),
-        actorTokenId: 'pat_other',
-        actorTokenName: 'Other agent',
+        createdAt: midnight,
+        actorTokenId: 'pat_agent',
+        actorTokenName: 'Agent',
+      });
+      insertAuditLog({
+        action: 'create',
+        entityType: 'budget',
+        createdAt: new Date('2026-02-08T16:59:59Z'),
       });
 
-      const all = await auditLogService.listForUser(USER_ID, WORKSPACE_ID);
-      expect(all.map(({ label, via }) => ({ label, via }))).toEqual([
-        { label: 'Permission Denied', via: 'Other agent' },
-        { label: 'Created Transaction', via: 'Nightly import' },
-        { label: 'Signed In', via: null },
+      const { days, appNames } = await auditLogService.dailyChanges(scope, NOW);
+
+      expect(days).toHaveLength(30);
+      expect(days[0].date).toBe('2026-02-09');
+      expect(days.filter((day) => day.you + day.apps > 0)).toEqual([
+        { date: '2026-03-09', you: 0, apps: 1 },
+        { date: '2026-03-10', you: 1, apps: 0 },
       ]);
-      expect(all[0]?.tone).toBe('warning');
+      expect(appNames).toEqual(['Agent']);
+    });
 
-      const nightly = await auditLogService.listForUser(USER_ID, WORKSPACE_ID, {
-        actorTokenId: 'pat_nightly',
+    test('counts blocked requests of the last 7 days', async () => {
+      const denied = {
+        action: 'token_denied',
+        entityType: 'app_password',
+        actorTokenId: 'pat_agent',
+        actorTokenName: 'Agent',
+      };
+      insertAuditLog({ ...denied, createdAt: minutesAgo(1) });
+      insertAuditLog({ ...denied, createdAt: minutesAgo(7 * 24 * 60 + 1) });
+
+      expect(await auditLogService.recentlyBlocked(scope, NOW)).toEqual({
+        count: 1,
+        appNames: ['Agent'],
       });
-      expect(nightly.map((event) => event.label)).toEqual(['Created Transaction']);
+    });
+
+    test('never reads another user or workspace, and one token shows only its own events', async () => {
+      const denied = { action: 'token_denied', entityType: 'app_password', createdAt: NOW };
+      const added = { action: 'create', entityType: 'transaction', createdAt: NOW };
+      for (const owner of [{ userId: OTHER_USER_ID }, { workspaceId: OTHER_WORKSPACE_ID }]) {
+        insertAuditLog({ ...denied, ...owner, actorTokenId: 'pat_x', actorTokenName: 'Other' });
+        insertAuditLog({ ...added, ...owner });
+      }
+      const range = { before: { at: NOW.getTime() + 1, id: 'z' }, through: { at: 0, id: '0' } };
+
+      expect(await auditLogService.listActivity(scope, all)).toEqual({ lines: [], older: null });
+      expect((await auditLogService.listActivityItems(scope, { ...all, ...range })).items).toEqual(
+        []
+      );
+      const { days } = await auditLogService.dailyChanges(scope, NOW);
+      expect(days.some((day) => day.you + day.apps > 0)).toBe(false);
+      expect((await auditLogService.recentlyBlocked(scope, NOW)).count).toBe(0);
+      expect(await readCsv()).toHaveLength(1);
+
+      insertAuditLog(added);
+      insertAuditLog({ ...added, actorTokenId: 'pat_agent', actorTokenName: 'Agent' });
+      const tokenLines = await auditLogService.listActivity(scope, {
+        ...all,
+        tokenId: 'pat_agent',
+      });
+      expect(tokenLines.lines.map((line) => line.sentence)).toEqual(['Agent added a transaction']);
     });
 
     test('tokenActivityName prefers the live name, then the name its events recorded', async () => {
@@ -362,138 +384,28 @@ describe('AuditLogService', () => {
       ).toBe('this token');
     });
 
-    test('exportToCsv defaults to 1000 records', async () => {
+    test('exports every record once, past the size of one read', async () => {
       for (let index = 0; index < 1001; index += 1) {
         insertAuditLog({
-          id: `limit-log-${index}`,
-          action: 'login',
-          entityType: 'session',
-          createdAt: new Date(`2024-01-${String((index % 28) + 1).padStart(2, '0')}T10:00:00Z`),
+          id: `export-${index}`,
+          action: 'create',
+          entityType: 'transaction',
+          entityId: `transaction-${index}`,
+          createdAt: NOW,
         });
       }
 
-      const csv = await auditLogService.exportToCsv(USER_ID, WORKSPACE_ID);
+      const [header, ...rows] = await readCsv();
 
-      expect(csv.split('\n')).toHaveLength(1001);
+      expect(header).toStartWith('Timestamp,Action');
+      expect(rows).toHaveLength(1001);
+      expect(new Set(rows).size).toBe(1001);
     });
 
-    test('exportToCsv respects the provided limit', async () => {
-      insertAuditLog({
-        action: 'login',
-        entityType: 'session',
-        createdAt: new Date('2024-01-15T10:30:00Z'),
-      });
-      insertAuditLog({
-        action: 'logout',
-        entityType: 'session',
-        createdAt: new Date('2024-01-15T09:30:00Z'),
-      });
-      insertAuditLog({
-        action: 'password_change',
-        entityType: 'user',
-        createdAt: new Date('2024-01-15T08:30:00Z'),
-      });
-
-      const csv = await auditLogService.exportToCsv(USER_ID, WORKSPACE_ID, { limit: 2 });
-
-      expect(csv.split('\n')).toHaveLength(3);
-      expect(csv).toContain('Signed In');
-      expect(csv).toContain('Signed Out');
-      expect(csv).not.toContain('Password Changed');
-    });
-
-    test('listForUser returns correctly formatted timestamps', async () => {
-      const testDate = new Date('2025-01-24T12:00:00Z');
-      insertAuditLog({
-        action: 'login',
-        entityType: 'session',
-        createdAt: testDate,
-      });
-
-      const events = await auditLogService.listForUser(USER_ID, WORKSPACE_ID, { limit: 10 });
-
-      expect(events).toHaveLength(1);
-      expect(events[0]?.timestamp).toMatch(/Jan 24, 2025/);
-      expect(events[0]?.timestamp).not.toMatch(/58170/);
-    });
-
-    test('listForUser handles various timestamp formats correctly', async () => {
-      // Test with a timestamp that could be misinterpreted
-      const testDate = new Date('2025-03-14T10:30:00Z');
-      insertAuditLog({
-        action: 'login',
-        entityType: 'session',
-        createdAt: testDate,
-      });
-
-      const events = await auditLogService.listForUser(USER_ID, WORKSPACE_ID, { limit: 10 });
-
-      expect(events).toHaveLength(1);
-      expect(events[0]?.timestamp).toMatch(/Mar 14, 2025|Today,/);
-      expect(events[0]?.timestamp).not.toMatch(/58170/);
-    });
-
-    test('createdAt value from database is properly handled', async () => {
-      const testDate = new Date('2025-01-24T12:00:00Z');
-      insertAuditLog({
-        action: 'login',
-        entityType: 'session',
-        createdAt: testDate,
-      });
-
-      // Query directly to check the createdAt type
-      const { auditLogs } = schema;
-      const rows = await (db as any)
-        .select({
-          id: auditLogs.id,
-          createdAt: auditLogs.created_at,
-        })
-        .from(auditLogs)
-        .where(eq(auditLogs.user_id, USER_ID))
-        .limit(1);
-
-      expect(rows).toHaveLength(1);
-      const row = rows[0];
-
-      console.log('createdAt type:', typeof row.createdAt);
-      console.log('createdAt value:', row.createdAt);
-      console.log('createdAt instanceof Date:', row.createdAt instanceof Date);
-
-      // The value should be a Date object (from Drizzle mode: 'timestamp_ms')
-      expect(row.createdAt).toBeDefined();
-
-      // Verify the year is correct (not 58170)
-      const dateObj = new Date(row.createdAt);
-      expect(dateObj.getFullYear()).toBe(2025);
-      expect(dateObj.getMonth()).toBe(0);
-      expect(dateObj.getDate()).toBe(24);
-    });
-
-    test('exportToCsv filters rows within an inclusive date range', async () => {
-      insertAuditLog({
-        action: 'login',
-        entityType: 'session',
-        createdAt: new Date('2024-01-05T10:30:00Z'),
-      });
-      insertAuditLog({
-        action: 'password_change',
-        entityType: 'user',
-        createdAt: new Date('2024-01-15T10:30:00Z'),
-      });
-      insertAuditLog({
-        action: 'logout',
-        entityType: 'session',
-        createdAt: new Date('2024-02-05T10:30:00Z'),
-      });
-
-      const csv = await auditLogService.exportToCsv(USER_ID, WORKSPACE_ID, {
-        startDate: new Date('2024-01-10T00:00:00Z'),
-        endDate: new Date('2024-01-31T23:59:59Z'),
-      });
-
-      expect(csv).toContain('Password Changed');
-      expect(csv).not.toContain('Signed In');
-      expect(csv).not.toContain('Signed Out');
-    });
+    async function readCsv(): Promise<string[]> {
+      return (await Array.fromAsync(auditLogService.streamCsv(USER_ID, WORKSPACE_ID)))
+        .join('')
+        .split('\n');
+    }
   });
 });

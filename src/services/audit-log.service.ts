@@ -1,17 +1,31 @@
-/**
- * Audit Log Service
- *
- * Provides user-facing audit log operations: fetching recent security events
- * for the current user and exporting their full audit history as CSV.
- */
-
 import { type Database, type IDatabase, getActiveSchema } from '@/db';
-import { and, desc, eq, gte, lte } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, lt, lte, ne, notInArray, or, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
 import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
+import type { ActivityDay } from '@/lib/security-activity/day-chart';
+import {
+  BLOCKED_ACTION,
+  NOT_A_CHANGE,
+  activityGroup,
+  entityTypesIn,
+  type ActivityCursor,
+  type ActivityFilter,
+} from '@/lib/security-activity/filters';
+import {
+  foldEvents,
+  type ActivityIcon,
+  type ActivityItem,
+  type ActivityPage,
+} from '@/lib/security-activity/lines';
+import {
+  UNNAMED_APP,
+  activityDetail,
+  activityKind,
+  activitySentence,
+  activitySummary,
+} from '@/lib/security-activity/wording';
 import type { TokenActor } from '@/lib/token-actor';
-import { getCurrentDateISO, getRuntimeTimeZone } from '@/lib/utils/date';
-import { WorkspaceMetaService } from './workspace-meta.service';
-
+import { addDaysISO, getCurrentDateISO, getStartOfDayInTimeZone } from '@/lib/utils/date';
 const ACTION_LABELS: Record<string, string> = {
   create: 'Created',
   update: 'Updated',
@@ -116,75 +130,41 @@ const SELF_DESCRIBING_ACTIONS = new Set([
   'token_denied',
 ]);
 
-const ACTION_TONES: Record<string, SecurityEventTone> = {
-  login: 'success',
-  create: 'success',
-  restore: 'success',
-  mfa_enable: 'success',
-  admin_reactivate: 'success',
-  'recurring_occurrence.confirm': 'success',
-
-  update: 'info',
-  archive: 'info',
-  logout: 'info',
-  session_revoke: 'warning',
-  session_revoke_other: 'warning',
-  member_invite: 'info',
-  admin_view: 'info',
-  admin_role_change: 'info',
-  mfa_setup_init: 'info',
-  mfa_backup_regenerate: 'info',
-  'recurring_template.create': 'info',
-  'recurring_template.update': 'info',
-  'recurring_template.pause': 'info',
-  'recurring_template.resume': 'info',
-  'recurring_template.complete': 'info',
-  'recurring_occurrence.skip': 'info',
-  theme_change: 'info',
-
-  password_change: 'warning',
-  member_remove: 'warning',
-  admin_archive: 'warning',
-  mfa_disable: 'warning',
-  'recurring_template.cancel': 'warning',
-  'recurring_template.delete': 'warning',
-  email_change_request: 'warning',
-  account_unlink: 'warning',
-  token_denied: 'warning',
-
-  delete: 'error',
-  admin_delete: 'error',
-  admin_deactivate: 'error',
-  email_change_cancel: 'error',
-
-  profile_update: 'success',
-  account_link: 'success',
-};
-
 export const UNNAMED_TOKEN_LABEL = 'this token';
 
-export type SecurityEventTone = 'success' | 'info' | 'warning' | 'error';
+const CHART_DAYS = 30;
+const BLOCKED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const LINES_PER_PAGE = 20;
+const ITEMS_PER_LINE = 20;
+const ITEMS_PER_REQUEST = 50;
+const READ_BATCH = 200;
+const CSV_BATCH = 1000;
 
-export const toneDotClasses: Record<SecurityEventTone, string> = {
-  success: 'bg-success',
-  info: 'bg-info',
-  warning: 'bg-warning',
-  error: 'bg-danger',
-};
-
-export interface SecurityEvent {
-  id: string;
-  label: string;
-  timestamp: string;
-  tone: SecurityEventTone;
-  /** Name of the app password or OAuth client that made the change; null for the user's own session. */
-  via: string | null;
+export interface ActivityScope {
+  userId: string;
+  workspaceId: string;
+  timeZone: string;
 }
 
-export interface ListSecurityEventsOptions {
-  limit?: number;
-  /** Only events made with this app password or OAuth token. */
-  actorTokenId?: string;
+export interface ActivityListOptions {
+  filter: ActivityFilter;
+  tokenId: string | null;
+  before?: ActivityCursor | null;
+}
+
+export interface ActivityItemsPage {
+  items: ActivityItem[];
+  rest: { before: ActivityCursor; through: ActivityCursor } | null;
+}
+
+interface DailyChanges {
+  days: ActivityDay[];
+  appNames: string[];
+}
+
+interface BlockedRequests {
+  count: number;
+  appNames: string[];
 }
 
 export class AuditLogService {
@@ -194,44 +174,196 @@ export class AuditLogService {
 
   constructor(private db: Omit<IDatabase, 'select'> & Pick<Database, 'select'>) {}
 
-  /**
-   * Fetch the most recent audit log entries for a specific user and workspace,
-   * formatted as UI-ready security events.
-   */
-  async listForUser(
-    userId: string,
-    workspaceId: string,
-    { limit = 50, actorTokenId }: ListSecurityEventsOptions = {}
-  ): Promise<SecurityEvent[]> {
+  private ownRows(userId: string, workspaceId: string): SQL[] {
     const { auditLogs } = this.schema;
-    const conditions = [eq(auditLogs.user_id, userId), eq(auditLogs.workspace_id, workspaceId)];
-    if (actorTokenId) conditions.push(eq(auditLogs.actor_token_id, actorTokenId));
+    return [eq(auditLogs.user_id, userId), eq(auditLogs.workspace_id, workspaceId)];
+  }
 
-    const rows = await this.db
+  private olderThan({ at, id }: ActivityCursor): SQL[] {
+    const { auditLogs } = this.schema;
+    const date = new Date(at);
+    return [
+      lte(auditLogs.created_at, date),
+      or(lt(auditLogs.created_at, date), lt(auditLogs.id, id))!,
+    ];
+  }
+
+  private inFilter(filter: ActivityFilter): SQL[] {
+    const { auditLogs } = this.schema;
+    if (filter === 'all') return [];
+    if (filter === 'blocked') return [eq(auditLogs.action, BLOCKED_ACTION)];
+    return [
+      ne(auditLogs.action, BLOCKED_ACTION),
+      inArray(auditLogs.entity_type, entityTypesIn(filter)),
+    ];
+  }
+
+  private readEvents(conditions: SQL[], limit: number) {
+    const { auditLogs } = this.schema;
+    return this.db
       .select({
         id: auditLogs.id,
         action: auditLogs.action,
         entityType: auditLogs.entity_type,
-        entityId: auditLogs.entity_id,
-        workspaceId: auditLogs.workspace_id,
         createdAt: auditLogs.created_at,
         oldValue: auditLogs.old_value,
         newValue: auditLogs.new_value,
+        actorTokenKind: auditLogs.actor_token_kind,
         actorTokenName: auditLogs.actor_token_name,
       })
       .from(auditLogs)
       .where(and(...conditions))
-      .orderBy(desc(auditLogs.created_at))
+      .orderBy(desc(auditLogs.created_at), desc(auditLogs.id))
       .limit(limit);
-    const timeZone = await new WorkspaceMetaService(this.db).getTimezone(workspaceId);
+  }
 
-    return rows.map((row) => ({
-      id: row.id,
-      label: AuditLogService.formatLabel(row.action, row.entityType),
-      timestamp: AuditLogService.formatTimestamp(new Date(row.createdAt), timeZone),
-      tone: AuditLogService.getTone(row.action),
-      via: row.actorTokenName,
+  private async *streamEvents(
+    { userId, workspaceId, timeZone }: ActivityScope,
+    { filter, tokenId, before }: ActivityListOptions
+  ) {
+    const { auditLogs } = this.schema;
+    const scope = [...this.ownRows(userId, workspaceId), ...this.inFilter(filter)];
+    if (tokenId) scope.push(eq(auditLogs.actor_token_id, tokenId));
+
+    let cursor = before ?? null;
+    while (true) {
+      const rows = await this.readEvents(
+        cursor ? [...scope, ...this.olderThan(cursor)] : scope,
+        READ_BATCH
+      );
+      for (const row of rows) {
+        cursor = { at: row.createdAt.getTime(), id: row.id };
+        const isApp = row.actorTokenKind !== null || row.action === BLOCKED_ACTION;
+        yield {
+          ...row,
+          cursor,
+          day: getCurrentDateISO(timeZone, row.createdAt),
+          kind: activityKind(row),
+          actor: isApp ? `app:${row.actorTokenName ?? UNNAMED_APP}` : 'you',
+          actorName: isApp ? (row.actorTokenName ?? UNNAMED_APP) : 'You',
+        };
+      }
+      if (rows.length < READ_BATCH) return;
+    }
+  }
+
+  async listActivity(scope: ActivityScope, options: ActivityListOptions): Promise<ActivityPage> {
+    const { folds, hasMore } = await foldEvents(this.streamEvents(scope, options), {
+      maxFolds: LINES_PER_PAGE,
+      maxShown: ITEMS_PER_LINE,
+    });
+    const clock = clockIn(scope.timeZone);
+    const lines = folds.map(({ first, last, count: size, shown }) => ({
+      day: first.day,
+      sentence: activitySentence(first.actorName, first.kind, size),
+      isBlocked: first.action === BLOCKED_ACTION,
+      icon: iconFor(first.action, first.entityType),
+      count: size,
+      firstTime: clock.format(last.createdAt),
+      lastTime: clock.format(first.createdAt),
+      items: shown.map((event) => toItem(event, clock)),
+      rest: size > shown.length ? { before: shown.at(-1)!.cursor, through: last.cursor } : null,
     }));
+    return { lines, older: hasMore ? folds.at(-1)!.last.cursor : null };
+  }
+
+  async listActivityItems(
+    { userId, workspaceId, timeZone }: ActivityScope,
+    options: ActivityListOptions & { before: ActivityCursor; through: ActivityCursor }
+  ): Promise<ActivityItemsPage> {
+    const { auditLogs } = this.schema;
+    const { through } = options;
+    const throughDate = new Date(through.at);
+    const conditions = [
+      ...this.ownRows(userId, workspaceId),
+      ...this.inFilter(options.filter),
+      ...this.olderThan(options.before),
+      gte(auditLogs.created_at, throughDate),
+      or(sql`${auditLogs.created_at} > ${through.at}`, gte(auditLogs.id, through.id))!,
+    ];
+    if (options.tokenId) conditions.push(eq(auditLogs.actor_token_id, options.tokenId));
+
+    const rows = await this.readEvents(conditions, ITEMS_PER_REQUEST + 1);
+    const shown = rows.slice(0, ITEMS_PER_REQUEST);
+    const last = shown.at(-1);
+    const clock = clockIn(timeZone);
+    return {
+      items: shown.map((row) => toItem(row, clock)),
+      rest:
+        last && rows.length > shown.length
+          ? { before: { at: last.createdAt.getTime(), id: last.id }, through }
+          : null,
+    };
+  }
+
+  async dailyChanges(
+    { userId, workspaceId, timeZone }: ActivityScope,
+    now: Date = new Date()
+  ): Promise<DailyChanges> {
+    const { auditLogs } = this.schema;
+    const today = getCurrentDateISO(timeZone, now);
+    const dates = Array.from({ length: CHART_DAYS }, (_, index) =>
+      addDaysISO(today, index - CHART_DAYS + 1)
+    );
+    const starts = dates.map((date) => getStartOfDayInTimeZone(date, timeZone));
+    const dayIndex = sql<number>`CASE ${sql.join(
+      starts
+        .slice(1)
+        .map(
+          (start, index) => sql`WHEN ${auditLogs.created_at} < ${start.getTime()} THEN ${index}`
+        ),
+      sql` `
+    )} ELSE ${CHART_DAYS - 1} END`;
+    const isApp = sql<number>`${auditLogs.actor_token_kind} IS NOT NULL`;
+
+    const rows = await this.db
+      .select({
+        day: dayIndex.as('day_index'),
+        isApp: isApp.as('is_app'),
+        name: auditLogs.actor_token_name,
+        total: count(),
+      })
+      .from(auditLogs)
+      .where(
+        and(
+          ...this.ownRows(userId, workspaceId),
+          gte(auditLogs.created_at, starts[0]),
+          lt(auditLogs.created_at, getStartOfDayInTimeZone(addDaysISO(today, 1), timeZone)),
+          notInArray(auditLogs.action, NOT_A_CHANGE)
+        )
+      )
+      .groupBy(sql`day_index`, sql`is_app`, auditLogs.actor_token_name);
+
+    const days = dates.map((date) => ({ date, you: 0, apps: 0 }));
+    const appNames = new Set<string>();
+    for (const row of rows) {
+      days[row.day][row.isApp ? 'apps' : 'you'] += row.total;
+      if (row.isApp) appNames.add(row.name ?? UNNAMED_APP);
+    }
+    return { days, appNames: [...appNames].sort() };
+  }
+
+  async recentlyBlocked(
+    { userId, workspaceId }: ActivityScope,
+    now: Date = new Date()
+  ): Promise<BlockedRequests> {
+    const { auditLogs } = this.schema;
+    const rows = await this.db
+      .select({ name: auditLogs.actor_token_name, total: count() })
+      .from(auditLogs)
+      .where(
+        and(
+          ...this.ownRows(userId, workspaceId),
+          eq(auditLogs.action, BLOCKED_ACTION),
+          gte(auditLogs.created_at, new Date(now.getTime() - BLOCKED_WINDOW_MS))
+        )
+      )
+      .groupBy(auditLogs.actor_token_name)
+      .orderBy(desc(count()), auditLogs.actor_token_name);
+    return {
+      count: rows.reduce((sum, row) => sum + row.total, 0),
+      appNames: rows.map((row) => row.name ?? UNNAMED_APP),
+    };
   }
 
   /** Heading name for one token's activity: its current name while it exists, else the name its events recorded. */
@@ -260,60 +392,52 @@ export class AuditLogService {
     return row?.name ?? UNNAMED_TOKEN_LABEL;
   }
 
-  /**
-   * Fetch all audit log entries for a user/workspace and return them as a
-   * CSV string suitable for file download.
-   */
-  async exportToCsv(
-    userId: string,
-    workspaceId: string,
-    options: {
-      limit?: number;
-      startDate?: Date;
-      endDate?: Date;
-    } = {}
-  ): Promise<string> {
-    const { limit = 1000, startDate, endDate } = options;
+  async *streamCsv(userId: string, workspaceId: string): AsyncGenerator<string> {
     const { auditLogs } = this.schema;
-    const conditions = [eq(auditLogs.user_id, userId), eq(auditLogs.workspace_id, workspaceId)];
+    yield ['Timestamp', 'Action', 'Entity Type', 'Entity ID', 'Details', 'Acting Token'].join(',');
 
-    if (startDate) {
-      conditions.push(gte(auditLogs.created_at, startDate));
+    let cursor: ActivityCursor | null = null;
+    while (true) {
+      const rows = await this.db
+        .select({
+          id: auditLogs.id,
+          action: auditLogs.action,
+          entityType: auditLogs.entity_type,
+          entityId: auditLogs.entity_id,
+          createdAt: auditLogs.created_at,
+          oldValue: auditLogs.old_value,
+          newValue: auditLogs.new_value,
+          actorTokenName: auditLogs.actor_token_name,
+          actorTokenKind: auditLogs.actor_token_kind,
+        })
+        .from(auditLogs)
+        .where(and(...this.ownRows(userId, workspaceId), ...(cursor ? this.olderThan(cursor) : [])))
+        .orderBy(desc(auditLogs.created_at), desc(auditLogs.id))
+        .limit(CSV_BATCH);
+
+      if (rows.length > 0) {
+        yield rows
+          .map((row) => {
+            const cells = [
+              row.createdAt.toISOString(),
+              AuditLogService.formatLabel(row.action, row.entityType),
+              ENTITY_LABELS[row.entityType] ?? row.entityType,
+              TOKEN_ENTITY_TYPES.has(row.entityType) ? '' : (row.entityId ?? ''),
+              AuditLogService.summarizeChanges(row.oldValue, row.newValue),
+              row.actorTokenName && row.actorTokenKind
+                ? sanitizeCellForCsv(
+                    `${row.actorTokenName} (${TOKEN_KIND_LABELS[row.actorTokenKind]})`
+                  )
+                : '',
+            ];
+            return `\n${cells.map(csvEscape).join(',')}`;
+          })
+          .join('');
+      }
+      if (rows.length < CSV_BATCH) return;
+      const last: (typeof rows)[number] = rows[rows.length - 1];
+      cursor = { at: last.createdAt.getTime(), id: last.id };
     }
-
-    if (endDate) {
-      conditions.push(lte(auditLogs.created_at, endDate));
-    }
-
-    const rows = await this.db
-      .select({
-        action: auditLogs.action,
-        entityType: auditLogs.entity_type,
-        entityId: auditLogs.entity_id,
-        createdAt: auditLogs.created_at,
-        oldValue: auditLogs.old_value,
-        newValue: auditLogs.new_value,
-        actorTokenName: auditLogs.actor_token_name,
-        actorTokenKind: auditLogs.actor_token_kind,
-      })
-      .from(auditLogs)
-      .where(and(...conditions))
-      .orderBy(desc(auditLogs.created_at))
-      .limit(limit);
-
-    const header = ['Timestamp', 'Action', 'Entity Type', 'Entity ID', 'Details', 'Acting Token'];
-    const csvRows = rows.map((row) => [
-      new Date(row.createdAt).toISOString(),
-      AuditLogService.formatLabel(row.action, row.entityType),
-      ENTITY_LABELS[row.entityType] ?? row.entityType,
-      TOKEN_ENTITY_TYPES.has(row.entityType) ? '' : (row.entityId ?? ''),
-      AuditLogService.summarizeChanges(row.oldValue, row.newValue),
-      row.actorTokenName && row.actorTokenKind
-        ? sanitizeCellForCsv(`${row.actorTokenName} (${TOKEN_KIND_LABELS[row.actorTokenKind]})`)
-        : '',
-    ]);
-
-    return [header, ...csvRows].map((cols) => cols.map(csvEscape).join(',')).join('\n');
   }
 
   static formatLabel(action: string, entityType: string): string {
@@ -323,34 +447,6 @@ export class AuditLogService {
     }
     const entityLabel = ENTITY_LABELS[entityType] ?? entityType;
     return `${actionLabel} ${entityLabel}`;
-  }
-
-  /** Formats `date` in `timeZone` as "Today, 2:45 PM" (same day) or "Jan 15, 2024". */
-  static formatTimestamp(
-    date: Date,
-    timeZone: string = getRuntimeTimeZone(),
-    now: Date = new Date()
-  ): string {
-    if (getCurrentDateISO(timeZone, date) === getCurrentDateISO(timeZone, now)) {
-      const time = date.toLocaleTimeString('en-US', {
-        timeZone,
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-      });
-      return `Today, ${time}`;
-    }
-
-    return date.toLocaleDateString('en-US', {
-      timeZone,
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  }
-
-  static getTone(action: string): SecurityEventTone {
-    return ACTION_TONES[action] ?? 'info';
   }
 
   /**
@@ -375,6 +471,34 @@ export class AuditLogService {
       return '';
     }
   }
+}
+
+function clockIn(timeZone: string): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' });
+}
+
+function toItem(
+  row: {
+    id: string;
+    createdAt: Date;
+    action: string;
+    entityType: string;
+    oldValue: string | null;
+    newValue: string | null;
+  },
+  clock: Intl.DateTimeFormat
+): ActivityItem {
+  return {
+    id: row.id,
+    time: clock.format(row.createdAt),
+    summary: activitySummary(activityKind(row)),
+    detail: activityDetail(row),
+  };
+}
+
+function iconFor(action: string, entityType: string): ActivityIcon {
+  if (entityType === 'session') return 'sign-in';
+  return activityGroup(action, entityType) ?? 'other';
 }
 
 function csvEscape(value: string): string {

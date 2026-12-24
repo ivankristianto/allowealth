@@ -1,28 +1,38 @@
 ---
-/** Security activity: recent sign-ins and changes, optionally for one app password or OAuth token. */
-
+import EmptyState from '@/components/atoms/EmptyState.astro';
+import SecurityActivityList from '@/components/organisms/settings/SecurityActivityList.astro';
+import SecurityActivityOverview from '@/components/organisms/settings/SecurityActivityOverview.astro';
 import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
-import SecurityRecentUserActivitiesCard from '@/components/molecules/SecurityRecentUserActivitiesCard.astro';
-import { parseTokenActivityFilter } from '@/lib/token-activity-filter';
-import { loadSecurityEvents } from '@/lib/settings/security-data';
-import type { SecurityEvent } from '@/services/audit-log.service';
-
-// Super admins have no workspace; the route guard keeps them out and this is the fallback.
-if (!Astro.locals.user?.workspaceId) return Astro.redirect('/admin');
+import { parseActivityView } from '@/lib/security-activity/filters';
+import { loadSecurityActivity } from '@/lib/settings/security-data';
 
 const user = Astro.locals.user;
+if (!user?.workspaceId) return Astro.redirect('/admin');
 
-let events: SecurityEvent[] = [];
-let tokenFilter: { name: string } | null = null;
-
-if (user?.id && user.workspaceId) {
-  ({ events, tokenFilter } = await loadSecurityEvents(
-    { ...user, workspaceId: user.workspaceId },
-    parseTokenActivityFilter(Astro.url)
-  ));
-}
+const view = parseActivityView(Astro.url);
+const { page, overview, tokenName, today } = await loadSecurityActivity(
+  { ...user, workspaceId: user.workspaceId },
+  view
+);
+const hasNoActivity =
+  page?.lines.length === 0 && view.filter === 'all' && !view.tokenId && !view.before;
 ---
 
 <SettingsSectionPage sectionId="activity">
-  <SecurityRecentUserActivitiesCard events={events} tokenFilter={tokenFilter} />
+  {hasNoActivity ? (
+    <div class="card border border-edge bg-surface" data-testid="activity-empty">
+      <EmptyState
+        title="No activity yet"
+        message="Sign-ins and changes to your account will show here."
+        iconName="info"
+        variant="centered"
+        className="px-4"
+      />
+    </div>
+  ) : (
+    <>
+      {overview && <SecurityActivityOverview overview={overview} today={today} />}
+      <SecurityActivityList page={page} view={view} tokenName={tokenName} today={today} />
+    </>
+  )}
 </SettingsSectionPage>

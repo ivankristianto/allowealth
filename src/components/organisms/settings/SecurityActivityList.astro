@@ -1,0 +1,215 @@
+---
+import {
+  ArrowLeftRight,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  History,
+  KeyRound,
+  LogIn,
+  ShieldAlert,
+} from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+import EmptyState from '@/components/atoms/EmptyState.astro';
+import ViewNav from '@/components/molecules/ViewNav.astro';
+import SecurityActivityItemsPartial from '@/components/partials/SecurityActivityItemsPartial.astro';
+import {
+  ACTIVITY_FILTERS,
+  activityHref,
+  activityParams,
+  type ActivityFilter,
+  type ActivityView,
+} from '@/lib/security-activity/filters';
+import type { ActivityIcon, ActivityPage } from '@/lib/security-activity/lines';
+import { formatDayHeading } from '@/lib/security-activity/wording';
+
+export interface Props {
+  page: ActivityPage | null;
+  view: ActivityView;
+  tokenName: string | null;
+  today: string;
+}
+
+const { page, view, tokenName, today } = Astro.props;
+
+const ICONS: Record<ActivityIcon, typeof History> = {
+  blocked: ShieldAlert,
+  money: ArrowLeftRight,
+  'sign-in': LogIn,
+  access: KeyRound,
+  other: History,
+};
+const EMPTY_MESSAGES: Record<ActivityFilter, string> = {
+  all: 'No activity here.',
+  access: 'No sign-ins or account changes.',
+  money: 'No changes to transactions, accounts or budgets.',
+  blocked: 'No blocked requests.',
+};
+
+const lines = page?.lines ?? [];
+const days = [...new Set(lines.map((line) => line.day))].map((day) => ({
+  day,
+  lines: lines.filter((line) => line.day === day),
+}));
+const itemsQuery = activityParams({ filter: view.filter, tokenId: view.tokenId }).toString();
+const rowClass = 'flex min-h-14 items-center gap-3 py-2';
+---
+
+<section
+  id="recent-activity"
+  class="scroll-mt-24 space-y-3"
+  aria-label="Activity"
+  data-testid="recent-activity-card"
+>
+  {tokenName !== null && (
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-raised px-3 py-2 text-sm">
+      <span class="min-w-0 wrap-anywhere text-ink">
+        Only activity via <strong>{tokenName}</strong>
+      </span>
+      <a
+        href="/settings/activity"
+        class="link link-quiet inline-flex min-h-11 items-center"
+        data-testid="show-all-security-activity"
+      >
+        Show all activity
+      </a>
+    </div>
+  )}
+
+  <ViewNav
+    label="Filter activity"
+    items={ACTIVITY_FILTERS.map(({ id, label }) => ({
+      label,
+      href: activityHref({ filter: id, tokenId: view.tokenId }),
+      active: id === view.filter,
+      attributes: { 'data-activity-filter': id },
+    }))}
+  />
+
+  <div class="card border border-edge bg-surface">
+    <div class="card-section gap-0 px-4 py-2 sm:px-5">
+      {page === null ? (
+        <p class="py-6 text-center text-sm text-ink" role="alert">
+          Could not load your activity. Reload the page to try again.
+        </p>
+      ) : lines.length === 0 ? (
+        <EmptyState
+          title="Nothing to show"
+          message={EMPTY_MESSAGES[view.filter]}
+          iconName="search"
+          variant="centered"
+        />
+      ) : (
+        days.map(({ day, lines: dayLines }) => (
+          <div class="py-2" data-activity-group={day}>
+            <h3 class="text-sm font-semibold text-ink-muted">{formatDayHeading(day, today)}</h3>
+            <ul class="divide-y divide-edge" role="list">
+              {dayLines.map((line) => {
+                const Icon = ICONS[line.icon];
+                const hasDetails = line.count > 1 || line.items.some((item) => item.detail);
+                const time =
+                  line.firstTime === line.lastTime
+                    ? line.lastTime
+                    : `${line.firstTime} to ${line.lastTime}`;
+                return (
+                  <li data-security-event>
+                    {hasDetails ? (
+                      <details class="group/line" open={view.filter === 'blocked'}>
+                        <summary
+                          class:list={[
+                            rowClass,
+                            'cursor-pointer list-none rounded-lg focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden',
+                          ]}
+                        >
+                          <span
+                            class:list={[
+                              'grid size-8 shrink-0 place-items-center rounded-lg',
+                              line.isBlocked
+                                ? 'bg-warning/10 text-warning'
+                                : 'bg-surface-raised text-ink',
+                            ]}
+                          >
+                            <Icon size={18} aria-hidden="true" />
+                          </span>
+                          <span class="min-w-0 flex-1">
+                            <span class="block wrap-anywhere text-ink">{line.sentence}</span>
+                            <span class="block text-sm text-ink-muted tabular-nums">{time}</span>
+                          </span>
+                          <ChevronRight
+                            size={18}
+                            class="shrink-0 text-ink-muted transition-transform duration-150 group-open/line:rotate-90 motion-reduce:transition-none"
+                            aria-hidden="true"
+                          />
+                        </summary>
+                        <ul class="mb-3 ml-11 divide-y divide-edge text-sm" role="list">
+                          <SecurityActivityItemsPartial
+                            items={line.items}
+                            rest={line.rest}
+                            query={itemsQuery}
+                          />
+                        </ul>
+                      </details>
+                    ) : (
+                      <div class={rowClass}>
+                        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-raised text-ink">
+                          <Icon size={18} aria-hidden="true" />
+                        </span>
+                        <span class="min-w-0 flex-1">
+                          <span class="block wrap-anywhere text-ink">{line.sentence}</span>
+                          <span class="block text-sm text-ink-muted tabular-nums">{time}</span>
+                        </span>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
+      )}
+    </div>
+  </div>
+
+  {(view.before || page?.older) && (
+    <nav class="flex justify-between gap-3" aria-label="Activity pages">
+      {view.before && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="min-h-11"
+          href={activityHref({ ...view, before: null })}
+          data-testid="newest-activity"
+        >
+          <ChevronLeft size={16} aria-hidden="true" />
+          Newest
+        </Button>
+      )}
+      {page?.older && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ml-auto min-h-11"
+          href={activityHref({ ...view, before: page.older })}
+          data-testid="older-activity"
+        >
+          Older
+          <ChevronRight size={16} aria-hidden="true" />
+        </Button>
+      )}
+    </nav>
+  )}
+
+  <a
+    href="/api/security/audit-logs"
+    class="button button-outline min-h-11 w-full rounded-2xl"
+    data-testid="download-security-audit"
+    data-app-lock-download
+  >
+    <Download size={18} aria-hidden="true" />
+    Download all raw data (CSV)
+  </a>
+</section>
+
+<script>
+  import './security-activity-items.client';
+</script>

@@ -1,0 +1,35 @@
+---
+import { formatActivityCursor } from '@/lib/security-activity/filters';
+import type { ActivityLine } from '@/lib/security-activity/lines';
+
+export interface Props {
+  items: ActivityLine['items'];
+  rest: ActivityLine['rest'];
+  query: string;
+}
+
+const { items, rest, query } = Astro.props;
+const restParams = new URLSearchParams(query);
+if (rest) {
+  restParams.set('before', formatActivityCursor(rest.before));
+  restParams.set('through', formatActivityCursor(rest.through));
+}
+---
+
+{items.map((item) => (
+  <li class="flex items-baseline justify-between gap-3 py-2" data-activity-item>
+    <span class="min-w-0 wrap-anywhere text-ink">{item.detail ?? item.summary}</span>
+    <span class="shrink-0 text-ink-muted tabular-nums">{item.time}</span>
+  </li>
+))}
+{rest && (
+  <li>
+    <button
+      type="button"
+      class="button button-ghost button-sm my-2 min-h-11 rounded-lg"
+      data-activity-more={restParams.toString()}
+    >
+      Show more
+    </button>
+  </li>
+)}
