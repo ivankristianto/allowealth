@@ -124,7 +124,7 @@ const hasOtherSessions = sessions?.some((s) => !s.isCurrent) ?? false;
 </SecurityCard>
 
 <script>
-  import { addToast } from '@/lib/stores/toastStore';
+  import { addToast, removeToast } from '@/lib/stores/toastStore';
   import { getCsrfHeaders } from '@/lib/csrf-client';
   import { setButtonLoading } from '@/lib/client-utils';
   import { refreshSessionList } from '@/components/molecules/security-sessions.client';
@@ -151,11 +151,13 @@ const hasOtherSessions = sessions?.some((s) => !s.isCurrent) ?? false;
 
       if (!listContainer || !revokeModal || !revokeLabelEl || !confirmRevokeBtn) return;
 
+      let retryToast: string | undefined;
       retryBtn?.addEventListener('click', async () => {
+        if (retryToast) removeToast(retryToast);
         setButtonLoading(retryBtn, true);
         const loaded = await refreshSessionList(card);
         setButtonLoading(retryBtn, false);
-        if (!loaded) addToast('Your sessions could not be loaded.', 'error');
+        retryToast = loaded ? undefined : addToast('Your sessions could not be loaded.', 'error');
         (loaded ? listContainer : retryBtn).focus();
       });
 
