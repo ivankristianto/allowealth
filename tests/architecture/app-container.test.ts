@@ -10,7 +10,9 @@ describe('app container', () => {
       await import('@/components/layouts/app-container');
     expect(appContainerClass()).toBe('mx-auto w-full max-w-7xl');
     expect(appContainerClass(true)).toBe('w-full');
-    expect(APP_GUTTER_CLASS).toBe('px-4 lg:px-6');
+    expect(APP_GUTTER_CLASS).toBe(
+      'px-[max(1rem,var(--app-safe-left),var(--app-safe-right))] lg:px-6'
+    );
   });
 
   it('gives the header row and the main content the same gutter and container', () => {

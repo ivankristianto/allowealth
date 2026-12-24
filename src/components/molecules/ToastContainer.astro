@@ -1,6 +1,6 @@
 <div
   id="toast-container"
-  class="fixed top-4 right-4 z-[100] flex w-max max-w-[calc(100vw-2rem)] flex-col gap-2"
+  class="fixed top-[calc(1rem+var(--app-safe-top))] right-[calc(1rem+var(--app-safe-right))] z-[100] flex w-max max-w-[calc(100vw-2rem-var(--app-safe-left)-var(--app-safe-right))] flex-col gap-2"
   role="region"
   aria-label="Notifications"
   transition:persist="toast-container"

@@ -175,9 +175,10 @@
   /* The <dialog> is the box; open it with showModal(). Content sits in .modal-body, so a click
      whose target is the dialog itself landed on ::backdrop (dialog-backdrop-close.client.ts). */
   .modal {
-    width: 91.6667%;
+    inset: var(--app-safe-top) var(--app-safe-right) var(--app-safe-bottom) var(--app-safe-left);
+    width: calc(91.6667% - var(--app-safe-left) - var(--app-safe-right));
     max-width: 32rem;
-    max-height: calc(100dvh - 5em);
+    max-height: calc(100dvh - 5em - var(--app-safe-top) - var(--app-safe-bottom));
     margin: auto;
     padding: 0;
     overflow-y: auto;
@@ -235,11 +236,12 @@
 
   /* A .modal docked to the bottom edge, for phone menus and filters */
   .modal-sheet {
-    width: 100%;
+    inset-block: 0;
+    width: calc(100% - var(--app-safe-left) - var(--app-safe-right));
     max-width: 40rem;
     max-height: 85dvh;
     margin: auto auto 0;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--app-safe-bottom);
     border-radius: 1.5rem 1.5rem 0 0;
   }
 
@@ -1023,7 +1025,7 @@
 .nav-progress {
   position: fixed;
   inset-inline: 0;
-  top: 0;
+  top: var(--app-safe-top);
   z-index: 60;
   height: 3px;
   overflow: hidden;
@@ -1081,8 +1083,13 @@
   background-color: color-mix(in oklab, var(--color-accent) 5%, transparent);
 }
 
-[data-nav-item][data-nav-pressed] [data-nav-pill] {
+[data-nav-item][data-nav-pressed] {
+  color: var(--color-ink);
   background-color: color-mix(in oklab, var(--color-accent) 15%, transparent);
+
+  & svg {
+    color: var(--color-accent);
+  }
 }
 
 /* Hand the selected look to the pressed item so two items never look current at once */
@@ -1103,9 +1110,5 @@ nav:has([data-nav-pressed])
 
   & [data-nav-dot] {
     visibility: hidden;
-  }
-
-  & [data-nav-pill] {
-    background-color: transparent;
   }
 }

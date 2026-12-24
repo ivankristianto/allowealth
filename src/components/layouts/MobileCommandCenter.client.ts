@@ -8,7 +8,7 @@ function observeDock(dock: HTMLElement, signal: AbortSignal): void {
     else document.documentElement.style.removeProperty('--app-bottom-nav-h');
   };
   const dockObserver = new ResizeObserver(updateDockHeight);
-  dockObserver.observe(dock);
+  dockObserver.observe(dock, { box: 'border-box' });
   signal.addEventListener(
     'abort',
     () => {

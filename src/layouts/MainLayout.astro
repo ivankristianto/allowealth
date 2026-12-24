@@ -124,7 +124,7 @@ const demoMode = isDemoMode();
     </div>
 
     <!-- Sidebar navigation -->
-    <div class="hidden lg:sticky lg:top-0 lg:z-50 lg:col-start-1 lg:row-start-1 lg:block lg:h-screen">
+    <div class="hidden lg:sticky lg:top-0 lg:z-50 lg:col-start-1 lg:row-start-1 lg:block lg:h-screen lg:pt-(--app-safe-top) lg:pb-(--app-safe-bottom)">
       <Navigation currentPath={currentPath} user={user} />
     </div>
   </div>
@@ -143,13 +143,13 @@ const demoMode = isDemoMode();
   <style is:global>
     [data-demo-mode='true'] > .alert[role='alert'] {
       position: sticky;
-      top: 0;
+      top: var(--app-safe-top);
       z-index: 50;
       min-height: 2.5rem;
     }
 
     [data-demo-mode='true'] {
-      --app-header-top: 2.5rem;
+      --app-header-top: calc(2.5rem + var(--app-safe-top));
     }
   </style>
 

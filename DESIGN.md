@@ -247,8 +247,8 @@ Components are **refined and restrained**: precise edges, soft transitions (200m
 ### Navigation (Sidebar + Mobile Bottom Nav)
 
 - **Desktop sidebar:** 16rem wide, items at `0.625rem 1rem` padding, 22px icons. The **active item** is the one sanctioned use of a colored leading indicator: a 2px Forest Signal left border plus a faint left-to-right accent gradient wash. Hover fills to `surface-raised`.
-- **Mobile bottom nav:** Fixed, near-opaque surface (`bg-surface/95`, not heavy blur, for iOS Safari performance), with a center floating action button haloed in a soft forest radial glow.
-- **States:** Default `ink-muted`, hover `surface-raised`, active Forest Signal text + indicator.
+- **Mobile bottom nav:** Docked, solid `surface` bar above the home indicator, with a round Forest Signal add button in the center. The **active item** is one rounded `accent/15` shape around icon and label: Forest Signal icon, semibold `ink` label.
+- **States:** Default `ink-muted`, hover `surface-raised`, active Forest Signal text + indicator (sidebar) or tinted shape (bottom nav).
 
 ## 6. Do's and Don'ts
 

@@ -37,6 +37,16 @@ describe('computePosition', () => {
     expect(computePosition(low, panel, viewport, 'bottom-start').top).toBe(500);
   });
 
+  it('flips a panel that would reach under the home indicator or the status bar', () => {
+    const insets = { ...viewport, insetTop: 47, insetBottom: 34 };
+    const low = { top: 566, bottom: 610, left: 10, right: 54 };
+    expect(computePosition(low, panel, viewport, 'bottom-start').top).toBe(610);
+    expect(computePosition(low, panel, insets, 'bottom-start').top).toBe(366);
+    const high = { top: 230, bottom: 274, left: 10, right: 54 };
+    expect(computePosition(high, panel, viewport, 'top-start').top).toBe(30);
+    expect(computePosition(high, panel, insets, 'top-start').top).toBe(274);
+  });
+
   it('flips below when a top panel has no room above', () => {
     expect(computePosition(trigger, panel, viewport, 'top-end').top).toBe(144);
   });
