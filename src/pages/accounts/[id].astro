@@ -146,7 +146,7 @@ const subtitle = [typeLabel, ownerName, account.currency].filter(Boolean).join('
 const menuId = `account-detail-actions-${account.id}`;
 // Transactions keys its month as MM-YYYY
 const transactionsHref = `/transactions?account_id=${account.id}&month=${String(selected.month).padStart(2, '0')}-${selected.year}`;
-const itemClass = 'flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium';
+const itemClass = 'min-h-11 gap-3';
 const tabClass =
   'flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-ink-muted aria-selected:bg-surface aria-selected:text-ink aria-selected:shadow-sm lg:min-h-9';
 ---

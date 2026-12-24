@@ -53,8 +53,7 @@ const ownerOptions = [
 const triggerLabel = activeFilterCount > 0 ? `Filter (${activeFilterCount})` : 'Filter';
 const panelId = `account-filter-${Math.random().toString(36).slice(2, 7)}`;
 const legendClass = 'px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-ink/50';
-const optionClass =
-  'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm font-medium text-ink hover:bg-surface-raised';
+const optionClass = 'menu-item min-h-11 gap-3 px-2 text-sm text-ink';
 ---
 
 <div class:list={['flex flex-wrap gap-2 sm:flex-nowrap sm:gap-3 w-full', className]}>

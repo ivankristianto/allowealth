@@ -12,7 +12,7 @@
  * @param {string} className - Additional CSS classes
  */
 
-import { ChevronLeft, ChevronRight, Calendar, ChevronDown } from '@lucide/astro';
+import { Check, ChevronLeft, ChevronRight, Calendar, ChevronDown } from '@lucide/astro';
 import Button from '@/components/atoms/Button.astro';
 import { shortPeriodLabel } from '@/lib/utils/date';
 
@@ -179,10 +179,12 @@ const navButtonClass = dense
           <li class="w-full">
             <button
               type="button"
-              class={`w-full text-left whitespace-nowrap text-xs font-medium max-lg:min-h-11 ${option.value === selected ? 'bg-primary/10 text-primary' : ''}`}
+              class="whitespace-nowrap text-xs max-lg:min-h-11"
+              aria-current={option.value === selected ? 'true' : undefined}
               data-period-option={option.value}
             >
               {option.label}
+              <Check size={14} class="menu-check" aria-hidden="true" />
             </button>
           </li>
         ))}

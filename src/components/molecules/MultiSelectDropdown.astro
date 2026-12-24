@@ -148,7 +148,8 @@ const groupedItems = items.reduce<
                   type="button"
                   role="option"
                   aria-selected={isSelected ? 'true' : 'false'}
-                  class={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left transition-colors hover:bg-surface-raised ${isSelected ? 'bg-accent/10' : ''}`}
+                  class="menu-item min-h-11 w-full gap-3 py-0"
+                  data-selected={isSelected ? '' : undefined}
                   data-ms-item={item.id}
                   data-ms-name={item.name.toLowerCase()}
                   data-ms-filter-type={item.filterType}
@@ -257,7 +258,8 @@ const groupedItems = items.reduce<
               const isSelected = selectedIds.includes(item.id);
               return (
                 <label
-                  class={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors hover:bg-surface-raised ${isSelected ? 'bg-accent/10' : ''}`}
+                  class="menu-item gap-3 py-2.5"
+                  data-selected={isSelected ? '' : undefined}
                   data-ms-item={item.id}
                   data-ms-name={item.name.toLowerCase()}
                   data-ms-filter-type={item.filterType}
@@ -398,7 +400,7 @@ const groupedItems = items.reduce<
         itemEls.forEach((itemEl) => {
           const itemId = itemEl.dataset.msItem || '';
           const isSelected = selectedIds.includes(itemId);
-          itemEl.classList.toggle('bg-accent/10', isSelected);
+          itemEl.toggleAttribute('data-selected', isSelected);
 
           const checkbox = itemEl.querySelector(`[data-ms-checkbox="${itemId}"]`);
           const checkIcon = checkbox?.querySelector('svg');

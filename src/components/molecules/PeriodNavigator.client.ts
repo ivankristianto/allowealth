@@ -99,9 +99,9 @@ export function initPeriodNavigator() {
       navigator.querySelectorAll('[data-period-option]').forEach((btn) => {
         const el = btn as HTMLElement;
         if (el.dataset.periodOption === currentValue) {
-          el.classList.add('bg-primary/10', 'text-primary');
+          el.setAttribute('aria-current', 'true');
         } else {
-          el.classList.remove('bg-primary/10', 'text-primary');
+          el.removeAttribute('aria-current');
         }
       });
     }

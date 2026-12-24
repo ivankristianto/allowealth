@@ -135,7 +135,7 @@ sm: 640px   md: 768px   lg: 1024px   xl: 1280px   2xl: 1536px
 | Form buttons                 | `rounded-lg`                       |
 | Pagination buttons           | `rounded-2xl`                      |
 | Ghost/square icon buttons    | `rounded-lg` (via `button-square`) |
-| Dropdown item buttons        | `rounded-xl`                       |
+| Dropdown item buttons        | set by `menu` and `menu-item`      |
 
 - ✅ **Always add explicit `rounded-*` to every `button`** — `.button` has no default radius
 - ✅ **Use responsive rounding** (`rounded-lg sm:rounded-xl`) for buttons that appear in toolbars
@@ -163,7 +163,7 @@ Use shared class presets from `@/lib/ui/action-button-classes` for ActionBar/too
 | `input` `select` `textarea` | `input-{sm,lg,invalid}`, `select-{sm,lg,invalid}`, `textarea-lg`                                                                 |
 | `table`                     | `table-{striped,sm,md}`                                                                                                          |
 | `link`                      | `link-{quiet,primary,accent,info}`                                                                                               |
-| `menu`                      | `li.disabled`; `[aria-current]` marks the current choice                                                                         |
+| `menu`                      | `li.disabled`; `aria-current="true"` shows `menu-check`; `menu-item` outside lists, chosen by `data-selected` or `aria-pressed`  |
 | `modal`                     | `modal-body`, `modal-footer`, `modal-blur`, `modal-sheet` (docked to the bottom edge, for phone menus and filters)               |
 | `popover-panel`             | placement via `data-placement`                                                                                                   |
 
