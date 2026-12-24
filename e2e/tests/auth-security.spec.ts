@@ -274,7 +274,7 @@ async function resetMfaBannerDismissal(page: Page): Promise<void> {
 test.describe('security auth', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('removes passkeys and refreshes the passkey list', async ({ page, request }) => {
+  test('renames and removes passkeys and refreshes the passkey list', async ({ page, request }) => {
     const { email, password } = await registerUser(request);
     ensureOnboardingCompleteForUser(email);
     runBunScript(`
@@ -286,7 +286,7 @@ test.describe('security auth', () => {
         'INSERT INTO passkey (id, name, publicKey, userId, credentialID, counter, deviceType, backedUp, createdAt, updatedAt) ' +
         "VALUES (?, ?, 'inert-e2e-fixture', ?, ?, 0, 'singleDevice', 0, unixepoch(), unixepoch())"
       );
-      for (const name of ['First fixture', 'Second fixture', 'Third fixture', 'Fourth fixture']) {
+      for (const name of [null, 'Second fixture', 'Third fixture', 'Fourth fixture']) {
         const id = crypto.randomUUID();
         insert.run(id, name, user.id, id);
       }
@@ -301,6 +301,27 @@ test.describe('security auth', () => {
     const confirm = page.getByTestId('confirm-remove-passkey');
     const errorToast = page.getByTestId('toast-error');
     await expect(remove).toHaveCount(4);
+
+    const newName = '<b>Work</b> phone';
+    const renameUnnamed = page.getByRole('button', { name: 'Rename Passkey', exact: true });
+    await renameUnnamed.click();
+    const nameInput = page.getByRole('textbox', { name: 'Name', exact: true });
+    await expect(nameInput).toHaveValue('Passkey');
+    await nameInput.fill('Unsaved');
+    await nameInput.press('Escape');
+    await expect(renameUnnamed).toBeFocused();
+    await renameUnnamed.click();
+    await nameInput.fill(newName);
+    await nameInput.press('Enter');
+    await expect(
+      page.getByRole('button', { name: `Rename ${newName}`, exact: true })
+    ).toBeFocused();
+    await page.getByRole('button', { name: `Remove ${newName}`, exact: true }).click();
+    const removeDialog = page.locator('#delete-passkey-modal');
+    await expect(removeDialog).toContainText(newName);
+    await removeDialog.getByRole('button', { name: 'Cancel' }).click();
+    await page.reload();
+    await expect(page.getByTestId('passkeys-list')).toContainText(newName);
 
     function renamePasskeyTable(source: string, target: string) {
       runBunScript(`

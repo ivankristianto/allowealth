@@ -11,8 +11,6 @@ export interface AuthRequestGuardDeps {
   loadAccountState: (userId: string) => Promise<AuthAccountState | null>;
 }
 
-// The demo account's credentials are public, so anything that would lock the
-// next visitor out, or register a client, is refused on the server.
 const DEMO_BLOCKED_PATHS: ReadonlySet<string> = new Set([
   '/change-password',
   '/change-email',
@@ -20,6 +18,7 @@ const DEMO_BLOCKED_PATHS: ReadonlySet<string> = new Set([
   '/two-factor/disable',
   '/passkey/generate-register-options',
   '/passkey/verify-registration',
+  '/passkey/update-passkey',
   '/passkey/delete-passkey',
   '/delete-user',
   '/delete-user/callback',

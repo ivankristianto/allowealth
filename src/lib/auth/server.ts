@@ -25,6 +25,7 @@ import {
   mfaCookiePrefix,
 } from './mfa-policy';
 import { hashPassword, verifyPassword } from './password';
+import { withOwnerScopedRename } from './passkey-rename';
 import { createAuthRequestGuard, type AuthAccountState } from './request-guard';
 import { createAuthSecondaryStorage } from './secondary-storage';
 import {
@@ -150,7 +151,7 @@ function createAuthInstance() {
   const authPlugins: Array<
     | ReturnType<typeof twoFactor>
     | ReturnType<typeof captcha>
-    | ReturnType<typeof passkey>
+    | ReturnType<typeof withOwnerScopedRename>
     | ReturnType<typeof oauthProvider>
     | ReturnType<typeof refuseTrustedDevices>
     | ReturnType<typeof twoFactorCallbackRedirect>
@@ -161,12 +162,22 @@ function createAuthInstance() {
     refuseTrustedDevices(),
     twoFactorCallbackRedirect(),
     logCompletedSignIn((userId) => securityActivityService.logEvent({ type: 'login', userId })),
-    passkey({
-      rpID: getEnv('RP_ID') ?? new URL(getAuthBaseURL()).hostname,
-      rpName: getEnv('RP_NAME') ?? 'Allowealth',
-      origin: getAuthBaseURL(),
-      authentication: passkeyAuthenticationOptions,
-    }),
+    withOwnerScopedRename(
+      passkey({
+        rpID: getEnv('RP_ID') ?? new URL(getAuthBaseURL()).hostname,
+        rpName: getEnv('RP_NAME') ?? 'Allowealth',
+        origin: getAuthBaseURL(),
+        authentication: passkeyAuthenticationOptions,
+      }),
+      ({ userId, passkeyId, oldName, newName }) =>
+        securityActivityService.logEvent({
+          type: 'passkey_renamed',
+          userId,
+          entityId: passkeyId,
+          oldValue: { name: oldName },
+          newValue: { name: newName },
+        })
+    ),
     oauthProvider(getOAuthProviderOptions()),
   ];
   if (mfaPolicy) authPlugins.unshift(mfaPolicy.plugin);

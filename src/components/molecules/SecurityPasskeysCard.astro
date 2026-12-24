@@ -2,17 +2,13 @@
 import SecurityPasskeysListPartial from '@/components/partials/SecurityPasskeysListPartial.astro';
 import SecurityCard from '@/components/molecules/SecurityCard.astro';
 import Button from '@/components/atoms/Button.astro';
+import FieldError from '@/components/atoms/FieldError.astro';
 import { Key, Plus } from '@lucide/astro';
-
-interface Passkey {
-  id: string;
-  name: string | null;
-  deviceType: string;
-  createdAt: Date;
-}
+import { PASSKEY_NAME_MAX_LENGTH } from '@/lib/passkey-name';
+import type { PasskeySummary } from '@/lib/settings/security-data';
 
 export interface Props {
-  passkeys: Passkey[];
+  passkeys: PasskeySummary[];
   demoMode?: boolean;
 }
 
@@ -53,6 +49,59 @@ const { passkeys, demoMode = false } = Astro.props;
     <SecurityPasskeysListPartial passkeys={passkeys} demoMode={demoMode} />
   </div>
 
+  <dialog
+    slot="after"
+    id="rename-passkey-modal"
+    class="modal max-w-sm"
+    aria-labelledby="rename-passkey-title"
+    data-backdrop-close
+  >
+    <div class="modal-body">
+      <h3 id="rename-passkey-title" class="text-lg font-bold">
+        Rename Passkey
+      </h3>
+      <form method="post" class="pt-4" data-rename-passkey-form novalidate>
+        <label
+          for="passkey-name"
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60"
+        >
+          <span>Name</span>
+        </label>
+        <input
+          id="passkey-name"
+          name="name"
+          type="text"
+          required
+          maxlength={PASSKEY_NAME_MAX_LENGTH}
+          class="input min-h-11 w-full"
+          autocomplete="off"
+          aria-describedby="passkey-name-error"
+        />
+        <div role="alert">
+          <FieldError fieldId="passkey-name" name="name" />
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="button button-ghost button-sm min-h-11 rounded-2xl"
+            data-cancel-rename-passkey
+          >
+            Cancel
+          </button>
+          <Button
+            type="submit"
+            variant="accent"
+            size="sm"
+            className="min-h-11 rounded-2xl"
+            data-submit-rename-passkey
+          >
+            Save
+          </Button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
   <!-- Delete Confirmation Modal -->
   <dialog
     slot="after"
@@ -64,8 +113,9 @@ const { passkeys, demoMode = false } = Astro.props;
     <div class="modal-body">
       <h3 class="text-lg font-bold">Remove Passkey</h3>
       <p class="py-4 text-sm text-ink/70">
-        Are you sure you want to remove this passkey? You will no longer be able to use it to sign
-        in.
+        Are you sure you want to remove{' '}
+        <strong class="wrap-anywhere" data-delete-passkey-name></strong>? You will no longer be able
+        to use it to sign in.
       </p>
       <div class="modal-footer">
         <form method="dialog">

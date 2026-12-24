@@ -35,6 +35,7 @@ export type SecurityActivityType =
   | 'app_password_created'
   | 'app_password_updated'
   | 'app_password_revoked'
+  | 'passkey_renamed'
   | ClientSecurityActivityType;
 
 export interface SecurityActivityInput {
@@ -71,6 +72,7 @@ const EVENT_DEFINITIONS: Record<
   mfa_enabled: { action: 'mfa_enable', entityType: 'user_mfa' },
   mfa_disabled: { action: 'mfa_disable', entityType: 'user_mfa' },
   mfa_backup_codes_regenerated: { action: 'mfa_backup_regenerate', entityType: 'user_mfa' },
+  passkey_renamed: { action: 'update', entityType: 'passkey' },
   passkey_deleted: { action: 'delete', entityType: 'passkey' },
 };
 

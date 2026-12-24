@@ -266,6 +266,66 @@ paths:
         '401':
           $ref: '../responses/common.yml#/Unauthorized'
 
+  /api/auth/passkey/update-passkey:
+    post:
+      tags: [Authentication]
+      operationId: renamePasskey
+      summary: Rename one of the current user's passkeys
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, name]
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+                  description: Trimmed before it is checked and stored
+                  minLength: 1
+                  maxLength: 64
+      responses:
+        '200':
+          description: Passkey renamed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [passkey]
+                properties:
+                  passkey:
+                    type: object
+                    required: [id, name]
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+        '400':
+          description: Missing id or name, or INVALID_PASSKEY_NAME for an empty or too long name
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: DEMO_MODE in demo mode, or an untrusted origin
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
+        '404':
+          description: PASSKEY_NOT_FOUND, also for a passkey that belongs to another user
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
+
   /api/auth/request-password-reset:
     post:
       tags: [Authentication]
