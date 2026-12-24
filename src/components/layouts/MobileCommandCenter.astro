@@ -80,9 +80,10 @@ const moreActive = isActive(SETTINGS_INDEX_PATH) || sheetLinks.some((link) => is
 const isCurrentPage = (href: string) => isNavPathActive(href, currentPath, { exact: true });
 
 const tabClass =
-  'flex min-h-12 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-0.5 text-xs leading-tight transition-colors active:bg-surface-raised';
-const tabIconClass =
-  'flex h-7 w-14 max-w-full items-center justify-center rounded-full transition-colors';
+  'flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-xl px-[6px] py-0.5 text-xs leading-tight transition-colors active:bg-surface-raised';
+const tabStateClass = (active: boolean) =>
+  active ? 'bg-accent/15 font-semibold text-ink' : 'font-medium text-ink/70';
+const tabSlotClass = 'flex min-w-max flex-1';
 const sheetTileClass =
   'flex min-h-16 min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 text-center text-xs font-semibold transition-colors active:scale-95';
 const sheetRowClass =
@@ -91,15 +92,15 @@ const sheetRowClass =
 
 <div class="lg:hidden" data-mobile-nav>
   <nav
-    class="fixed inset-x-0 bottom-0 z-40 border-t border-edge bg-surface pb-[env(safe-area-inset-bottom)]"
+    class="fixed inset-x-0 bottom-0 z-40 border-t border-edge bg-surface pr-(--app-safe-right) pb-(--app-safe-bottom) pl-(--app-safe-left)"
     aria-label="Mobile navigation"
     data-bottom-nav
   >
-    <ul class="mx-auto grid min-h-15 max-w-xl grid-cols-[repeat(5,minmax(min-content,1fr))] items-stretch px-1">
+    <ul class="mx-auto flex max-w-xl flex-wrap gap-[4px] px-[10px] py-1.5">
       {tabs.map((tab) => {
         if (!tab) {
           return (
-            <li class="flex items-center justify-center">
+            <li class="flex min-w-max flex-1 items-center justify-center">
               <button
                 type="button"
                 class="button button-accent button-circle size-12 min-h-12 max-w-full p-0 shadow-md active:scale-95"
@@ -115,33 +116,30 @@ const sheetRowClass =
           exact: 'exact' in tab && tab.exact,
         });
         return (
-          <li class="flex min-w-0 items-stretch">
+          <li class={tabSlotClass}>
             <a
               href={tab.href}
-              class:list={[
-                tabClass,
-                active ? 'font-semibold text-accent' : 'font-medium text-ink/70',
-              ]}
+              class:list={[tabClass, tabStateClass(active)]}
               aria-current={active ? 'page' : undefined}
               data-nav-item
               data-testid={`mobile-nav-${tab.href.slice(1).replaceAll('/', '-')}`}
             >
-              <span class:list={[tabIconClass, active && 'bg-accent/15']} data-nav-pill>
-                <tab.icon size={20} stroke-width={active ? 2.5 : 2} aria-hidden="true" />
-              </span>
+              <tab.icon
+                size={20}
+                stroke-width={active ? 2.5 : 2}
+                class={active ? 'text-accent' : undefined}
+                aria-hidden="true"
+              />
               <span class="whitespace-nowrap text-center">{tab.label}</span>
             </a>
           </li>
         );
       })}
 
-      <li class="flex min-w-0 items-stretch">
+      <li class={tabSlotClass}>
         <button
           type="button"
-          class:list={[
-            tabClass,
-            moreActive ? 'font-semibold text-accent' : 'font-medium text-ink/70',
-          ]}
+          class:list={[tabClass, tabStateClass(moreActive)]}
           aria-haspopup="dialog"
           aria-controls="more-sheet"
           aria-current={moreActive ? 'true' : undefined}
@@ -150,9 +148,12 @@ const sheetRowClass =
           data-nav-item
           data-nav-current={moreActive ? '' : undefined}
         >
-          <span class:list={[tabIconClass, moreActive && 'bg-accent/15']} data-nav-pill>
-            <Menu size={20} stroke-width={moreActive ? 2.5 : 2} aria-hidden="true" />
-          </span>
+          <Menu
+            size={20}
+            stroke-width={moreActive ? 2.5 : 2}
+            class={moreActive ? 'text-accent' : undefined}
+            aria-hidden="true"
+          />
           <span class="whitespace-nowrap text-center">More</span>
         </button>
       </li>

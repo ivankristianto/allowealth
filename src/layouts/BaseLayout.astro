@@ -60,7 +60,7 @@ const grant = Astro.locals.appLockGrant;
 >
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{Astro.locals.appLockEntry ? 'Allowealth' : browserTitle}</title>
     {grant && <meta name="app-lock-view" content={grant} />}
     {Astro.locals.user && !grant && <meta name="app-lock-check" content="1" />}

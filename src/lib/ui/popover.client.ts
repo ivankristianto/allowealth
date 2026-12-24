@@ -12,6 +12,13 @@ interface Box {
   left: number;
 }
 
+interface Viewport {
+  width: number;
+  height: number;
+  insetTop?: number;
+  insetBottom?: number;
+}
+
 const PANEL_SELECTOR = '.popover-panel';
 const OPEN_PANEL_SELECTOR = `${PANEL_SELECTOR}:popover-open`;
 const VIEWPORT_MARGIN = 8;
@@ -30,15 +37,16 @@ export function resolvePlacement(dataset: { placement?: string }): Placement {
 export function computePosition(
   trigger: Box,
   panel: { width: number; height: number },
-  viewport: { width: number; height: number },
+  viewport: Viewport,
   placement: Placement
 ): { top: number; left: number } {
   const [side, align] = placement.split('-') as ['top' | 'bottom', 'start' | 'end'];
 
   const below = trigger.bottom;
   const above = trigger.top - panel.height;
-  const fitsBelow = below + panel.height <= viewport.height - VIEWPORT_MARGIN;
-  const fitsAbove = above >= VIEWPORT_MARGIN;
+  const { insetTop = 0, insetBottom = 0 } = viewport;
+  const fitsBelow = below + panel.height <= viewport.height - insetBottom - VIEWPORT_MARGIN;
+  const fitsAbove = above >= insetTop + VIEWPORT_MARGIN;
   let top = side === 'bottom' ? below : above;
   if (side === 'bottom' && !fitsBelow && fitsAbove) top = above;
   if (side === 'top' && !fitsAbove && fitsBelow) top = below;
@@ -61,6 +69,17 @@ export function nextMenuIndex(
   return (current + step + count) % count;
 }
 
+export function readViewport(): Required<Viewport> {
+  const rootStyle = getComputedStyle(document.documentElement);
+  const inset = (name: string) => parseFloat(rootStyle.getPropertyValue(name)) || 0;
+  return {
+    width: document.documentElement.clientWidth,
+    height: window.innerHeight,
+    insetTop: inset('--app-safe-top'),
+    insetBottom: inset('--app-safe-bottom'),
+  };
+}
+
 function findTrigger(panel: HTMLElement): HTMLElement | null {
   const triggers = document.querySelectorAll<HTMLElement>(
     `[popovertarget="${CSS.escape(panel.id)}"]`
@@ -79,7 +98,7 @@ function place(panel: HTMLElement): void {
   const { top, left } = computePosition(
     trigger.getBoundingClientRect(),
     { width: panel.offsetWidth, height: panel.offsetHeight + marginY },
-    { width: document.documentElement.clientWidth, height: window.innerHeight },
+    readViewport(),
     placement
   );
   panel.style.top = `${top}px`;

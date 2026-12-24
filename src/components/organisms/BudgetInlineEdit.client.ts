@@ -9,6 +9,7 @@
  */
 
 import { csrfFetch } from '@/lib/csrf-client';
+import { readViewport } from '@/lib/ui/popover.client';
 import { addToast } from '@/lib/stores/toastStore';
 import {
   attachAmountFormatter,
@@ -117,13 +118,13 @@ function positionPopover(popover: HTMLElement, trigger: HTMLElement): void {
   if (left < 8) left = 8;
   if (left + popoverWidth > viewportWidth - 8) left = viewportWidth - popoverWidth - 8;
 
-  const viewportHeight = window.innerHeight;
-  if (top + popoverHeight > viewportHeight - 8) {
+  const { height, insetTop, insetBottom } = readViewport();
+  if (top + popoverHeight > height - insetBottom - 8) {
     top = rect.top - popoverHeight - gap;
   }
 
   // Final clamp: don't go above viewport
-  if (top < 8) top = 8;
+  if (top < insetTop + 8) top = insetTop + 8;
 
   popover.style.position = 'fixed';
   popover.style.inset = 'unset';

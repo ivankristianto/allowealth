@@ -116,7 +116,7 @@ const navButton =
       const empty = summary.payments === 0 && summary.missed === 0;
       return (
         <section
-          class="space-y-4 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+          class="space-y-4 px-4 pt-2 pb-4"
           hidden={index !== selected}
           aria-label={longMonth(entry.month)}
           data-month-slide={index}

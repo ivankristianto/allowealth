@@ -7,12 +7,17 @@
 
 /* Layout measurements; colour tokens live in tokens.css */
 :root {
+  --app-safe-top: env(safe-area-inset-top, 0px);
+  --app-safe-right: env(safe-area-inset-right, 0px);
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-safe-left: env(safe-area-inset-left, 0px);
+
   /* Height of the docked mobile tab bar (60px row plus its 1px top border) */
-  --app-bottom-nav-h: calc(3.75rem + 1px + env(safe-area-inset-bottom));
+  --app-bottom-nav-h: calc(3.75rem + 1px + var(--app-safe-bottom));
 
   /* The sticky header's offset (the demo banner sits above it) and, from lg, its row's
      minimum height: 44px controls plus 20px above and below. Its 1px border comes on top. */
-  --app-header-top: 0px;
+  --app-header-top: var(--app-safe-top);
   --app-header-h: 5.25rem;
 
   /* The header's height as rendered, border included; Header.client.ts keeps it current.
@@ -22,15 +27,25 @@
 
 @media (width >= 64rem) {
   :root {
-    --app-bottom-nav-h: 0px;
+    --app-bottom-nav-h: var(--app-safe-bottom);
   }
 }
 
 /* From lg the content column scrolls; keep scrolled-to content below its sticky header */
 @media (width >= 64rem) {
   [data-scroll-container] {
-    scroll-padding-top: 7rem;
+    scroll-padding-top: calc(7rem + var(--app-safe-top));
   }
+}
+
+[data-scroll-container]::before {
+  content: '';
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  flex-shrink: 0;
+  height: var(--app-safe-top);
+  background-color: var(--color-surface);
 }
 
 /* ========================================
@@ -51,7 +66,7 @@ html {
   scrollbar-color: color-mix(in oklch, currentcolor 35%, #0000) #0000;
 
   /* Below lg the page scrolls: keep focused content clear of the sticky header and tab bar */
-  scroll-padding-block: 4.5rem calc(var(--app-bottom-nav-h) + 0.5rem);
+  scroll-padding-block: calc(4.5rem + var(--app-safe-top)) calc(var(--app-bottom-nav-h) + 0.5rem);
 }
 
 /* Theme transition animation - smooth color changes when toggling themes */

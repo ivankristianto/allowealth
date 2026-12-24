@@ -39,13 +39,13 @@ The sidebar is 256px wide (visible at `lg:` 1024px). Use this mapping when conve
 
 ### When to Use Container Queries
 
-| Use container queries (`@`) | Use viewport breakpoints             |
-| --------------------------- | ------------------------------------ |
-| Component grids and layouts | Sidebar show/hide (`lg:drawer-open`) |
-| Card padding and spacing    | MainLayout chrome (`px-4 lg:px-6`)   |
-| Show/hide within components | Navigation bar visibility            |
-| Table ↔ card switching      | Top-level page structure             |
-| Typography scaling in cards | —                                    |
+| Use container queries (`@`) | Use viewport breakpoints               |
+| --------------------------- | -------------------------------------- |
+| Component grids and layouts | Sidebar show/hide (`lg:drawer-open`)   |
+| Card padding and spacing    | MainLayout chrome (`APP_GUTTER_CLASS`) |
+| Show/hide within components | Navigation bar visibility              |
+| Table ↔ card switching      | Top-level page structure               |
+| Typography scaling in cards | —                                      |
 
 ### Rules
 
@@ -116,18 +116,20 @@ sm: 640px   md: 768px   lg: 1024px   xl: 1280px   2xl: 1536px
 
 ## Page Container Standard
 
-MainLayout owns the page width. The header row and `<main>` share one gutter (`px-4 lg:px-6`) and one container (`mx-auto w-full max-w-7xl`, 1280px) from `src/components/layouts/app-container.ts`, so the greeting, the header buttons and the cards share left and right edges at every width. Pages add no width cap or side padding of their own (`tests/architecture/app-container.test.ts`). A page that needs every column, such as `/schedule`, passes `fullWidth` to ProtectedLayout, which drops the cap for the header and the content together. Vertical padding stays `pt-4 pb-6 lg:pt-6`. The header is sticky and in flow, so nothing offsets content for it, and the scroll container pads its bottom by `--app-bottom-nav-h` (the docked tab bar below lg, `0px` from lg).
+MainLayout owns the page width. The header row and `<main>` share one gutter (`APP_GUTTER_CLASS`: 1rem, or the side safe area if that is wider, and 1.5rem from lg) and one container (`mx-auto w-full max-w-7xl`, 1280px) from `src/components/layouts/app-container.ts`, so the greeting, the header buttons and the cards share left and right edges at every width. Pages add no width cap or side padding of their own (`tests/architecture/app-container.test.ts`). A page that needs every column, such as `/schedule`, passes `fullWidth` to ProtectedLayout, which drops the cap for the header and the content together. Vertical padding stays `pt-4 pb-6 lg:pt-6`. The header is sticky and in flow, so nothing offsets content for it, and the scroll container pads its bottom by `--app-bottom-nav-h` (the docked tab bar below lg, `0px` from lg).
 
 ### Mobile Shell (below lg)
 
 - **Header:** one 56px row: page title, currency switcher, and the page's `header-actions` slot (e.g. the `/transactions` overflow menu). Subtitles and the greeting show from lg only.
 - **Header slot:** below lg, MainLayout renders the `header` slot (period navigators, page actions) at the top of `<main>`, where it scrolls away. A page that places its own copy passes `headerSlotOnMobile={false}` to ProtectedLayout.
-- **Tab bar:** docked to the bottom edge with five 48px slots: Home, Activity, add transaction, Accounts, More. More opens a `.modal.modal-sheet` dialog with every other page.
+- **Tab bar:** docked to the bottom edge with five 48px slots: Home, Activity, add transaction, Accounts, More. More opens a `.modal.modal-sheet` dialog with every other page. The active or loading slot is one tinted shape around its icon and label. When large text leaves too little room, the slots wrap to a second row.
 - **Header menu:** page actions that don't fit the phone layout (import, export, history) go in a `header-actions` overflow menu, as on `/transactions` and `/budget`.
 - **Summaries:** every page's headline figures go through `SummaryStrip`. Below md they sit in one bordered strip (short amounts, exact value in `title` and for screen readers; four figures wrap to 2x2) instead of stacked metric cards; from md they are StatCards. `dense` keeps the `/transactions` strip to one 56px row.
 - **Lists and tables:** below md a wide table becomes a card or summary list (accounts, the forecast ledger) rather than a horizontal scroller.
 - **Row actions:** a tap on a transaction row opens its actions as a `.modal-sheet` dialog (`showModal()`), with focus returned to the row's trigger on close. From lg the Transactions page, an account's page and the Dashboard dock the same content in an `<aside>` beside the list instead (`TransactionRowPanel.astro`).
 - **Bottom-anchored bars** (bulk actions) sit at `bottom-(--app-bottom-nav-h)` so the tab bar never covers them. `scroll-padding` on `<html>` keeps focused content clear of the header and the tab bar.
+
+- **Safe areas:** pages render with `viewport-fit=cover`, so an element pinned to a screen edge must add the matching `--app-safe-top`, `--app-safe-right`, `--app-safe-bottom` or `--app-safe-left` (`globals.css`). `--app-header-top` and `--app-bottom-nav-h` already include them, and so do `.modal`, `.modal-sheet` and `Drawer`; content inside those adds none. A sheet with a sticky footer sets `pb-0` and pads the footer by `--app-safe-bottom` instead, as in `TransactionFiltersBar`.
 
 **Do NOT add extra horizontal padding on mobile** - use only MainLayout's padding.
 

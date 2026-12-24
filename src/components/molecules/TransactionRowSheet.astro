@@ -5,13 +5,13 @@ import { ROW_SHEET_ID } from './TransactionRowSheet.client';
 
 <dialog
   id={ROW_SHEET_ID}
-  class="modal modal-sheet lg:m-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:w-[26rem] lg:max-w-none lg:rounded-none lg:border-l lg:border-edge lg:pb-0 lg:not-open:[translate:100%_0] lg:starting:open:[translate:100%_0]"
+  class="modal modal-sheet lg:m-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:w-[26rem] lg:max-w-none lg:rounded-none lg:border-l lg:border-edge lg:pt-(--app-safe-top) lg:not-open:[translate:100%_0] lg:starting:open:[translate:100%_0]"
   aria-labelledby={`${ROW_SHEET_ID}-title`}
   data-backdrop-close
   data-row-sheet
   data-row-details
 >
-  <div class="modal-body flex flex-col gap-3 p-4 lg:min-h-full pb-[calc(1rem+env(safe-area-inset-bottom))]">
+  <div class="modal-body flex flex-col gap-3 p-4 lg:min-h-full">
     <TransactionRowDetails idPrefix={ROW_SHEET_ID} closeWith="dialog" />
   </div>
 </dialog>
