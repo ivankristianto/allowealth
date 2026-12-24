@@ -77,8 +77,10 @@ const DEMO_GUARDS: Array<[file: string, what: string, pattern: RegExp]> = [
   ],
   [
     'src/components/partials/SecurityPasskeysListPartial.astro',
-    'hides passkey delete',
-    guard(String.raw`\{\s*!demoMode\s*&&\s*\(~data-action="delete-passkey"`),
+    'hides passkey rename and delete',
+    guard(
+      String.raw`\{\s*!demoMode\s*&&\s*\(~data-action="rename-passkey"~data-action="delete-passkey"`
+    ),
   ],
   [
     'src/pages/settings/apps.astro',

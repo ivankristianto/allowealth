@@ -120,6 +120,8 @@ paths:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1finish-replacement'
   /api/auth/two-factor/generate-backup-codes:
     $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1generate-backup-codes'
+  /api/auth/passkey/update-passkey:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1passkey~1update-passkey'
   /api/auth/request-password-reset:
     $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1request-password-reset'
   /api/auth/reset-password:

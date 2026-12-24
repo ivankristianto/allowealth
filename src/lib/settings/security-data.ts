@@ -37,7 +37,6 @@ export interface MfaStatus {
 export interface PasskeySummary {
   id: string;
   name: string | null;
-  deviceType: string;
   createdAt: Date;
 }
 
@@ -166,7 +165,7 @@ export async function loadPasskeys(userId: string): Promise<PasskeySummary[] | n
   try {
     return await db.query.passkey.findMany({
       where: eq(passkeyTable.userId, userId),
-      columns: { id: true, name: true, deviceType: true, createdAt: true },
+      columns: { id: true, name: true, createdAt: true },
     });
   } catch (err) {
     logError('Failed to fetch passkeys', err);

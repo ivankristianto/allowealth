@@ -185,6 +185,13 @@ User clicks "Sign in with Passkey"
   → Session created, redirect to dashboard
 ```
 
+### Renaming
+
+`authClient.passkey.updatePasskey({ id, name })` posts to `/passkey/update-passkey`. The app replaces
+the plugin's handler for that path in `src/lib/auth/passkey-rename.ts`: names are 1 to 64 characters,
+the response holds only the id and name, another user's passkey gets the same 404 as a missing one,
+and the old and new names go to the audit log. A passkey without a name is shown as "Passkey".
+
 ### Conditional UI
 
 The login page supports browser autofill for passkeys:

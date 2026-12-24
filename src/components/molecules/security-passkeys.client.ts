@@ -1,15 +1,9 @@
-/**
- * Security Passkeys Client Script
- *
- * Handles passkey management (list, add, delete) on the Security settings page.
- * Uses Better Auth passkey client methods.
- */
-
 import { authClient } from '@/lib/auth/client';
 import { logSecurityActivity } from '@/lib/security-activity.client';
 import { addToast } from '@/lib/stores/toastStore';
 import { fetchPartial } from '@/lib/islands/fetch-partial.client';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
+import { attachPasskeyRename } from './security-passkey-rename.client';
 
 let controller: AbortController | null = null;
 let deleteController: AbortController | null = null;
@@ -38,6 +32,7 @@ async function refreshPasskeyList(signal?: AbortSignal) {
 function attachDeleteListeners(container: Element, signal: AbortSignal) {
   const modal = document.getElementById('delete-passkey-modal') as HTMLDialogElement | null;
   const confirmBtn = document.querySelector<HTMLButtonElement>('[data-confirm-delete-passkey]');
+  const nameSlot = modal?.querySelector<HTMLElement>('[data-delete-passkey-name]');
 
   container.addEventListener(
     'click',
@@ -50,6 +45,7 @@ function attachDeleteListeners(container: Element, signal: AbortSignal) {
 
       deleteController?.abort();
       deleteController = new AbortController();
+      if (nameSlot) nameSlot.textContent = button.dataset.passkeyName ?? '';
       modal.showModal();
 
       confirmBtn.addEventListener(
@@ -121,6 +117,7 @@ function initSecurityPasskeys() {
   const list = document.getElementById('passkeys-list');
   if (list) {
     attachDeleteListeners(list, signal);
+    attachPasskeyRename(list, () => refreshPasskeyList(signal), signal);
   }
 }
 
