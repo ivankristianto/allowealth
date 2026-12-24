@@ -88,6 +88,10 @@ describe('app lock screen', () => {
 
       expect(find('help-status').textContent).toStartWith('Could not');
       expect(find<HTMLButtonElement>(action).disabled).toBe(false);
+
+      find<HTMLDialogElement>('help-dialog').close();
+      find('help').click();
+      expect(find('help-status').textContent).toBe('');
     });
   }
 

@@ -40,6 +40,10 @@ if (root?.dataset.activeSession === 'true') {
     status.textContent = helpStatus.textContent = message;
   }
 
+  function resetHelpStatus() {
+    helpStatus.textContent = navigator.onLine ? '' : 'You’re offline. Reconnect to continue.';
+  }
+
   function updateSignOutPending(pending: boolean) {
     signOutPending = pending;
     unlock.disabled = pending || !navigator.onLine;
@@ -73,7 +77,7 @@ if (root?.dataset.activeSession === 'true') {
         );
       } else {
         status.textContent = message;
-        helpStatus.textContent = navigator.onLine ? '' : 'You’re offline. Reconnect to continue.';
+        resetHelpStatus();
       }
       if (pending && !wasPending && !document.hidden) cancel.focus();
       if (expired) heading.focus();
@@ -132,7 +136,10 @@ if (root?.dataset.activeSession === 'true') {
     }
   }
   initDialogBackdropClose();
-  help.addEventListener('click', () => helpDialog.showModal());
+  help.addEventListener('click', () => {
+    if (!signOutPending) resetHelpStatus();
+    helpDialog.showModal();
+  });
   signout.addEventListener('click', () => dialog.showModal());
   dialog.addEventListener('close', () => {
     if (dialog.returnValue !== 'signout') return;
