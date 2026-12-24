@@ -6,7 +6,7 @@
  * Used for both SSR and HTML fragment responses (?_render=html).
  */
 
-import { Monitor, Trash } from '@lucide/astro';
+import { Monitor, Smartphone, Trash } from '@lucide/astro';
 import type { NormalizedSession } from '@/lib/auth/types';
 
 export interface Props {
@@ -14,6 +14,7 @@ export interface Props {
 }
 
 const { sessions } = Astro.props;
+const isPhone = (deviceLabel: string) => /iPhone|iPod|Android/.test(deviceLabel);
 
 function formatRelativeDate(date: Date): string {
   const d = date instanceof Date ? date : new Date(date);
@@ -45,7 +46,11 @@ import Button from '@/components/atoms/Button.astro';
       >
         <div class="flex min-w-0 flex-1 items-center gap-4">
           <div class="rounded-xl bg-surface-raised p-2 text-ink/60 shrink-0">
-            <Monitor size={18} class="stroke-current" aria-hidden="true" />
+            {isPhone(session.deviceLabel) ? (
+              <Smartphone size={18} class="stroke-current" aria-hidden="true" />
+            ) : (
+              <Monitor size={18} class="stroke-current" aria-hidden="true" />
+            )}
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
