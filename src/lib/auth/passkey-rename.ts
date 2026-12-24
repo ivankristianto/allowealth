@@ -50,7 +50,8 @@ export function withOwnerScopedRename(
         current && (await adapter.update<OwnedPasskey>({ ...ownedByUser, update: { name } }));
       if (!renamed) throw APIError.from('NOT_FOUND', PASSKEY_ERROR_CODES.PASSKEY_NOT_FOUND);
 
-      await logRename({ userId, passkeyId: id, oldName: current.name ?? null, newName: name });
+      const oldName = current.name ?? null;
+      if (oldName !== name) await logRename({ userId, passkeyId: id, oldName, newName: name });
       return ctx.json({ passkey: { id, name } });
     }
   );

@@ -306,13 +306,19 @@ paths:
                       name:
                         type: string
         '400':
-          description: INVALID_PASSKEY_NAME for an empty or too long name
+          description: Missing id or name, or INVALID_PASSKEY_NAME for an empty or too long name
           content:
             application/json:
               schema:
                 $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
         '401':
           $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: DEMO_MODE in demo mode, or an untrusted origin
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/BetterAuthErrorResponse.yml#/BetterAuthErrorResponse'
         '404':
           description: PASSKEY_NOT_FOUND, also for a passkey that belongs to another user
           content:

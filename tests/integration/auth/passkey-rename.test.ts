@@ -108,6 +108,16 @@ describe('renaming a passkey', () => {
     expect(JSON.parse(String(events[0]!.new_value))).toEqual({ name: 'Work phone' });
   });
 
+  it('records nothing when the name is saved unchanged', async () => {
+    await registerSoftwarePasskey(owner.id);
+    const { id, name } = await onlyPasskey(owner.id);
+
+    const response = await post(RENAME, owner.jar, { id, name });
+
+    expect(response.status).toBe(200);
+    expect(await renameEvents(owner.id)).toHaveLength(0);
+  });
+
   for (const [label, name, message] of [
     ['a blank name', '   ', 'Enter a name'],
     ['a name over 64 characters', 'a'.repeat(65), 'Use 64 characters or fewer'],
