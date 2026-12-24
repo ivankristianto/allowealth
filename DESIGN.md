@@ -152,7 +152,7 @@ Every colour is a token with a light and a dark value; the token table in sectio
 
 - **Ink** (`ink`: `#0f172a` / `#cbd5e1`): Body text and icons. Fade it with an opacity step (`text-ink/70`) for secondary text.
 - **Primary** (`primary`: `#0f172a` / `#e2e8f0`): Headings and the solid slate button. Same as ink in light mode, a step brighter in dark mode.
-- **Ink Muted** (`ink-muted`: `#475569` / `#94a3b8`): Secondary text, labels, and the tooltip and menu-selection fill.
+- **Ink Muted** (`ink-muted`: `#475569` / `#94a3b8`): Secondary text, labels, and the tooltip fill.
 - **Surface** (`surface`: `#ffffff` / `#111827`): The body and sidebar floor.
 - **Surface Raised** (`surface-raised`: `#f8fafc` / `#1e293b`): Cards, inputs on tinted rows and hover fills, one tonal step from the floor.
 - **Surface Strong** (`surface-strong`: `#e2e8f0` / `#334155`): Pressed and selected fills, skeletons, two steps from the floor.
@@ -290,7 +290,7 @@ Contrast is WCAG 2.1 against the background named in the last column.
 | `edge`                                          | `#e2e8f0` | `#334155` | Default border and divider                            |                                                                 |
 | `edge-subtle`                                   | `#f8fafc` | `#1e293b` | Dividers between rows inside a card                   |                                                                 |
 | `ink`                                           | `#0f172a` | `#cbd5e1` | Body text and icons; fade with `/70` or `/60`         | 17.9 / 11.9 on `surface`                                        |
-| `ink-muted`                                     | `#475569` | `#94a3b8` | Secondary labels; the tooltip and selected-menu fill  | 7.6 / 6.9 on `surface`                                          |
+| `ink-muted`                                     | `#475569` | `#94a3b8` | Secondary labels; the tooltip fill                    | 7.6 / 6.9 on `surface`                                          |
 | `on-ink-muted`                                  | `#ffffff` | `#111827` | Text on an `ink-muted` fill                           | 7.6 / 6.9                                                       |
 | `primary`                                       | `#0f172a` | `#e2e8f0` | Headings, the solid slate button                      | 17.9 / 14.4 on `surface`                                        |
 | `on-primary`                                    | `#ffffff` | `#111827` | Text on a `primary` fill                              | 17.9 / 14.4                                                     |

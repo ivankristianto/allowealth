@@ -193,7 +193,10 @@ dialog.modal:focus-visible {
     .modal,
     .alert,
     .table,
-    .dashboard-rank-other > summary
+    .dashboard-rank-other > summary,
+    .menu li > *,
+    .menu-item,
+    .select option
   ):not(.badge, [class*='rounded-full']) {
     corner-shape: var(--corner-shape);
   }

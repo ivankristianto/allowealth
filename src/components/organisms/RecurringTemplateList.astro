@@ -204,12 +204,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                     class="popover-panel menu w-40 rounded-xl border border-edge bg-surface p-2 shadow-lg"
                   >
                     <li>
-                      <button
-                        type="button"
-                        class="rounded-xl"
-                        data-template-action="edit"
-                        data-template={payload}
-                      >
+                      <button type="button" data-template-action="edit" data-template={payload}>
                         <Pencil size={14} aria-hidden="true" />
                         Edit
                       </button>
@@ -218,7 +213,6 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                       <li>
                         <button
                           type="button"
-                          class="rounded-xl"
                           data-template-action="pause"
                           data-template-id={template.id}
                         >
@@ -233,7 +227,6 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                         </span>
                         <button
                           type="button"
-                          class="rounded-xl"
                           data-template-action="resume"
                           data-template-id={template.id}
                         >
@@ -246,7 +239,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                       <li>
                         <button
                           type="button"
-                          class="rounded-xl text-danger"
+                          class="text-danger"
                           data-template-action="cancel"
                           data-template-id={template.id}
                           data-template-name={template.name}
@@ -403,12 +396,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                         class="popover-panel menu w-40 rounded-xl border border-edge bg-surface p-2 shadow-lg"
                       >
                         <li>
-                          <button
-                            type="button"
-                            class="rounded-xl"
-                            data-template-action="edit"
-                            data-template={payload}
-                          >
+                          <button type="button" data-template-action="edit" data-template={payload}>
                             <Pencil size={14} aria-hidden="true" />
                             Edit
                           </button>
@@ -417,7 +405,6 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                           <li>
                             <button
                               type="button"
-                              class="rounded-xl"
                               data-template-action="pause"
                               data-template-id={template.id}
                             >
@@ -432,7 +419,6 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                             </span>
                             <button
                               type="button"
-                              class="rounded-xl"
                               data-template-action="resume"
                               data-template-id={template.id}
                             >
@@ -445,7 +431,7 @@ const menuUid = Math.random().toString(36).slice(2, 7);
                           <li>
                             <button
                               type="button"
-                              class="rounded-xl text-danger"
+                              class="text-danger"
                               data-template-action="cancel"
                               data-template-id={template.id}
                               data-template-name={template.name}

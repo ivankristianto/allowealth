@@ -75,7 +75,7 @@ const getUserInitials = () => {
     <div class="p-2 space-y-1">
       <a
         href="/settings/profile"
-        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-surface-raised text-left transition-colors"
+        class="menu-item w-full gap-3 px-4 py-3"
         role="menuitem"
         tabindex="-1"
       >
@@ -85,7 +85,7 @@ const getUserInitials = () => {
       <a
         href={security.href}
         data-testid="profile-menu-security"
-        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-surface-raised text-left transition-colors"
+        class="menu-item w-full gap-3 px-4 py-3"
         role="menuitem"
         tabindex="-1"
       >
@@ -125,7 +125,7 @@ const getUserInitials = () => {
       <div class="h-px bg-surface-strong my-1 mx-2" role="separator"></div>
       <button
         type="button"
-        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-danger/10 text-left transition-colors text-danger hover:text-danger"
+        class="menu-item w-full gap-3 px-4 py-3 text-danger"
         role="menuitem"
         tabindex="-1"
         data-logout-button

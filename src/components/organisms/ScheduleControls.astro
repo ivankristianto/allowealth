@@ -1,5 +1,5 @@
 ---
-import { ChevronDown, ChevronLeft, ChevronRight } from '@lucide/astro';
+import { Check, ChevronDown, ChevronLeft, ChevronRight } from '@lucide/astro';
 import ViewNav from '@/components/molecules/ViewNav.astro';
 import {
   ownerControl,
@@ -118,22 +118,20 @@ const stepper =
         <ul
           id="schedule-owner-menu"
           popover
-          class="popover-panel mt-2 max-h-64 w-56 overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-2 shadow-lg"
+          class="popover-panel menu mt-2 max-h-64 w-56 flex-nowrap overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-2 shadow-lg"
           aria-label="Owner"
         >
           {ownerOptions.map((owner) => (
             <li>
               <a
                 href={owner.href}
-                class:list={[
-                  'flex min-h-11 items-center rounded-lg px-3 text-sm wrap-anywhere text-ink hover:bg-surface-raised',
-                  owner.active ? 'bg-accent/10 font-semibold' : 'font-medium',
-                ]}
+                class="min-h-11 py-0 wrap-anywhere"
                 aria-current={owner.active ? 'true' : undefined}
                 data-testid="schedule-owner"
                 data-owner={owner.id ?? 'all'}
               >
                 {owner.name}
+                <Check size={14} class="menu-check" aria-hidden="true" />
               </a>
             </li>
           ))}

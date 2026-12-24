@@ -16,7 +16,7 @@ interface Props extends CopyProps {
 
 const { uninitializedCount = 0, ...copy } = Astro.props;
 const menuId = `budget-page-actions-${Math.random().toString(36).slice(2, 7)}`;
-const itemClass = 'flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium';
+const itemClass = 'min-h-11 gap-3';
 ---
 
 <div>
