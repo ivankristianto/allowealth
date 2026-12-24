@@ -183,7 +183,7 @@ cloudflared tunnel --url http://localhost:4321
 
 - ✅ Use `Astro.locals.user` from middleware
 - ✅ Use `auth.api.getSession()` for server-side session validation
-- ✅ Use `auth.api.listSessions()` for session management
+- ✅ List a user's sessions with `listActiveUserSessions()` (`src/lib/auth/active-sessions.ts`); `auth.api.listSessions()` refuses sessions older than [`freshAge`](https://www.better-auth.com/docs/concepts/session-management#session-freshness)
 - ❌ Access session cookies directly
 
 ### Server-Side Session Check

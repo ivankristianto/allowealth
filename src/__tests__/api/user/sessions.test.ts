@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { mockModuleForFile } from '@/lib/test-helpers/mock-module';
+import * as realActiveSessions from '@/lib/auth/active-sessions';
 import * as realSecurityActivityService from '@/services/security-activity.service';
 import { setTestEnv } from '@/lib/env';
 import { clearRateLimitStore } from '@/lib/rate-limit';
@@ -18,6 +19,11 @@ mockModuleForFile('@/services/security-activity.service', realSecurityActivitySe
   securityActivityService: {
     logEvent: logEventMock,
   },
+}));
+
+const listActiveUserSessionsMock = mock((_userId: string) => Promise.resolve([] as unknown[]));
+mockModuleForFile('@/lib/auth/active-sessions', realActiveSessions, () => ({
+  listActiveUserSessions: listActiveUserSessionsMock,
 }));
 
 let GET: any;
@@ -81,7 +87,6 @@ describe('API /api/user/sessions', () => {
     const authModule = await import('@/lib/auth/server');
     authApi = (authModule.auth as any).api ??= {};
 
-    (authApi as any).listSessions = mock(() => Promise.resolve([]));
     (authApi as any).revokeSession = mock(() => Promise.resolve({ status: true }));
     (authApi as any).revokeOtherSessions = mock(() => Promise.resolve({ status: true }));
 
@@ -91,7 +96,7 @@ describe('API /api/user/sessions', () => {
   beforeEach(() => {
     clearRateLimitStore();
     logEventMock.mockClear();
-    (authApi as any).listSessions = mock(() => Promise.resolve([]));
+    listActiveUserSessionsMock.mockImplementation(() => Promise.resolve([]));
     (authApi as any).revokeSession = mock(() => Promise.resolve({ status: true }));
     (authApi as any).revokeOtherSessions = mock(() => Promise.resolve({ status: true }));
   });
@@ -103,7 +108,7 @@ describe('API /api/user/sessions', () => {
     });
 
     it('returns normalized sessions for authenticated user', async () => {
-      (authApi as any).listSessions = mock(() => Promise.resolve(fakeSessions));
+      listActiveUserSessionsMock.mockImplementation(() => Promise.resolve(fakeSessions));
 
       const response = await GET(createApiContext({}));
       const payload = await response.json();
@@ -117,7 +122,7 @@ describe('API /api/user/sessions', () => {
     });
 
     it('returns 403 for html render requests without XMLHttpRequest header', async () => {
-      (authApi as any).listSessions = mock(() => Promise.resolve(fakeSessions));
+      listActiveUserSessionsMock.mockImplementation(() => Promise.resolve(fakeSessions));
 
       const response = await GET(
         createApiContext({
@@ -137,8 +142,7 @@ describe('API /api/user/sessions', () => {
     });
 
     it('returns 400 when trying to revoke current session by id', async () => {
-      // listSessions must return sessions so the route can find the target
-      (authApi as any).listSessions = mock(() => Promise.resolve(fakeSessions));
+      listActiveUserSessionsMock.mockImplementation(() => Promise.resolve(fakeSessions));
 
       const response = await DELETE(
         createApiContext({
@@ -153,7 +157,7 @@ describe('API /api/user/sessions', () => {
     });
 
     it('returns 404 for unknown session id', async () => {
-      (authApi as any).listSessions = mock(() => Promise.resolve(fakeSessions));
+      listActiveUserSessionsMock.mockImplementation(() => Promise.resolve(fakeSessions));
 
       const response = await DELETE(
         createApiContext({
@@ -166,7 +170,7 @@ describe('API /api/user/sessions', () => {
     });
 
     it('revokes a non-current session by id', async () => {
-      (authApi as any).listSessions = mock(() => Promise.resolve(fakeSessions));
+      listActiveUserSessionsMock.mockImplementation(() => Promise.resolve(fakeSessions));
       (authApi as any).revokeSession = mock(() => Promise.resolve({ status: true }));
 
       const response = await DELETE(
@@ -187,7 +191,7 @@ describe('API /api/user/sessions', () => {
     });
 
     it('rate limits repeated revoke requests', async () => {
-      (authApi as any).listSessions = mock(() => Promise.resolve(fakeSessions));
+      listActiveUserSessionsMock.mockImplementation(() => Promise.resolve(fakeSessions));
 
       for (let i = 0; i < 5; i++) {
         const response = await DELETE(

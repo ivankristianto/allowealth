@@ -48,14 +48,14 @@ if (render.wantsHtml()) {
 
 let connectedAccounts: ConnectedAccount[] = [];
 let mfaStatus: MfaStatus = { enabled: false, hasBackupCodes: false, backupCodesRemaining: 0 };
-let activeSessions: NormalizedSession[] = [];
+let activeSessions: NormalizedSession[] | null = null;
 let passkeys: PasskeySummary[] | null = [];
 
 if (user?.id) {
   const headers = Astro.request.headers;
   [{ connectedAccounts, mfaStatus }, activeSessions, passkeys] = await Promise.all([
     loadSignInMethods(user, headers),
-    loadSessions(headers, Astro.locals.session?.token ?? ''),
+    loadSessions(user.id, Astro.locals.session?.token ?? ''),
     loadPasskeys(user.id),
   ]);
 }
