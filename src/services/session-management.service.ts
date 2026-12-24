@@ -61,9 +61,9 @@ const BROWSER_PATTERNS: [RegExp, string][] = [
 ];
 
 const DEVICE_PATTERNS: [RegExp, string][] = [
+  [/iPod/, 'iPod'],
   [/iPhone/, 'iPhone'],
   [/iPad/, 'iPad'],
-  [/iPod/, 'iPod'],
   [/Android/, 'Android'],
   [/CrOS/, 'ChromeOS'],
   [/Windows/, 'Windows'],
