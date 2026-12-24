@@ -12,8 +12,10 @@ import { db, getActiveSchema } from '@/db';
 import { account as authAccount, twoFactor, passkey as passkeyTable } from '@/db/schema/sqlite';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { SessionManagementService } from '@/services/session-management.service';
-import { auditLogService, categoryService } from '@/services';
-import { UNNAMED_TOKEN_LABEL, type SecurityEvent } from '@/services/audit-log.service';
+import { auditLogService, categoryService, workspaceMetaService } from '@/services';
+import { UNNAMED_TOKEN_LABEL, type ActivityScope } from '@/services/audit-log.service';
+import type { ActivityCursor, ActivityFilter } from '@/lib/security-activity/filters';
+import { getCurrentDateISO } from '@/lib/utils/date';
 import {
   mcpAppPasswordService,
   type AppPasswordSummary,
@@ -173,24 +175,49 @@ export async function loadPasskeys(userId: string): Promise<PasskeySummary[] | n
   }
 }
 
-/** Recent security events, optionally only those one app password or OAuth token caused. */
-export async function loadSecurityEvents(
+export interface SecurityActivityRequest {
+  filter: ActivityFilter;
+  tokenId: string | null;
+  before: ActivityCursor | null;
+}
+
+export async function loadSecurityActivity(
   user: SecurityUser & { workspaceId: string },
-  activityTokenId: string | null
-): Promise<{ events: SecurityEvent[]; tokenFilter: { name: string } | null }> {
-  let events: SecurityEvent[] = [];
+  request: SecurityActivityRequest
+) {
+  const timeZone = await workspaceMetaService.getTimezone(user.workspaceId);
+  const scope = { userId: user.id, workspaceId: user.workspaceId, timeZone };
+  const [page, overview, tokenName] = await Promise.all([
+    auditLogService.listActivity(scope, request).catch((err: unknown) => {
+      logError('Failed to fetch security activity', err);
+      return null;
+    }),
+    request.tokenId ? null : loadActivityOverview(scope),
+    request.tokenId ? loadTokenName(user, request.tokenId) : null,
+  ]);
+  return { page, overview, tokenName, today: getCurrentDateISO(timeZone) };
+}
+
+async function loadActivityOverview(scope: ActivityScope) {
   try {
-    events = await auditLogService.listForUser(user.id, user.workspaceId, {
-      actorTokenId: activityTokenId ?? undefined,
-    });
+    const [changes, blocked] = await Promise.all([
+      auditLogService.dailyChanges(scope),
+      auditLogService.recentlyBlocked(scope),
+    ]);
+    return { changes, blocked };
   } catch (err) {
-    logError('Failed to fetch security events', err);
+    logError('Failed to load the activity overview', err);
+    return null;
   }
+}
 
-  if (!activityTokenId) return { events, tokenFilter: null };
+export type ActivityOverview = NonNullable<Awaited<ReturnType<typeof loadActivityOverview>>>;
 
+async function loadTokenName(
+  user: SecurityUser & { workspaceId: string },
+  tokenId: string
+): Promise<string> {
   try {
-    // The filter is named after the live token when one exists, so load both kinds here.
     const [{ appPasswords }, connectedApps] = await Promise.all([
       loadAppPasswords(user),
       loadConnectedApps(user.id),
@@ -199,15 +226,9 @@ export async function loadSecurityEvents(
       ...appPasswords,
       ...connectedApps.map((app) => ({ id: app.tokenId, name: app.clientName })),
     ];
-    const name = await auditLogService.tokenActivityName(
-      user.id,
-      user.workspaceId,
-      activityTokenId,
-      liveTokens
-    );
-    return { events, tokenFilter: { name } };
+    return await auditLogService.tokenActivityName(user.id, user.workspaceId, tokenId, liveTokens);
   } catch (err) {
     logError('Failed to name the token activity filter', err);
-    return { events, tokenFilter: { name: UNNAMED_TOKEN_LABEL } };
+    return UNNAMED_TOKEN_LABEL;
   }
 }

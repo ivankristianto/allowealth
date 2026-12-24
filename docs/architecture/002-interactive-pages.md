@@ -242,7 +242,7 @@ container.innerHTML = await fetchPartial(`/api/accounts/${accountId}/history`, {
 });
 ```
 
-The transaction and account history rows, the app password list and edit form, the session list and the category drill-down use it. The route returns plain HTML with no markers.
+The transaction and account history rows, the app password list and edit form, the session list, the category drill-down and the items of a long security activity line use it. The route returns plain HTML with no markers.
 
 ## Benefits
 

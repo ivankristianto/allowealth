@@ -345,6 +345,21 @@ export function getCurrentDateISO(
   return getDayFormatter(timeZone).format(now);
 }
 
+const MINUTE_MS = 60_000;
+const WIDEST_ZONE_OFFSET_MS = 15 * 60 * MINUTE_MS;
+
+export function getStartOfDayInTimeZone(dateIso: string, timeZone: string): Date {
+  const utcMidnight = Date.parse(`${dateIso}T00:00:00Z`);
+  let earlier = (utcMidnight - WIDEST_ZONE_OFFSET_MS) / MINUTE_MS;
+  let onOrAfter = (utcMidnight + WIDEST_ZONE_OFFSET_MS) / MINUTE_MS;
+  while (onOrAfter - earlier > 1) {
+    const middle = Math.floor((earlier + onOrAfter) / 2);
+    if (getCurrentDateISO(timeZone, new Date(middle * MINUTE_MS)) < dateIso) earlier = middle;
+    else onOrAfter = middle;
+  }
+  return new Date(onOrAfter * MINUTE_MS);
+}
+
 const timeFormatters = new Map<string, Intl.DateTimeFormat>();
 
 function getTimeFormatter(timeZone: string): Intl.DateTimeFormat {

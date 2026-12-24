@@ -164,7 +164,7 @@ Every colour is a token with a light and a dark value; the token table in sectio
 - **Warning** (`warning`: `#b45309` / `#fbbf24`): Budget caution (80–99% spent).
 - **Danger** (`danger`: `#e11d48` / `#f87171`): Over budget (≥100%), destructive actions, invalid fields.
 - **Info** (`info`: `#0369a1` / `#38bdf8`): Neutral information, USD currency. Kept visually distinct from Forest Signal.
-- **Category series** (`series-1` to `series-5`: blue, olive, slate, plum, teal): markers and faint row tints that tell groups of data apart on the schedule pages, and the icon circles of account types on the Accounts list. They carry no status meaning and always come with a shape or a label. Section 7 lists the values.
+- **Category series** (`series-1` to `series-5`: blue, olive, slate, plum, teal): markers and faint row tints that tell groups of data apart on the schedule pages and the security activity chart, and the icon circles of account types on the Accounts list. They carry no status meaning and always come with a shape or a label. Section 7 lists the values.
 - **Currency:** IDR renders in emerald (`#047857`), USD in sky (`#0369a1`), so currency is legible at a glance without reading the symbol.
 
 ### Named Rules
@@ -309,23 +309,23 @@ Contrast is WCAG 2.1 against the background named in the last column.
 
 Five colours for telling groups of data apart at a glance, first used by the schedule pages. Each has a marker colour, a row tint and a stronger group-header tint. They are not status colours: none is the warning amber, the danger rose, the success emerald or Forest Signal.
 
-| Token                     | Light     | Dark      | Use it for                               | Contrast (light / dark)                                                            |
-| ------------------------- | --------- | --------- | ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| `series-1` (blue)         | `#4081d2` | `#92c1fd` | Marker: Government bonds; installments   | 4.0 / 9.5 on `surface`, 3.6 / 7.7 on its row tint, 3.2 / 6.3 on its header tint    |
-| `series-1-surface`        | `#ebf3ff` | `#1e2b3b` | Row tint of that category                | `ink` 15.9 or better / 9.5 or better                                               |
-| `series-1-surface-strong` | `#d7e8ff` | `#263951` | Group header tint                        | `ink` 14.1 or better / 7.8 or better                                               |
-| `series-2` (olive)        | `#81854b` | `#c5c184` | Marker: Corporate bonds; recurring bills | 3.9 / 9.6 on `surface`, 3.5 / 7.7 on its row tint, 3.1 / 6.3 on its header tint    |
-| `series-2-surface`        | `#f3f4e5` | `#2b2c17` | Row tint of that category                | `ink` 15.9 or better / 9.5 or better                                               |
-| `series-2-surface-strong` | `#e7e9cc` | `#393a1a` | Group header tint                        | `ink` 14.1 or better / 7.8 or better                                               |
-| `series-3` (slate)        | `#515f6e` | `#d6e7f8` | Marker: Time deposits                    | 6.5 / 14.1 on `surface`, 5.9 / 11.4 on its row tint, 5.3 / 9.4 on its header tint  |
-| `series-3-surface`        | `#f0f3f5` | `#282a2d` | Row tint of that category                | `ink` 15.9 or better / 9.5 or better                                               |
-| `series-3-surface-strong` | `#e2e7eb` | `#34383d` | Group header tint                        | `ink` 14.1 or better / 7.8 or better                                               |
-| `series-4` (plum)         | `#3c012c` | `#af6d97` | Marker: Dividends                        | 17.0 / 4.6 on `surface`, 15.2 / 3.8 on its row tint, 13.5 / 3.1 on its header tint |
-| `series-4-surface`        | `#f9eff9` | `#322532` | Row tint of that category                | `ink` 15.9 or better / 9.5 or better                                               |
-| `series-4-surface-strong` | `#f2dff2` | `#433044` | Group header tint                        | `ink` 14.1 or better / 7.8 or better                                               |
-| `series-5` (teal)         | `#084741` | `#6db0a7` | Marker: Interest                         | 10.6 / 7.1 on `surface`, 9.5 / 5.7 on its row tint, 8.6 / 4.6 on its header tint   |
-| `series-5-surface`        | `#e6f7f4` | `#13302c` | Row tint of that category                | `ink` 15.9 or better / 9.5 or better                                               |
-| `series-5-surface-strong` | `#ccefe9` | `#12403b` | Group header tint                        | `ink` 14.1 or better / 7.8 or better                                               |
+| Token                     | Light     | Dark      | Use it for                                            | Contrast (light / dark)                                                            |
+| ------------------------- | --------- | --------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `series-1` (blue)         | `#4081d2` | `#92c1fd` | Marker: Government bonds; installments; your changes  | 4.0 / 9.5 on `surface`, 3.6 / 7.7 on its row tint, 3.2 / 6.3 on its header tint    |
+| `series-1-surface`        | `#ebf3ff` | `#1e2b3b` | Row tint of that category                             | `ink` 15.9 or better / 9.5 or better                                               |
+| `series-1-surface-strong` | `#d7e8ff` | `#263951` | Group header tint                                     | `ink` 14.1 or better / 7.8 or better                                               |
+| `series-2` (olive)        | `#81854b` | `#c5c184` | Marker: Corporate bonds; recurring bills; app changes | 3.9 / 9.6 on `surface`, 3.5 / 7.7 on its row tint, 3.1 / 6.3 on its header tint    |
+| `series-2-surface`        | `#f3f4e5` | `#2b2c17` | Row tint of that category                             | `ink` 15.9 or better / 9.5 or better                                               |
+| `series-2-surface-strong` | `#e7e9cc` | `#393a1a` | Group header tint                                     | `ink` 14.1 or better / 7.8 or better                                               |
+| `series-3` (slate)        | `#515f6e` | `#d6e7f8` | Marker: Time deposits                                 | 6.5 / 14.1 on `surface`, 5.9 / 11.4 on its row tint, 5.3 / 9.4 on its header tint  |
+| `series-3-surface`        | `#f0f3f5` | `#282a2d` | Row tint of that category                             | `ink` 15.9 or better / 9.5 or better                                               |
+| `series-3-surface-strong` | `#e2e7eb` | `#34383d` | Group header tint                                     | `ink` 14.1 or better / 7.8 or better                                               |
+| `series-4` (plum)         | `#3c012c` | `#af6d97` | Marker: Dividends                                     | 17.0 / 4.6 on `surface`, 15.2 / 3.8 on its row tint, 13.5 / 3.1 on its header tint |
+| `series-4-surface`        | `#f9eff9` | `#322532` | Row tint of that category                             | `ink` 15.9 or better / 9.5 or better                                               |
+| `series-4-surface-strong` | `#f2dff2` | `#433044` | Group header tint                                     | `ink` 14.1 or better / 7.8 or better                                               |
+| `series-5` (teal)         | `#084741` | `#6db0a7` | Marker: Interest                                      | 10.6 / 7.1 on `surface`, 9.5 / 5.7 on its row tint, 8.6 / 4.6 on its header tint   |
+| `series-5-surface`        | `#e6f7f4` | `#13302c` | Row tint of that category                             | `ink` 15.9 or better / 9.5 or better                                               |
+| `series-5-surface-strong` | `#ccefe9` | `#12403b` | Group header tint                                     | `ink` 14.1 or better / 7.8 or better                                               |
 
 Rules for the series:
 

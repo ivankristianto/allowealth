@@ -139,6 +139,8 @@ paths:
     $ref: './openapi/paths/user.yml#/paths/~1api~1user~1sessions'
   /api/user/password:
     $ref: './openapi/paths/user.yml#/paths/~1api~1user~1password'
+  /api/security/activity:
+    $ref: './openapi/paths/security.yml#/paths/~1api~1security~1activity'
   /api/security/audit-logs:
     $ref: './openapi/paths/security.yml#/paths/~1api~1security~1audit-logs'
   # Workspace endpoints
