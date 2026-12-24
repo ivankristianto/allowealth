@@ -163,7 +163,7 @@ Use shared class presets from `@/lib/ui/action-button-classes` for ActionBar/too
 | `input` `select` `textarea` | `input-{sm,lg,invalid}`, `select-{sm,lg,invalid}`, `textarea-lg`                                                                 |
 | `table`                     | `table-{striped,sm,md}`                                                                                                          |
 | `link`                      | `link-{quiet,primary,accent,info}`                                                                                               |
-| `menu`                      | `li.disabled`; `aria-current="true"` shows the row's `menu-check` icon; `menu-item` is the same row outside a `menu` list        |
+| `menu`                      | `li.disabled`; `aria-current="true"` shows the row's `menu-check`; `menu-item` outside lists, chosen by `data-selected`          |
 | `modal`                     | `modal-body`, `modal-footer`, `modal-blur`, `modal-sheet` (docked to the bottom edge, for phone menus and filters)               |
 | `popover-panel`             | placement via `data-placement`                                                                                                   |
 

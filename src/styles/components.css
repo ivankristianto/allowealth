@@ -356,14 +356,22 @@
 
   @media (hover: hover) {
     .menu :where(li > :not(ul, .button):hover),
-    .menu-item:hover:not(:disabled) {
+    .menu-item:where(:not(:disabled):hover) {
       background-color: var(--color-surface-raised);
     }
   }
 
-  .menu :where(li > [aria-current='true']) {
+  .menu :where(li > [aria-current='true']),
+  .menu-item:where([data-selected], [aria-pressed='true']) {
     font-weight: 600;
     background-color: color-mix(in oklab, var(--color-accent) 10%, transparent);
+  }
+
+  @media (hover: hover) {
+    .menu :where(li > [aria-current='true']:hover),
+    .menu-item:where([data-selected], [aria-pressed='true']):where(:hover) {
+      background-color: color-mix(in oklab, var(--color-accent) 15%, transparent);
+    }
   }
 
   .menu :where(li > :not([aria-current='true']) > .menu-check) {
@@ -376,11 +384,12 @@
   }
 
   .menu :where(li > :not(ul, .button):active),
-  .menu-item:active:not(:disabled) {
+  .menu-item:where(:not(:disabled):active) {
     background-color: var(--color-surface-strong);
   }
 
   .menu-item:disabled {
+    color: color-mix(in oklab, var(--color-ink) 20%, transparent);
     cursor: not-allowed;
   }
 

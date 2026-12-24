@@ -310,7 +310,7 @@ const memberName = (id: string) => members.find((member) => member.id === id)?.n
                 <li>
                   <button
                     type="button"
-                    class="menu-item min-h-11 w-full py-0 text-sm text-ink aria-pressed:bg-accent/10 aria-pressed:font-semibold"
+                    class="menu-item min-h-11 w-full py-0 text-sm text-ink"
                     aria-pressed={userId === member.id ? 'true' : 'false'}
                     data-member-option={member.id}
                     data-member-name={member.id ? member.name : 'All'}
