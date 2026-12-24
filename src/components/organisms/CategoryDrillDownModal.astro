@@ -1,16 +1,7 @@
 ---
-/**
- * CategoryDrillDownModal Component
- *
- * Modal for viewing detailed transactions and spending analysis for a category.
- * Fetches server-rendered HTML content from the API (following Interactive Pages Architecture).
- *
- * @param {string} id - Modal ID
- */
-
+import { ChevronLeft, ChevronRight, TriangleAlert, X } from '@lucide/astro';
 import Button from '@/components/atoms/Button.astro';
-import Modal from '../molecules/Modal.astro';
-import { spinnerClass } from '@/lib/ui/spinner';
+import Skeleton from '@/components/atoms/Skeleton.astro';
 
 export interface Props {
   id: string;
@@ -20,44 +11,99 @@ const { id } = Astro.props;
 ---
 
 <div data-category-drilldown-modal-container data-id={id}>
-  <Modal id={id} size="xl" closable={false} backdropClose={true}>
-    <div slot="default" class="flex flex-col gap-6">
-      {/* Loading state */}
-      <div class="flex items-center justify-center py-8" data-modal-loading>
-        <div class={`${spinnerClass('lg')} text-accent`}></div>
-      </div>
-
-      {/* Content container - will be populated with server-rendered HTML */}
-      <div data-drilldown-content class="hidden"></div>
-
-      <div
-        class="sticky bottom-0 z-10 -mx-6 -mb-6 hidden border-t border-edge bg-surface/90 px-6 pb-4 pt-3 backdrop-blur-sm"
-        data-modal-nav
+  <dialog
+    id={id}
+    class="modal modal-sheet flex-col overflow-hidden border border-edge open:flex lg:m-auto lg:max-w-xl lg:rounded-xl lg:pb-0"
+    aria-label="Category details"
+    data-backdrop-close
+  >
+    <div class="absolute inset-x-0 top-0 z-20 h-16 touch-none lg:hidden" data-drilldown-handle>
+      <span
+        class="mx-auto mt-2 block h-1 w-10 rounded-full bg-surface-strong"
+        aria-hidden="true"
+      ></span>
+    </div>
+    <form method="dialog" class="absolute top-4 right-3 z-30">
+      <button
+        class="button button-ghost button-square size-11 rounded-lg bg-surface"
+        aria-label="Close"
       >
-        <div class="flex items-center justify-between">
-          <Button
-            type="button"
-            variant="ghost"
-            className="gap-2 border-0 font-bold"
-            data-nav-prev
-            aria-label="Previous category"
-          >
-            ← Prev
-          </Button>
-          <span class="text-xs font-bold text-ink/40" data-nav-counter></span>
-          <Button
-            type="button"
-            variant="ghost"
-            className="gap-2 border-0 font-bold"
-            data-nav-next
-            aria-label="Next category"
-          >
-            Next →
-          </Button>
+        <X size={20} aria-hidden="true" />
+      </button>
+    </form>
+
+    <div class="min-h-0 flex-1 overflow-hidden px-4 pt-5 pb-4" role="status" data-drilldown-loading>
+      <span class="sr-only">Loading category details</span>
+      <div class="flex items-center gap-3">
+        <Skeleton width="2.5rem" height="2.5rem" />
+        <div class="space-y-2">
+          <Skeleton width="9rem" height="1rem" />
+          <Skeleton width="6rem" height="0.75rem" />
         </div>
       </div>
+      <div class="mt-5 space-y-3">
+        <Skeleton width="13rem" height="1.5rem" />
+        <Skeleton width="100%" height="0.5rem" />
+      </div>
+      <div class="mt-8 space-y-6">
+        {Array.from({ length: 4 }, () => (
+          <div class="flex justify-between gap-6">
+            <Skeleton width="45%" height="1.25rem" />
+            <Skeleton width="20%" height="1.25rem" />
+          </div>
+        ))}
+      </div>
     </div>
-  </Modal>
+
+    <div
+      class="flex min-h-72 flex-1 flex-col items-center justify-center gap-2 overflow-y-auto px-6 pt-16 pb-6 text-center"
+      role="alert"
+      data-drilldown-error
+      hidden
+    >
+      <TriangleAlert size={24} class="shrink-0 text-danger" aria-hidden="true" />
+      <p class="font-semibold text-ink wrap-anywhere">
+        Could not load <span data-drilldown-error-name></span>
+      </p>
+      <p class="text-sm text-ink-muted">Check your connection and try again.</p>
+      <Button type="button" variant="outline" className="mt-2 rounded-2xl" data-drilldown-retry>
+        Try again
+      </Button>
+    </div>
+
+    <div class="flex min-h-0 flex-1 flex-col inert:opacity-60" data-drilldown-content hidden></div>
+
+    <nav
+      class="@container shrink-0 border-t border-edge bg-surface px-2 py-1"
+      aria-label="Budget categories"
+      data-modal-nav
+      hidden
+    >
+      <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11 justify-self-start gap-1 border-0 rounded-2xl px-2"
+          data-nav-prev
+          aria-label="Previous category"
+        >
+          <ChevronLeft size={18} aria-hidden="true" />
+          <span class="hidden @2xs:inline">Previous</span>
+        </Button>
+        <span class="text-sm text-ink-muted tabular-nums" data-nav-counter></span>
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11 justify-self-end gap-1 border-0 rounded-2xl px-2"
+          data-nav-next
+          aria-label="Next category"
+        >
+          <span class="hidden @2xs:inline">Next</span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Button>
+      </div>
+    </nav>
+  </dialog>
 </div>
 
 <script>
@@ -66,6 +112,7 @@ const { id } = Astro.props;
   import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 
   import { holdPaginationFocus, pageFromClick } from '@/lib/ui/pagination.client';
+  import { SwipeGesture } from '@/lib/gestures/swipe';
   import { claimOverlayEntry } from '@/lib/ui/overlay-history.client';
 
   const initializedModals = new WeakSet<Element>();
@@ -100,8 +147,17 @@ const { id } = Astro.props;
       const modal = document.getElementById(id) as HTMLDialogElement | null;
       if (!modal) return;
 
-      const loadingContainer = container.querySelector('[data-modal-loading]');
-      const contentContainer = container.querySelector<HTMLElement>('[data-drilldown-content]');
+      const part = <T extends HTMLElement = HTMLElement>(name: string) =>
+        modal.querySelector<T>(`[data-${name}]`)!;
+      const loading = part('drilldown-loading');
+      const failure = part('drilldown-error');
+      const failureName = part('drilldown-error-name');
+      const retryButton = part<HTMLButtonElement>('drilldown-retry');
+      const content = part('drilldown-content');
+      const nav = part('modal-nav');
+      const prevButton = part<HTMLButtonElement>('nav-prev');
+      const nextButton = part<HTMLButtonElement>('nav-next');
+      const counter = part('nav-counter');
 
       let releaseHistory: (() => void) | undefined;
       let currentData: CategoryDrillDownData | null = null;
@@ -136,7 +192,7 @@ const { id } = Astro.props;
       }
 
       function syncPaginationStateFromContent() {
-        const root = contentContainer?.querySelector('[data-category-drilldown-content]');
+        const root = content.querySelector('[data-category-drilldown-content]');
         if (!root) {
           return;
         }
@@ -176,127 +232,82 @@ const { id } = Astro.props;
         );
       }
 
-      /**
-       * Sync prev/next nav buttons rendered in the modal source.
-       */
-      function syncNavButtons(): void {
-        if (!contentContainer || !currentData) return;
+      function syncNav(): void {
         const categories = getOrderedCategories();
-        const currentIndex = categories.findIndex((c) => c.categoryId === currentData!.categoryId);
-        if (currentIndex === -1) return;
-
-        const hasPrev = currentIndex > 0;
-        const hasNext = currentIndex < categories.length - 1;
-        const nav = container.querySelector<HTMLElement>('[data-modal-nav]');
-        const prevButton = container.querySelector<HTMLButtonElement>('[data-nav-prev]');
-        const nextButton = container.querySelector<HTMLButtonElement>('[data-nav-next]');
-        const counter = container.querySelector<HTMLElement>('[data-nav-counter]');
-        if (!nav || !prevButton || !nextButton || !counter) return;
-
-        const shouldShowNav = categories.length > 1;
-        nav.classList.toggle('hidden', !shouldShowNav);
-        prevButton.classList.toggle('invisible', !hasPrev);
-        nextButton.classList.toggle('invisible', !hasNext);
-        counter.textContent = `${currentIndex + 1} / ${categories.length}`;
-        prevButton.onclick = () => navigateToCategory('prev');
-        nextButton.onclick = () => navigateToCategory('next');
+        const index = categories.findIndex((c) => c.categoryId === currentData?.categoryId);
+        const canBrowse = index !== -1 && categories.length > 1;
+        nav.hidden = !canBrowse;
+        prevButton.disabled = index <= 0;
+        nextButton.disabled = index === categories.length - 1;
+        counter.textContent = `${index + 1} of ${categories.length}`;
       }
 
-      const handleOpenDrillDown = async (e: CustomEvent<CategoryDrillDownData>) => {
-        const changingCategory = modal.open && currentData?.categoryId !== e.detail.categoryId;
-        currentData = e.detail;
-        currentLimit = 100;
-        currentOffset = 0;
-
-        // Abort any in-flight fetch to prevent stale content from overwriting
+      async function load(offset: number, restoreFocus?: () => void): Promise<void> {
+        if (!currentData) return;
+        currentOffset = offset;
         activeFetchController?.abort();
         const controller = new AbortController();
         activeFetchController = controller;
 
-        loadingContainer?.classList.remove('hidden');
-        contentContainer?.classList.add('hidden');
-        if (!modal.open) {
+        const hasContent = !content.hidden;
+        content.inert = hasContent;
+        loading.hidden = hasContent;
+        failure.hidden = true;
+
+        try {
+          const html = await fetchDrilldownHTML(
+            currentData,
+            { limit: currentLimit, offset },
+            controller.signal
+          );
+          if (controller.signal.aborted) return;
+          replaceWithSanitizedHtml(content, html);
+          content.hidden = false;
+          content.inert = false;
+          syncPaginationStateFromContent();
+          restoreFocus?.();
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          console.error('Error fetching category drilldown:', error);
+          failureName.textContent = currentData.categoryName;
+          content.hidden = true;
+          failure.hidden = false;
+          retryButton.focus();
+        } finally {
+          if (activeFetchController === controller) {
+            loading.hidden = true;
+            content.inert = false;
+          }
+        }
+      }
+
+      const focusTitle = () =>
+        content.querySelector<HTMLElement>('[data-drilldown-title]')?.focus();
+
+      const handleOpenDrillDown = (e: CustomEvent<CategoryDrillDownData>) => {
+        const changingCategory = modal.open && currentData?.categoryId !== e.detail.categoryId;
+        currentData = e.detail;
+        currentLimit = 100;
+        modal.setAttribute('aria-label', currentData.categoryName);
+        syncNav();
+
+        if (modal.open) {
+          modal.style.minHeight = `min(${modal.offsetHeight}px, 85dvh)`;
+        } else {
+          content.hidden = true;
+          modal.style.removeProperty('min-height');
+          modal.style.removeProperty('transform');
           modal.showModal();
           if (document.querySelector('[data-report-page]')) {
             releaseHistory ??= claimOverlayEntry(() => modal.close());
           }
         }
-
-        try {
-          const html = await fetchDrilldownHTML(
-            currentData,
-            { limit: currentLimit, offset: currentOffset },
-            controller.signal
-          );
-          // Guard: if aborted between fetch and render, skip DOM update
-          if (controller.signal.aborted) return;
-          if (contentContainer) {
-            replaceWithSanitizedHtml(contentContainer, html);
-          }
-          loadingContainer?.classList.add('hidden');
-          contentContainer?.classList.remove('hidden');
-          syncPaginationStateFromContent();
-          syncNavButtons();
-          if (changingCategory) {
-            contentContainer?.querySelector<HTMLElement>('[data-drilldown-title]')?.focus();
-          }
-        } catch (error) {
-          // Silently ignore aborted requests — a newer navigation superseded this one
-          if (error instanceof DOMException && error.name === 'AbortError') return;
-          console.error('Error fetching category drilldown:', error);
-          if (contentContainer) {
-            contentContainer.innerHTML = `
-              <div class="flex flex-col items-center justify-center py-12 text-center">
-                <p class="text-danger text-base font-semibold mb-2">Failed to load category details</p>
-                <p class="text-ink/60 text-sm mb-4">Please try again later</p>
-                <form method="dialog">
-                  <button type="submit" class="button button-outline button-accent rounded-2xl">Close</button>
-                </form>
-              </div>
-            `;
-          }
-          loadingContainer?.classList.add('hidden');
-          contentContainer?.classList.remove('hidden');
-        }
+        void load(0, changingCategory ? focusTitle : undefined);
       };
 
-      const handlePageChange = async (e: MouseEvent) => {
-        if (!contentContainer || !currentData) return;
-        const page = pageFromClick(e, contentContainer);
-        if (!page) return;
-
-        const nextOffset = (page - 1) * currentLimit;
-        const restoreFocus = holdPaginationFocus(contentContainer);
-
-        activeFetchController?.abort();
-        const controller = new AbortController();
-        activeFetchController = controller;
-
-        loadingContainer?.classList.remove('hidden');
-        contentContainer?.classList.add('hidden');
-
-        try {
-          const html = await fetchDrilldownHTML(
-            currentData,
-            { limit: currentLimit, offset: nextOffset },
-            controller.signal
-          );
-          if (controller.signal.aborted) return;
-          if (contentContainer) {
-            replaceWithSanitizedHtml(contentContainer, html);
-          }
-          loadingContainer?.classList.add('hidden');
-          contentContainer?.classList.remove('hidden');
-          syncPaginationStateFromContent();
-          syncNavButtons();
-          if (modal.open) restoreFocus();
-        } catch (error) {
-          if (error instanceof DOMException && error.name === 'AbortError') return;
-          console.error('Error paginating category drilldown:', error);
-          loadingContainer?.classList.add('hidden');
-          contentContainer?.classList.remove('hidden');
-          if (modal.open) restoreFocus();
-        }
+      const handlePageChange = (e: MouseEvent) => {
+        const page = pageFromClick(e, content);
+        if (page) void load((page - 1) * currentLimit, holdPaginationFocus(content));
       };
 
       const handleKeyDown = (e: KeyboardEvent): void => {
@@ -315,7 +326,16 @@ const { id } = Astro.props;
 
       document.addEventListener('open-category-drilldown', handleOpenDrillDown);
       document.addEventListener('keydown', handleKeyDown);
-      contentContainer?.addEventListener('click', handlePageChange);
+      content.addEventListener('click', handlePageChange);
+      prevButton.addEventListener('click', () => navigateToCategory('prev'));
+      nextButton.addEventListener('click', () => navigateToCategory('next'));
+      retryButton.addEventListener('click', () => void load(currentOffset, focusTitle));
+      const dragToClose = new SwipeGesture({
+        direction: 'down',
+        element: part('drilldown-handle'),
+        target: modal,
+        onThreshold: () => modal.close(),
+      });
 
       document.addEventListener(
         'astro:before-swap',
@@ -324,7 +344,7 @@ const { id } = Astro.props;
           releaseHistory = undefined;
           document.removeEventListener('open-category-drilldown', handleOpenDrillDown);
           document.removeEventListener('keydown', handleKeyDown);
-          contentContainer?.removeEventListener('click', handlePageChange);
+          dragToClose.destroy();
         },
         { once: true }
       );
@@ -337,11 +357,6 @@ const { id } = Astro.props;
         currentData = null;
         activeFetchController?.abort();
         activeFetchController = null;
-        if (contentContainer) {
-          contentContainer.innerHTML = '';
-        }
-        // Clean up nav from modal-body (it's injected outside contentContainer)
-        modal.querySelector('[data-modal-nav]')?.remove();
       });
     });
   }

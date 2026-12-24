@@ -1,10 +1,11 @@
 import { afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
-import { reportService, workspaceMetaService } from '@/services';
+import { reportService, workspaceMetaService, workspaceService } from '@/services';
 
 let GET: any;
 
 const originalGetCategoryTransactions = reportService.getCategoryTransactions;
 const originalGetWorkspaceCurrencies = workspaceMetaService.getWorkspaceCurrencies;
+const originalGetMembers = workspaceService.getMembers;
 
 function createApiContext(urlStr: string) {
   const url = new URL(urlStr, 'http://localhost');
@@ -33,6 +34,7 @@ describe('/api/reports/category-drilldown income support', () => {
   afterEach(() => {
     reportService.getCategoryTransactions = originalGetCategoryTransactions;
     workspaceMetaService.getWorkspaceCurrencies = originalGetWorkspaceCurrencies;
+    workspaceService.getMembers = originalGetMembers;
   });
 
   for (const query of ['spent=12abc', 'budgetLimit=Infinity&_render=html']) {
@@ -48,6 +50,7 @@ describe('/api/reports/category-drilldown income support', () => {
   }
 
   it('returns drilldown data for income categories', async () => {
+    workspaceService.getMembers = mock(async () => [{ id: 'user-1' }]) as any;
     workspaceMetaService.getWorkspaceCurrencies = mock(async () => ({
       primary: 'IDR',
       secondary: null,

@@ -22,6 +22,7 @@ export interface Props {
   size?: 'sm' | 'md' | 'lg';
   showLabel?: boolean;
   animate?: boolean;
+  limitAt?: number;
   ariaLabel?: string;
   ariaValueText?: string;
   className?: string;
@@ -33,6 +34,7 @@ const {
   size = 'md',
   showLabel = false,
   animate = true,
+  limitAt,
   ariaLabel,
   ariaValueText,
   className = '',
@@ -60,11 +62,7 @@ const barContainerClasses = [
   .filter(Boolean)
   .join(' ');
 
-const barFillClasses = ['h-full rounded-full shadow-md progress-bar-fill', statusClasses[status]]
-  .filter(Boolean)
-  .join(' ');
-
-const progressBarId = `progress-bar-${Math.random().toString(36).slice(2, 11)}`;
+const segmentClasses = ['h-full', animate && 'progress-bar-fill'];
 ---
 
 <div class="flex items-center gap-3">
@@ -77,13 +75,17 @@ const progressBarId = `progress-bar-${Math.random().toString(36).slice(2, 11)}`;
     aria-valuetext={ariaValueText ?? `${clampedValue} percent`}
     aria-label={ariaLabel}
   >
-    <div
-      id={progressBarId}
-      class={barFillClasses}
-      style={animate ? 'width: 0%' : `width: ${clampedValue}%`}
-      data-target-width={clampedValue}
-      data-animate={animate.toString()}
-    ></div>
+    {limitAt === undefined ? (
+      <div
+        class:list={[segmentClasses, 'rounded-full shadow-md', statusClasses[status]]}
+        style={`width: ${clampedValue}%`}
+      />
+    ) : (
+      <div class:list={[segmentClasses, 'flex gap-0.5']} style={`width: ${clampedValue}%`}>
+        <div class="h-full bg-ink" style={`width: ${limitAt}%`} />
+        <div class:list={['h-full min-w-1 flex-1', statusClasses[status]]} />
+      </div>
+    )}
   </div>
   {showLabel && (
     <span
@@ -93,29 +95,3 @@ const progressBarId = `progress-bar-${Math.random().toString(36).slice(2, 11)}`;
     </span>
   )}
 </div>
-
-<style>
-  /* CSS transition for progress bar animation
-   * Per design system guidelines, CSS transitions are appropriate for simple,
-   * single-property animations. Motion library is reserved for complex animations.
-   *
-   * Uses design system animation tokens from tokens.css:
-   * - --anim-duration-slower (1s) for smooth progress fill
-   * - --anim-easing-default (ease-out curve) for natural deceleration
-   */
-  .progress-bar-fill {
-    transition: width var(--anim-duration-slower, 1s)
-      var(--anim-easing-default, cubic-bezier(0.4, 0, 0.2, 1));
-  }
-
-  /* Respect user's reduced motion preference - instant transition */
-  @media (prefers-reduced-motion: reduce) {
-    .progress-bar-fill {
-      transition: none;
-    }
-  }
-</style>
-
-<script>
-  import './ProgressBar.client';
-</script>

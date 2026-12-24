@@ -23,6 +23,7 @@ export interface Props {
   showAccount?: boolean;
   /** Off in a one-category list such as a drill-down, where every row repeats it */
   showCategory?: boolean;
+  showDate?: boolean;
   /** Read the row from this account's side; see TransactionListPartial's ledger mode */
   ledgerAccountId?: string;
 }
@@ -36,6 +37,7 @@ const {
   todayIso = getCurrentDateISO(),
   showAccount = true,
   showCategory = true,
+  showDate = false,
   ledgerAccountId,
 } = Astro.props;
 
@@ -55,7 +57,14 @@ const rowIconStyle = row ? `color: ${row.iconColor}; background-color: ${row.ico
 // Under the hover overlay's left edge when the account column is off, so it never covers the category
 const accountSpacer = !showAccount && showActions;
 const rowMeta = row
-  ? [row.meta, row.isRecurring && 'Recurring', isDeleted && 'Deleted'].filter(Boolean).join(' · ')
+  ? [
+      showDate && row.shortDate,
+      showCategory ? row.meta : row.accountName,
+      row.isRecurring && 'Recurring',
+      isDeleted && 'Deleted',
+    ]
+      .filter(Boolean)
+      .join(' · ')
   : '';
 const swipeActionClass =
   'flex shrink-0 flex-col items-center justify-center gap-0.5 text-xs font-semibold';
@@ -153,19 +162,24 @@ const amountColumnClass = '@min-[39rem]:min-w-(--amount-w)';
         >
           <button
             type="button"
-            class="flex min-h-16 min-w-0 flex-1 select-none items-center gap-3 px-4 py-2.5 text-left [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:-outline-offset-2 active:bg-surface-raised aria-expanded:bg-surface-raised @lg:min-h-14 @lg:py-2 @min-[39rem]:min-h-12 @min-[52rem]:gap-5"
+            class:list={[
+              'flex min-w-0 flex-1 select-none items-center gap-3 px-4 text-left [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:-outline-offset-2 active:bg-surface-raised aria-expanded:bg-surface-raised @min-[39rem]:min-h-12 @min-[52rem]:gap-5',
+              showCategory ? 'min-h-16 py-2.5 @lg:min-h-14 @lg:py-2' : 'min-h-14 py-2',
+            ]}
             aria-haspopup="dialog"
             data-row-open
             data-row-sheet={JSON.stringify(sheetData)}
           >
-            <span
-              class="flex size-10 shrink-0 items-center justify-center rounded-full @min-[39rem]:size-8"
-              style={rowIconStyle}
-              data-row-icon
-              aria-hidden="true"
-            >
-              <RowIcon size={20} class="@min-[39rem]:size-4" aria-hidden="true" />
-            </span>
+            {showCategory && (
+              <span
+                class="flex size-10 shrink-0 items-center justify-center rounded-full @min-[39rem]:size-8"
+                style={rowIconStyle}
+                data-row-icon
+                aria-hidden="true"
+              >
+                <RowIcon size={20} class="@min-[39rem]:size-4" aria-hidden="true" />
+              </span>
+            )}
             {/* From a 39rem list the line wrappers dissolve and `order` lays their parts out as columns */}
             <span class="flex min-w-0 flex-1 flex-col gap-0.5 @min-[39rem]:contents">
               <span class="flex min-w-0 items-center gap-2 @min-[39rem]:contents">
@@ -225,6 +239,13 @@ const amountColumnClass = '@min-[39rem]:min-w-(--amount-w)';
                 data-row-category
               >
                 {row.categoryLabel}
+              </span>
+            )}
+            {showDate && (
+              <span
+                class={`hidden shrink-0 truncate text-sm text-ink-muted @min-[39rem]:order-2 @min-[39rem]:block ${categoryColumnClass}`}
+              >
+                {row.shortDate}
               </span>
             )}
             {showAccount ? (

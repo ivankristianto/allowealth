@@ -69,19 +69,8 @@ describe('budget history island region', () => {
 });
 
 describe('budget history rows after a reload', () => {
-  // ProgressBar sets bar widths only for rows it hears about, so a reload left the bars at 0%
-  it('tells ProgressBar and ScrollHint about the new rows', () => {
+  it('tells ScrollHint about the new rows', () => {
     const renderer = read('src/components/organisms/BudgetHistoryRenderer.client.ts');
     expect(renderer).toContain("new CustomEvent('budget-content-updated')");
-    expect(read('src/components/atoms/ProgressBar.client.ts')).toContain(
-      "addEventListener('budget-content-updated'"
-    );
-  });
-
-  // Astro loads a component's script only when the page renders it, and ?view=trends paints no bars
-  it('loads the ProgressBar script even when the first paint is the trends view', () => {
-    expect(read('src/components/organisms/BudgetHistoryPage.client.ts')).toContain(
-      "import '@/components/atoms/ProgressBar.client';"
-    );
   });
 });
