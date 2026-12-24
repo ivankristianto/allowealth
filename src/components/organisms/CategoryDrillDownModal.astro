@@ -17,13 +17,16 @@ const { id } = Astro.props;
     aria-label="Category details"
     data-backdrop-close
   >
-    <div class="absolute inset-x-0 top-0 z-20 h-16 touch-none lg:hidden" data-drilldown-handle>
+    <div
+      class="absolute inset-x-0 top-0 z-20 h-16 shrink-0 touch-none lg:pointer-events-none [@media(max-height:32rem)]:static [@media(max-height:32rem)]:h-14"
+      data-drilldown-handle
+    >
       <span
-        class="mx-auto mt-2 block h-1 w-10 rounded-full bg-surface-strong"
+        class="mx-auto mt-2 block h-1 w-10 rounded-full bg-surface-strong lg:hidden"
         aria-hidden="true"
       ></span>
     </div>
-    <form method="dialog" class="absolute top-4 right-3 z-30">
+    <form method="dialog" class="absolute top-4 right-3 z-30 [@media(max-height:32rem)]:top-1.5">
       <button
         class="button button-ghost button-square size-11 rounded-lg bg-surface"
         aria-label="Close"
