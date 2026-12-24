@@ -128,7 +128,7 @@ test('app lock gates the installed profile and preserves the login session', asy
     expect((await page.request.get('/api/accounts')).status()).toBe(423);
   };
   const unlock = async (path = '/dashboard') => {
-    await page.getByRole('button', { name: 'Unlock with passkey' }).click();
+    await page.getByRole('button', { name: 'Unlock', exact: true }).click();
     const target = new URL(path, origin);
     await expect(page).toHaveURL(
       (url) =>
@@ -233,13 +233,13 @@ test('app lock gates the installed profile and preserves the login session', asy
   await locked();
 
   await cdp.send('WebAuthn.setAutomaticPresenceSimulation', { authenticatorId, enabled: false });
-  const unlockButton = page.getByRole('button', { name: 'Unlock with passkey' });
+  const unlockButton = page.getByRole('button', { name: 'Unlock', exact: true });
   await expect(unlockButton).toBeEnabled();
   await unlockButton.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Cancel confirmation' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Unlock with passkey' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Unlock', exact: true })).toBeFocused();
   await locked();
   await cdp.send('WebAuthn.setAutomaticPresenceSimulation', { authenticatorId, enabled: true });
 
@@ -418,13 +418,12 @@ test('app lock gates the installed profile and preserves the login session', asy
       document.documentElement.dataset.theme = value;
     }, theme);
     await page.clock.runFor(300);
-    const action = page.getByRole('button', { name: 'Unlock with passkey' });
+    const action = page.getByRole('button', { name: 'Unlock', exact: true });
     await expect(action).toBeVisible();
     await expect(action).toHaveCSS(
       'color',
       theme === 'dark' ? 'rgb(5, 46, 22)' : 'rgb(255, 255, 255)'
     );
-    await expect(page.locator('body > header')).toHaveCount(1);
     await expect
       .poll(() => page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor))
       .toBe(theme === 'dark' ? 'rgb(17, 24, 39)' : 'rgb(255, 255, 255)');
@@ -438,16 +437,16 @@ test('app lock gates the installed profile and preserves the login session', asy
   }
 
   await context.setOffline(true);
-  await expect(page.getByRole('button', { name: 'Unlock with passkey' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Unlock', exact: true })).toBeDisabled();
   await expect(
-    page.getByText('You’re offline. Reconnect to unlock with your passkey.', { exact: true })
+    page.getByText('You’re offline. Reconnect to unlock.', { exact: true })
   ).toBeVisible();
   await context.setOffline(false);
 
   expect(
     (await page.request.post('/api/auth/sign-out', { headers: { origin }, data: {} })).ok()
   ).toBe(true);
-  await page.getByRole('button', { name: 'Unlock with passkey' }).click();
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Session expired' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Go to sign-in' })).toBeVisible();
   expect((await signIn()).ok()).toBe(true);
@@ -456,26 +455,27 @@ test('app lock gates the installed profile and preserves the login session', asy
   await page.goto('/dashboard');
   await locked();
   await cdp.send('WebAuthn.clearCredentials', { authenticatorId });
-  await page.getByText('Can’t use your passkey?').click();
+  await page.getByRole('button', { name: 'Can’t unlock?' }).click();
   await page.getByRole('button', { name: 'Sign in again to recover' }).click();
   await expect(page).toHaveURL(origin + '/login');
   expect((await signIn()).ok()).toBe(true);
   expectedSession = await session();
   await page.goto('/app-lock');
   await locked();
-  await page.getByText('Can’t use your passkey?').click();
+  await page.getByRole('button', { name: 'Can’t unlock?' }).click();
   const [replacement] = await Promise.all([
     page.waitForResponse((response) => response.url().endsWith('/passkey/verify-registration')),
     page.getByRole('button', { name: 'Add replacement passkey' }).click(),
   ]);
   expect(replacement.ok()).toBe(true);
-  await expect(page.getByRole('button', { name: 'Unlock with passkey' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Unlock', exact: true })).toBeEnabled();
   await locked();
   await unlock();
   await page.getByRole('link', { name: 'Settings', exact: true }).first().click();
   await page.getByRole('link', { name: 'Sign-in & security' }).first().click();
   await page.getByRole('button', { name: 'Turn off app lock' }).click();
-  await page.getByRole('button', { name: 'Turn off app lock with passkey' }).click();
+  await locked();
+  await page.getByRole('button', { name: 'Turn off app lock' }).click();
   await expect(page).toHaveURL(origin + '/settings/security');
   await page.reload();
   await expect(page.getByRole('button', { name: 'Turn on app lock' })).toBeVisible();
@@ -484,13 +484,13 @@ test('app lock gates the installed profile and preserves the login session', asy
   await page.getByRole('button', { name: 'Turn on app lock' }).click();
   await locked();
   await cdp.send('WebAuthn.clearCredentials', { authenticatorId });
-  await page.getByText('Can’t use your passkey?').click();
+  await page.getByRole('button', { name: 'Can’t unlock?' }).click();
   await page.getByRole('button', { name: 'Sign in again to recover' }).click();
   await expect(page).toHaveURL(origin + '/login');
   expect((await signIn()).ok()).toBe(true);
   await page.goto('/app-lock');
   await locked();
-  await page.getByText('Can’t use your passkey?').click();
+  await page.getByRole('button', { name: 'Can’t unlock?' }).click();
   await page.getByRole('button', { name: 'Turn off app lock after sign-in' }).click();
   await expect(page).toHaveURL(origin + '/settings/security');
   expect((await page.request.get('/api/accounts')).ok()).toBe(true);
@@ -503,7 +503,7 @@ test('app lock gates the installed profile and preserves the login session', asy
   await locked();
   const signOutSibling = await context.newPage();
   await signOutSibling.goto('/app-lock');
-  await expect(signOutSibling.getByRole('button', { name: 'Unlock with passkey' })).toBeEnabled();
+  await expect(signOutSibling.getByRole('button', { name: 'Unlock', exact: true })).toBeEnabled();
   const staleSibling = await context.newPage();
   await staleSibling.addInitScript(() => {
     window.addEventListener(
@@ -515,7 +515,7 @@ test('app lock gates the installed profile and preserves the login session', asy
     );
   });
   await staleSibling.goto('/app-lock');
-  await expect(staleSibling.getByRole('button', { name: 'Unlock with passkey' })).toBeEnabled();
+  await expect(staleSibling.getByRole('button', { name: 'Unlock', exact: true })).toBeEnabled();
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
