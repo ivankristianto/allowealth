@@ -1,7 +1,7 @@
 ---
 import '@/styles/globals.css';
 import SignInScope from '@/components/atoms/SignInScope.astro';
-import { Lock } from '@lucide/astro';
+import { FingerprintPattern, Lock, X } from '@lucide/astro';
 import { appLockSignOutIntent, boundSession, canRecoverAppLock } from '@/lib/app-lock/server';
 
 const binding = await boundSession(Astro);
@@ -10,6 +10,11 @@ const recover = binding && (await canRecoverAppLock(Astro, binding));
 const signOutIntent = binding && (await appLockSignOutIntent(binding));
 const destination = Astro.locals.user?.role === 'super_admin' ? '/admin' : '/dashboard';
 if (binding && !binding.enabled) return Astro.redirect(destination, 303);
+const description = !binding
+  ? 'Your session has ended.'
+  : manage
+    ? 'Use your face, fingerprint or device PIN to turn off app lock.'
+    : 'Use your face, fingerprint or device PIN to see your finances.';
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 ---
@@ -18,16 +23,15 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 <html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Allowealth</title>
     <SignInScope />
     <script src="/scripts/theme-init.js" is:inline></script>
   </head>
-  <body class="min-h-dvh bg-surface text-ink">
-    <header class="border-b border-edge px-5 py-4 font-bold text-primary">Allowealth</header>
+  <body class="min-h-dvh bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-ink">
     <main
-      class="mx-auto grid max-w-md justify-items-center gap-4 px-5 pt-16 text-center sm:pt-24"
+      class="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] sm:max-w-sm sm:justify-center"
       data-app-lock
       data-destination={destination}
       data-active-session={String(Boolean(binding))}
@@ -35,70 +39,126 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
       data-recover={String(Boolean(recover))}
       data-sign-out-intent={signOutIntent || undefined}
     >
-      <div class="grid size-12 place-items-center rounded-xl border border-edge bg-surface-raised">
-        <Lock size={22} aria-hidden="true" />
+      <div class="flex flex-1 flex-col items-center justify-center text-center sm:flex-none">
+        <div class="relative">
+          <img src="/favicon.svg" alt="" class="size-20" />
+          <span class="absolute -right-1.5 -bottom-1.5 grid size-9 place-items-center rounded-full border-3 border-surface bg-ink text-surface">
+            <Lock class="size-4" aria-hidden="true" />
+          </span>
+        </div>
+        <h1
+          class="mt-7 text-2xl font-bold tracking-tight text-primary"
+          tabindex="-1"
+          data-app-lock-heading
+        >
+          {binding ? 'Allowealth is locked' : 'Sign in to Allowealth'}
+        </h1>
+        <p class="mt-1 text-balance text-ink-muted" data-app-lock-description>
+          {description}
+        </p>
       </div>
-      <h1 class="text-2xl font-bold text-primary" tabindex="-1" data-app-lock-heading>
-        {binding ? 'Allowealth is locked' : 'Sign in to Allowealth'}
-      </h1>
-      <p class="text-ink-muted" data-app-lock-description>
-        {binding ? 'Unlock with your passkey to see your finances.' : 'Your session has ended.'}
-      </p>
-      <button
-        type="button"
-        class="button button-accent min-h-11 w-full"
-        data-app-lock-unlock
-        disabled
-        hidden={!binding}
+      <div class="flex flex-col gap-3">
+        <div class="flex min-h-20 flex-col items-center justify-end gap-1 pt-2 text-center sm:min-h-14">
+          <p class="text-sm text-ink-muted" role="status" data-app-lock-status></p>
+          <button
+            type="button"
+            class="button button-ghost min-h-11 rounded-2xl"
+            data-app-lock-cancel
+            hidden
+          >
+            Cancel
+          </button>
+        </div>
+        <button
+          type="button"
+          class="button button-accent button-lg min-h-13 w-full rounded-2xl motion-safe:active:scale-[0.98]"
+          data-app-lock-unlock
+          disabled
+          hidden={!binding}
+        >
+          <FingerprintPattern class="size-5.5" aria-hidden="true" />
+          {manage ? 'Turn off app lock' : 'Unlock'}
+        </button>
+        <a
+          href="/login"
+          class="button button-accent button-lg min-h-13 w-full rounded-2xl motion-safe:active:scale-[0.98]"
+          data-app-lock-signin
+          hidden={Boolean(binding)}
+        >
+          Go to sign-in
+        </a>
+        {binding && (
+          <div class="-mx-2 flex flex-wrap justify-between">
+            <button
+              type="button"
+              class="button button-ghost min-h-11 rounded-xl px-2 font-medium text-ink-muted"
+              aria-haspopup="dialog"
+              data-app-lock-help
+            >
+              Can’t unlock?
+            </button>
+            <button
+              type="button"
+              class="button button-ghost min-h-11 rounded-xl px-2 font-medium text-ink-muted"
+              data-app-lock-signout
+            >
+              Sign out
+            </button>
+          </div>
+        )}
+      </div>
+    </main>
+    {binding && (
+      <dialog
+        class="modal modal-sheet border border-edge sm:m-auto sm:max-w-md sm:rounded-xl sm:pb-0"
+        data-app-lock-help-dialog
+        data-backdrop-close
+        aria-labelledby="app-lock-help-title"
       >
-        {manage ? 'Turn off app lock with passkey' : 'Unlock with passkey'}
-      </button>
-      <button type="button" class="button button-outline min-h-11" data-app-lock-cancel hidden>
-        Cancel confirmation
-      </button>
-      <button
-        type="button"
-        class="button button-outline min-h-11"
-        data-app-lock-signout
-        hidden={!binding}
-      >
-        Sign out
-      </button>
-      <a
-        href="/login"
-        class="button button-accent min-h-11 rounded-2xl"
-        data-app-lock-signin
-        hidden={Boolean(binding)}
-      >
-        Go to sign-in
-      </a>
-      <p class="min-h-6 text-sm text-ink-muted" role="status" data-app-lock-status></p>
-      {binding && (
-        <details class="w-full border-t border-edge pt-3 text-left text-sm text-ink-muted">
-          <summary class="min-h-11 cursor-pointer py-2 font-semibold text-ink">
-            Can’t use your passkey?
-          </summary>
-          <p class="pb-3">
+        <div class="modal-body flex flex-col gap-4 p-4 sm:p-6">
+          <div class="flex items-center justify-between gap-3">
+            <h2 id="app-lock-help-title" class="text-lg font-bold text-primary">
+              Can’t unlock?
+            </h2>
+            <form method="dialog">
+              <button
+                class="button button-ghost button-square size-11 rounded-xl bg-surface-raised"
+                aria-label="Close"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </form>
+          </div>
+          <p class="text-sm text-ink-muted">
             Sign in again to add a replacement passkey. Your finances stay locked while you set it
             up.
           </p>
-          <button type="button" class="button button-outline min-h-11" data-app-lock-recover>
-            {recover ? 'Add replacement passkey' : 'Sign in again to recover'}
-          </button>
-          {recover && (
-            <button
-              type="button"
-              class="button button-outline min-h-11"
-              data-app-lock-recovery-disable
-            >
-              Turn off app lock after sign-in
-            </button>
-          )}
-        </details>
-      )}
-    </main>
+          <div>
+            <div class="flex flex-col gap-2">
+              <button
+                type="button"
+                class="button button-accent min-h-11 w-full rounded-2xl"
+                data-app-lock-recover
+              >
+                {recover ? 'Add replacement passkey' : 'Sign in again to recover'}
+              </button>
+              {recover && (
+                <button
+                  type="button"
+                  class="button button-outline min-h-11 w-full rounded-2xl"
+                  data-app-lock-recovery-disable
+                >
+                  Turn off app lock after sign-in
+                </button>
+              )}
+            </div>
+            <p class="text-sm text-ink not-empty:mt-4" role="status" data-app-lock-help-status></p>
+          </div>
+        </div>
+      </dialog>
+    )}
     <dialog
-      class="modal max-w-sm"
+      class="modal max-w-sm rounded-card"
       data-app-lock-signout-dialog
       aria-labelledby="app-lock-signout-title"
     >
@@ -106,16 +166,16 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
         <h2 id="app-lock-signout-title" class="text-lg font-bold">
           Sign out of Allowealth?
         </h2>
-        <p class="py-4 text-sm text-ink-muted">You’ll need to sign in again to continue.</p>
+        <p class="mt-2 text-sm text-ink-muted">You’ll need to sign in again to continue.</p>
+        <form method="dialog" class="modal-footer">
+          <button value="cancel" class="button button-outline min-h-11 rounded-2xl" autofocus>
+            Cancel
+          </button>
+          <button value="signout" class="button button-accent min-h-11 rounded-2xl">
+            Sign out
+          </button>
+        </form>
       </div>
-      <form method="dialog" class="modal-footer">
-        <button value="cancel" class="button button-outline min-h-11" autofocus>
-          Cancel
-        </button>
-        <button value="signout" class="button button-accent min-h-11">
-          Sign out
-        </button>
-      </form>
     </dialog>
     <script>
       import '@/lib/app-lock/screen.client';

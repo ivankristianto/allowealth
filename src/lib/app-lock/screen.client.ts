@@ -1,5 +1,6 @@
 import { authClient } from '@/lib/auth/client';
 import { forgetStoredScenarios } from '@/lib/calculators/stored-scenarios.client';
+import { initDialogBackdropClose } from '@/lib/ui/dialog-backdrop-close.client';
 import {
   confirmAppLock,
   appLockRequest,
@@ -21,15 +22,27 @@ if (root?.dataset.activeSession === 'true') {
   const signout = root.querySelector<HTMLButtonElement>('[data-app-lock-signout]')!;
   const signin = root.querySelector<HTMLAnchorElement>('[data-app-lock-signin]')!;
   const status = root.querySelector<HTMLElement>('[data-app-lock-status]')!;
+  const help = root.querySelector<HTMLButtonElement>('[data-app-lock-help]')!;
+  const helpDialog = document.querySelector<HTMLDialogElement>('[data-app-lock-help-dialog]')!;
+  const helpStatus = helpDialog.querySelector<HTMLElement>('[data-app-lock-help-status]')!;
   const dialog = document.querySelector<HTMLDialogElement>('[data-app-lock-signout-dialog]')!;
   let ticket: string | undefined;
   let target: string | undefined;
   const manage = root.dataset.manage === 'true';
+  const lockedDescription = description.textContent;
   let disabledLock = false;
   const signOutIntent = root.dataset.signOutIntent ?? '';
   let signOutPending = isAppLockSignOutPending(signOutIntent);
   let signingOut = false;
   let retry: ReturnType<typeof setTimeout> | undefined;
+
+  function announce(message: string) {
+    status.textContent = helpStatus.textContent = message;
+  }
+
+  function resetHelpStatus() {
+    helpStatus.textContent = navigator.onLine ? '' : 'You’re offline. Reconnect to continue.';
+  }
 
   function updateSignOutPending(pending: boolean) {
     signOutPending = pending;
@@ -47,17 +60,25 @@ if (root?.dataset.activeSession === 'true') {
       description.textContent = expired
         ? 'Sign in again to continue.'
         : navigator.onLine
-          ? 'Unlock with your passkey to see your finances.'
-          : 'You’re offline. Reconnect to unlock with your passkey.';
-      unlock.hidden = signout.hidden = expired;
+          ? lockedDescription
+          : manage
+            ? 'You’re offline. Reconnect to turn off app lock.'
+            : 'You’re offline. Reconnect to unlock.';
+      if (expired) helpDialog.close();
+      unlock.hidden = signout.hidden = help.hidden = expired;
       signin.hidden = !expired;
       cancel.hidden = !pending;
       unlock.disabled = pending || signOutPending || !navigator.onLine;
-      status.textContent = signOutPending
-        ? navigator.onLine
-          ? 'Sign-out pending. Your finances are hidden.'
-          : 'Reconnect to finish signing out. Your finances are hidden.'
-        : message;
+      if (signOutPending) {
+        announce(
+          navigator.onLine
+            ? 'Sign-out pending. Your finances are hidden.'
+            : 'Reconnect to finish signing out. Your finances are hidden.'
+        );
+      } else {
+        status.textContent = message;
+        resetHelpStatus();
+      }
       if (pending && !wasPending && !document.hidden) cancel.focus();
       if (expired) heading.focus();
       else if (!pending && wasPending && view === 'locked' && !unlock.disabled) unlock.focus();
@@ -97,7 +118,7 @@ if (root?.dataset.activeSession === 'true') {
     signOutPending = isAppLockSignOutPending(signOutIntent);
     if (!signOutPending || signingOut) return;
     if (!navigator.onLine) {
-      status.textContent = 'Reconnect to finish signing out. Your finances are hidden.';
+      announce('Reconnect to finish signing out. Your finances are hidden.');
       return;
     }
     signingOut = true;
@@ -108,12 +129,17 @@ if (root?.dataset.activeSession === 'true') {
       forgetStoredScenarios();
       location.replace('/login');
     } catch {
-      status.textContent = 'Could not sign out. Reconnect and try again.';
+      announce('Could not sign out. Reconnect and try again.');
       retry = setTimeout(() => void finishSignOut(), 5000);
     } finally {
       signingOut = false;
     }
   }
+  initDialogBackdropClose();
+  help.addEventListener('click', () => {
+    if (!signOutPending) resetHelpStatus();
+    helpDialog.showModal();
+  });
   signout.addEventListener('click', () => dialog.showModal());
   dialog.addEventListener('close', () => {
     if (dialog.returnValue !== 'signout') return;
@@ -123,7 +149,7 @@ if (root?.dataset.activeSession === 'true') {
     void finishSignOut();
   });
   window.addEventListener('online', () => void finishSignOut());
-  root
+  helpDialog
     .querySelector<HTMLButtonElement>('[data-app-lock-recover]')
     ?.addEventListener('click', async (event) => {
       if (!navigator.onLine || isAppLockSignOutPending(signOutIntent)) return;
@@ -143,13 +169,13 @@ if (root?.dataset.activeSession === 'true') {
           await finishSignOut();
         }
       } catch {
-        status.textContent = 'Could not continue recovery. Try again.';
+        announce('Could not continue recovery. Try again.');
       } finally {
         control.disabled = false;
       }
     });
   if (signOutPending) void finishSignOut();
-  root
+  helpDialog
     .querySelector<HTMLButtonElement>('[data-app-lock-recovery-disable]')
     ?.addEventListener('click', async (event) => {
       const control = event.currentTarget as HTMLButtonElement;
@@ -160,7 +186,7 @@ if (root?.dataset.activeSession === 'true') {
         publishAppLockEvent('disabled');
         location.replace('/settings/security');
       } catch {
-        status.textContent = 'Could not turn off App Lock. Sign in again to recover.';
+        announce('Could not turn off App Lock. Sign in again to recover.');
         control.disabled = false;
       }
     });

@@ -40,7 +40,7 @@ export function createAppLock(options: AppLockOptions) {
     }
     const attempt = new AbortController();
     pending = attempt;
-    render(view, 'Waiting for passkey confirmation.');
+    render(view, 'Waiting for your confirmation.');
     let result: AppLockVerification = 'unavailable';
     try {
       result = await options.verify(attempt.signal);
@@ -55,8 +55,8 @@ export function createAppLock(options: AppLockOptions) {
       render(
         view,
         result === 'cancelled'
-          ? 'Passkey confirmation cancelled.'
-          : 'Could not verify your passkey. Try again.'
+          ? 'Confirmation cancelled.'
+          : 'Could not confirm it’s you. Try again.'
       );
     } else if (document.hidden || !navigator.onLine) {
       render(document.hidden ? 'background' : 'locked', 'Return online and try again.');
@@ -69,7 +69,7 @@ export function createAppLock(options: AppLockOptions) {
     if (!pending) return;
     pending.abort();
     pending = undefined;
-    render(view, 'Passkey confirmation cancelled.');
+    render(view, 'Confirmation cancelled.');
   }
 
   document.addEventListener('visibilitychange', onVisibility);
