@@ -20,6 +20,7 @@ const DEMO_BLOCKED_PATHS: ReadonlySet<string> = new Set([
   '/two-factor/disable',
   '/passkey/generate-register-options',
   '/passkey/verify-registration',
+  '/passkey/update-passkey',
   '/passkey/delete-passkey',
   '/delete-user',
   '/delete-user/callback',

@@ -111,7 +111,12 @@ const TOUCH_CONTROLS: Array<[file: string, control: string, classes: RegExp]> = 
   [
     'src/components/partials/SecurityPasskeysListPartial.astro',
     'Remove passkey button',
-    /className="([^"]*)"\s+aria-label="Remove passkey"/,
+    /className="([^"]*)"\s+aria-label=\{`Remove \$\{passkey\.label\}`\}/,
+  ],
+  [
+    'src/components/partials/SecurityPasskeysListPartial.astro',
+    'Rename passkey button',
+    /className="([^"]*)"\s+aria-label=\{`Rename \$\{passkey\.label\}`\}/,
   ],
 ];
 

@@ -129,7 +129,11 @@ If Google is your only usable sign-in method, Allowealth blocks unlinking to pre
 
 Passkeys provide passwordless login using biometric authentication (fingerprint, face recognition) or hardware security keys.
 
-**Status:** Passkey management is coming soon. The interface shows planned functionality.
+To add a passkey, open **Settings → Sign-in & security**, click **Add Passkey** and follow your device's prompt. A new passkey is listed as "Passkey" until you name it.
+
+To rename a passkey, click the pencil next to it, type a name of up to 64 characters and click **Save**. The name is only a label, so the passkey keeps working for sign-in and app lock.
+
+To remove a passkey, click the trash icon next to it and confirm. You can no longer sign in with it.
 
 ### Connected Apps
 
@@ -216,7 +220,7 @@ Recent security activity appears in **Settings → Security activity**:
 - Logins from new devices or locations
 - Password changes
 - MFA setup or removal
-- Passkey registration
+- Passkeys added, renamed or removed
 - Changes made with an app password or connected app, marked "via" and the token's name. A revoked token keeps its name here
 - **Permission Denied** when a token asked for something it may not do, including routes and MCP tools it can never use and writes its limits refuse. Each token shows the same refusal at most once, and at most five refusals in all, every 10 minutes
 
