@@ -4,11 +4,11 @@ import type { MonthState } from '@/lib/schedule/view';
 
 export interface Props {
   state: MonthState;
-  height: string;
+  heightRem: number;
   className?: string;
 }
 
-const { state, height, className = '' } = Astro.props;
+const { state, heightRem, className = '' } = Astro.props;
 ---
 
 {state === 'missed' ? (
@@ -22,11 +22,12 @@ const { state, height, className = '' } = Astro.props;
 ) : (
   <span
     class:list={[
-      'relative min-h-1 shrink-0 rounded-sm border-2 border-accent',
+      'relative shrink-0 border-accent',
+      heightRem === 0 ? 'border-t-2' : 'min-h-1 rounded-sm border-2',
       state === 'received' && 'bg-accent',
       className,
     ]}
-    style={`height: ${height}`}
+    style={`height: ${heightRem.toFixed(3)}rem`}
     aria-hidden="true"
   >
     {state === 'override' && <span class="absolute -top-1 -right-1 size-2 bg-info" />}

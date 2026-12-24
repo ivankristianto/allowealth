@@ -310,11 +310,13 @@ export function monthStatus(holding: ScheduleHolding, cell: ScheduleCell): strin
       return `Missed: ${expected} was expected.`;
     case 'scheduled':
     case 'override': {
+      const edited = cell.basis === 'override' ? '. Edited by hand.' : '';
+      if (Number(cell.amount) === 0) return `No payment expected${edited}`;
       const when = cell.estimated_date
         ? `Expected around ${formatDay(cell.estimated_date)}`
         : 'Scheduled';
       const into = holding.payout_account_name ? ` into ${holding.payout_account_name}` : '';
-      return `${when}${into}${cell.basis === 'override' ? '. Edited by hand.' : ''}`;
+      return `${when}${into}${edited}`;
     }
     default:
       return '';

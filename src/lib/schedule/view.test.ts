@@ -284,6 +284,11 @@ describe('month summary', () => {
     ).toBe('Expected around 15 Apr 2026 into Bank A');
   });
 
+  test('a month edited to zero expects no payment', () => {
+    const zero = cell({ ...due, basis: 'override', amount: '0', estimated_date: '2026-04-15' });
+    expect(monthStatus(BOND, zero)).toBe('No payment expected. Edited by hand.');
+  });
+
   test('the computed amount is spelled out only when a hand edit replaced it', () => {
     const shown = monthFacts(BOND, cell({ ...due, basis: 'scheduled' }));
     expect(shown).toEqual([
