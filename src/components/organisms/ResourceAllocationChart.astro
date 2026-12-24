@@ -197,6 +197,7 @@ const chartId = `resource-allocation-chart-${Math.random().toString(36).slice(2,
 
 <script>
   import { Chart } from '@/lib/chart-setup';
+  import { chartAnimation, drawOnce } from '@/lib/utils/chart-draw.client';
   import { createChartLifecycle } from '@/lib/utils/chart-lifecycle';
   import { getChartThemeColors } from '@/lib/utils/chart-theme';
 
@@ -247,6 +248,7 @@ const chartId = `resource-allocation-chart-${Math.random().toString(36).slice(2,
 
     const chart = new Chart(ctx, {
       type: 'doughnut',
+      plugins: [drawOnce('expense-breakdown')],
       data: {
         labels: chartLabels,
         datasets: [
@@ -263,9 +265,7 @@ const chartId = `resource-allocation-chart-${Math.random().toString(36).slice(2,
         responsive: true,
         maintainAspectRatio: true,
         cutout: '70%',
-        animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? false
-          : { animateScale: true, animateRotate: true },
+        animation: chartAnimation(),
         plugins: {
           legend: {
             display: false,

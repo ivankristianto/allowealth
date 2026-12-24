@@ -3,12 +3,14 @@
  * The group owns the loading state (inert + aria-busy); regions dim through `inert:opacity-50`.
  */
 
+import { watchBars } from '@/lib/animations/draw-on-view.client';
 import { fadeUpdatedRegion } from '@/lib/animations/fade-updated-region.client';
 import { dispatchReinitEvent } from '@/lib/utils/dom';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 
 export function renderReportRegion(region: HTMLElement, html: string): void {
   replaceWithSanitizedHtml(region, html);
+  watchBars(region);
   fadeUpdatedRegion(region, 0.16);
   dispatchReinitEvent('scroll-hints:reinit');
 }

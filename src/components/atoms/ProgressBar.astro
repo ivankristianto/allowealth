@@ -22,6 +22,7 @@ export interface Props {
   size?: 'sm' | 'md' | 'lg';
   showLabel?: boolean;
   animate?: boolean;
+  drawKey?: string;
   limitAt?: number;
   ariaLabel?: string;
   ariaValueText?: string;
@@ -34,6 +35,7 @@ const {
   size = 'md',
   showLabel = false,
   animate = true,
+  drawKey,
   limitAt,
   ariaLabel,
   ariaValueText,
@@ -62,7 +64,7 @@ const barContainerClasses = [
   .filter(Boolean)
   .join(' ');
 
-const segmentClasses = ['h-full', animate && 'progress-bar-fill'];
+const segmentClasses = ['h-full', animate && !drawKey && 'progress-bar-fill'];
 ---
 
 <div class="flex items-center gap-3">
@@ -74,14 +76,20 @@ const segmentClasses = ['h-full', animate && 'progress-bar-fill'];
     aria-valuemax="100"
     aria-valuetext={ariaValueText ?? `${clampedValue} percent`}
     aria-label={ariaLabel}
+    data-draw={drawKey}
   >
     {limitAt === undefined ? (
       <div
         class:list={[segmentClasses, 'rounded-full shadow-md', statusClasses[status]]}
         style={`width: ${clampedValue}%`}
+        data-draw-fill={drawKey && 'right'}
       />
     ) : (
-      <div class:list={[segmentClasses, 'flex gap-0.5']} style={`width: ${clampedValue}%`}>
+      <div
+        class:list={[segmentClasses, 'flex gap-0.5']}
+        style={`width: ${clampedValue}%`}
+        data-draw-fill={drawKey && 'right'}
+      >
         <div class="h-full bg-ink" style={`width: ${limitAt}%`} />
         <div class:list={['h-full min-w-1 flex-1', statusClasses[status]]} />
       </div>

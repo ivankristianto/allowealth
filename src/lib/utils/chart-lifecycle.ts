@@ -24,6 +24,7 @@ export function createChartLifecycle<TData>({
   rootMargin = '50px',
 }: ChartLifecycleOptions<TData>): { init: () => void; cleanup: () => void } {
   let observer: IntersectionObserver | null = null;
+  let startPending: (() => void) | null = null;
   let themeObserver: MutationObserver | null = null;
   let systemThemeMediaQuery: MediaQueryList | null = null;
 
@@ -31,6 +32,11 @@ export function createChartLifecycle<TData>({
     if (observer) {
       observer.disconnect();
       observer = null;
+    }
+
+    if (startPending) {
+      window.removeEventListener('beforeprint', startPending);
+      startPending = null;
     }
 
     if (themeObserver) {
@@ -79,39 +85,49 @@ export function createChartLifecycle<TData>({
     }
   }
 
+  function startChart(container: HTMLElement): void {
+    const dataSource = container.closest<HTMLElement>('[data-chart-data]') ?? container;
+    const dataAttr = dataSource.getAttribute('data-chart-data');
+    if (!dataAttr) return;
+
+    try {
+      const rawData = JSON.parse(dataAttr);
+      const parsed = parseData ? parseData(rawData) : (rawData as TData);
+      if (!parsed) return;
+      onInit(container, parsed);
+    } catch (error) {
+      console.warn('Failed to initialize chart:', error);
+    }
+  }
+
   function init(): void {
     cleanup();
     initThemeObserver();
 
-    const chartContainers = document.querySelectorAll(containerSelector);
+    const pending = new Set(document.querySelectorAll<HTMLElement>(containerSelector));
+    const start = (container: HTMLElement): void => {
+      if (!pending.delete(container)) return;
+      observer?.unobserve(container);
+      startChart(container);
+    };
+    startPending = () => pending.forEach(start);
+    window.addEventListener('beforeprint', startPending);
+
+    if (!('IntersectionObserver' in window)) {
+      startPending();
+      return;
+    }
 
     observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-
-          const container = entry.target as HTMLElement;
-          observer?.unobserve(container);
-
-          const dataSource =
-            (container.closest('[data-chart-data]') as HTMLElement | null) || container;
-          const dataAttr = dataSource.getAttribute('data-chart-data');
-          if (!dataAttr) return;
-
-          try {
-            const rawData = JSON.parse(dataAttr);
-            const parsed = parseData ? parseData(rawData) : (rawData as TData);
-            if (!parsed) return;
-            onInit(container, parsed);
-          } catch (error) {
-            console.warn('Failed to initialize chart:', error);
-          }
+          if (entry.isIntersecting) start(entry.target as HTMLElement);
         });
       },
       { rootMargin }
     );
 
-    chartContainers.forEach((container) => observer?.observe(container));
+    pending.forEach((container) => observer?.observe(container));
   }
 
   return { init, cleanup };

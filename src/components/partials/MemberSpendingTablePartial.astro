@@ -90,7 +90,7 @@ const getMemberColor = (name: string) => {
             </td>
           </tr>
         ) : (
-          members.map((row) => {
+          members.map((row, index) => {
             const income = safeParseDecimal(row.totalIncome) || 0;
             const expenses = safeParseDecimal(row.totalExpenses) || 0;
             const net = safeParseDecimal(row.netSavings) || 0;
@@ -126,10 +126,14 @@ const getMemberColor = (name: string) => {
                 </td>
                 <td class="text-right hidden sm:table-cell">
                   <div class="flex items-center justify-end gap-2">
-                    <div class="w-16 h-1.5 rounded-full bg-surface-raised overflow-hidden">
+                    <div
+                      class="w-16 h-1.5 rounded-full bg-surface-raised overflow-hidden"
+                      data-draw={`member-${index}`}
+                    >
                       <div
                         class="h-full bg-danger/60 rounded-full"
                         style={`width: ${expenseShare}%`}
+                        data-draw-fill="right"
                       />
                     </div>
                     <span class="text-xs font-medium text-ink/60 w-10 text-right">

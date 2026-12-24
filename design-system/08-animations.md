@@ -103,6 +103,31 @@ button.addEventListener('mouseleave', () => {
 });
 ```
 
+## Charts That Draw on View
+
+Charts on Reports, Recurring Coverage, Schedule and Budget History draw once per page visit, when 60% of the chart (or of the screen, for a taller chart) is visible. A chart elsewhere stays still unless its page is added to this list. `src/lib/animations/draw-on-view.client.ts` owns the rule.
+
+| Case                                                                                | Result                                         |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Arrival by a link inside the app                                                    | HTML bars on screen draw at once               |
+| Full page load                                                                      | HTML bars on screen are shown; canvases draw   |
+| Filter, month, currency or theme change, partial update, reload of the same page    | A chart that has drawn is shown in final state |
+| `prefers-reduced-motion: reduce`, printing, keyboard focus, no IntersectionObserver | Final state                                    |
+
+Only bars, lines and donut segments move. Amounts, percentages, labels, axes and tables stay still.
+
+**HTML bars:** put `data-draw` with a key unique to the page on the element that is watched, and `data-draw-fill` (`right`, `up` or `down`) on each bar. The bar slides into a parent that clips it, so its rounded end keeps its shape. Set `--draw-index` on the bars of one chart to stagger them. `ProgressBar` takes the key as `drawKey`. A renderer that replaces a region calls `watchBars(region)` in the same task.
+
+```astro
+<div class="h-2 overflow-hidden rounded-full" data-draw="savings">
+  <div class="h-full rounded-full bg-accent" style="width: 60%" data-draw-fill="right"></div>
+</div>
+```
+
+**Chart.js:** pass `plugins: [drawOnce('key')]` and `animation: chartAnimation()` from `@/lib/utils/chart-draw.client`. Bars grow from zero, lines run left to right and donuts sweep.
+
+Timing comes from `--anim-duration-draw`, `--anim-easing-draw` and `--anim-stagger-draw` in `src/styles/tokens.css`; canvases use `animationDuration.slow`, the same 0.5s.
+
 ## CSS Transitions vs Motion
 
 ### Use CSS Transitions For:

@@ -137,6 +137,7 @@ import Button from '@/components/atoms/Button.astro';
   import { isValidCurrency, CURRENCY_META } from '@/lib/constants/currency';
   import type { Currency } from '@/lib/constants/currency';
   import { displayDecimals, formatCurrency } from '@/lib/formatting/currency-client';
+  import { chartAnimation, drawOnce } from '@/lib/utils/chart-draw.client';
   import { createChartLifecycle } from '@/lib/utils/chart-lifecycle';
   import { getChartThemeColors } from '@/lib/utils/chart-theme';
 
@@ -236,6 +237,7 @@ import Button from '@/components/atoms/Button.astro';
 
     const chart = new Chart(ctx, {
       type: 'bar',
+      plugins: [drawOnce('projected-cashflow')],
       data: {
         labels,
         datasets: [
@@ -280,6 +282,7 @@ import Button from '@/components/atoms/Button.astro';
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: chartAnimation(),
         interaction: {
           mode: 'index',
           intersect: false,

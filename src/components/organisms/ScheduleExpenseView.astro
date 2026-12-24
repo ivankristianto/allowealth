@@ -361,6 +361,7 @@ const summaryItems: SummaryStripItem[] = [
   <nav
     class="flex h-24 items-end gap-1 rounded-card border border-edge bg-surface px-2 pb-1 pt-3"
     aria-label={`Months of ${data.year}`}
+    data-draw="schedule-expenses"
   >
     {months.map((entry, index) => (
       <a
@@ -370,14 +371,15 @@ const summaryItems: SummaryStripItem[] = [
         aria-label={`${longMonth(entry.month)}: ${formatExactCurrency(data.totals.months[index]!, primary)} planned`}
         data-testid="schedule-ribbon-month"
       >
-        <span class="flex w-full flex-1 items-end">
+        <span class="flex w-full flex-1 items-end overflow-clip">
           <span
             class:list={[
               'block w-full rounded-sm border',
               index === monthIndex ? 'border-accent bg-accent' : 'border-ink/50 bg-ink/50',
               heights[index] === 0 && 'border-edge bg-transparent',
             ]}
-            style={`height: ${Math.max(heights[index]!, 4)}%`}
+            style={`height: ${Math.max(heights[index]!, 4)}%; --draw-index: ${index}`}
+            data-draw-fill="up"
           />
         </span>
         <span

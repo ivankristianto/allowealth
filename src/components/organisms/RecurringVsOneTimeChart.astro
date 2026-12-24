@@ -168,6 +168,7 @@ const serializedData = JSON.stringify({
 
 <script>
   import { Chart } from '@/lib/chart-setup';
+  import { chartAnimation, drawOnce } from '@/lib/utils/chart-draw.client';
   import { createChartLifecycle } from '@/lib/utils/chart-lifecycle';
   import { getChartThemeColors, getCssVar } from '@/lib/utils/chart-theme';
 
@@ -208,6 +209,7 @@ const serializedData = JSON.stringify({
 
     const chart = new Chart(ctx, {
       type: 'doughnut',
+      plugins: [drawOnce('recurring-split')],
       data: {
         labels: ['Recurring', 'One-Time'],
         datasets: [
@@ -222,12 +224,7 @@ const serializedData = JSON.stringify({
         responsive: true,
         maintainAspectRatio: false,
         cutout: '68%',
-        animation:
-          data.recurring === 0 ||
-          data.oneTime === 0 ||
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? false
-            : undefined,
+        animation: chartAnimation(),
         plugins: {
           legend: {
             display: false,
@@ -284,7 +281,7 @@ const serializedData = JSON.stringify({
     lifecycle.init();
   }
 
-  document.addEventListener('astro:page-load', lifecycle.init);
   document.addEventListener('astro:before-swap', lifecycle.cleanup);
+  document.addEventListener('astro:after-swap', lifecycle.init);
   document.addEventListener('charts:reinit', lifecycle.init);
 </script>

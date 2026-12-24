@@ -4,6 +4,7 @@
  */
 
 import { animate } from 'motion/mini';
+import { watchBars } from '@/lib/animations/draw-on-view.client';
 import { animationDuration } from '@/lib/tokens';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 
@@ -21,6 +22,7 @@ export function announceHistory(message: string): void {
 /** Swaps the table region's contents, staggers the rows in and announces what loaded. */
 export function renderHistoryTable(region: HTMLElement, html: string): void {
   replaceWithSanitizedHtml(region, html);
+  watchBars(region);
 
   if (!prefersReducedMotion) {
     region.querySelectorAll('[data-history-row], [data-trend-row]').forEach((row, index) => {

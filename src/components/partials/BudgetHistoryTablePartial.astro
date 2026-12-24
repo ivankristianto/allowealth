@@ -144,6 +144,7 @@ const sortedHistory = [...history].sort((a, b) => {
                       value={percentageUsed}
                       status={budgetStatus.status}
                       size="sm"
+                      drawKey={`budget-history-${index}`}
                       ariaLabel={`${monthData.month_name}: ${formatPercentage(percentageUsed)} of budget used`}
                     />
                   </div>
