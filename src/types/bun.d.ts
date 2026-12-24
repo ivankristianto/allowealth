@@ -50,6 +50,7 @@ declare module 'bun:test' {
     mockImplementation(fn: (...args: any[]) => any): Mock<T>;
     mockClear(): void;
     mockReset(): void;
+    mockRestore(): void;
     calls: any[][];
   }
 

@@ -109,7 +109,7 @@ Charts on Reports, Recurring Coverage, Schedule and Budget History draw once per
 
 | Case                                                                                | Result                                         |
 | ----------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Arrival by a link inside the app                                                    | HTML bars on screen draw at once               |
+| Arrival by a link inside the app                                                    | Each chart waits for the 60% rule              |
 | Full page load                                                                      | HTML bars on screen are shown; canvases draw   |
 | Filter, month, currency or theme change, partial update, reload of the same page    | A chart that has drawn is shown in final state |
 | `prefers-reduced-motion: reduce`, printing, keyboard focus, no IntersectionObserver | Final state                                    |

@@ -92,8 +92,7 @@ describe('draw on view', () => {
     openPage(`http://localhost/page-${++visits}`);
   });
 
-  it('waits below the fold, then plays once when most of the chart is visible', () => {
-    show(0);
+  it('waits until most of the chart is visible, then plays once', () => {
     expect(state()).toBe('wait');
     show(0.3);
     expect(state()).toBe('wait');
@@ -127,7 +126,16 @@ describe('draw on view', () => {
     openPage(`http://localhost/page-${visits}?month=2`);
     expect(state()).toBeNull();
     openPage(`http://localhost/other-${visits}`);
+    show(1);
     expect(state()).toBe('play');
+  });
+
+  it('stores nothing until a chart has drawn, and clears it on the next page', () => {
+    expect(win.sessionStorage.length).toBe(0);
+    show(1);
+    expect(win.sessionStorage.length).toBe(1);
+    openPage(`http://localhost/no-charts-${visits}`, '');
+    expect(win.sessionStorage.length).toBe(0);
   });
 
   it('still draws a chart that a partial update replaced before it was seen', () => {

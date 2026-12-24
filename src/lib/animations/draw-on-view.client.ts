@@ -37,6 +37,10 @@ function loadVisit(): typeof visit {
 
 function saveVisit(): void {
   try {
+    if (visit.drawn.size === 0) {
+      sessionStorage.removeItem(VISIT_STORAGE_KEY);
+      return;
+    }
     sessionStorage.setItem(
       VISIT_STORAGE_KEY,
       JSON.stringify({ path: visit.path, drawn: [...visit.drawn] })
@@ -102,17 +106,17 @@ const setState = (group: Element, state: 'wait' | 'play' | null) => {
   else group.removeAttribute('data-draw-state');
 };
 
-export function watchBars(root: ParentNode, { drawNow = false } = {}): void {
+export function watchBars(root: ParentNode, { drawVisible = false } = {}): void {
   for (const element of watched.keys()) {
     if (!element.isConnected) stopWatching(element);
   }
   for (const group of root.querySelectorAll<HTMLElement>('[data-draw]')) {
-    setState(group, drawNow && observer && !prefersReducedMotion() ? 'play' : null);
+    setState(group, drawVisible ? 'wait' : null);
     watch(group, {
       key: group.dataset.draw ?? '',
       play: () => setState(group, 'play'),
       settle: () => setState(group, null),
-      hideIfUnseen: () => setState(group, 'wait'),
+      hideIfUnseen: drawVisible ? undefined : () => setState(group, 'wait'),
     });
   }
 }
@@ -161,7 +165,7 @@ function startVisit(signal: AbortSignal): void {
   observer?.disconnect();
   watched.clear();
   observer = observeViewport();
-  watchBars(document, { drawNow: arrivedByLink && isNewVisit });
+  watchBars(document, { drawVisible: arrivedByLink && isNewVisit });
 
   document.addEventListener('focusin', settleFocused, { signal });
   document.addEventListener('animationend', clearFinished, { signal });
