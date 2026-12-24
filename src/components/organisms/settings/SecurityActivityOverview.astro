@@ -27,6 +27,7 @@ const readouts = bars.map(
     `${dayName(bar.date)}: you ${number(bar.you)}` +
     (totals.apps > 0 ? `, ${appsLabel} ${number(bar.apps)}` : '')
 );
+const MAX_LISTED_CUT_BARS = 3;
 const cutBars = bars.filter((bar) => bar.isCut);
 ---
 
@@ -134,10 +135,11 @@ const cutBars = bars.filter((bar) => bar.isCut);
         </p>
         {cutBars.length > 0 && (
           <p class="mt-1 text-sm text-ink-muted" data-testid="cut-bars">
-            Bar cut short:{' '}
-            {cutBars
-              .map((bar) => `${dayName(bar.date)} had ${number(bar.total)} changes`)
-              .join(', ')}
+            {cutBars.length > MAX_LISTED_CUT_BARS
+              ? `${cutBars.length} bars cut short. Tap a day for its number.`
+              : `Cut short: ${cutBars
+                  .map((bar) => `${dayName(bar.date)} had ${number(bar.total)} changes`)
+                  .join(', ')}`}
           </p>
         )}
         <table class="sr-only">

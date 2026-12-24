@@ -17,7 +17,7 @@ const TALLEST_WHOLE_BAR = 70;
 
 function cutDayCount(totals: number[]): number {
   const busiest = totals.filter((total) => total > 0).sort((a, b) => b - a);
-  for (let count = Math.floor(busiest.length / 2); count > 0; count -= 1) {
+  for (let count = Math.ceil(busiest.length / 2); count > 0; count -= 1) {
     const next = busiest[count];
     const smallestCut = busiest[count - 1];
     if (next && smallestCut >= MIN_CUT_TOTAL && smallestCut > next * CUT_RATIO) return count;

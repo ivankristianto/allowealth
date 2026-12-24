@@ -10,6 +10,7 @@ describe('activityBars', () => {
   const cases: Array<[string, number[], number[]]> = [
     ['one import day', [3, 18, 1700, 9], [1700]],
     ['two busy days', [3, 900, 1700, 9], [900, 1700]],
+    ['two busy days of three', [900, 1700, 9], [900, 1700]],
     ['four busy days', [500, 520, 480, 510, 5, 3, 8, 6], [500, 520, 480, 510]],
     ['ordinary days', [1, 12, 30, 35, 5], []],
     ['a lone busy day', [0, 1700, 0], []],
