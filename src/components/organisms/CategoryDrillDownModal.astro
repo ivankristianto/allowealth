@@ -38,14 +38,14 @@ const { id } = Astro.props;
     <div class="min-h-0 flex-1 overflow-hidden px-4 pt-5 pb-4" role="status" data-drilldown-loading>
       <span class="sr-only">Loading category details</span>
       <div class="flex items-center gap-3">
-        <Skeleton width="2.5rem" height="2.5rem" />
-        <div class="space-y-2">
-          <Skeleton width="9rem" height="1rem" />
-          <Skeleton width="6rem" height="0.75rem" />
+        <Skeleton width="2.5rem" height="2.5rem" className="shrink-0" />
+        <div class="min-w-0 flex-1 space-y-2">
+          <Skeleton width="9rem" height="1rem" className="max-w-full" />
+          <Skeleton width="6rem" height="0.75rem" className="max-w-full" />
         </div>
       </div>
       <div class="mt-5 space-y-3">
-        <Skeleton width="13rem" height="1.5rem" />
+        <Skeleton width="13rem" height="1.5rem" className="max-w-full" />
         <Skeleton width="100%" height="0.5rem" />
       </div>
       <div class="mt-8 space-y-6">
@@ -59,7 +59,7 @@ const { id } = Astro.props;
     </div>
 
     <div
-      class="flex min-h-72 flex-1 flex-col items-center justify-center gap-2 overflow-y-auto px-6 pt-16 pb-6 text-center"
+      class="flex min-h-0 flex-auto flex-col items-center justify-center-safe gap-2 overflow-y-auto px-6 pt-16 pb-6 [@media(max-height:32rem)]:pt-2 text-center"
       role="alert"
       data-drilldown-error
       hidden
