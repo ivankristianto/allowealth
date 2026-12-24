@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test as base } from './test.fixture';
 import { createAccountViaAPI, csrfHeaders, generateTestId } from '../helpers';
 import type { ScheduleYearResponse } from '../../src/lib/contracts/schedule';
@@ -59,6 +59,9 @@ function collectErrors(page: Page): string[] {
   page.on('pageerror', (error) => errors.push(String(error)));
   return errors;
 }
+
+const openEdit = (dialog: Locator) =>
+  dialog.getByTestId('cell-editor-edit').locator('summary').click();
 
 const digits = (text: string | null) => Number((text ?? '').replace(/\D/g, ''));
 
@@ -322,8 +325,7 @@ test('Thousands is remembered, and a holding shows its terms from the keyboard',
   await page.keyboard.press('Enter');
   const facts = page.locator(`#holding-facts-${holding.id}`);
   await expect(facts).toBeVisible();
-  await expect(facts).toContainText('Principal');
-  await expect(facts).toContainText('Rp50.000.000.000');
+  await expect(facts).toContainText('Rp50.000.000.000 at 6.6% a year');
   await page.keyboard.press('Escape');
   await expect(facts).toBeHidden();
 
@@ -355,6 +357,7 @@ test('An override changes the cell and the totals, and reset restores them', asy
   await cell.click();
   const dialog = page.getByTestId('schedule-cell-modal');
   await expect(dialog.getByTestId('cell-editor-amount')).toHaveText('Rp1.650.000.000');
+  await openEdit(dialog);
   await dialog.getByTestId('cell-editor-input').fill('1700000000');
   await Promise.all([
     page.waitForResponse(
@@ -371,6 +374,7 @@ test('An override changes the cell and the totals, and reset restores them', asy
   expect(digits(await yearTotal.textContent())).toBe(yearBefore + 50000000);
 
   await cell.click();
+  await openEdit(dialog);
   await Promise.all([
     page.waitForResponse(
       (response) =>
@@ -432,6 +436,7 @@ test('An invalid amount keeps the month dialog open with the error and what was 
     .locator(`[data-schedule-cell][data-account-id="${holding.id}"][data-month="${APRIL}"]:visible`)
     .click();
   const dialog = page.getByTestId('schedule-cell-modal');
+  await openEdit(dialog);
   const input = dialog.getByTestId('cell-editor-input');
   const error = dialog.getByTestId('cell-editor-error');
 
@@ -744,6 +749,8 @@ test('The month dialog scrolls in one place, keeps its close button and returns 
     await cell.click();
     const dialog = page.getByTestId('schedule-cell-modal');
     await expect(dialog.getByTestId('cell-editor-title')).toBeVisible();
+    await openEdit(dialog);
+    await dialog.getByTestId('holding-details').locator('summary').click();
 
     expect(await innerVerticalScrollers(page, '#schedule-cell-modal')).toEqual([
       'cell-editor-scroll',
@@ -878,35 +885,38 @@ test('Both tables name their year in the caption', async ({ page, holding }) => 
   );
 });
 
-test('A terms popover taller than its cap says it scrolls and scrolls from the keyboard', async ({
+test('A month picked in the holding details opens there, and switching keeps a typed amount', async ({
   page,
   holding,
 }) => {
-  // A short window, so the terms cannot all show
-  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/schedule?year=${YEAR}`);
   const name = page.locator(`[data-schedule-row="${holding.id}"] [data-holding-facts-open]`);
   await name.focus();
   await page.keyboard.press('Enter');
-  const panel = page.locator(`#holding-facts-${holding.id}`);
-  await expect(panel).toBeVisible();
-  expect(await panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
-  await expect(panel.locator('[data-facts-more]')).toBeVisible();
-  await expect(panel.locator('[data-schedule-edit]')).toBeInViewport();
+  const month = (scope: Locator, key: string) =>
+    scope.locator(`[data-holding-month][data-month="${key}"]`);
+  const april = month(page.locator(`#holding-facts-${holding.id}`), APRIL);
+  await expect(april).toBeVisible();
+  await april.press('Enter');
 
-  // Tab reaches the panel itself, and the keyboard scrolls it to the last term
-  await page.keyboard.press('Tab');
-  await expect(panel).toBeFocused();
-  await page.keyboard.press('End');
-  await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-  await page.keyboard.press('Tab');
-  await expect(panel.locator('[data-schedule-edit]')).toBeFocused();
+  const dialog = page.getByTestId('schedule-cell-modal');
+  const amount = dialog.getByTestId('cell-editor-amount');
+  await expect(amount).toHaveText('Rp1.650.000.000');
+  await openEdit(dialog);
+  await dialog.getByTestId('cell-editor-input').fill('1700000000');
+  await month(dialog, `${YEAR}-05`).click();
+  await expect(dialog.getByTestId('cell-editor-unsaved')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Keep Editing' }).click();
+  await expect(dialog.getByTestId('cell-editor-input')).toHaveValue('1.700.000.000');
 
+  await month(dialog, `${YEAR}-05`).click();
+  await dialog.getByRole('button', { name: 'Discard and Switch' }).click();
+  await expect(amount).toHaveText('No payment');
+  await expect(month(dialog, `${YEAR}-05`)).toBeFocused();
   await page.keyboard.press('Escape');
-  await page.setViewportSize({ width: 1280, height: 1400 });
-  await name.click();
-  await expect(panel).toBeVisible();
-  await expect(panel.locator('[data-facts-more]')).toBeHidden();
+  await expect(dialog).toBeHidden();
+  await expect(name).toBeFocused();
 });
 
 test('The phone shows an estimated date only for a payment still to come', async ({

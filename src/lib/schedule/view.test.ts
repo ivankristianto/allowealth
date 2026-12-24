@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { ScheduleCell } from '@/lib/contracts/schedule';
+import type { ScheduleCell, ScheduleHolding } from '@/lib/contracts/schedule';
 import {
   cellLabel,
   formatDay,
@@ -7,7 +7,11 @@ import {
   formatGridAmount,
   formatPlainAmount,
   gridWidths,
+  monthBarHeights,
+  monthFacts,
   monthPhase,
+  monthState,
+  monthStatus,
   ownerControl,
   ownerFirstName,
   unmatchedLabel,
@@ -15,8 +19,10 @@ import {
   ribbonHeights,
   scheduleHref,
   selectedMonth,
+  shortAmount,
   shortDay,
   shortMonth,
+  termStatus,
   type ScheduleViewState,
 } from './view';
 
@@ -167,5 +173,134 @@ describe('schedule view helpers', () => {
     expect(monthPhase({ closed: false, before_records: false, receipts: 'none' })).toBe(
       'scheduled'
     );
+  });
+});
+
+describe('termStatus', () => {
+  const term = (patch: Partial<Parameters<typeof termStatus>[0]> = {}) => ({
+    purchase_date: '2025-01-01',
+    maturity_date: '2027-01-01',
+    disposed_on: null,
+    status: 'active' as const,
+    ...patch,
+  });
+
+  test('a running term shows the time left and the share that has passed', () => {
+    expect(termStatus(term(), '2026-01-01')).toEqual({ label: '1 year left', percent: 50 });
+    expect(termStatus(term(), '2026-10-15')).toEqual({ label: '2 months left', percent: 89 });
+    expect(termStatus(term(), '2026-12-31')).toEqual({ label: '1 day left', percent: 99 });
+    expect(termStatus(term(), '2027-01-01')).toEqual({ label: 'Matures today', percent: 100 });
+    expect(termStatus(term({ maturity_date: '2030-04-01' }), '2027-01-01').label).toBe(
+      '3 years 3 months left'
+    );
+  });
+
+  test('a holding with no end, or already ended, has no progress', () => {
+    const today = '2026-06-01';
+    const labels = [
+      term({ maturity_date: null }),
+      term({ maturity_date: '2026-05-31' }),
+      term({ disposed_on: '2026-03-05' }),
+      term({ maturity_date: null, disposed_on: '2026-03-05' }),
+      term({ disposed_on: '2026-09-05' }),
+      term({ status: 'closed' }),
+      term({ purchase_date: '2026-07-01' }),
+    ].map((holding) => termStatus(holding, today));
+    expect(labels.map(({ label }) => label)).toEqual([
+      'Open-ended',
+      'Matured',
+      'Sold 5 Mar 2026',
+      'Sold 5 Mar 2026',
+      'Sale on 5 Sep 2026',
+      'Account closed',
+      'Not started yet',
+    ]);
+    expect(labels.every(({ percent }) => percent === null)).toBe(true);
+  });
+
+  test('a holding bought and matured on the same day does not divide by zero', () => {
+    const day = '2026-06-01';
+    expect(termStatus(term({ purchase_date: day, maturity_date: day }), day).percent).toBe(100);
+  });
+});
+
+describe('month summary', () => {
+  const BOND: ScheduleHolding = {
+    account_id: 'bond',
+    instrument_group: 'government_bond',
+    principal: '500000000',
+    coupon_rate_pct: '6.6',
+    frequency: 'semiannual',
+    first_payment_date: '2026-04-15',
+    purchase_date: '2026-01-10',
+    maturity_date: '2030-10-15',
+    disposed_on: null,
+    purchase_price: null,
+    payout_account_id: null,
+    status: 'active',
+    owner_id: 'ayu',
+    payment_day: { day: 15, source: 'terms' },
+    last_receipt_date: null,
+    payout_account_name: 'Bank A',
+    payout_suggestion: null,
+    cells: [],
+    total: '0',
+    total_converted: '0',
+    ...HOLDING,
+  };
+  const due = {
+    amount: '16500000',
+    expected: '16500000',
+    computed: '16500000',
+    payment_dates: ['2026-04-15'],
+  };
+
+  test('bars are proportional from zero to the largest month', () => {
+    const amounts = (...values: Array<string | null>) => values.map((amount) => ({ amount }));
+    expect(monthBarHeights(amounts('200', '1', null, '0', '100'))).toEqual([100, 0.5, 0, 0, 50]);
+    expect(monthBarHeights(amounts(null, '0'))).toEqual([0, 0]);
+  });
+
+  test('a month outside the holding reads apart from a held month with no payment', () => {
+    expect(monthState(cell({ held: false }))).toBe('not_held');
+    expect(monthState(cell({}))).toBe('empty');
+    expect(monthState(cell({ held: false, basis: 'received', amount: '1' }))).toBe('received');
+  });
+
+  test('the status names a receipt that differs from the schedule, and only then', () => {
+    const received = { ...due, basis: 'received' as const, received_date: '2026-04-16' };
+    expect(monthStatus(BOND, cell(received))).toBe('Received 16 Apr 2026');
+    expect(monthStatus(BOND, cell({ ...received, amount: '15000000' }))).toBe(
+      'Received 16 Apr 2026. The schedule said Rp16.500.000.'
+    );
+    expect(monthStatus(BOND, cell({ ...received, expected: null }))).toContain(
+      'Nothing was scheduled'
+    );
+    expect(monthStatus(BOND, cell({ ...due, basis: 'missed', amount: '0' }))).toContain(
+      'Rp16.500.000 was expected'
+    );
+    expect(
+      monthStatus(BOND, cell({ ...due, basis: 'scheduled', estimated_date: '2026-04-15' }))
+    ).toBe('Expected around 15 Apr 2026 into Bank A');
+  });
+
+  test('the computed amount is spelled out only when a hand edit replaced it', () => {
+    const shown = monthFacts(BOND, cell({ ...due, basis: 'scheduled' }));
+    expect(shown).toEqual([
+      ['Apr computed', 'Rp500.000.000 at 6.6% a year, every 6 months, due 15 Apr 2026'],
+    ]);
+    const edited = cell({
+      ...due,
+      basis: 'override',
+      amount: '17000000',
+      expected: '17000000',
+      override: '17000000',
+    });
+    expect(monthFacts(BOND, edited)[0]![1]).toStartWith('Rp16.500.000: ');
+  });
+
+  test('a short amount stays exact until it is too long for a bar', () => {
+    expect(shortAmount('242.50', 'USD')).toBe('242.50');
+    expect(shortAmount('16500000', 'IDR')).toBe('16,5\u00a0jt');
   });
 });

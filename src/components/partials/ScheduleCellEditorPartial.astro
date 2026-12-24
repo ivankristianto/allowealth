@@ -4,7 +4,8 @@
  * edit over the computed amount). A closed month is a record, so it links receipts instead.
  */
 import { ChevronRight, Flag, TriangleAlert } from '@lucide/astro';
-import ScheduleHoldingFacts from '@/components/molecules/ScheduleHoldingFacts.astro';
+import ScheduleFold from '@/components/molecules/ScheduleFold.astro';
+import ScheduleHoldingSummary from '@/components/molecules/ScheduleHoldingSummary.astro';
 import ScheduleReceiptRow from '@/components/molecules/ScheduleReceiptRow.astro';
 import SchedulePaymentForm from '@/components/molecules/SchedulePaymentForm.astro';
 import AmountInput from '@/components/atoms/AmountInput.astro';
@@ -19,14 +20,13 @@ import type {
 import { formatExactCurrency } from '@/lib/formatting/currency';
 import { addMonths } from '@/lib/finance/months';
 import {
-  CELL_STATE_LABELS,
-  computedExplanation,
-  dateSourceLabel,
   formatDay,
-  holdingTermsJson,
   longMonth,
+  monthFacts,
+  monthState,
+  monthStatus,
+  principalAndRate,
   shortMonth,
-  termsSummary,
 } from '@/lib/schedule/view';
 
 export interface Props {
@@ -35,15 +35,24 @@ export interface Props {
   closed: boolean;
   candidates: ReceiptCandidate[];
   primary: Currency;
+  today: string;
   /** Set when the schedule still expects this month and the money can have arrived. */
   payment?: OpenPayment | null;
   choices?: PaymentFormChoices | null;
 }
 
-const { holding, month, closed, candidates, primary, payment = null, choices = null } = Astro.props;
+const {
+  holding,
+  month,
+  closed,
+  candidates,
+  primary,
+  today,
+  payment = null,
+  choices = null,
+} = Astro.props;
 const cell = holding.cells.find((entry) => entry.month === month)!;
 const money = (amount: string) => formatExactCurrency(amount, holding.currency);
-const explanation = computedExplanation(holding, cell);
 const hasOverride = cell.override !== null;
 const linked = candidates.filter((candidate) => candidate.linked);
 // An open month has nothing to link yet: it only lists a link that needs attention
@@ -52,10 +61,20 @@ const free = closed ? candidates.filter((candidate) => !candidate.linked) : [];
 const listed = [...linked, ...free.filter((candidate) => !candidate.elsewhere)];
 const wider = free.filter((candidate) => candidate.elsewhere);
 const figure = 'font-mono tabular-nums';
-const overrideExample = formatStoredAmount(cell.computed ?? '16500000', holding.currency);
-// "Received" already heads the figure; repeating it under the amount says nothing new
-const showState = !(closed && cell.basis === 'received');
-const showConverted = cell.converted !== null && holding.currency !== primary;
+const state = monthState(cell);
+const status = monthStatus(holding, cell);
+const heading =
+  state === 'missed'
+    ? 'Nothing received'
+    : state === 'not_held'
+      ? 'Not held'
+      : cell.amount === null
+        ? 'No payment'
+        : money(cell.amount);
+const showConverted = cell.amount !== null && state !== 'missed' && holding.currency !== primary;
+const editable = !closed && (state !== 'not_held' || cell.unmatched_receipts > 0);
+const showReceipts = linked.length > 0 || (closed && state !== 'not_held');
+const receiptsNeedAttention = state === 'missed' || cell.unmatched_receipts > 0;
 ---
 
 <div
@@ -65,77 +84,80 @@ const showConverted = cell.converted !== null && holding.currency !== primary;
   data-month={month}
   data-currency={holding.currency}
 >
-  <header class="shrink-0 border-b border-edge-subtle px-5 pt-5 pr-16 pb-3 sm:px-6 sm:pr-16">
-    <h2 class="text-lg font-bold text-primary" data-testid="cell-editor-title">
+  <header class="shrink-0 border-b border-edge-subtle px-5 pt-5 pb-3 sm:px-6">
+    <h2
+      class="pr-11 text-lg leading-snug font-bold wrap-anywhere text-primary"
+      data-testid="cell-editor-title"
+    >
       {holding.name}
     </h2>
-    <p class="text-sm text-ink-muted">
-      {longMonth(month)} · {holding.owner_name} · {termsSummary(holding)}
+    <p class="pr-11 text-sm text-ink-muted">{principalAndRate(holding)}</p>
+    <p class="mt-3 text-sm text-ink-muted">{longMonth(month)}</p>
+    <p
+      class:list={[
+        'text-2xl font-bold wrap-anywhere text-primary',
+        cell.amount !== null && state !== 'missed' && figure,
+      ]}
+      data-testid="cell-editor-amount"
+    >
+      {heading}
     </p>
+    {showConverted && (
+      <p class:list={['text-sm text-ink-muted', cell.converted !== null && figure]}>
+        {cell.converted === null ? 'no rate' : formatExactCurrency(cell.converted, primary)}
+      </p>
+    )}
+    {status && (
+      <p class="flex items-start gap-1.5 text-sm text-ink-muted" data-testid="cell-editor-status">
+        {state === 'missed' && (
+          <TriangleAlert size={16} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+        )}
+        {status}
+      </p>
+    )}
+    <div
+      class="mt-3 rounded-xl border border-edge bg-surface-raised p-3 text-sm text-ink"
+      role="alert"
+      hidden
+      data-unsaved
+      data-testid="cell-editor-unsaved"
+    >
+      <p>What you typed for {longMonth(month)} is not saved.</p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="button button-accent button-sm min-h-11 rounded-lg"
+          data-unsaved-keep
+        >
+          Keep Editing
+        </button>
+        <button
+          type="button"
+          class="button button-outline button-sm min-h-11 rounded-lg"
+          data-unsaved-discard
+        >
+          Discard and Switch
+        </button>
+      </div>
+    </div>
+    <p class="mt-2 text-sm text-danger" role="alert" hidden data-switch-error></p>
   </header>
   <div
-    class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5 sm:px-6 sm:pb-6"
+    class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6"
     data-cell-scroll
     data-testid="cell-editor-scroll"
   >
-    <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-      <div>
-        <dt class="text-xs text-ink-muted">{closed ? 'Received' : 'This month shows'}</dt>
-        <dd
-          class:list={['text-base font-bold text-primary', figure]}
-          data-testid="cell-editor-amount"
-        >
-          {cell.amount === null ? 'Nothing' : money(cell.amount)}
-        </dd>
-        {(showState || showConverted) && (
-          <dd class="text-xs text-ink-muted">
-            {showState && (
-              <span class="inline-block first-letter:uppercase">
-                {CELL_STATE_LABELS[cell.basis]}
-              </span>
-            )}
-            {showState && showConverted && ' · '}
-            {showConverted && (
-              <span class={figure}>{formatExactCurrency(cell.converted!, primary)}</span>
-            )}
-          </dd>
-        )}
-      </div>
-      <div>
-        <dt class="text-xs text-ink-muted">Schedule says</dt>
-        <dd class:list={['text-base font-semibold text-ink', figure]}>
-          {cell.expected === null ? 'Nothing' : money(cell.expected)}
-        </dd>
-        <dd class="text-xs text-ink-muted">
-          {hasOverride ? 'Edited by hand' : cell.computed !== null ? 'Computed' : 'No payment due'}
-        </dd>
-        {cell.estimated_date && cell.estimated_date_source && (
-          <dd class="text-xs text-ink-muted" data-testid="cell-editor-estimate">
-            Estimated {formatDay(cell.estimated_date)},{' '}
-            {dateSourceLabel(cell.estimated_date_source)}
-          </dd>
-        )}
-      </div>
-    </dl>
-
     {cell.matures && holding.maturity_date && (
-      <p class="mt-3 flex items-center gap-2 text-sm text-ink">
-        <Flag size={16} class="shrink-0 text-ink-muted" aria-hidden="true" />
-        Matures on {formatDay(holding.maturity_date)}. Principal {money(holding.principal)} is not
-        counted as income.
-      </p>
-    )}
-
-    {explanation && (
-      <p class="mt-3 text-xs text-ink-muted">
-        Computed {cell.computed && <span class={figure}>{money(cell.computed)}</span>}:{' '}
-        {explanation}.
+      <p class="flex items-start gap-2 text-sm text-ink">
+        <Flag size={16} class="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
+        Matures on {formatDay(holding.maturity_date)}. The principal comes back and is not counted
+        as income.
       </p>
     )}
 
     {payment && choices && (
       <section
-        class="mt-5 rounded-xl border border-edge p-3 sm:p-4"
+        class="rounded-xl border border-edge p-3 sm:p-4"
         aria-labelledby="schedule-record-title"
         data-testid="cell-editor-record"
       >
@@ -151,150 +173,135 @@ const showConverted = cell.converted !== null && holding.currency !== primary;
       </section>
     )}
 
-    {!closed && (
-      <form method="post" class="mt-5 space-y-3" data-override-form novalidate>
-        <div>
-          <label for="schedule-override-amount" class="mb-1 block text-sm font-semibold text-ink">
-            Amount for {longMonth(month)} ({holding.currency})
-          </label>
-          <AmountInput
-            id="schedule-override-amount"
-            name="amount"
-            currency={holding.currency}
-            className={figure}
-            value={formatStoredAmount(cell.override ?? '', holding.currency)}
-            ariaDescribedBy="schedule-override-hint"
-            data-testid="cell-editor-input"
-          />
-          <p id="schedule-override-hint" class="mt-1 text-xs text-ink-muted">
-            For example {overrideExample}. A linked receipt replaces this once it arrives.
-          </p>
-        </div>
-        <p
-          class="hidden text-sm text-danger"
-          role="alert"
-          data-override-error
-          data-testid="cell-editor-error"
-        ></p>
-        <div class="flex flex-wrap gap-2">
-          <button
-            type="submit"
-            class="button button-accent min-h-11 rounded-lg"
-            data-testid="cell-editor-save"
+    {(showReceipts || editable) && (
+      <div class="-mt-2 border-b border-edge *:first:border-t-0">
+        {showReceipts && (
+          <ScheduleFold
+            label="Receipts"
+            hint={linked.length === 0 ? 'None linked' : `${linked.length} linked`}
+            open={receiptsNeedAttention}
+            data-testid="cell-editor-receipts"
           >
-            Save Amount
-          </button>
-          {hasOverride && (
-            <button
-              type="button"
-              class="button button-outline min-h-11 rounded-lg"
-              data-override-reset
-              data-testid="cell-editor-reset"
-            >
-              Reset to Computed
-            </button>
-          )}
-        </div>
-      </form>
-    )}
-
-    {(closed || linked.length > 0) && (
-      <section class="mt-5" aria-label="Receipts" data-testid="cell-editor-receipts">
-        {cell.basis === 'missed' && (
-          <p class="mb-3 flex items-start gap-2 rounded-xl border border-edge bg-surface-raised px-3 py-2.5 text-sm text-ink">
-            <TriangleAlert size={18} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
-            <span>
-              This month is over and no receipt counts for it, so it counts as zero. Link the
-              transaction below if the money arrived, also when it arrived the month after.
-            </span>
-          </p>
-        )}
-        <h3 class="text-sm font-bold text-primary">Receipts</h3>
-        {listed.length === 0 && (
-          <p class="mt-1 text-sm text-ink-muted">
-            {wider.length === 0
-              ? `No passive income in ${holding.currency} was recorded in ${shortMonth(month)} or the month after.`
-              : `Nothing arrived where this holding usually pays, in ${shortMonth(month)} or the month after.`}{' '}
-            <a class="link link-accent" href="/transactions">
-              Open transactions
-            </a>
-          </p>
-        )}
-        {listed.length > 0 && (
-          <ul class="mt-2 divide-y divide-edge-subtle rounded-xl border border-edge">
-            {listed.map((candidate) => (
-              <ScheduleReceiptRow candidate={candidate} currency={holding.currency} />
-            ))}
-          </ul>
-        )}
-        {wider.length > 0 && (
-          <details class="group mt-2" data-receipts-more data-testid="cell-editor-receipts-more">
-            <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-              <ChevronRight
-                size={16}
-                class="shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
-                aria-hidden="true"
-              />
-              <span class="group-open:hidden">
-                {wider.length === 1 ? 'Show 1 more' : `Show ${wider.length} more`} from other
-                accounts
-              </span>
-              <span class="hidden group-open:inline">Show fewer</span>
-            </summary>
-            <p class="mb-2 text-xs text-ink-muted">
-              Passive income in {holding.currency} that arrived in another account, or another
-              owner's. Link one only if this holding paid it.
-            </p>
-            <ul class="divide-y divide-edge-subtle rounded-xl border border-edge">
-              {wider.map((candidate) => (
-                <ScheduleReceiptRow candidate={candidate} currency={holding.currency} />
-              ))}
-            </ul>
-          </details>
-        )}
-      </section>
-    )}
-
-    <section class="mt-6" aria-label={`${holding.name} by month`}>
-      <h3 class="text-sm font-bold text-primary">The year</h3>
-      <ol class="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-        {holding.cells.map((entry) => (
-          <li
-            class:list={[
-              'flex items-baseline justify-between gap-2 border-b border-edge-subtle py-1',
-              entry.month === month && 'font-bold text-primary',
-            ]}
-          >
-            <span class="text-ink-muted">{shortMonth(entry.month)}</span>
-            <span class={figure}>
-              {entry.amount === null ? (
-                entry.held && (
-                  <span class="inline-block size-1 rounded-full bg-ink/25 align-middle" />
-                )
-              ) : entry.basis === 'missed' ? (
-                <span class="inline-flex items-center gap-1">
-                  <TriangleAlert size={12} class="text-warning" aria-hidden="true" />0
-                  <span class="sr-only"> expected, nothing received</span>
+            {cell.basis === 'missed' && (
+              <p class="mb-3 flex items-start gap-2 rounded-xl border border-edge bg-surface-raised px-3 py-2.5 text-sm text-ink">
+                <TriangleAlert size={18} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+                <span>
+                  This month is over and no receipt counts for it, so it counts as zero. Link the
+                  transaction below if the money arrived, also when it arrived the month after.
                 </span>
-              ) : (
-                money(entry.amount)
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
-    <section class="mt-6" aria-label={`Terms of ${holding.name}`}>
-      <h3 class="mb-2 text-sm font-bold text-primary">Terms</h3>
-      <ScheduleHoldingFacts holding={holding} primary={primary} year={Number(month.slice(0, 4))} />
-      <button
-        type="button"
-        class="button button-outline button-sm mt-4 min-h-11 w-full rounded-lg"
-        data-schedule-edit
-        data-schedule-terms={holdingTermsJson(holding)}
-      >
-        Edit Schedule
-      </button>
-    </section>
+              </p>
+            )}
+            {listed.length === 0 && (
+              <p class="text-sm text-ink-muted">
+                {wider.length === 0
+                  ? `No passive income in ${holding.currency} was recorded in ${shortMonth(month)} or the month after.`
+                  : `Nothing arrived where this holding usually pays, in ${shortMonth(month)} or the month after.`}{' '}
+                <a class="link link-accent" href="/transactions">
+                  Open transactions
+                </a>
+              </p>
+            )}
+            {listed.length > 0 && (
+              <ul class="divide-y divide-edge-subtle rounded-xl border border-edge">
+                {listed.map((candidate) => (
+                  <ScheduleReceiptRow candidate={candidate} currency={holding.currency} />
+                ))}
+              </ul>
+            )}
+            {wider.length > 0 && (
+              <details
+                class="group mt-2"
+                data-receipts-more
+                data-testid="cell-editor-receipts-more"
+              >
+                <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                  <ChevronRight
+                    size={16}
+                    class="shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
+                  <span class="group-open:hidden">
+                    {wider.length === 1 ? 'Show 1 more' : `Show ${wider.length} more`} from other
+                    accounts
+                  </span>
+                  <span class="hidden group-open:inline">Show fewer</span>
+                </summary>
+                <p class="mb-2 text-xs text-ink-muted">
+                  Passive income in {holding.currency} that arrived in another account, or another
+                  owner's. Link one only if this holding paid it.
+                </p>
+                <ul class="divide-y divide-edge-subtle rounded-xl border border-edge">
+                  {wider.map((candidate) => (
+                    <ScheduleReceiptRow candidate={candidate} currency={holding.currency} />
+                  ))}
+                </ul>
+              </details>
+            )}
+          </ScheduleFold>
+        )}
+        {editable && (
+          <ScheduleFold
+            label={hasOverride ? 'Change or reset the amount' : 'Edit the amount'}
+            data-testid="cell-editor-edit"
+          >
+            <form method="post" class="space-y-3" data-override-form novalidate>
+              <div>
+                <label
+                  for="schedule-override-amount"
+                  class="mb-1 block text-sm font-semibold text-ink"
+                >
+                  Amount for {longMonth(month)} ({holding.currency})
+                </label>
+                <AmountInput
+                  id="schedule-override-amount"
+                  name="amount"
+                  currency={holding.currency}
+                  className={figure}
+                  value={formatStoredAmount(cell.override ?? '', holding.currency)}
+                  ariaDescribedBy="schedule-override-hint"
+                  data-testid="cell-editor-input"
+                />
+                <p id="schedule-override-hint" class="mt-1 text-xs text-ink-muted">
+                  A linked receipt replaces this once it arrives.
+                </p>
+              </div>
+              <p
+                class="hidden text-sm text-danger"
+                role="alert"
+                data-override-error
+                data-testid="cell-editor-error"
+              ></p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="submit"
+                  class="button button-accent min-h-11 rounded-lg"
+                  data-testid="cell-editor-save"
+                >
+                  Save Amount
+                </button>
+                {hasOverride && (
+                  <button
+                    type="button"
+                    class="button button-outline min-h-11 rounded-lg"
+                    data-override-reset
+                    data-testid="cell-editor-reset"
+                  >
+                    Reset to Computed
+                  </button>
+                )}
+              </div>
+            </form>
+          </ScheduleFold>
+        )}
+      </div>
+    )}
+
+    <ScheduleHoldingSummary
+      holding={holding}
+      primary={primary}
+      today={today}
+      selectedMonth={month}
+      monthFacts={monthFacts(holding, cell)}
+    />
   </div>
 </div>

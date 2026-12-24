@@ -2031,6 +2031,7 @@ export class ScheduleService {
       year,
       currency: primary,
       current_month: recorded.current,
+      today: recorded.today,
       months: months.map((month, index) => ({
         month,
         closed: isMonthClosed(month, recorded),

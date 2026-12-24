@@ -50,7 +50,16 @@ export const GET: APIRoute = async (context) => {
     const container = await AstroContainer.create();
     return render.html(
       await container.renderToString(ScheduleCellEditorPartial, {
-        props: { holding, month, closed, candidates, primary: year.currency, payment, choices },
+        props: {
+          holding,
+          month,
+          closed,
+          candidates,
+          primary: year.currency,
+          today: year.today,
+          payment,
+          choices,
+        },
       })
     );
   } catch (error) {

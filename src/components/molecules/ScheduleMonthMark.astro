@@ -1,0 +1,34 @@
+---
+import { TriangleAlert } from '@lucide/astro';
+import type { MonthState } from '@/lib/schedule/view';
+
+export interface Props {
+  state: MonthState;
+  height: string;
+  className?: string;
+}
+
+const { state, height, className = '' } = Astro.props;
+---
+
+{state === 'missed' ? (
+  <TriangleAlert size={16} class="shrink-0 text-warning" aria-hidden="true" />
+) : state === 'empty' ? (
+  <span class="my-1 size-1.5 shrink-0 rounded-full bg-ink-muted" aria-hidden="true" />
+) : state === 'not_held' ? (
+  <span class="text-sm leading-none text-ink-muted" aria-hidden="true">
+    –
+  </span>
+) : (
+  <span
+    class:list={[
+      'relative min-h-1 shrink-0 rounded-sm border-2 border-accent',
+      state === 'received' && 'bg-accent',
+      className,
+    ]}
+    style={`height: ${height}`}
+    aria-hidden="true"
+  >
+    {state === 'override' && <span class="absolute -top-1 -right-1 size-2 bg-info" />}
+  </span>
+)}

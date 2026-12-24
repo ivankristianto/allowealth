@@ -1,0 +1,143 @@
+---
+import ProgressBar from '@/components/atoms/ProgressBar.astro';
+import ScheduleFold from '@/components/molecules/ScheduleFold.astro';
+import ScheduleMonthMark from '@/components/molecules/ScheduleMonthMark.astro';
+import type { Currency } from '@/lib/constants/currency';
+import { SCHEDULE_FREQUENCY_LABELS } from '@/lib/constants/schedule';
+import type { ScheduleHolding } from '@/lib/contracts/schedule';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import {
+  MONTH_STATE_LABELS,
+  formatDay,
+  holdingFacts,
+  holdingTermsJson,
+  monthBarHeights,
+  monthLabel,
+  monthState,
+  shortAmount,
+  shortMonth,
+  termStatus,
+  type HoldingFact,
+} from '@/lib/schedule/view';
+
+export interface Props {
+  holding: ScheduleHolding;
+  primary: Currency;
+  today: string;
+  selectedMonth?: string;
+  monthFacts?: HoldingFact[];
+}
+
+const { holding, primary, today, selectedMonth, monthFacts = [] } = Astro.props;
+const year = holding.cells[0]!.month.slice(0, 4);
+const heights = monthBarHeights(holding.cells);
+const states = holding.cells.map(monthState);
+const legend = Object.entries(MONTH_STATE_LABELS).filter(([state]) =>
+  states.some((entry) => entry === state)
+) as Array<[(typeof states)[number], string]>;
+const term = termStatus(holding, today);
+const facts = [...monthFacts, ...holdingFacts(holding)];
+const figure = 'font-mono tabular-nums';
+---
+
+<div class="@container" data-testid="holding-summary">
+  <ol class="-mx-2 grid grid-cols-12 @xl:mx-0" aria-label={`Payments by month in ${year}`}>
+    {holding.cells.map((cell, index) => (
+      <li class="min-w-0">
+        <button
+          type="button"
+          class="group/month flex h-28 w-full flex-col items-center justify-end gap-1.5 rounded-lg pb-1 hover:bg-surface-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-[current=true]:bg-surface-raised @xl:h-32"
+          data-holding-month
+          data-account-id={holding.account_id}
+          data-month={cell.month}
+          data-state={states[index]}
+          aria-current={cell.month === selectedMonth ? 'true' : undefined}
+          aria-haspopup={selectedMonth ? undefined : 'dialog'}
+          aria-label={monthLabel(holding.currency, cell)}
+        >
+          {cell.amount !== null && states[index] !== 'missed' && (
+            <span class="hidden text-xs whitespace-nowrap text-ink tabular-nums @xl:block">
+              {shortAmount(cell.amount, holding.currency)}
+            </span>
+          )}
+          <ScheduleMonthMark
+            state={states[index]!}
+            height={`${(heights[index]! * 0.045).toFixed(3)}rem`}
+            className="w-4 @xl:w-7"
+          />
+          <span class="w-full max-w-9 rounded-md text-center text-xs leading-5 text-ink-muted group-aria-[current=true]/month:bg-primary group-aria-[current=true]/month:font-semibold group-aria-[current=true]/month:text-on-primary">
+            <span class="@xs:hidden">{shortMonth(cell.month).slice(0, 1)}</span>
+            <span class="hidden @xs:inline">{shortMonth(cell.month)}</span>
+          </span>
+        </button>
+      </li>
+    ))}
+  </ol>
+  <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted" aria-hidden="true">
+    {legend.map(([state, label]) => (
+      <li class="flex items-center gap-1.5">
+        <ScheduleMonthMark state={state} height="0.75rem" className="w-3" />
+        {label}
+      </li>
+    ))}
+  </ul>
+
+  <div class="mt-3 flex items-baseline justify-between gap-4 border-t border-edge pt-3 text-sm">
+    <span class="text-ink-muted">Income {year}</span>
+    <span class="text-right">
+      <span class:list={['font-semibold text-ink', figure]}>
+        {formatExactCurrency(holding.total, holding.currency)}
+      </span>
+      {holding.currency !== primary && (
+        <span class:list={['block text-xs text-ink-muted', figure]}>
+          {formatExactCurrency(holding.total_converted, primary)}
+        </span>
+      )}
+    </span>
+  </div>
+
+  <div class="mt-5 mb-4 text-sm" data-testid="holding-term">
+    <p class="flex items-baseline justify-between gap-4">
+      <span class="font-semibold text-ink">{term.label}</span>
+      <span class="text-right text-ink-muted">
+        {holding.frequency === 'manual'
+          ? 'Amounts typed by hand'
+          : `Pays ${SCHEDULE_FREQUENCY_LABELS[holding.frequency].toLowerCase()}`}
+      </span>
+    </p>
+    {term.percent !== null && (
+      <div class="mt-2">
+        <ProgressBar
+          value={term.percent}
+          size="sm"
+          animate={false}
+          ariaLabel="Term"
+          ariaValueText={`${term.percent}% of the term has passed`}
+        />
+      </div>
+    )}
+    <p class="mt-1.5 flex flex-wrap justify-between gap-x-4 text-xs text-ink-muted">
+      <span>Bought {formatDay(holding.purchase_date)}</span>
+      {holding.maturity_date && <span>Matures {formatDay(holding.maturity_date)}</span>}
+    </p>
+  </div>
+
+  <ScheduleFold label="More details" data-testid="holding-details">
+    <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+      {facts.map(([label, value]) => (
+        <>
+          <dt class="text-ink-muted">{label}</dt>
+          <dd class="text-right font-medium text-ink tabular-nums wrap-anywhere">{value}</dd>
+        </>
+      ))}
+    </dl>
+  </ScheduleFold>
+  <button
+    type="button"
+    class="button button-outline button-sm min-h-11 w-full rounded-lg"
+    data-schedule-edit
+    data-schedule-terms={holdingTermsJson(holding)}
+  >
+    Edit Schedule
+  </button>
+</div>

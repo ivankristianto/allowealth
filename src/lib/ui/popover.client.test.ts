@@ -41,9 +41,11 @@ describe('computePosition', () => {
     expect(computePosition(trigger, panel, viewport, 'top-end').top).toBe(144);
   });
 
-  it('keeps the requested side when neither side fits', () => {
-    const tall = { width: 160, height: 900 };
-    expect(computePosition(trigger, tall, viewport, 'bottom-start').top).toBe(144);
+  it('stays inside the viewport when neither side fits', () => {
+    const tall = { width: 160, height: 750 };
+    expect(computePosition(trigger, tall, viewport, 'bottom-start').top).toBe(86);
+    const taller = { width: 160, height: 900 };
+    expect(computePosition(trigger, taller, viewport, 'bottom-start').top).toBe(8);
   });
 });
 

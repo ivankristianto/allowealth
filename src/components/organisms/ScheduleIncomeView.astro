@@ -5,7 +5,7 @@
  */
 import { ChevronDown, ChevronLeft, ChevronRight, Flag, Info, TriangleAlert } from '@lucide/astro';
 import ScheduleGridHead from '@/components/molecules/ScheduleGridHead.astro';
-import ScheduleHoldingFacts from '@/components/molecules/ScheduleHoldingFacts.astro';
+import ScheduleHoldingSummary from '@/components/molecules/ScheduleHoldingSummary.astro';
 import type { Currency } from '@/lib/constants/currency';
 import {
   GAIN_MARK,
@@ -32,9 +32,9 @@ import {
   formatForeignAmount,
   formatGridAmount,
   gridWidths,
-  holdingTermsJson,
   longMonth,
   monthPhase,
+  principalAndRate,
   ribbonHeights,
   scheduleHref,
   shortDay,
@@ -312,7 +312,7 @@ const realizedSections = [
                       class="group/name flex min-h-9 w-full items-center gap-2 rounded text-left focus-visible:outline-2 focus-visible:outline-accent"
                       popovertarget={factsId}
                       aria-haspopup="dialog"
-                      aria-label={`${holding.name}, ${holding.owner_name}: show terms`}
+                      aria-label={`${holding.name}, ${holding.owner_name}: show details`}
                       data-holding-facts-open
                     >
                       <span class={group.mark} aria-hidden="true" />
@@ -345,33 +345,18 @@ const realizedSections = [
                       data-placement="bottom-start"
                       data-keep-open
                       role="dialog"
-                      aria-label={`Terms of ${holding.name}`}
-                      tabindex="0"
-                      data-holding-facts
-                      class="popover-panel mt-1 max-h-[40dvh] w-80 overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-4 text-left font-normal shadow-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                      aria-label={`Details of ${holding.name}`}
+                      class="popover-panel mt-1 max-h-[calc(100dvh-2rem)] w-[40rem] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-5 text-left font-normal shadow-lg"
                     >
-                      <p class="mb-3 text-sm font-bold wrap-anywhere text-primary" translate="no">
+                      <p class="text-lg font-bold wrap-anywhere text-primary" translate="no">
                         {holding.name}
                       </p>
-                      <ScheduleHoldingFacts holding={holding} primary={primary} year={data.year} />
-                      <div class="sticky -bottom-4 -mx-4 -mb-4 border-t border-edge-subtle bg-surface px-4 pt-2 pb-4">
-                        <p
-                          class="mb-2 flex items-center gap-1 text-xs text-ink-muted"
-                          hidden
-                          data-facts-more
-                        >
-                          <ChevronDown size={14} aria-hidden="true" />
-                          More terms below. Scroll, or use the arrow keys.
-                        </p>
-                        <button
-                          type="button"
-                          class="button button-outline button-sm min-h-11 w-full rounded-lg"
-                          data-schedule-edit
-                          data-schedule-terms={holdingTermsJson(holding)}
-                        >
-                          Edit Schedule
-                        </button>
-                      </div>
+                      <p class="mb-4 text-sm text-ink-muted">{principalAndRate(holding)}</p>
+                      <ScheduleHoldingSummary
+                        holding={holding}
+                        primary={primary}
+                        today={data.today}
+                      />
                     </div>
                   </th>
                   {holding.cells.map((cell: ScheduleCell, index) => {
@@ -643,7 +628,7 @@ const realizedSections = [
     <div class="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-edge px-4 py-2.5 text-xs text-ink-muted">
       <span>
         {state.exact ? 'Amounts in rupiah.' : 'Amounts in thousands of rupiah.'} Totals count income
-        only. Select a holding for its terms, a month to edit it.
+        only. Select a holding for its details, a month to edit it.
       </span>
       <span class="inline-flex items-center gap-1.5">
         <span class="inline-block w-5 bg-surface text-center font-mono ring-1 ring-edge">–</span>
