@@ -3,9 +3,10 @@
  * decimal strings the service returns; `Number()` here is for display only.
  */
 import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
-import { SCHEDULE_FREQUENCY_LABELS } from '@/lib/constants/schedule';
+import { INSTRUMENT_GROUP_LABELS, SCHEDULE_FREQUENCY_LABELS } from '@/lib/constants/schedule';
 import type { ScheduleCell, ScheduleHolding, ScheduleYearResponse } from '@/lib/contracts/schedule';
-import { formatExactCurrency } from '@/lib/formatting/currency';
+import { daysBetween, monthOfDate, monthsBetween, shiftDate } from '@/lib/finance/months';
+import { formatCurrency, formatExactCurrency } from '@/lib/formatting/currency';
 
 const SHORT_MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
 const LONG_MONTH = new Intl.DateTimeFormat('en-US', {
@@ -132,6 +133,15 @@ export function formatPlainAmount(amount: string, currency: Currency): string {
   return formatExactCurrency(amount, currency).replace(CURRENCY_META[currency].symbol, '');
 }
 
+const SHORT_AMOUNT_CHARACTERS = 6;
+
+export function shortAmount(amount: string, currency: Currency): string {
+  const exact = formatPlainAmount(amount, currency);
+  return exact.length <= SHORT_AMOUNT_CHARACTERS
+    ? exact
+    : formatCurrency(amount, currency, { compact: true, symbol: false });
+}
+
 /** A grid figure in the primary currency: exact digits by default, thousands on request. */
 export function formatGridAmount(amount: string, currency: Currency, exact: boolean): string {
   return exact ? formatPlainAmount(amount, currency) : formatThousands(amount);
@@ -158,14 +168,18 @@ export function cellLabel(
   holding: Pick<ScheduleHolding, 'name' | 'owner_name' | 'currency'>,
   cell: ScheduleCell
 ): string {
-  const where = `${holding.name}, ${holding.owner_name}, ${longMonth(cell.month)}`;
+  return `${holding.name}, ${holding.owner_name}, ${monthLabel(holding.currency, cell)}`;
+}
+
+export function monthLabel(currency: Currency, cell: ScheduleCell): string {
+  const where = longMonth(cell.month);
   const unmatched =
     cell.unmatched_receipts > 0 ? `, ${unmatchedLabel(cell.unmatched_receipts)}` : '';
   if (!cell.held && cell.amount === null) return `${where}: not held${unmatched}`;
   const flags = `${cell.matures ? ', matures this month' : ''}${unmatched}`;
   if (cell.amount === null) return `${where}: no payment${flags}`;
   if (cell.basis === 'missed') {
-    const expected = cell.expected ? formatExactCurrency(cell.expected, holding.currency) : '';
+    const expected = cell.expected ? formatExactCurrency(cell.expected, currency) : '';
     return `${where}: expected ${expected}, nothing received${flags}`;
   }
   const when = cell.received_date
@@ -173,7 +187,140 @@ export function cellLabel(
     : cell.estimated_date
       ? `, estimated ${formatDay(cell.estimated_date)}`
       : '';
-  return `${where}: ${formatExactCurrency(cell.amount, holding.currency)} ${CELL_STATE_LABELS[cell.basis]}${when}${flags}`;
+  return `${where}: ${formatExactCurrency(cell.amount, currency)} ${CELL_STATE_LABELS[cell.basis]}${when}${flags}`;
+}
+
+export type MonthState = ScheduleCell['basis'] | 'not_held';
+
+export const MONTH_STATE_LABELS: Record<MonthState, string> = {
+  received: 'Received',
+  scheduled: 'Scheduled',
+  override: 'Edited by hand',
+  missed: 'Missed',
+  empty: 'No payment',
+  not_held: 'Not held',
+};
+
+export function monthState(cell: Pick<ScheduleCell, 'held' | 'amount' | 'basis'>): MonthState {
+  return !cell.held && cell.amount === null ? 'not_held' : cell.basis;
+}
+
+export function monthBarHeights(cells: ReadonlyArray<Pick<ScheduleCell, 'amount'>>): number[] {
+  const values = cells.map((cell) => Number(cell.amount ?? 0));
+  const max = Math.max(...values, 0);
+  return values.map((value) => (max === 0 ? 0 : (value / max) * 100));
+}
+
+const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? '' : 's'}`;
+
+function timeLeft(today: string, end: string): string {
+  let months = monthsBetween(monthOfDate(today), monthOfDate(end));
+  if (shiftDate(today, months) > end) months -= 1;
+  if (months < 1) return `${plural(daysBetween(today, end), 'day')} left`;
+  const years = Math.floor(months / 12);
+  const parts = [
+    years > 0 && plural(years, 'year'),
+    months % 12 > 0 && plural(months % 12, 'month'),
+  ];
+  return `${parts.filter(Boolean).join(' ')} left`;
+}
+
+export function termStatus(
+  holding: Pick<ScheduleHolding, 'purchase_date' | 'maturity_date' | 'disposed_on' | 'status'>,
+  today: string
+): { label: string; percent: number | null } {
+  const { purchase_date: bought, maturity_date: matures, disposed_on: sold } = holding;
+  const ended = (label: string) => ({ label, percent: null });
+  if (sold !== null && (matures === null || sold < matures)) {
+    return ended(`${sold > today ? 'Sale on' : 'Sold'} ${formatDay(sold)}`);
+  }
+  if (matures !== null && matures < today) return ended('Matured');
+  if (holding.status === 'closed') return ended('Account closed');
+  if (bought > today) return ended('Not started yet');
+  if (matures === null) return ended('Open-ended');
+  if (matures === today) return { label: 'Matures today', percent: 100 };
+  return {
+    label: timeLeft(today, matures),
+    percent: Math.floor((daysBetween(bought, today) / daysBetween(bought, matures)) * 100),
+  };
+}
+
+export type HoldingFact = [label: string, value: string];
+
+export function holdingFacts(holding: ScheduleHolding): HoldingFact[] {
+  const { payment_day: day, last_receipt_date: lastReceipt, payout_suggestion: payout } = holding;
+  const receiptDay =
+    day?.source === 'last_receipt' && lastReceipt ? ` (${formatDay(lastReceipt)})` : '';
+  const facts: HoldingFact[] = [
+    ['Owner', holding.owner_name],
+    ['Group', INSTRUMENT_GROUP_LABELS[holding.instrument_group]],
+    [
+      'Pays on',
+      day
+        ? `day ${day.day}, ${dateSourceLabel(day.source)}${receiptDay}. An estimate.`
+        : 'Not known: no payment date in the terms and no receipt yet',
+    ],
+    [
+      'Pays into',
+      holding.payout_account_name ??
+        (payout ? `Not set (receipts so far: ${payout.name})` : 'Not set'),
+    ],
+  ];
+  if (holding.first_payment_date) {
+    facts.push(['First payment', formatDay(holding.first_payment_date)]);
+  }
+  if (!holding.maturity_date) facts.push(['Matures', 'Open-ended']);
+  if (holding.disposed_on) facts.push(['Sold', formatDay(holding.disposed_on)]);
+  return facts;
+}
+
+export function monthFacts(holding: ScheduleHolding, cell: ScheduleCell): HoldingFact[] {
+  const money = (amount: string) => formatExactCurrency(amount, holding.currency);
+  const month = shortMonth(cell.month);
+  const explanation = computedExplanation(holding, cell);
+  const facts: HoldingFact[] = [];
+  if (cell.computed !== null && explanation) {
+    const amount = cell.computed === cell.expected ? '' : `${money(cell.computed)}: `;
+    facts.push([`${month} computed`, `${amount}${explanation}`]);
+  }
+  if (cell.override !== null && cell.basis !== 'override') {
+    facts.push([`${month} edited by hand`, money(cell.override)]);
+  }
+  if (cell.estimated_date && cell.estimated_date_source) {
+    facts.push([
+      `${month} estimate`,
+      `${formatDay(cell.estimated_date)}, ${dateSourceLabel(cell.estimated_date_source)}`,
+    ]);
+  }
+  return facts;
+}
+
+export function monthStatus(holding: ScheduleHolding, cell: ScheduleCell): string {
+  const expected =
+    cell.expected === null ? null : formatExactCurrency(cell.expected, holding.currency);
+  switch (monthState(cell)) {
+    case 'received': {
+      const when = `Received${cell.received_date ? ` ${formatDay(cell.received_date)}` : ''}`;
+      if (expected === null) return `${when}. Nothing was scheduled.`;
+      return Number(cell.expected) === Number(cell.amount)
+        ? when
+        : `${when}. The schedule said ${expected}.`;
+    }
+    case 'missed':
+      return `Missed: ${expected} was expected.`;
+    case 'scheduled':
+    case 'override': {
+      const edited = cell.basis === 'override' ? '. Edited by hand.' : '';
+      if (Number(cell.amount) === 0) return `No payment expected${edited}`;
+      const when = cell.estimated_date
+        ? `Expected around ${formatDay(cell.estimated_date)}`
+        : 'Scheduled';
+      const into = holding.payout_account_name ? ` into ${holding.payout_account_name}` : '';
+      return `${when}${into}${edited}`;
+    }
+    default:
+      return '';
+  }
 }
 
 /**
@@ -205,20 +352,11 @@ export const MONTH_PHASE_LABELS = {
   scheduled: { full: 'Scheduled', short: 'Sched.', words: 'scheduled' },
 } as const;
 
-const SHORT_FREQUENCY: Record<ScheduleHolding['frequency'], string> = {
-  monthly: 'monthly',
-  quarterly: 'quarterly',
-  semiannual: 'half-yearly',
-  annual: 'yearly',
-  at_maturity: 'at maturity',
-  manual: 'typed by hand',
-};
-
-/** "6.6% · half-yearly", short enough for the name column. */
-export function termsSummary(holding: ScheduleHolding): string {
-  const frequency = SHORT_FREQUENCY[holding.frequency];
-  if (!holding.coupon_rate_pct) return frequency;
-  return `${Number(Number(holding.coupon_rate_pct).toFixed(2))}% · ${frequency}`;
+export function principalAndRate(holding: ScheduleHolding): string {
+  const principal = formatExactCurrency(holding.principal, holding.currency);
+  return holding.coupon_rate_pct
+    ? `${principal} at ${holding.coupon_rate_pct}% a year`
+    : `${principal}, no rate set`;
 }
 
 /** A foreign-currency figure in the grid: exact by default, whole units in the thousands view. */

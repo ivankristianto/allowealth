@@ -1,0 +1,27 @@
+---
+import { ChevronDown } from '@lucide/astro';
+
+export interface Props {
+  label: string;
+  hint?: string;
+  open?: boolean;
+  'data-testid'?: string;
+}
+
+const { label, hint, open = false, 'data-testid': testId } = Astro.props;
+---
+
+<details class="group/fold border-t border-edge" open={open} data-testid={testId}>
+  <summary class="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+    <span class="flex-1">{label}</span>
+    {hint && <span class="font-normal text-ink-muted">{hint}</span>}
+    <ChevronDown
+      size={18}
+      class="shrink-0 text-ink-muted transition-transform duration-150 group-open/fold:rotate-180 motion-reduce:transition-none"
+      aria-hidden="true"
+    />
+  </summary>
+  <div class="pb-4">
+    <slot />
+  </div>
+</details>

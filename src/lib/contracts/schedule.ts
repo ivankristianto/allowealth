@@ -269,6 +269,7 @@ export interface ScheduleYearResponse {
   year: number;
   currency: Currency;
   current_month: string;
+  today: string;
   /**
    * `before_records`: a past month from before the workspace's first record. `receipts`: whether
    * the month's paying cells are all received, some of them, or none.

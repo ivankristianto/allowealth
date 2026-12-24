@@ -30,10 +30,6 @@ export function resolvePlacement(dataset: { placement?: string }): Placement {
   return (dataset.placement as Placement | undefined) ?? 'bottom-start';
 }
 
-/**
- * Fixed-position offsets for a panel whose margin box is `panel`, flipped to the other side
- * when it would leave the viewport and clamped inside it horizontally.
- */
 export function computePosition(
   trigger: Box,
   panel: { width: number; height: number },
@@ -50,6 +46,12 @@ export function computePosition(
   let top = side === 'bottom' ? below : above;
   if (side === 'bottom' && !fitsBelow && fitsAbove) top = above;
   if (side === 'top' && !fitsAbove && fitsBelow) top = below;
+  if (!fitsBelow && !fitsAbove) {
+    top = Math.max(
+      VIEWPORT_MARGIN,
+      Math.min(top, viewport.height - VIEWPORT_MARGIN - panel.height)
+    );
+  }
 
   const preferred = align === 'start' ? trigger.left : trigger.right - panel.width;
   const maxLeft = viewport.width - VIEWPORT_MARGIN - panel.width;
@@ -115,6 +117,10 @@ function onBeforeToggle(event: Event): void {
 
 function onToggle(event: Event): void {
   const panel = event.target;
+  if (panel instanceof HTMLDetailsElement && panel.closest(OPEN_PANEL_SELECTOR)) {
+    schedulePlacement();
+    return;
+  }
   if (!(panel instanceof HTMLElement) || !panel.matches(PANEL_SELECTOR)) return;
   if ((event as ToggleEvent).newState !== 'open') return;
   place(panel);

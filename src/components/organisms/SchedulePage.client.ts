@@ -82,28 +82,104 @@ async function send(
   return response.ok ? null : errorMessage(response, failure);
 }
 
-async function openCell(dialog: HTMLDialogElement, cell: HTMLElement): Promise<void> {
+type EntryControl = HTMLInputElement | HTMLSelectElement;
+
+const entriesOf = (body: HTMLElement) =>
+  Array.from(
+    body.querySelectorAll<EntryControl>(
+      ':is([data-override-form], [data-payment-form]) :is(input, select)'
+    )
+  );
+
+export function unsavedEntry(body: HTMLElement): EntryControl | undefined {
+  return entriesOf(body).find((control) => control.value !== control.dataset.loadedValue);
+}
+
+let latestCellRequest = 0;
+
+async function loadCell(body: HTMLElement, accountId: string, month: string): Promise<boolean> {
+  const request = ++latestCellRequest;
+  try {
+    const html = await fetchPartial('/api/schedule/cell', {
+      params: { account_id: accountId, month },
+    });
+    if (request !== latestCellRequest) return false;
+    replaceWithSanitizedHtml(body, html);
+    wireCellAmounts(body);
+    return true;
+  } catch (error) {
+    if (request !== latestCellRequest) return false;
+    throw error;
+  }
+}
+
+const cellFailure = (error: unknown) =>
+  error instanceof PartialRequestError ? error.message : 'This month could not be loaded.';
+
+async function openCell(
+  dialog: HTMLDialogElement,
+  cell: HTMLElement,
+  returnFocusTo: HTMLElement
+): Promise<void> {
   const body = dialog.querySelector<HTMLElement>('[data-cell-body]');
   const loading = dialog.querySelector<HTMLElement>('[data-cell-loading]');
   if (!body || !loading) return;
   body.replaceChildren();
+  body.inert = false;
   loading.hidden = false;
-  cell.focus();
+  returnFocusTo.focus();
   dialog.showModal();
   try {
-    const html = await fetchPartial('/api/schedule/cell', {
-      params: { account_id: cell.dataset.accountId ?? '', month: cell.dataset.month ?? '' },
-    });
-    replaceWithSanitizedHtml(body, html);
-    wireCellAmounts(body);
+    if (!(await loadCell(body, cell.dataset.accountId ?? '', cell.dataset.month ?? ''))) return;
   } catch (error) {
-    const message =
-      error instanceof PartialRequestError ? error.message : 'This month could not be loaded.';
     dialog.close();
-    addToast(message, 'error');
-  } finally {
-    loading.hidden = true;
+    addToast(cellFailure(error), 'error');
   }
+  loading.hidden = true;
+}
+
+const monthBar = (body: HTMLElement, month: string) =>
+  body.querySelector<HTMLElement>(`[data-holding-month][data-month="${month}"]`);
+
+export async function switchMonth(
+  body: HTMLElement,
+  month: string,
+  { discard = false } = {}
+): Promise<void> {
+  const editor = body.querySelector<HTMLElement>('[data-schedule-editor]');
+  const unsaved = body.querySelector<HTMLElement>('[data-unsaved]');
+  const failed = body.querySelector<HTMLElement>('[data-switch-error]');
+  if (!editor || !unsaved || !failed || editor.dataset.month === month) return;
+  failed.hidden = true;
+  if (!discard && unsavedEntry(body)) {
+    unsaved.dataset.month = month;
+    unsaved.hidden = false;
+    unsaved.querySelector<HTMLElement>('[data-unsaved-keep]')?.focus();
+    return;
+  }
+  const top = monthBar(body, month)?.getBoundingClientRect().top ?? 0;
+  body.inert = true;
+  try {
+    if (!(await loadCell(body, editor.dataset.accountId ?? '', month))) return;
+  } catch (error) {
+    failed.textContent = cellFailure(error);
+    failed.hidden = false;
+  }
+  body.inert = false;
+  const bar = monthBar(body, month);
+  const scroller = body.querySelector<HTMLElement>('[data-cell-scroll]');
+  if (!bar || !scroller) return;
+  bar.focus({ preventScroll: true });
+  scroller.scrollTop += bar.getBoundingClientRect().top - top;
+}
+
+function keepEditing(body: HTMLElement): void {
+  const unsaved = body.querySelector<HTMLElement>('[data-unsaved]');
+  if (unsaved) unsaved.hidden = true;
+  const entry = unsavedEntry(body);
+  const fold = entry?.closest('details');
+  if (fold) fold.open = true;
+  entry?.focus();
 }
 
 export function wireCellAmounts(body: HTMLElement): void {
@@ -113,6 +189,7 @@ export function wireCellAmounts(body: HTMLElement): void {
   body
     .querySelectorAll<HTMLInputElement>('form input[name="amount"]')
     .forEach((input) => storedAmountInput(input, currency));
+  entriesOf(body).forEach((control) => (control.dataset.loadedValue = control.value));
 }
 
 function editorOf(element: Element): HTMLElement | null {
@@ -596,7 +673,22 @@ function initSchedulePage(signal: AbortSignal): void {
     (event) => {
       const target = event.target as HTMLElement;
       const cell = target.closest<HTMLElement>('[data-schedule-cell]');
-      if (cell && cellDialog) return void openCell(cellDialog, cell);
+      if (cell && cellDialog) return void openCell(cellDialog, cell, cell);
+      const cellBody = target.closest<HTMLElement>('[data-cell-body]');
+      const bar = target.closest<HTMLElement>('[data-holding-month]');
+      if (bar && cellBody) return void switchMonth(cellBody, bar.dataset.month ?? '');
+      if (bar && cellDialog) {
+        const panel = bar.closest<HTMLElement>('[popover]');
+        const opener = page.querySelector<HTMLElement>(`[popovertarget="${panel?.id}"]`);
+        panel?.hidePopover();
+        return void openCell(cellDialog, bar, opener ?? bar);
+      }
+      if (cellBody && target.closest('[data-unsaved-keep]')) return keepEditing(cellBody);
+      const discard = target.closest('[data-unsaved-discard]');
+      if (cellBody && discard) {
+        const month = discard.closest<HTMLElement>('[data-unsaved]')?.dataset.month ?? '';
+        return void switchMonth(cellBody, month, { discard: true });
+      }
       const toggle = target.closest<HTMLElement>('[data-schedule-group-toggle]');
       if (toggle && table) return toggleGroup(toggle, table);
       const edit = target.closest<HTMLElement>('[data-schedule-edit], [data-schedule-add]');
@@ -641,19 +733,6 @@ function initSchedulePage(signal: AbortSignal): void {
   for (const type of ['change', 'pointerdown', 'keydown']) {
     document.addEventListener(type, markChosen, { signal });
   }
-  // Toggle events do not bubble. A terms panel taller than its cap says that it scrolls.
-  document.addEventListener(
-    'toggle',
-    (event) => {
-      const panel = event.target;
-      if (!(panel instanceof HTMLElement) || !panel.matches('[data-holding-facts]:popover-open')) {
-        return;
-      }
-      const more = panel.querySelector<HTMLElement>('[data-facts-more]');
-      if (more) more.hidden = panel.scrollHeight <= panel.clientHeight + 1;
-    },
-    { signal, capture: true }
-  );
 }
 
 export function initSchedule(): void {

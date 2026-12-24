@@ -45,13 +45,21 @@ Bonds pay equal amounts each period. Time deposits, payments at maturity and a s
 
 For the current month on, a scheduled payment shows an estimated date, marked `~` in the grid and "est." on a phone. The day comes from the first payment date, or from the last payment you linked. A payment that has arrived shows the day it arrived instead, without the `~` (in the grid for the current month only, on a phone for every month).
 
+## See one holding
+
+Select a month of a holding, or on a larger screen the holding's name, to see its year as twelve bars. A filled bar is a payment received, an outlined bar is one still scheduled, and a triangle marks a payment that was missed. Below the bars are the year's income and the time left until the holding matures. **More details** has the rest of the terms.
+
+Select a bar to open that month. If you typed something and have not saved it, you are asked before the month changes.
+
+To replace the computed amount of a month that is not over, open **Edit the amount**, type the amount and select **Save Amount**. **Reset to Computed** brings the computed amount back.
+
 ## Record a payment
 
 When this month's or last month's payment is still expected, open the month and fill in **Record the payment**: the amount, the date it arrived, the account it landed in and a passive income category. It is saved as one income transaction linked to the holding, the same as recording it from the Recurring page.
 
 ## Link a payment
 
-Open a month to see the transactions that can pay it, then link the right one. A transaction can be linked when:
+Open a past month, then **Receipts**, to see the transactions that can pay it, and link the right one. The list is already open when a payment was missed. A transaction can be linked when:
 
 - it is income in a category set to passive income,
 - it is in the same currency as the holding,
