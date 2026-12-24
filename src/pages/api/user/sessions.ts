@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { minLength, object, pipe, string } from 'valibot';
+import { listActiveUserSessions } from '@/lib/auth/active-sessions';
 import { auth } from '@/lib/auth/server';
 import { successResponse, errorResponse, validateBody, isValidationError } from '@/lib/api-utils';
 import {
@@ -36,9 +37,7 @@ export const GET: APIRoute = async (context) => {
     const currentToken = context.locals.session?.token;
     if (!currentToken) return errorResponse('Unauthorized', 401);
 
-    const rawSessions = await auth.api.listSessions({
-      headers: context.request.headers,
-    });
+    const rawSessions = await listActiveUserSessions(user.id);
 
     const sessions = SessionManagementService.listForUser(rawSessions, currentToken);
 
@@ -87,11 +86,9 @@ export const DELETE: APIRoute = async (context) => {
     }
 
     // Look up sessions to find the token for the given ID
-    const rawSessions = await auth.api.listSessions({
-      headers: context.request.headers,
-    });
+    const rawSessions = await listActiveUserSessions(user.id);
 
-    const target = rawSessions.find((s: { id: string }) => s.id === validation.data.id);
+    const target = rawSessions.find((s) => s.id === validation.data.id);
     if (!target) {
       return errorResponse('Session not found', 404);
     }

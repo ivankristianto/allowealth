@@ -65,7 +65,7 @@ const hasHeaderAction = Astro.slots.has('header-action');
         </div>
       </div>
       {hasHeaderAction && (
-        <div>
+        <div class="has-[>[hidden]]:hidden">
           <slot name="header-action" />
         </div>
       )}

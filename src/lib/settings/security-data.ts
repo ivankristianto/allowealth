@@ -1,5 +1,6 @@
 /** Server loaders for the sign-in, apps and activity settings sections, keyed on the user id. */
 
+import { listActiveUserSessions } from '@/lib/auth/active-sessions';
 import { auth } from '@/lib/auth/server';
 import { isTwoFactorEnabled } from '@/lib/auth/two-factor-status';
 import type { NormalizedSession } from '@/lib/auth/types';
@@ -149,15 +150,14 @@ export async function loadAppPasswords(
 }
 
 export async function loadSessions(
-  headers: Headers,
+  userId: string,
   currentToken: string
-): Promise<NormalizedSession[]> {
+): Promise<NormalizedSession[] | null> {
   try {
-    const rawSessions = await auth.api.listSessions({ headers });
-    return SessionManagementService.listForUser(rawSessions, currentToken);
+    return SessionManagementService.listForUser(await listActiveUserSessions(userId), currentToken);
   } catch (err) {
     logError('Failed to list sessions', err);
-    return [];
+    return null;
   }
 }
 

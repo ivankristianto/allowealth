@@ -53,27 +53,30 @@ export class SessionManagementService {
 // ---------------------------------------------------------------------------
 
 const BROWSER_PATTERNS: [RegExp, string][] = [
-  [/Edg(?:e|A)?\//, 'Edge'],
+  [/Edg(?:e|A|iOS)?\//, 'Edge'],
   [/OPR\/|Opera\//, 'Opera'],
-  [/Chrome\//, 'Chrome'],
-  [/Firefox\//, 'Firefox'],
+  [/(?:Chrome|CriOS)\//, 'Chrome'],
+  [/(?:Firefox|FxiOS)\//, 'Firefox'],
   [/Safari\//, 'Safari'],
 ];
 
-const OS_PATTERNS: [RegExp, string][] = [
+const DEVICE_PATTERNS: [RegExp, string][] = [
+  [/iPod/, 'iPod'],
+  [/iPhone/, 'iPhone'],
+  [/iPad/, 'iPad'],
+  [/Android/, 'Android'],
+  [/CrOS/, 'ChromeOS'],
   [/Windows/, 'Windows'],
   [/Macintosh|Mac OS X/, 'macOS'],
   [/Linux/, 'Linux'],
-  [/Android/, 'Android'],
-  [/iPhone|iPad|iPod/, 'iOS'],
-  [/CrOS/, 'ChromeOS'],
 ];
 
 function parseDeviceLabel(userAgent: string | null | undefined): string {
   if (!userAgent) return 'Unknown device';
 
-  const browser = BROWSER_PATTERNS.find(([re]) => re.test(userAgent))?.[1] ?? 'Unknown browser';
-  const os = OS_PATTERNS.find(([re]) => re.test(userAgent))?.[1];
+  const browser = BROWSER_PATTERNS.find(([re]) => re.test(userAgent))?.[1];
+  const device = DEVICE_PATTERNS.find(([re]) => re.test(userAgent))?.[1];
 
-  return os ? `${browser} on ${os}` : browser;
+  if (browser && device) return `${browser} on ${device}`;
+  return browser ?? device ?? 'Unknown browser';
 }

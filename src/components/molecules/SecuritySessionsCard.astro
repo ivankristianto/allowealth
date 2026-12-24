@@ -12,11 +12,11 @@ import SecuritySessionsListPartial from '@/components/partials/SecuritySessionsL
 import type { NormalizedSession } from '@/lib/auth/types';
 
 export interface Props {
-  sessions: NormalizedSession[];
+  sessions: NormalizedSession[] | null;
 }
 
 const { sessions } = Astro.props;
-const hasOtherSessions = sessions.some((s) => !s.isCurrent);
+const hasOtherSessions = sessions?.some((s) => !s.isCurrent) ?? false;
 ---
 
 <SecurityCard
@@ -27,22 +27,36 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
 >
   <Smartphone slot="icon" size={20} class="stroke-current" aria-hidden="true" />
 
-  {hasOtherSessions && (
-    <span slot="header-action">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        data-revoke-all-sessions
-        className="max-lg:min-h-11 text-danger border-danger/30 hover:bg-danger/10"
-      >
-        Revoke All Others
-      </Button>
-    </span>
-  )}
+  <span slot="header-action" data-revoke-all-action hidden={!hasOtherSessions}>
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      data-revoke-all-sessions
+      className="max-lg:min-h-11 text-danger border-danger/30 hover:bg-danger/10"
+    >
+      Revoke All Others
+    </Button>
+  </span>
 
-  <div data-sessions-list>
-    <SecuritySessionsListPartial sessions={sessions} />
+  <div>
+    <div data-sessions-list tabindex="-1" class="outline-none" hidden={!sessions}>
+      {sessions && <SecuritySessionsListPartial sessions={sessions} />}
+    </div>
+    <div
+      class="flex items-center justify-between gap-3 rounded-lg border border-edge bg-surface-raised px-3 py-1 text-sm"
+      data-sessions-error
+      hidden={sessions !== null}
+    >
+      <span role="alert">Your sessions could not be loaded.</span>
+      <button
+        type="button"
+        class="min-h-11 shrink-0 font-bold whitespace-nowrap underline underline-offset-2"
+        data-retry-sessions
+      >
+        Try again
+      </button>
+    </div>
   </div>
 
   <!-- Revoke Single Session Confirmation Modal -->
@@ -110,11 +124,10 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
 </SecurityCard>
 
 <script>
-  import { addToast } from '@/lib/stores/toastStore';
+  import { addToast, removeToast } from '@/lib/stores/toastStore';
   import { getCsrfHeaders } from '@/lib/csrf-client';
   import { setButtonLoading } from '@/lib/client-utils';
-  import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
-  import { fetchPartial } from '@/lib/islands/fetch-partial.client';
+  import { refreshSessionList } from '@/components/molecules/security-sessions.client';
 
   const initializedCards = new WeakSet<Element>();
 
@@ -134,8 +147,19 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
         '[data-confirm-revoke-all]'
       );
       const revokeAllBtn = card.querySelector<HTMLButtonElement>('[data-revoke-all-sessions]');
+      const retryBtn = card.querySelector<HTMLButtonElement>('[data-retry-sessions]');
 
       if (!listContainer || !revokeModal || !revokeLabelEl || !confirmRevokeBtn) return;
+
+      let retryToast: string | undefined;
+      retryBtn?.addEventListener('click', async () => {
+        if (retryToast) removeToast(retryToast);
+        setButtonLoading(retryBtn, true);
+        const loaded = await refreshSessionList(card);
+        setButtonLoading(retryBtn, false);
+        retryToast = loaded ? undefined : addToast('Your sessions could not be loaded.', 'error');
+        (loaded ? listContainer : retryBtn).focus();
+      });
 
       card.addEventListener('click', (e) => {
         const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-revoke-session]');
@@ -182,7 +206,7 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
           // If only current session remains, refresh to update UI
           const remaining = listContainer.querySelectorAll('[data-session-item]');
           if (remaining.length <= 1) {
-            await refreshSessionList(listContainer);
+            await refreshSessionList(card);
           }
         } catch (err) {
           const message = err instanceof Error ? err.message : 'Failed to revoke session';
@@ -217,7 +241,7 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
 
             addToast('All other sessions revoked', 'success');
             revokeAllModal.close();
-            await refreshSessionList(listContainer);
+            await refreshSessionList(card);
           } catch (err) {
             const message = err instanceof Error ? err.message : 'Failed to revoke sessions';
             addToast(message, 'error');
@@ -227,14 +251,6 @@ const hasOtherSessions = sessions.some((s) => !s.isCurrent);
         });
       }
     });
-  }
-
-  async function refreshSessionList(container: HTMLElement) {
-    try {
-      replaceWithSanitizedHtml(container, await fetchPartial('/api/user/sessions'));
-    } catch (err) {
-      console.warn('[sessions] Failed to refresh session list', err);
-    }
   }
 
   document.addEventListener('DOMContentLoaded', initSessionsCard);
