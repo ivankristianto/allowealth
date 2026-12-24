@@ -10,7 +10,6 @@ export interface ActivityBar extends ActivityDay {
   isCut: boolean;
 }
 
-const MAX_CUT_DAYS = 3;
 const MIN_CUT_TOTAL = 40;
 const CUT_RATIO = 4;
 const CUT_HEIGHT = 100;
@@ -18,7 +17,7 @@ const TALLEST_WHOLE_BAR = 70;
 
 function cutDayCount(totals: number[]): number {
   const busiest = totals.filter((total) => total > 0).sort((a, b) => b - a);
-  for (let count = MAX_CUT_DAYS; count > 0; count -= 1) {
+  for (let count = Math.floor(busiest.length / 2); count > 0; count -= 1) {
     const next = busiest[count];
     const smallestCut = busiest[count - 1];
     if (next && smallestCut >= MIN_CUT_TOTAL && smallestCut > next * CUT_RATIO) return count;

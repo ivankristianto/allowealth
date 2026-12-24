@@ -67,6 +67,18 @@ describe('activityDetail', () => {
     }
   });
 
+  test('says when an app password got other access or another name', () => {
+    const before = { name: 'Agent', permissions: ['transactions:read'], limits: {} };
+    const wider = { ...before, permissions: ['transactions:read', 'transactions:delete'] };
+
+    expect(activityDetail(record('update', 'app_password', wider, before))).toBe(
+      'Agent: changed access'
+    );
+    expect(
+      activityDetail(record('update', 'app_password', { ...before, name: 'Helper' }, before))
+    ).toBe('Agent is now Helper');
+  });
+
   test('names changed fields without their stored ids', () => {
     expect(
       activityDetail(

@@ -10,12 +10,12 @@ describe('activityBars', () => {
   const cases: Array<[string, number[], number[]]> = [
     ['one import day', [3, 18, 1700, 9], [1700]],
     ['two busy days', [3, 900, 1700, 9], [900, 1700]],
-    ['three busy days', [300, 900, 1700, 9], [300, 900, 1700]],
+    ['four busy days', [500, 520, 480, 510, 5, 3, 8, 6], [500, 520, 480, 510]],
     ['ordinary days', [1, 12, 30, 35, 5], []],
     ['a lone busy day', [0, 1700, 0], []],
     ['a steady climb', [40, 100, 160], []],
     ['exactly four times the next day', [10, 40], []],
-    ['more busy days than the limit', [2, 500, 500, 500, 500], []],
+    ['mostly busy days', [2, 500, 500, 500, 500], []],
     ['no activity', [0, 0], []],
   ];
   for (const [name, totals, expected] of cases) {

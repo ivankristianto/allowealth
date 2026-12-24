@@ -58,9 +58,12 @@ const rowClass = 'flex min-h-14 items-center gap-3 py-2';
 <section
   id="recent-activity"
   class="scroll-mt-24 space-y-3"
-  aria-label="Activity"
+  aria-labelledby="recent-activity-title"
   data-testid="recent-activity-card"
 >
+  <h2 id="recent-activity-title" class="sr-only">
+    Activity
+  </h2>
   {tokenName !== null && (
     <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-raised px-3 py-2 text-sm">
       <span class="min-w-0 wrap-anywhere text-ink">

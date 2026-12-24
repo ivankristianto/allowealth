@@ -32,6 +32,11 @@ const hasNoActivity =
   ) : (
     <>
       {overview && <SecurityActivityOverview overview={overview} today={today} />}
+      {!overview && !view.tokenId && (
+        <p class="card border border-edge bg-surface p-4 text-sm text-ink" role="alert">
+          Could not load the overview. Reload the page to try again.
+        </p>
+      )}
       <SecurityActivityList page={page} view={view} tokenName={tokenName} today={today} />
     </>
   )}

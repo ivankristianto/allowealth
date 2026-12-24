@@ -1,5 +1,19 @@
 import { type Database, type IDatabase, getActiveSchema } from '@/db';
-import { and, count, desc, eq, gte, inArray, lt, lte, ne, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  lte,
+  max,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
 import type { ActivityDay } from '@/lib/security-activity/day-chart';
@@ -198,6 +212,11 @@ export class AuditLogService {
     ];
   }
 
+  private get appIdentity(): SQL<string | null> {
+    const { auditLogs } = this.schema;
+    return sql`CASE WHEN ${auditLogs.actor_token_kind} = 'app_password' THEN ${auditLogs.actor_token_id} ELSE ${auditLogs.actor_token_name} END`;
+  }
+
   private readEvents(conditions: SQL[], limit: number) {
     const { auditLogs } = this.schema;
     return this.db
@@ -209,6 +228,7 @@ export class AuditLogService {
         oldValue: auditLogs.old_value,
         newValue: auditLogs.new_value,
         actorTokenKind: auditLogs.actor_token_kind,
+        appIdentity: this.appIdentity,
         actorTokenName: auditLogs.actor_token_name,
       })
       .from(auditLogs)
@@ -239,7 +259,7 @@ export class AuditLogService {
           cursor,
           day: getCurrentDateISO(timeZone, row.createdAt),
           kind: activityKind(row),
-          actor: isApp ? `app:${row.actorTokenName ?? UNNAMED_APP}` : 'you',
+          actor: isApp ? `app:${row.appIdentity ?? UNNAMED_APP}` : 'you',
           actorName: isApp ? (row.actorTokenName ?? UNNAMED_APP) : 'You',
         };
       }
@@ -320,7 +340,9 @@ export class AuditLogService {
       .select({
         day: dayIndex.as('day_index'),
         isApp: isApp.as('is_app'),
+        app: this.appIdentity.as('app_identity'),
         name: auditLogs.actor_token_name,
+        latest: max(auditLogs.created_at),
         total: count(),
       })
       .from(auditLogs)
@@ -332,15 +354,16 @@ export class AuditLogService {
           notInArray(auditLogs.action, NOT_A_CHANGE)
         )
       )
-      .groupBy(sql`day_index`, sql`is_app`, auditLogs.actor_token_name);
+      .groupBy(sql`day_index`, sql`is_app`, sql`app_identity`)
+      .orderBy(max(auditLogs.created_at));
 
     const days = dates.map((date) => ({ date, you: 0, apps: 0 }));
-    const appNames = new Set<string>();
+    const appNames = new Map<string | null, string>();
     for (const row of rows) {
       days[row.day][row.isApp ? 'apps' : 'you'] += row.total;
-      if (row.isApp) appNames.add(row.name ?? UNNAMED_APP);
+      if (row.isApp) appNames.set(row.app, row.name ?? UNNAMED_APP);
     }
-    return { days, appNames: [...appNames].sort() };
+    return { days, appNames: [...new Set(appNames.values())].sort() };
   }
 
   async recentlyBlocked(
@@ -349,7 +372,12 @@ export class AuditLogService {
   ): Promise<BlockedRequests> {
     const { auditLogs } = this.schema;
     const rows = await this.db
-      .select({ name: auditLogs.actor_token_name, total: count() })
+      .select({
+        app: this.appIdentity.as('app_identity'),
+        name: auditLogs.actor_token_name,
+        latest: max(auditLogs.created_at),
+        total: count(),
+      })
       .from(auditLogs)
       .where(
         and(
@@ -358,11 +386,11 @@ export class AuditLogService {
           gte(auditLogs.created_at, new Date(now.getTime() - BLOCKED_WINDOW_MS))
         )
       )
-      .groupBy(auditLogs.actor_token_name)
+      .groupBy(sql`app_identity`)
       .orderBy(desc(count()), auditLogs.actor_token_name);
     return {
       count: rows.reduce((sum, row) => sum + row.total, 0),
-      appNames: rows.map((row) => row.name ?? UNNAMED_APP),
+      appNames: [...new Set(rows.map((row) => row.name ?? UNNAMED_APP))],
     };
   }
 

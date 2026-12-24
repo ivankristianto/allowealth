@@ -192,6 +192,13 @@ function describeChangedFields(before: StoredValue, after: StoredValue): string 
   return description ? `${description}: ${names.toLowerCase()}` : names;
 }
 
+function describeNamedUpdate(before: StoredValue, after: StoredValue): string | null {
+  const [oldName, newName] = [textOf(before.name), textOf(after.name)];
+  const name = oldName && newName && oldName !== newName ? `${oldName} is now ${newName}` : newName;
+  const changes = describeChangedFields({ ...before, name: after.name }, after);
+  return name && changes ? `${name}: ${changes.toLowerCase()}` : (name ?? changes);
+}
+
 export function activityDetail(record: AuditRecord): string | null {
   const before = parseStoredValue(record.oldValue);
   const after = parseStoredValue(record.newValue);
@@ -202,9 +209,8 @@ export function activityDetail(record: AuditRecord): string | null {
   if (activityKind(record) === CSV_IMPORT_KIND) {
     return `${Number(value.imported) || 0} added, ${Number(value.skipped) || 0} skipped`;
   }
-  if (record.action === 'update' && record.entityType === 'passkey') {
-    const [oldName, newName] = [textOf(before?.name), textOf(value.name)];
-    return oldName && newName ? `${oldName} is now ${newName}` : newName;
+  if (record.action === 'update' && ['passkey', 'app_password'].includes(record.entityType)) {
+    return describeNamedUpdate(before ?? {}, value);
   }
   if (record.action === 'theme_change') return textOf(value.theme);
   if (record.action === 'recurring_occurrence.skip') return textOf(value.skip_reason);

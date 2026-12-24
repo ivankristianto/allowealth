@@ -320,6 +320,24 @@ describe('AuditLogService', () => {
       expect(appNames).toEqual(['Agent']);
     });
 
+    test('a renamed app password stays one app, under its newest name', async () => {
+      const agent = { entityType: 'app_password', actorTokenId: 'pat_agent' };
+      for (const [action, day, actorTokenName] of [
+        ['create', 1, 'Zed'],
+        ['create', 2, 'Agent'],
+        ['token_denied', 1, 'Zed'],
+        ['token_denied', 2, 'Agent'],
+      ] as const) {
+        insertAuditLog({ ...agent, action, actorTokenName, createdAt: minutesAgo(day * 1440) });
+      }
+
+      expect((await auditLogService.dailyChanges(scope, NOW)).appNames).toEqual(['Zed']);
+      expect(await auditLogService.recentlyBlocked(scope, NOW)).toEqual({
+        count: 2,
+        appNames: ['Zed'],
+      });
+    });
+
     test('counts blocked requests of the last 7 days', async () => {
       const denied = {
         action: 'token_denied',
