@@ -1,6 +1,6 @@
 import { FILTERS_RESET_EVENT } from '@/lib/constants/events';
 import { LG_MEDIA_QUERY } from '@/lib/constants/breakpoints';
-import { computePosition } from '@/lib/ui/popover.client';
+import { computePosition, readViewport } from '@/lib/ui/popover.client';
 import { countActiveSheetFilters } from '@/lib/utils/transaction-filter-chips';
 
 const PANEL_GAP = 8;
@@ -54,11 +54,12 @@ function placeUnder(dialog: HTMLDialogElement, trigger: HTMLElement): void {
   }
   const box = trigger.getBoundingClientRect();
   const top = box.bottom + PANEL_GAP;
-  dialog.style.maxHeight = `${window.innerHeight - top - PANEL_GAP}px`;
+  const viewport = readViewport();
+  dialog.style.maxHeight = `${viewport.height - viewport.insetBottom - top - PANEL_GAP}px`;
   const { left } = computePosition(
     box,
     { width: dialog.offsetWidth, height: 0 },
-    { width: document.documentElement.clientWidth, height: window.innerHeight },
+    viewport,
     'bottom-end'
   );
   dialog.style.inset = `${Math.round(top)}px auto auto ${left}px`;

@@ -213,7 +213,7 @@ const memberName = (id: string) => members.find((member) => member.id === id)?.n
 
   <dialog
     id="transaction-filter-sheet"
-    class="modal modal-sheet lg:m-0 lg:w-[min(48rem,calc(100vw-2rem))] lg:max-w-none lg:max-h-[calc(100dvh-8rem)] lg:rounded-xl lg:border lg:border-edge lg:[translate:none] lg:backdrop:bg-transparent"
+    class="modal modal-sheet pb-0 lg:m-0 lg:w-[min(48rem,calc(100vw-2rem))] lg:max-w-none lg:max-h-[calc(100dvh-8rem)] lg:rounded-xl lg:border lg:border-edge lg:[translate:none] lg:backdrop:bg-transparent"
     aria-labelledby="transaction-filter-sheet-title"
     data-backdrop-close
     data-filter-sheet
@@ -324,7 +324,7 @@ const memberName = (id: string) => members.find((member) => member.id === id)?.n
         )}
       </div>
 
-      <div class="sticky bottom-0 -mx-4 mt-2 flex gap-2 border-t border-edge-subtle bg-surface px-4 pb-4 pt-3 sm:-mx-6 sm:px-6 sm:pb-6 lg:-mx-4 lg:mt-0 lg:px-4 lg:pb-4">
+      <div class="sticky bottom-0 -mx-4 mt-2 flex gap-2 border-t border-edge-subtle bg-surface px-4 pb-[calc(1rem+var(--app-safe-bottom))] pt-3 sm:-mx-6 sm:px-6 sm:pb-[calc(1.5rem+var(--app-safe-bottom))] lg:-mx-4 lg:mt-0 lg:px-4 lg:pb-4">
         <button
           type="button"
           class="button button-ghost min-h-11 flex-1 rounded-xl lg:min-h-9 lg:flex-none"

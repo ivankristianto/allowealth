@@ -39,13 +39,13 @@ The sidebar is 256px wide (visible at `lg:` 1024px). Use this mapping when conve
 
 ### When to Use Container Queries
 
-| Use container queries (`@`) | Use viewport breakpoints             |
-| --------------------------- | ------------------------------------ |
-| Component grids and layouts | Sidebar show/hide (`lg:drawer-open`) |
-| Card padding and spacing    | MainLayout chrome (`px-4 lg:px-6`)   |
-| Show/hide within components | Navigation bar visibility            |
-| Table ↔ card switching      | Top-level page structure             |
-| Typography scaling in cards | —                                    |
+| Use container queries (`@`) | Use viewport breakpoints               |
+| --------------------------- | -------------------------------------- |
+| Component grids and layouts | Sidebar show/hide (`lg:drawer-open`)   |
+| Card padding and spacing    | MainLayout chrome (`APP_GUTTER_CLASS`) |
+| Show/hide within components | Navigation bar visibility              |
+| Table ↔ card switching      | Top-level page structure               |
+| Typography scaling in cards | —                                      |
 
 ### Rules
 
@@ -129,7 +129,7 @@ MainLayout owns the page width. The header row and `<main>` share one gutter (`A
 - **Row actions:** a tap on a transaction row opens its actions as a `.modal-sheet` dialog (`showModal()`), with focus returned to the row's trigger on close. From lg the Transactions page, an account's page and the Dashboard dock the same content in an `<aside>` beside the list instead (`TransactionRowPanel.astro`).
 - **Bottom-anchored bars** (bulk actions) sit at `bottom-(--app-bottom-nav-h)` so the tab bar never covers them. `scroll-padding` on `<html>` keeps focused content clear of the header and the tab bar.
 
-- **Safe areas:** pages render with `viewport-fit=cover`, so an element pinned to a screen edge must add the matching `--app-safe-top`, `--app-safe-right`, `--app-safe-bottom` or `--app-safe-left` (`globals.css`). `--app-header-top` and `--app-bottom-nav-h` already include them, and so do `.modal`, `.modal-sheet` and `Drawer`; content inside those adds none.
+- **Safe areas:** pages render with `viewport-fit=cover`, so an element pinned to a screen edge must add the matching `--app-safe-top`, `--app-safe-right`, `--app-safe-bottom` or `--app-safe-left` (`globals.css`). `--app-header-top` and `--app-bottom-nav-h` already include them, and so do `.modal`, `.modal-sheet` and `Drawer`; content inside those adds none. A sheet with a sticky footer sets `pb-0` and pads the footer by `--app-safe-bottom` instead, as in `TransactionFiltersBar`.
 
 **Do NOT add extra horizontal padding on mobile** - use only MainLayout's padding.
 
