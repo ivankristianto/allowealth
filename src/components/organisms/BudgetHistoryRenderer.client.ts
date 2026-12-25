@@ -4,19 +4,31 @@
  */
 
 import { animate } from 'motion/mini';
-import { watchBars } from '@/lib/animations/draw-on-view.client';
+import { prefersReducedMotion, watchBars } from '@/lib/animations/draw-on-view.client';
 import { animationDuration } from '@/lib/tokens';
 import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 
-const prefersReducedMotion =
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const ANIMATION_DURATION = prefersReducedMotion ? 0 : animationDuration.normal;
-const STAGGER_DELAY = prefersReducedMotion ? 0 : 0.03;
+const STAGGER_DELAY = 0.03;
 
 export function announceHistory(message: string): void {
   const liveRegion = document.getElementById('budget-history-live-region');
   if (liveRegion) liveRegion.textContent = message;
+}
+
+function afterBarsAreMeasured(callback: () => void): void {
+  requestAnimationFrame(() => requestAnimationFrame(callback));
+}
+
+function slideRowIn(row: HTMLElement, index: number): void {
+  const entry = animate(
+    row,
+    { opacity: [0, 1], transform: ['translateY(10px)', 'none'] },
+    { duration: animationDuration.normal, delay: index * STAGGER_DELAY, ease: 'easeOut' }
+  );
+  void entry.finished.then(() => {
+    row.style.removeProperty('opacity');
+    row.style.removeProperty('transform');
+  });
 }
 
 /** Swaps the table region's contents, staggers the rows in and announces what loaded. */
@@ -24,14 +36,10 @@ export function renderHistoryTable(region: HTMLElement, html: string): void {
   replaceWithSanitizedHtml(region, html);
   watchBars(region);
 
-  if (!prefersReducedMotion) {
-    region.querySelectorAll('[data-history-row], [data-trend-row]').forEach((row, index) => {
-      animate(
-        row as HTMLElement,
-        { opacity: [0, 1], y: [10, 0] },
-        { duration: ANIMATION_DURATION, delay: index * STAGGER_DELAY }
-      );
-    });
+  if (!prefersReducedMotion()) {
+    const rows = region.querySelectorAll<HTMLElement>('[data-history-row], [data-trend-row]');
+    rows.forEach((row) => (row.style.opacity = '0'));
+    afterBarsAreMeasured(() => rows.forEach(slideRowIn));
   }
 
   document.dispatchEvent(new CustomEvent('budget-content-updated'));
