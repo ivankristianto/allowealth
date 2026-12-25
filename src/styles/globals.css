@@ -385,6 +385,47 @@ dialog.modal:focus-visible {
   }
 }
 
+/* ========================================
+   PINNED TABLE HEADERS
+   The header sticks to the page while its box still scrolls sideways:
+   https://developer.chrome.com/blog/single-axis-scroll-containers-ready-for-testing
+   ======================================== */
+
+@supports named-feature(single-axis-scroll-container) {
+  .overflow-hidden:has(.table-header-pinned) {
+    overflow: clip;
+  }
+
+  .overflow-x-auto:has(> .table-header-pinned) {
+    overflow: auto clip;
+  }
+
+  .table-header-pinned > thead {
+    position: sticky;
+    top: calc(var(--app-header-top) + var(--app-header-measured-h));
+    z-index: 2;
+    background-color: var(--color-surface);
+  }
+
+  .table-header-pinned.border-collapse > thead > tr {
+    border-bottom-width: 0;
+  }
+
+  .table-header-pinned.border-collapse > thead th {
+    box-shadow: inset 0 -1px 0 var(--color-edge-subtle);
+  }
+
+  .table-header-pinned > tbody :is(a, button) {
+    scroll-margin-top: 3rem;
+  }
+
+  @media (width < 64rem) {
+    [data-calculator] .table-header-pinned > thead {
+      position: static;
+    }
+  }
+}
+
 /* /transactions: the select-all bar appears only once the user turns on select mode */
 [data-bulk-scope]:not([data-select-mode='true']) [data-bulk-only] {
   display: none;

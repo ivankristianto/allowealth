@@ -370,7 +370,7 @@ Tailwind's `shadow-sm` to `shadow-2xl` remain for transient layers (dropdowns, p
 
 ### Motion
 
-Navigation uses `--duration-fast` (150ms), `--duration-normal` (300ms), `--ease-default` and `--ease-in-out`. Wide tables sit in `TableScrollHint`, whose edge cues follow the scroll position in CSS and whose chevrons use `--ease-in-out`. Progress bars use `--anim-duration-slower` (1s) and `--anim-easing-default`. Charts on Reports, Recurring Coverage, Schedule and Budget History draw once when most of them is on screen, with `--anim-duration-draw` (0.5s), `--anim-easing-draw` and `--anim-stagger-draw` (10ms) ([design-system/08-animations.md](design-system/08-animations.md#charts-that-draw-on-view)). Components such as `.button` use 200ms. Honor `prefers-reduced-motion`.
+Navigation uses `--duration-fast` (150ms), `--duration-normal` (300ms), `--ease-default` and `--ease-in-out`. Wide tables sit in `TableScrollHint`, whose edge cues follow the scroll position in CSS and whose chevrons use `--ease-in-out`. `table-header-pinned` on a table in that wrapper keeps its header under the app header while the page scrolls, in browsers with [single-axis scroll containers](https://developer.chrome.com/blog/single-axis-scroll-containers-ready-for-testing); calculators pin from lg only. Progress bars use `--anim-duration-slower` (1s) and `--anim-easing-default`. Charts on Reports, Recurring Coverage, Schedule and Budget History draw once when most of them is on screen, with `--anim-duration-draw` (0.5s), `--anim-easing-draw` and `--anim-stagger-draw` (10ms) ([design-system/08-animations.md](design-system/08-animations.md#charts-that-draw-on-view)). Components such as `.button` use 200ms. Honor `prefers-reduced-motion`.
 
 ### Component classes
 
