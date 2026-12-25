@@ -1,5 +1,6 @@
 ---
 import { ChevronDown } from '@lucide/astro';
+import TableScrollHint from '@/components/atoms/TableScrollHint.astro';
 
 interface Props {
   calculator: string;
@@ -34,7 +35,7 @@ const tableId = `${calculator}-${id}-table`;
     />
     {title}
   </button>
-  <div class="table-scroll-hint" data-table-panel>
+  <TableScrollHint data-table-panel>
     <div
       class="relative overflow-hidden"
       data-table-scroll
@@ -53,7 +54,7 @@ const tableId = `${calculator}-${id}-table`;
         <tbody data-calc-rows></tbody>
       </table>
     </div>
-  </div>
+  </TableScrollHint>
   <template data-calc-row-template>
     <tr>
       {columns.map((_, index) =>

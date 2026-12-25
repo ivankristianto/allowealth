@@ -223,15 +223,22 @@ dialog.modal:focus-visible {
 
 /* ========================================
    TABLE SCROLL HINTS
-   Shadow + chevron overlays on horizontally
-   scrollable tables to signal more content
-   off-screen. Overlay divs are created by
-   ScrollHint.client.ts at runtime.
+   timeline-scope lets the cues outside the scroller follow the table's edges:
+   https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/timeline-scope
    ======================================== */
 
 .table-scroll-hint {
   position: relative;
   isolation: isolate;
+  timeline-scope: --table-edges;
+}
+
+.table-scroll-hint > .overflow-x-auto {
+  isolation: isolate;
+}
+
+.table-scroll-hint table {
+  view-timeline: --table-edges inline;
 }
 
 /* --- Base overlay -------------------------------------------------- */
@@ -243,9 +250,12 @@ dialog.modal:focus-visible {
   pointer-events: none;
   z-index: 10;
   opacity: 0;
-  transition: opacity var(--duration-normal, 0.3s) var(--ease-default, ease);
-  display: flex;
+  display: none;
   align-items: center;
+}
+
+.table-scroll-hint > .overflow-x-auto ~ .scroll-hint-fade {
+  display: flex;
 }
 
 /* --- Animated chevron via ::after ---------------------------------- */
@@ -287,6 +297,34 @@ dialog.modal:focus-visible {
   margin-left: auto;
   margin-right: 8px;
   animation: sh-nudge-r 2s var(--ease-in-out, ease-in-out) infinite;
+}
+
+@supports (timeline-scope: --table-edges) {
+  .table-scroll-hint > .scroll-hint-fade {
+    animation-name: sh-reveal;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --table-edges;
+  }
+
+  .table-scroll-hint > .scroll-hint-fade-left {
+    animation-range: exit-crossing 0% exit-crossing 1rem;
+  }
+
+  .table-scroll-hint > .scroll-hint-fade-right {
+    animation-direction: reverse;
+    animation-range: entry-crossing calc(100% - 1rem) entry-crossing 100%;
+  }
+}
+
+@keyframes sh-reveal {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 /* --- Chevron keyframes --------------------------------------------- */
@@ -345,20 +383,6 @@ dialog.modal:focus-visible {
     animation: none;
     opacity: 0.3;
   }
-}
-
-/* ========================================
-   SCROLLBAR HIDE UTILITY
-   Hide scrollbar but keep scroll functionality
-   ======================================== */
-
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
 }
 
 /* /transactions: the select-all bar appears only once the user turns on select mode */

@@ -12,6 +12,7 @@ import { categoryService } from '@/services';
 import Breadcrumb from '@/components/atoms/Breadcrumb.astro';
 import { Plus, Search, Pencil, Trash, ListPlus, Tag } from '@lucide/astro';
 import CategoryIcon from '@/components/atoms/CategoryIcon.astro';
+import TableScrollHint from '@/components/atoms/TableScrollHint.astro';
 import Button from '@/components/atoms/Button.astro';
 import TabToggle from '@/components/atoms/TabToggle.astro';
 import CategoryModal from '@/components/organisms/CategoryModal.astro';
@@ -107,7 +108,7 @@ if (searchQuery) {
 
     <!-- Categories Table -->
     <div class="bg-surface rounded-card border border-edge shadow-sm overflow-hidden">
-      <div class="table-scroll-hint">
+      <TableScrollHint>
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Categories table">
           <table
             class="w-full text-left border-collapse"
@@ -227,7 +228,7 @@ if (searchQuery) {
             </tbody>
           </table>
         </div>
-      </div>
+      </TableScrollHint>
     </div>
   </div>
 

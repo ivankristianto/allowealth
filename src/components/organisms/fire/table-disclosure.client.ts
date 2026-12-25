@@ -23,7 +23,6 @@ export function setTableShown(disclosure: HTMLElement, shown: boolean): void {
     scroll.setAttribute('tabindex', '0');
     scroll.setAttribute('role', 'region');
     scroll.setAttribute('aria-label', table.getAttribute('aria-label') ?? 'Table');
-    document.dispatchEvent(new CustomEvent('scroll-hints:reinit'));
   } else {
     scroll.scrollLeft = 0;
     for (const name of ['tabindex', 'role', 'aria-label']) scroll.removeAttribute(name);

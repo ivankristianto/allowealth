@@ -8,6 +8,7 @@
  */
 
 import { Wallet } from '@lucide/astro';
+import TableScrollHint from '@/components/atoms/TableScrollHint.astro';
 import { formatCurrency, formatMonthHeader } from '@/lib/formatting';
 import type { ForecastRow, ForecastCurrencyTotals } from '@/lib/types/recurring';
 export interface Props {
@@ -44,15 +45,9 @@ function formatNegativeAmount(amount: string, currency: string): string {
 ) : (
   <div class="bg-surface rounded-lg border border-edge shadow-sm">
     <div class="overflow-hidden rounded-lg">
-      <div class="relative isolate" data-scroll-container>
-        <div
-          class="pointer-events-none absolute bottom-0 right-0 top-0 z-20 w-12 rounded-r-box bg-gradient-to-l from-surface via-surface/80 to-transparent transition-opacity duration-200"
-          data-scroll-fade
-          aria-hidden="true"
-        />
+      <TableScrollHint class="[--scroll-hint-left:8rem] sm:[--scroll-hint-left:16rem]">
         <div
           class="max-h-[60vh] overflow-x-auto overflow-y-auto bg-surface"
-          data-scroll-body
           tabindex="0"
           role="region"
           aria-label="Projected monthly amounts"
@@ -219,78 +214,7 @@ function formatNegativeAmount(amount: string, currency: string): string {
             </tfoot>
           </table>
         </div>
-      </div>
+      </TableScrollHint>
     </div>
   </div>
 )}
-
-<style is:inline>
-  [data-scroll-container][data-scrolled-end] [data-scroll-fade] {
-    opacity: 0;
-  }
-</style>
-
-<script>
-  const CONTROLLER_KEY = '__forecastTableScrollFadeController';
-  const LIFECYCLE_KEY = '__forecastTableScrollFadeLifecycleBound';
-
-  type ForecastTableWindow = Window & {
-    [CONTROLLER_KEY]?: AbortController;
-    [LIFECYCLE_KEY]?: boolean;
-  };
-
-  function updateScrollFade(container: HTMLElement): void {
-    const body = container.querySelector<HTMLElement>('[data-scroll-body]');
-    if (!body) return;
-
-    const { scrollLeft, clientWidth, scrollWidth } = body;
-    const atEnd = scrollLeft + clientWidth >= scrollWidth - 4;
-    container.toggleAttribute('data-scrolled-end', atEnd);
-  }
-
-  function initForecastTableScrollFade(): void {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
-
-    const forecastWindow = window as ForecastTableWindow;
-    forecastWindow[CONTROLLER_KEY]?.abort();
-
-    const controller = new AbortController();
-    forecastWindow[CONTROLLER_KEY] = controller;
-    const { signal } = controller;
-
-    document.querySelectorAll<HTMLElement>('[data-scroll-container]').forEach((container) => {
-      const body = container.querySelector<HTMLElement>('[data-scroll-body]');
-      if (!body) return;
-
-      const handleScroll = () => {
-        updateScrollFade(container);
-      };
-
-      body.addEventListener('scroll', handleScroll, { passive: true, signal });
-      window.addEventListener('resize', handleScroll, { signal });
-      updateScrollFade(container);
-    });
-  }
-
-  function setupForecastTableScrollFadeLifecycle(): void {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
-
-    const forecastWindow = window as ForecastTableWindow;
-
-    if (!forecastWindow[LIFECYCLE_KEY]) {
-      forecastWindow[LIFECYCLE_KEY] = true;
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initForecastTableScrollFade, { once: true });
-      }
-
-      document.addEventListener('astro:page-load', initForecastTableScrollFade);
-    }
-
-    if (document.readyState !== 'loading') {
-      initForecastTableScrollFade();
-    }
-  }
-
-  setupForecastTableScrollFadeLifecycle();
-</script>

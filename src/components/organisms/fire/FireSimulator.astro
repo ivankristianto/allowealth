@@ -4,6 +4,7 @@
  * asks GET /api/reports/fire/projection for a new one and rewrites the text, table and chart.
  */
 import { ChevronDown } from '@lucide/astro';
+import TableScrollHint from '@/components/atoms/TableScrollHint.astro';
 import FirePanel from './FirePanel.astro';
 import type { FireProjectionResponse } from '@/lib/contracts/fire-analytics';
 import { REAL_RETURN_RANGE } from '@/lib/contracts/fire-analytics';
@@ -292,7 +293,7 @@ const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
           />
           Year-by-year table
         </button>
-        <div class="table-scroll-hint" data-table-panel>
+        <TableScrollHint data-table-panel>
           <div
             class="relative overflow-hidden"
             data-table-scroll
@@ -336,7 +337,7 @@ const switchRowClass = 'flex min-h-11 items-center justify-between gap-3';
               </tbody>
             </table>
           </div>
-        </div>
+        </TableScrollHint>
       </div>
     </>
   )}
