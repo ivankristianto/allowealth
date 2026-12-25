@@ -221,7 +221,7 @@ function initForm(form: HTMLFormElement) {
 
   const fieldErrors: Record<string, string | null> = {};
   let isResetting = false;
-  let isSaving = false;
+  let activeSubmission: symbol | null = null;
 
   function updateFieldErrorUI(fieldName: string, errorMessage: string | null) {
     const field =
@@ -310,7 +310,7 @@ function initForm(form: HTMLFormElement) {
       }
     }
 
-    submitButton.disabled = isSaving || !allValid;
+    submitButton.disabled = activeSubmission !== null || !allValid;
   }
 
   function clearFieldErrors() {
@@ -332,7 +332,7 @@ function initForm(form: HTMLFormElement) {
         throw new Error(result.error?.message || 'Failed to load the saved entry');
       }
       const saved: TransactionOutput = result.data;
-      clearFieldErrors();
+      form.dispatchEvent(new CustomEvent('form:reset-state-changed'));
       document.dispatchEvent(
         new CustomEvent('edit-transaction-drawer', {
           detail: {
@@ -444,7 +444,13 @@ function initForm(form: HTMLFormElement) {
     }
 
     clearFieldErrors();
-    isSaving = true;
+    const submission = Symbol('submission');
+    activeSubmission = submission;
+    const formWasReset = () => activeSubmission !== submission;
+    const reportAfterReset = (message: string, type: 'success' | 'error') => {
+      addToast(message, type);
+      form.dispatchEvent(new CustomEvent('transaction-unconfirmed'));
+    };
 
     if (submitButton) {
       submitButton.disabled = true;
@@ -482,6 +488,10 @@ function initForm(form: HTMLFormElement) {
       const result = await response.json();
 
       if (!response.ok || !result.success) {
+        if (formWasReset()) {
+          reportAfterReset(result.error?.message || 'Failed to save transaction', 'error');
+          return;
+        }
         if (Array.isArray(result.error?.details)) {
           result.error.details.forEach((issue: { path: (string | number)[]; message: string }) => {
             const fieldName = issue.path.join('.') || 'general';
@@ -492,24 +502,29 @@ function initForm(form: HTMLFormElement) {
           ) as HTMLElement | null;
           firstInvalidField?.focus();
         } else {
-          showFormError(
-            result.error?.message || 'Failed to save transaction',
-            result.error?.code === 'DUPLICATE_TRANSACTION'
-              ? result.error.details?.transaction_id
-              : undefined
-          );
+          const message = result.error?.message || 'Failed to save transaction';
+          const alreadySaved = result.error?.code === 'DUPLICATE_TRANSACTION';
+          const savedId = alreadySaved ? result.error.details?.transaction_id : undefined;
+          if (alreadySaved && !savedId) {
+            delete form.dataset.entryId;
+            showFormError(`${message} Save again to add it as a new entry.`);
+          } else {
+            showFormError(message, savedId);
+          }
         }
       } else {
-        delete form.dataset.entryId;
         const actionWord = isEditMode ? 'updated' : 'saved';
-        addToast(
-          `${transactionType === 'expense' ? 'Expense' : 'Income'} ${actionWord} successfully!`,
-          'success'
-        );
+        const successMessage = `${transactionType === 'expense' ? 'Expense' : 'Income'} ${actionWord} successfully!`;
+        if (formWasReset()) {
+          reportAfterReset(successMessage, 'success');
+          return;
+        }
+        delete form.dataset.entryId;
+        addToast(successMessage, 'success');
 
         const isBulk = form.dataset.bulk === 'true';
 
-        if (isBulk) {
+        if (isBulk && !isEditMode) {
           form.dispatchEvent(
             new CustomEvent('transaction-submitted', {
               detail: result.data,
@@ -569,11 +584,16 @@ function initForm(form: HTMLFormElement) {
         }
       }
     } catch {
+      if (formWasReset()) {
+        reportAfterReset('Network error. Check whether your last entry was saved.', 'error');
+        return;
+      }
       showFormError('Network error. Please try again.');
-      form.dispatchEvent(new CustomEvent('transaction-unconfirmed', { bubbles: true }));
+      form.dispatchEvent(new CustomEvent('transaction-unconfirmed'));
     } finally {
-      isSaving = false;
-      if (submitButton) {
+      const wasReset = formWasReset();
+      if (!wasReset) activeSubmission = null;
+      if (submitButton && !wasReset) {
         submitButton.disabled = false;
         const currentMode = form.dataset.mode || 'create';
         submitButton.textContent = currentMode === 'edit' ? 'Save Changes' : 'Save Entry';
@@ -588,6 +608,7 @@ function initForm(form: HTMLFormElement) {
   // resetEditMode() in TransactionDrawer.client.ts dispatches this event after resetting fields.
   // Clear stale fieldErrors first so a prior failed-submit error doesn't keep the button disabled.
   form.addEventListener('form:reset-state-changed', () => {
+    activeSubmission = null;
     Object.keys(fieldErrors).forEach((k) => {
       fieldErrors[k] = null;
     });

@@ -176,7 +176,16 @@ test.describe('Money flows', () => {
     await form.getByRole('button', { name: 'Open saved entry' }).click();
     await expect(page.locator('#transaction-drawer')).toContainText('Edit Expense');
     await expect(description).toHaveValue(first);
-    expect(await savedTitles()).toEqual([title, title, first]);
+    const corrected = `${first} corrected`;
+    await description.fill(corrected);
+    await save.click();
+    await expect(page.locator('#transaction-drawer')).toBeHidden();
+    expect(await savedTitles()).toEqual([title, title, corrected]);
+
+    const next = `${title} next`;
+    await addTransactionPage.gotoAddTransaction('expense');
+    await addTransactionPage.fillAndSubmit({ ...expense, description: next });
+    expect(await savedTitles()).toEqual([title, title, corrected, next]);
   });
 
   test('edit an expense, then delete it', async ({ page, request }) => {
