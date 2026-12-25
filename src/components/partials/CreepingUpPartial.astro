@@ -1,0 +1,74 @@
+---
+import { ChevronDown } from '@lucide/astro';
+import CreepingUpDetail from '../molecules/CreepingUpDetail.astro';
+import CreepingUpRow from '../molecules/CreepingUpRow.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { CreepingCategory, CreepingUp } from '@/lib/reporting/creeping-up';
+import { isoMonthSpan } from '@/lib/utils/date';
+
+export interface Props {
+  creepingUp: CreepingUp | null;
+  currency: Currency;
+}
+
+const { creepingUp, currency } = Astro.props;
+const categories = creepingUp?.categories ?? [];
+const templateIdOf = ({ id }: CreepingCategory) => `creeping-up-${id}`;
+const initialCount = 5;
+---
+
+{creepingUp && categories.length > 0 && (
+  <section
+    class="rounded-card border border-edge bg-surface"
+    aria-labelledby="creeping-up-title"
+    data-testid="creeping-up"
+  >
+    <div class="px-3 py-3 sm:px-4">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 id="creeping-up-title" class="text-lg font-bold">
+          Creeping up
+        </h2>
+        <p class="text-sm text-ink-muted">{isoMonthSpan(creepingUp.recentMonths)}</p>
+      </div>
+      <p class="text-xs text-ink-muted">
+        Monthly average, against {isoMonthSpan(creepingUp.earlierMonths)}
+      </p>
+    </div>
+    <ul>
+      {categories.slice(0, initialCount).map((category) => (
+        <CreepingUpRow
+          category={category}
+          templateId={templateIdOf(category)}
+          currency={currency}
+        />
+      ))}
+    </ul>
+    {categories.length > initialCount && (
+      <details>
+        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 border-t border-edge px-3 text-sm font-semibold text-ink sm:px-4">
+          <ChevronDown size={16} aria-hidden="true" />
+          More categories ({categories.length - initialCount})
+        </summary>
+        <ul>
+          {categories.slice(initialCount).map((category) => (
+            <CreepingUpRow
+              category={category}
+              templateId={templateIdOf(category)}
+              currency={currency}
+            />
+          ))}
+        </ul>
+      </details>
+    )}
+    {categories.map((category) => (
+      <template id={templateIdOf(category)}>
+        <CreepingUpDetail
+          category={category}
+          earlierMonths={creepingUp.earlierMonths}
+          recentMonths={creepingUp.recentMonths}
+          currency={currency}
+        />
+      </template>
+    ))}
+  </section>
+)}

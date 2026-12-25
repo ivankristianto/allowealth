@@ -68,6 +68,21 @@ The top section displays key metrics:
 - **Budget Health** - Percentage of budget used
 - **Account Totals** - Current asset and debt balances
 
+## Creeping Up
+
+The **Creeping up** card on the Reports overview lists spending categories that keep rising. It compares the monthly average of the last three full months with the average of the three months before them. The card names those months.
+
+A category is listed when both are true:
+
+- its average over the last three full months is more than 10% higher
+- each of those three months is above the earlier average, so one expensive month does not list it
+
+The current month never counts, and the card stays on the latest full months when you choose another period. It counts the same expenses as the Expense Report, in the selected currency. Categories without spending in the earlier three months are left out.
+
+Select a category to see the extra amount a month and a chart of the six months. **See transactions** opens Transactions with that category over the last three full months.
+
+The card is hidden when no category is rising, or when your records in that currency cover less than six full months.
+
 ## Charts
 
 ### Expense Breakdown (Donut Chart)

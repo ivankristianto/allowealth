@@ -4,6 +4,9 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { drizzle } from 'drizzle-orm/bun-sqlite';
+import * as sqliteSchema from '@/db/schema/sqlite';
+import { ReportService } from '@/services/report.service';
 
 const ANCHOR = '2026-12-15';
 const SEED = '7';
@@ -281,6 +284,26 @@ describe('demo seed contract', () => {
     ];
     for (const dbPath of [first, otherSeed]) {
       for (const sql of outsideTerm) expect(countRows(dbPath, sql)).toBe(0);
+    }
+  });
+
+  it('has spending categories that creep up on Reports', async () => {
+    for (const dbPath of [first, otherSeed]) {
+      const sqlite = new Database(dbPath, { readonly: true });
+      try {
+        const reports = new ReportService(drizzle(sqlite, { schema: sqliteSchema }));
+        const { categories } = await reports.getCreepingUp(
+          sqlite.query<{ id: string }, []>('SELECT id FROM workspaces').get()!.id,
+          'IDR',
+          'UTC',
+          new Date(`${ANCHOR}T12:00:00Z`)
+        );
+        const names = categories.map(({ name }) => name);
+        expect(names).toContain('Utility Bills');
+        expect(names).toContain('Housekeeper Salary');
+      } finally {
+        sqlite.close();
+      }
     }
   });
 

@@ -23,10 +23,10 @@
  */
 
 import { type IDatabase, getActiveSchema } from '@/db';
-import { eq, and, gte, lt, lte, sql, inArray } from 'drizzle-orm';
+import { eq, and, exists, gte, lt, lte, sql, inArray } from 'drizzle-orm';
 import { moneyCents, sumCents, sumMoney, sumAmount, sumExactMoneyCents } from './base/money-sql';
 import { createLogger } from '@/lib/logger';
-import { MONTH_NAMES_SHORT } from '@/lib/utils/date';
+import { MONTH_NAMES_SHORT, getDatePartsInTimeZone } from '@/lib/utils/date';
 
 const log = createLogger('report');
 import {
@@ -37,6 +37,12 @@ import {
   decimalIsZero,
 } from '@/lib/utils/decimal';
 import { validatePeriod } from '@/lib/utils/period-validation';
+import {
+  findCreepingUp,
+  lastFullMonths,
+  type CategoryMonthSpending,
+  type CreepingUp,
+} from '@/lib/reporting/creeping-up';
 import { BudgetServiceError, ServiceErrorCode } from './service-errors';
 import { isValidCurrency } from '@/lib/constants/currency';
 import { PAGINATION } from '@/lib/constants/pagination';
@@ -815,6 +821,71 @@ export class ReportService {
         total: totalExpenses,
       },
     };
+  }
+
+  async getCreepingUp(
+    workspaceId: string,
+    currency: Currency,
+    timeZone: string,
+    now: Date = new Date()
+  ): Promise<CreepingUp> {
+    this.validateWorkspaceId(workspaceId);
+    this.validateCurrency(currency);
+
+    const months = lastFullMonths(getDatePartsInTimeZone(timeZone, now));
+    const [firstYear, firstMonth] = months[0].split('-').map(Number);
+    const startDate = new Date(firstYear, firstMonth - 1, 1);
+    const endDate = new Date(firstYear, firstMonth - 1 + months.length, 0, 23, 59, 59);
+    const { transactions, categories } = this.schema;
+    const recorded = and(
+      eq(transactions.workspace_id, workspaceId),
+      eq(transactions.currency, currency),
+      sql`${transactions.deleted_at} IS NULL`
+    );
+    const hasSixFullMonths = exists(
+      (this.db as any)
+        .select({ id: transactions.id })
+        .from(transactions)
+        .where(
+          and(recorded, lt(transactions.transaction_date, new Date(firstYear, firstMonth - 1, 2)))
+        )
+    );
+    const monthBucket = this.monthBucket(transactions.transaction_date);
+
+    const rows: (Omit<CategoryMonthSpending, 'icon' | 'color'> & {
+      icon: string | null;
+      color: string | null;
+    })[] = await (this.db as any)
+      .select({
+        id: categories.id,
+        name: categories.name,
+        icon: categories.icon,
+        color: categories.color,
+        month: monthBucket,
+        value: sumExactMoneyCents(transactions.amount),
+      })
+      .from(transactions)
+      .innerJoin(categories, eq(transactions.category_id, categories.id))
+      .where(
+        and(
+          recorded,
+          eq(transactions.type, 'expense'),
+          gte(transactions.transaction_date, startDate),
+          lte(transactions.transaction_date, endDate),
+          hasSixFullMonths
+        )
+      )
+      .groupBy(categories.id, monthBucket);
+
+    return findCreepingUp(
+      rows.map((row) => ({
+        ...row,
+        icon: row.icon ?? 'CircleDollarSign',
+        color: row.color ?? DEFAULT_CATEGORY_COLOR,
+        value: decimalDivide(row.value, 100),
+      })),
+      months
+    );
   }
 
   /**

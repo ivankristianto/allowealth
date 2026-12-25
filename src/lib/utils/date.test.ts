@@ -29,6 +29,9 @@ import {
   normalizeTimeZone,
   parseMonthKey,
   parseMonthKeyToISO,
+  compareMonthKeysNewestFirst,
+  isoMonthSpan,
+  monthRangeKey,
   formatMonthKey,
   createMonthKey,
   getCurrentMonthKey,
@@ -461,6 +464,44 @@ describe('month key utilities', () => {
     test('returns original key for invalid input', () => {
       expect(formatMonthKey('invalid')).toBe('invalid');
       expect(formatMonthKey('')).toBe('');
+    });
+  });
+
+  describe('month ranges', () => {
+    test('writes a range of months, and one month as itself', () => {
+      expect(monthRangeKey('2026-09', '2026-11')).toBe('09-2026_11-2026');
+      expect(monthRangeKey('2026-09', '2026-09')).toBe('09-2026');
+    });
+
+    test('covers the first day of the first month to the last day of the last', () => {
+      expect(parseMonthKeyToISO('11-2026_01-2027')).toEqual({
+        startDate: '2026-11-01',
+        endDate: '2027-01-31',
+      });
+    });
+
+    test('rejects a backwards or malformed range', () => {
+      for (const key of ['11-2026_09-2026', '09-2026_', '_11-2026', '09-2026_10-2026_11-2026']) {
+        expect(parseMonthKey(key)).toBeNull();
+      }
+    });
+
+    test('names the year once unless the range crosses it', () => {
+      expect(isoMonthSpan(['2026-09', '2026-10', '2026-11'])).toBe('Sep to Nov 2026');
+      expect(isoMonthSpan(['2026-11', '2026-12', '2027-01'])).toBe('Nov 2026 to Jan 2027');
+    });
+
+    test('leaves the years out of a short range label', () => {
+      expect(shortPeriodLabel('Sep to Nov 2026')).toBe('Sep to Nov');
+      expect(shortPeriodLabel('Nov 2026 to Jan 2027')).toBe('Nov to Jan');
+    });
+
+    test('sorts a range right before its last month', () => {
+      expect(
+        ['10-2026', '12-2026', '11-2026', '09-2026_11-2026', '01-2027'].sort(
+          compareMonthKeysNewestFirst
+        )
+      ).toEqual(['01-2027', '12-2026', '09-2026_11-2026', '11-2026', '10-2026']);
     });
   });
 

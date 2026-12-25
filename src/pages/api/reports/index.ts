@@ -14,24 +14,13 @@ import { getReportPeriods, isAvailableReportPeriod } from '@/lib/reporting/repor
 import { isValidCurrency } from '@/lib/constants/currency';
 
 import OverviewSummaryCardsPartial from '@/components/partials/OverviewSummaryCardsPartial.astro';
+import CreepingUpPartial from '@/components/partials/CreepingUpPartial.astro';
 import OverviewChartsPartial from '@/components/partials/OverviewChartsPartial.astro';
 import OverviewPreviewCardsPartial from '@/components/partials/OverviewPreviewCardsPartial.astro';
 import OverviewWealthPartial from '@/components/partials/OverviewWealthPartial.astro';
 import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
 import { renderPartials } from '@/lib/islands/partials';
 
-/**
- * GET /api/reports
- * Overview report endpoint — lightweight summary with preview cards.
- *
- * Query params:
- *   - range: 'monthly' | 'yearly' (required)
- *   - period: string (required) — 'YYYY-MM' for monthly, 'YYYY' for yearly
- *   - currency: Currency (optional, defaults to workspace primary)
- *   - user_id: string (optional) — filter by workspace member
- *   - _render: 'html' | 'json' (optional, defaults to 'json')
- *   - _partial: 'summary' | 'charts' | 'previews' | 'wealth' | 'selector' | 'all' (optional, defaults to 'all')
- */
 export const GET: APIRoute = async (context) => {
   const { url } = context;
   const render = createRenderHelper(url, context.request);
@@ -58,7 +47,15 @@ export const GET: APIRoute = async (context) => {
         : workspaceCurrencyConfig.primary;
 
     // Validate _partial
-    const VALID_PARTIALS = ['summary', 'charts', 'previews', 'wealth', 'selector', 'all'] as const;
+    const VALID_PARTIALS = [
+      'summary',
+      'creeping',
+      'charts',
+      'previews',
+      'wealth',
+      'selector',
+      'all',
+    ] as const;
     type PartialType = (typeof VALID_PARTIALS)[number];
     const partialParam = url.searchParams.get('_partial') || 'all';
     if (!VALID_PARTIALS.includes(partialParam as PartialType)) {
@@ -155,6 +152,13 @@ export const GET: APIRoute = async (context) => {
           },
         });
         parts.summary = summaryHtml;
+      }
+
+      if (timeZone && (partial === 'all' || partial === 'creeping')) {
+        const creepingUp = await reportService.getCreepingUp(auth.workspaceId, currency, timeZone);
+        parts.creeping = await container.renderToString(CreepingUpPartial, {
+          props: { creepingUp, currency },
+        });
       }
 
       if (partial === 'all' || partial === 'charts') {

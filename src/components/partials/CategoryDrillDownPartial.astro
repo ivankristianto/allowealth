@@ -1,7 +1,7 @@
 ---
-import CategoryIcon from '../atoms/CategoryIcon.astro';
 import EmptyState from '../atoms/EmptyState.astro';
 import ProgressBar from '../atoms/ProgressBar.astro';
+import CategorySheetHeader from '../molecules/CategorySheetHeader.astro';
 import TransactionCard from '../molecules/TransactionCard.astro';
 import PaginationPartial from './PaginationPartial.astro';
 import { daysToGo, summarizeCategory } from '@/lib/budget/category-summary';
@@ -61,21 +61,12 @@ const headlineColor = summary.status ? statusText[summary.status] : 'text-primar
   data-drilldown-limit={limit}
   class="@container min-h-0 flex-1 scroll-pt-20 overflow-y-auto overscroll-contain"
 >
-  <header class="sticky top-0 z-10 flex items-center gap-3 bg-surface pt-5 pr-16 pb-3 pl-4 [@media(max-height:32rem)]:static [@media(max-height:32rem)]:pt-0 [@media(max-height:32rem)]:pr-4">
-    <div class="hidden @2xs:block">
-      <CategoryIcon icon={categoryIcon} color={categoryColor} className="shadow-none" />
-    </div>
-    <div class="min-w-0">
-      <h2
-        class="text-lg leading-tight font-bold text-primary wrap-anywhere"
-        data-drilldown-title
-        tabindex="-1"
-      >
-        {categoryName}
-      </h2>
-      <p class="text-sm text-ink-muted">{periodLabel}</p>
-    </div>
-  </header>
+  <CategorySheetHeader
+    name={categoryName}
+    icon={categoryIcon}
+    color={categoryColor}
+    subtitle={periodLabel}
+  />
 
   <div class="px-4 pt-1 pb-4" data-drilldown-summary>
     <p class:list={['text-2xl leading-tight font-bold wrap-anywhere', headlineColor]}>

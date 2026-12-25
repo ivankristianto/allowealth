@@ -59,8 +59,8 @@ export function getMonthName(month: number, format: 'long' | 'short' = 'long'): 
   return names[month - 1] ?? `Month ${month}`;
 }
 
-/** Abbreviate a leading full month name ("November 2026" to "Nov 2026"); other labels pass through. */
 export function shortPeriodLabel(label: string): string {
+  if (label.includes(MONTH_SPAN_JOINER)) return label.replace(/ \d{4}/g, '');
   const monthIndex = MONTH_NAMES.findIndex((name) => label.startsWith(`${name} `));
   return monthIndex === -1
     ? label
@@ -419,30 +419,35 @@ export function getCurrentMonthISO(
 // Format: "MM-YYYY" (e.g., "01-2026")
 // ============================================
 
-/**
- * Parse a month key (MM-YYYY) to start and end dates
- *
- * @param monthKey - Month key in MM-YYYY format (e.g., "01-2026")
- * @returns Object with start and end dates, or null if invalid
- *
- * @example
- * parseMonthKey("01-2026")
- * // { start: Date(2026-01-01), end: Date(2026-01-31) }
- */
-export function parseMonthKey(monthKey: string): { start: Date; end: Date } | null {
-  const match = monthKey.match(/^(\d{2})-(\d{4})$/);
-  if (!match) return null;
+const MONTH_KEY_PATTERN = /^(0[1-9]|1[0-2])-(\d{4})$/;
+const MONTH_RANGE_SEPARATOR = '_';
+const MONTH_SPAN_JOINER = ' to ';
 
-  const month = parseInt(match[1], 10) - 1;
-  const year = parseInt(match[2], 10);
+export function parseMonthKey(monthKeyOrRange: string): { start: Date; end: Date } | null {
+  const parts = monthKeyOrRange.split(MONTH_RANGE_SEPARATOR);
+  const [first, last] = [parts[0], parts.at(-1)!].map((part) => MONTH_KEY_PATTERN.exec(part));
+  if (parts.length > 2 || !first || !last) return null;
 
-  if (month < 0 || month > 11 || isNaN(year)) return null;
+  const start = new Date(Number(first[2]), Number(first[1]) - 1, 1);
+  const end = new Date(Number(last[2]), Number(last[1]), 0, 23, 59, 59, 999);
+  return start < end ? { start, end } : null;
+}
 
-  const start = new Date(year, month, 1);
-  // Use end-of-day so month filters include transactions from the final day.
-  const end = new Date(year, month + 1, 0, 23, 59, 59, 999);
+export function monthRangeKey(firstIsoMonth: string, lastIsoMonth: string): string {
+  const [first, last] = [firstIsoMonth, lastIsoMonth].map(
+    (month) => `${month.slice(5, 7)}-${month.slice(0, 4)}`
+  );
+  return first === last ? first : `${first}${MONTH_RANGE_SEPARATOR}${last}`;
+}
 
-  return { start, end };
+export function isoMonthSpan(isoMonths: string[]): string {
+  return formatMonthKey(monthRangeKey(isoMonths[0], isoMonths.at(-1)!));
+}
+
+export function compareMonthKeysNewestFirst(left: string, right: string): number {
+  const [a, b] = [parseMonthKey(left), parseMonthKey(right)];
+  if (!a || !b) return Number(!a) - Number(!b);
+  return b.end.getTime() - a.end.getTime() || a.start.getTime() - b.start.getTime();
 }
 
 /**
@@ -470,21 +475,20 @@ export function parseMonthKeyToISO(
   };
 }
 
-/**
- * Format a month key (MM-YYYY) to readable format (e.g., "January 2026")
- *
- * @param monthKey - Month key in MM-YYYY format
- * @param locale - Locale for formatting (default: 'en-US')
- * @returns Formatted month label or original key if invalid
- *
- * @example
- * formatMonthKey("01-2026") // "January 2026"
- */
-export function formatMonthKey(monthKey: string, locale: string = 'en-US'): string {
-  const parsed = parseMonthKey(monthKey);
-  if (!parsed) return monthKey;
+export function formatMonthKey(monthKeyOrRange: string, locale: string = 'en-US'): string {
+  const parsed = parseMonthKey(monthKeyOrRange);
+  if (!parsed) return monthKeyOrRange;
 
-  return parsed.start.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+  const { start, end } = parsed;
+  if (createMonthKey(start) !== createMonthKey(end)) {
+    const isOneYear = start.getFullYear() === end.getFullYear();
+    const first = start.toLocaleDateString(locale, {
+      month: 'short',
+      year: isOneYear ? undefined : 'numeric',
+    });
+    return `${first}${MONTH_SPAN_JOINER}${end.toLocaleDateString(locale, { month: 'short', year: 'numeric' })}`;
+  }
+  return start.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
 }
 
 /**

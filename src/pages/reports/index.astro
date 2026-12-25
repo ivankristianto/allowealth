@@ -21,6 +21,7 @@ import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
 import IslandRegion from '@/components/atoms/IslandRegion.astro';
 import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
 import OverviewSummaryCardsPartial from '@/components/partials/OverviewSummaryCardsPartial.astro';
+import CreepingUpPartial from '@/components/partials/CreepingUpPartial.astro';
 import OverviewChartsPartial from '@/components/partials/OverviewChartsPartial.astro';
 import OverviewPreviewCardsPartial from '@/components/partials/OverviewPreviewCardsPartial.astro';
 
@@ -62,6 +63,13 @@ const overviewData = await reportService
   .getOverviewReport(user.workspaceId, defaultPeriod, defaultRange, currency, undefined, true)
   .catch((error: unknown) => {
     console.error('Error fetching overview data:', error);
+    return null;
+  });
+
+const creepingUp = await reportService
+  .getCreepingUp(user.workspaceId, currency, timeZone)
+  .catch((error: unknown) => {
+    console.error('Error fetching rising categories for reports overview:', error);
     return null;
   });
 
@@ -114,6 +122,10 @@ const wealth = await loadOverviewWealth(user.workspaceId, currency).catch((error
           currency={currency}
         />
       )}
+    </IslandRegion>
+
+    <IslandRegion name="creeping" class="empty:hidden inert:opacity-50">
+      <CreepingUpPartial creepingUp={creepingUp} currency={currency} />
     </IslandRegion>
 
     <nav aria-label="More reports">
