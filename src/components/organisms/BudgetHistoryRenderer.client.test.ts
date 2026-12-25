@@ -65,6 +65,8 @@ describe('budget history rows', () => {
 
   it('slides each row up once its bars are measured in place, leaving no inline style', async () => {
     renderHistoryTable(region, ROWS);
+    const rows = [...region.querySelectorAll<HTMLElement>('[data-history-row]')];
+    expect(rows.map((row) => row.style.opacity)).toEqual(['0', '0']);
     nextFrame();
     expect(started.length).toBe(0);
     nextFrame();
@@ -75,9 +77,7 @@ describe('budget history rows', () => {
 
     for (const animation of started) animation.onfinish?.();
     await new Promise((resolve) => setTimeout(resolve));
-    for (const row of region.querySelectorAll<HTMLElement>('[data-history-row]')) {
-      expect(row.style.cssText).toBe('');
-    }
+    expect(rows.map((row) => row.style.cssText)).toEqual(['', '']);
   });
 
   it('shows rows in place at once when motion is reduced after the page loaded', () => {
