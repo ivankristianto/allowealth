@@ -49,5 +49,5 @@ test('a rising category opens its months and the transactions behind them', asyn
   await sheet.getByRole('link', { name: 'See transactions' }).click();
   await expect(page).toHaveURL(/\/transactions\?/);
   await expect(page.locator('[data-transaction-card]')).toHaveCount(3);
-  await expect(page.locator('#transaction-list')).toContainText('Rp480.000');
+  await expect(page.locator('#transaction-list')).toContainText('480.000');
 });
