@@ -1,5 +1,4 @@
 import type { APIRoute } from 'astro';
-import { safeParse } from 'valibot';
 import { isWorkspaceAdmin } from '@/lib/auth/workspace-user';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import {
@@ -18,9 +17,9 @@ import {
   getPaginationParams,
   isValidDate,
   isValidationError,
+  retryIdentityOf,
 } from '@/lib/api-utils';
 import { createTransactionAPISchema } from '@/lib/validation';
-import { idempotencyKeySchema } from '@/lib/validation/transactions';
 import { logError, transformTransaction, formatMonthKey } from '@/lib/utils';
 import { getCurrentDateISO, getCurrentMonthKey } from '@/lib/utils/date';
 import {
@@ -352,14 +351,7 @@ export const POST: APIRoute = async (context) => {
       return errorResponse('Content-Type must be application/json', 415, 'UNSUPPORTED_MEDIA_TYPE');
     }
 
-    const idempotencyKey = request.headers.get('idempotency-key');
-    if (idempotencyKey !== null) {
-      const keyValidation = safeParse(idempotencyKeySchema, idempotencyKey);
-      if (!keyValidation.success) {
-        return errorResponse(keyValidation.issues[0].message, 400, 'INVALID_IDEMPOTENCY_KEY');
-      }
-    }
-
+    const retry = retryIdentityOf(request, auth.userId);
     const validation = await validateBody(request, createTransactionAPISchema);
 
     if (isValidationError(validation)) {
@@ -409,7 +401,7 @@ export const POST: APIRoute = async (context) => {
         transaction_date: transactionDate,
         description: validation.data.description,
       },
-      idempotencyKey === null ? {} : { retry: { key: idempotencyKey, userId: auth.userId } }
+      { retry }
     );
 
     return successResponse(transformTransaction(rawTransaction), 201);

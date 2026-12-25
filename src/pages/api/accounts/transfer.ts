@@ -6,6 +6,7 @@ import {
   validateBody,
   getWorkspaceUser,
   isValidationError,
+  retryIdentityOf,
 } from '@/lib/api-utils';
 import { logError } from '@/lib/utils';
 import { ServiceError } from '@/services/service-errors';
@@ -43,6 +44,7 @@ const transferSchema = pipe(
 export const POST: APIRoute = async (context) => {
   try {
     const auth = getWorkspaceUser(context);
+    const retry = retryIdentityOf(context.request, auth.userId);
     const validation = await validateBody(context.request, transferSchema);
 
     if (isValidationError(validation)) {
@@ -56,7 +58,7 @@ export const POST: APIRoute = async (context) => {
       toAccountId,
       amount,
       auth.workspaceId,
-      { createdByUserId: auth.userId, description: notes, cardStatementDate, toAmount }
+      { createdByUserId: auth.userId, description: notes, cardStatementDate, toAmount, retry }
     );
 
     return successResponse(
@@ -68,7 +70,7 @@ export const POST: APIRoute = async (context) => {
       return errorResponse('Unauthorized', 401);
     }
     if (error instanceof ServiceError) {
-      return errorResponse(error.message, error.statusCode, error.code);
+      return errorResponse(error.message, error.statusCode, error.code, error.details);
     }
     logError('Error transferring between accounts', error);
     return errorResponse('Failed to transfer', 500);

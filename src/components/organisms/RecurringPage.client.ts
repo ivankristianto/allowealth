@@ -587,6 +587,11 @@ function initRecurringPage(): void {
     },
     { signal }
   );
+  document.addEventListener(
+    'transactions-changed',
+    () => void reload('all', 'Failed to refresh recurring data'),
+    { signal }
+  );
 }
 
 if (document.readyState === 'loading') {

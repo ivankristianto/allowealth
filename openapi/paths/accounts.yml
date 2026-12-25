@@ -255,9 +255,13 @@ paths:
         transfer transaction are written in one database transaction. Between accounts in
         different currencies the transfer is an exchange: `toAmount`, in the destination
         currency, is required and is what the destination receives. Between accounts in the
-        same currency `toAmount` is rejected.
+        same currency `toAmount` is rejected. Send an `Idempotency-Key` to retry safely after a
+        lost response: a retry with the same key and the same content returns the transfer that was
+        saved, even when an account was deactivated since.
       security:
         - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdempotencyKeyHeader'
       requestBody:
         required: true
         content:
@@ -333,6 +337,15 @@ paths:
           $ref: '../responses/common.yml#/Unauthorized'
         '404':
           $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: >-
+            The `Idempotency-Key` already saved a transaction (`DUPLICATE_TRANSACTION`), and that
+            transaction now differs from this request or was deleted. Nothing is written. When it
+            still exists, `error.details.transaction_id` names it.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
 

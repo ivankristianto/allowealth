@@ -8,15 +8,14 @@ import {
 import { onPageReady } from '@/lib/page-lifecycle.client';
 import { addToast } from '@/lib/stores/toastStore';
 import type { UpcomingCardBill } from '@/lib/recurring/card-bills';
-import { announceAccountsChanged } from '@/lib/accounts/accounts-changed.client';
-
-function afterPayment(): void {
-  if (document.getElementById('recurring-page')) {
-    window.dispatchEvent(new CustomEvent('recurring:templates-updated'));
-  } else {
-    announceAccountsChanged();
-  }
-}
+import {
+  LATE_NETWORK_ERROR,
+  NETWORK_ERROR,
+  entryIdOf,
+  forgetEntryId,
+  readRefusal,
+  showEntryError,
+} from '@/lib/transactions/retry-safe-entry.client';
 
 function initCardBillPay(signal: AbortSignal): void {
   const dialog = document.querySelector<HTMLDialogElement>('#card-bill-pay-modal');
@@ -30,8 +29,22 @@ function initCardBillPay(signal: AbortSignal): void {
   const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
   const formatter = attachAmountFormatter(amount);
   let currency: Currency = 'IDR';
+  let activePayment: symbol | null = null;
+  let refreshOnClose = false;
+
+  const refreshPage = () => document.dispatchEvent(new CustomEvent('transactions-changed'));
+  const refreshOnceClosed = () => {
+    if (dialog.open) refreshOnClose = true;
+    else refreshPage();
+  };
+  const startNewPayment = () => {
+    forgetEntryId(form);
+    activePayment = null;
+    if (error) error.hidden = true;
+  };
 
   const open = (bill: UpcomingCardBill) => {
+    startNewPayment();
     currency = isValidCurrency(bill.currency) ? bill.currency : 'IDR';
     formatter.updateCurrency(currency);
     const hiddenField = (name: string) =>
@@ -54,7 +67,6 @@ function initCardBillPay(signal: AbortSignal): void {
     if (summary) {
       summary.textContent = `${bill.accountName}, statement of ${bill.statementDate}, due ${bill.dueDate}.`;
     }
-    if (error) error.hidden = true;
     dialog.showModal();
     amount.focus();
   };
@@ -72,6 +84,15 @@ function initCardBillPay(signal: AbortSignal): void {
   form.querySelector('[data-card-bill-cancel]')?.addEventListener('click', () => dialog.close(), {
     signal,
   });
+  dialog.addEventListener(
+    'close',
+    () => {
+      if (!dialog.open) startNewPayment();
+      if (refreshOnClose) refreshPage();
+      refreshOnClose = false;
+    },
+    { signal }
+  );
   form.addEventListener(
     'submit',
     (event) => {
@@ -83,29 +104,41 @@ function initCardBillPay(signal: AbortSignal): void {
         cardStatementDate: String(data.get('cardStatementDate') ?? ''),
         amount: stripAmountFormatting(String(data.get('amount') ?? ''), currency),
       };
+      if (submit?.disabled) return;
       if (submit) submit.disabled = true;
+      const payment = Symbol('payment');
+      activePayment = payment;
+      const formWasReset = () => activePayment !== payment;
       void csrfFetch('/api/accounts/transfer', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': entryIdOf(form) },
         body: JSON.stringify(body),
       })
         .then(async (response) => {
-          const result = await response.json().catch(() => null);
-          if (!response.ok) {
-            throw new Error(result?.error?.message ?? 'The payment could not be recorded.');
+          const result = await response.json();
+          if (response.ok) {
+            addToast('Card payment recorded', 'success');
+            refreshOnceClosed();
+            if (!formWasReset()) dialog.close();
+            return;
           }
-          dialog.close();
-          addToast('Card payment recorded', 'success');
-          afterPayment();
+          const fallback = 'The payment could not be recorded.';
+          if (formWasReset()) {
+            addToast(result.error?.message || fallback, 'error');
+            refreshOnceClosed();
+            return;
+          }
+          showEntryError(form, error, readRefusal(form, result.error, fallback), () =>
+            dialog.close()
+          );
         })
-        .catch((failure: unknown) => {
-          if (!error) return;
-          error.textContent =
-            failure instanceof Error ? failure.message : 'The payment could not be recorded.';
-          error.hidden = false;
+        .catch(() => {
+          refreshOnceClosed();
+          if (formWasReset()) addToast(LATE_NETWORK_ERROR, 'error');
+          else showEntryError(form, error, { message: NETWORK_ERROR });
         })
         .finally(() => {
-          if (submit) submit.disabled = false;
+          if (submit && !formWasReset()) submit.disabled = false;
         });
     },
     { signal, capture: true }

@@ -20,6 +20,17 @@ function transactionCard(page: Page, title: string): Locator {
   return page.locator('[data-transaction-card]', { hasText: title });
 }
 
+function loseNextResponse(page: Page, url: string): Promise<unknown> {
+  return page.route(
+    url,
+    async (route) => {
+      await route.fetch();
+      await route.abort('connectionreset');
+    },
+    { times: 1 }
+  );
+}
+
 /** Desktop rows show Edit and Delete on hover. */
 function rowAction(card: Locator, action: 'edit' | 'delete'): Locator {
   return card.locator(`[data-row-actions] [data-${action}-transaction]`);
@@ -131,15 +142,6 @@ test.describe('Money flows', () => {
       const { data } = await response.json();
       return data.transactions.map((saved: { description: string }) => saved.description).sort();
     };
-    const loseNextResponse = () =>
-      page.route(
-        '**/api/transactions',
-        async (route) => {
-          await route.fetch();
-          await route.abort('connectionreset');
-        },
-        { times: 1 }
-      );
     const expense = {
       type: 'expense' as const,
       amount: TEST_AMOUNTS.SMALL_EXPENSE,
@@ -154,7 +156,7 @@ test.describe('Money flows', () => {
     const description = form.getByTestId('transaction-description-input');
 
     await addTransactionPage.fillForm({ ...expense, description: title });
-    await loseNextResponse();
+    await loseNextResponse(page, '**/api/transactions');
     await save.click();
     await expect(form.getByText('Network error. Please try again.')).toBeVisible();
     await addTransactionPage.submit();
@@ -166,7 +168,7 @@ test.describe('Money flows', () => {
 
     const first = `${title} first`;
     await addTransactionPage.fillForm({ ...expense, description: first });
-    await loseNextResponse();
+    await loseNextResponse(page, '**/api/transactions');
     await save.click();
     await expect(form.getByText('Network error. Please try again.')).toBeVisible();
     await description.fill(`${title} edited`);
@@ -186,6 +188,60 @@ test.describe('Money flows', () => {
     await addTransactionPage.gotoAddTransaction('expense');
     await addTransactionPage.fillAndSubmit({ ...expense, description: next });
     expect(await savedTitles()).toEqual([title, title, corrected, next]);
+  });
+
+  test('transfer again after a lost response without moving the money twice @mobile', async ({
+    page,
+    request,
+    addTransactionPage,
+  }) => {
+    const testId = generateTestId();
+    const accountNamed = async (name: string, balance: number) => ({
+      name,
+      ...(await createAccountViaAPI(request, { name, type: 'bank_account', balance })),
+    });
+    const source = await accountNamed(`E2E Retry From ${testId}`, 100000);
+    const target = await accountNamed(`E2E Retry To ${testId}`, 0);
+    const balances = async () => {
+      const read = async ({ id }: NamedRecord) =>
+        Number((await (await request.get(`/api/accounts/${id}`)).json()).data.balance);
+      return [await read(source), await read(target)];
+    };
+    const drawer = page.locator('#transaction-drawer');
+    const form = page.getByTestId('transfer-form');
+    const submit = form.getByTestId('transfer-submit-btn');
+    const amount = form.getByTestId('transfer-amount-input');
+    const openTransfer = async () => {
+      await addTransactionPage.gotoAddTransaction('expense');
+      await drawer.locator('[data-tab="transfer"]').click();
+      await form.getByTestId('transfer-from-select').selectOption({ label: source.name });
+      await form.getByTestId('transfer-to-select').selectOption({ label: target.name });
+    };
+
+    await openTransfer();
+    await amount.fill('60000');
+    await loseNextResponse(page, '**/api/accounts/transfer');
+    await submit.click();
+    await expect(form.getByText('Network error. Please try again.')).toBeVisible();
+    await submit.click();
+    await expect(drawer).toBeHidden();
+    expect(await balances()).toEqual([40000, 60000]);
+
+    await openTransfer();
+    await amount.fill('10000');
+    await loseNextResponse(page, '**/api/accounts/transfer');
+    await submit.click();
+    await expect(form.getByText('Network error. Please try again.')).toBeVisible();
+    await amount.fill('15000');
+    await submit.click();
+    await expect(form.getByText('already saved with different details')).toBeVisible();
+    await form.getByRole('button', { name: 'Open saved entry' }).click();
+    await expect(drawer).toContainText('Edit Transfer');
+    await expect(amount).toHaveValue(/^10\D?000$/);
+    await amount.fill('15000');
+    await submit.click();
+    await expect(drawer).toBeHidden();
+    expect(await balances()).toEqual([25000, 75000]);
   });
 
   test('edit an expense, then delete it', async ({ page, request }) => {

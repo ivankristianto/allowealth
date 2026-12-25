@@ -13,6 +13,14 @@ import {
   stripAmountFormatting,
 } from '@/lib/formatting/amount-input';
 import { addToast } from '@/lib/stores/toastStore';
+import {
+  LATE_NETWORK_ERROR,
+  NETWORK_ERROR,
+  entryIdOf,
+  forgetEntryId,
+  readRefusal,
+  showEntryError,
+} from '@/lib/transactions/retry-safe-entry.client';
 import type { TransferFormData } from '@/lib/types/transaction';
 
 export interface TransferPrefill {
@@ -150,6 +158,7 @@ function showTransferError(fields: TransferFields, message: string | null): void
 export function editTransfer(form: HTMLFormElement, transfer: TransferFormData): void {
   const fields = fieldsOf(form);
   if (!fields) return;
+  forgetEntryId(form);
   form.dataset.mode = 'edit';
   form.dataset.transactionId = transfer.id;
   prefillTransfer(form, {
@@ -183,15 +192,26 @@ export function editTransfer(form: HTMLFormElement, transfer: TransferFormData):
   );
 }
 
-export function resetTransferMode(form: HTMLFormElement): void {
+function chooseLiquidSource(fields: TransferFields): void {
+  const liquid = Array.from(fields.from.options).find((option) => option.dataset.liquid === 'true');
+  if (liquid) fields.from.value = liquid.value;
+}
+
+export function resetTransferForm(form: HTMLFormElement): void {
   const fields = fieldsOf(form);
-  if (form.dataset.mode !== 'edit' || !fields) return;
+  if (!fields) return;
+  forgetEntryId(form);
   form.dataset.mode = 'create';
   form.dataset.transactionId = '';
   form.reset();
+  chooseLiquidSource(fields);
   fields.dateField?.classList.add('hidden');
   showTransferError(fields, null);
-  if (fields.submit) fields.submit.textContent = 'Transfer';
+  if (fields.submit) {
+    fields.submit.textContent = 'Transfer';
+    fields.submit.disabled = false;
+  }
+  form.dispatchEvent(new Event('form:reset-state-changed'));
   form.dispatchEvent(new Event('change'));
 }
 
@@ -244,15 +264,9 @@ export function initTransferForm(
     }
     showRate();
   };
-  const chooseLiquidSource = () => {
-    const liquid = Array.from(fields.from.options).find(
-      (option) => option.dataset.liquid === 'true'
-    );
-    if (liquid) fields.from.value = liquid.value;
-  };
   form.addEventListener('change', sync, { signal });
   form.addEventListener('input', showRate, { signal });
-  chooseLiquidSource();
+  chooseLiquidSource(fields);
   sync();
 
   form.querySelector('[data-transfer-swap]')?.addEventListener(
@@ -268,6 +282,10 @@ export function initTransferForm(
     },
     { signal }
   );
+
+  let activeSubmission: symbol | null = null;
+  form.addEventListener('form:reset-state-changed', () => (activeSubmission = null), { signal });
+  const announceUnconfirmed = () => form.dispatchEvent(new CustomEvent('transaction-unconfirmed'));
 
   form.addEventListener(
     'submit',
@@ -293,13 +311,24 @@ export function initTransferForm(
       if (editingId && !transactionDate) return showError('Choose the date of this transfer.');
       if (fields.submit?.disabled) return;
 
+      const submission = Symbol('submission');
+      activeSubmission = submission;
+      const formWasReset = () => activeSubmission !== submission;
+      const reportAfterReset = (message: string, type: 'success' | 'error') => {
+        addToast(message, type);
+        announceUnconfirmed();
+      };
+
       if (fields.submit) fields.submit.disabled = true;
       try {
         const response = await csrfFetch(
           editingId ? `/api/accounts/transfer/${editingId}` : '/api/accounts/transfer',
           {
             method: editingId ? 'PUT' : 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(!editingId && { 'Idempotency-Key': entryIdOf(form) }),
+            },
             body: JSON.stringify({
               fromAccountId: fields.from.value,
               toAccountId: fields.to.value,
@@ -310,21 +339,36 @@ export function initTransferForm(
             }),
           }
         );
-        const result = await response.json().catch(() => null);
-        if (!response.ok || !result?.success) {
-          throw new Error(result?.error?.message || 'Transfer failed');
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          if (formWasReset()) {
+            reportAfterReset(result.error?.message || 'Transfer failed', 'error');
+            return;
+          }
+          showEntryError(form, fields.error, readRefusal(form, result.error, 'Transfer failed'));
+          return;
         }
         const kind = toAmount ? 'Exchange' : 'Transfer';
-        addToast(editingId ? `${kind} updated` : 'Transfer saved', 'success');
-        resetTransferMode(form);
-        form.reset();
-        chooseLiquidSource();
-        sync();
+        const successMessage = editingId ? `${kind} updated` : 'Transfer saved';
+        if (formWasReset()) {
+          reportAfterReset(successMessage, 'success');
+          return;
+        }
+        addToast(successMessage, 'success');
+        resetTransferForm(form);
         onDone();
-      } catch (error) {
-        showError(error instanceof Error ? error.message : 'Transfer failed');
+      } catch {
+        if (formWasReset()) {
+          reportAfterReset(LATE_NETWORK_ERROR, 'error');
+          return;
+        }
+        showEntryError(form, fields.error, { message: NETWORK_ERROR });
+        announceUnconfirmed();
       } finally {
-        if (fields.submit) fields.submit.disabled = false;
+        if (!formWasReset()) {
+          activeSubmission = null;
+          if (fields.submit) fields.submit.disabled = false;
+        }
       }
     },
     { signal }
