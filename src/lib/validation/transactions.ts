@@ -141,6 +141,14 @@ export const transactionIdSchema = pipe(
   regex(/^[a-zA-Z0-9_-]+$/, 'Invalid transaction ID format')
 );
 
+export const idempotencyKeySchema = pipe(
+  string(),
+  regex(
+    /^[a-zA-Z0-9_-]{16,128}$/,
+    'Idempotency-Key must be 16 to 128 letters, digits, hyphens or underscores'
+  )
+);
+
 // Schema for creating a transaction (for service layer)
 export const createTransactionSchema = buildCreateTransactionSchema(transactionDateValidation);
 export const createTransactionSchemaNoFutureDate = buildCreateTransactionSchema(

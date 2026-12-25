@@ -139,11 +139,14 @@ paths:
         (`CATEGORY_NOT_FOUND`, `ACCOUNT_NOT_FOUND`); an inactive category, a closed account or a
         currency that differs from the account's returns 400 (`CATEGORY_INACTIVE`,
         `ACCOUNT_CLOSED`, `VALIDATION_ERROR`). `transaction_date` may not be later than today in
-        the workspace timezone.
+        the workspace timezone. Send an `Idempotency-Key` to retry safely after a lost response:
+        a retry with the same key and the same content returns the transaction that was saved.
       x-required-permission: transactions:create
       security:
         - sessionAuth: []
         - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdempotencyKeyHeader'
       requestBody:
         required: true
         content:
@@ -185,6 +188,15 @@ paths:
           $ref: '../responses/common.yml#/Forbidden'
         '404':
           $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: >-
+            The `Idempotency-Key` already saved a transaction (`DUPLICATE_TRANSACTION`), and that
+            transaction now differs from this request or was deleted. Nothing is written. When it
+            still exists, `error.details.transaction_id` names it.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
         '415':
           $ref: '../responses/common.yml#/UnsupportedMediaType'
         '429':

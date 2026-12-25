@@ -1,5 +1,6 @@
 /** Transaction entry form: type and category chips, account-driven currency, validation and submit. */
 
+import { nanoid } from 'nanoid';
 import { addToast } from '@/lib/stores/toastStore';
 import { getCsrfHeaders } from '@/lib/csrf-client';
 import { CURRENCY_META, DEFAULT_CURRENCY } from '@/lib/constants/currency';
@@ -9,6 +10,7 @@ import type { AmountFormatterHandle } from '@/lib/formatting/amount-input';
 import { addDaysISO } from '@/lib/utils/date';
 import { renderTransactionDate } from '@/lib/ui/transaction-date.client';
 import { getWorkspaceToday } from '@/lib/utils/workspace-time.client';
+import type { TransactionOutput } from '@/lib/types/transaction';
 
 function initTransactionEntryForms() {
   document.querySelectorAll<HTMLFormElement>('[data-transaction-form]').forEach(initForm);
@@ -219,6 +221,7 @@ function initForm(form: HTMLFormElement) {
 
   const fieldErrors: Record<string, string | null> = {};
   let isResetting = false;
+  let isSaving = false;
 
   function updateFieldErrorUI(fieldName: string, errorMessage: string | null) {
     const field =
@@ -307,7 +310,7 @@ function initForm(form: HTMLFormElement) {
       }
     }
 
-    submitButton.disabled = !allValid;
+    submitButton.disabled = isSaving || !allValid;
   }
 
   function clearFieldErrors() {
@@ -319,6 +322,49 @@ function initForm(form: HTMLFormElement) {
       formError.classList.add('hidden');
       formError.textContent = '';
     }
+  }
+
+  async function openSavedEntry(transactionId: string) {
+    try {
+      const response = await fetch(`${action}/${transactionId}`);
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error?.message || 'Failed to load the saved entry');
+      }
+      const saved: TransactionOutput = result.data;
+      clearFieldErrors();
+      document.dispatchEvent(
+        new CustomEvent('edit-transaction-drawer', {
+          detail: {
+            id: saved.id,
+            type: saved.type,
+            description: saved.description,
+            amount: saved.amount,
+            currency: saved.currency,
+            category_id: saved.category?.id,
+            account_id: saved.account.id,
+            transaction_date: String(saved.transaction_date).slice(0, 10),
+          },
+        })
+      );
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : 'Failed to load the saved entry', 'error');
+    }
+  }
+
+  function showFormError(message: string, savedTransactionId?: string) {
+    if (!formError) return;
+    formError.textContent = message;
+    if (savedTransactionId) {
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'link min-h-11 font-semibold';
+      open.textContent = 'Open saved entry';
+      open.addEventListener('click', () => void openSavedEntry(savedTransactionId));
+      formError.append(open);
+    }
+    formError.classList.remove('hidden');
+    formError.scrollIntoView({ block: 'center' });
   }
 
   function setFieldError(fieldName: string, message: string) {
@@ -398,6 +444,7 @@ function initForm(form: HTMLFormElement) {
     }
 
     clearFieldErrors();
+    isSaving = true;
 
     if (submitButton) {
       submitButton.disabled = true;
@@ -422,16 +469,20 @@ function initForm(form: HTMLFormElement) {
       const apiUrl = isEditMode ? `${action}/${transactionId}` : action;
       const method = isEditMode ? 'PUT' : 'POST';
 
+      form.dataset.entryId = form.dataset.entryId ?? nanoid();
       const response = await fetch(apiUrl, {
         method,
-        headers: getCsrfHeaders({ 'Content-Type': 'application/json' }),
+        headers: getCsrfHeaders({
+          'Content-Type': 'application/json',
+          ...(!isEditMode && { 'Idempotency-Key': form.dataset.entryId }),
+        }),
         body: JSON.stringify(data),
       });
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        if (result.error?.details) {
+        if (Array.isArray(result.error?.details)) {
           result.error.details.forEach((issue: { path: (string | number)[]; message: string }) => {
             const fieldName = issue.path.join('.') || 'general';
             setFieldError(fieldName, issue.message);
@@ -441,12 +492,15 @@ function initForm(form: HTMLFormElement) {
           ) as HTMLElement | null;
           firstInvalidField?.focus();
         } else {
-          if (formError) {
-            formError.textContent = result.error?.message || 'Failed to save transaction';
-            formError.classList.remove('hidden');
-          }
+          showFormError(
+            result.error?.message || 'Failed to save transaction',
+            result.error?.code === 'DUPLICATE_TRANSACTION'
+              ? result.error.details?.transaction_id
+              : undefined
+          );
         }
       } else {
+        delete form.dataset.entryId;
         const actionWord = isEditMode ? 'updated' : 'saved';
         addToast(
           `${transactionType === 'expense' ? 'Expense' : 'Income'} ${actionWord} successfully!`,
@@ -515,11 +569,10 @@ function initForm(form: HTMLFormElement) {
         }
       }
     } catch {
-      if (formError) {
-        formError.textContent = 'Network error. Please try again.';
-        formError.classList.remove('hidden');
-      }
+      showFormError('Network error. Please try again.');
+      form.dispatchEvent(new CustomEvent('transaction-unconfirmed', { bubbles: true }));
     } finally {
+      isSaving = false;
       if (submitButton) {
         submitButton.disabled = false;
         const currentMode = form.dataset.mode || 'create';

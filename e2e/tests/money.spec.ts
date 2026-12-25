@@ -118,6 +118,67 @@ test.describe('Money flows', () => {
     expect(await reportsPage.getTotalExpenses()).toBe(reportsBefore + amount);
   });
 
+  test('save again after a lost response without a second expense @mobile', async ({
+    page,
+    request,
+    addTransactionPage,
+  }) => {
+    const title = `E2E Retry ${generateTestId()}`;
+    const savedTitles = async () => {
+      const response = await request.get(
+        `/api/transactions?search=${encodeURIComponent(title)}&limit=10`
+      );
+      const { data } = await response.json();
+      return data.transactions.map((saved: { description: string }) => saved.description).sort();
+    };
+    const loseNextResponse = () =>
+      page.route(
+        '**/api/transactions',
+        async (route) => {
+          await route.fetch();
+          await route.abort('connectionreset');
+        },
+        { times: 1 }
+      );
+    const expense = {
+      type: 'expense' as const,
+      amount: TEST_AMOUNTS.SMALL_EXPENSE,
+      categoryName: expenseCategory.name,
+      accountName: account.name,
+      date: today(),
+    };
+
+    await addTransactionPage.gotoAddTransaction('expense');
+    const form = page.locator('#drawer-form-expense');
+    const save = form.getByTestId('transaction-submit-btn');
+    const description = form.getByTestId('transaction-description-input');
+
+    await addTransactionPage.fillForm({ ...expense, description: title });
+    await loseNextResponse();
+    await save.click();
+    await expect(form.getByText('Network error. Please try again.')).toBeVisible();
+    await addTransactionPage.submit();
+    await expect(description).toHaveValue('');
+    expect(await savedTitles()).toEqual([title]);
+
+    await addTransactionPage.fillAndSubmit({ ...expense, description: title });
+    expect(await savedTitles()).toEqual([title, title]);
+
+    const first = `${title} first`;
+    await addTransactionPage.fillForm({ ...expense, description: first });
+    await loseNextResponse();
+    await save.click();
+    await expect(form.getByText('Network error. Please try again.')).toBeVisible();
+    await description.fill(`${title} edited`);
+    await save.click();
+    await expect(form.getByText('already saved with different details')).toBeVisible();
+    await expect(description).toHaveValue(`${title} edited`);
+    await form.getByRole('button', { name: 'Open saved entry' }).click();
+    await expect(page.locator('#transaction-drawer')).toContainText('Edit Expense');
+    await expect(description).toHaveValue(first);
+    expect(await savedTitles()).toEqual([title, title, first]);
+  });
+
   test('edit an expense, then delete it', async ({ page, request }) => {
     const title = `E2E Edit ${generateTestId()}`;
     const editedTitle = `${title} edited`;

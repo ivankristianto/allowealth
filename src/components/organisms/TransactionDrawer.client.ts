@@ -262,6 +262,9 @@ function initTransactionDrawer(): void {
     };
 
     form.addEventListener('transaction-submitted', handleTransactionSubmitted, { signal });
+    form.addEventListener('transaction-unconfirmed', () => (hasSubmittedInSession = true), {
+      signal,
+    });
   });
 
   // Open drawer in create mode
@@ -346,6 +349,7 @@ function initTransactionDrawer(): void {
       const isDuplicate = detail.duplicate === true;
       form.dataset.mode = isDuplicate ? 'create' : 'edit';
       form.dataset.transactionId = isDuplicate ? '' : detail.id;
+      delete form.dataset.entryId;
 
       // Populate form fields
       const setInput = (name: string, value: string | number | null | undefined): void => {
@@ -447,6 +451,7 @@ function initTransactionDrawer(): void {
       const f = form as HTMLFormElement;
       f.dataset.mode = 'create';
       f.dataset.transactionId = '';
+      delete f.dataset.entryId;
 
       // Reset fields manually (preserve structure)
       const titleInput = f.querySelector('input[name="title"]') as HTMLInputElement | null;

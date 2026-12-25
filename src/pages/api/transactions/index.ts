@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { safeParse } from 'valibot';
 import { isWorkspaceAdmin } from '@/lib/auth/workspace-user';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import {
@@ -19,6 +20,7 @@ import {
   isValidationError,
 } from '@/lib/api-utils';
 import { createTransactionAPISchema } from '@/lib/validation';
+import { idempotencyKeySchema } from '@/lib/validation/transactions';
 import { logError, transformTransaction, formatMonthKey } from '@/lib/utils';
 import { getCurrentDateISO, getCurrentMonthKey } from '@/lib/utils/date';
 import {
@@ -350,6 +352,14 @@ export const POST: APIRoute = async (context) => {
       return errorResponse('Content-Type must be application/json', 415, 'UNSUPPORTED_MEDIA_TYPE');
     }
 
+    const idempotencyKey = request.headers.get('idempotency-key');
+    if (idempotencyKey !== null) {
+      const keyValidation = safeParse(idempotencyKeySchema, idempotencyKey);
+      if (!keyValidation.success) {
+        return errorResponse(keyValidation.issues[0].message, 400, 'INVALID_IDEMPOTENCY_KEY');
+      }
+    }
+
     const validation = await validateBody(request, createTransactionAPISchema);
 
     if (isValidationError(validation)) {
@@ -386,18 +396,21 @@ export const POST: APIRoute = async (context) => {
       createdByUserId = requestedCreatorId;
     }
 
-    const rawTransaction = await transactionService.create({
-      workspace_id: auth.workspaceId,
-      created_by_user_id: createdByUserId,
-      type: validation.data.type,
-      amount: validation.data.amount,
-      currency: validation.data.currency,
-      category_id: validation.data.category_id,
-      account_id: validation.data.account_id,
-      to_account_id: validation.data.to_account_id,
-      transaction_date: transactionDate,
-      description: validation.data.description,
-    });
+    const rawTransaction = await transactionService.create(
+      {
+        workspace_id: auth.workspaceId,
+        created_by_user_id: createdByUserId,
+        type: validation.data.type,
+        amount: validation.data.amount,
+        currency: validation.data.currency,
+        category_id: validation.data.category_id,
+        account_id: validation.data.account_id,
+        to_account_id: validation.data.to_account_id,
+        transaction_date: transactionDate,
+        description: validation.data.description,
+      },
+      idempotencyKey === null ? {} : { retry: { key: idempotencyKey, userId: auth.userId } }
+    );
 
     return successResponse(transformTransaction(rawTransaction), 201);
   } catch (error) {

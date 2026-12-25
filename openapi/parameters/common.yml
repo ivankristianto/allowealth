@@ -8,3 +8,14 @@ IdParameter:
     type: string
     pattern: '^[A-Za-z0-9_-]+$'
     example: V1StGXR8_Z5jdHi6B-myT
+
+IdempotencyKeyHeader:
+  name: Idempotency-Key
+  in: header
+  required: false
+  description: >-
+    Unique ID for one new record, reused only when retrying it. Scoped to the workspace and the
+    signed-in user. Malformed keys return 400 `INVALID_IDEMPOTENCY_KEY`.
+  schema:
+    type: string
+    pattern: '^[A-Za-z0-9_-]{16,128}$'
