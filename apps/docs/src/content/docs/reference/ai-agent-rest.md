@@ -238,6 +238,8 @@ curl -s -X POST "$ALLOWEALTH_URL/api/transactions" \
   }'
 ```
 
+To retry safely when a response is lost, add an `Idempotency-Key` header with a new random value of 16 to 128 letters, digits, hyphens or underscores for each transaction, and send the same value again when you retry. The retry returns the transaction that was already saved. If the content changed, or that transaction has since been edited or deleted, the answer is `409` with code `DUPLICATE_TRANSACTION` and nothing is saved.
+
 ### 2. Check the budget
 
 `month` is 1 to 12. Both parameters default to the current month.

@@ -6,6 +6,7 @@ import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
 const log = createLogger('transaction');
 import { eq, and, or, gte, lte, desc, asc, sql, like, inArray, isNull } from 'drizzle-orm';
 import { moneyCents, sumMoney } from './base/money-sql';
+import { createHash } from 'node:crypto';
 import { nanoid } from 'nanoid';
 import { parse } from 'valibot';
 import { CategoryService } from './category.service';
@@ -17,7 +18,7 @@ import {
   type CreateTransactionInput,
   type UpdateTransactionInput,
 } from '@/lib/validation/transactions';
-import { TransactionServiceError, ServiceErrorCode } from './service-errors';
+import { ServiceError, TransactionServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { syncCardBalances } from './card-balance.service';
 import {
@@ -169,6 +170,53 @@ export interface PreparedTransaction {
 }
 
 type ActiveSchema = ReturnType<typeof getActiveSchema>;
+type TransactionRow = ActiveSchema['transactions']['$inferSelect'];
+
+export interface RetryIdentity {
+  key: string;
+  userId: string;
+}
+
+function retryableTransactionId(workspaceId: string, { key, userId }: RetryIdentity): string {
+  return createHash('sha256')
+    .update(JSON.stringify([workspaceId, userId, key]))
+    .digest('base64url');
+}
+
+const RETRIED_FIELDS = [
+  'created_by_user_id',
+  'type',
+  'currency',
+  'category_id',
+  'account_id',
+  'to_account_id',
+] as const;
+
+function assertSameTransaction(
+  saved: TransactionRow,
+  retried: ActiveSchema['transactions']['$inferInsert']
+): void {
+  if (saved.deleted_at) {
+    throw new ServiceError(
+      ServiceErrorCode.DUPLICATE_TRANSACTION,
+      'This entry was already saved, and then deleted. Nothing was saved this time.',
+      409
+    );
+  }
+  const same =
+    RETRIED_FIELDS.every((field) => saved[field] === (retried[field] ?? null)) &&
+    normalizeAmount(saved.amount) === normalizeAmount(retried.amount) &&
+    (saved.description ?? '') === (retried.description ?? '') &&
+    saved.transaction_date.getTime() === retried.transaction_date.getTime();
+  if (!same) {
+    throw new ServiceError(
+      ServiceErrorCode.DUPLICATE_TRANSACTION,
+      'This entry was already saved with different details. Your changes were not saved.',
+      409,
+      { transaction_id: saved.id }
+    );
+  }
+}
 
 export class TransactionService {
   /** Maximum IDs allowed per bulk operation */
@@ -226,13 +274,39 @@ export class TransactionService {
   /**
    * Create a new transaction
    */
-  async create(input: CreateTransactionInput, options: { skipDateValidation?: boolean } = {}) {
+  async create(
+    input: CreateTransactionInput,
+    options: { skipDateValidation?: boolean; retry?: RetryIdentity } = {}
+  ) {
     const { values, auditValue } = await this.validateCreate(input, options);
+    if (options.retry) values.id = retryableTransactionId(values.workspace_id, options.retry);
 
-    runTransaction(this.db, (tx) => {
-      tx.insert(this.schema.transactions).values(values).run();
+    const alreadySaved = runTransaction(this.db, (tx) => {
+      const insert = tx.insert(this.schema.transactions).values(values);
+      if (options.retry) {
+        const inserted = insert
+          .onConflictDoNothing({ target: this.schema.transactions.id })
+          .returning({ id: this.schema.transactions.id })
+          .all();
+        if (inserted.length === 0) {
+          return tx
+            .select()
+            .from(this.schema.transactions)
+            .where(eq(this.schema.transactions.id, values.id))
+            .get();
+        }
+      } else {
+        insert.run();
+      }
       syncCardBalances(tx, values.workspace_id);
+      return undefined;
     });
+
+    if (alreadySaved) {
+      assertSameTransaction(alreadySaved, values);
+      await this.invalidateWorkspaceCaches(values.workspace_id);
+      return this.findById(values.id, values.workspace_id);
+    }
 
     // Log audit event for transaction creation (fire-and-forget)
     void logAuditEvent({
