@@ -89,6 +89,7 @@ const currentPeriod = monthly ? monthKey : monthKey.slice(0, 4);
       </p>
       <div
         class="cash-visual"
+        data-draw="cash-flow"
         role="img"
         aria-label={`Income and spending in ${currency} ${scaleLabel}, ${periodRange}. Exact values follow.`}
       >
@@ -103,7 +104,7 @@ const currentPeriod = monthly ? monthKey : monthKey.slice(0, 4);
               <span style={{ bottom: `${toOffset(tick)}%` }} />
             ))}
           </div>
-          {rows.map((row) => (
+          {rows.map((row, rowIndex) => (
             <div class="min-w-0 text-center">
               <div class="cash-bars">
                 {row.available &&
@@ -114,7 +115,13 @@ const currentPeriod = monthly ? monthKey : monthKey.slice(0, 4);
                         bottom: `${toOffset(Math.min(0, amount))}%`,
                         height: `${(Math.abs(amount) / span) * 100}%`,
                       }}
-                    />
+                    >
+                      <span
+                        class="cash-fill"
+                        style={{ '--draw-index': rowIndex * 2 + index }}
+                        data-draw-fill={amount < 0 ? 'down' : 'up'}
+                      />
+                    </span>
                   ))}
               </div>
               {row.available ? (
@@ -281,12 +288,22 @@ const currentPeriod = monthly ? monthKey : monthKey.slice(0, 4);
     position: absolute;
     inset-inline-end: calc(50% + 0.14rem);
     width: min(42%, 4.2rem);
-    background: var(--color-success);
+    overflow: clip;
     border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  }
+
+  .cash-fill {
+    display: block;
+    height: 100%;
+    background: var(--color-success);
+    border-radius: inherit;
   }
 
   .cash-spend {
     inset-inline: calc(50% + 0.14rem) auto;
+  }
+
+  .cash-spend > .cash-fill {
     background: repeating-linear-gradient(
       135deg,
       var(--color-danger) 0 0.3rem,
@@ -301,12 +318,12 @@ const currentPeriod = monthly ? monthKey : monthKey.slice(0, 4);
   }
 
   @media (forced-colors: active) {
-    .cash-bar {
+    .cash-fill {
       forced-color-adjust: none;
       background: CanvasText;
     }
 
-    .cash-spend {
+    .cash-spend > .cash-fill {
       background: repeating-linear-gradient(135deg, CanvasText 0 0.3rem, Canvas 0.3rem 0.37rem);
     }
   }

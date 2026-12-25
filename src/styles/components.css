@@ -1093,6 +1093,35 @@
   }
 }
 
+[data-draw-fill='right'] {
+  --draw-from: -100% 0;
+}
+
+[data-draw-fill='up'] {
+  --draw-from: 0 100%;
+}
+
+[data-draw-fill='down'] {
+  --draw-from: 0 -100%;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-draw-state='wait'] [data-draw-fill] {
+    translate: var(--draw-from);
+  }
+
+  [data-draw-state='play'] [data-draw-fill] {
+    animation: chart-draw var(--anim-duration-draw) var(--anim-easing-draw) backwards;
+    animation-delay: calc(var(--draw-index, 0) * var(--anim-stagger-draw));
+  }
+}
+
+@keyframes chart-draw {
+  from {
+    translate: var(--draw-from);
+  }
+}
+
 @keyframes nav-progress-slide {
   from {
     translate: -100% 0;

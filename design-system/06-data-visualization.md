@@ -106,7 +106,7 @@ import { formatCurrency } from '@/lib/formatting';
 
 ## Charts
 
-Use `@/lib/chart-setup` and `createChartLifecycle` for initialization.
+Use `@/lib/chart-setup` and `createChartLifecycle` for initialization. [Charts that draw on view](08-animations.md#charts-that-draw-on-view) says which charts animate and how.
 
 ```astro
 ---

@@ -126,7 +126,7 @@ import Button from '@/components/atoms/Button.astro';
               </tr>
             </thead>
             <tbody class="divide-y divide-edge">
-              {categoriesWithPercentage.map((cat) => (
+              {categoriesWithPercentage.map((cat, index) => (
                 <tr
                   class="hover:bg-surface-raised/30"
                   data-report-category-row
@@ -182,9 +182,13 @@ import Button from '@/components/atoms/Button.astro';
                     <div class="inline-flex items-center gap-2">
                       {cat.percentage !== null ? (
                         <>
-                          <div class="hidden sm:block w-16 h-1.5 bg-surface-raised rounded-full overflow-hidden">
+                          <div
+                            class="hidden sm:block w-16 h-1.5 bg-surface-raised rounded-full overflow-hidden"
+                            data-draw={`category-${index}`}
+                          >
                             <div
-                              class={`h-full ${cat.overBudget ? 'bg-danger' : 'bg-accent'} transition-all duration-300`}
+                              class={`h-full ${cat.overBudget ? 'bg-danger' : 'bg-accent'}`}
+                              data-draw-fill="right"
                               style={`width: ${Math.min(cat.percentage, 100)}%`}
                               role="progressbar"
                               aria-valuenow={Math.min(Math.round(cat.percentage), 100)}

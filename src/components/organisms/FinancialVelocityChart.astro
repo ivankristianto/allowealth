@@ -133,6 +133,7 @@ const chartId = `financial-velocity-chart-${Math.random().toString(36).slice(2, 
 <script>
   import { Chart } from '@/lib/chart-setup';
   import { formatCurrency } from '@/lib/formatting/currency-client';
+  import { chartAnimation, drawOnce } from '@/lib/utils/chart-draw.client';
   import { createChartLifecycle } from '@/lib/utils/chart-lifecycle';
   import { getChartThemeColors } from '@/lib/utils/chart-theme';
   import { isValidCurrency } from '@/lib/constants/currency';
@@ -221,6 +222,7 @@ const chartId = `financial-velocity-chart-${Math.random().toString(36).slice(2, 
 
     const chart = new Chart(ctx, {
       type: 'bar',
+      plugins: [drawOnce('income-vs-expenses')],
       data: {
         labels,
         datasets: [
@@ -243,6 +245,7 @@ const chartId = `financial-velocity-chart-${Math.random().toString(36).slice(2, 
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: chartAnimation(),
         interaction: {
           mode: 'index',
           intersect: false,

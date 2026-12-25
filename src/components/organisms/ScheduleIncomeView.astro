@@ -661,6 +661,7 @@ const realizedSections = [
     class="flex h-24 items-end gap-1 rounded-card border border-edge bg-surface px-2 pb-1 pt-3"
     aria-label={`Months of ${data.year}`}
     data-testid="schedule-ribbon"
+    data-draw="schedule-income"
   >
     {months.map((entry, index) => (
       <a
@@ -672,7 +673,7 @@ const realizedSections = [
         data-ribbon-index={index}
         data-testid="schedule-ribbon-month"
       >
-        <span class="flex w-full flex-1 flex-col items-center justify-end">
+        <span class="flex w-full flex-1 flex-col items-center justify-end overflow-clip">
           {heights[index] === 0 && (
             <span class="font-mono text-xs text-ink-muted" data-empty-month>
               0
@@ -691,7 +692,8 @@ const realizedSections = [
                     ? 'border border-ink/60 bg-ink/60'
                     : 'border border-ink/50',
             ]}
-            style={`height: ${Math.max(heights[index]!, 4)}%`}
+            style={`height: ${Math.max(heights[index]!, 4)}%; --draw-index: ${index}`}
+            data-draw-fill="up"
           />
         </span>
         <span
