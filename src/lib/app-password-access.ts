@@ -5,7 +5,7 @@
 
 import type { AppPasswordLimits } from '@/lib/app-password-limits';
 import { APP_PASSWORD_SCOPES, type AppPasswordScope } from '@/lib/mcp-app-password';
-import type { TokenRateLimit } from '@/lib/mcp-rate-limit';
+import type { TokenRateLimit } from '@/lib/token-rate-limit';
 import {
   PERMISSIONS,
   expandPermissionGrants,

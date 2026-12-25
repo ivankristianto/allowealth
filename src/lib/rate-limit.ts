@@ -126,6 +126,16 @@ export function checkRateLimitByKey(key: string, config: RateLimitConfig): RateL
   };
 }
 
+export function setRateLimitHeaders(headers: Headers, result: RateLimitResult): void {
+  headers.set('X-RateLimit-Limit', result.limit.toString());
+  headers.set('X-RateLimit-Remaining', result.remaining.toString());
+  headers.set('X-RateLimit-Reset', result.resetTime.toString());
+
+  if (!result.allowed) {
+    headers.set('Retry-After', result.retryAfter.toString());
+  }
+}
+
 /**
  * Apply rate limit headers to a response
  *
@@ -135,14 +145,7 @@ export function checkRateLimitByKey(key: string, config: RateLimitConfig): RateL
  */
 export function applyRateLimitHeaders(response: Response, result: RateLimitResult): Response {
   const headers = new Headers(response.headers);
-
-  headers.set('X-RateLimit-Limit', result.limit.toString());
-  headers.set('X-RateLimit-Remaining', result.remaining.toString());
-  headers.set('X-RateLimit-Reset', result.resetTime.toString());
-
-  if (!result.allowed) {
-    headers.set('Retry-After', result.retryAfter.toString());
-  }
+  setRateLimitHeaders(headers, result);
 
   return new Response(response.body, {
     status: response.status,
