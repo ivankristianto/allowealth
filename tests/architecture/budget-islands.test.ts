@@ -67,10 +67,3 @@ describe('budget history island region', () => {
     expect(client).not.toContain('monthRange.subscribe(');
   });
 });
-
-describe('budget history rows after a reload', () => {
-  it('tells ScrollHint about the new rows', () => {
-    const renderer = read('src/components/organisms/BudgetHistoryRenderer.client.ts');
-    expect(renderer).toContain("new CustomEvent('budget-content-updated')");
-  });
-});

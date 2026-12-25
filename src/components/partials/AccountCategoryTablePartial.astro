@@ -5,6 +5,7 @@
 
 import { Pencil, Trash, Folder } from '@lucide/astro';
 import Button from '@/components/atoms/Button.astro';
+import TableScrollHint from '@/components/atoms/TableScrollHint.astro';
 import type { AccountCategoryTab, AccountCategoryWithCount } from '@/lib/accounts/category-table';
 
 export interface Props {
@@ -23,7 +24,7 @@ const headerCell = 'px-3 py-2 sm:px-4 text-xs font-semibold text-ink-muted';
 ---
 
 <div class="bg-surface rounded-card border border-edge shadow-sm overflow-hidden">
-  <div class="table-scroll-hint">
+  <TableScrollHint>
     <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Categories table">
       <table
         class="w-full text-left border-collapse"
@@ -137,5 +138,5 @@ const headerCell = 'px-3 py-2 sm:px-4 text-xs font-semibold text-ink-muted';
         </tbody>
       </table>
     </div>
-  </div>
+  </TableScrollHint>
 </div>

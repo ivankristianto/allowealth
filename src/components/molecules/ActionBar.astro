@@ -1,35 +1,10 @@
 ---
-/**
- * ActionBar Component (Molecule)
- *
- * Reusable action bar providing consistent card layout for page-level actions.
- * Uses BudgetActions pattern: ghost buttons on the left, primary action pushed right.
- *
- * When `edgeBleed` is true, the bar bleeds to page edges on mobile (no card
- * border/rounded) and scrolls horizontally when buttons overflow. On md+ it
- * restores the standard card appearance.
- *
- * A right-edge fade gradient appears on mobile when more content is available
- * off-screen, providing a visual scroll affordance.
- *
- * Slots:
- * - default: Secondary action buttons (left-aligned, button-ghost style)
- * - secondary-visible: Explicit secondary zone (preferred over default)
- * - overflow: Overflow menu zone (rendered after secondary)
- * - primary: Primary action button (right-aligned with ml-auto, button-accent style)
- *
- * @param {string} className - Additional CSS classes
- * @param {string} ariaLabel - Accessible label for the action bar
- * @param {boolean} edgeBleed - Bleed to page edges on mobile (opt-in)
- */
-
 export interface Props {
   className?: string;
   ariaLabel?: string;
-  edgeBleed?: boolean;
 }
 
-const { className = '', ariaLabel = 'Page actions', edgeBleed = true } = Astro.props;
+const { className = '', ariaLabel = 'Page actions' } = Astro.props;
 
 const hasPrimary = Astro.slots.has('primary');
 const hasSecondaryVisible = Astro.slots.has('secondary-visible') || Astro.slots.has('default');
@@ -37,92 +12,33 @@ const hasOverflow = Astro.slots.has('overflow');
 const hasSecondary = hasSecondaryVisible;
 
 const containerClasses = [
-  'bg-surface',
-  edgeBleed
-    ? '-mx-4 px-4 py-2 border-y border-edge md:mx-0 md:rounded-xl md:border md:shadow-sm md:p-4 lg:p-6'
-    : 'rounded-card border border-edge shadow-sm p-2 md:p-4 lg:p-6',
+  'flex flex-wrap items-center gap-2 md:gap-3',
+  'rounded-card border border-edge bg-surface p-2 shadow-sm md:p-4 lg:p-6',
   className,
 ]
   .filter(Boolean)
   .join(' ');
 ---
 
-<div class={edgeBleed ? 'relative' : ''}>
-  <div
-    class:list={[
-      containerClasses,
-      'flex items-center',
-      edgeBleed
-        ? 'gap-1 md:gap-3 flex-nowrap md:flex-wrap overflow-x-auto overflow-y-hidden md:overflow-visible scrollbar-hide'
-        : 'gap-2 md:gap-3 flex-wrap',
-    ]}
-    role="toolbar"
-    aria-label={ariaLabel}
-    data-action-bar-scroll={edgeBleed || undefined}
-  >
-    {/* Primary Actions — first on mobile (order-first), pushed right on desktop (order-last + ml-auto) */}
-    {hasPrimary && (
-      <div class="order-first md:order-last md:ml-auto shrink-0 flex items-center gap-2 md:gap-3">
-        {hasSecondary && (
-          <div class="hidden md:block border-l border-edge h-6 self-center" aria-hidden="true" />
-        )}
-        <slot name="primary" />
-      </div>
-    )}
+<div class={containerClasses} role="toolbar" aria-label={ariaLabel}>
+  {hasPrimary && (
+    <div class="order-first md:order-last md:ml-auto shrink-0 flex items-center gap-2 md:gap-3">
+      {hasSecondary && (
+        <div class="hidden md:block border-l border-edge h-6 self-center" aria-hidden="true" />
+      )}
+      <slot name="primary" />
+    </div>
+  )}
 
-    {/* Secondary Actions */}
-    {hasSecondaryVisible && (
-      <div class="flex items-center gap-1 md:gap-2 shrink-0">
-        {Astro.slots.has('secondary-visible') ? <slot name="secondary-visible" /> : <slot />}
-      </div>
-    )}
+  {hasSecondaryVisible && (
+    <div class="flex items-center gap-1 md:gap-2 shrink-0">
+      {Astro.slots.has('secondary-visible') ? <slot name="secondary-visible" /> : <slot />}
+    </div>
+  )}
 
-    {/* Overflow Menu */}
-    {hasOverflow && (
-      <div class="shrink-0">
-        <slot name="overflow" />
-      </div>
-    )}
-  </div>
-
-  {/* Scroll fade indicator — visible on mobile when content overflows right */}
-  {edgeBleed && (
-    <div
-      class="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-surface pointer-events-none hidden md:!hidden"
-      data-action-bar-fade
-      aria-hidden="true"
-    />
+  {hasOverflow && (
+    <div class="shrink-0">
+      <slot name="overflow" />
+    </div>
   )}
 </div>
-
-<script>
-  function initActionBarFades() {
-    document.querySelectorAll<HTMLElement>('[data-action-bar-scroll]').forEach((scrollEl) => {
-      const fade = scrollEl.parentElement?.querySelector<HTMLElement>('[data-action-bar-fade]');
-      if (!fade) return;
-      if (scrollEl.dataset.actionBarBound === 'true') return;
-      scrollEl.dataset.actionBarBound = 'true';
-
-      const update = () => {
-        const hasOverflow = scrollEl.scrollWidth > scrollEl.clientWidth;
-        const atEnd = scrollEl.scrollLeft + scrollEl.clientWidth >= scrollEl.scrollWidth - 4;
-        if (hasOverflow && !atEnd) {
-          fade.classList.remove('hidden');
-        } else {
-          fade.classList.add('hidden');
-        }
-      };
-
-      update();
-      scrollEl.addEventListener('scroll', update, { passive: true });
-      window.addEventListener('resize', update, { passive: true });
-    });
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initActionBarFades, { once: true });
-  } else {
-    initActionBarFades();
-  }
-  document.addEventListener('astro:page-load', initActionBarFades);
-</script>

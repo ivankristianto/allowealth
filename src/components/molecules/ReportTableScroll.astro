@@ -1,4 +1,6 @@
 ---
+import TableScrollHint from '@/components/atoms/TableScrollHint.astro';
+
 interface Props {
   label: string;
 }
@@ -6,7 +8,7 @@ interface Props {
 const { label } = Astro.props;
 ---
 
-<div class="table-scroll-hint">
+<TableScrollHint>
   <div
     class="overflow-x-auto focus-visible:outline-offset-[-2px]"
     tabindex="0"
@@ -15,4 +17,4 @@ const { label } = Astro.props;
   >
     <slot />
   </div>
-</div>
+</TableScrollHint>

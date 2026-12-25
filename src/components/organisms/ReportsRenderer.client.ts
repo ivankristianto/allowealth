@@ -12,7 +12,6 @@ export function renderReportRegion(region: HTMLElement, html: string): void {
   replaceWithSanitizedHtml(region, html);
   watchBars(region);
   fadeUpdatedRegion(region, 0.16);
-  dispatchReinitEvent('scroll-hints:reinit');
 }
 
 /** BudgetSummary re-reads its Budget Allocations panel after the swap. */

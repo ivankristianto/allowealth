@@ -42,8 +42,6 @@ export function renderHistoryTable(region: HTMLElement, html: string): void {
     afterBarsAreMeasured(() => rows.forEach(slideRowIn));
   }
 
-  document.dispatchEvent(new CustomEvent('budget-content-updated'));
-
   const historyRows = region.querySelectorAll('[data-history-row]').length;
   const trendRows = region.querySelectorAll('[data-trend-row]').length;
   if (historyRows > 0) announceHistory(`Showing ${historyRows} months of budget history`);
