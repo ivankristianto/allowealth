@@ -22,6 +22,17 @@ const paintedElements = (page: Page) =>
         .map((element) => element.innerText || element.tagName)
     );
 
+async function traverse(page: Page, step: 'goBack' | 'goForward') {
+  const swapped = page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        document.addEventListener('astro:after-swap', () => resolve(), { once: true })
+      )
+  );
+  await page[step]();
+  await swapped;
+}
+
 async function openTransactionForm(page: Page) {
   await page.goto('/transactions');
   await expect(html(page)).not.toHaveAttribute('data-app-lock-pending');
@@ -68,4 +79,34 @@ test('a failed check can be retried over an open form, which gets its focus back
   await expect(title).toBeFocused();
   await expect(title).toHaveValue('Synthetic draft');
   await expect(retry).toBeHidden();
+});
+
+test('Back and Forward from a failed check run the check again on the page they open', async ({
+  page,
+}) => {
+  await page.goto('/transactions');
+  await expect(html(page)).not.toHaveAttribute('data-app-lock-pending');
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+  await page.getByRole('link', { name: 'Accounts', exact: true }).first().click();
+  await expect(page).toHaveURL('/accounts');
+  await expect(page).toHaveTitle(/^Accounts/);
+  await page.route(LOCK_CHECK, (route) => route.fulfill({ status: 503 }));
+  await setBackground(page, true);
+  await setBackground(page, false);
+  const retry = page.getByRole('button', { name: 'Retry' });
+  await expect(retry).toBeFocused();
+
+  await traverse(page, 'goBack');
+  await expect(page).toHaveURL('/transactions');
+  await expect(retry).toBeFocused();
+  await expect(page.locator('#main-content')).toBeHidden();
+  await expect(page).toHaveTitle('Allowealth');
+
+  await page.unroute(LOCK_CHECK);
+  await traverse(page, 'goForward');
+  await expect(page).toHaveURL('/accounts');
+  await expect(page.locator('#main-content')).toBeVisible();
+  await expect(page).toHaveTitle(/^Accounts/);
+  await expect(retry).toBeHidden();
+  expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true);
 });

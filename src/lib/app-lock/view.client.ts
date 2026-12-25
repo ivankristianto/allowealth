@@ -137,6 +137,10 @@ export function initAppLockView() {
           void reconcile();
         }
       });
+      document.addEventListener('astro:after-swap', () => {
+        const pending = document.documentElement.hasAttribute('data-app-lock-pending');
+        if (pending && !document.hidden) void reconcile();
+      });
       window.addEventListener('pagehide', () => {
         coverPendingView();
       });
