@@ -4,7 +4,7 @@ import {
   editTransfer,
   exchangeRateText,
   prefillTransfer,
-  resetTransferMode,
+  resetTransferForm,
   syncTransferTargets,
   transferCurrencies,
 } from './TransferEntryForm.client';
@@ -134,7 +134,7 @@ describe('transfer form', () => {
       expect(dateField().classList.contains('hidden')).toBe(false);
       expect(error().classList.contains('hidden')).toBe(true);
 
-      resetTransferMode(form);
+      resetTransferForm(form);
       expect(dateField().classList.contains('hidden')).toBe(true);
       expect(form.dataset.transactionId).toBe('');
     });

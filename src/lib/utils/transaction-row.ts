@@ -231,6 +231,23 @@ function transferPayload(transaction: TransactionOutput, dateKey: string): Trans
   };
 }
 
+export function editPayloadOf(
+  transaction: TransactionOutput
+): TransactionFormData | TransferFormData | null {
+  const dateKey = dateKeyOf(transaction.transaction_date);
+  if (transaction.type === 'transfer') return transferPayload(transaction, dateKey);
+  return {
+    id: transaction.id,
+    type: transaction.type,
+    title: transaction.description ?? '',
+    amount: transaction.amount,
+    currency: transaction.currency,
+    category_id: transaction.category?.id ?? '',
+    account_id: transaction.account.id,
+    transaction_date: dateKey,
+  };
+}
+
 export interface TransactionRowOptions {
   /** Read the row from this account's side: transfers into it count as money in */
   ledgerAccountId?: string;
@@ -271,20 +288,6 @@ export function buildTransactionRow(
   const createdByName = transaction.created_by_user_name ?? '';
   const fullAmount = formatCurrency(amount, rowCurrency);
 
-  const editPayload: TransactionFormData | TransferFormData | null =
-    transaction.type === 'transfer'
-      ? transferPayload(transaction, dateKey)
-      : {
-          id: transaction.id,
-          type: transaction.type,
-          title: transaction.description ?? '',
-          amount: transaction.amount,
-          currency: transaction.currency,
-          category_id: transaction.category?.id ?? '',
-          account_id: transaction.account.id,
-          transaction_date: dateKey,
-        };
-
   return {
     id: transaction.id,
     type: transaction.type,
@@ -321,7 +324,7 @@ export function buildTransactionRow(
     }),
     dateKey,
     ariaLabel: `${kindLabel.charAt(0).toUpperCase()}${kindLabel.slice(1)}: ${title}, ${fullAmount}`,
-    editPayload,
+    editPayload: editPayloadOf(transaction),
     deleteDetails: {
       description: title,
       amount: transaction.amount,

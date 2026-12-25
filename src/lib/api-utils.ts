@@ -5,7 +5,9 @@ import { safeParse, safeParseAsync } from 'valibot';
 import { logError } from '@/lib/logger';
 import { PAGINATION } from '@/lib/constants/pagination';
 import { requireTenantContext } from '@/lib/tenant/context';
-import { ServiceError } from '@/services/service-errors';
+import { ServiceError, ServiceErrorCode } from '@/services/service-errors';
+import type { RetryIdentity } from '@/services/retry-safe-save';
+import { idempotencyKeySchema } from '@/lib/validation/transactions';
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
@@ -70,6 +72,16 @@ export function successResponse<T>(data: T, status = 200): Response {
       },
     }
   );
+}
+
+export function retryIdentityOf(request: Request, userId: string): RetryIdentity | undefined {
+  const header = request.headers.get('idempotency-key');
+  if (header === null) return undefined;
+  const key = safeParse(idempotencyKeySchema, header);
+  if (!key.success) {
+    throw new ServiceError(ServiceErrorCode.INVALID_IDEMPOTENCY_KEY, key.issues[0].message, 400);
+  }
+  return { key: key.output, userId };
 }
 
 export function errorResponse(

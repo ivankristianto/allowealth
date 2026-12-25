@@ -6,7 +6,6 @@ import { sanitizeCellForCsv } from '@/lib/csv/sanitize-cell-for-csv';
 const log = createLogger('transaction');
 import { eq, and, or, gte, lte, desc, asc, sql, like, inArray, isNull } from 'drizzle-orm';
 import { moneyCents, sumMoney } from './base/money-sql';
-import { createHash } from 'node:crypto';
 import { nanoid } from 'nanoid';
 import { parse } from 'valibot';
 import { CategoryService } from './category.service';
@@ -18,7 +17,13 @@ import {
   type CreateTransactionInput,
   type UpdateTransactionInput,
 } from '@/lib/validation/transactions';
-import { ServiceError, TransactionServiceError, ServiceErrorCode } from './service-errors';
+import {
+  assertRetryMatches,
+  isSameAmount,
+  retryableTransactionId,
+  type RetryIdentity,
+} from './retry-safe-save';
+import { TransactionServiceError, ServiceErrorCode } from './service-errors';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { syncCardBalances } from './card-balance.service';
 import {
@@ -172,17 +177,6 @@ export interface PreparedTransaction {
 type ActiveSchema = ReturnType<typeof getActiveSchema>;
 type TransactionRow = ActiveSchema['transactions']['$inferSelect'];
 
-export interface RetryIdentity {
-  key: string;
-  userId: string;
-}
-
-function retryableTransactionId(workspaceId: string, { key, userId }: RetryIdentity): string {
-  return createHash('sha256')
-    .update(JSON.stringify([workspaceId, userId, key]))
-    .digest('base64url');
-}
-
 const RETRIED_FIELDS = [
   'created_by_user_id',
   'type',
@@ -192,30 +186,16 @@ const RETRIED_FIELDS = [
   'to_account_id',
 ] as const;
 
-function assertSameTransaction(
+function isSameTransaction(
   saved: TransactionRow,
   retried: ActiveSchema['transactions']['$inferInsert']
-): void {
-  if (saved.deleted_at) {
-    throw new ServiceError(
-      ServiceErrorCode.DUPLICATE_TRANSACTION,
-      'This entry was already saved, and then deleted. Nothing was saved this time.',
-      409
-    );
-  }
-  const same =
+): boolean {
+  return (
     RETRIED_FIELDS.every((field) => saved[field] === (retried[field] ?? null)) &&
-    normalizeAmount(saved.amount) === normalizeAmount(retried.amount) &&
+    isSameAmount(saved.amount, retried.amount) &&
     (saved.description ?? '') === (retried.description ?? '') &&
-    saved.transaction_date.getTime() === retried.transaction_date.getTime();
-  if (!same) {
-    throw new ServiceError(
-      ServiceErrorCode.DUPLICATE_TRANSACTION,
-      'This entry was already saved with different details. Your changes were not saved.',
-      409,
-      { transaction_id: saved.id }
-    );
-  }
+    saved.transaction_date.getTime() === retried.transaction_date.getTime()
+  );
 }
 
 export class TransactionService {
@@ -303,7 +283,7 @@ export class TransactionService {
     });
 
     if (alreadySaved) {
-      assertSameTransaction(alreadySaved, values);
+      assertRetryMatches(alreadySaved, isSameTransaction(alreadySaved, values));
       await this.invalidateWorkspaceCaches(values.workspace_id);
       return this.findById(values.id, values.workspace_id);
     }

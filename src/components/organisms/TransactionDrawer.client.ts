@@ -10,7 +10,7 @@ import {
   initTransferForm,
   prefillTransfer,
   reloadTransferChoices,
-  resetTransferMode,
+  resetTransferForm,
   type TransferPrefill,
 } from '@/components/molecules/TransferEntryForm.client';
 import type { TransferFormData } from '@/lib/types/transaction';
@@ -139,6 +139,7 @@ function initTransactionDrawer(): void {
 
   if (transferForm) {
     initTransferForm(transferForm, signal, () => {
+      hasSubmittedInSession = false;
       drawer.dispatchEvent(new CustomEvent('drawer:close'));
       document.dispatchEvent(new CustomEvent('transactions-changed'));
     });
@@ -184,6 +185,11 @@ function initTransactionDrawer(): void {
     for (const key of Object.keys(sessionTotals)) delete sessionTotals[key];
     updateSessionSummary();
     list.innerHTML = '';
+  };
+
+  const refreshOnceClosed = (): void => {
+    if (drawer.classList.contains('drawer-open')) hasSubmittedInSession = true;
+    else document.dispatchEvent(new CustomEvent('transactions-changed'));
   };
 
   const forms = drawer.querySelectorAll('form[data-bulk="true"]');
@@ -269,10 +275,9 @@ function initTransactionDrawer(): void {
     };
 
     form.addEventListener('transaction-submitted', handleTransactionSubmitted, { signal });
-    form.addEventListener('transaction-unconfirmed', () => (hasSubmittedInSession = true), {
-      signal,
-    });
+    form.addEventListener('transaction-unconfirmed', refreshOnceClosed, { signal });
   });
+  transferForm?.addEventListener('transaction-unconfirmed', refreshOnceClosed, { signal });
 
   // Open drawer in create mode
   document.addEventListener(
@@ -451,7 +456,7 @@ function initTransactionDrawer(): void {
     if (tabContainer) (tabContainer as HTMLElement).classList.remove('hidden');
     isEditMode = false;
     syncRecentSection();
-    if (transferForm) resetTransferMode(transferForm);
+    if (transferForm) resetTransferForm(transferForm);
 
     // Reset all forms back to create mode
     drawer.querySelectorAll('form[data-transaction-form]').forEach((form) => {

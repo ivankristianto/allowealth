@@ -4,6 +4,7 @@ import {
   getActiveSchema,
   runTransaction,
   accounts as accountsTable,
+  transactions as transactionsTable,
 } from '@/db';
 import { eq, and, sql, inArray, isNull, lt, lte, or } from 'drizzle-orm';
 import { sumAmount } from './base/money-sql';
@@ -19,6 +20,12 @@ import type { AccountType, Currency } from '@/lib/types/account';
 import { deriveAccountClass } from '@/lib/types/account';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import { cardBalancesOnDay, syncCardBalances } from './card-balance.service';
+import {
+  assertRetryMatches,
+  isSameAmount,
+  retryableTransactionId,
+  type RetryIdentity,
+} from './retry-safe-save';
 import { applyTransferInTx } from './transfer-balances';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { decimalCompare } from '@/lib/utils/decimal';
@@ -148,6 +155,28 @@ export function exchangeTermsFor(
     toAmount: normalizeAmount(record.toAmount),
     toCurrency: to.currency,
   };
+}
+
+type TransactionRow = typeof transactionsTable.$inferSelect;
+
+function isSameTransfer(
+  saved: TransactionRow,
+  fromId: string,
+  toId: string,
+  amount: string,
+  record: TransferRecordInput
+): boolean {
+  return (
+    saved.type === 'transfer' &&
+    saved.account_id === fromId &&
+    saved.to_account_id === toId &&
+    isSameAmount(saved.amount, amount) &&
+    isSameAmount(saved.to_amount, record.toAmount) &&
+    (saved.description ?? '') === (record.description ?? '') &&
+    saved.card_statement_date === (record.cardStatementDate ?? null) &&
+    (!record.transactionDate ||
+      saved.transaction_date.getTime() === record.transactionDate.getTime())
+  );
 }
 
 export interface TransferResult {
@@ -634,7 +663,7 @@ export class AccountService {
     toId: string,
     amount: string,
     workspaceId: string,
-    record: TransferRecordInput
+    { retry, ...record }: TransferRecordInput & { retry?: RetryIdentity }
   ): Promise<TransferResult> {
     // The transfer row it records has no category, which a category-limited token may not write.
     await assertCategoriesAllowed([null]);
@@ -673,29 +702,44 @@ export class AccountService {
         400
       );
     }
-    let result: TransferResult & { auditValue: Record<string, unknown> };
+    const transactionId = retry ? retryableTransactionId(workspaceId, retry) : nanoid();
+    let result: TransferResult & { auditValue?: Record<string, unknown> };
     try {
-      result = runTransaction(this.db, (tx) =>
-        this.transferInTransaction(tx, fromId, toId, amount, workspaceId, {
+      result = runTransaction(this.db, (tx) => {
+        const saved =
+          retry &&
+          tx
+            .select()
+            .from(this.schema.transactions)
+            .where(eq(this.schema.transactions.id, transactionId))
+            .get();
+        if (saved) {
+          assertRetryMatches(saved, isSameTransfer(saved, fromId, toId, amount, record));
+          return this.savedTransferInTransaction(tx, transactionId, fromId, toId, workspaceId);
+        }
+        return this.transferInTransaction(tx, fromId, toId, amount, workspaceId, {
           ...record,
+          transactionId,
           transactionDate: transferDate,
           now,
-        })
-      );
+        });
+      });
     } catch (error) {
       if (error instanceof ServiceError) throw error;
       log.error('transfer failed and was rolled back:', error);
       throw new Error('Failed to transfer: the transfer was rolled back', { cause: error });
     }
 
-    void logAuditEvent({
-      workspaceId,
-      userId: record.createdByUserId,
-      action: 'create',
-      entityType: 'transaction',
-      entityId: result.transactionId,
-      newValue: result.auditValue,
-    });
+    if (result.auditValue) {
+      void logAuditEvent({
+        workspaceId,
+        userId: record.createdByUserId,
+        action: 'create',
+        entityType: 'transaction',
+        entityId: result.transactionId,
+        newValue: result.auditValue,
+      });
+    }
 
     await invalidateTags([CacheTags.workspace(workspaceId)]);
 
@@ -706,13 +750,35 @@ export class AccountService {
     };
   }
 
+  private savedTransferInTransaction(
+    tx: DbTransaction,
+    transactionId: string,
+    fromId: string,
+    toId: string,
+    workspaceId: string
+  ): TransferResult {
+    const { accounts } = this.schema;
+    const accountById = (id: string) =>
+      tx
+        .select()
+        .from(accounts)
+        .where(and(eq(accounts.id, id), eq(accounts.workspace_id, workspaceId)))
+        .get();
+    const fromAccount = accountById(fromId);
+    const toAccount = accountById(toId);
+    if (!fromAccount || !toAccount) {
+      throw new AccountServiceError(ServiceErrorCode.ACCOUNT_NOT_FOUND, 'Account not found', 404);
+    }
+    return { fromAccount, toAccount, transactionId };
+  }
+
   transferInTransaction(
     tx: DbTransaction,
     fromId: string,
     toId: string,
     amount: string,
     workspaceId: string,
-    record: TransferRecordInput & { transactionDate: Date; now: Date }
+    record: TransferRecordInput & { transactionId?: string; transactionDate: Date; now: Date }
   ): TransferResult & { auditValue: Record<string, unknown> } {
     const { now, transactionDate: transferDate } = record;
     const accounts = this.schema.accounts;
@@ -767,7 +833,7 @@ export class AccountService {
       ? assertPayableStatement(toAccount, record.cardStatementDate, transferDate)
       : null;
 
-    const transactionId = nanoid();
+    const transactionId = record.transactionId ?? nanoid();
     tx.insert(this.schema.transactions)
       .values({
         id: transactionId,
