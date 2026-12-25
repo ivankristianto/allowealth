@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { db } from '@/db';
 import { validateMcpToken } from '@/lib/mcp-auth';
-import { TOKEN_RATE_LIMIT, checkMcpRateLimit } from '@/lib/mcp-rate-limit';
+import { TOKEN_RATE_LIMIT, checkTokenRateLimit } from '@/lib/token-rate-limit';
 import { createRateLimitResponse } from '@/lib/rate-limit';
 import { createServices } from '@mcp-server/context';
 import { registerTools, handleToolCall } from '@mcp-server/tools/index';
@@ -163,7 +163,7 @@ export const POST: APIRoute = async (context) => {
     return errorResponse(401, 'Invalid or expired access token');
   }
 
-  const rateLimit = await checkMcpRateLimit(auth.tokenId);
+  const rateLimit = await checkTokenRateLimit(auth.tokenId);
   if (!rateLimit.allowed) {
     return createRateLimitResponse(rateLimit, 'Too many MCP requests. Please try again later.');
   }

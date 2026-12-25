@@ -10,7 +10,7 @@ import { runWithTokenActor } from '@/lib/token-actor';
 import { hydrateUser } from '@/lib/auth/hydrate-user';
 import { createLogger, logError } from '@/lib/logger';
 import { isAppPasswordToken } from '@/lib/mcp-app-password';
-import { checkMcpRateLimit } from '@/lib/mcp-rate-limit';
+import { checkTokenRateLimit } from '@/lib/token-rate-limit';
 import { applyRateLimitHeaders, createRateLimitResponse } from '@/lib/rate-limit';
 import { recordTokenDenial } from '@/lib/token-denial-audit';
 import { mcpAppPasswordService } from '@/services/mcp-app-password.service';
@@ -86,7 +86,7 @@ export const appPasswordAuthentication: MiddlewareHandler = async (context, next
     return errorResponse('This workspace has been archived', 403, 'WORKSPACE_INACTIVE');
   }
 
-  const rateLimit = await checkMcpRateLimit(verified.tokenId, {
+  const rateLimit = await checkTokenRateLimit(verified.tokenId, {
     endpointId: REST_RATE_LIMIT_ENDPOINT,
   });
   if (!rateLimit.allowed) {
@@ -125,12 +125,5 @@ export const appPasswordAuthentication: MiddlewareHandler = async (context, next
   context.locals.appPassword = { tokenId: verified.tokenId, permissions };
 
   const response = await runWithTokenActor(verified, next);
-  try {
-    response.headers.set('X-RateLimit-Limit', String(rateLimit.limit));
-    response.headers.set('X-RateLimit-Remaining', String(rateLimit.remaining));
-    response.headers.set('X-RateLimit-Reset', String(rateLimit.resetTime));
-  } catch {
-    // Immutable headers (e.g. Response.redirect): rebuilding would drop Astro's cookie attachment.
-  }
-  return response;
+  return applyRateLimitHeaders(response, rateLimit);
 };

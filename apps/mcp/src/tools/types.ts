@@ -7,7 +7,7 @@ import type { AnalyticsService } from '@/services/analytics.service';
 import type { ExchangeRateService } from '@/services/exchange-rate.service';
 import type { McpAppPasswordService } from '@/services/mcp-app-password.service';
 import type { McpAuthContext } from '@/lib/mcp-auth';
-import type { TokenRateLimit } from '@/lib/mcp-rate-limit';
+import type { TokenRateLimit } from '@/lib/token-rate-limit';
 
 export interface ToolContext {
   auth: McpAuthContext;
