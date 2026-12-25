@@ -43,8 +43,10 @@ test('the budget categories header sticks under the app header', async ({ page }
 
   const editButtons = table.getByTestId('category-edit-btn').filter({ visible: true });
   await editButtons.nth(6).focus();
-  for (let step = 0; step < 12; step += 1) await page.keyboard.press('Shift+Tab');
-  await expect(editButtons.first()).toBeFocused();
   const headerBottom = (await topOf(header)) + (await header.evaluate((e) => e.clientHeight));
-  expect(await topOf(editButtons.first())).toBeGreaterThanOrEqual(headerBottom);
+  for (let step = 0; step < 12; step += 1) {
+    await page.keyboard.press('Shift+Tab');
+    expect(await topOf(page.locator(':focus'))).toBeGreaterThanOrEqual(headerBottom);
+  }
+  await expect(editButtons.first()).toBeFocused();
 });
