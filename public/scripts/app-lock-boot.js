@@ -1,5 +1,5 @@
 (function () {
-  // The status bar sits above the page, but the launch picture fills the screen. https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html
+  // iOS displays the page below the default status bar. https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html
   function alignLaunchLogo() {
     var belowStatusBar = navigator.standalone && innerWidth === screen.width;
     var offset = belowStatusBar ? Math.max(0, screen.height - innerHeight) : 0;
