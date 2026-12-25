@@ -15,7 +15,8 @@ const iphoneLaunchSizes = [
   [440, 956, 3],
 ];
 const startupImages = iphoneLaunchSizes.flatMap(([width, height, scale]) => {
-  const device = `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${scale})`;
+  // iOS 27 compares device-height with Safari's window, so no picture matches: https://bugs.webkit.org/show_bug.cgi?id=326500
+  const device = `(device-width: ${width}px) and (-webkit-device-pixel-ratio: ${scale})`;
   return [
     { size: `${width * scale}x${height * scale}`, media: `${device} and (orientation: portrait)` },
     { size: `${height * scale}x${width * scale}`, media: `${device} and (orientation: landscape)` },

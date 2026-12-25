@@ -66,10 +66,12 @@ export function initAppLockView() {
     });
     if (document.querySelector('meta[name="app-lock-check"]')) {
       let sequence = 0;
+      let focusedBeforeCover: Element | null = null;
       function coverPendingView() {
         const html = document.documentElement;
         if (!html.hasAttribute('data-app-lock-pending')) {
           html.dataset.appLockTitle = document.title;
+          focusedBeforeCover = document.activeElement;
         }
         html.dataset.appLockPending = 'true';
         document.title = 'Allowealth';
@@ -78,8 +80,7 @@ export function initAppLockView() {
         if (shielded) return showLocked();
         const current = ++sequence;
         coverPendingView();
-        const previousRetry = document.querySelector<HTMLElement>('[data-app-lock-retry]');
-        if (previousRetry) previousRetry.hidden = true;
+        document.querySelector<HTMLDialogElement>('[data-app-lock-retry]')?.close();
         try {
           const response = await fetch(APP_LOCK_API, {
             cache: 'no-store',
@@ -90,6 +91,12 @@ export function initAppLockView() {
           if (state?.enabled === false) {
             document.title = document.documentElement.dataset.appLockTitle ?? 'Allowealth';
             document.documentElement.removeAttribute('data-app-lock-pending');
+            if (
+              document.activeElement === document.body &&
+              focusedBeforeCover instanceof HTMLElement
+            ) {
+              focusedBeforeCover.focus({ preventScroll: true });
+            }
             return;
           }
           if (state?.enabled === true) return showLocked();
@@ -97,10 +104,10 @@ export function initAppLockView() {
         } catch {
           // Keep the stale document hidden until the server confirms its state.
         }
-        const retry = document.querySelector<HTMLElement>('[data-app-lock-retry]');
+        const retry = document.querySelector<HTMLDialogElement>('[data-app-lock-retry]');
         if (retry && current === sequence && !document.hidden && !shielded) {
           coverPendingView();
-          retry.hidden = false;
+          if (!retry.open) retry.showModal();
           retry.querySelector('button')?.focus();
         }
       }
@@ -112,6 +119,16 @@ export function initAppLockView() {
           void reconcile();
         }
       });
+      document.addEventListener(
+        'cancel',
+        (event) => {
+          if (event.target instanceof Element && event.target.matches('[data-app-lock-retry]')) {
+            event.preventDefault();
+            void reconcile();
+          }
+        },
+        { capture: true }
+      );
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
           sequence += 1;

@@ -1,0 +1,66 @@
+:root {
+  --launch-logo-size: min(20vmin, 88px);
+}
+
+html[data-app-lock-pending]::before,
+html[data-app-lock-masked]::before,
+html[data-app-lock-shielded]::before,
+.launch-logo {
+  position: fixed;
+  top: calc(50% - var(--launch-logo-raise, 0px));
+  left: 50%;
+  width: var(--launch-logo-size);
+  height: var(--launch-logo-size);
+  content: '';
+  background: url('../../public/favicon.svg?inline') center / contain no-repeat;
+  transform: translate(-50%, -50%);
+}
+
+html[data-app-lock-pending='entry']:not([data-app-lock-masked])::before {
+  animation: launch-fade-in var(--duration-fast) ease-out var(--duration-fast) backwards;
+}
+
+@media (display-mode: browser) {
+  html[data-app-lock-pending]::before,
+  html[data-app-lock-masked]::before,
+  html[data-app-lock-shielded]::before {
+    animation: launch-fade-in var(--duration-fast) ease-out var(--duration-fast) backwards;
+  }
+}
+
+[data-app-lock-cover-text] {
+  animation: lock-cover-appear 1ms calc(2 * var(--anim-duration-slower)) backwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-app-lock-launched] [data-app-lock-logo] {
+    animation: launch-logo-glide var(--anim-duration-draw) var(--anim-easing-default) backwards;
+  }
+
+  [data-app-lock-launched] [data-app-lock-reveal] {
+    animation: launch-fade-in var(--duration-normal) ease-out backwards;
+  }
+
+  [data-app-lock-launched] [data-app-lock-logo] > [data-app-lock-reveal],
+  [data-app-lock-launched] [data-app-lock-logo] ~ [data-app-lock-reveal] {
+    animation-delay: var(--duration-normal);
+  }
+}
+
+@keyframes launch-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes launch-logo-glide {
+  from {
+    transform: translate(var(--launch-x), var(--launch-y)) scale(var(--launch-scale));
+  }
+}
+
+@keyframes lock-cover-appear {
+  from {
+    visibility: hidden;
+  }
+}

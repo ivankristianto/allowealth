@@ -54,7 +54,7 @@ const grant = Astro.locals.appLockGrant;
   data-theme={hasServerTheme ? resolvedTheme : 'light'}
   data-theme-preference={themePreference}
   data-theme-server={hasServerTheme ? 'true' : undefined}
-  data-app-lock-pending={Astro.locals.appLockEntry || undefined}
+  data-app-lock-pending={Astro.locals.appLockEntry ? 'entry' : undefined}
   data-hide-decimals={hiddenDecimalCurrencies().join(' ') || undefined}
   style={ssrFilterStyle}
 >
@@ -89,21 +89,26 @@ const grant = Astro.locals.appLockGrant;
     />
   </head>
   <body data-workspace-timezone={timeZone}>
-    <section
+    <dialog
       data-app-lock-retry
-      hidden
-      class="visible fixed inset-0 z-50 place-content-center gap-4 bg-surface p-6 text-center text-ink"
+      aria-labelledby="app-lock-retry-title"
+      class="fixed inset-0 size-full max-h-none max-w-none place-content-center gap-4 border-0 bg-surface p-6 text-center text-ink open:grid"
     >
-      <h1 class="text-xl font-bold">Could not check App Lock</h1>
+      <h1 id="app-lock-retry-title" class="text-xl font-bold">
+        Could not check App Lock
+      </h1>
       <p>Check your connection and try again.</p>
       <button class="button button-outline min-h-11" type="button">
         Retry
       </button>
-    </section>
+    </dialog>
     <template data-app-lock-cover>
-      <main class="grid min-h-dvh place-content-center gap-3 bg-surface p-6 text-center text-ink">
+      <main
+        data-app-lock-cover-text
+        class="fixed inset-x-0 top-[calc(50%+4rem)] flex flex-col items-center px-6 text-center text-ink"
+      >
         <h1 class="text-xl font-bold">Allowealth is locked</h1>
-        <a href="/app-lock" data-astro-reload class="link">
+        <a href="/app-lock" data-astro-reload class="link inline-flex min-h-11 items-center">
           Go to lock screen
         </a>
       </main>
@@ -126,14 +131,14 @@ const grant = Astro.locals.appLockGrant;
 </html>
 
 <style is:global>
-  html[data-app-lock-pending] body {
-    visibility: hidden;
-  }
-
+  html[data-app-lock-pending] body,
+  html[data-app-lock-pending] body *:not([data-app-lock-retry], [data-app-lock-retry] *),
+  html[data-app-lock-pending] ::backdrop,
   html[data-app-lock-masked] body,
   html[data-app-lock-masked] body *,
   html[data-app-lock-masked] ::backdrop {
     visibility: hidden !important;
+    transition: none !important;
   }
 
   html[data-app-lock-pending]::view-transition,

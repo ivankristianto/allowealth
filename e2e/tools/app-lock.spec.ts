@@ -168,6 +168,24 @@ test('app lock gates the installed profile and preserves the login session', asy
   await siblingBeforeOptIn.close();
   await page.bringToFront();
   expect(await session()).toBe(originalSession);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    document.addEventListener('animationstart', (event) => {
+      if (event.animationName !== 'launch-logo-glide') return;
+      event.animation.pause();
+      event.animation.currentTime = 0;
+      document.documentElement.dataset.launchPaused = 'true';
+    });
+  });
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-launch-paused', 'true');
+  const launchLogo = await page.locator('[data-app-lock-logo]').boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(launchLogo!.y + launchLogo!.height / 2).toBeCloseTo(viewport.height / 2, 0);
+  expect(launchLogo!.x + launchLogo!.width / 2).toBeCloseTo(viewport.width / 2, 0);
+  await expect(page.getByRole('button', { name: 'Unlock', exact: true })).toBeEnabled();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('[data-app-lock-logo]')).toHaveCSS('animation-name', 'none');
   const withheld = await page.request.get('/transactions', {
     headers: { accept: 'text/html' },
     maxRedirects: 0,
