@@ -1,8 +1,11 @@
 ---
 import '@/styles/globals.css';
+import appLockBoot from '../../public/scripts/app-lock-boot.js?raw';
 import SignInScope from '@/components/atoms/SignInScope.astro';
 import { FingerprintPattern, Lock, X } from '@lucide/astro';
 import { appLockSignOutIntent, boundSession, canRecoverAppLock } from '@/lib/app-lock/server';
+import { logError } from '@/lib/logger';
+import { userMetaService } from '@/services';
 
 const binding = await boundSession(Astro);
 const manage = Astro.url.searchParams.get('manage') === '1';
@@ -10,6 +13,14 @@ const recover = binding && (await canRecoverAppLock(Astro, binding));
 const signOutIntent = binding && (await appLockSignOutIntent(binding));
 const destination = Astro.locals.user?.role === 'super_admin' ? '/admin' : '/dashboard';
 if (binding && !binding.enabled) return Astro.redirect(destination, 303);
+let theme: string | undefined;
+if (Astro.locals.user) {
+  try {
+    theme = (await userMetaService.getUserSettings(Astro.locals.user.id)).theme || 'system';
+  } catch (error) {
+    logError('Failed to load the lock screen theme', error);
+  }
+}
 const description = !binding
   ? 'Your session has ended.'
   : manage
@@ -20,7 +31,7 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 ---
 
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-theme-preference={theme}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -28,6 +39,7 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
     <title>Allowealth</title>
     <SignInScope />
     <script src="/scripts/theme-init.js" is:inline></script>
+    <script is:inline nonce={Astro.locals.cspNonce} set:html={appLockBoot} />
   </head>
   <body class="min-h-dvh bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-ink">
     <main
@@ -40,9 +52,12 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
       data-sign-out-intent={signOutIntent || undefined}
     >
       <div class="flex flex-1 flex-col items-center justify-center text-center sm:flex-none">
-        <div class="relative">
+        <div class="relative" data-app-lock-logo>
           <img src="/favicon.svg" alt="" class="size-20" />
-          <span class="absolute -right-1.5 -bottom-1.5 grid size-9 place-items-center rounded-full border-3 border-surface bg-ink text-surface">
+          <span
+            class="absolute -right-1.5 -bottom-1.5 grid size-9 place-items-center rounded-full border-3 border-surface bg-ink text-surface"
+            data-app-lock-reveal
+          >
             <Lock class="size-4" aria-hidden="true" />
           </span>
         </div>
@@ -50,14 +65,15 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
           class="mt-7 text-2xl font-bold tracking-tight text-primary"
           tabindex="-1"
           data-app-lock-heading
+          data-app-lock-reveal
         >
           {binding ? 'Allowealth is locked' : 'Sign in to Allowealth'}
         </h1>
-        <p class="mt-1 text-balance text-ink-muted" data-app-lock-description>
+        <p class="mt-1 text-balance text-ink-muted" data-app-lock-description data-app-lock-reveal>
           {description}
         </p>
       </div>
-      <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-3" data-app-lock-reveal>
         <div class="flex min-h-20 flex-col items-center justify-end gap-1 pt-2 text-center sm:min-h-14">
           <p class="text-sm text-ink-muted" role="status" data-app-lock-status></p>
           <button
@@ -108,6 +124,23 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
         )}
       </div>
     </main>
+    <script>
+      import '@/lib/app-lock/screen.client';
+    </script>
+    {binding && <div class="launch-logo invisible" data-app-lock-launch-spot />}
+    {binding && <script is:inline nonce={Astro.locals.cspNonce}>
+      {
+        const main = document.querySelector('[data-app-lock]');
+        const spot = document.querySelector('[data-app-lock-launch-spot]').getBoundingClientRect();
+        const logo = main.querySelector('[data-app-lock-logo]').getBoundingClientRect();
+        const between = (start, size) =>
+          spot[start] + spot[size] / 2 - logo[start] - logo[size] / 2;
+        main.style.setProperty('--launch-x', between('left', 'width') + 'px');
+        main.style.setProperty('--launch-y', between('top', 'height') + 'px');
+        main.style.setProperty('--launch-scale', spot.width / logo.width);
+        main.dataset.appLockLaunched = 'true';
+      }
+    </script>}
     {binding && (
       <dialog
         class="modal modal-sheet border border-edge sm:m-auto sm:max-w-md sm:rounded-xl sm:pb-0"
@@ -177,8 +210,5 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
         </form>
       </div>
     </dialog>
-    <script>
-      import '@/lib/app-lock/screen.client';
-    </script>
   </body>
 </html>
