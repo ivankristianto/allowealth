@@ -20,7 +20,7 @@ export const TOKEN_RATE_LIMIT: Readonly<TokenRateLimit> = {
   window_seconds: WINDOW_MS / 1000,
 };
 
-export interface McpRateLimitDeps {
+export interface TokenRateLimitDeps {
   /** Separate buckets per surface, so REST calls do not eat into a token's MCP budget. */
   endpointId?: string;
   now?: () => number;
@@ -33,7 +33,7 @@ export interface McpRateLimitDeps {
   env?: (key: string) => string | undefined;
 }
 
-function getRedisClient(deps: McpRateLimitDeps): McpRateLimitDeps['redis'] | null {
+function getRedisClient(deps: TokenRateLimitDeps): TokenRateLimitDeps['redis'] | null {
   if (deps.redis) {
     return deps.redis;
   }
@@ -53,21 +53,21 @@ function getRedisClient(deps: McpRateLimitDeps): McpRateLimitDeps['redis'] | nul
   return new Redis({ url, token });
 }
 
-export function buildMcpRateLimitKey(token: string, deps: McpRateLimitDeps = {}): string {
+export function buildTokenRateLimitKey(token: string, deps: TokenRateLimitDeps = {}): string {
   const now = deps.now?.() ?? Date.now();
   const hash = deps.hash ?? simpleHash;
   const windowEpochMinute = Math.floor(now / WINDOW_MS);
   const endpointId = deps.endpointId ?? DEFAULT_ENDPOINT_ID;
-  return `mcp:ratelimit:${hash(token)}:${endpointId}:${windowEpochMinute}`;
+  return `token:ratelimit:${hash(token)}:${endpointId}:${windowEpochMinute}`;
 }
 
-export async function checkMcpRateLimit(
+export async function checkTokenRateLimit(
   token: string,
-  deps: McpRateLimitDeps = {}
+  deps: TokenRateLimitDeps = {}
 ): Promise<RateLimitResult> {
   const now = deps.now?.() ?? Date.now();
   const windowEpochMinute = Math.floor(now / WINDOW_MS);
-  const key = buildMcpRateLimitKey(token, { ...deps, now: () => now });
+  const key = buildTokenRateLimitKey(token, { ...deps, now: () => now });
   const resetTime = Math.floor(((windowEpochMinute + 1) * WINDOW_MS) / 1000);
   const redis = getRedisClient(deps);
   const checkByKey = deps.checkByKey ?? checkRateLimitByKey;

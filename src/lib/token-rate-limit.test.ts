@@ -1,44 +1,44 @@
 import { describe, expect, it, beforeEach } from 'bun:test';
 
 import { clearRateLimitStore } from '@/lib/rate-limit';
-import { buildMcpRateLimitKey, checkMcpRateLimit } from './mcp-rate-limit';
+import { buildTokenRateLimitKey, checkTokenRateLimit } from './token-rate-limit';
 
-describe('mcp-rate-limit', () => {
+describe('token-rate-limit', () => {
   beforeEach(() => {
     clearRateLimitStore();
   });
 
   it('builds a stable per-token per-minute key', () => {
     expect(
-      buildMcpRateLimitKey('token-1', {
+      buildTokenRateLimitKey('token-1', {
         now: () => 120_000,
         hash: (value) => `hash:${value}`,
       })
-    ).toBe('mcp:ratelimit:hash:token-1:api-mcp:2');
+    ).toBe('token:ratelimit:hash:token-1:api-mcp:2');
   });
 
   it('keeps REST and MCP calls in separate buckets', async () => {
     for (let i = 0; i < 60; i++) {
-      await checkMcpRateLimit('token-shared', { now: () => 120_000 });
+      await checkTokenRateLimit('token-shared', { now: () => 120_000 });
     }
 
-    expect((await checkMcpRateLimit('token-shared', { now: () => 120_000 })).allowed).toBe(false);
+    expect((await checkTokenRateLimit('token-shared', { now: () => 120_000 })).allowed).toBe(false);
     expect(
-      (await checkMcpRateLimit('token-shared', { now: () => 120_000, endpointId: 'api-rest' }))
+      (await checkTokenRateLimit('token-shared', { now: () => 120_000, endpointId: 'api-rest' }))
         .allowed
     ).toBe(true);
   });
 
   it('blocks requests after 60 calls in the same minute', async () => {
     for (let i = 0; i < 60; i++) {
-      const result = await checkMcpRateLimit('token-1', {
+      const result = await checkTokenRateLimit('token-1', {
         now: () => 120_000,
       });
 
       expect(result).toMatchObject({ allowed: true });
     }
 
-    const blocked = await checkMcpRateLimit('token-1', {
+    const blocked = await checkTokenRateLimit('token-1', {
       now: () => 120_000,
     });
 
@@ -53,7 +53,7 @@ describe('mcp-rate-limit', () => {
     let counter = 0;
     const expire = jestLikeNoop;
 
-    const result = await checkMcpRateLimit('token-1', {
+    const result = await checkTokenRateLimit('token-1', {
       now: () => 120_000,
       redis: {
         incr: async () => ++counter,
@@ -66,7 +66,7 @@ describe('mcp-rate-limit', () => {
   });
 
   it('aligns redis reset headers to the current fixed window boundary', async () => {
-    const result = await checkMcpRateLimit('token-1', {
+    const result = await checkTokenRateLimit('token-1', {
       now: () => 179_999,
       redis: {
         incr: async () => 61,
@@ -84,7 +84,7 @@ describe('mcp-rate-limit', () => {
   });
 
   it('falls back to the in-memory limiter when redis fails', async () => {
-    const result = await checkMcpRateLimit('token-1', {
+    const result = await checkTokenRateLimit('token-1', {
       now: () => 120_000,
       redis: {
         incr: async () => {
@@ -111,7 +111,7 @@ describe('mcp-rate-limit', () => {
   });
 
   it('keeps local dev and test on in-memory limiting even with Upstash env vars', async () => {
-    const result = await checkMcpRateLimit('token-1', {
+    const result = await checkTokenRateLimit('token-1', {
       now: () => 120_000,
       env: (key) => {
         if (key === 'NODE_ENV') return 'test';

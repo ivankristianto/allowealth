@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { errorResponse, getAuthenticatedUser, successResponse } from '@/lib/api-utils';
 import { describeAppPasswordToken } from '@/lib/app-password-access';
 import { logError } from '@/lib/logger';
-import { TOKEN_RATE_LIMIT } from '@/lib/mcp-rate-limit';
+import { TOKEN_RATE_LIMIT } from '@/lib/token-rate-limit';
 import { mcpAppPasswordService } from '@/services/mcp-app-password.service';
 
 /** GET /api/app-password/self: the calling app password's name, permissions, limits, expiry and rate limit. */

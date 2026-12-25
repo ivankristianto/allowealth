@@ -399,15 +399,85 @@ describe('app password authentication on the REST API', () => {
     expect(response.status).toBe(401);
   });
 
-  test('each token is limited to 60 REST requests a minute', async () => {
-    const statuses: number[] = [];
-    for (let i = 0; i < 61; i++) {
-      statuses.push(
-        (await runChain(createContext('/api/categories', { bearer: readToken }))).status
-      );
+  describe('rate limit', () => {
+    const start = new Date('2026-11-15T09:00:00Z');
+    const resetTime = String(start.getTime() / 1000 + 60);
+
+    beforeEach(() => {
+      setSystemTime(start);
+    });
+
+    afterEach(() => {
+      setSystemTime();
+    });
+
+    function rateLimitHeaders(response: Response) {
+      return {
+        limit: response.headers.get('X-RateLimit-Limit'),
+        remaining: response.headers.get('X-RateLimit-Remaining'),
+        reset: response.headers.get('X-RateLimit-Reset'),
+        retryAfter: response.headers.get('Retry-After'),
+      };
     }
-    expect(statuses.slice(0, 60).every((status) => status === 200)).toBe(true);
-    expect(statuses[60]).toBe(429);
+
+    test('an allowed request keeps the route response and adds the headers', async () => {
+      const response = await runChain(
+        createContext('/api/categories', { bearer: readToken }),
+        async () =>
+          Response.json({ created: true }, { status: 201, headers: { 'X-Route': 'categories' } })
+      );
+
+      expect(response.status).toBe(201);
+      expect(response.headers.get('X-Route')).toBe('categories');
+      expect(await response.json()).toEqual({ created: true });
+      expect(rateLimitHeaders(response)).toEqual({
+        limit: '60',
+        remaining: '59',
+        reset: resetTime,
+        retryAfter: null,
+      });
+    });
+
+    test('a denied request counts and carries the headers', async () => {
+      const response = await runChain(
+        createContext('/api/transactions', { method: 'POST', bearer: readToken })
+      );
+
+      expect(response.status).toBe(403);
+      expect(rateLimitHeaders(response)).toEqual({
+        limit: '60',
+        remaining: '59',
+        reset: resetTime,
+        retryAfter: null,
+      });
+    });
+
+    test('each token is limited to 60 REST requests a minute', async () => {
+      const request = () => runChain(createContext('/api/categories', { bearer: readToken }));
+      const statuses: number[] = [];
+      for (let i = 0; i < 60; i++) {
+        statuses.push((await request()).status);
+      }
+      expect(statuses.every((status) => status === 200)).toBe(true);
+
+      const limited = await request();
+
+      expect(limited.status).toBe(429);
+      expect(rateLimitHeaders(limited)).toEqual({
+        limit: '60',
+        remaining: '0',
+        reset: resetTime,
+        retryAfter: '60',
+      });
+      expect(await limited.json()).toEqual({
+        success: false,
+        error: {
+          message: 'Too many API requests for this app password.',
+          code: 'RATE_LIMIT_EXCEEDED',
+          retryAfter: 60,
+        },
+      });
+    });
   });
 
   describe('audit attribution', () => {
