@@ -1,4 +1,5 @@
 import { animate } from 'motion/mini';
+import { prefersReducedMotion } from '@/lib/animations/draw-on-view.client';
 import { formatCurrency } from '@/lib/formatting/currency-client';
 import { CURRENCY_META, DEFAULT_CURRENCY } from '@/lib/constants/currency';
 import type { Currency } from '@/lib/constants/currency';
@@ -252,7 +253,13 @@ function initTransactionDrawer(): void {
       li.appendChild(amountDiv);
 
       list.insertBefore(li, list.firstChild);
-      animate(li, { opacity: [0, 1], x: [20, 0], height: [0, 'auto'] }, { duration: 0.4 });
+      if (!prefersReducedMotion()) {
+        animate(
+          li,
+          { opacity: [0, 1], transform: ['translateX(20px)', 'none'], height: [0, 'auto'] },
+          { duration: 0.4, ease: 'easeOut' }
+        );
+      }
 
       sessionCount += 1;
       const cur = data.currency || DEFAULT_CURRENCY;
