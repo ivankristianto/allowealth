@@ -35,7 +35,7 @@ bun run docs:build
 
 ## Prebuilt images on Dokploy
 
-For Dokploy v0.31.13, use the Application Docker provider with the published
+For Dokploy v0.32.0, use the Application Docker provider with the published
 `registry/namespace/image@sha256:…` index reference. Use provider pull access
 only. For a private image, confirm the provider credential can read the package
 and lacks package write access. Clear the Swarm, build, and rollback registry
@@ -44,7 +44,7 @@ can reuse the source image tag. Review the version-specific behavior again
 before using this procedure on a different Dokploy version. See the
 [Docker provider](https://docs.dokploy.com/docs/core/providers#docker-applications),
 [rollback settings](https://docs.dokploy.com/docs/core/applications/rollbacks), and
-[v0.31.13 upload implementation](https://github.com/Dokploy/dokploy/blob/v0.31.13/packages/server/src/utils/cluster/upload.ts).
+[v0.32.0 upload implementation](https://github.com/Dokploy/dokploy/blob/v0.32.0/packages/server/src/utils/cluster/upload.ts).
 
 Keep a release record from the publisher with the repository and version tag,
 index digest, linux/amd64 manifest digest, config digest, ordered compressed

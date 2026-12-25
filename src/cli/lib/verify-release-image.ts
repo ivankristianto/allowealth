@@ -95,7 +95,7 @@ function contentMatches(manifest: v.InferOutput<typeof imageManifest>, release: 
 }
 
 function verifyPullSettings(dokploy: Evidence['dokploy'], image: string): void {
-  if (dokploy.version !== 'v0.31.13' || dokploy.sourceType !== 'docker') {
+  if (dokploy.version !== 'v0.32.0' || dokploy.sourceType !== 'docker') {
     throw new Error('Unreviewed Dokploy version or source type');
   }
   if (

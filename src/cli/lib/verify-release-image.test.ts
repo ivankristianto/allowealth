@@ -33,8 +33,8 @@ describe('release image gate', () => {
     const { runtime: _, ...evidence } = fixture();
     for (const overrides of [
       { rollbackActive: true },
-      { version: 'v0.31.12' },
-      { version: 'v0.32.0' },
+      { version: 'v0.31.13' },
+      { version: 'v0.32.1' },
       { registryId: undefined },
       { dockerImage: evidence.release.repository + ':v1.2.3' },
       { sourceType: 'github' },

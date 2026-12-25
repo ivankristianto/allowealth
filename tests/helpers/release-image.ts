@@ -61,7 +61,7 @@ export function fixture(duplicatePlatform = false, layerType?: string) {
     },
     registry: { reference: `${repository}:${tag}`, manifest: rootManifest, platformManifest },
     dokploy: {
-      version: 'v0.31.13',
+      version: 'v0.32.0',
       sourceType: 'docker',
       dockerImage: image,
       registryId: null,
