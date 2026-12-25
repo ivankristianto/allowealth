@@ -317,7 +317,8 @@ describe('saving with an Idempotency-Key', () => {
 
     test.each([
       { amount: '81' },
-      { fromAccountId: SAVINGS_ID, toAccountId: BANK_ID },
+      { fromAccountId: ACCOUNT_ID },
+      { toAccountId: ACCOUNT_ID },
       { toAccountId: RUPIAH_ID, toAmount: '1300000' },
       { notes: 'Rent' },
       { toAccountId: ACCOUNT_ID, cardStatementDate: '2026-01-17' },

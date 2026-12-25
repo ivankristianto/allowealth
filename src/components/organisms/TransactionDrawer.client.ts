@@ -139,6 +139,7 @@ function initTransactionDrawer(): void {
 
   if (transferForm) {
     initTransferForm(transferForm, signal, () => {
+      hasSubmittedInSession = false;
       drawer.dispatchEvent(new CustomEvent('drawer:close'));
       document.dispatchEvent(new CustomEvent('transactions-changed'));
     });

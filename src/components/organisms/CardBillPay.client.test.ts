@@ -87,6 +87,19 @@ describe('pay card bill', () => {
     expect(sent[2].key).not.toBe(sent[0].key);
   });
 
+  test('closing after a lost response refreshes the page, which may show the bill as paid', async () => {
+    const refreshed = mock(() => {});
+    dom.window().document.addEventListener('transactions-changed', refreshed);
+    openBill();
+    pay();
+    await answer(0, new TypeError('Load failed'));
+    expect(refreshed).not.toHaveBeenCalled();
+
+    find('[data-card-bill-cancel]').click();
+    await Bun.sleep(0);
+    expect(refreshed).toHaveBeenCalledTimes(1);
+  });
+
   test('an answer that arrives after closing leaves the next payment open', async () => {
     openBill();
     pay();

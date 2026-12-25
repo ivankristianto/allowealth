@@ -11,6 +11,7 @@ const GLOBALS = [
   'HTMLFormElement',
   'FormData',
   'Event',
+  'CustomEvent',
 ] as const;
 
 export function useHappyDom(html: string): { window: () => Window } {
@@ -29,6 +30,7 @@ export function useHappyDom(html: string): { window: () => Window } {
       HTMLFormElement: current.HTMLFormElement,
       FormData: current.FormData,
       Event: current.Event,
+      CustomEvent: current.CustomEvent,
     });
     current.document.body.innerHTML = html;
   });
