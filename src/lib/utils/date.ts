@@ -415,10 +415,6 @@ export function getCurrentMonthISO(
   return getCurrentDateISO(timeZone, now).slice(0, 7);
 }
 
-// ============================================
-// Format: "MM-YYYY" (e.g., "01-2026")
-// ============================================
-
 const MONTH_KEY_PATTERN = /^(0[1-9]|1[0-2])-(\d{4})$/;
 const MONTH_RANGE_SEPARATOR = '_';
 const MONTH_SPAN_JOINER = ' to ';
@@ -450,16 +446,10 @@ export function compareMonthKeysNewestFirst(left: string, right: string): number
   return b.end.getTime() - a.end.getTime() || a.start.getTime() - b.start.getTime();
 }
 
-/**
- * Parse a month key to ISO date strings for API use
- *
- * @param monthKey - Month key in MM-YYYY format
- * @returns Object with startDate and endDate as YYYY-MM-DD strings, or null if invalid
- */
 export function parseMonthKeyToISO(
-  monthKey: string
+  monthKeyOrRange: string
 ): { startDate: string; endDate: string } | null {
-  const parsed = parseMonthKey(monthKey);
+  const parsed = parseMonthKey(monthKeyOrRange);
   if (!parsed) return null;
 
   const formatDateISO = (d: Date): string => {

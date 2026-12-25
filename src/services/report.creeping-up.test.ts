@@ -26,7 +26,7 @@ describe('ReportService.getCreepingUp', () => {
     seedTransaction(memory.raw, id, {
       amount: String(amount),
       accountId: 'acc',
-      date: new Date(`${isoDate}T00:00:00Z`),
+      date: new Date(`${isoDate}T12:00:00Z`),
       categoryId: 'food',
       currency: 'IDR',
       ...fields,
@@ -73,9 +73,10 @@ describe('ReportService.getCreepingUp', () => {
   test('counts expenses only: no transfer, card payment, income refund or deleted entry', async () => {
     addMonths(RISING);
     add('2026-11-10', 5000, { type: 'transfer', categoryId: null, toAccountId: 'savings' });
-    add('2026-11-11', 50, { type: 'income', categoryId: 'refunds' });
+    addMonths(RISING, { type: 'income', categoryId: 'refunds' });
     add('2026-11-12', 5000, { deleted: true });
     expect(await valuesOf()).toEqual(RISING);
+    expect((await find()).categories.map(({ id }) => id)).toEqual(['food']);
   });
 
   test('takes a negative expense off its category', async () => {
