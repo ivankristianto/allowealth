@@ -34,3 +34,13 @@ test('install artwork matches its advertised sizes and manifest theme', () => {
     expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(sizes);
   }
 });
+
+test('one launch picture matches each iPhone without asking for its height', () => {
+  const metadata = readFileSync('src/components/atoms/AppInstallMetadata.astro', 'utf8');
+  expect(metadata).not.toContain('(device-height');
+  const screens = [...metadata.matchAll(/\[(\d+), \d+, (\d)\]/g)].map(
+    ([, width, scale]) => `${width}@${scale}`
+  );
+  expect(screens.length).toBeGreaterThan(0);
+  expect(new Set(screens).size).toBe(screens.length);
+});

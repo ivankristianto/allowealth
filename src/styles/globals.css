@@ -2,6 +2,7 @@
 @import './tokens.css';
 @import './animations.css';
 @import './components.css';
+@import './launch-logo.css';
 
 @plugin "@tailwindcss/typography";
 
