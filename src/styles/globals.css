@@ -308,12 +308,12 @@ dialog.modal:focus-visible {
   }
 
   .table-scroll-hint > .scroll-hint-fade-left {
-    animation-range: exit-crossing 0% exit-crossing 1rem;
+    animation-range: exit-crossing 0% exit-crossing 4px;
   }
 
   .table-scroll-hint > .scroll-hint-fade-right {
     animation-direction: reverse;
-    animation-range: entry-crossing calc(100% - 1rem) entry-crossing 100%;
+    animation-range: entry-crossing calc(100% - 4px) entry-crossing calc(100% - 1px);
   }
 }
 
