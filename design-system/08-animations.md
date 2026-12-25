@@ -128,6 +128,20 @@ Only bars, lines and donut segments move. Amounts, percentages, labels, axes and
 
 Timing comes from `--anim-duration-draw`, `--anim-easing-draw` and `--anim-stagger-draw` in `src/styles/tokens.css`; canvases use `animationDuration.slow`, the same 0.5s.
 
+## Launch Logo Before App Lock
+
+`src/styles/launch-logo.css` owns the logo that covers a page while App Lock is checked and the glide on the lock screen. Its size and place match the logo in `public/pwa/launch-*.png`: 20% of the short side of the screen, centred.
+
+| Case                                                          | Result                                                       |
+| ------------------------------------------------------------- | ------------------------------------------------------------ |
+| `data-app-lock-pending`, `-masked` or `-shielded` on `<html>` | Page content is hidden and the logo is painted by `::before` |
+| Browser tab, or the page load right after an unlock           | The logo fades in after 0.15s, so a quick check shows none   |
+| Lock screen                                                   | The logo glides from that place to its own in 0.5s           |
+| Reload to the lock screen does not happen within 2s           | A link to the lock screen appears under the logo             |
+| `prefers-reduced-motion: reduce`                              | The lock screen shows its final state                        |
+
+The logo is a CSS background, so screen readers do not announce it. Buttons on the lock screen work during the glide.
+
 ## CSS Transitions vs Motion
 
 ### Use CSS Transitions For:
