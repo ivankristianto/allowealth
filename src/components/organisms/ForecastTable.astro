@@ -54,18 +54,18 @@ function formatNegativeAmount(amount: string, currency: string): string {
         >
           <table class="w-max min-w-full border-collapse text-left">
             <caption class="sr-only">Projected recurring items by month</caption>
-            <thead>
-              <tr class="border-b border-edge bg-surface-raised">
+            <thead class="sticky top-0 z-30 [@media(max-height:30rem)]:static">
+              <tr class="bg-surface-raised">
                 <th
                   scope="col"
-                  class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden border-r border-edge bg-surface-raised px-2 py-2 sm:px-4 text-xs font-bold uppercase tracking-widest text-ink-muted shadow-lg"
+                  class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface-raised px-2 py-2 sm:px-4 text-xs font-bold uppercase tracking-widest text-ink-muted shadow-lg inset-shadow-[-1px_-1px_0_var(--color-edge)]"
                 >
                   Recurring
                 </th>
                 {monthKeys.map((key) => (
                   <th
                     scope="col"
-                    class="min-w-40 px-4 py-4 text-right text-xs font-bold uppercase tracking-widest text-ink-muted whitespace-nowrap"
+                    class="min-w-40 px-4 py-4 text-right text-xs font-bold uppercase tracking-widest text-ink-muted whitespace-nowrap inset-shadow-[0_-1px_0_var(--color-edge)]"
                   >
                     {formatMonthHeader(key)}
                   </th>
@@ -82,7 +82,7 @@ function formatNegativeAmount(amount: string, currency: string): string {
                 >
                   <th
                     scope="row"
-                    class="sticky left-0 z-10 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden border-r border-edge bg-surface px-2 py-2.5 sm:px-4 text-left shadow-lg transition-colors group-hover:bg-surface-raised"
+                    class="sticky left-0 z-10 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface px-2 py-2.5 sm:px-4 text-left shadow-lg inset-shadow-[-1px_0_0_var(--color-edge)] transition-colors group-hover:bg-surface-raised"
                   >
                     <div class="flex min-w-0 items-start gap-2.5">
                       <span
@@ -156,7 +156,7 @@ function formatNegativeAmount(amount: string, currency: string): string {
                   <tr class="border-t-2 border-edge bg-surface">
                     <th
                       scope="col"
-                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden border-r border-edge bg-surface px-2 py-2 sm:px-4 text-left text-xs font-bold uppercase tracking-widest text-ink-muted shadow-lg"
+                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface px-2 py-2 sm:px-4 text-left text-xs font-bold uppercase tracking-widest text-ink-muted shadow-lg inset-shadow-[-1px_0_0_var(--color-edge)]"
                     >
                       Totals ({total.currency})
                     </th>
@@ -167,7 +167,7 @@ function formatNegativeAmount(amount: string, currency: string): string {
                   <tr class="group bg-surface transition-colors hover:bg-surface-raised/30">
                     <th
                       scope="row"
-                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden border-r border-edge bg-surface px-2 py-2 sm:px-4 text-left text-sm font-bold text-success shadow-lg transition-colors group-hover:bg-surface-raised"
+                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface px-2 py-2 sm:px-4 text-left text-sm font-bold text-success shadow-lg inset-shadow-[-1px_0_0_var(--color-edge)] transition-colors group-hover:bg-surface-raised"
                     >
                       Income
                     </th>
@@ -182,7 +182,7 @@ function formatNegativeAmount(amount: string, currency: string): string {
                   <tr class="group bg-surface transition-colors hover:bg-surface-raised/30">
                     <th
                       scope="row"
-                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden border-r border-edge bg-surface px-2 py-2 sm:px-4 text-left text-sm font-bold text-danger shadow-lg transition-colors group-hover:bg-surface-raised"
+                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface px-2 py-2 sm:px-4 text-left text-sm font-bold text-danger shadow-lg inset-shadow-[-1px_0_0_var(--color-edge)] transition-colors group-hover:bg-surface-raised"
                     >
                       Expense
                     </th>
@@ -197,7 +197,7 @@ function formatNegativeAmount(amount: string, currency: string): string {
                   <tr class="group bg-surface font-bold transition-colors hover:bg-surface-raised/30">
                     <th
                       scope="row"
-                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden border-r border-edge bg-surface px-2 py-2 sm:px-4 text-left text-sm text-info shadow-lg transition-colors group-hover:bg-surface-raised"
+                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface px-2 py-2 sm:px-4 text-left text-sm text-info shadow-lg inset-shadow-[-1px_0_0_var(--color-edge)] transition-colors group-hover:bg-surface-raised"
                     >
                       Net
                     </th>
