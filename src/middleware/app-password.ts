@@ -11,11 +11,7 @@ import { hydrateUser } from '@/lib/auth/hydrate-user';
 import { createLogger, logError } from '@/lib/logger';
 import { isAppPasswordToken } from '@/lib/mcp-app-password';
 import { checkTokenRateLimit } from '@/lib/token-rate-limit';
-import {
-  applyRateLimitHeaders,
-  createRateLimitResponse,
-  setRateLimitHeaders,
-} from '@/lib/rate-limit';
+import { applyRateLimitHeaders, createRateLimitResponse } from '@/lib/rate-limit';
 import { recordTokenDenial } from '@/lib/token-denial-audit';
 import { mcpAppPasswordService } from '@/services/mcp-app-password.service';
 
@@ -129,10 +125,5 @@ export const appPasswordAuthentication: MiddlewareHandler = async (context, next
   context.locals.appPassword = { tokenId: verified.tokenId, permissions };
 
   const response = await runWithTokenActor(verified, next);
-  try {
-    setRateLimitHeaders(response.headers, rateLimit);
-  } catch {
-    // Immutable headers (e.g. Response.redirect): rebuilding would drop Astro's cookie attachment.
-  }
-  return response;
+  return applyRateLimitHeaders(response, rateLimit);
 };

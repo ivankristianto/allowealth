@@ -420,15 +420,16 @@ describe('app password authentication on the REST API', () => {
       };
     }
 
-    test('an allowed request gets the headers on the response the route returned', async () => {
-      const routeResponse = Response.json({ success: true });
-
+    test('an allowed request keeps the route response and adds the headers', async () => {
       const response = await runChain(
         createContext('/api/categories', { bearer: readToken }),
-        async () => routeResponse
+        async () =>
+          Response.json({ created: true }, { status: 201, headers: { 'X-Route': 'categories' } })
       );
 
-      expect(response).toBe(routeResponse);
+      expect(response.status).toBe(201);
+      expect(response.headers.get('X-Route')).toBe('categories');
+      expect(await response.json()).toEqual({ created: true });
       expect(rateLimitHeaders(response)).toEqual({
         limit: '60',
         remaining: '59',
