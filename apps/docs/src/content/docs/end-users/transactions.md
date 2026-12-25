@@ -34,6 +34,8 @@ Transactions group by date for easier scanning. The most recent transactions app
 
 Use the month selector in the header to view transactions from different periods. Select **Today** to return to the current month.
 
+**See transactions** on the Reports [Creeping up](/end-users/reports/#creeping-up) card opens three months at once. The month selector then shows the range, such as Sep to Nov 2026. Choose any month to go back to one month.
+
 ### Type Filter
 
 Toggle between **Expenses** and **Income** using the tabs. The page defaults to the **Expenses** view.
@@ -77,7 +79,7 @@ The toolbar above the list holds the **Expenses**/**Income** toggle, a search fi
 
 Each active filter shows as a chip under the toolbar. Click the **×** on a chip to remove that filter, or **Clear all** to remove them all. The month and the Expenses/Income choice stay as they are.
 
-While a filter is on, the list starts with the number of matching transactions and their total. The summary strip above the toolbar always covers the whole month.
+While a filter is on, the list starts with the number of matching transactions and their total. The summary strip above the toolbar always covers the whole month, or every month in the range.
 
 ## Editing Transactions
 

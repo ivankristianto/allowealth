@@ -39,7 +39,11 @@ import {
   accountService,
 } from '@/services';
 import { parseMonthKey, formatMonthKey, transformTransaction } from '@/lib/utils';
-import { getCurrentDateISO, getCurrentMonthKey } from '@/lib/utils/date';
+import {
+  compareMonthKeysNewestFirst,
+  getCurrentDateISO,
+  getCurrentMonthKey,
+} from '@/lib/utils/date';
 import { trackPhase, trackPhaseSync } from '@/lib/perf';
 import { pageFromUrl } from '@/lib/ui/pagination';
 import { PAGINATION } from '@/lib/constants/pagination';
@@ -206,11 +210,6 @@ const filterChips = buildFilterChips(activeFilters, {
 // Build available months from SQL result (already sorted desc)
 const availableMonthsWithLabels = [...availableMonthsFromDb];
 const availableMonths = availableMonthsWithLabels.map((m) => m.key);
-const compareMonthKeys = (monthA: string, monthB: string) => {
-  const [aMonth, aYear] = monthA.split('-').map(Number);
-  const [bMonth, bYear] = monthB.split('-').map(Number);
-  return aYear !== bYear ? bYear - aYear : bMonth - aMonth;
-};
 
 const currentMonthKey = todayMonthKey;
 
@@ -228,8 +227,8 @@ if (!availableMonthsWithLabels.some((m) => m.key === effectiveMonth)) {
   availableMonths.push(effectiveMonth);
 }
 
-availableMonthsWithLabels.sort((a, b) => compareMonthKeys(a.key, b.key));
-availableMonths.sort(compareMonthKeys);
+availableMonthsWithLabels.sort((a, b) => compareMonthKeysNewestFirst(a.key, b.key));
+availableMonths.sort(compareMonthKeysNewestFirst);
 
 // Monthly summary from SQL aggregation (no JS iteration needed)
 const monthlyIncome = monthlySummary.income;

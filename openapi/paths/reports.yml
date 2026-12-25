@@ -88,13 +88,14 @@ paths:
             but otherwise ignored for JSON.
             - summary: Summary metrics cards
             - charts: Trend chart
+            - creeping: Spending categories that keep rising over the last six full months
             - previews: Expense and income preview cards
             - wealth: Account totals, debt totals and allocation
             - selector: Report selector controls (only when requested by name; `all` does not include it)
-            - all: summary, charts, previews and wealth (default)
+            - all: summary, creeping, charts, previews and wealth (default)
           schema:
             type: string
-            enum: [summary, charts, previews, wealth, selector, all]
+            enum: [summary, creeping, charts, previews, wealth, selector, all]
             default: all
       responses:
         '200':

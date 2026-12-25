@@ -111,6 +111,7 @@ const { id } = Astro.props;
 
 <script>
   import { getOrderedCategories } from './BudgetCategoryNav.client';
+  import { watchBars } from '@/lib/animations/draw-on-view.client';
   import { fetchPartial } from '@/lib/islands/fetch-partial.client';
   import { replaceWithSanitizedHtml } from '@/lib/dom/sanitize-fragment';
 
@@ -120,7 +121,13 @@ const { id } = Astro.props;
 
   const initializedModals = new WeakSet<Element>();
 
-  interface CategoryDrillDownData {
+  interface CategorySheetTemplate {
+    categoryId: string;
+    categoryName: string;
+    templateId: string;
+  }
+
+  interface CategoryTransactions {
     categoryId: string;
     categoryName: string;
     categoryIcon?: string;
@@ -131,6 +138,17 @@ const { id } = Astro.props;
     budgetLimit?: number | string | null;
     period: string;
     currency: string;
+  }
+
+  type CategoryDrillDownData = CategorySheetTemplate | CategoryTransactions;
+
+  const isTemplate = (data: CategoryDrillDownData): data is CategorySheetTemplate =>
+    'templateId' in data;
+
+  function readTemplateHTML({ templateId }: CategorySheetTemplate): string {
+    const template = document.getElementById(templateId);
+    if (!template) throw new Error(`Missing category sheet template: ${templateId}`);
+    return template.innerHTML;
   }
 
   declare global {
@@ -169,7 +187,7 @@ const { id } = Astro.props;
       let currentOffset = 0;
 
       async function fetchDrilldownHTML(
-        data: CategoryDrillDownData,
+        data: CategoryTransactions,
         pagination: { limit: number; offset: number },
         signal?: AbortSignal
       ): Promise<string> {
@@ -208,7 +226,7 @@ const { id } = Astro.props;
       }
 
       function navigateToCategory(direction: 'prev' | 'next'): void {
-        if (!currentData) return;
+        if (!currentData || isTemplate(currentData)) return;
         const categories = getOrderedCategories();
         const currentIndex = categories.findIndex((c) => c.categoryId === currentData!.categoryId);
         if (currentIndex === -1) return;
@@ -258,15 +276,18 @@ const { id } = Astro.props;
         failure.hidden = true;
 
         try {
-          const html = await fetchDrilldownHTML(
-            currentData,
-            { limit: currentLimit, offset },
-            controller.signal
-          );
+          const html = isTemplate(currentData)
+            ? readTemplateHTML(currentData)
+            : await fetchDrilldownHTML(
+                currentData,
+                { limit: currentLimit, offset },
+                controller.signal
+              );
           if (controller.signal.aborted) return;
           replaceWithSanitizedHtml(content, html);
           content.hidden = false;
           content.inert = false;
+          watchBars(content, { drawVisible: true });
           syncPaginationStateFromContent();
           restoreFocus?.();
         } catch (error) {

@@ -1,0 +1,118 @@
+---
+import CategorySheetHeader from './CategorySheetHeader.astro';
+import ScheduleFold from './ScheduleFold.astro';
+import type { Currency } from '@/lib/constants/currency';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import type { CreepingCategory } from '@/lib/reporting/creeping-up';
+import { monthBarHeights, shortAmount, shortMonth } from '@/lib/schedule/view';
+import { formatPeriodLabel, isoMonthSpan, monthRangeKey } from '@/lib/utils/date';
+
+export interface Props {
+  category: CreepingCategory;
+  earlierMonths: string[];
+  recentMonths: string[];
+  currency: Currency;
+}
+
+const { category, earlierMonths, recentMonths, currency } = Astro.props;
+const heights = monthBarHeights(category.months.map(({ value }) => ({ amount: value })));
+const bars = category.months.map(({ month, value }, index) => ({
+  month,
+  value,
+  height: Math.max(heights[index], 0),
+  isRecent: recentMonths.includes(month),
+}));
+const transactionsHref = `/transactions?${new URLSearchParams({
+  type: 'expense',
+  category_ids: category.id,
+  month: monthRangeKey(recentMonths[0], recentMonths.at(-1)!),
+})}`;
+---
+
+<div
+  class="@container min-h-0 flex-1 overflow-y-auto overscroll-contain"
+  data-testid="creeping-up-detail"
+>
+  <CategorySheetHeader
+    name={category.name}
+    icon={category.icon}
+    color={category.color}
+    subtitle={`Compared with ${isoMonthSpan(earlierMonths)}`}
+  />
+  <div class="px-4 pt-1 pb-4">
+    <p class="text-2xl leading-tight font-bold text-primary wrap-anywhere">
+      <span class="font-mono tracking-tight tabular-nums">
+        {formatExactCurrency(category.extraPerMonth, currency)}
+      </span>{' '}
+      more a month
+    </p>
+    <p class="mt-1 text-sm text-ink-muted">Higher in each of the last 3 months</p>
+
+    <div
+      class="mt-5 grid grid-cols-6"
+      role="img"
+      aria-label={`Monthly spending in ${currency}, ${isoMonthSpan([...earlierMonths, ...recentMonths])}. Exact amounts follow.`}
+      data-draw={`creeping-up-${category.id}`}
+    >
+      {bars.map(({ month, value, height, isRecent }, index) => (
+        <div
+          class:list={[
+            'min-w-0 text-center text-xs',
+            isRecent ? 'font-semibold text-ink' : 'text-ink-muted',
+          ]}
+        >
+          <div class="flex h-36 flex-col items-center justify-end gap-1 px-1">
+            <span class="whitespace-nowrap tabular-nums">{shortAmount(value, currency)}</span>
+            <span
+              class="block w-full max-w-11 shrink-0 overflow-clip rounded-t-md"
+              style={{ height: `${height * 0.075}rem` }}
+            >
+              <span
+                class:list={['block h-full', isRecent ? 'bg-warning' : 'bg-ink/30']}
+                style={{ '--draw-index': index }}
+                data-draw-fill="up"
+              />
+            </span>
+          </div>
+          <span class="block border-t border-edge pt-1">{shortMonth(month)}</span>
+        </div>
+      ))}
+    </div>
+
+    <div class="mt-4">
+      <ScheduleFold label="Exact amounts">
+        <table class="w-full text-sm">
+          <caption class="sr-only">{`Monthly spending in ${currency}`}</caption>
+          <thead class="sr-only">
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col">Spent</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bars.map(({ month, value, isRecent }) => (
+              <tr class="border-t border-edge" data-creeping-month={month}>
+                <th
+                  scope="row"
+                  class:list={['py-1.5 text-left', isRecent ? 'font-semibold' : 'font-medium']}
+                >
+                  {formatPeriodLabel(month)}
+                </th>
+                <td class="py-1.5 text-right font-mono tabular-nums">
+                  {formatExactCurrency(value, currency)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScheduleFold>
+    </div>
+    <a
+      href={transactionsHref}
+      class="button button-accent w-full rounded-2xl"
+      data-creeping-transactions
+    >
+      See transactions
+    </a>
+  </div>
+</div>

@@ -15,6 +15,7 @@ import {
   DAILY_LIVING_EXPENSES,
   getExpensePlanForMonth,
   getIncomeTemplateForMonth,
+  RISING_EXPENSES,
 } from '../data/transactions';
 
 const TRANSFER_TEMPLATES = [
@@ -209,6 +210,10 @@ export async function seedExpenseTransactions(
       ...expensePlan.fixedExpenses,
       ...expensePlan.variableExpenses,
       ...expensePlan.extraExpenses,
+      ...RISING_EXPENSES.flatMap(({ amountByMonthsAgo, ...expense }) => {
+        const amount = amountByMonthsAgo[months.length - 1 - monthIndex];
+        return amount ? [{ ...expense, amount }] : [];
+      }),
     ];
 
     for (const expense of plannedExpenses) {

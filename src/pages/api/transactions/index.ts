@@ -21,7 +21,7 @@ import {
 } from '@/lib/api-utils';
 import { createTransactionAPISchema } from '@/lib/validation';
 import { logError, transformTransaction, formatMonthKey } from '@/lib/utils';
-import { getCurrentDateISO, getCurrentMonthKey } from '@/lib/utils/date';
+import { getCurrentDateISO, getCurrentMonthKey, monthRangeKey } from '@/lib/utils/date';
 import {
   HTML_RENDER_REQUEST_REQUIRED_MESSAGE,
   createRenderHelper,
@@ -190,11 +190,10 @@ export const GET: APIRoute = async (context) => {
           : (filters.currency ?? workspaceCurrencyConfig.primary);
 
       // Generate period label from date range
-      let periodLabel = '';
-      if (filters.start_date) {
-        const monthKey = `${String(filters.start_date.getMonth() + 1).padStart(2, '0')}-${filters.start_date.getFullYear()}`;
-        periodLabel = formatMonthKey(monthKey);
-      }
+      const monthKey = startDate
+        ? monthRangeKey(startDate.slice(0, 7), (endDate ?? startDate).slice(0, 7))
+        : '';
+      const periodLabel = formatMonthKey(monthKey);
 
       const parts: Record<string, string | undefined> = {};
       const activeFilters = {
@@ -289,7 +288,7 @@ export const GET: APIRoute = async (context) => {
         writeTransactionListParams(pageUrl.searchParams, {
           ...activeFilters,
           type: filters.type ?? 'expense',
-          month: startDate ? `${startDate.slice(5, 7)}-${startDate.slice(0, 4)}` : '',
+          month: monthKey,
           page,
         });
         const paginationHtml = await container.renderToString(PaginationPartial, {

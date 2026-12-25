@@ -18,8 +18,7 @@ export interface Props {
 
 const { monthlyIncome, monthlyExpenses, transactionCount, periodLabel, currency } = Astro.props;
 const netSavings = monthlyIncome - monthlyExpenses;
-// "December 2026" -> "December": the strip sits under the month navigator
-const monthName = periodLabel.split(' ')[0] || 'Monthly';
+const monthName = periodLabel.replace(/ \d{4}/g, '') || 'Monthly';
 
 const items: SummaryStripItem[] = [
   {

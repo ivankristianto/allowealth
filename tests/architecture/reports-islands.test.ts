@@ -10,7 +10,7 @@ const REPORT_PAGES = [
     client: 'src/components/organisms/OverviewReportsPage.client.ts',
     route: 'src/pages/api/reports/index.ts',
     endpoint: '/api/reports',
-    regions: ['summary', 'charts', 'wealth', 'previews'],
+    regions: ['summary', 'creeping', 'charts', 'wealth', 'previews'],
   },
   {
     page: 'src/pages/reports/expenses/index.astro',

@@ -472,6 +472,25 @@ export const DAILY_LIVING_EXPENSES = [
   },
 ];
 
+export const RISING_EXPENSES: Array<
+  Omit<ExpenseTransactionTemplate, 'amount'> & { amountByMonthsAgo: Record<number, number> }
+> = [
+  {
+    description: 'Mobile Data Top-ups',
+    category: 'Utility Bills',
+    amountByMonthsAgo: { 6: 150_000, 5: 150_000, 4: 200_000, 3: 650_000, 2: 700_000, 1: 800_000 },
+    day: 20,
+    account: CURRENT_ACCOUNT_NAME,
+  },
+  {
+    description: 'Weekend Cleaning Help',
+    category: 'Housekeeper Salary',
+    amountByMonthsAgo: { 3: 550_000, 2: 600_000, 1: 650_000 },
+    day: 22,
+    account: CURRENT_ACCOUNT_NAME,
+  },
+];
+
 function cycleTemplate<T>(items: T[], monthIndex: number): T {
   return items[monthIndex % items.length]!;
 }
