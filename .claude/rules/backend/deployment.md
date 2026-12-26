@@ -106,25 +106,12 @@ return {
 
 ## Caching
 
-```typescript
-// ✅ Correct: Use CacheManager with tag-based invalidation
-import { getCacheManager } from '@/lib/cache';
-
-const cache = getCacheManager();
-
-await cache.set('budget:123', data, {
-  ttl: 300,
-  tags: ['budget:123', 'user:456'],
-});
-
-await cache.invalidateTags(['budget:123']);
-```
+Follow the [cache rules](../performance.md#cache-strategy) for tagged reads and invalidation.
 
 **Rules:**
 
 - ✅ **Use CacheManager + Tag-based drivers** — Redis (prod default in Docker Compose), Upstash (optional), Memory (default when `CACHE_DRIVER` is unset, used in dev and tests)
 - ✅ **Handle cache errors gracefully** — fall back to database queries
-- ✅ **Use tag-based cache invalidation** (`user:123`, `budget:123`) with configurable TTLs
 
 ## Logging
 
