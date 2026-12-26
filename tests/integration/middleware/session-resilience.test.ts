@@ -34,6 +34,10 @@ function makeToggleableDriver(): CacheDriver {
       ensureOnline('Delete');
       store.delete(key);
     },
+    async readTagVersions(): Promise<null> {
+      ensureOnline('ReadTagVersions');
+      return null;
+    },
     async invalidateByTags(): Promise<void> {
       ensureOnline('InvalidateByTags');
     },

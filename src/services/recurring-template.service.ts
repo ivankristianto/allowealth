@@ -3,8 +3,8 @@ import { nanoid } from 'nanoid';
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
 import type { recurringOccurrences } from '@/db/schema';
 import { logAuditEvent } from '@/lib/audit-log';
-import { getCacheManager, CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
-import { createLogger } from '@/lib/logger';
+import { CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
+import { cacheOrFetch } from '@/lib/cache/cache-or-fetch';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { assertCategoriesAllowed } from '@/lib/token-write-limits';
 import { parse } from 'valibot';
@@ -25,8 +25,6 @@ import {
   type RecurringOccurrenceStats,
   type RecurringTemplateWithRelations,
 } from './recurring-template-output';
-
-const log = createLogger('recurring-template');
 
 // 8 columns per row keeps a chunk well under SQLite's bound-parameter limit.
 const OCCURRENCE_INSERT_CHUNK = 500;
@@ -301,75 +299,56 @@ export class RecurringTemplateService {
       offset,
     };
 
-    const cache = getCacheManager();
     const cacheKey = CacheKeys.recurring(workspaceId, hashFilters(normalizedFilters));
 
-    try {
-      const cached = await cache.get<FindAllRecurringTemplatesResult>(cacheKey);
-      if (cached) {
-        return cached;
-      }
-    } catch (error) {
-      log.warn('cache read failed for recurring template list:', error);
-    }
+    return cacheOrFetch(cacheKey, { ttl: 1800, tags: [CacheTags.workspace(workspaceId)] }, () =>
+      trackQuery('RecurringTemplateService.findAll', perf, async () => {
+        const conditions = [eq(this.schema.recurringTemplates.workspace_id, workspaceId)];
+        if (filters.status && filters.status !== 'all') {
+          conditions.push(eq(this.schema.recurringTemplates.status, filters.status));
+        }
+        if (filters.hideCancelled) {
+          conditions.push(ne(this.schema.recurringTemplates.status, 'cancelled'));
+        }
+        if (filters.type) {
+          conditions.push(eq(this.schema.recurringTemplates.type, filters.type));
+        }
+        if (filters.search) {
+          conditions.push(like(this.schema.recurringTemplates.name, `%${filters.search}%`));
+        }
 
-    const result = await trackQuery('RecurringTemplateService.findAll', perf, async () => {
-      const conditions = [eq(this.schema.recurringTemplates.workspace_id, workspaceId)];
-      if (filters.status && filters.status !== 'all') {
-        conditions.push(eq(this.schema.recurringTemplates.status, filters.status));
-      }
-      if (filters.hideCancelled) {
-        conditions.push(ne(this.schema.recurringTemplates.status, 'cancelled'));
-      }
-      if (filters.type) {
-        conditions.push(eq(this.schema.recurringTemplates.type, filters.type));
-      }
-      if (filters.search) {
-        conditions.push(like(this.schema.recurringTemplates.name, `%${filters.search}%`));
-      }
+        const templates = await this.db.query.recurringTemplates.findMany({
+          where: and(...conditions),
+          with: {
+            category: true,
+            account: true,
+          },
+          orderBy: [desc(this.schema.recurringTemplates.created_at)],
+          limit,
+          offset,
+        });
 
-      const templates = await this.db.query.recurringTemplates.findMany({
-        where: and(...conditions),
-        with: {
-          category: true,
-          account: true,
-        },
-        orderBy: [desc(this.schema.recurringTemplates.created_at)],
-        limit,
-        offset,
-      });
+        const countResult = await (this.db as any)
+          .select({ count: sql<number>`count(*)` })
+          .from(this.schema.recurringTemplates)
+          .where(and(...conditions));
 
-      const countResult = await (this.db as any)
-        .select({ count: sql<number>`count(*)` })
-        .from(this.schema.recurringTemplates)
-        .where(and(...conditions));
+        const templateIds = templates.map((template) => template.id);
+        const statsMap = await this.getOccurrenceStatsByTemplateIds(workspaceId, templateIds);
 
-      const templateIds = templates.map((template) => template.id);
-      const statsMap = await this.getOccurrenceStatsByTemplateIds(workspaceId, templateIds);
-
-      return {
-        templates: templates.map((template) =>
-          this.mapTemplateOutput(
-            template,
-            statsMap.get(template.id) ?? this.getEmptyOccurrenceStats()
-          )
-        ),
-        total: countResult[0]?.count ?? 0,
-        page,
-        limit,
-      };
-    });
-
-    try {
-      await cache.set(cacheKey, result, {
-        ttl: 1800,
-        tags: [CacheTags.workspace(workspaceId)],
-      });
-    } catch (error) {
-      log.warn('cache write failed for recurring template list:', error);
-    }
-
-    return result;
+        return {
+          templates: templates.map((template) =>
+            this.mapTemplateOutput(
+              template,
+              statsMap.get(template.id) ?? this.getEmptyOccurrenceStats()
+            )
+          ),
+          total: countResult[0]?.count ?? 0,
+          page,
+          limit,
+        };
+      })
+    );
   }
 
   async findById(id: string, workspaceId: string): Promise<RecurringTemplateOutput | null> {

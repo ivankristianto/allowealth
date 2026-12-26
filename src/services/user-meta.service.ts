@@ -35,7 +35,8 @@ import {
   DEFAULT_USER_SETTINGS,
 } from '@/lib/constants/user-meta-keys';
 import { UserMetaServiceError, ServiceErrorCode } from './service-errors';
-import { getCacheManager, CacheKeys, CacheTags, invalidateTags } from '@/lib/cache';
+import { CacheKeys, CacheTags, invalidateTags } from '@/lib/cache';
+import { cacheOrFetch } from '@/lib/cache/cache-or-fetch';
 
 export class UserMetaService {
   private get schema() {
@@ -244,35 +245,24 @@ export class UserMetaService {
    * @returns UserSettings object with all preferences
    */
   async getUserSettings(userId: string): Promise<UserSettings> {
-    const cache = getCacheManager();
     const cacheKey = CacheKeys.settings(userId);
 
-    const cached = await cache.get<UserSettings>(cacheKey);
-    if (cached) {
-      return cached;
-    }
+    return cacheOrFetch(cacheKey, { ttl: 3600, tags: [CacheTags.user(userId)] }, async () => {
+      const metaAll = await this.getUserMetaAll(userId);
 
-    const metaAll = await this.getUserMetaAll(userId);
-
-    const result: UserSettings = {
-      showConvertedTotals: metaValueToBoolean(
-        metaAll[USER_META_KEYS.SHOW_CONVERTED_TOTALS],
-        DEFAULT_USER_SETTINGS.showConvertedTotals
-      ),
-      showIndividualCurrencies: metaValueToBoolean(
-        metaAll[USER_META_KEYS.SHOW_INDIVIDUAL_CURRENCIES],
-        DEFAULT_USER_SETTINGS.showIndividualCurrencies
-      ),
-      phone: metaAll[USER_META_KEYS.PHONE] || DEFAULT_USER_SETTINGS.phone,
-      theme: metaAll[USER_META_KEYS.THEME] || DEFAULT_USER_SETTINGS.theme,
-    };
-
-    await cache.set(cacheKey, result, {
-      ttl: 3600,
-      tags: [CacheTags.user(userId)],
+      return {
+        showConvertedTotals: metaValueToBoolean(
+          metaAll[USER_META_KEYS.SHOW_CONVERTED_TOTALS],
+          DEFAULT_USER_SETTINGS.showConvertedTotals
+        ),
+        showIndividualCurrencies: metaValueToBoolean(
+          metaAll[USER_META_KEYS.SHOW_INDIVIDUAL_CURRENCIES],
+          DEFAULT_USER_SETTINGS.showIndividualCurrencies
+        ),
+        phone: metaAll[USER_META_KEYS.PHONE] || DEFAULT_USER_SETTINGS.phone,
+        theme: metaAll[USER_META_KEYS.THEME] || DEFAULT_USER_SETTINGS.theme,
+      };
     });
-
-    return result;
   }
 
   // ============================================================================

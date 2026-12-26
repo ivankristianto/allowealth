@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { INCREMENT_WITH_TTL_SCRIPT } from './increment-script';
+import { INVALIDATE_TAGS_SCRIPT, SET_WITH_TAGS_SCRIPT } from './tag-scripts';
 import { UpstashDriver } from './upstash';
 
 const mockRedis = {
@@ -8,17 +9,7 @@ const mockRedis = {
   del: mock(() => Promise.resolve(1)),
   eval: mock((..._args: unknown[]) => Promise.resolve(1)),
   getdel: mock((..._args: unknown[]) => Promise.resolve(null as unknown)),
-  pipeline: mock(() => ({
-    sadd: mock(() => ({})),
-    expire: mock(() => ({})),
-    smembers: mock(() => ({})),
-    exec: mock(() => Promise.resolve([])),
-  })),
-};
-
-type MockPipeline = {
-  smembers: () => MockPipeline;
-  exec: () => Promise<unknown>;
+  mget: mock((..._args: unknown[]) => Promise.resolve([] as unknown[])),
 };
 
 describe('UpstashDriver', () => {
@@ -30,7 +21,7 @@ describe('UpstashDriver', () => {
     mockRedis.del.mockClear();
     mockRedis.eval.mockClear();
     mockRedis.getdel.mockClear();
-    mockRedis.pipeline.mockClear();
+    mockRedis.mget.mockClear();
 
     driver = new UpstashDriver('https://test.upstash.io', 'test-token');
     (driver as any).redis = mockRedis;
@@ -62,6 +53,18 @@ describe('UpstashDriver', () => {
       expect(mockRedis.set).toHaveBeenCalled();
     });
 
+    it('stores a tagged value in one script that checks the tag versions', async () => {
+      const value = { foo: 'bar' };
+      await driver.set('key1', value, { ttl: 300, tags: ['a', 'b'], tagVersions: ['v1', ''] });
+
+      expect(mockRedis.set).not.toHaveBeenCalled();
+      expect(mockRedis.eval).toHaveBeenCalledWith(
+        SET_WITH_TAGS_SCRIPT,
+        ['key1', 'tag:a', 'tag:b', 'tag-version:a', 'tag-version:b'],
+        [value, 300, 360, 'v1', '']
+      );
+    });
+
     it('should not throw on error (fail silently)', async () => {
       mockRedis.set.mockRejectedValueOnce(new Error('Connection failed'));
       await expect(driver.set('key1', 'value')).resolves.toBeUndefined();
@@ -80,32 +83,38 @@ describe('UpstashDriver', () => {
     });
   });
 
+  describe('readTagVersions', () => {
+    it('reads a tag that was never invalidated as an empty version', async () => {
+      mockRedis.mget.mockResolvedValueOnce(['v1', null]);
+      expect(await driver.readTagVersions(['a', 'b'])).toEqual(['v1', '']);
+      expect(mockRedis.mget).toHaveBeenCalledWith(['tag-version:a', 'tag-version:b']);
+    });
+
+    it('returns null on error', async () => {
+      mockRedis.mget.mockRejectedValueOnce(new Error('Connection failed'));
+      expect(await driver.readTagVersions(['a'])).toBeNull();
+    });
+  });
+
   describe('invalidateByTags', () => {
-    it('should delete keys associated with tags', async () => {
-      const mockPipeline: MockPipeline = {
-        smembers: mock(() => mockPipeline),
-        exec: mock(() => Promise.resolve([['key1', 'key2'], ['key3']])),
-      };
-      mockRedis.pipeline.mockReturnValueOnce(mockPipeline as any);
-      mockRedis.del.mockResolvedValueOnce(3);
+    it('clears the tagged keys and changes the tag versions in one script', async () => {
+      await driver.invalidateByTags(['a', 'b']);
 
-      await driver.invalidateByTags(['tag:a', 'tag:b']);
-
-      expect(mockRedis.pipeline).toHaveBeenCalled();
+      expect(mockRedis.eval).toHaveBeenCalledTimes(1);
+      const [script, keys, args] = (mockRedis.eval as any).mock.calls[0];
+      expect(script).toBe(INVALIDATE_TAGS_SCRIPT);
+      expect(keys).toEqual(['tag:a', 'tag:b', 'tag-version:a', 'tag-version:b']);
+      expect(args[0]).toMatch(/^[0-9a-f-]{36}$/);
+      expect(args[1]).toBe(3600);
     });
 
     it('should handle empty tags array', async () => {
       await driver.invalidateByTags([]);
-      expect(mockRedis.pipeline).not.toHaveBeenCalled();
+      expect(mockRedis.eval).not.toHaveBeenCalled();
     });
 
     it('should not throw on error', async () => {
-      const mockPipeline: MockPipeline = {
-        smembers: mock(() => mockPipeline),
-        exec: mock(() => Promise.reject(new Error('Connection failed'))),
-      };
-      mockRedis.pipeline.mockReturnValueOnce(mockPipeline as any);
-
+      mockRedis.eval.mockRejectedValueOnce(new Error('Connection failed'));
       await expect(driver.invalidateByTags(['tag:a'])).resolves.toBeUndefined();
     });
   });

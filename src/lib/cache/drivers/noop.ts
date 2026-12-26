@@ -5,7 +5,7 @@
  * Used when caching is disabled.
  */
 
-import type { CacheDriver, CacheSetOptions } from '../types';
+import type { CacheDriver, CacheSetOptions, TagVersions } from '../types';
 
 export class NoopDriver implements CacheDriver {
   async get<T>(_key: string): Promise<T | null> {
@@ -18,6 +18,10 @@ export class NoopDriver implements CacheDriver {
 
   async delete(_key: string): Promise<void> {
     // No-op
+  }
+
+  async readTagVersions(_tags: string[]): Promise<TagVersions | null> {
+    return null;
   }
 
   async invalidateByTags(_tags: string[]): Promise<void> {

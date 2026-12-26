@@ -904,8 +904,9 @@ paths:
       summary: Next deposit split
       description: |
         Splits a deposit across stocks, bonds, mutual funds and gold so the mix moves toward the
-        workspace's target mix without selling. Only classes below target get money. Other asset
-        classes and debt stay out of the total and the percentages.
+        workspace's target mix without selling. The split counts the deposit itself, so a class at
+        or slightly above target can get a part. Other asset classes and debt stay out of the total
+        and the percentages.
 
         Parts are rounded to a power of ten near 1% of the deposit, never below the currency's
         smallest unit, and the largest part takes the remainder. Amounts are decimal strings in

@@ -3,6 +3,7 @@ import { sumAmount } from './base/money-sql';
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
 import { logAuditEvent } from '@/lib/audit-log';
 import { getCacheManager, CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
+import { cacheOrFetch } from '@/lib/cache/cache-or-fetch';
 import { createLogger } from '@/lib/logger';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { currentTokenActor } from '@/lib/token-actor';
@@ -175,82 +176,61 @@ export class RecurringOccurrenceService {
       due_from: filters.due_from ?? null,
     };
 
-    const cache = getCacheManager();
     const cacheKey = CacheKeys.recurringOccurrences(workspaceId, hashFilters(normalizedFilters));
 
-    try {
-      const cached = await cache.get<{ occurrences: RecurringOccurrenceOutput[]; total: number }>(
-        cacheKey
-      );
-      if (cached) {
-        return cached;
-      }
-    } catch (error) {
-      log.warn('cache read failed for recurring occurrences:', error);
-    }
+    return cacheOrFetch(cacheKey, { ttl: 900, tags: [CacheTags.workspace(workspaceId)] }, () =>
+      trackQuery('RecurringOccurrenceService.findPending', perf, async () => {
+        const monthRange = parseMonthRange(todayIso, filters.month);
+        const conditions = [eq(this.schema.recurringOccurrences.workspace_id, workspaceId)];
 
-    const result = await trackQuery('RecurringOccurrenceService.findPending', perf, async () => {
-      const monthRange = parseMonthRange(todayIso, filters.month);
-      const conditions = [eq(this.schema.recurringOccurrences.workspace_id, workspaceId)];
+        if (filters.status && filters.status !== 'all') {
+          conditions.push(eq(this.schema.recurringOccurrences.status, filters.status));
+        } else if (!filters.status) {
+          conditions.push(eq(this.schema.recurringOccurrences.status, 'pending'));
+        }
 
-      if (filters.status && filters.status !== 'all') {
-        conditions.push(eq(this.schema.recurringOccurrences.status, filters.status));
-      } else if (!filters.status) {
-        conditions.push(eq(this.schema.recurringOccurrences.status, 'pending'));
-      }
+        const dueWithinDays = parseDueWithinDays(filters.due_within);
+        if (dueWithinDays !== null) {
+          const targetDate = new Date(`${todayIso}T00:00:00Z`);
+          targetDate.setUTCDate(targetDate.getUTCDate() + dueWithinDays);
+          conditions.push(gte(this.schema.recurringOccurrences.due_date, todayIso));
+          conditions.push(lte(this.schema.recurringOccurrences.due_date, toIsoDate(targetDate)));
+        } else if (filters.month || !filters.due_before) {
+          conditions.push(gte(this.schema.recurringOccurrences.due_date, monthRange.start));
+          conditions.push(lte(this.schema.recurringOccurrences.due_date, monthRange.end));
+        }
+        if (filters.due_before) {
+          conditions.push(lte(this.schema.recurringOccurrences.due_date, filters.due_before));
+        }
+        if (filters.due_from) {
+          conditions.push(gte(this.schema.recurringOccurrences.due_date, filters.due_from));
+        }
 
-      const dueWithinDays = parseDueWithinDays(filters.due_within);
-      if (dueWithinDays !== null) {
-        const targetDate = new Date(`${todayIso}T00:00:00Z`);
-        targetDate.setUTCDate(targetDate.getUTCDate() + dueWithinDays);
-        conditions.push(gte(this.schema.recurringOccurrences.due_date, todayIso));
-        conditions.push(lte(this.schema.recurringOccurrences.due_date, toIsoDate(targetDate)));
-      } else if (filters.month || !filters.due_before) {
-        conditions.push(gte(this.schema.recurringOccurrences.due_date, monthRange.start));
-        conditions.push(lte(this.schema.recurringOccurrences.due_date, monthRange.end));
-      }
-      if (filters.due_before) {
-        conditions.push(lte(this.schema.recurringOccurrences.due_date, filters.due_before));
-      }
-      if (filters.due_from) {
-        conditions.push(gte(this.schema.recurringOccurrences.due_date, filters.due_from));
-      }
-
-      const occurrences = await this.db.query.recurringOccurrences.findMany({
-        where: and(...conditions),
-        with: {
-          template: {
-            with: {
-              category: true,
-              account: true,
+        const occurrences = await this.db.query.recurringOccurrences.findMany({
+          where: and(...conditions),
+          with: {
+            template: {
+              with: {
+                category: true,
+                account: true,
+              },
             },
           },
-        },
-        orderBy: [
-          asc(this.schema.recurringOccurrences.due_date),
-          asc(this.schema.recurringOccurrences.created_at),
-        ],
-      });
+          orderBy: [
+            asc(this.schema.recurringOccurrences.due_date),
+            asc(this.schema.recurringOccurrences.created_at),
+          ],
+        });
 
-      // Pending occurrences from non-active templates are not actionable.
-      const filtered = occurrences.filter(
-        (occurrence) => occurrence.status !== 'pending' || occurrence.template.status === 'active'
-      );
+        // Pending occurrences from non-active templates are not actionable.
+        const filtered = occurrences.filter(
+          (occurrence) => occurrence.status !== 'pending' || occurrence.template.status === 'active'
+        );
 
-      const output = filtered.map((occurrence) => this.mapOccurrenceOutput(occurrence));
-      return { occurrences: output, total: output.length };
-    });
-
-    try {
-      await cache.set(cacheKey, result, {
-        ttl: 900,
-        tags: [CacheTags.workspace(workspaceId)],
-      });
-    } catch (error) {
-      log.warn('cache write failed for recurring occurrences:', error);
-    }
-
-    return result;
+        const output = filtered.map((occurrence) => this.mapOccurrenceOutput(occurrence));
+        return { occurrences: output, total: output.length };
+      })
+    );
   }
 
   async findByTemplate(
@@ -555,157 +535,127 @@ export class RecurringOccurrenceService {
   ): Promise<RecurringCalendarDay[]> {
     const { timeZone, todayIso } = await this.getWorkspaceDay(workspaceId);
     await this.topUpOccurrences(workspaceId, todayIso, timeZone);
-    const cache = getCacheManager();
     const cacheKey = CacheKeys.recurringCalendar(workspaceId, year, month, hideCancelled);
 
-    try {
-      const cached = await cache.get<RecurringCalendarDay[]>(cacheKey);
-      if (cached) {
-        return cached;
-      }
-    } catch (error) {
-      log.warn('cache read failed for recurring calendar:', error);
-    }
+    return cacheOrFetch(
+      cacheKey,
+      { ttl: 900, tags: [CacheTags.workspace(workspaceId)] },
+      async () => {
+        const monthStart = toIsoDate(new Date(Date.UTC(year, month - 1, 1)));
+        const monthEnd = toIsoDate(new Date(Date.UTC(year, month, 0)));
 
-    const monthStart = toIsoDate(new Date(Date.UTC(year, month - 1, 1)));
-    const monthEnd = toIsoDate(new Date(Date.UTC(year, month, 0)));
-
-    const occurrence = this.schema.recurringOccurrences;
-    const occurrences = await this.db.query.recurringOccurrences.findMany({
-      where: and(
-        eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
-        gte(this.schema.recurringOccurrences.due_date, monthStart),
-        lte(this.schema.recurringOccurrences.due_date, monthEnd),
-        hideCancelled
-          ? sql`(${occurrence.status} = 'confirmed' OR NOT EXISTS (SELECT 1 FROM ${this.schema.recurringTemplates} AS cancelled_template WHERE cancelled_template.id = ${occurrence.template_id} AND cancelled_template.status = 'cancelled'))`
-          : undefined
-      ),
-      with: {
-        template: {
+        const occurrence = this.schema.recurringOccurrences;
+        const occurrences = await this.db.query.recurringOccurrences.findMany({
+          where: and(
+            eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
+            gte(this.schema.recurringOccurrences.due_date, monthStart),
+            lte(this.schema.recurringOccurrences.due_date, monthEnd),
+            hideCancelled
+              ? sql`(${occurrence.status} = 'confirmed' OR NOT EXISTS (SELECT 1 FROM ${this.schema.recurringTemplates} AS cancelled_template WHERE cancelled_template.id = ${occurrence.template_id} AND cancelled_template.status = 'cancelled'))`
+              : undefined
+          ),
           with: {
-            category: true,
-            account: true,
+            template: {
+              with: {
+                category: true,
+                account: true,
+              },
+            },
           },
-        },
-      },
-      orderBy: [asc(this.schema.recurringOccurrences.due_date)],
-    });
+          orderBy: [asc(this.schema.recurringOccurrences.due_date)],
+        });
 
-    const dayMap = new Map<string, RecurringOccurrenceOutput[]>();
-    for (const occurrence of occurrences) {
-      const mapped = this.mapOccurrenceOutput(occurrence);
-      const list = dayMap.get(mapped.due_date) || [];
-      list.push(mapped);
-      dayMap.set(mapped.due_date, list);
-    }
+        const dayMap = new Map<string, RecurringOccurrenceOutput[]>();
+        for (const occurrence of occurrences) {
+          const mapped = this.mapOccurrenceOutput(occurrence);
+          const list = dayMap.get(mapped.due_date) || [];
+          list.push(mapped);
+          dayMap.set(mapped.due_date, list);
+        }
 
-    const result = Array.from(dayMap.entries())
-      .map(([date, dayOccurrences]) => ({
-        date,
-        occurrences: dayOccurrences,
-      }))
-      .sort((a, b) => a.date.localeCompare(b.date));
-
-    try {
-      await cache.set(cacheKey, result, {
-        ttl: 900,
-        tags: [CacheTags.workspace(workspaceId)],
-      });
-    } catch (error) {
-      log.warn('cache write failed for recurring calendar:', error);
-    }
-
-    return result;
+        return Array.from(dayMap.entries())
+          .map(([date, dayOccurrences]) => ({
+            date,
+            occurrences: dayOccurrences,
+          }))
+          .sort((a, b) => a.date.localeCompare(b.date));
+      }
+    );
   }
 
   async getStats(workspaceId: string): Promise<RecurringStats> {
     const { timeZone, todayIso: today } = await this.getWorkspaceDay(workspaceId);
     await this.topUpOccurrences(workspaceId, today, timeZone);
-    const cache = getCacheManager();
     const cacheKey = CacheKeys.recurringStats(workspaceId, today);
 
-    try {
-      const cached = await cache.get<RecurringStats>(cacheKey);
-      if (cached) {
-        return cached;
-      }
-    } catch (error) {
-      log.warn('cache read failed for recurring stats:', error);
-    }
+    return cacheOrFetch(
+      cacheKey,
+      { ttl: 900, tags: [CacheTags.workspace(workspaceId)] },
+      async () => {
+        const { start: monthStart, end: monthEnd } = parseMonthRange(today);
 
-    const { start: monthStart, end: monthEnd } = parseMonthRange(today);
-
-    const pendingRows = await (this.db as any)
-      .select({
-        currency: this.schema.recurringTemplates.currency,
-        amount: sumAmount(this.schema.recurringTemplates.amount),
-        pending_count: sql<number>`COUNT(*)`,
-        overdue_count: sql<number>`COALESCE(SUM(CASE WHEN ${this.schema.recurringOccurrences.due_date} < ${today} THEN 1 ELSE 0 END), 0)`,
-      })
-      .from(this.schema.recurringOccurrences)
-      .innerJoin(
-        this.schema.recurringTemplates,
-        and(
-          eq(this.schema.recurringTemplates.id, this.schema.recurringOccurrences.template_id),
-          eq(
-            this.schema.recurringTemplates.workspace_id,
-            this.schema.recurringOccurrences.workspace_id
+        const pendingRows = await (this.db as any)
+          .select({
+            currency: this.schema.recurringTemplates.currency,
+            amount: sumAmount(this.schema.recurringTemplates.amount),
+            pending_count: sql<number>`COUNT(*)`,
+            overdue_count: sql<number>`COALESCE(SUM(CASE WHEN ${this.schema.recurringOccurrences.due_date} < ${today} THEN 1 ELSE 0 END), 0)`,
+          })
+          .from(this.schema.recurringOccurrences)
+          .innerJoin(
+            this.schema.recurringTemplates,
+            and(
+              eq(this.schema.recurringTemplates.id, this.schema.recurringOccurrences.template_id),
+              eq(
+                this.schema.recurringTemplates.workspace_id,
+                this.schema.recurringOccurrences.workspace_id
+              )
+            )
           )
-        )
-      )
-      .where(
-        and(
-          eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
-          eq(this.schema.recurringOccurrences.status, 'pending'),
-          eq(this.schema.recurringTemplates.status, 'active'),
-          gte(this.schema.recurringOccurrences.due_date, monthStart),
-          lte(this.schema.recurringOccurrences.due_date, monthEnd)
-        )
-      )
-      .groupBy(this.schema.recurringTemplates.currency);
+          .where(
+            and(
+              eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
+              eq(this.schema.recurringOccurrences.status, 'pending'),
+              eq(this.schema.recurringTemplates.status, 'active'),
+              gte(this.schema.recurringOccurrences.due_date, monthStart),
+              lte(this.schema.recurringOccurrences.due_date, monthEnd)
+            )
+          )
+          .groupBy(this.schema.recurringTemplates.currency);
 
-    const [confirmedRow] = await (this.db as any)
-      .select({
-        count: sql<number>`COUNT(*)`,
-      })
-      .from(this.schema.recurringOccurrences)
-      .where(
-        and(
-          eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
-          eq(this.schema.recurringOccurrences.status, 'confirmed'),
-          gte(this.schema.recurringOccurrences.due_date, monthStart),
-          lte(this.schema.recurringOccurrences.due_date, monthEnd)
-        )
-      );
+        const [confirmedRow] = await (this.db as any)
+          .select({
+            count: sql<number>`COUNT(*)`,
+          })
+          .from(this.schema.recurringOccurrences)
+          .where(
+            and(
+              eq(this.schema.recurringOccurrences.workspace_id, workspaceId),
+              eq(this.schema.recurringOccurrences.status, 'confirmed'),
+              gte(this.schema.recurringOccurrences.due_date, monthStart),
+              lte(this.schema.recurringOccurrences.due_date, monthEnd)
+            )
+          );
 
-    const pendingCount = pendingRows.reduce(
-      (sum: number, row: any) => sum + Number(row.pending_count || 0),
-      0
+        const pendingCount = pendingRows.reduce(
+          (sum: number, row: any) => sum + Number(row.pending_count || 0),
+          0
+        );
+        const overdueCount = pendingRows.reduce(
+          (sum: number, row: any) => sum + Number(row.overdue_count || 0),
+          0
+        );
+
+        return {
+          pendingCount,
+          pendingByCurrency: pendingRows.map((row: any) => ({
+            currency: row.currency as Currency,
+            amount: row.amount?.toString() || '0',
+          })),
+          overdueCount,
+          confirmedThisMonth: Number(confirmedRow?.count || 0),
+        };
+      }
     );
-    const overdueCount = pendingRows.reduce(
-      (sum: number, row: any) => sum + Number(row.overdue_count || 0),
-      0
-    );
-
-    const stats: RecurringStats = {
-      pendingCount,
-      pendingByCurrency: pendingRows.map((row: any) => ({
-        currency: row.currency as Currency,
-        amount: row.amount?.toString() || '0',
-      })),
-      overdueCount,
-      confirmedThisMonth: Number(confirmedRow?.count || 0),
-    };
-
-    try {
-      await cache.set(cacheKey, stats, {
-        ttl: 900,
-        tags: [CacheTags.workspace(workspaceId)],
-      });
-    } catch (error) {
-      log.warn('cache write failed for recurring stats:', error);
-    }
-
-    return stats;
   }
 }

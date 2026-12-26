@@ -28,6 +28,7 @@ export interface CacheDriver {
   get<T>(key: string): Promise<T | null>;
   set<T>(key: string, value: T, options?: CacheSetOptions): Promise<void>;
   delete(key: string): Promise<void>;
+  readTagVersions(tags: string[]): Promise<TagVersions | null>;
   invalidateByTags(tags: string[]): Promise<void>;
 }
 ```
@@ -36,14 +37,27 @@ export interface CacheDriver {
 
 ### Service-Level Pattern
 
-1. Service reads from cache key.
-2. On hit, return cached value.
-3. On miss, query DB and cache response with tags.
-4. Mutation paths invalidate relevant tags.
+`cacheOrFetch` runs steps 1 to 4. Services use it for every tagged read.
+
+1. Read the cache key. On a hit, return the cached value.
+2. On a miss, read the versions of the tags (`readTagVersions`).
+3. Query the DB.
+4. Store the response with its tags and the versions from step 2 (`tagVersions`). The driver stores nothing when a version has changed. When the versions cannot be read, the response is returned and not stored.
+5. Mutation paths commit first, then invalidate the relevant tags.
+
+`ProtectedLayout.astro` follows the same steps by hand, because it can refill a partial hit.
 
 ### Invalidation Policy
 
 `invalidateTags(tags)` is the standard helper. The app cache drivers log and swallow backend errors, so a cache outage never fails the write that triggered it. A failed invalidation can leave stale entries until their TTL expires.
+
+### Saves That Overlap Page Loads
+
+`invalidateByTags` deletes the tagged keys and gives each tag a new version in one step. A page that read the DB before a save therefore cannot store its old data after the save cleared the cache, and a key is never stored without being listed under its tags.
+
+`RedisDriver` and `UpstashDriver` run both steps as Lua scripts (`src/lib/cache/drivers/tag-scripts.ts`), which [Redis runs atomically](https://redis.io/docs/latest/develop/programmability/eval-intro/). The invalidation script deletes keys it finds in the tag sets, so it needs a single Redis node, not a cluster. On Upstash, leave [Lua Strict Key Locking](https://upstash.com/docs/redis/features/key-locking) off.
+
+Versions live in `tag-version:<tag>` and expire after an hour, longer than any page load.
 
 ### Redis Outages
 

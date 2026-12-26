@@ -144,6 +144,8 @@ if (cached) {
 
 if (!cached || (!supplied && (!cached.workspaceCurrencies || cached.workspaceName === undefined))) {
   try {
+    const tags = [CacheTags.workspace(user.workspaceId), CacheTags.user(user.id)];
+    const tagVersions = await cache?.readTagVersions(tags).catch(() => null);
     [categories, accounts, userSettings, categoryUsageCounts, workspaceCurrencies, workspaceName] =
       await Promise.all([
         categoryService.findAll(user.workspaceId, { is_active: true }),
@@ -157,7 +159,7 @@ if (!cached || (!supplied && (!cached.workspaceCurrencies || cached.workspaceNam
     // A partial cache hit can be filled only with fresh data.
     try {
       // Supplied settings may predate a cache invalidation that ran during this request.
-      if (cache && cacheKey) {
+      if (cache && cacheKey && tagVersions) {
         await cache.set<LayoutData>(
           cacheKey,
           {
@@ -169,7 +171,8 @@ if (!cached || (!supplied && (!cached.workspaceCurrencies || cached.workspaceNam
           },
           {
             ttl: 300,
-            tags: [CacheTags.workspace(user.workspaceId), CacheTags.user(user.id)],
+            tags,
+            tagVersions,
           }
         );
       }

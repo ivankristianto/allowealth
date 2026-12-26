@@ -27,7 +27,8 @@ import {
   decimalIsZero,
   decimalCompare,
 } from '@/lib/utils/decimal';
-import { getCacheManager, CacheKeys, CacheTags } from '@/lib/cache';
+import { CacheKeys, CacheTags } from '@/lib/cache';
+import { cacheOrFetch } from '@/lib/cache/cache-or-fetch';
 import { type PerfCollector, trackQuery, trackService } from '@/lib/perf';
 import { transformTransaction } from '@/lib/utils/transaction';
 import type { TransactionOutput } from '@/lib/types/transaction';
@@ -167,43 +168,42 @@ export class DashboardService {
         currentYear ??= today.year;
       }
 
-      const cache = getCacheManager();
       const cacheKey = CacheKeys.dashboard(workspaceId, currentYear, currentMonth, currency);
 
-      const cached = await cache.get<DashboardData>(cacheKey, perf);
-      if (cached?.topSpending) {
-        return cached;
-      }
+      return cacheOrFetch<DashboardData>(
+        cacheKey,
+        { ttl: 3600, tags: [CacheTags.workspace(workspaceId)] },
+        async () => {
+          if (currentMonth < 1 || currentMonth > 12) {
+            throw new Error(`Invalid month: ${currentMonth}. Must be between 1 and 12.`);
+          }
+          if (currentYear < 2000 || currentYear > 2100) {
+            throw new Error(`Invalid year: ${currentYear}. Must be between 2000 and 2100.`);
+          }
 
-      if (currentMonth < 1 || currentMonth > 12) {
-        throw new Error(`Invalid month: ${currentMonth}. Must be between 1 and 12.`);
-      }
-      if (currentYear < 2000 || currentYear > 2100) {
-        throw new Error(`Invalid year: ${currentYear}. Must be between 2000 and 2100.`);
-      }
+          // Transaction date inputs store calendar days as UTC timestamps.
+          const period: DashboardPeriod = {
+            month: currentMonth,
+            year: currentYear,
+            startDate: new Date(Date.UTC(currentYear, currentMonth - 1, 1)),
+            endDate: new Date(Date.UTC(currentYear, currentMonth, 1)),
+          };
 
-      // Transaction date inputs store calendar days as UTC timestamps.
-      const period: DashboardPeriod = {
-        month: currentMonth,
-        year: currentYear,
-        startDate: new Date(Date.UTC(currentYear, currentMonth - 1, 1)),
-        endDate: new Date(Date.UTC(currentYear, currentMonth, 1)),
-      };
+          const [accountsData, monthly, recentTransactions] = await Promise.all([
+            this.getAccountsOptimized(workspaceId, perf),
+            this.getTransactionAggregatesOptimized(workspaceId, period, currency, perf),
+            this.getRecentTransactionsOptimized(
+              workspaceId,
+              currency,
+              RECENT_TRANSACTIONS_LIMIT,
+              perf
+            ),
+          ]);
 
-      const [accountsData, monthly, recentTransactions] = await Promise.all([
-        this.getAccountsOptimized(workspaceId, perf),
-        this.getTransactionAggregatesOptimized(workspaceId, period, currency, perf),
-        this.getRecentTransactionsOptimized(workspaceId, currency, RECENT_TRANSACTIONS_LIMIT, perf),
-      ]);
-
-      const result: DashboardData = { ...accountsData, ...monthly, recentTransactions };
-
-      await cache.set(cacheKey, result, {
-        ttl: 3600,
-        tags: [CacheTags.workspace(workspaceId)],
-      });
-
-      return result;
+          return { ...accountsData, ...monthly, recentTransactions };
+        },
+        perf
+      );
     });
   }
 

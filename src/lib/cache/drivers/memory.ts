@@ -4,7 +4,7 @@
  * In-memory cache implementation for development and testing.
  */
 
-import type { CacheDriver, CacheSetOptions } from '../types';
+import type { CacheDriver, CacheSetOptions, TagVersions } from '../types';
 
 interface CacheEntry<T> {
   value: T;
@@ -14,6 +14,7 @@ interface CacheEntry<T> {
 export class MemoryDriver implements CacheDriver {
   private store = new Map<string, CacheEntry<unknown>>();
   private tags = new Map<string, Set<string>>();
+  private tagVersions = new Map<string, string>();
   private defaultTtl: number;
 
   constructor(defaultTtl: number = 3600) {
@@ -32,14 +33,15 @@ export class MemoryDriver implements CacheDriver {
   }
 
   async set<T>(key: string, value: T, options?: CacheSetOptions): Promise<void> {
+    const { tags = [], tagVersions } = options ?? {};
+    if (tagVersions && tags.some((tag, i) => this.tagVersion(tag) !== tagVersions[i])) return;
+
     const ttlSeconds = options?.ttl ?? this.defaultTtl;
     const ttlMs = ttlSeconds * 1000;
     this.store.set(key, { value, expiresAt: Date.now() + ttlMs });
-    if (options?.tags?.length) {
-      for (const tag of options.tags) {
-        if (!this.tags.has(tag)) this.tags.set(tag, new Set());
-        this.tags.get(tag)!.add(key);
-      }
+    for (const tag of tags) {
+      if (!this.tags.has(tag)) this.tags.set(tag, new Set());
+      this.tags.get(tag)!.add(key);
     }
   }
 
@@ -48,9 +50,15 @@ export class MemoryDriver implements CacheDriver {
     this.removeKeyFromTags(key);
   }
 
+  async readTagVersions(tags: string[]): Promise<TagVersions | null> {
+    return tags.map((tag) => this.tagVersion(tag));
+  }
+
   async invalidateByTags(tags: string[]): Promise<void> {
+    const version = crypto.randomUUID();
     const keysToDelete = new Set<string>();
     for (const tag of tags) {
+      this.tagVersions.set(tag, version);
       const keys = this.tags.get(tag);
       if (keys) {
         for (const key of keys) keysToDelete.add(key);
@@ -91,6 +99,10 @@ export class MemoryDriver implements CacheDriver {
 
   getStats(): { size: number; tagCount: number } {
     return { size: this.store.size, tagCount: this.tags.size };
+  }
+
+  private tagVersion(tag: string): string {
+    return this.tagVersions.get(tag) ?? '';
   }
 
   private removeKeyFromTags(key: string): void {

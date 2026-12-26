@@ -181,6 +181,42 @@ describe('RedisDriver', () => {
       await driver.invalidateByTags([]);
       expect(await driver.get('key1')).toBe('value1');
     });
+
+    it('clears a copy that a page stored after the first command of an earlier invalidation', async () => {
+      if (!shouldRunTests) return;
+
+      const tags = ['workspace:1'];
+      const pageLoad = new RedisDriver(REDIS_URL);
+      const connection = (driver as any).connection;
+      const run = connection.run.bind(connection);
+      connection.run = async (firstCommand: unknown) => {
+        connection.run = run;
+        const reply = await run(firstCommand);
+        await pageLoad.set('accounts', ['first'], { tags });
+        return reply;
+      };
+      await driver.invalidateByTags(tags);
+      (pageLoad as any).connection.client.close();
+
+      await driver.invalidateByTags(tags);
+
+      expect(await driver.get('accounts')).toBeNull();
+    });
+
+    it('does not store a value read before an invalidation of any of its tags', async () => {
+      if (!shouldRunTests) return;
+
+      const tags = ['tag:a', 'tag:b'];
+      const versionsBeforeSave = (await driver.readTagVersions(tags))!;
+      await driver.invalidateByTags(['tag:b']);
+
+      await driver.set('key1', 'old', { tags, tagVersions: versionsBeforeSave });
+      expect(await driver.get('key1')).toBeNull();
+
+      const versionsAfterSave = (await driver.readTagVersions(tags))!;
+      await driver.set('key1', 'new', { tags, tagVersions: versionsAfterSave });
+      expect(await driver.get<string>('key1')).toBe('new');
+    });
   });
 
   describe('increment', () => {
