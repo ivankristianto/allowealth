@@ -168,6 +168,9 @@ describe('CacheManager', () => {
         async delete(key: string): Promise<void> {
           redisStore.delete(key);
         },
+        async readTagVersions(_tags: string[]): Promise<null> {
+          return null;
+        },
         async invalidateByTags(_tags: string[]): Promise<void> {},
         async increment(_key: string, _ttl: number): Promise<number> {
           return 1;

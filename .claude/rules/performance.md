@@ -134,89 +134,29 @@ const db = getDb(); // bun:sqlite driver, WAL + pragmas applied once
 
 ## Cache Strategy
 
-### Cache-Aside Pattern
+### Tagged Reads and Invalidation
 
 ```typescript
-// Service layer caching
-async getBudget(id: string, userId: string) {
-  const cacheKey = `budget:${id}`;
+import { CacheKeys, CacheTags, cacheOrFetch, invalidateTags } from '@/lib/cache';
 
-  // 1. Check cache
-  const cached = await cache.get<Budget>(cacheKey);
-  if (cached) return cached;
+const tags = [CacheTags.workspace(workspaceId)];
 
-  // 2. Query database
-  const budget = await db.query.budgets.findFirst({
-    where: eq(budgets.id, id),
-  });
+const budget = await cacheOrFetch(
+  CacheKeys.budget(workspaceId, year, month, currency),
+  { ttl: 3600, tags },
+  () => this.fetchMonthlyOverviewFromDb(workspaceId, year, month, currency)
+);
 
-  // 3. Set cache with TTL and tags
-  await cache.set(cacheKey, budget, {
-    ttl: 300, // 5 minutes
-    tags: [`budget:${id}`, `user:${userId}`, 'budgets'],
-  });
-
-  return budget;
-}
+await invalidateTags(tags);
 ```
-
-### Tag-Based Invalidation
-
-```typescript
-// On mutation: Invalidate related tags
-async updateBudget(id: string, data: UpdateBudgetData) {
-  const budget = await db.update(budgets).set(data).where(eq(budgets.id, id));
-
-  // Invalidate all cache entries with these tags
-  await cache.invalidateTags([
-    `budget:${id}`,
-    `user:${budget.userId}`,
-    'budgets',
-    'dashboard',
-  ]);
-
-  return budget;
-}
-```
-
-**Tag Strategy:**
-
-- **Workspace:** `workspace:ws_123` - invalidate on any workspace change
-- **Entity:** `budget:123`, `transaction:456` - specific entity changes
-- **Collection:** `budgets`, `transactions` - list views
-- **Page:** `dashboard`, `overview` - page-level aggregations
 
 **Rules:**
 
-- ✅ **Cache at service layer** - not in routes or components
-- ✅ **Use cache-aside pattern** - check cache → query DB → set cache
-- ✅ **Tag everything** - every cache entry needs tags for invalidation
-- ✅ **Invalidate proactively** - on create/update/delete
-- ✅ **Handle cache errors gracefully** - fall back to database
-- ❌ **Cache in routes** - service layer only
-- ❌ **Forget to invalidate** - leads to stale data
+- ✅ **Read tagged data through `cacheOrFetch`** in the service layer, not in routes. A `cache.set` with `tags` and no `tagVersions` can store data read before a save. See [ADR 008](../../docs/architecture/008-cache-abstraction.md#saves-that-overlap-page-loads).
+- ✅ **Tag with `CacheTags.workspace` or `CacheTags.user`**, never a global tag. See the [tag contract](../../docs/architecture/008-cache-abstraction.md#tag-contract).
+- ✅ **Call `invalidateTags` after every create, update and delete commits**
 
 ### Cache TTLs
-
-```typescript
-// Short TTL for frequently changing data
-await cache.set('dashboard:summary', data, {
-  ttl: 60, // 1 minute
-  tags: ['dashboard', `workspace:${id}`],
-});
-
-// Medium TTL for semi-static data
-await cache.set('budget:list', budgets, {
-  ttl: 300, // 5 minutes
-  tags: ['budgets', `workspace:${id}`],
-});
-
-// Long TTL for rarely changing data
-await cache.set('categories', categories, {
-  ttl: 3600, // 1 hour
-  tags: ['categories'],
-});
-```
 
 **Rules:**
 

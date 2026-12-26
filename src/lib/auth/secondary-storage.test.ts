@@ -33,6 +33,7 @@ function failingDriver(): CacheDriver {
     get: outage,
     set: outage,
     delete: outage,
+    readTagVersions: outage,
     invalidateByTags: outage,
     increment: outage,
     getAndDelete: outage,

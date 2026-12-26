@@ -40,13 +40,13 @@ function failingUpstashClient() {
     del: fail,
     eval: fail,
     getdel: fail,
-    pipeline: () => ({ sadd: () => {}, expire: () => {}, smembers: () => {}, exec: fail }),
+    mget: fail,
   };
 }
 
 function failingRedisClient() {
   const fail = mock(() => Promise.reject(new Error('ERR connection refused')));
-  return { get: fail, set: fail, del: fail, send: fail, sadd: fail, smembers: fail };
+  return { get: fail, set: fail, del: fail, send: fail, mget: fail };
 }
 
 function connectTo(driver: RedisDriver, client: object): void {
@@ -65,6 +65,7 @@ describe('cache driver failure logs', () => {
     await driver.delete(SECRET_KEY);
     await driver.increment(SECRET_KEY, 60);
     await driver.getAndDelete(SECRET_KEY);
+    await driver.readTagVersions([SECRET_KEY]);
     await driver.invalidateByTags([SECRET_KEY]);
 
     expect(logged()).not.toContain(SECRET_KEY);
@@ -81,6 +82,7 @@ describe('cache driver failure logs', () => {
     await driver.delete(SECRET_KEY);
     await driver.increment(SECRET_KEY, 60);
     await driver.getAndDelete(SECRET_KEY);
+    await driver.readTagVersions([SECRET_KEY]);
     await driver.invalidateByTags([SECRET_KEY]);
 
     expect(logged()).not.toContain(SECRET_KEY);

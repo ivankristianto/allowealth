@@ -1,10 +1,9 @@
 import { getCacheManager } from '@/lib/cache/cache-manager';
-import type { CacheSetOptions } from '@/lib/cache/types';
 import type { PerfCollector } from '@/lib/perf';
 
 export async function cacheOrFetch<T>(
   key: string,
-  options: CacheSetOptions,
+  options: { ttl: number; tags: string[] },
   fetch: () => Promise<T>,
   perf?: PerfCollector
 ): Promise<T> {
@@ -17,10 +16,12 @@ export async function cacheOrFetch<T>(
     // Cache read failure — fall through to fetch
   }
 
+  const tagVersions = await cache.readTagVersions(options.tags).catch(() => null);
   const result = await fetch();
+  if (tagVersions === null) return result;
 
   try {
-    await cache.set(key, result, options);
+    await cache.set(key, result, { ...options, tagVersions });
   } catch {
     // Cache write failure — return result without caching
   }

@@ -11,9 +11,16 @@
  */
 
 import { Redis } from '@upstash/redis';
-import type { CacheDriver, CacheDriverOptions, CacheSetOptions } from '../types';
+import type { CacheDriver, CacheDriverOptions, CacheSetOptions, TagVersions } from '../types';
 import { INCREMENT_WITH_TTL_SCRIPT } from './increment-script';
 import { CacheBackendError, describeCacheError } from './log-error';
+import {
+  INVALIDATE_TAGS_SCRIPT,
+  SET_WITH_TAGS_SCRIPT,
+  TAG_VERSION_TTL_SECONDS,
+  tagKey,
+  tagVersionKey,
+} from './tag-scripts';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('cache:upstash');
@@ -53,17 +60,17 @@ export class UpstashDriver implements CacheDriver {
   async set<T>(key: string, value: T, options?: CacheSetOptions): Promise<void> {
     try {
       const ttl = options?.ttl ?? this.defaultTtl;
-      await this.redis.set(key, value, { ex: ttl });
-
-      if (options?.tags?.length) {
-        const pipeline = this.redis.pipeline();
-        for (const tag of options.tags) {
-          const tagKey = `tag:${tag}`;
-          pipeline.sadd(tagKey, key);
-          pipeline.expire(tagKey, ttl + 60, 'GT');
-        }
-        await pipeline.exec();
+      const tags = options?.tags;
+      if (!tags?.length) {
+        await this.redis.set(key, value, { ex: ttl });
+        return;
       }
+
+      await this.redis.eval<unknown[], number>(
+        SET_WITH_TAGS_SCRIPT,
+        [key, ...tags.map(tagKey), ...tags.map(tagVersionKey)],
+        [value, ttl, ttl + 60, ...(options?.tagVersions ?? [])]
+      );
     } catch (error) {
       this.fail('Set', error);
     }
@@ -102,22 +109,25 @@ export class UpstashDriver implements CacheDriver {
     }
   }
 
+  async readTagVersions(tags: string[]): Promise<TagVersions | null> {
+    try {
+      const versions = await this.redis.mget<(string | null)[]>(tags.map(tagVersionKey));
+      return versions.map((version) => version ?? '');
+    } catch (error) {
+      this.fail('ReadTagVersions', error);
+      return null;
+    }
+  }
+
   async invalidateByTags(tags: string[]): Promise<void> {
     try {
       if (tags.length === 0) return;
 
-      const pipeline = this.redis.pipeline();
-      for (const tag of tags) {
-        pipeline.smembers(`tag:${tag}`);
-      }
-      const results = await pipeline.exec<string[][]>();
-
-      const keysToDelete = [...new Set(results.flat().filter(Boolean))];
-      const tagKeys = tags.map((t) => `tag:${t}`);
-
-      if (keysToDelete.length > 0 || tagKeys.length > 0) {
-        await this.redis.del(...keysToDelete, ...tagKeys);
-      }
+      await this.redis.eval<unknown[], number>(
+        INVALIDATE_TAGS_SCRIPT,
+        [...tags.map(tagKey), ...tags.map(tagVersionKey)],
+        [crypto.randomUUID(), TAG_VERSION_TTL_SECONDS]
+      );
     } catch (error) {
       this.fail('InvalidateByTags', error);
     }

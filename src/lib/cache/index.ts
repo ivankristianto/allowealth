@@ -1,34 +1,3 @@
-/**
- * Cache Module
- *
- * Vendor-agnostic caching layer with support for:
- * - Upstash Redis (production)
- * - In-memory cache (development)
- * - No-op driver (disabled caching)
- *
- * Usage:
- * ```typescript
- * import { getCacheManager, CacheKeys, CacheTags } from '@/lib/cache';
- *
- * const cache = getCacheManager();
- * const key = CacheKeys.budget(workspaceId, year, month, currency);
- *
- * // Try cache first
- * const cached = await cache.get<BudgetData>(key);
- * if (cached) return cached;
- *
- * // Fetch from DB and cache
- * const data = await fetchFromDb();
- * await cache.set(key, data, {
- *   ttl: 3600,
- *   tags: [CacheTags.workspace(workspaceId)],
- * });
- *
- * // Invalidate on mutation
- * await cache.invalidateByTags([CacheTags.workspace(workspaceId)]);
- * ```
- */
-
 // Core exports
 export { CacheManager, getCacheManager, resetCacheManager } from './cache-manager';
 export { cacheOrFetch } from './cache-or-fetch';

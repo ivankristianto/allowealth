@@ -18,7 +18,7 @@ const total = (parts: string[]) => Decimal.sum(...parts).toFixed();
 const EMPTY = ['0', '0', '0', '0'];
 
 describe('splitDeposit', () => {
-  test('gives money only to the classes below target', () => {
+  test('leaves out classes that stay above target after the deposit', () => {
     expect(
       split(['96000000', '210000000', '64000000', '30000000'], [35, 40, 15, 10], '10000000')
     ).toEqual(['8100000', '0', '0', '1900000']);

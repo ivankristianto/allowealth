@@ -5,11 +5,14 @@
  * Implementations: UpstashDriver, RedisDriver, MemoryDriver, NoopDriver
  */
 
+export type TagVersions = string[];
+
 export interface CacheSetOptions {
   /** Time-to-live in seconds (default: 3600) */
   ttl?: number;
   /** Tags for bulk invalidation */
   tags?: string[];
+  tagVersions?: TagVersions;
 }
 
 export interface CacheDriver {
@@ -21,6 +24,8 @@ export interface CacheDriver {
 
   /** Delete a specific key */
   delete(key: string): Promise<void>;
+
+  readTagVersions(tags: string[]): Promise<TagVersions | null>;
 
   /** Delete all keys with any of the given tags */
   invalidateByTags(tags: string[]): Promise<void>;

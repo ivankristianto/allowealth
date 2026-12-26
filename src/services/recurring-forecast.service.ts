@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { type IDatabase, getActiveSchema } from '@/db';
-import { getCacheManager, CacheKeys, CacheTags, hashFilters } from '@/lib/cache';
-import { createLogger } from '@/lib/logger';
+import { CacheKeys, CacheTags, hashFilters } from '@/lib/cache';
+import { cacheOrFetch } from '@/lib/cache/cache-or-fetch';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import type {
   ForecastFilters,
@@ -21,8 +21,6 @@ import {
   mapRecurringTemplateOutput,
   type RecurringTemplateWithRelations,
 } from './recurring-template-output';
-
-const log = createLogger('recurring-forecast');
 
 export function computeForecast(
   templates: RecurringTemplateOutput[],
@@ -194,67 +192,51 @@ export class RecurringForecastService {
       startMonth,
     } as Record<string, unknown>);
     const cacheKey = CacheKeys.recurringForecast(workspaceId, filterKey);
-    const cache = getCacheManager();
 
-    try {
-      const cached = await cache.get<ForecastResult>(cacheKey);
-      if (cached) {
-        perf?.cacheHit();
-        return cached;
-      }
-      perf?.cacheMiss();
-    } catch (error) {
-      log.warn('cache read failed for recurring forecast:', error);
-    }
+    return cacheOrFetch(
+      cacheKey,
+      { ttl: FORECAST_TTL, tags: [CacheTags.workspace(workspaceId)] },
+      async () => {
+        const conditions = [eq(this.schema.recurringTemplates.workspace_id, workspaceId)];
 
-    const conditions = [eq(this.schema.recurringTemplates.workspace_id, workspaceId)];
+        if (normalizedFilters.status === 'all') {
+          conditions.push(inArray(this.schema.recurringTemplates.status, ['active', 'paused']));
+        } else {
+          conditions.push(eq(this.schema.recurringTemplates.status, normalizedFilters.status));
+        }
 
-    if (normalizedFilters.status === 'all') {
-      conditions.push(inArray(this.schema.recurringTemplates.status, ['active', 'paused']));
-    } else {
-      conditions.push(eq(this.schema.recurringTemplates.status, normalizedFilters.status));
-    }
+        if (normalizedFilters.type) {
+          conditions.push(eq(this.schema.recurringTemplates.type, normalizedFilters.type));
+        }
 
-    if (normalizedFilters.type) {
-      conditions.push(eq(this.schema.recurringTemplates.type, normalizedFilters.type));
-    }
+        if (normalizedFilters.accountIds && normalizedFilters.accountIds.length > 0) {
+          conditions.push(
+            inArray(this.schema.recurringTemplates.account_id, normalizedFilters.accountIds)
+          );
+        }
 
-    if (normalizedFilters.accountIds && normalizedFilters.accountIds.length > 0) {
-      conditions.push(
-        inArray(this.schema.recurringTemplates.account_id, normalizedFilters.accountIds)
-      );
-    }
+        const templates = await trackQuery('forecast.findTemplates', perf, async () => {
+          return this.db.query.recurringTemplates.findMany({
+            where: and(...conditions),
+            with: {
+              category: true,
+              account: true,
+            },
+          });
+        });
 
-    const templates = await trackQuery('forecast.findTemplates', perf, async () => {
-      return this.db.query.recurringTemplates.findMany({
-        where: and(...conditions),
-        with: {
-          category: true,
-          account: true,
-        },
-      });
-    });
+        const mapped: RecurringTemplateOutput[] = templates.map((template) =>
+          mapRecurringTemplateOutput(template as RecurringTemplateWithRelations, {
+            pendingCount: 0,
+            confirmedCount: 0,
+            skippedCount: 0,
+            nextDueDate: null,
+          })
+        );
 
-    const mapped: RecurringTemplateOutput[] = templates.map((template) =>
-      mapRecurringTemplateOutput(template as RecurringTemplateWithRelations, {
-        pendingCount: 0,
-        confirmedCount: 0,
-        skippedCount: 0,
-        nextDueDate: null,
-      })
+        return computeForecast(mapped, startYear, startMonth, monthCount);
+      },
+      perf
     );
-
-    const result = computeForecast(mapped, startYear, startMonth, monthCount);
-
-    try {
-      await cache.set(cacheKey, result, {
-        ttl: FORECAST_TTL,
-        tags: [CacheTags.workspace(workspaceId)],
-      });
-    } catch (error) {
-      log.warn('cache write failed for recurring forecast:', error);
-    }
-
-    return result;
   }
 }

@@ -65,6 +65,19 @@ describe('MemoryDriver', () => {
       expect(await driver.get('key2')).toBeNull();
       expect(await driver.get('key3')).toBe('value3');
     });
+
+    it('does not store a value read before an invalidation of any of its tags', async () => {
+      const tags = ['tag:a', 'tag:b'];
+      const versionsBeforeSave = (await driver.readTagVersions(tags))!;
+      await driver.invalidateByTags(['tag:b']);
+
+      await driver.set('key1', 'old', { tags, tagVersions: versionsBeforeSave });
+      expect(await driver.get('key1')).toBeNull();
+
+      const versionsAfterSave = (await driver.readTagVersions(tags))!;
+      await driver.set('key1', 'new', { tags, tagVersions: versionsAfterSave });
+      expect(await driver.get<string>('key1')).toBe('new');
+    });
   });
 
   describe('increment', () => {

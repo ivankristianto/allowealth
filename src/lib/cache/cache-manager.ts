@@ -5,7 +5,7 @@
  * Provides singleton access for application-wide caching.
  */
 
-import type { CacheDriver, CacheSetOptions, CacheConfig } from './types';
+import type { CacheDriver, CacheSetOptions, CacheConfig, TagVersions } from './types';
 import type { PerfCollector } from '@/lib/perf';
 import { getEnv } from '@/lib/env';
 import { createLogger } from '@/lib/logger';
@@ -136,6 +136,11 @@ export class CacheManager {
   async delete(key: string): Promise<void> {
     await this.waitForInitialization();
     return this.driver.delete(key);
+  }
+
+  async readTagVersions(tags: string[]): Promise<TagVersions | null> {
+    await this.waitForInitialization();
+    return this.driver.readTagVersions(tags);
   }
 
   async invalidateByTags(tags: string[]): Promise<void> {

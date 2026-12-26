@@ -25,6 +25,10 @@ describe('NoopDriver', () => {
     expect(await driver.getAndDelete('key')).toBeNull();
   });
 
+  it('has no tag versions to store against', async () => {
+    expect(await driver.readTagVersions(['tag1'])).toBeNull();
+  });
+
   it('should not throw on invalidateByTags', async () => {
     await expect(driver.invalidateByTags(['tag1', 'tag2'])).resolves.toBeUndefined();
   });

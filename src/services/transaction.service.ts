@@ -33,7 +33,8 @@ import {
   transferNote,
 } from './transfer-balances';
 import { isExchange, receivedAmount } from '@/lib/finance/exchange';
-import { getCacheManager, CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
+import { CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
+import { cacheOrFetch } from '@/lib/cache/cache-or-fetch';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
 import { auditActorFields } from '@/lib/token-actor';
 import {
@@ -492,40 +493,15 @@ export class TransactionService {
    * Results are cached for 30 minutes (shorter TTL due to many filter combinations)
    */
   async findAll(filters: TransactionFilters, perf?: PerfCollector) {
-    // Build cache key from filters
-    const cache = getCacheManager();
     const filtersHash = hashFilters(filters as unknown as Record<string, unknown>);
     const cacheKey = CacheKeys.transactions(filters.workspace_id, filtersHash);
 
-    // Try cache first (fail-silent)
-    type FindAllResult = Awaited<ReturnType<typeof this.fetchTransactionsFromDb>>;
-    try {
-      const cached = await cache.get<FindAllResult>(cacheKey);
-      if (cached) {
-        return cached;
-      }
-    } catch (error) {
-      // Cache read failed - treat as cache miss and proceed to DB
-      log.warn('cache read failed, falling back to DB:', error);
-    }
-
-    // Cache miss - fetch from DB
-    const result = await trackQuery('TransactionService.findAll', perf, () =>
-      this.fetchTransactionsFromDb(filters)
+    return cacheOrFetch(
+      cacheKey,
+      { ttl: 1800, tags: [CacheTags.workspace(filters.workspace_id)] },
+      () =>
+        trackQuery('TransactionService.findAll', perf, () => this.fetchTransactionsFromDb(filters))
     );
-
-    // Cache the result (fail-silent)
-    try {
-      await cache.set(cacheKey, result, {
-        ttl: 1800, // 30 minutes
-        tags: [CacheTags.workspace(filters.workspace_id)],
-      });
-    } catch (error) {
-      // Cache write failed - log and continue (DB result is still valid)
-      log.warn('cache write failed:', error);
-    }
-
-    return result;
   }
 
   /**
