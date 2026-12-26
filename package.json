@@ -63,7 +63,7 @@
     "@better-auth/passkey": "^1.7.31",
     "@lucide/astro": "^1.94.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "@simplewebauthn/browser": "13.3.0",
+    "@simplewebauthn/browser": "14.2.0",
     "@simplewebauthn/server": "13.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@upstash/redis": "^1.41.1",
