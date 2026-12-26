@@ -4,7 +4,6 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { join } from 'node:path';
-import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { and, eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { resetDb } from '@/db';
@@ -12,6 +11,7 @@ import * as schema from '@/db/schema/sqlite';
 import { getCacheManager, resetCacheManager } from '@/lib/cache';
 import { setTestEnv } from '@/lib/env';
 import { clearRateLimitStore } from '@/lib/rate-limit';
+import { renderPartialsAsProps } from '@/lib/test-helpers/render-partials';
 import { APP_PASSWORD_WRITE_RATE_LIMIT } from '@/lib/mcp-app-password';
 import { createSetupSqlDatabase, seedWorkspaceUser } from '../../../helpers/setup-sql-db';
 
@@ -139,7 +139,7 @@ async function getEditForm(
   const { GET } = await import('@/pages/api/user/app-passwords/[id]');
   const requestedWith =
     options.requestedWith === undefined ? 'XMLHttpRequest' : options.requestedWith;
-  const renderToString = spyOn(AstroContainer.prototype, 'renderToString');
+  const renderToString = renderPartialsAsProps();
   try {
     const response = await GET(
       routeContext(
@@ -298,8 +298,6 @@ describe('GET /api/user/app-passwords/{id}', () => {
 });
 
 describe('GET /api/user/app-passwords/{id}?_render=html', () => {
-  // Under bun the container prints the component tag instead of its markup, so these check
-  // which partial rendered and the props it got; the markup itself was checked in a browser.
   it('renders the edit form partial for the requested token, with the workspace categories', async () => {
     await create({ scope: 'read' });
     const { id } = await create({
@@ -327,7 +325,7 @@ describe('GET /api/user/app-passwords/{id}?_render=html', () => {
     const { response, props } = await getEditForm(id, { session: STALE_SESSION() });
 
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain('recentSignIn="false"');
+    expect(await response.text()).toContain('"recentSignIn":false');
     expect(props?.recentSignIn).toBe(false);
   });
 

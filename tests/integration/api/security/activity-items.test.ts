@@ -4,6 +4,7 @@ import { nanoid } from 'nanoid';
 import { resetDb } from '@/db';
 import { auditLogs } from '@/db/schema/sqlite';
 import { setTestEnv } from '@/lib/env';
+import { renderPartialsAsProps } from '@/lib/test-helpers/render-partials';
 import { GET } from '@/pages/api/security/activity';
 import { createSetupSqlDatabase, seedWorkspaceUser } from '../../../helpers/setup-sql-db';
 
@@ -51,9 +52,15 @@ describe('GET /api/security/activity', () => {
   });
 
   it('answers a range with an HTML fragment', async () => {
-    const response = await get('before=2000.z&through=1.a');
+    const renderToString = renderPartialsAsProps();
+    try {
+      const response = await get('before=2000.z&through=1.a');
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get('Content-Type')).toStartWith('text/html');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('Content-Type')).toStartWith('text/html');
+      expect(await response.text()).toContain('SecurityActivityItemsPartial.astro');
+    } finally {
+      renderToString.mockRestore();
+    }
   });
 });

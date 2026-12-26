@@ -1,8 +1,10 @@
 import { getReportPeriods } from '@/lib/reporting/report-view';
-import { afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { renderPartialsAsProps } from '@/lib/test-helpers/render-partials';
 import { reportService, accountService, workspaceMetaService, workspaceService } from '@/services';
 
 let GET: any;
+let renderToString: ReturnType<typeof renderPartialsAsProps>;
 
 const originalGetExpenseReport = reportService.getExpenseReport;
 const originalGetTotalByClass = accountService.getTotalByClass;
@@ -68,7 +70,12 @@ describe('/api/reports/expenses contract', () => {
     ({ GET } = await import('@/pages/api/reports/expenses/index'));
   });
 
+  beforeEach(() => {
+    renderToString = renderPartialsAsProps();
+  });
+
   afterEach(() => {
+    renderToString.mockRestore();
     reportService.getExpenseReport = originalGetExpenseReport;
     accountService.getTotalByClass = originalGetTotalByClass;
     workspaceMetaService.getWorkspaceCurrencies = originalGetWorkspaceCurrencies;
@@ -96,9 +103,9 @@ describe('/api/reports/expenses contract', () => {
     expect(html).toContain('<!-- PARTIAL:charts -->');
     expect(html).toContain('<!-- PARTIAL:table -->');
     expect(html).toContain('<!-- PARTIAL:members -->');
-    expect(html).toContain('financialVelocitySubtitle="MONTHLY BREAKDOWN"');
-    expect(html).toContain(`resourceAllocationSubtitle="${year}"`);
-    expect(html).toContain('totalExpenses="7000000"');
+    expect(html).toContain('"financialVelocitySubtitle":"MONTHLY BREAKDOWN"');
+    expect(html).toContain(`"resourceAllocationSubtitle":"${year}"`);
+    expect(html).toContain('"totalExpenses":"7000000"');
   });
 
   it('returns expense JSON data', async () => {

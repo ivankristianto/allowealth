@@ -1,8 +1,10 @@
 import { getReportPeriods } from '@/lib/reporting/report-view';
-import { afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { renderPartialsAsProps } from '@/lib/test-helpers/render-partials';
 import { reportService, workspaceMetaService, workspaceService } from '@/services';
 
 let GET: any;
+let renderToString: ReturnType<typeof renderPartialsAsProps>;
 
 const originalGetIncomeReport = reportService.getIncomeReport;
 const originalGetWorkspaceCurrencies = workspaceMetaService.getWorkspaceCurrencies;
@@ -68,7 +70,12 @@ describe('/api/reports/income contract', () => {
     ({ GET } = await import('@/pages/api/reports/income/index'));
   });
 
+  beforeEach(() => {
+    renderToString = renderPartialsAsProps();
+  });
+
   afterEach(() => {
+    renderToString.mockRestore();
     reportService.getIncomeReport = originalGetIncomeReport;
     workspaceMetaService.getWorkspaceCurrencies = originalGetWorkspaceCurrencies;
     workspaceService.getMembers = originalGetMembers;
@@ -112,7 +119,7 @@ describe('/api/reports/income contract', () => {
     expect(html).toContain('<!-- PARTIAL:sources -->');
     expect(html).toContain('<!-- PARTIAL:members -->');
     expect(html).toContain('<!-- PARTIAL:history -->');
-    expect(html).toContain('previousPeriodLabel="Jan 2026"');
+    expect(html).toContain('"previousPeriodLabel":"Jan 2026"');
   });
 
   it('rejects invalid member filters', async () => {
