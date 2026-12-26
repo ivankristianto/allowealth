@@ -19,7 +19,7 @@ API endpoints live in `src/pages/api/` and follow file-based routing.
 - `/api/budgets/*` and `/api/budget/*`: budget management and analytics
 - `/api/accounts/*`: account CRUD, transfer, close/reopen
 - `/api/reports/*`: report and drilldown views
-- `/api/reports/fire`, `/monthly-summary`, `/net-worth-breakdown`, `/investment-performance`: FIRE and analytics figures as decimal strings
+- `/api/reports/fire`, `/fire/next-deposit`, `/monthly-summary`, `/net-worth-breakdown`, `/investment-performance`: FIRE and analytics figures as decimal strings
 - `/api/recurring/*`: recurring templates, occurrences, calendar, forecast and stats
 - `/api/schedule/*` and `/api/accounts/{id}/schedule/*`: the investment schedule, receipt links and the expenses year view
 - `/api/exchange-rates/*`, `/api/sinking-funds/*`, `/api/settings/fire`: monthly exchange rates, sinking funds and the FIRE plan

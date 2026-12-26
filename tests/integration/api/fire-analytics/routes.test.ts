@@ -27,6 +27,7 @@ import { GET as listCashflows, POST as createCashflow } from '@/pages/api/accoun
 import { DELETE as deleteRate } from '@/pages/api/exchange-rates/[id]';
 import { GET as listRates, POST as upsertRates } from '@/pages/api/exchange-rates';
 import { GET as fireReport } from '@/pages/api/reports/fire';
+import { GET as nextDeposit } from '@/pages/api/reports/fire/next-deposit';
 import { GET as investmentPerformance } from '@/pages/api/reports/investment-performance';
 import { GET as monthlySummary } from '@/pages/api/reports/monthly-summary';
 import { GET as netWorthBreakdown } from '@/pages/api/reports/net-worth-breakdown';
@@ -130,6 +131,12 @@ const ROUTES: RouteCase[] = [
     params: { id: 'x' },
   },
   { name: 'GET /api/reports/fire', handler: fireReport, method: 'GET', path: '/api/reports/fire' },
+  {
+    name: 'GET /api/reports/fire/next-deposit',
+    handler: nextDeposit,
+    method: 'GET',
+    path: '/api/reports/fire/next-deposit',
+  },
   {
     name: 'GET /api/reports/monthly-summary',
     handler: monthlySummary,

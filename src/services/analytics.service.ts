@@ -8,6 +8,7 @@ import {
   fireProjectionRequestSchema,
   fireSummaryRequestSchema,
   monthlySummaryRequestSchema,
+  nextDepositRequestSchema,
   type AppliedFxRate,
   type AssetClass,
   type DateRange,
@@ -19,11 +20,14 @@ import {
   type MonthlySummaryRequest,
   type MonthlySummaryResponse,
   type NetWorthBreakdownResponse,
+  type NextDepositRequest,
+  type NextDepositResponse,
   type StaleAccount,
 } from '@/lib/contracts/fire-analytics';
 import type { CategoryIntent } from '@/lib/enums';
 import { countsTowardBurn } from '@/lib/fire/category-intent';
 import { buildFireProjection } from '@/lib/fire/report-view';
+import { buildNextDeposit } from '@/lib/finance/next-deposit';
 import { assetClassOf } from '@/lib/finance/asset-class';
 import {
   computeFireKpis,
@@ -506,6 +510,24 @@ export class AnalyticsService {
       deployExcessCash: valid.deploy_excess_cash === 'true',
       redirectRolloffs: valid.redirect_rolloffs === 'true',
       annualTrim: valid.annual_trim,
+    });
+  }
+
+  async getNextDeposit(
+    workspaceId: string,
+    request: NextDepositRequest = {},
+    now: Date = new Date()
+  ): Promise<NextDepositResponse> {
+    const { deposit } = parseInput(nextDepositRequestSchema, request);
+    const [netWorth, settings, monthlyTopup] = await Promise.all([
+      this.getNetWorthBreakdown(workspaceId, now, { investmentPerformance: false }),
+      this.fireSettings.get(workspaceId),
+      deposit === undefined ? this.meta.getSavedForecastMonthlyTopup(workspaceId) : null,
+    ]);
+    return buildNextDeposit({
+      netWorth,
+      targetMix: settings.target_mix,
+      deposit: deposit ?? monthlyTopup ?? '0',
     });
   }
 

@@ -7,6 +7,7 @@ import FireCategories from '@/components/organisms/fire/FireCategories.astro';
 import FireInstallments from '@/components/organisms/fire/FireInstallments.astro';
 import FireInvestmentReturns from '@/components/organisms/fire/FireInvestmentReturns.astro';
 import FireKpiStrip from '@/components/organisms/fire/FireKpiStrip.astro';
+import FireNextDeposit from '@/components/organisms/fire/FireNextDeposit.astro';
 import FireNotices from '@/components/organisms/fire/FireNotices.astro';
 import FireRangeControl from '@/components/organisms/fire/FireRangeControl.astro';
 import FireSimulator from '@/components/organisms/fire/FireSimulator.astro';
@@ -47,6 +48,13 @@ if (!hasWorkspace(user)) {
 const timeZone = await workspaceMetaService.getTimezone(user.workspaceId);
 const currentMonth = getCurrentMonthISO(timeZone);
 const range = resolveFireRange(Astro.url.searchParams, currentMonth);
+
+const nextDepositLoad = analyticsService
+  .getNextDeposit(user.workspaceId)
+  .catch((error: unknown) => {
+    log.error('Next deposit split failed', error);
+    return null;
+  });
 
 // One failed section must not blank the others, so each load reports its own error
 const [summary, safeToSpend, netWorth, otherAccounts, activeCategoryIds] = await Promise.all([
@@ -212,6 +220,7 @@ const fundsHref = settingsSection('sinking-funds').href;
             <FireSinkingFunds safeToSpend={safeToSpend} manageHref={fundsHref} />
           </div>
         </div>
+        <FireNextDeposit data={await nextDepositLoad} />
         <FireInvestmentReturns
           rows={summary.investment_performance}
           currency={summary.currency}

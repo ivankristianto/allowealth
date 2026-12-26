@@ -221,6 +221,7 @@ describe('FX, analytics, FIRE and sinking fund routes', () => {
     ['/api/exchange-rates', 'fx:read'],
     ['/api/reports/fire', 'analytics:read'],
     ['/api/reports/fire/projection', 'analytics:read'],
+    ['/api/reports/fire/next-deposit', 'analytics:read'],
     ['/api/reports/monthly-summary', 'analytics:read'],
     ['/api/reports/net-worth-breakdown', 'analytics:read'],
     ['/api/reports/investment-performance', 'analytics:read'],

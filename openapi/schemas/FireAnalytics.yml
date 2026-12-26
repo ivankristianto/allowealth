@@ -212,6 +212,7 @@ FireSettings:
       conservative_swr_pct,
       emergency_fund_months,
       default_fx_rate,
+      target_mix,
       classification_reviewed,
     ]
   properties:
@@ -248,8 +249,35 @@ FireSettings:
       oneOf:
         - $ref: '#/DefaultFxRate'
         - type: 'null'
+    target_mix:
+      description: Null until the workspace sets its target mix.
+      oneOf:
+        - $ref: '#/TargetMix'
+        - type: 'null'
     classification_reviewed:
       $ref: '#/ClassificationReviewed'
+
+TargetMix:
+  type: object
+  description: Target share per asset class in whole percentages. The four add up to 100.
+  required: [stock, bond, mutual_fund, gold]
+  properties:
+    stock:
+      type: integer
+      minimum: 0
+      maximum: 100
+    bond:
+      type: integer
+      minimum: 0
+      maximum: 100
+    mutual_fund:
+      type: integer
+      minimum: 0
+      maximum: 100
+    gold:
+      type: integer
+      minimum: 0
+      maximum: 100
 
 ClassificationReviewed:
   type: array
@@ -294,6 +322,11 @@ UpdateFireSettingsRequest:
     default_fx_rate:
       oneOf:
         - $ref: '#/DefaultFxRate'
+        - type: 'null'
+    target_mix:
+      description: Replaces the whole mix. The four shares must add up to 100.
+      oneOf:
+        - $ref: '#/TargetMix'
         - type: 'null'
     keep_classification:
       description: >-
@@ -994,6 +1027,97 @@ FireProjectionResponse:
       properties:
         data:
           $ref: '#/FireProjection'
+
+NextDepositResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: '#/NextDeposit'
+
+NextDeposit:
+  type: object
+  required:
+    [
+      as_of,
+      currency,
+      target_mix,
+      deposit,
+      counted_total,
+      classes,
+      stale_threshold_days,
+      stale_account_count,
+      missing_fx,
+    ]
+  properties:
+    as_of:
+      $ref: '#/IsoDate'
+    currency:
+      $ref: '#/Currency'
+    target_mix:
+      description: Null until the workspace sets its target mix.
+      oneOf:
+        - $ref: '#/TargetMix'
+        - type: 'null'
+    deposit:
+      description: The deposit that was split, rounded to the currency's precision.
+      allOf:
+        - $ref: '#/DecimalString'
+    counted_total:
+      description: Balance of the four classes at the latest exchange rates.
+      allOf:
+        - $ref: '#/DecimalString'
+    classes:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items:
+        $ref: '#/NextDepositClass'
+    stale_threshold_days:
+      type: integer
+      minimum: 1
+    stale_account_count:
+      type: integer
+      minimum: 0
+      description: Counted accounts whose balance is older than `stale_threshold_days`.
+    missing_fx:
+      type: array
+      description: Accounts of the four classes left out because no exchange rate is stored.
+      items:
+        type: object
+        required: [currency, account_count]
+        properties:
+          currency:
+            $ref: '#/Currency'
+          account_count:
+            type: integer
+            minimum: 1
+
+NextDepositClass:
+  type: object
+  required: [asset_class, balance, current_pct, target_pct, deposit_share]
+  properties:
+    asset_class:
+      type: string
+      enum: [stock, bond, mutual_fund, gold]
+    balance:
+      $ref: '#/DecimalString'
+    current_pct:
+      description: Share of `counted_total` in percent. Null when that total is zero.
+      oneOf:
+        - $ref: '#/DecimalString'
+        - type: 'null'
+    target_pct:
+      type: [integer, 'null']
+      minimum: 0
+      maximum: 100
+    deposit_share:
+      description: This class's part of `deposit`. Null without targets. The parts add up to it.
+      oneOf:
+        - $ref: '#/DecimalString'
+        - type: 'null'
 
 SinkingFund:
   type: object

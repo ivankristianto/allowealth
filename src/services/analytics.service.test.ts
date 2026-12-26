@@ -7,7 +7,9 @@ import {
   fireSummaryResponseSchema,
   monthlySummaryResponseSchema,
   netWorthBreakdownResponseSchema,
+  nextDepositResponseSchema,
 } from '@/lib/contracts/fire-analytics';
+import type { AccountType } from '@/lib/types/account';
 import { AccountService } from './account.service';
 import { AnalyticsService } from './analytics.service';
 import { AccountCashflowService } from './account-cashflow.service';
@@ -892,6 +894,97 @@ describe('AnalyticsService', () => {
       expect(summary.settings).toMatchObject({ birth_year: 1990, target_fire_age: 50 });
       expect(summary.secondary_currency).toBe('USD');
       expect(parse(fireSummaryResponseSchema, summary)).toEqual(summary);
+    });
+  });
+
+  describe('getNextDeposit', () => {
+    const TARGETS = { stock: 25, bond: 25, mutual_fund: 25, gold: 25 };
+    const setTargets = (workspaceId = ws) =>
+      new FireSettingsService(fixture.memory.db).update(workspaceId, { target_mix: TARGETS });
+
+    beforeEach(() => {
+      const add = (name: string, type: AccountType, balance: string, lastUpdated: string) =>
+        fixture.addAccount({ name, type, balance, lastUpdated });
+      add('Bond Fund', 'bond', '6000000', '2025-07-01');
+      add('Gold Bars', 'gold', '2000000', '2025-05-01');
+      add('Coins', 'crypto', '90000000', '2025-05-01');
+      add('Pension', 'retirement', '90000000', '2025-05-01');
+      add('Policy', 'insurance_cash_value', '90000000', '2025-05-01');
+      add('Commodities', 'other', '90000000', '2025-05-01');
+      add('Loan', 'loan', '90000000', '2025-05-01');
+      fixture.addAccount({
+        name: 'US Stocks',
+        type: 'stock',
+        balance: '100',
+        currency: 'USD',
+        lastUpdated: '2025-05-01',
+      });
+    });
+
+    test('counts only the four classes, in the workspace currency', async () => {
+      await setTargets();
+      const result = await service.getNextDeposit(ws, { deposit: '2380000' }, NOW);
+
+      expect(parse(nextDepositResponseSchema, result)).toEqual(result);
+      expect(result).toMatchObject({
+        currency: 'IDR',
+        counted_total: '9620000',
+        stale_account_count: 2,
+        missing_fx: [],
+      });
+      expect(result.classes.map((row) => [row.asset_class, row.balance])).toEqual([
+        ['stock', '1620000'],
+        ['bond', '6000000'],
+        ['mutual_fund', '0'],
+        ['gold', '2000000'],
+      ]);
+      expect(result.classes.map((row) => row.deposit_share)).toEqual([
+        '610000',
+        '0',
+        '1330000',
+        '440000',
+      ]);
+    });
+
+    test('leaves out an account without a rate, from the total and the old balances', async () => {
+      fixture.memory.raw.run('DELETE FROM exchange_rates');
+      const result = await service.getNextDeposit(ws, {}, NOW);
+
+      expect(result).toMatchObject({
+        counted_total: '8000000',
+        stale_account_count: 1,
+        missing_fx: [{ currency: 'USD', account_count: 1 }],
+      });
+    });
+
+    test('reports no split until targets are set', async () => {
+      const result = await service.getNextDeposit(ws, { deposit: '1000' }, NOW);
+
+      expect(result.target_mix).toBeNull();
+      expect(result.classes.every((row) => row.deposit_share === null)).toBe(true);
+    });
+
+    test('starts from the saved Forecast top-up, and from 0 when none was saved', async () => {
+      const depositOf = async (request = {}) =>
+        (await service.getNextDeposit(ws, request, NOW)).deposit;
+      expect(await depositOf()).toBe('0');
+
+      const meta = new WorkspaceMetaService(fixture.memory.db);
+      await meta.setForecastMonthlyTopup(ws, 7_500_000);
+      expect(await depositOf()).toBe('7500000');
+      expect(await depositOf({ deposit: '0' })).toBe('0');
+      expect(await meta.getForecastMonthlyTopup(ws)).toBe(7_500_000);
+    });
+
+    test('keeps balances and targets inside their workspace', async () => {
+      const other = createFinanceFixture('ws-neighbour', fixture.memory);
+      await setTargets(other.workspaceId);
+
+      expect((await service.getNextDeposit(ws, {}, NOW)).target_mix).toBeNull();
+      expect(await service.getNextDeposit(other.workspaceId, {}, NOW)).toMatchObject({
+        target_mix: TARGETS,
+        counted_total: '0',
+      });
     });
   });
 });

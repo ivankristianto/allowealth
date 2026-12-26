@@ -204,6 +204,9 @@ Stored as one validated JSON value in `workspace_meta` under `fire_settings`. It
 small record per workspace that is only read whole, which is what the meta store already does
 for workspace settings, and it needs no table or migration.
 
+`target_mix` in that record is the target share of stocks, bonds, mutual funds and gold in whole
+percentages that add up to 100, or null until the workspace sets one.
+
 ## REST routes and MCP tools
 
 Routes are thin: `getWorkspaceUser`, the contract's valibot schema, one service call, the
@@ -219,6 +222,7 @@ record (a cautious rate above the stored withdrawal rate, for example).
 | `DELETE /api/exchange-rates/:id`                 | `exchangeRateService.delete`            | `fx:write`              |
 | `GET /api/reports/fire`                          | `analyticsService.getFireSummary`       | `analytics:read`        |
 | `GET /api/reports/fire/projection`               | `analyticsService.getFireProjection`    | `analytics:read`        |
+| `GET /api/reports/fire/next-deposit`             | `analyticsService.getNextDeposit`       | `analytics:read`        |
 | `GET /api/reports/monthly-summary`               | `analyticsService.getMonthlySummary`    | `analytics:read`        |
 | `GET /api/reports/net-worth-breakdown`           | `analyticsService.getNetWorthBreakdown` | `analytics:read`        |
 | `GET /api/reports/investment-performance`        | `accountCashflowService.getPerformance` | `analytics:read`        |
@@ -261,7 +265,7 @@ tools only add records (ADR 010).
 
 The report page calls the services directly and renders once on the server. A range change is
 a link or a GET form, so it is an ordinary page load through the client router: one data path
-for every width, the navigation cue while it loads, and no partial refresh that could go stale.
+for every width and the navigation cue while it loads. Only the next deposit card refreshes in place.
 Settings forms post JSON to the REST routes and then reload the page, so what is shown is what
 was stored.
 
@@ -371,6 +375,23 @@ The FIRE plan stores only what the simulator can use: a real return from 4 to 8,
 from 45 to 60, and a cautious withdrawal rate no higher than the withdrawal rate. The schema
 refuses anything else, and the settings form says so on the field (`aria-invalid` plus the
 message in `aria-describedby`), with the same rules in `src/lib/fire/form-rules.ts`.
+
+### Next deposit
+
+The card splits a deposit across the four investable classes toward `target_mix`, without selling.
+The math is in `src/lib/finance/next-deposit.ts`, server only. With `T` the balance of the four
+classes, `c` the deposit, and `t` and `b` a class's target share and balance:
+
+- `need = max(0, t * (T + c) - b)`, and a class gets `c * need / sum of needs`.
+- Parts are rounded to a power of ten near 1% of the deposit, never below the currency's smallest
+  unit. The class with the largest need takes the remainder, so the parts add up to the deposit.
+- Cash, insurance cash value, retirement, crypto, other and debt are outside `T`, so the shares
+  differ from the allocation panel. An account without an exchange rate is left out and named by
+  currency; balances past the stale threshold are counted and the card says how many.
+
+The deposit starts from the Forecast page's saved monthly top-up and is not stored. Typing reloads
+the `split` region from `GET /api/reports/fire/next-deposit` and saving the targets reloads the
+whole `deposit` region, both through one island group (`FireNextDeposit.client.ts`).
 
 ### Charts and their tables
 

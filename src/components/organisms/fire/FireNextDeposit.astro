@@ -1,0 +1,132 @@
+---
+import { Check, Minus, Plus, X } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import FireNextDepositPartial from '@/components/partials/FireNextDepositPartial.astro';
+import type { NextDepositResponse } from '@/lib/contracts/fire-analytics';
+import { ASSET_CLASS_LABELS } from '@/lib/fire/report-view';
+import { TARGET_MIX_CLASSES, TARGET_MIX_STEP } from '@/lib/fire/target-mix';
+import FirePanel from './FirePanel.astro';
+
+interface Props {
+  data: NextDepositResponse | null;
+}
+
+const { data } = Astro.props;
+const stepClass = 'button button-outline button-square size-11 shrink-0 rounded-lg';
+---
+
+<FirePanel id="fire-next-deposit" title="Where to put your next deposit" testId="fire-next-deposit">
+  {data === null ? (
+    <p class="alert alert-warning mx-3 mb-3 text-sm sm:mx-4" role="alert">
+      The deposit split could not be loaded. Reload the page to try again.
+    </p>
+  ) : (
+    <div data-next-deposit data-currency={data.currency}>
+      <IslandRegion name="deposit" class="inert:opacity-60">
+        <FireNextDepositPartial data={data} />
+      </IslandRegion>
+
+      <dialog
+        class="modal modal-sheet border border-edge lg:m-auto lg:max-w-md lg:rounded-xl lg:pb-0"
+        aria-labelledby="target-mix-title"
+        data-backdrop-close
+        data-target-mix-dialog
+      >
+        <div class="px-4 pt-3 pb-4">
+          <div class="flex items-center justify-between gap-3">
+            <h2 id="target-mix-title" class="text-lg font-bold text-primary">
+              Target mix
+            </h2>
+            <form method="dialog">
+              <button
+                class="button button-ghost button-square size-11 rounded-lg"
+                aria-label="Close"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </form>
+          </div>
+          <form method="post" novalidate data-target-mix-form>
+            <p class="text-sm text-ink-muted" id="target-mix-hint">
+              Whole percentages that add up to 100%.
+            </p>
+            <div class="mt-2 divide-y divide-edge-subtle">
+              {TARGET_MIX_CLASSES.map((assetClass) => {
+                const label = ASSET_CLASS_LABELS[assetClass];
+                const fieldId = `target-mix-${assetClass}`;
+                return (
+                  <div class="flex items-center justify-between gap-3 py-2">
+                    <label for={fieldId} class="min-w-0 font-semibold">
+                      {label}
+                      <span class="sr-only"> target, percent</span>
+                    </label>
+                    <div class="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        class={stepClass}
+                        aria-label={`Lower ${label} target by ${TARGET_MIX_STEP}`}
+                        data-target-step="-1"
+                        data-target-for={fieldId}
+                      >
+                        <Minus size={18} aria-hidden="true" />
+                      </button>
+                      <input
+                        id={fieldId}
+                        name={assetClass}
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        maxlength="3"
+                        placeholder="0"
+                        value={data.target_mix?.[assetClass] ?? ''}
+                        aria-describedby="target-mix-hint"
+                        data-target-label={label}
+                        class="input min-h-11 w-16 rounded-lg border border-edge bg-surface px-2 text-center font-mono font-semibold tabular-nums"
+                      />
+                      <span class="text-ink-muted" aria-hidden="true">
+                        %
+                      </span>
+                      <button
+                        type="button"
+                        class={stepClass}
+                        aria-label={`Raise ${label} target by ${TARGET_MIX_STEP}`}
+                        data-target-step="1"
+                        data-target-for={fieldId}
+                      >
+                        <Plus size={18} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div class="flex items-center justify-between gap-3 border-t border-edge py-3">
+              <span class="font-bold">Total</span>
+              <span
+                class="group flex items-center gap-1.5 font-semibold tabular-nums text-warning data-complete:text-success"
+                data-target-mix-total
+              >
+                <Check size={18} class="hidden group-data-complete:block" aria-hidden="true" />
+                <span data-target-mix-total-text></span>
+              </span>
+            </div>
+            <p class="sr-only" role="status" data-target-mix-announce></p>
+            <p
+              class="mb-3 text-sm font-semibold text-danger empty:hidden"
+              role="alert"
+              data-target-mix-error
+            />
+            <Button type="submit" variant="accent" className="min-h-11 w-full" data-target-mix-save>
+              Save target mix
+            </Button>
+          </form>
+        </div>
+      </dialog>
+    </div>
+  )}
+</FirePanel>
+
+<script>
+  import './FireNextDeposit.client';
+</script>

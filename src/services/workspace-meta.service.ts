@@ -40,6 +40,7 @@ import {
   parseHiddenDecimalsValue,
 } from '@/lib/constants/workspace-meta-keys';
 import { MAX_FORECAST_ANNUAL_RATE, MAX_FORECAST_MONTHLY_TOPUP } from '@/lib/forecast/assumptions';
+import { storedAmountString } from '@/lib/finance/money';
 import { readWorkspaceTimezone, forgetWorkspaceTimezone } from '@/lib/workspace-timezone-context';
 import { getCurrentDateISO, getDatePartsInTimeZone, normalizeTimeZone } from '@/lib/utils/date';
 import { WorkspaceMetaServiceError, ServiceErrorCode } from './service-errors';
@@ -653,6 +654,11 @@ export class WorkspaceMetaService {
    */
   async setMonthlyIncome(workspaceId: string, income: MonthlyIncomeMap): Promise<void> {
     await this.set(workspaceId, WORKSPACE_META_KEYS.MONTHLY_INCOME, JSON.stringify(income));
+  }
+
+  async getSavedForecastMonthlyTopup(workspaceId: string): Promise<string | null> {
+    const saved = await this.get(workspaceId, WORKSPACE_META_KEYS.FORECAST_MONTHLY_TOPUP);
+    return saved ? storedAmountString(saved) : null;
   }
 
   async getForecastMonthlyTopup(workspaceId: string): Promise<number> {
