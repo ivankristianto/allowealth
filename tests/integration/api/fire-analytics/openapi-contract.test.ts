@@ -8,6 +8,7 @@ import { GET as listCashflows, POST as createCashflow } from '@/pages/api/accoun
 import { DELETE as deleteRate } from '@/pages/api/exchange-rates/[id]';
 import { GET as listRates, POST as upsertRates } from '@/pages/api/exchange-rates';
 import { GET as fireReport } from '@/pages/api/reports/fire';
+import { GET as nextDeposit } from '@/pages/api/reports/fire/next-deposit';
 import { GET as fireProjection } from '@/pages/api/reports/fire/projection';
 import { GET as investmentPerformance } from '@/pages/api/reports/investment-performance';
 import { GET as monthlySummary } from '@/pages/api/reports/monthly-summary';
@@ -120,6 +121,18 @@ describe('OpenAPI matches what the FX, analytics and FIRE routes return', () => 
       template: '/api/settings/fire',
       body: { birth_year: 1990, target_fire_age: 50, default_fx_rate: '16000' },
     });
+  });
+
+  test('next deposit, before and after targets are set', async () => {
+    const template = '/api/reports/fire/next-deposit';
+    await documented({ handler: nextDeposit, method: 'GET', template });
+    await documented({
+      handler: putFireSettings,
+      method: 'PUT',
+      template: '/api/settings/fire',
+      body: { target_mix: { stock: 40, bond: 30, mutual_fund: 20, gold: 10 } },
+    });
+    await documented({ handler: nextDeposit, method: 'GET', template, query: '?deposit=1000000' });
   });
 
   test('sinking funds and safe-to-spend', async () => {
@@ -238,6 +251,7 @@ describe('OpenAPI matches what the FX, analytics and FIRE routes return', () => 
         conservative_swr_pct: '3.5',
         emergency_fund_months: 12,
         default_fx_rate: null,
+        target_mix: null,
         classification_reviewed: [],
       },
     };

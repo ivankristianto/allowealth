@@ -99,6 +99,7 @@ export const APP_PASSWORD_REST_ROUTES: readonly AppPasswordRestRoute[] = [
 
   rule('/api/reports/fire', { GET: 'analytics:read' }),
   rule('/api/reports/fire/projection', { GET: 'analytics:read' }),
+  rule('/api/reports/fire/next-deposit', { GET: 'analytics:read' }),
   rule('/api/reports/monthly-summary', { GET: 'analytics:read' }),
   rule('/api/reports/net-worth-breakdown', { GET: 'analytics:read' }),
   rule('/api/reports/investment-performance', { GET: 'analytics:read' }),

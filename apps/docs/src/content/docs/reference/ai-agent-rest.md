@@ -124,6 +124,7 @@ Limits never narrow reads: the token still sees every account, category, budget,
 | `/api/forecast`                                                                            | GET  |                                       |
 | `/api/reports`, `/expenses`, `/income`, `/members`, `/category-drilldown`                  | GET  |                                       |
 | `/api/reports/fire`, `/monthly-summary`, `/net-worth-breakdown`, `/investment-performance` | GET  |                                       |
+| `/api/reports/fire/next-deposit`                                                           | GET  |                                       |
 | `/api/settings/fire`                                                                       | GET  | PUT                                   |
 | `/api/exchange-rates`                                                                      | GET  | POST                                  |
 | `/api/exchange-rates/{id}`                                                                 |      | DELETE                                |

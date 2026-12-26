@@ -254,6 +254,8 @@ paths:
     $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1fire'
   /api/reports/fire/projection:
     $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1fire~1projection'
+  /api/reports/fire/next-deposit:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1fire~1next-deposit'
   /api/reports/monthly-summary:
     $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1monthly-summary'
   /api/reports/net-worth-breakdown:

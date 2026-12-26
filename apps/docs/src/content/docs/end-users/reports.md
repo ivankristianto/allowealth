@@ -56,6 +56,10 @@ How a category counts toward burn is set on the category under **Counts toward b
 
 Open it to change how a category counts, or to set an account to Gold, Insurance cash value or Retirement. When one is already right, save it with **keep as is** and it is not listed again while it stays that way. The page reloads its figures right away, and a line under the headline figures says what changed: annualized burn, invested plus gold and the FIRE number, each with its earlier value when it moved.
 
+**Where to put your next deposit** splits a deposit across stocks, bonds, mutual funds and gold to move them toward your target mix, without selling anything. Choose **Set target mix** and enter whole percentages that add up to 100%. Then enter a deposit: only classes below target get money. Each class shows its share now, its target and the gap in points. The deposit starts from the monthly top-up saved on the Forecast page, and changing it here does not change the forecast.
+
+Only those four classes count in this card, so its shares differ from **Asset and currency allocation**. The card says when some balances are over 30 days old, or when an account is left out because it has no exchange rate.
+
 **Installment roll-off** lists installments in two groups. Those in household burn show what they cost a month and the burn they free once they end. Those in a pass-through or forced-savings category are listed apart with their own total, because they were never part of burn.
 
 ## Summary Cards

@@ -7,6 +7,7 @@ import {
   FIRE_SETTINGS_DEFAULTS,
   INVESTABLE_ASSET_CLASSES,
   fireSettingsSchema,
+  updateFireSettingsSchema,
   fireSummaryRequestSchema,
   fxRateSchema,
   isoDateSchema,
@@ -121,6 +122,24 @@ describe('FIRE settings', () => {
       conservative_swr_pct: '3.5',
       emergency_fund_months: 12,
     });
+  });
+
+  test('a target mix is whole percentages that add up to exactly 100', () => {
+    const accepted = (gold: number) =>
+      accepts(updateFireSettingsSchema, {
+        target_mix: { stock: 40, bond: 30, mutual_fund: 20, gold },
+      });
+    expect(accepted(10)).toBe(true);
+    expect(accepted(9)).toBe(false);
+    expect(accepted(11)).toBe(false);
+    for (const [stock, bond] of [
+      [70.5, 29.5],
+      [110, -10],
+    ]) {
+      expect(
+        accepts(updateFireSettingsSchema, { target_mix: { stock, bond, mutual_fund: 0, gold: 0 } })
+      ).toBe(false);
+    }
   });
 });
 

@@ -28,6 +28,12 @@ import {
 import { AVAILABLE_CURRENCIES } from '@/lib/constants/currency';
 import { CATEGORY_INTENTS } from '@/lib/enums';
 import { REAL_RETURN_RANGE, TARGET_AGE_RANGE } from '@/lib/fire/plan-limits';
+import {
+  TARGET_MIX_CLASSES,
+  TARGET_MIX_TOTAL_MESSAGE,
+  TARGET_SHARE_MESSAGE,
+  targetMixTotal,
+} from '@/lib/fire/target-mix';
 import { nonNegativeAmountSchema, positiveAmountSchema } from '@/lib/validation/amount';
 
 export const currencySchema = picklist(AVAILABLE_CURRENCIES);
@@ -268,6 +274,7 @@ export const FIRE_SETTINGS_DEFAULTS = {
   conservative_swr_pct: '3.5',
   emergency_fund_months: 12,
   default_fx_rate: null,
+  target_mix: null,
 } as const;
 
 /**
@@ -286,6 +293,24 @@ const classificationReviewedSchema = pipe(
   array(classificationReviewKeySchema),
   maxLength(MAX_CLASSIFICATION_REVIEWS, `At most ${MAX_CLASSIFICATION_REVIEWS} reviews are kept`)
 );
+
+const targetShareSchema = pipe(
+  number(TARGET_SHARE_MESSAGE),
+  integer(TARGET_SHARE_MESSAGE),
+  minValue(0, TARGET_SHARE_MESSAGE),
+  maxValue(100, TARGET_SHARE_MESSAGE)
+);
+
+export const targetMixSchema = pipe(
+  object({
+    stock: targetShareSchema,
+    bond: targetShareSchema,
+    mutual_fund: targetShareSchema,
+    gold: targetShareSchema,
+  }),
+  check((mix) => targetMixTotal(mix) === 100, TARGET_MIX_TOTAL_MESSAGE)
+);
+export type TargetMix = InferOutput<typeof targetMixSchema>;
 
 const fireSettingsFields = object({
   birth_year: nullable(
@@ -310,6 +335,7 @@ const fireSettingsFields = object({
   emergency_fund_months: pipe(number(), integer(), minValue(0), maxValue(120)),
   /** Primary-currency units per 1 unit of the secondary currency, used when no rate is stored. */
   default_fx_rate: nullable(defaultFxRateSchema),
+  target_mix: optional(nullable(targetMixSchema), null),
   // Records saved before this field existed have none
   classification_reviewed: optional(classificationReviewedSchema, () => []),
 });
@@ -336,6 +362,7 @@ export const updateFireSettingsSchema = object({
   conservative_swr_pct: optional(fireSettingsFields.entries.conservative_swr_pct),
   emergency_fund_months: optional(fireSettingsFields.entries.emergency_fund_months),
   default_fx_rate: optional(fireSettingsFields.entries.default_fx_rate),
+  target_mix: optional(nullable(targetMixSchema)),
   /** Adds one row to `classification_reviewed`; the list itself is never sent whole. */
   keep_classification: optional(classificationReviewKeySchema),
 });
@@ -750,6 +777,35 @@ export const fireProjectionResponseSchema = object({
   reaches_conservative_index: nullable(pipe(number(), integer(), minValue(0))),
 });
 export type FireProjectionResponse = InferOutput<typeof fireProjectionResponseSchema>;
+
+export const nextDepositRequestSchema = object({
+  deposit: optional(nonNegativeAmountSchema('Deposit')),
+});
+export type NextDepositRequest = InferInput<typeof nextDepositRequestSchema>;
+
+export const nextDepositClassSchema = object({
+  asset_class: picklist(TARGET_MIX_CLASSES),
+  balance: decimalStringSchema,
+  current_pct: nullable(decimalStringSchema),
+  target_pct: nullable(pipe(number(), integer(), minValue(0), maxValue(100))),
+  deposit_share: nullable(decimalStringSchema),
+});
+export type NextDepositClass = InferOutput<typeof nextDepositClassSchema>;
+
+export const nextDepositResponseSchema = object({
+  as_of: isoDateSchema,
+  currency: currencySchema,
+  target_mix: nullable(targetMixSchema),
+  deposit: decimalStringSchema,
+  counted_total: decimalStringSchema,
+  classes: array(nextDepositClassSchema),
+  stale_threshold_days: pipe(number(), integer(), minValue(1)),
+  stale_account_count: pipe(number(), integer(), minValue(0)),
+  missing_fx: array(
+    object({ currency: currencySchema, account_count: pipe(number(), integer(), minValue(1)) })
+  ),
+});
+export type NextDepositResponse = InferOutput<typeof nextDepositResponseSchema>;
 
 const sinkingFundNameSchema = pipe(
   string(),

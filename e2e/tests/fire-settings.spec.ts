@@ -285,4 +285,89 @@ test.describe('FIRE settings', () => {
     await expect(rate).not.toHaveAccessibleDescription(/Use digits/);
     await expect(page.locator('[data-fx-rate-echo]')).toHaveText('1 USD = 16.250,5 IDR');
   });
+
+  test('a target mix splits a deposit and is still there after a reload', async ({ page }) => {
+    const errors = watchConsole(page);
+    const setTargetMix = async (target_mix: Record<string, number> | null) => {
+      const response = await page.request.put(`${E2E_BASE_URL}/api/settings/fire`, {
+        headers: await csrfHeaders(page.request),
+        data: { target_mix },
+      });
+      expect(response.ok()).toBe(true);
+    };
+    await page.goto('/reports/fire');
+    const before = (await getJson(page, '/api/settings/fire')).target_mix;
+    await setTargetMix(null);
+
+    try {
+      await page.reload();
+      const card = page.getByTestId('fire-next-deposit');
+      const dialog = page.getByRole('dialog', { name: 'Target mix' });
+      await card.getByRole('button', { name: 'Set target mix' }).click();
+      await dialog.getByLabel('Stocks target, percent').fill('33');
+      await dialog.getByLabel('Bonds target, percent').fill('57');
+      await dialog.getByRole('button', { name: 'Raise Gold target by 5' }).click();
+      await dialog.getByRole('button', { name: 'Save target mix' }).click();
+      await expect(dialog.getByRole('alert')).toHaveText('Not saved. The total is 95%, add 5%.');
+      await dialog.getByRole('button', { name: 'Raise Gold target by 5' }).click();
+      await dialog.getByRole('button', { name: 'Save target mix' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(card.getByRole('button', { name: 'Change target mix' })).toBeFocused();
+
+      const change = card.getByRole('button', { name: 'Change target mix' });
+      const save = dialog.getByRole('button', { name: 'Save target mix' });
+      const stocks = dialog.getByLabel('Stocks target, percent');
+      const answers: Array<(ok: boolean) => void> = [];
+      await page.route('**/api/settings/fire', async (route) => {
+        const ok = await new Promise<boolean>((resolve) => answers.push(resolve));
+        await (ok ? route.continue() : route.fulfill({ status: 500, json: { success: false } }));
+      });
+      const saveThenClose = async (stockShare: string, bondShare: string) => {
+        await change.click();
+        await stocks.fill(stockShare);
+        await dialog.getByLabel('Bonds target, percent').fill(bondShare);
+        await save.click();
+        await expect(stocks).toBeDisabled();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect.poll(() => answers.length).toBe(1);
+        return answers.pop()!;
+      };
+
+      const answerSave = await saveThenClose('30', '60');
+      await change.click();
+      await expect(stocks).toBeDisabled();
+      answerSave(true);
+      await expect(dialog).toBeHidden();
+      await expect(card.locator('[data-target-row="stock"]')).toContainText('of 30%');
+
+      (await saveThenClose('20', '70'))(false);
+      await expect(page.getByTestId('toast-error')).toContainText(
+        'The change could not be saved. Try again.'
+      );
+      await change.click();
+      await expect(stocks).toHaveValue('30');
+      await page.keyboard.press('Escape');
+      await page.unroute('**/api/settings/fire');
+      expect(errors.splice(0).every((error) => error.includes('500'))).toBe(true);
+
+      await card.getByLabel(/^Deposit this month/).fill('12345678');
+      const parts = card.locator('[data-deposit-share] dd');
+      await expect
+        .poll(async () =>
+          (await parts.allInnerTexts()).reduce(
+            (total, text) => total + Number(text.replace(/\D/g, '')),
+            0
+          )
+        )
+        .toBe(12_345_678);
+
+      await page.reload();
+      await expect(card.locator('[data-target-row="stock"]')).toContainText('of 30%');
+      await expect(card.locator('[data-target-row="mutual_fund"]')).toContainText('of 0%');
+      expect(errors).toEqual([]);
+    } finally {
+      await setTargetMix(before);
+    }
+  });
 });

@@ -898,6 +898,50 @@ paths:
           $ref: '../responses/common.yml#/TooManyRequests'
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
+  /api/reports/fire/next-deposit:
+    get:
+      tags: [Reports]
+      summary: Next deposit split
+      description: |
+        Splits a deposit across stocks, bonds, mutual funds and gold so the mix moves toward the
+        workspace's target mix without selling. Only classes below target get money. Other asset
+        classes and debt stay out of the total and the percentages.
+
+        Parts are rounded to a power of ten near 1% of the deposit, never below the currency's
+        smallest unit, and the largest part takes the remainder. Amounts are decimal strings in
+        the workspace primary currency, whole units for IDR, JPY and KRW and 2 decimals otherwise.
+        Set the targets with `target_mix` in `PUT /api/settings/fire`.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: deposit
+          in: query
+          description: >-
+            Amount to split, in the primary currency. Defaults to the monthly top-up saved on the
+            Forecast page, or 0 when none is saved.
+          schema:
+            type: string
+            pattern: '^\d{1,15}(\.\d{1,2})?$'
+            example: '10000000'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/NextDepositResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
   /api/reports/monthly-summary:
     get:
       tags: [Reports]

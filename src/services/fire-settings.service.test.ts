@@ -27,6 +27,7 @@ describe('FireSettingsService', () => {
       conservative_swr_pct: '3.5',
       emergency_fund_months: 12,
       default_fx_rate: null,
+      target_mix: null,
       classification_reviewed: [],
     });
   });
