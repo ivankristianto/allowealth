@@ -27,12 +27,14 @@ describe('target mix editor rules', () => {
 
   test('says what is missing until the total is 100%', () => {
     const draft = (gold: number | null) => ({ stock: 40, bond: 30, mutual_fund: 20, gold });
-    expect(describeTargetMix(draft(9))).toEqual({ complete: false, text: '99%, add 1%' });
-    expect(describeTargetMix(draft(11))).toEqual({ complete: false, text: '101%, remove 1%' });
-    expect(describeTargetMix(draft(10))).toEqual({ complete: true, text: '100%' });
-    expect(describeTargetMix(draft(null))).toEqual({
+    const status = (gold: number | null) => describeTargetMix(draft(gold));
+    expect(status(9)).toEqual({
       complete: false,
-      text: TARGET_SHARE_MESSAGE,
+      text: '99%, add 1%',
+      problem: 'The total is 99%, add 1%',
     });
+    expect(status(11)).toMatchObject({ complete: false, text: '101%, remove 1%' });
+    expect(status(10)).toEqual({ complete: true, text: '100%', problem: null });
+    expect(status(null)).toMatchObject({ complete: false, problem: TARGET_SHARE_MESSAGE });
   });
 });

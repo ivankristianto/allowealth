@@ -3,20 +3,21 @@ import type { NextDepositResponse } from '@/lib/contracts/fire-analytics';
 import { nextDepositNotes, targetGapRows } from './next-deposit-view';
 
 function response(
-  shares: Array<string | null>,
+  balances: string[],
   overrides: Partial<NextDepositResponse> = {}
 ): NextDepositResponse {
+  const total = balances.reduce((sum, balance) => sum + Number(balance), 0);
   const targets = { stock: 35, bond: 40, mutual_fund: 15, gold: 10 };
   return {
     as_of: '2025-07-10',
     currency: 'IDR',
     target_mix: targets,
     deposit: '0',
-    counted_total: '100',
+    counted_total: String(total),
     classes: (['stock', 'bond', 'mutual_fund', 'gold'] as const).map((assetClass, index) => ({
       asset_class: assetClass,
-      balance: '0',
-      current_pct: shares[index]!,
+      balance: balances[index]!,
+      current_pct: total === 0 ? null : ((Number(balances[index]) / total) * 100).toFixed(2),
       target_pct: targets[assetClass],
       deposit_share: '0',
     })),
@@ -29,7 +30,7 @@ function response(
 
 describe('targetGapRows', () => {
   test('puts the distance to target in words', () => {
-    const rows = targetGapRows(response(['24.04', '41.00', '15.04', '19.92']));
+    const rows = targetGapRows(response(['2404', '4100', '1504', '1992']));
     expect(rows.map((row) => [row.current, row.gap])).toEqual([
       ['24%', '11 points below target'],
       ['41%', '1 point above target'],
@@ -38,8 +39,14 @@ describe('targetGapRows', () => {
     ]);
   });
 
+  test('rounds the share once, from the balances', () => {
+    expect(
+      targetGapRows(response(['68000000', '113000000', '81000000', '0'])).map((row) => row.current)
+    ).toEqual(['26%', '43.1%', '30.9%', '0%']);
+  });
+
   test('claims no gap when nothing is counted', () => {
-    expect(targetGapRows(response([null, null, null, null]))[0]).toMatchObject({
+    expect(targetGapRows(response(['0', '0', '0', '0']))[0]).toMatchObject({
       current: '0%',
       gap: 'No balance yet',
     });

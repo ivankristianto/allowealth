@@ -1,4 +1,5 @@
 import type { NextDepositResponse } from '@/lib/contracts/fire-analytics';
+import { ZERO, percentOf, percentString } from '@/lib/finance/money';
 import type { TargetMixClass } from './target-mix';
 import { ASSET_CLASS_LABELS } from './report-view';
 
@@ -12,7 +13,9 @@ export interface TargetGapRow {
   gap: string;
 }
 
-const oneDecimal = (value: number) => Number(value.toFixed(1));
+function currentPercent(balance: string, total: string): number {
+  return Number(percentString(percentOf(balance, total) ?? ZERO, 1));
+}
 
 function gapText(difference: number): string {
   const points = Math.abs(difference);
@@ -23,7 +26,7 @@ function gapText(difference: number): string {
 export function targetGapRows(data: NextDepositResponse): TargetGapRow[] {
   return data.classes.flatMap((row) => {
     if (row.target_pct === null) return [];
-    const currentPct = oneDecimal(Number(row.current_pct ?? 0));
+    const currentPct = currentPercent(row.balance, data.counted_total);
     return [
       {
         assetClass: row.asset_class,
@@ -35,7 +38,7 @@ export function targetGapRows(data: NextDepositResponse): TargetGapRow[] {
         gap:
           row.current_pct === null
             ? 'No balance yet'
-            : gapText(oneDecimal(currentPct - row.target_pct)),
+            : gapText(Number((currentPct - row.target_pct).toFixed(1))),
       },
     ];
   });

@@ -22,11 +22,19 @@ export function stepTargetShare(text: string, direction: 1 | -1): number {
 
 export type TargetMixDraft = Record<TargetMixClass, number | null>;
 
-export function describeTargetMix(draft: TargetMixDraft): { complete: boolean; text: string } {
+export interface TargetMixStatus {
+  complete: boolean;
+  text: string;
+  problem: string | null;
+}
+
+export function describeTargetMix(draft: TargetMixDraft): TargetMixStatus {
   const shares = TARGET_MIX_CLASSES.map((assetClass) => draft[assetClass]);
-  if (shares.includes(null)) return { complete: false, text: TARGET_SHARE_MESSAGE };
+  if (shares.includes(null)) {
+    return { complete: false, text: TARGET_SHARE_MESSAGE, problem: TARGET_SHARE_MESSAGE };
+  }
   const total = shares.reduce<number>((sum, share) => sum + (share ?? 0), 0);
-  if (total < 100) return { complete: false, text: `${total}%, add ${100 - total}%` };
-  if (total > 100) return { complete: false, text: `${total}%, remove ${total - 100}%` };
-  return { complete: true, text: '100%' };
+  if (total === 100) return { complete: true, text: '100%', problem: null };
+  const text = `${total}%, ${total < 100 ? 'add' : 'remove'} ${Math.abs(100 - total)}%`;
+  return { complete: false, text, problem: `The total is ${text}` };
 }

@@ -51,7 +51,8 @@ const stepClass = 'button button-outline button-square size-11 shrink-0 rounded-
             <p class="text-sm text-ink-muted" id="target-mix-hint">
               Whole percentages that add up to 100%.
             </p>
-            <div class="mt-2 divide-y divide-edge-subtle">
+            <fieldset class="mt-2 divide-y divide-edge-subtle" data-target-mix-fields>
+              <legend class="sr-only">Target per asset class</legend>
               {TARGET_MIX_CLASSES.map((assetClass) => {
                 const label = ASSET_CLASS_LABELS[assetClass];
                 const fieldId = `target-mix-${assetClass}`;
@@ -100,7 +101,7 @@ const stepClass = 'button button-outline button-square size-11 shrink-0 rounded-
                   </div>
                 );
               })}
-            </div>
+            </fieldset>
             <div class="flex items-center justify-between gap-3 border-t border-edge py-3">
               <span class="font-bold">Total</span>
               <span

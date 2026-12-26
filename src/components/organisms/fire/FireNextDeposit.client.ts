@@ -35,6 +35,7 @@ function init(signal: AbortSignal): void {
   const announcer = form.querySelector<HTMLElement>('[data-target-mix-announce]');
   const errorBox = form.querySelector<HTMLElement>('[data-target-mix-error]');
   const saveButton = form.querySelector<HTMLButtonElement>('[data-target-mix-save]');
+  const fieldset = form.querySelector<HTMLFieldSetElement>('[data-target-mix-fields]');
   const fields = TARGET_MIX_CLASSES.map((assetClass) => ({
     assetClass,
     input: form.querySelector<HTMLInputElement>(`input[name="${assetClass}"]`)!,
@@ -47,6 +48,7 @@ function init(signal: AbortSignal): void {
     root,
   });
   let formatter: AmountFormatterHandle | null = null;
+  let saving = false;
   let debounce: ReturnType<typeof setTimeout> | undefined;
 
   const depositInput = () => root.querySelector<HTMLInputElement>('input[name="deposit"]');
@@ -62,12 +64,17 @@ function init(signal: AbortSignal): void {
     return stripAmountFormatting(input.value, currency).replace(/\.$/, '') || '0';
   };
 
-  const showSplitError = (message: string | null): void => {
+  const showSplitError = (message: string | null, canRetry = true): void => {
     const box = root.querySelector<HTMLElement>('[data-next-deposit-error]');
     const detail = box?.querySelector<HTMLElement>('[data-next-deposit-error-detail]');
     const split = islands.region('split');
     if (!box || !detail || !split) return;
+    const retry = box.querySelector<HTMLElement>('[data-next-deposit-retry]');
+    if (message === null && box.contains(document.activeElement)) {
+      depositInput()?.focus({ preventScroll: true });
+    }
     detail.textContent = message ?? '';
+    if (retry) retry.hidden = !canRetry;
     box.hidden = message === null;
     split.hidden = message !== null;
   };
@@ -77,7 +84,7 @@ function init(signal: AbortSignal): void {
     if (deposit === null) return;
     if (!AMOUNT_PATTERN.test(deposit)) {
       islands.abort();
-      showSplitError(DEPOSIT_INVALID);
+      showSplitError(DEPOSIT_INVALID, false);
       return;
     }
     try {
@@ -108,29 +115,47 @@ function init(signal: AbortSignal): void {
     return status;
   };
 
+  const setSaving = (busy: boolean): void => {
+    saving = busy;
+    if (fieldset) fieldset.disabled = busy;
+    setButtonLoading(saveButton, busy);
+  };
+
+  const showSaveError = (message: string): void => {
+    if (!dialog.open) {
+      addToast(message, 'error');
+      return;
+    }
+    if (errorBox) errorBox.textContent = message;
+    saveButton?.focus();
+  };
+
   const save = async (): Promise<void> => {
+    if (saving) return;
     const status = showTotal();
     if (!status.complete) {
-      if (errorBox) errorBox.textContent = `Not saved. Total: ${status.text}.`;
+      if (errorBox) errorBox.textContent = `Not saved. ${status.problem}.`;
       (fields.find(({ input }) => input.ariaInvalid === 'true') ?? fields[0]!).input.focus();
       return;
     }
     const targetMix = readDraft();
-    setButtonLoading(saveButton, true);
+    setSaving(true);
+    let failure: string | null = null;
     try {
       await sendJson('/api/settings/fire', 'PUT', { target_mix: targetMix });
     } catch (error) {
-      if (errorBox) {
-        errorBox.textContent =
-          error instanceof Error ? error.message : 'The targets could not be saved.';
-      }
-      return;
-    } finally {
-      setButtonLoading(saveButton, false);
+      failure = error instanceof Error ? error.message : 'The targets could not be saved.';
     }
     if (signal.aborted) return;
+    setSaving(false);
+    if (failure !== null) {
+      showSaveError(failure);
+      return;
+    }
 
-    for (const { input } of fields) input.defaultValue = input.value;
+    for (const { assetClass, input } of fields) {
+      input.defaultValue = String(targetMix[assetClass]);
+    }
     dialog.close();
     addToast('Target mix saved', 'success');
     clearTimeout(debounce);
@@ -142,7 +167,9 @@ function init(signal: AbortSignal): void {
       const result = await islands.refresh(params, { partial: 'deposit' });
       if (result.status !== 'rendered') return;
       bindDepositInput();
-      root.querySelector<HTMLElement>('[data-target-mix-open]')?.focus({ preventScroll: true });
+      if (document.activeElement === document.body) {
+        root.querySelector<HTMLElement>('[data-target-mix-open]')?.focus({ preventScroll: true });
+      }
     } catch {
       if (!signal.aborted) addToast('Reload the page to see the new split.', 'error');
     }
@@ -151,8 +178,10 @@ function init(signal: AbortSignal): void {
   root.addEventListener('click', (event) => {
     const target = event.target as Element;
     if (target.closest('[data-target-mix-open]')) {
-      form.reset();
-      showTotal();
+      if (!saving) {
+        form.reset();
+        showTotal();
+      }
       dialog.showModal();
       return;
     }
