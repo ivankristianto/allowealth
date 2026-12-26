@@ -1,8 +1,10 @@
 import { getReportPeriods } from '@/lib/reporting/report-view';
-import { afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { renderPartialsAsProps } from '@/lib/test-helpers/render-partials';
 import { reportService, accountService, workspaceMetaService, workspaceService } from '@/services';
 
 let GET: any;
+let renderToString: ReturnType<typeof renderPartialsAsProps>;
 
 const originalGetOverview = reportService.getOverviewReport;
 const originalGetTotalByClass = accountService.getTotalByClass;
@@ -33,7 +35,12 @@ describe('/api/reports overview contract', () => {
     ({ GET } = await import('@/pages/api/reports/index'));
   });
 
+  beforeEach(() => {
+    renderToString = renderPartialsAsProps();
+  });
+
   afterEach(() => {
+    renderToString.mockRestore();
     reportService.getOverviewReport = originalGetOverview;
     accountService.getTotalByClass = originalGetTotalByClass;
     workspaceMetaService.getWorkspaceCurrencies = originalGetWorkspaceCurrencies;

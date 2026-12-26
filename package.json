@@ -58,7 +58,7 @@
     "aw": "bun run src/cli/index.ts"
   },
   "dependencies": {
-    "@astrojs/node": "11.1.9",
+    "@astrojs/node": "11.1.12",
     "@better-auth/oauth-provider": "^1.7.31",
     "@better-auth/passkey": "^1.7.31",
     "@lucide/astro": "^1.94.0",
@@ -67,7 +67,7 @@
     "@simplewebauthn/server": "13.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@upstash/redis": "^1.41.1",
-    "astro": "7.4.4",
+    "astro": "7.4.7",
     "better-auth": "^1.7.31",
     "chart.js": "^4.6.3",
     "citty": "^0.2.2",

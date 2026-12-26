@@ -1,7 +1,9 @@
-import { afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { renderPartialsAsProps } from '@/lib/test-helpers/render-partials';
 import { reportService, workspaceMetaService, workspaceService } from '@/services';
 
 let GET: any;
+let renderToString: ReturnType<typeof renderPartialsAsProps>;
 
 const originalGetCategoryTransactions = reportService.getCategoryTransactions;
 const originalGetWorkspaceCurrencies = workspaceMetaService.getWorkspaceCurrencies;
@@ -31,7 +33,12 @@ describe('/api/reports/category-drilldown income support', () => {
     ({ GET } = await import('@/pages/api/reports/category-drilldown'));
   });
 
+  beforeEach(() => {
+    renderToString = renderPartialsAsProps();
+  });
+
   afterEach(() => {
+    renderToString.mockRestore();
     reportService.getCategoryTransactions = originalGetCategoryTransactions;
     workspaceMetaService.getWorkspaceCurrencies = originalGetWorkspaceCurrencies;
     workspaceService.getMembers = originalGetMembers;
