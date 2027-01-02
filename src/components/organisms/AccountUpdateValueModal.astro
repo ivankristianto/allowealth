@@ -13,7 +13,7 @@
 import Modal from '../molecules/Modal.astro';
 import AmountInput from '../atoms/AmountInput.astro';
 import FieldError from '../atoms/FieldError.astro';
-import { RefreshCw } from '@lucide/astro';
+import { ChevronRight, RefreshCw } from '@lucide/astro';
 
 export interface Props {
   id: string;
@@ -29,7 +29,7 @@ import Button from '@/components/atoms/Button.astro';
   data-testid="account-update-value-modal"
 >
   <Modal id={id} size="sm" closable={false} backdropClose={true}>
-    <div slot="default" class="flex flex-col gap-6">
+    <div slot="default" class="flex flex-col gap-4">
       {/* Header with icon */}
       <div class="flex items-center gap-4">
         <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-warning/10 text-warning">
@@ -58,7 +58,7 @@ import Button from '@/components/atoms/Button.astro';
       <form
         method="post"
         id={`${id}-form`}
-        class="flex flex-col gap-6"
+        class="flex flex-col gap-4"
         aria-describedby={`${id}-error`}
         novalidate
       >
@@ -107,22 +107,34 @@ import Button from '@/components/atoms/Button.astro';
         </div>
 
         {/* Notes */}
-        <div class="space-y-2">
-          <label
-            for={`${id}-notes`}
-            class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
-          >
-            Notes <span class="text-ink/30">(optional)</span>
-          </label>
-          <textarea
-            id={`${id}-notes`}
-            name="notes"
-            rows="2"
-            placeholder="e.g. Monthly statement update"
-            class="textarea textarea-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
-            data-testid="update-value-notes-input"
-          ></textarea>
-        </div>
+        <details class="group" data-note-fold data-testid="update-value-note">
+          <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <ChevronRight
+              size={16}
+              class="shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+            <span class="group-has-[textarea:not(:placeholder-shown)]:hidden">Add a note</span>
+            <span class="hidden group-has-[textarea:not(:placeholder-shown)]:inline">
+              Note added
+            </span>
+          </summary>
+          <div class="pt-2">
+            <label for={`${id}-notes`} class="sr-only">
+              Note (optional)
+            </label>
+            <textarea
+              id={`${id}-notes`}
+              name="notes"
+              rows="2"
+              placeholder="e.g. Monthly statement update"
+              class="textarea textarea-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
+              aria-describedby={`${id}-notes-error`}
+              data-testid="update-value-notes-input"
+            ></textarea>
+            <FieldError fieldId={`${id}-notes`} name="notes" />
+          </div>
+        </details>
 
         {/* Error message container */}
         <div
@@ -163,6 +175,7 @@ import Button from '@/components/atoms/Button.astro';
   import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
   import { isValidCurrency, type Currency } from '@/lib/constants/currency';
   import { getWorkspaceMidday, getWorkspaceToday } from '@/lib/utils/workspace-time.client';
+  import { showFieldErrors } from '@/lib/forms/field-errors.client';
   import { fieldRules } from '@/lib/forms/field-rules.client';
   import { announceAccountsChanged } from '@/lib/accounts/accounts-changed.client';
 
@@ -191,6 +204,7 @@ import Button from '@/components/atoms/Button.astro';
         const dateInput = document.getElementById(`${id}-date`) as HTMLInputElement | null;
         const balanceInput = document.getElementById(`${id}-balance`) as HTMLInputElement | null;
         const notesInput = document.getElementById(`${id}-notes`) as HTMLTextAreaElement | null;
+        const noteFold = container.querySelector<HTMLDetailsElement>('[data-note-fold]');
         const subtitleEl = container.querySelector('[data-modal-subtitle]');
         const currencyBadge = container.querySelector('[data-modal-currency-badge]') as HTMLElement;
         const balanceLabel = container.querySelector('[data-balance-label]') as HTMLElement;
@@ -241,6 +255,7 @@ import Button from '@/components/atoms/Button.astro';
           if (dateInput) dateInput.value = today;
           if (balanceInput) balanceInput.value = '';
           if (notesInput) notesInput.value = '';
+          if (noteFold) noteFold.open = false;
           if (errorDiv) {
             errorDiv.textContent = '';
             errorDiv.classList.add('hidden');
@@ -261,6 +276,13 @@ import Button from '@/components/atoms/Button.astro';
         cancelBtn?.addEventListener('click', () => {
           resetForm();
           modal.close();
+        });
+
+        noteFold?.querySelector('summary')?.addEventListener('click', (event) => {
+          if (noteFold.open) return;
+          event.preventDefault();
+          noteFold.open = true;
+          notesInput?.focus();
         });
 
         const rules = fieldRules(form, {
@@ -320,6 +342,16 @@ import Button from '@/components/atoms/Button.astro';
 
             if (!response.ok) {
               const errorData = await response.json();
+              const issues: { path: string[]; message: string }[] = Array.isArray(
+                errorData.error?.details
+              )
+                ? errorData.error.details
+                : [];
+              const refused = Object.fromEntries(
+                issues.map(({ path, message }) => [path[0], message])
+              );
+              if (noteFold && refused.notes) noteFold.open = true;
+              if (showFieldErrors(form, refused)) return;
               throw new Error(
                 errorData.error?.message || errorData.message || 'Failed to update value'
               );

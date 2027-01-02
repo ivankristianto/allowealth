@@ -37,6 +37,60 @@ test.describe('Accounts', () => {
     await accountsPage.expectAccountExists(renamed);
   });
 
+  test('a folded note survives a refused save and starts closed the next time', async ({
+    request,
+    accountsPage,
+    page,
+  }) => {
+    const name = `E2E Note ${generateTestId()}`;
+    const note = `Counted by hand ${generateTestId()}`;
+    const { id } = await createAccountViaAPI(request, { name, type: 'bank_account', balance: 100 });
+    await accountsPage.goto();
+    await accountsPage.openAccountDetails(accountsPage.getAccountItemByName(name));
+    const update = page.locator('[data-account-panel] [data-account-action="update"]');
+    const fold = page.getByTestId('update-value-note');
+    const control = fold.locator('summary');
+    const input = page.getByTestId('update-value-notes-input');
+    const save = page.getByTestId('update-value-submit-btn');
+
+    await update.click();
+    await expect(input).toBeHidden();
+    await control.click();
+    await expect(input).toBeFocused();
+    await input.fill(note);
+    await control.click();
+    await expect(input).toBeHidden();
+    await expect(control.getByText('Note added')).toBeVisible();
+
+    await page.getByTestId('update-value-balance-input').fill('275');
+    const reason = 'This note was refused.';
+    await page.route(
+      `**/api/accounts/${id}/balance`,
+      (route) =>
+        route.fulfill({
+          status: 400,
+          json: { success: false, error: { details: [{ path: ['notes'], message: reason }] } },
+        }),
+      { times: 1 }
+    );
+    await save.click();
+    await expect(fold.getByText(reason)).toBeVisible();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue(note);
+
+    await control.click();
+    const saved = page.waitForResponse(`**/api/accounts/${id}/balance`);
+    await save.click();
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    expect(response.request().postDataJSON()).toMatchObject({ balance: '275', notes: note });
+    await expect(page.getByTestId('account-update-value-modal').locator('dialog')).toBeHidden();
+
+    await update.click();
+    await expect(input).toBeHidden();
+    await expect(control.getByText('Add a note')).toBeVisible();
+  });
+
   test('a transfer from an account updates both balances in place', async ({
     request,
     accountsPage,
