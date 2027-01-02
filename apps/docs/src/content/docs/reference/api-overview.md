@@ -1,11 +1,8 @@
 ---
-title: API Overview
+title: API overview
 description: Route map and patterns for Allowealth HTTP APIs.
 draft: false
 head: []
-sidebar:
-  label: API Overview
-  order: 3
 audience:
   - developer
 ---
@@ -26,7 +23,7 @@ API endpoints live in `src/pages/api/` and follow file-based routing.
 - `/api/workspace/*`: workspace settings, members, invitations
 - `/api/admin/*`: operational diagnostics and admin dashboards
 - `/api/mcp`: MCP HTTP transport endpoint. Accepts an OAuth access token or an app password (`aw_pat_...`) as a Bearer token
-- `/api/user/app-passwords`: list, create and revoke app passwords (session auth, creation needs a sign-in from the last 15 minutes)
+- `/api/user/app-passwords`: list, create, edit and revoke app passwords (session auth; creating and editing need a sign-in from the last 15 minutes)
 - `/api/openapi.json`: the bundled OpenAPI document, whole for a session, only the token's own operations for an app password
 - `/api/app-password/self`: describes the calling app password (name, permissions, expiry, rate limit)
 
@@ -34,7 +31,7 @@ API endpoints live in `src/pages/api/` and follow file-based routing.
 
 Browser requests use the Better Auth session cookie, and state-changing calls also need the `X-CSRF-Token` header.
 
-Scripts and AI agents can send an app password instead: `Authorization: Bearer aw_pat_...`. It works on an allowlist of routes only, each route and method needs one `resource:action` permission (a `read` preset holds every `:read` one, `read-write` holds them all), and Bearer requests skip CSRF and ignore cookies. See [Connect an AI agent over REST](/reference/ai-agent-rest/) for the route list, the permissions and examples.
+Scripts and AI agents can send an app password instead: `Authorization: Bearer aw_pat_...`. It works only on the routes in a fixed list. Each route and method needs one `resource:action` permission. Bearer requests skip CSRF and ignore cookies. See [REST for scripts and agents](/reference/ai-agent-rest/) for the route list, the permissions and examples.
 
 ## Implementation pattern
 

@@ -6,3 +6,11 @@
 /end-users/daily-workflow/ /end-users/onboarding/ 301
 /end-users/offline-copy /end-users/on-your-phone/ 301
 /end-users/offline-copy/ /end-users/on-your-phone/ 301
+/core-concepts /self-host/ 301
+/core-concepts/ /self-host/ 301
+/admins/onboarding /self-host/ 301
+/admins/onboarding/ /self-host/ 301
+/reference/architecture /developers/feature-workflow/ 301
+/reference/architecture/ /developers/feature-workflow/ 301
+/reference/cli /reference/commands/ 301
+/reference/cli/ /reference/commands/ 301

@@ -3,9 +3,6 @@ title: Run it on your computer
 description: Start Allowealth on your own computer with demo data.
 draft: false
 head: []
-sidebar:
-  label: Run it on your computer
-  order: 1
 audience:
   - user
   - admin
@@ -93,10 +90,9 @@ This wipes the app's Docker database and seeds sample transactions ([what the se
 bun run docker:stop
 ```
 
-See [Self-Host](/self-host/) for full Docker deployment details, including environment variables, backups, and reverse proxy configuration.
+See [Self-host](/self-host/) to run it with your own data.
 
 ## Next steps
 
-- Read [Core Concepts](/core-concepts/) to understand workspaces and roles
 - Follow [Your first 15 minutes](/end-users/onboarding/) to learn the app
-- See [Developer Setup](/developers/setup-and-deployment/) for contribution guidelines
+- See [Setup and deployment](/developers/setup-and-deployment/) before you change code

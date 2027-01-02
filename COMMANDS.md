@@ -56,7 +56,7 @@ docker compose --env-file .env -f docker/docker-compose.prod.yml up -d
 APP_IMAGE_TAG=v1.0.0 docker compose --env-file .env -f docker/docker-compose.prod.yml up -d
 ```
 
-See `apps/docs/src/content/docs/self-host.md` (or the [Self-Host docs](https://docs.allowealth.io/self-host/)) for the full production runbook.
+See `apps/docs/src/content/docs/self-host.md` (or the [Self-host docs](https://docs.allowealth.io/self-host/)) for the full production runbook.
 
 ### Docker Container Commands
 
@@ -89,7 +89,7 @@ bun run docker:seed -- --yes --force --stress
 
 `docker:seed` wipes `/data/allowealth.db` before seeding. It refuses without `--yes`, and refuses the live `allowealth-data` volume unless `--force` is also given. Inside the container the seeder runs the same wipe guard as `aw db seed`.
 
-Note: On start, the container applies pending migrations after a checked backup. See [Backups before an update](https://docs.allowealth.io/self-host/#backups-before-an-update).
+Note: On start, the container applies pending migrations after a checked backup. See [Go back to the version before](https://docs.allowealth.io/self-host-details/#go-back-to-the-version-before).
 Note: The runtime image ships pre-bundled maintenance scripts at `/app/dist/scripts/seed.js` and `/app/dist/scripts/empty.js`, and the startup step at `/app/dist/scripts/prepare-database.js`, built by `bun run build:scripts` during the image build. `bun run docker:seed` invokes the seed bundle directly — no source tree is bind-mounted. To seed manually against a running container:
 
 ```bash

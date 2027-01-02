@@ -1,11 +1,8 @@
 ---
-title: Setup and Deployment
+title: Setup and deployment
 description: Set up Allowealth locally and deploy it as a self-hosted Bun server.
 draft: false
 head: []
-sidebar:
-  label: Setup & Deployment
-  order: 1
 audience:
   - developer
 ---
@@ -71,6 +68,8 @@ If you edit only documentation, run `bun run docs:check` and `bun run docs:build
 :::
 
 ## Deployment
+
+To run Allowealth with Docker, follow [Self-host](/self-host/). The steps below are for a server without Docker.
 
 Allowealth builds a standalone server with the `@astrojs/node` adapter and runs
 on Bun against SQLite.
@@ -146,6 +145,6 @@ routes = [
 
 ## Related Documentation
 
-- [Feature Workflow](/developers/feature-workflow/)
-- [Commands Reference](/reference/commands/)
-- [Database Migrations](/developers/database-migrations/)
+- [Feature workflow](/developers/feature-workflow/)
+- [Commands](/reference/commands/)
+- [Database migrations](/developers/database-migrations/)

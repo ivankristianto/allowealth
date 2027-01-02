@@ -1,127 +1,83 @@
 ---
 title: Calculators
 description: See how savings grow, compare loan payments, and plan a savings goal.
-draft: false
-head: []
-sidebar:
-  label: Calculators
-  order: 10
 audience:
   - user
 ---
 
-Calculators answer "what if" questions about money without touching your accounts or transactions.
+Calculators answer "what if" questions about money. They do not change your accounts or transactions.
 
-| Calculator        | Answers                                           | Status    |
-| ----------------- | ------------------------------------------------- | --------- |
-| Compound Interest | What a balance grows to, and how much is interest | Available |
-| Loan & Mortgage   | What you pay each month and in total              | Available |
-| Savings Goal      | How much to save a month, or how long it takes    | Available |
+| Calculator                              | It tells you                                        |
+| --------------------------------------- | --------------------------------------------------- |
+| [Compound interest](#compound-interest) | What your savings grow to, and how much is interest |
+| [Loan & mortgage](#loan--mortgage)      | What you pay each month and in total                |
+| [Savings goal](#savings-goal)           | How much to save a month, or how long it takes      |
 
-## Compound Interest
+Each one opens with an example. Change any number and the answer follows at once. **Reset** empties the form. **Example** brings the example back.
 
-The page opens with an example, marked **Example**. Change any number and the answer, chart and table follow as you type. There is no button to press.
+**Use an account balance** copies the balance of one of your accounts.
 
-### Your numbers
+## Compound interest
 
-| Field                 | What to enter                                                                             |
-| --------------------- | ----------------------------------------------------------------------------------------- |
-| Starting amount       | What you have now. **Use an account balance** copies the balance of one of your accounts. |
-| Regular contribution  | What you add each month or year. Leave it empty if you add nothing.                       |
-| How often, Paid in at | Whether you contribute monthly or yearly, and at the start or end of that period.         |
-| Yearly rate           | The interest rate a year, from 0 to 100%. Type it or drag the slider.                     |
-| For how long          | Years and months, up to 50 years.                                                         |
-| Interest is added     | How often interest joins the balance: every month, every three months or every year.      |
+Enter what you have now, what you add each month or year, the yearly rate and the time. **Interest is added** says how often the bank adds the interest: every month, every three months or every year.
 
-**Reset** empties the form. **Example** brings the example back.
+The answer shows the final amount, what you put in, and how much is interest.
 
-### Reading the answer
+**An example.** You have 10.000.000 and add 500.000 at the end of every month. The rate is 5% a year. After 10 years you have about 94.111.000. You put in 70.000.000, and the interest is about 24.111.000.
 
-The answer shows the final balance, what you put in, and what interest adds. On a phone it stays at the top while you change the numbers.
+## Loan & mortgage
 
-The chart stacks what you put in and the interest for each year. Point at a year, touch it, or focus the chart and press the arrow keys to read its values above the chart. **Yearly table** lists every year.
+Enter the amount you borrow, the time and the yearly rate. For a loan you already have, enter what you still owe and the time that is left.
 
-### Comparing two scenarios
-
-1. Enter the first scenario and select **Keep to compare**.
-2. Change any of the numbers.
-3. Read both results and the difference below the chart. The dashed line in the chart is the kept scenario.
-
-Select **Stop comparing** to drop the kept scenario.
-
-### Your numbers stay in this browser tab
-
-The page keeps your numbers, and the kept scenario, when you switch calculators or reload. They are never sent anywhere or put in the page address. Signing out removes them from the tab where you sign out. In any other tab they are removed when it next shows the login page or a page of a new sign-in; until then, a calculator left open there still shows them. Closing a tab removes them too. App Lock keeps them through a lock and unlock; signing out on the lock screen removes them.
-
-A window or tab opened from the calculator, for example with your browser's Duplicate Tab, can start with a copy of the numbers.
-
-If your workspace has two currencies, the calculator uses the one selected in the header and keeps separate numbers for each.
-
-### Example
-
-Rp10.000.000 at 5% a year for 10 years, with Rp500.000 added at the end of every month and interest added monthly, grows to about Rp94.111.000. You put in Rp70.000.000 and interest adds about Rp24.111.000.
-
-## Loan & Mortgage
-
-Enter the **Loan amount** and **Loan term** in years and months. For an existing loan, **Use an account balance** copies what you owe without putting it in the link. Enter the time remaining.
-
-1. Choose **Annuity** if interest applies to the balance you still owe. Choose **Flat rate** if the lender charges interest on the original amount throughout the loan. For an existing flat loan, use the original amount and full term to model the whole loan.
-2. Enter the **Yearly rate** from 0 to 100%. The same range applies to later rates. For a mortgage fixed for three years, choose **Add rate change**, enter 3 years and set the rate you expect after that. Count each change from the start of the loan. The last rate continues until payoff.
-3. Choose **Keep to compare** before you change the term or add extra payments. The comparison lists the starting monthly payment, time to payoff, interest and total paid.
+- **Annuity:** you pay interest on what you still owe. Most mortgages work like this.
+- **Flat rate:** you pay interest on the full loan, until the end. For a flat loan you already have, enter the original amount and the full time.
+- **Add rate change:** for a rate that is fixed for a few years. Enter when it changes and the rate you expect. Count from the start of the loan.
 
 ### Extra payments
 
-Open **Extra payments** to add a monthly amount or a one-off payment. Enter 1 year for payment 12, or 1 year and 6 months for payment 18. Extras reduce the balance and can shorten the loan. Scheduled instalments stay the same until a rate change.
+Open **Extra payments** to add an amount each month, or one payment at a certain time. The loan then ends sooner, and the monthly amount stays the same.
 
-The savings estimate assumes your lender cancels remaining interest after early payoff and charges no fee. Many lenders do not. Check your agreement before paying extra.
+Ask your bank first. Many banks charge a fee when you pay early, and the calculator does not count it.
 
-### Reading the schedule
+### Read the result
 
-The first payment falls next month. The headline includes your monthly extra. If the first payment also includes a one-off, its full amount appears separately. Check each new instalment above the charts. The final payment and total paid appear beside **Yearly table**.
+**What you still owe** shows your debt over the years. **What each year pays for** divides your payments into the loan itself and the interest. For exact amounts, open **Yearly table** or **Monthly schedule**.
 
-**What you still owe** compares the balance with and without extras. **What each year pays for** splits payments into principal and interest. Open **Yearly table** for totals or **Monthly schedule** for individual payments. The last payment can differ because of rounding or early payoff.
+## Savings goal
 
-## Savings Goal
+Choose your question first:
 
-This calculator works backwards from an amount you want to reach. The example, chart and comparison work as in Compound Interest.
+- **How much a month:** you enter the amount you want and the time you have.
+- **How long:** you enter the amount you want and what you save each month.
 
-### Choosing the question
+Then enter what you have already, and the yearly return. Enter 0 for money that earns nothing.
 
-- **How much a month** gives the amount to save each month to have the target in the time you enter.
-- **How long** gives the time it takes with the amount you save each month.
+**An example.** You want 300.000.000 in 5 years and have 40.000.000. With a return of 5% a year, you save about 3.657.000 a month.
 
-Only the fields for the chosen question show. A value you typed for the other question is still there when you switch back.
+If the amount is too small, the page says so. It shows the amount that does work.
 
-| Field               | What to enter                                                                           |
-| ------------------- | --------------------------------------------------------------------------------------- |
-| Target              | The amount you want to have.                                                            |
-| Saved so far        | What you have for it now. **Use an account balance** copies the balance of one account. |
-| Have it in          | Years and months, up to 50 years. For **How much a month**.                             |
-| You save each month | What you add at the end of each month. For **How long**.                                |
-| Yearly return       | The return a year, from 0 to 100%. Enter 0 for money that earns nothing.                |
+## Compare two plans
 
-### Reading the result
+1. Enter the first plan and press **Keep to compare**.
+2. Change any number.
+3. Read both results below the chart. The dashed line is the first plan.
 
-The answer names the month you reach the target, what you put in and what growth adds. The dashed line in the chart is the target, and a dot marks where you reach it. The last payment can be smaller than the others.
+**Stop comparing** removes the first plan.
 
-| Answer              | What it means                                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Nothing more        | You already have the target.                                                                                             |
-| Within a month      | The next payment is enough.                                                                                              |
-| Never               | Nothing is added and nothing grows. The page shows an amount that gets you there within 10 years, and how long it takes. |
-| Not within 50 years | The amount is too small. The page shows the monthly amount that gets you there within 50 years.                          |
+## Where your numbers stay
 
-If growth alone reaches the target sooner than you asked, the monthly amount is 0 and the answer shows the earlier month.
+They stay in this browser tab, also when you reload the page. They are not sent anywhere. They are gone when you close the tab or sign out in it.
 
-### Example
+## Good to know
 
-To have Rp300.000.000 in 5 years, with Rp40.000.000 saved and a return of 5% a year, you save about Rp3.657.000 a month. You put in about Rp259.391.000, including what you had, and growth adds about Rp40.609.000. Saving Rp4.000.000 a month gets you there in 4 years 8 months.
+The results are estimates, not advice. They leave out taxes and fees. Compound interest and Savings goal use one rate for all years.
 
-## Limits
+## If something looks wrong
 
-Compound Interest and Savings Goal assume the rate stays the same, with no taxes, fees or inflation. Treat it as an estimate, not advice.
+### The answer is not about my money
 
-## Related features
+Look for the word **Example** above the answer. Change a number to start your own.
 
-- [Forecast](/end-users/forecast/) projects your wealth from your own accounts.
-- [Budget](/end-users/budgets/) sets monthly limits.
+### The amount differs from my bank
+
+Banks round in their own way, and some add fees. Check the rate and how often interest is added.

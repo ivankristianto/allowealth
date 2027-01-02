@@ -1,19 +1,15 @@
 ---
-title: Connect an AI agent over REST
+title: REST for scripts and agents
 description: Let a script or AI agent call the Allowealth REST API with an app password.
 draft: false
 head: []
-sidebar:
-  label: REST for scripts and agents
-  order: 4
 audience:
   - developer
-  - user
 ---
 
-To connect Claude or another assistant, start with [Connect an AI agent](/end-users/connect-an-ai-agent/). This page is for plain HTTP requests.
+To connect Claude or another assistant, start with [Connect an AI agent](/end-users/connect-an-ai-agent/). This page is for developers who send plain HTTP requests.
 
-An app password lets a program you run, such as a personal AI agent or a cron job, call the REST API without a browser session. The agent does its own reasoning and sends plain HTTP requests. Nothing extra runs on the server.
+An app password lets a program call the REST API without a browser session. The program can be a personal AI agent or a cron job. The agent does its own reasoning and sends plain HTTP requests. Nothing extra runs on the server.
 
 App passwords only reach the routes listed below. Everything else answers `403`.
 
@@ -22,12 +18,12 @@ App passwords only reach the routes listed below. Everything else answers `403`.
 1. Open **Settings → Apps & API access** and find **App Passwords**
 2. Click **Create**, give it a name you will recognize, and pick the access:
    - **Read only** for an agent that only reports
-   - **Read and write** for an agent that also adds expenses, adds scheduled items or marks bills paid
+   - **Read and write** for an agent that also adds, edits and deletes transactions, adds scheduled items or marks bills paid
    - **Custom** to tick exactly the permissions the agent needs, listed below
 3. Pick an expiry and click **Create**
 4. Copy the token. It starts with `aw_pat_` and is shown once
 
-To change a token's name or access later, click **Edit** next to it. The token stays the same and the change applies from its next request. See [Profile and Security](/end-users/profile-security/#app-passwords) for revoking and storing tokens.
+To change a token's name or access later, click **Edit** next to it. The token stays the same and the change applies from its next request. **Revoke** stops it at its next request.
 
 ## Send it with every request
 
@@ -88,7 +84,7 @@ Every route and method below needs one permission, named `resource:action`. `HEA
 | `funds:read`             | View sinking funds and the safe-to-spend figure                                                                                            |
 | `funds:write`            | Opt-in: create, edit and delete sinking funds                                                                                              |
 
-The app password API reports each token's `permissions` as stored and a `preset` of `read`, `read-write` or `custom`. A custom list is still `custom` when it happens to name every permission, because it will not pick up new ones. When creating or editing a token through `POST /api/user/app-passwords` or `PATCH /api/user/app-passwords/{id}`, send either `scope` (a preset) or `permissions` (a non-empty list from the table, no wildcards), never both. Those routes need a browser session; an app password cannot manage app passwords.
+The app password API reports each token's `permissions` as stored and a `preset` of `read`, `read-write` or `custom`. A custom list is still `custom` when it happens to name every permission, because it will not pick up new ones. When creating or editing a token through `POST /api/user/app-passwords` or `PATCH /api/user/app-passwords/{id}`, send `scope` or `permissions`, never both. `scope` is a preset. `permissions` is a list from the table, not empty and without wildcards. Those routes need a browser session; an app password cannot manage app passwords.
 
 ## Limits
 
@@ -169,7 +165,7 @@ Some routes return rows from more than one area, so they need a second permissio
 
 The other schedule routes need `accounts:read` or `accounts:write` for a holding's terms, and `analytics:read` or `analytics:write` for the schedule settings.
 
-Never reachable with an app password: sign-in and other `/api/auth/*` routes, `/api/admin/*`, `/api/user/*` (including app passwords themselves), `/api/security/*`, installer and onboarding routes, changes to members, workspace invitations, import routes, and changes to workspace settings. `/api/mcp` keeps its own handler, described in [API Overview](/reference/api-overview/).
+Never reachable with an app password: sign-in and other `/api/auth/*` routes, `/api/admin/*`, `/api/user/*` (including app passwords themselves), `/api/security/*`, installer and onboarding routes, changes to members, workspace invitations, import routes, and changes to workspace settings. `/api/mcp` keeps its own handler, described in [API overview](/reference/api-overview/).
 
 ## Errors
 
@@ -231,7 +227,7 @@ curl -s "$ALLOWEALTH_URL/api/workspace/settings" -H "Authorization: Bearer $ALLO
 
 ## Dates and the workspace time zone
 
-"Today" and "this month" follow the workspace time zone, set under **Settings > General**. It decides the default month, which bills are due or overdue, and the latest date a transaction may carry. Read it from `data.settings.timezone` in `/api/workspace/settings` and send every date (`transaction_date`, `start_date`, `due_before`) as a calendar day in that zone. If the agent runs in another zone, compute today with the workspace zone, for example `TZ="$WORKSPACE_TZ" date +%F`.
+"Today" and "this month" follow the workspace time zone, set under **Settings → Workspace**. It decides the default month, which bills are due or overdue, and the latest date a transaction may carry. Read it from `data.settings.timezone` in `/api/workspace/settings` and send every date (`transaction_date`, `start_date`, `due_before`) as a calendar day in that zone. If the agent runs in another zone, compute today with the workspace zone, for example `TZ="$WORKSPACE_TZ" date +%F`.
 
 ## Examples
 
@@ -254,7 +250,7 @@ curl -s -X POST "$ALLOWEALTH_URL/api/transactions" \
   }'
 ```
 
-To retry safely when a response is lost, add an `Idempotency-Key` header with a new random value of 16 to 128 letters, digits, hyphens or underscores for each transaction, and send the same value again when you retry. The retry returns the transaction that was already saved. If the content changed, or that transaction has since been edited or deleted, the answer is `409` with code `DUPLICATE_TRANSACTION` and nothing is saved.
+To retry safely when a response is lost, add an `Idempotency-Key` header. Use a new random value for each transaction: 16 to 128 letters, digits, hyphens or underscores. Send the same value again when you retry. The retry returns the transaction that was already saved. If the content changed, or that transaction has since been edited or deleted, the answer is `409` with code `DUPLICATE_TRANSACTION` and nothing is saved.
 
 ### 2. Record a transfer
 
@@ -325,7 +321,7 @@ curl -s -X POST "$ALLOWEALTH_URL/api/recurring" \
   }'
 ```
 
-`PUT /api/recurring/{id}` with a new `frequency` or `interval_count` and no new `start_date` counts from the next open payment that is not overdue, or from the last one made when the next is more than six months ahead and follows it. Overdue payments keep their dates, and `start_date` moves to match. Leave `start_date` out, or read the item again before you send it back: an old `start_date` counts as a new start.
+`PUT /api/recurring/{id}` can change `frequency` or `interval_count`. Without a new `start_date`, it counts from the next open payment that is not overdue. If that one is more than six months ahead, it counts from the last one made before it. Overdue payments keep their dates, and `start_date` moves to match. Leave `start_date` out, or read the item again before you send it back: an old `start_date` counts as a new start.
 
 ### 5. Summarize upcoming bills
 

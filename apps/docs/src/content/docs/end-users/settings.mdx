@@ -1,8 +1,6 @@
 ---
 title: Settings
 description: Every settings page, what it is for and who can change it.
-sidebar:
-  label: Settings
 audience:
   - user
 ---
@@ -21,13 +19,13 @@ Open **Settings** from the menu, or **More → Settings** on a phone. Each row o
 
 These are yours alone.
 
-| Page                                                              | What you do there                                                  |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [Profile](/end-users/profile-security/#profile)                   | Name, email, phone and theme                                       |
-| [Sign-in & security](/end-users/profile-security/#security)       | Two-step verification, passkeys, password, Google and your devices |
-| [Apps & API access](/end-users/connect-an-ai-agent/)              | Connect an AI assistant, or make an app password for a script      |
-| [Security activity](/end-users/profile-security/#security-events) | See sign-ins, changes and what each app did                        |
-| [Offline copy](/end-users/on-your-phone/#save-an-offline-copy)    | Save a copy on your phone to read without internet                 |
+| Page                                                                | What you do there                                                  |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [Profile](/end-users/profile-security/#profile)                     | Name, email, phone and theme                                       |
+| [Sign-in & security](/end-users/profile-security/)                  | Two-step verification, passkeys, password, Google and your devices |
+| [Apps & API access](/end-users/connect-an-ai-agent/)                | Connect an AI assistant, or make an app password for a script      |
+| [Security activity](/end-users/profile-security/#security-activity) | See sign-ins, changes and what each app did                        |
+| [Offline copy](/end-users/on-your-phone/#save-an-offline-copy)      | Save a copy on your phone to read without internet                 |
 
 ## Workspace
 
@@ -59,7 +57,7 @@ Press **Save Changes** when you are done.
 
 ## Members
 
-Everyone here sees all the money in this workspace. An **Admin** can also invite people, remove them and change the workspace name.
+Invite your family or your partner here. Everyone in the list sees all the money in this workspace. An **Admin** can also invite people, remove them and change the workspace name.
 
 To invite someone, press **Invite Member**, enter their email and choose a role. The link works for 7 days. Until they use it, you can cancel it here.
 
@@ -69,7 +67,7 @@ There is no button to change someone's role. To remove a person, press the bin b
 
 ## FIRE Plan
 
-These numbers feed the [FIRE report](/end-users/reports/#fire-report):
+These numbers feed the [FIRE report](/end-users/fire/):
 
 - **Birth year** and **target FIRE age** (45 to 60). Without a birth year, the simulator counts years instead of ages.
 - **Real return:** the yearly return after inflation, from 4 to 8 percent.
@@ -89,6 +87,22 @@ Set money aside for a cost you can see coming, such as school fees. Each active 
 
 ## Data
 
-**Import transactions** reads a CSV file. **Export transactions** downloads one. Both are explained in [Transactions](/end-users/transactions/#importing-transactions).
+**Import transactions** reads a CSV file, a plain table that any spreadsheet can save. **Export transactions** downloads one. Both are explained in [Transactions](/end-users/transactions/#importing-transactions).
 
 Backup and restore, clearing history and a factory reset are marked as planned. If you run your own server, see [Backup](/self-host/#backup).
+
+## Delete your account
+
+You cannot delete your account in the app yet. **Settings → Profile** lists it as **Planned**.
+
+An admin can remove you from the workspace in **Settings → Members**. You lose access at once, and your transactions stay.
+
+## If something looks wrong
+
+### You cannot change the currency
+
+Currencies are locked once the workspace has an account, a budget or a transaction. To convert money between two accounts, use an [exchange](/end-users/transfers/#exchange-currencies).
+
+### Invite Member is missing
+
+Only an admin can invite people. Ask an admin of your workspace.
