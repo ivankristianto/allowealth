@@ -64,6 +64,18 @@ describe('onPageReady', () => {
     expect(runs).toBe(3);
   });
 
+  it('starts a setup again when its first run failed', () => {
+    let runs = 0;
+    const setup = () => {
+      runs++;
+      if (runs === 1) throw new Error('first run failed');
+    };
+    expect(() => onPageReady(setup)).toThrow('first run failed');
+    onPageReady(setup);
+    softNavigate();
+    expect(runs).toBe(3);
+  });
+
   it('re-runs setup after a soft navigation swaps the body', () => {
     let runs = 0;
     onPageReady(() => runs++);

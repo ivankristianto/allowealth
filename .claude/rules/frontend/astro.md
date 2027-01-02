@@ -74,7 +74,7 @@ onPageReady(initMyComponent);
 
 `onPageReady` keys each run on the swapped `<body>`, so the initial `astro:page-load` (which fires only after `window.load`) does not run setup twice, and it aborts the previous run's signal.
 
-- ✅ **Pass `onPageReady` a named module-level function when more than one page starts the same module** - each page script calls the init once, and `onPageReady` starts a function once; pass: after a soft navigation across those pages, one press runs its handler once. An inline arrow function is new on every call, so each page adds another listener
+- ✅ **Pass `onPageReady` a named module-level function when more than one page starts the same module** - each page script calls the init once, and `onPageReady` starts a function once; pass: after a soft navigation across those pages, one press runs its handler once. An inline arrow function is new on every call, so its setup runs once per page script that called it
 - ✅ **Declare an explicit `method` on every `<form>`** — `method="post"` for JS-handled forms; enforced by `src/__tests__/architecture/form-submission-safety.test.ts`
 - ❌ **Leave `method` off a JS-handled form** — if the submit handler isn't bound yet (soft navigation, script still loading), the native submission is a GET and ClientRouter navigates to `?email=…&password=…`
 - ❌ **Bind submit handlers at module top level** — the form swapped in by a soft navigation never gets the listener

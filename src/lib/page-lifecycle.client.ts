@@ -20,7 +20,6 @@ const startedSetups = new WeakMap<PageSetup, Document>();
  */
 export function onPageReady(setup: PageSetup, { afterSwap = false } = {}): void {
   if (startedSetups.get(setup) === document) return;
-  startedSetups.set(setup, document);
   let controller: AbortController | null = null;
   let initializedBody: HTMLElement | null = null;
 
@@ -40,4 +39,5 @@ export function onPageReady(setup: PageSetup, { afterSwap = false } = {}): void 
   if (afterSwap) document.addEventListener('astro:after-swap', run);
   document.addEventListener('astro:page-load', run);
   document.addEventListener('app-lock:shield', () => controller?.abort());
+  startedSetups.set(setup, document);
 }
