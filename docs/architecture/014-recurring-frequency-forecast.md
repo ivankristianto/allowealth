@@ -21,11 +21,11 @@ This combination represents any interval without schema migrations for new frequ
 
 ### Forecast Computation
 
-Forecasts are computed via pure date math, not pre-generated occurrence rows. The `calculateDueDate()` utility is called in a loop for each template to determine which months have occurrences. This avoids database bloat and makes forecast computation stateless.
+Forecasts are computed via pure date math, not pre-generated occurrence rows. The `calculateDueDate()` utility is called in a loop for each template to determine which months have occurrences. This avoids database bloat and makes forecast computation stateless. Paused templates are computed from `getPaymentPlans()`, the plan that resuming would save.
 
 ### Caching
 
-Forecast data uses a 6-hour TTL (21600s) and is tagged with `CacheTags.workspace(workspaceId)`. All template mutations (create, update, pause, resume, cancel) and occurrence mutations (confirm, skip) invalidate the forecast cache. This is safe because forecast data only changes when templates change.
+Forecast data uses a 6-hour TTL (21600s) and is tagged with `CacheTags.workspace(workspaceId)`. All template mutations (create, update, pause, resume, cancel) and occurrence mutations (confirm, skip) invalidate the forecast cache. This is safe because forecast data only changes when templates change. A forecast that includes paused templates also depends on the day, so its cache key has the workspace's date.
 
 ### Passive income coverage
 

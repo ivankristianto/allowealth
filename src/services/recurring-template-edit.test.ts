@@ -82,8 +82,7 @@ async function promiseThenSave(id: string, today: string, change: Partial<Paymen
   at(today);
   const closedBefore = rows(id).filter(({ status }) => status !== 'pending');
   const before = (await service().findById(id, FIXTURE_WORKSPACE))!;
-  const history = (await service().getPaymentHistories(FIXTURE_WORKSPACE, [id])).get(id)!;
-  const plan = { schedule: before, history, today, isPaused: before.status === 'paused' };
+  const plan = (await service().getPaymentPlans(FIXTURE_WORKSPACE, [before])).get(id)!;
   const edited = editedSchedule(plan, change);
   const ends = Boolean(edited.end_date || edited.total_occurrences);
   const promised = paymentOutlook(editedPayments(plan, change), today, ends);
@@ -374,7 +373,11 @@ describe('edits around overdue, far and paused payments', () => {
     at('2031-10-20');
     await promiseThenSave(id, '2031-10-20', { day_of_month: 20 });
     await service().resume(id, FIXTURE_WORKSPACE);
+    at('2032-08-01');
+    await service().generateOccurrences(FIXTURE_WORKSPACE);
     expect(rows(id).map(({ number }) => number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(pendingDates(id)[0]).toBe('2031-11-20');
+    expect(pendingDates(id).at(-1)).toBe('2032-07-20');
   });
 });
 
