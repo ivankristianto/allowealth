@@ -8,14 +8,17 @@ import type {
   ForecastResult,
   ForecastRow,
   ForecastCurrencyTotals,
+  RecurringTemplate,
   RecurringTemplateOutput,
 } from '@/lib/types/recurring';
+import type { PaymentPlan } from '@/lib/recurring/next-payment';
 import type { Currency } from '@/lib/enums';
 import { decimalAdd, decimalRound, decimalSubtract } from '@/lib/utils/decimal';
 import { calculateDueDate, shouldGenerateOccurrence } from '@/lib/utils/recurring-dates';
 import { formatRecurringRhythm } from '@/lib/utils/recurring-frequency';
 import { normalizeForecastFilters } from '@/lib/utils/recurring-forecast-filters';
-import { getDatePartsInTimeZone } from '@/lib/utils/date';
+import { getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
+import { RecurringTemplateService } from './recurring-template.service';
 import { WorkspaceMetaService } from './workspace-meta.service';
 import {
   mapRecurringTemplateOutput,
@@ -195,6 +198,7 @@ export class RecurringForecastService {
       monthCount,
       startYear,
       startMonth,
+      ...(normalizedFilters.status === 'active' ? {} : { today: getCurrentDateISO(timeZone) }),
     } as Record<string, unknown>);
     const cacheKey = CacheKeys.recurringForecast(workspaceId, filterKey);
 
@@ -230,14 +234,21 @@ export class RecurringForecastService {
           });
         });
 
-        const mapped: RecurringTemplateOutput[] = templates.map((template) =>
-          mapRecurringTemplateOutput(template as RecurringTemplateWithRelations, {
-            pendingCount: 0,
-            confirmedCount: 0,
-            skippedCount: 0,
-            nextDueDate: null,
-          })
-        );
+        const paused = templates.filter(({ status }) => status === 'paused');
+        const resumedPlans =
+          paused.length > 0
+            ? await new RecurringTemplateService(this.db).getPaymentPlans(
+                workspaceId,
+                paused as RecurringTemplate[]
+              )
+            : new Map<string, PaymentPlan>();
+        const mapped: RecurringTemplateOutput[] = templates.map((template) => {
+          const { start_date } = resumedPlans.get(template.id)?.schedule ?? template;
+          return mapRecurringTemplateOutput(
+            { ...template, start_date } as RecurringTemplateWithRelations,
+            { pendingCount: 0, confirmedCount: 0, skippedCount: 0, nextDueDate: null }
+          );
+        });
 
         return computeForecast(mapped, startYear, startMonth, monthCount);
       },
