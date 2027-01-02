@@ -1,89 +1,55 @@
 ---
-title: Recurring Transactions
-description: Manage repeating transactions like subscriptions, bills, and salary. Track upcoming activity and automate your financial record-keeping.
-draft: false
-head: []
+title: Bills and recurring
+description: Enter rent, subscriptions and salary once, then confirm each one when it is due.
 audience:
   - user
 ---
 
 import Screen from '../../../components/Screen.astro';
+import { Steps } from '@astrojs/starlight/components';
 
-Recurring transactions handle predictable money movement. Set up subscriptions, bills, and income once. Allowealth keeps upcoming occurrences visible and ready to review.
+Enter rent, subscriptions and salary once. When one is due, you confirm it, and Allowealth adds it to your transactions. Nothing is added before you confirm.
+
+## When a bill is due
+
+<Steps>
+
+1. Open **Recurring**. The list shows what is due this month.
+2. You paid it: press **Confirm**, check the amount and the date, and press **Confirm** again.
+3. You did not pay, or you already added it yourself: press **Skip**.
+
+</Steps>
 
 <Screen
   name="recurring"
   alt="Recurring on a phone. Four views at the top, then January 2027 totals for income, expenses and net, and the queue with an overdue bill."
-  caption="Recurring opens on the Queue, with what is due this month."
+  caption="Recurring opens with what is due this month."
 />
 
-## The Four Views
+**Overdue** means last month's bill is still open. Confirm it or skip it. It does not count in this month's totals.
 
-The row at the top of Recurring stays in the same place in every view:
+Salary works the same way: confirm it when the money arrives.
 
-- **Queue** - What is due in the month you choose, ready to confirm or skip. Recurring opens here.
-- **Calendar** - The same month, day by day.
-- **Templates** - The recurring items you set up, and the holdings that pay you.
-- **Coverage** - How far your passive income covers your recurring expenses, with your projected cashflow. See [Recurring Coverage](/end-users/recurring-forecast).
+Two kinds of rows have another button:
 
-The month you choose stays when you move between views. **New Recurring** is at the top of all four.
+- **Pay** is for a credit card bill. See [Pay a bill](/end-users/credit-cards-and-transfers/#pay-a-bill).
+- **Record** is for interest from a bond or deposit. See [Record a payment](/end-users/schedule/#record-a-payment).
 
-## Month Totals
+## Add a bill or income
 
-At the top of the Queue and the Calendar, **Recurring** with the month you select shows that month's recurring Income, Expenses and Net. Each total counts every recurring item due that month, whether it is already received or paid or still pending. Under each total, a smaller line splits it into what is already received or paid and what is still pending, for example "Received Rp10.000.000 · Pending Rp2.000.000". Skipped items are left out. Credit card bills are left out too, because the purchases on the card already count as expenses. Each currency has its own total; amounts are never converted between currencies.
+Press **New Recurring** and answer the questions:
 
-## Pending Occurrences
+- **What is it?** Choose **Money out** for a bill, or **Money in** for income.
+- **Name** and **Amount.** If the amount changes each time, enter what you expect.
+- **When?** Choose the day of the month and how often: every month, every 2, 3 or 6 months, or every year.
+- **Does it end?**
+  - **Keeps going:** rent, a subscription, salary.
+  - **After some payments:** an installment. Enter how many there are, and the number of the next one, such as 8 of 12.
+  - **On a date:** anything with a last day.
+- **Paid from** or **Goes into.** Choose the account.
+- **Category.** It decides where the amount counts in your budget.
 
-The Queue shows the transactions that need your attention. Next to the counts above the list, choose **Income** or **Expenses** (**Inc** and **Exp** on a phone) to see one type, or **All** for both.
-
-In the current month, the queue also lists last month's recurring items that are still pending, marked **Overdue**, as the dashboard's **Upcoming Bills** does. They stay out of this month's totals. If you already recorded that payment as a transaction, **Skip** the item so it is not counted twice.
-
-### Confirm an Occurrence
-
-When an expense is due or an income arrives:
-
-1. Locate the pending occurrence.
-2. Review the details.
-3. Click **Confirm** (checkmark icon).
-4. Allowealth records the transaction to your ledger.
-5. The occurrence disappears from pending.
-
-### Skip an Occurrence
-
-When a scheduled transaction does not happen:
-
-1. Locate the pending occurrence.
-2. Click **Skip** (X icon).
-3. The occurrence disappears from pending.
-4. The template continues generating future occurrences.
-
-**Example:** Skip a gym membership charge for a month you paused service.
-
-## Next 6 Months
-
-Below the queue and the calendar, **Next 6 months** lists what is coming in each of the six months after this one: recurring items and the payments your holdings' schedules expect. Each month is a row you can open or close, with its item count and its income and expense totals. A month with nothing due still shows, marked **Nothing scheduled**. To act on an item, wait for its month and use the queue. The month selector reaches six months ahead, so the queue and calendar can show those months too.
-
-## Scheduled Income
-
-When a holding has a schedule (see [Schedule](/end-users/schedule/)), its coupon and interest payments for the month you are viewing appear in the queue next to your recurring items, marked **From the schedule**. The amounts come from the schedule: a hand-edited month or a rate change shows here too. The calendar shows each payment on its expected date; one with no expected date is listed above the calendar. Once a payment is recorded or linked, it leaves the queue, the same as a confirmed recurring item, and shows on the calendar as **Received** on the day it arrived. Last month's payment recorded this month shows on this month's calendar on the day it arrived, marked with the month it paid (for example "Nov received"), and in its own month above the calendar, with its date. The queue's counts and the **Income** filter include only payments still to act on, and the month totals add the month's payments to Income (received or still expected), with a note counting them.
-
-1. Select **Record** on a payment that has arrived.
-2. Check the amount and the date it arrived, then pick the account it landed in and a passive income category. The holding's **Pays into** account is filled in, or, when none is set, the account its last payment landed in. A closed account is never filled in. The category of its last payment is filled in too.
-3. Select **Record Payment**. The payment is saved as one income transaction, linked to the holding, the row leaves the queue, the calendar shows it as **Received**, and the month shows as received on the Schedule page.
-
-Last month's payment stays in this month's queue as overdue while it has not arrived, because money that arrives a month late still counts for the month it was due. It is not added to this month's totals. On the Schedule page it counts in the month it was due; the FIRE report and the monthly summary count it by the date it arrived, so a December coupon that arrives in January sits in December on the schedule and in January in the reports. A payment in a month before last that never arrived shows as overdue in its own month, with a link to the Schedule page instead of **Record**. Payments in later months show as upcoming and can be recorded only once their month starts. At maturity only the last coupon is listed; the principal comes back as a transfer, not as income.
-
-If a recurring income in a passive category pays into the same account as a holding, a line under the month totals says how many incomes may be entered twice. Select it to see which ones, then select **Mark completed** to end that recurring income. Its past confirmed payments stay.
-
-## Recurring Templates
-
-The Templates view lists your active, paused and completed templates in two tabs: **Income** and **Expenses**. It opens on Income. Switching tabs goes back to the first page, and the search applies to whichever tab is open. When you save a template of the other type here, the list switches to its tab and clears the search so you can see it.
-
-Cancelled templates are hidden. When the open tab and search have any, a **Show cancelled** button next to the tabs (**Cancelled** on a phone) shows how many and lists them when you turn it on. The choice stays in the page address. It also puts the skipped and unpaid items of cancelled templates back on the calendar; their confirmed payments show on the calendar either way. Unpaid items of cancelled templates never count in the totals, the queue, **Next 6 months** or the dashboard. Payments already made on them stay in that month's totals.
-
-The Income tab also lists each holding whose schedule still has a payment ahead, marked **From schedule**, before your recurring templates. The row shows the next payment month and expected date (or last month's payment, marked not received, while it is still open), the amount (for a USD holding, with the rupiah amount for reference), how often it pays, and the account it pays into: the payout account set on the holding, or else the account its last payment landed in. These rows come from the Schedule page, so they cannot be edited, paused or cancelled here. Select one to open its month on the Schedule page, scrolled to that holding. Record the payment from the Queue when the money arrives. A holding that has matured, been sold or closed with nothing left to pay is not listed.
-
-### Create a New Template
+**More** lets you start in another month, repeat every week, or add a note.
 
 <Screen
   name="recurring-form"
@@ -91,60 +57,60 @@ The Income tab also lists each holding whose schedule still has a payment ahead,
   caption="The box above Save tells you what you are about to make."
 />
 
-1. Click **New Recurring** at the top of any view.
-2. Fill in the form:
-   - **What is it?** - **Money out** for a bill, **Money in** for income.
-   - **Name** and **Amount** - Enter the fixed amount or the amount you expect.
-   - **When?** - Choose the day, then how often: every month, every 2, 3 or 6 months, or every year. In shorter months, days 29 to 31 use the last day.
-   - **Does it end?** - **Keeps going** for rent, subscriptions or salary. **After some payments** for a loan or an installment: enter how many there are in total and the number of the next one, such as 31 of 36. **On a date** for anything with a last day.
-   - **Paid from** or **Goes into** - Expenses can use a cash, bank or e-wallet account, or a credit card; income uses a cash, bank or e-wallet account.
-   - **Category** - Select the category for your reports.
-   - **More** - Open it to start in another month, to repeat every week or at another rhythm, or to add a note.
-3. Read the box above **Save**. It shows the amount, the day, the next payment and, when the item ends, the last one.
-4. Click **Save**. If the next payment is more than 12 months away, Allowealth asks first.
+Read the box above **Save**. It names the next payment and the last one. Then press **Save**.
 
-### Manage Existing Templates
+## The four views
 
-Find any template in the list and click the **Actions** button (three dots) to manage it:
+- **Queue:** what you still have to confirm this month.
+- **Calendar:** the same month, day by day.
+- **Templates:** the bills and income you entered. A template is the item that comes back each time.
+- **Coverage:** how much of your bills your investments pay. It has [its own page](/end-users/recurring-forecast/).
 
-- **Edit** - Opens the same form. Confirmed and skipped payments always stay as they are:
-  - A new day keeps the month of the next open payment and moves every open payment, overdue ones included, to that day.
-  - A new rhythm counts from the next open payment. If 9 January is next and you choose every 3 months, the payments fall in January, April and July. Overdue payments keep their dates. If the next payment is more than six months ahead, the new rhythm counts from the last payment you made, unless you chose that month yourself.
-  - **Month of the next payment** (**First month** until a payment is done), under **More**, moves the payments to another month. Confirm or skip an overdue payment first.
-  - **Next one is number** renumbers the open payments without changing their dates.
-  - A new name, amount, account, category or note leaves the dates alone.
-- **Pause** - Stop generating occurrences temporarily. Resume anytime.
-- **Cancel** - End the template and cancel its pending occurrences. Confirmed past transactions remain intact.
+The totals at the top count everything due this month, paid or not. Card bills are left out, because what you bought with the card already counts.
 
-### Recurring Workflow Tips
+**Next 6 months**, below the list, shows what is coming.
 
-Confirm a payment that was made or received before you add one by hand.
+## Manage existing templates
 
-If the same occurrence appears twice:
+Open **Templates**, choose **Income** or **Expenses**, and press the three dots next to an item.
 
-- Keep the confirmed entry and delete the duplicate only if you created a manual replacement.
-- Check the template before confirming again so future occurrences stay accurate.
+### Edit
 
-For variable recurring amounts:
+You can change everything. Payments you confirmed or skipped stay as they are.
 
-- Edit the occurrence at confirmation time if the latest bill or income differs from the usual estimate.
-- Update the template amount when the new value becomes the ongoing default.
+- **A new amount** counts for all payments that are still open.
+- **A new day** moves all open payments to that day, also an overdue one.
+- **Another rhythm**, such as every 3 months, counts from the next open payment.
 
-Items that are due soon also show on Home, under **Upcoming Bills**.
+If only one bill is different, do not edit the template. Change the amount when you confirm.
 
-## Coverage
+### Pause and resume
 
-<Screen
-  name="coverage"
-  alt="Coverage on a phone. Passive income is compared with recurring expenses for the next twelve months, with the coverage percentage, the gap and a bar chart."
-  caption="Coverage compares passive income with recurring expenses."
-/>
+**Pause** stops the payments for a while. The list then shows the next date if you resume, and how many payments you missed.
 
-See how much of your recurring expenses your passive income covers, and your projected cashflow for the next 12 months:
+**Resume** continues from that next date. Payments you missed during the pause are left out. A bill that was already overdue before the pause stays in the list.
 
-1. Select **Coverage** at the top of Recurring.
-2. Review the comparison, then the table showing each template with monthly columns.
-3. Filter by account or type, and choose whether to include paused templates.
-4. Review income and expense totals by currency.
+- **An installment** keeps its number of payments, so it ends later.
+- **An item with an end date** keeps that date, so it has fewer payments.
 
-See [Recurring Coverage](/end-users/recurring-forecast) for more details.
+### Cancel
+
+**Cancel** ends the item and removes its open payments. What you confirmed stays in your transactions. To see cancelled items, press **Show cancelled**.
+
+## If something looks wrong
+
+### A bill is in my transactions twice
+
+You probably confirmed it and also added it by hand. Delete one of them in [Transactions](/end-users/transactions/#deleting-transactions).
+
+### A bill is not in the list
+
+Check the month at the top, and that **Income** or **Expenses** is not chosen alone. Then look in **Templates**: it may be paused, or it may have ended.
+
+### "Incomes may be entered twice"
+
+A bond or deposit already has this interest in [Schedule](/end-users/schedule/), and you also entered it here. Press the line to see which ones. **Mark completed** ends the one you entered here. What you confirmed stays.
+
+### I confirmed the wrong amount
+
+Open the transaction in [Transactions](/end-users/transactions/#correct-a-transaction) and correct it there.
