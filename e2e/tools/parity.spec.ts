@@ -201,7 +201,7 @@ async function editBudget(page: Page, categoryId: string, amount: number): Promi
     .getByTestId('budget-table-edit-btn')
     .and(page.locator(`[data-budget-editable="${categoryId}"]`));
   await edit.click();
-  const input = page.locator('[data-inline-edit-input]');
+  const input = page.locator('#budget-edit-amount');
   await expect(input).toBeVisible();
   await input.fill(String(amount));
   await page.locator('[data-inline-edit-save]').click();

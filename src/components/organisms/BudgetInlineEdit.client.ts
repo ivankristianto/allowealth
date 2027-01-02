@@ -1,413 +1,288 @@
-/**
- * Budget Inline Edit Client Module
- *
- * Handles inline editing of budget amounts in both card and table views.
- * Uses a popover anchored to the edit icon for a clean editing experience.
- *
- * Part of the Interactive Page Architecture pattern.
- * See: docs/architecture/002-interactive-pages.md
- */
-
 import { csrfFetch } from '@/lib/csrf-client';
-import { readViewport } from '@/lib/ui/popover.client';
-import { addToast } from '@/lib/stores/toastStore';
+import type { PastSpendingChoice } from '@/lib/budget/past-spending';
+import type { Currency } from '@/lib/constants/currency';
 import {
   attachAmountFormatter,
-  configureAmountInputElement,
+  formatStoredAmount,
   stripAmountFormatting,
+  type AmountFormatterHandle,
 } from '@/lib/formatting/amount-input';
-import type { AmountFormatterHandle } from '@/lib/formatting/amount-input';
-import type { Currency } from '@/lib/constants/currency';
+import { addToast } from '@/lib/stores/toastStore';
+import { readViewport } from '@/lib/ui/popover.client';
 
-// =============================================================================
-// =============================================================================
+const TRIGGER_GAP = 4;
+const VIEWPORT_MARGIN = 8;
+const MAX_WHOLE_DIGITS = 15;
+const SAVE_FAILED = 'The budget was not saved. Try again.';
+const PAST_SPENDING_HINT = 'What you spent before. Press one to use it.';
+const NO_HISTORY_HINT = 'There is no spending from earlier months to show yet.';
 
-/** Currently active edit (only one at a time) */
-let activeEditCategoryId: string | null = null;
+interface ActiveEdit {
+  popover: HTMLElement;
+  input: HTMLInputElement;
+  trigger: HTMLElement;
+  categoryId: string;
+  budgetId: string;
+  formatter: AmountFormatterHandle;
+  listeners: AbortController;
+}
 
-let activePopover: HTMLElement | null = null;
+let activeEdit: ActiveEdit | null = null;
 
-/** Reference to the trigger button for focus restoration */
-let activeTrigger: HTMLElement | null = null;
-
-/** Handle for the active amount formatter (for cleanup) */
-let activeFormatter: AmountFormatterHandle | null = null;
-
-// =============================================================================
-// VALIDATION
-// =============================================================================
-
-/**
- * Validate budget amount input.
- * Uses Number() for strict validation (rejects "1,000", "100abc", etc.)
- * Mirrors server-side validation from src/lib/validation/budgets.ts
- */
 export function validateBudgetAmount(value: string): { valid: boolean; error?: string } {
   if (!value || value.trim() === '') {
-    return { valid: false, error: 'Budget amount is required' };
+    return { valid: false, error: 'Type an amount first. 0 is fine.' };
   }
-
-  const num = Number(value);
-
-  if (isNaN(num)) {
-    return { valid: false, error: 'Budget amount must be a valid number' };
+  const amount = Number(value);
+  if (isNaN(amount)) return { valid: false, error: 'Type the amount in numbers.' };
+  if (amount < 0) return { valid: false, error: 'The amount must be 0 or more.' };
+  if (value.trim().split('.')[0]!.length > MAX_WHOLE_DIGITS) {
+    return { valid: false, error: `Use ${MAX_WHOLE_DIGITS} digits or fewer.` };
   }
-
-  if (num < 0) {
-    return { valid: false, error: 'Budget amount must be zero or a positive number' };
-  }
-
   return { valid: true };
 }
 
-// =============================================================================
-// =============================================================================
-
-function getBudgetCurrency(): Currency {
-  const container = document.querySelector('[data-budget-container]');
-  return (container?.getAttribute('data-currency') as Currency) || 'IDR';
+export function refusalReason(body: unknown): string {
+  const error = (body as { error?: { message?: string; details?: { message?: string }[] } } | null)
+    ?.error;
+  return error?.details?.[0]?.message || error?.message || SAVE_FAILED;
 }
 
-// =============================================================================
-// =============================================================================
+export function matchesAmount(typed: string, amount: string): boolean {
+  return typed.trim() !== '' && Number(typed) === Number(amount);
+}
 
-/**
- * Look up the budget ID for a category from the page's data attributes.
- *
- * The budget page stores category data (including budget IDs) in
- * `data-expense-categories` JSON on the `[data-budget-container]` element.
- */
-function getBudgetIdForCategory(categoryId: string): string | null {
-  const container = document.querySelector('[data-budget-container]');
-  if (!container) return null;
+const budgetContainer = () => document.querySelector<HTMLElement>('[data-budget-container]');
 
-  const categoriesJson = container.getAttribute('data-expense-categories');
-  if (!categoriesJson) return null;
+const budgetCurrency = (): Currency =>
+  (budgetContainer()?.dataset.currency as Currency | undefined) ?? 'IDR';
 
-  try {
-    const categories = JSON.parse(categoriesJson) as Array<{
-      id: string;
-      budget_id?: string;
-    }>;
-    const match = categories.find((c) => c.id === categoryId);
-    return match?.budget_id || null;
-  } catch {
-    return null;
+function budgetIdOf(categoryId: string): string | null {
+  const categories = JSON.parse(budgetContainer()?.dataset.expenseCategories ?? '[]') as Array<{
+    id: string;
+    budget_id?: string;
+  }>;
+  return categories.find(({ id }) => id === categoryId)?.budget_id || null;
+}
+
+const budgetRow = (categoryId: string) =>
+  document.querySelector<HTMLElement>(
+    `[data-budget-table-row][data-category-id="${CSS.escape(categoryId)}"]`
+  );
+
+function positionPopover({ popover, trigger }: ActiveEdit): void {
+  const anchor = trigger.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = popover;
+  const viewport = readViewport();
+  const visible = window.visualViewport;
+  const visibleTop = visible?.offsetTop ?? 0;
+  const visibleBottom = visibleTop + (visible?.height ?? viewport.height);
+  const highest = Math.max(viewport.insetTop, visibleTop) + VIEWPORT_MARGIN;
+  const lowest =
+    Math.min(viewport.height - viewport.insetBottom, visibleBottom) - VIEWPORT_MARGIN - height;
+  const below = anchor.bottom + TRIGGER_GAP;
+  const above = anchor.top - TRIGGER_GAP - height;
+  const preferred = below > lowest && above >= highest ? above : below;
+  const furthestRight = viewport.width - VIEWPORT_MARGIN - width;
+
+  popover.style.top = `${Math.max(highest, Math.min(preferred, lowest))}px`;
+  popover.style.left = `${Math.max(VIEWPORT_MARGIN, Math.min(anchor.right - width, furthestRight))}px`;
+}
+
+function showError({ popover, input }: ActiveEdit, message: string): void {
+  const error = popover.querySelector<HTMLElement>('[data-field-error]');
+  if (error) {
+    error.textContent = message;
+    error.hidden = !message;
   }
+  input.setAttribute('aria-invalid', String(message !== ''));
 }
 
-// =============================================================================
-// POSITIONING
-// =============================================================================
-
-/**
- * Position the popover below the trigger element using getBoundingClientRect().
- * Falls back to above the trigger if there's not enough space below.
- * Works across all browsers regardless of CSS Anchor Positioning support.
- */
-function positionPopover(popover: HTMLElement, trigger: HTMLElement): void {
-  const rect = trigger.getBoundingClientRect();
-  const popoverWidth = 224; // w-56 = 14rem = 224px
-  const popoverHeight = popover.offsetHeight || 120;
-  const gap = 4;
-
-  let left = rect.left + rect.width / 2 - popoverWidth / 2;
-  let top = rect.bottom + gap;
-
-  const viewportWidth = window.innerWidth;
-  if (left < 8) left = 8;
-  if (left + popoverWidth > viewportWidth - 8) left = viewportWidth - popoverWidth - 8;
-
-  const { height, insetTop, insetBottom } = readViewport();
-  if (top + popoverHeight > height - insetBottom - 8) {
-    top = rect.top - popoverHeight - gap;
-  }
-
-  // Final clamp: don't go above viewport
-  if (top < insetTop + 8) top = insetTop + 8;
-
-  popover.style.position = 'fixed';
-  popover.style.inset = 'unset';
-  popover.style.margin = '0';
-  popover.style.top = `${top}px`;
-  popover.style.left = `${left}px`;
+function markMatchingAmounts({ popover, input }: ActiveEdit): void {
+  const typed = stripAmountFormatting(input.value, budgetCurrency());
+  popover.querySelectorAll<HTMLElement>('[data-past-amount]').forEach((button) => {
+    button.ariaPressed = String(matchesAmount(typed, button.dataset.pastAmount ?? ''));
+  });
 }
 
-// =============================================================================
-// =============================================================================
+function renderPastSpending(popover: HTMLElement, choices: PastSpendingChoice[]): void {
+  const template = popover.querySelector<HTMLTemplateElement>('[data-past-spending-template]');
+  const buttons = choices.map(({ label, amount, text }) => {
+    const button = template!.content.cloneNode(true) as DocumentFragment;
+    button.querySelector<HTMLElement>('[data-past-amount]')!.dataset.pastAmount = amount;
+    button.querySelector('[data-past-label]')!.textContent = label;
+    button.querySelector('[data-past-text]')!.textContent = text;
+    return button;
+  });
+  const list = popover.querySelector<HTMLElement>('[data-past-spending-list]')!;
+  list.replaceChildren(...buttons);
+  list.hidden = choices.length === 0;
+  popover.querySelector('[data-past-spending-hint]')!.textContent = choices.length
+    ? PAST_SPENDING_HINT
+    : NO_HISTORY_HINT;
+}
 
-let popoverCounter = 0;
-
-/**
- * Open a popover for editing a budget amount.
- *
- * Creates a popover element positioned below the edit icon button with an input
- * field and Save/Cancel buttons. Only one popover can be open at a time.
- */
 function openEditPopover(trigger: HTMLElement, categoryId: string): void {
-  // Prevent concurrent edits
-  if (activeEditCategoryId !== null) {
-    addToast('Please save or cancel the current edit first.', 'info');
-    return;
-  }
-
-  const rawAmount = trigger.dataset.budgetRaw || '0';
-  const budgetId = getBudgetIdForCategory(categoryId);
-
-  if (!budgetId) {
+  cancelEditMode();
+  const popover = document.querySelector<HTMLElement>('[data-budget-edit-popover]');
+  const input = popover?.querySelector<HTMLInputElement>('[data-amount-input]');
+  const row = budgetRow(categoryId);
+  const budgetId = budgetIdOf(categoryId);
+  if (!popover || !input || !row || !budgetId) {
     addToast('Could not find budget to edit. Try refreshing the page.', 'error');
     return;
   }
 
-  activeEditCategoryId = categoryId;
-  activeTrigger = trigger;
+  popover.querySelector('label')!.textContent = `${row.dataset.categoryName} budget`;
+  renderPastSpending(popover, JSON.parse(row.dataset.pastSpending ?? '[]'));
+  input.value = formatStoredAmount(trigger.dataset.budgetRaw || '0', budgetCurrency());
 
-  const popoverId = `budget-edit-popover-${++popoverCounter}`;
-  const inputId = `budget-edit-input-${popoverCounter}`;
-
-  const popover = document.createElement('div');
-  popover.id = popoverId;
-  popover.setAttribute('popover', 'auto');
-  popover.setAttribute('role', 'dialog');
-  popover.setAttribute('aria-label', 'Edit budget amount');
-  popover.className = 'bg-surface border border-edge rounded-xl shadow-xl p-3 m-0 w-56';
-  popover.dataset.budgetPopover = 'true';
-
-  const label = document.createElement('label');
-  label.className = 'text-xs font-bold text-ink-muted uppercase tracking-widest mb-1.5 block';
-  label.textContent = 'Budget Amount';
-  label.htmlFor = inputId;
-
-  const input = document.createElement('input');
-  configureAmountInputElement(input, {
-    id: inputId,
-    value: rawAmount,
-    currency: getBudgetCurrency(),
-    className: 'input input-sm w-full text-right font-bold rounded-lg',
-    ariaLabel: 'Budget amount',
-  });
-  input.dataset.inlineEditInput = 'true';
-
-  activeFormatter = attachAmountFormatter(input, getBudgetCurrency());
-
-  const btnRow = document.createElement('div');
-  btnRow.className = 'flex items-center gap-2 mt-2';
-
-  const saveBtn = document.createElement('button');
-  saveBtn.type = 'button';
-  saveBtn.className = 'button button-xs button-accent min-h-11 rounded-lg font-bold flex-1';
-  saveBtn.textContent = 'Save';
-  saveBtn.dataset.inlineEditSave = 'true';
-
-  const cancelBtn = document.createElement('button');
-  cancelBtn.type = 'button';
-  cancelBtn.className = 'button button-xs button-ghost min-h-11 rounded-lg font-bold flex-1';
-  cancelBtn.textContent = 'Cancel';
-  cancelBtn.dataset.inlineEditCancel = 'true';
-
-  btnRow.appendChild(saveBtn);
-  btnRow.appendChild(cancelBtn);
-
-  popover.appendChild(label);
-  popover.appendChild(input);
-  popover.appendChild(btnRow);
-
-  document.body.appendChild(popover);
-  activePopover = popover;
-
-  // Feature-detect Popover API; fall back to manual visibility if unsupported
-  if (typeof popover.showPopover === 'function') {
-    popover.showPopover();
-  } else {
-    popover.removeAttribute('popover');
-    popover.style.display = 'block';
-  }
-
-  // Position using getBoundingClientRect (cross-browser)
-  positionPopover(popover, trigger);
-
+  const listeners = new AbortController();
+  const edit: ActiveEdit = {
+    popover,
+    input,
+    trigger,
+    categoryId,
+    budgetId,
+    formatter: attachAmountFormatter(input, budgetCurrency()),
+    listeners,
+  };
+  activeEdit = edit;
+  setSaving(edit, false);
+  showError(edit, '');
+  markMatchingAmounts(edit);
+  popover.showPopover();
+  positionPopover(edit);
   input.focus();
   input.select();
 
-  saveBtn.addEventListener('click', () => {
-    handleSave(budgetId, input.value, categoryId);
-  });
+  const { signal } = listeners;
+  const reposition = () => positionPopover(edit);
+  window.addEventListener('resize', reposition, { signal });
+  window.visualViewport?.addEventListener('resize', reposition, { signal });
+  input.addEventListener(
+    'input',
+    () => {
+      showError(edit, '');
+      markMatchingAmounts(edit);
+    },
+    { signal }
+  );
+  popover.addEventListener('click', (event) => handlePopoverClick(edit, event), { signal });
+  popover.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Enter' && event.target === input) {
+        event.preventDefault();
+        void save(edit);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelEditMode();
+      }
+    },
+    { signal }
+  );
+  popover.addEventListener(
+    'toggle',
+    (event) => {
+      if (event.newState === 'closed' && !popover.matches(':popover-open')) cancelEditMode();
+    },
+    { signal }
+  );
+}
 
-  cancelBtn.addEventListener('click', () => {
+function handlePopoverClick(edit: ActiveEdit, event: MouseEvent): void {
+  const button = (event.target as Element).closest<HTMLButtonElement>('button');
+  if (!button) return;
+  if (button.hasAttribute('data-inline-edit-cancel')) {
     cancelEditMode();
-  });
-
-  input.addEventListener('keydown', (e: KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleSave(budgetId, input.value, categoryId);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      cancelEditMode();
-    }
-  });
-
-  // Handle popover auto-dismiss (click outside)
-  popover.addEventListener('toggle', ((e: ToggleEvent) => {
-    if (e.newState === 'closed' && activePopover === popover) {
-      // Use cancelEditMode to properly clean up all state including activeTrigger
-      cancelEditMode();
-    }
-  }) as EventListener);
-}
-
-function cleanupPopover(): void {
-  // Null reference first to prevent re-entrant calls from toggle event
-  const popover = activePopover;
-  activePopover = null;
-  activeEditCategoryId = null;
-  activeTrigger = null;
-
-  if (activeFormatter) {
-    activeFormatter.cleanup();
-    activeFormatter = null;
-  }
-
-  if (popover) {
-    try {
-      if (typeof popover.hidePopover === 'function') popover.hidePopover();
-    } catch {
-      // Already hidden or popover API unsupported
-    }
-    popover.remove();
+  } else if (button.hasAttribute('data-inline-edit-save')) {
+    void save(edit);
+  } else if (button.dataset.pastAmount !== undefined) {
+    edit.input.value = formatStoredAmount(button.dataset.pastAmount, budgetCurrency());
+    showError(edit, '');
+    markMatchingAmounts(edit);
   }
 }
 
-/**
- * Cancel edit mode and close the popover.
- *
- * Exported so the page orchestrator can call it when DOM is replaced
- * (e.g., after budget-updated refresh), preventing orphaned edit state.
- */
 export function cancelEditMode(): void {
-  const triggerToFocus = activeTrigger;
-  cleanupPopover();
-
-  // Return focus to the trigger element so keyboard users don't lose position
-  triggerToFocus?.focus();
+  const edit = activeEdit;
+  if (!edit) return;
+  activeEdit = null;
+  edit.listeners.abort();
+  edit.formatter.cleanup();
+  const focused = document.activeElement;
+  const returnFocus = focused === document.body || edit.popover.contains(focused);
+  if (edit.popover.matches(':popover-open')) edit.popover.hidePopover();
+  if (returnFocus) edit.trigger.focus();
 }
 
-async function handleSave(budgetId: string, value: string, categoryId: string): Promise<void> {
-  const strippedValue = stripAmountFormatting(value, getBudgetCurrency());
-  const validation = validateBudgetAmount(strippedValue);
-  if (!validation.valid) {
-    addToast(validation.error || 'Invalid budget amount', 'error');
+function setSaving({ popover }: ActiveEdit, saving: boolean): void {
+  popover
+    .querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button')
+    .forEach((control) => (control.disabled = saving));
+  popover.querySelector('[data-inline-edit-save]')!.textContent = saving ? 'Saving...' : 'Save';
+}
+
+function refuse(edit: ActiveEdit, message: string): void {
+  showError(edit, message);
+  positionPopover(edit);
+  edit.input.focus();
+}
+
+async function save(edit: ActiveEdit): Promise<void> {
+  const { budgetId, categoryId } = edit;
+  const amount = stripAmountFormatting(edit.input.value, budgetCurrency());
+  const { valid, error = '' } = validateBudgetAmount(amount);
+  if (!valid) {
+    refuse(edit, error);
     return;
   }
 
-  const saveBtn = activePopover?.querySelector(
-    '[data-inline-edit-save]'
-  ) as HTMLButtonElement | null;
-  const input = activePopover?.querySelector('[data-inline-edit-input]') as HTMLInputElement | null;
-  const cancelBtnEl = activePopover?.querySelector(
-    '[data-inline-edit-cancel]'
-  ) as HTMLButtonElement | null;
-
-  if (saveBtn) {
-    saveBtn.disabled = true;
-    saveBtn.textContent = 'Saving...';
-  }
-  if (input) input.disabled = true;
-  if (cancelBtnEl) cancelBtnEl.disabled = true;
-
+  setSaving(edit, true);
   try {
     const response = await csrfFetch(`/api/budgets/${budgetId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ budget_amount: strippedValue }),
+      body: JSON.stringify({ budget_amount: amount }),
     });
-
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error((errorData as { message?: string }).message || 'Failed to update budget');
+      throw new Error(refusalReason(await response.json().catch(() => null)));
     }
-
-    addToast('Budget updated successfully!', 'success');
-
-    cancelEditMode();
-
-    // Dispatch event for page orchestrator to refresh all partials
-    document.dispatchEvent(
-      new CustomEvent('budget-updated', {
-        detail: { categoryId, budgetId, budgetAmount: strippedValue },
-      })
-    );
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to update budget';
-    addToast(message, 'error');
-
-    cancelEditMode();
+    const message = err instanceof Error ? err.message : SAVE_FAILED;
+    if (activeEdit !== edit) {
+      addToast(message, 'error');
+      return;
+    }
+    setSaving(edit, false);
+    refuse(edit, message);
+    return;
   }
+
+  addToast('Budget updated successfully!', 'success');
+  if (activeEdit === edit) cancelEditMode();
+  document.dispatchEvent(
+    new CustomEvent('budget-updated', { detail: { categoryId, budgetId, budgetAmount: amount } })
+  );
 }
 
-// =============================================================================
-// =============================================================================
+function handleEditableClick(event: Event): void {
+  const trigger = (event.target as HTMLElement).closest<HTMLElement>('[data-budget-editable]');
+  const categoryId = trigger?.dataset.budgetEditable;
+  if (!trigger || !categoryId) return;
+  event.stopPropagation();
+  openEditPopover(trigger, categoryId);
+}
 
-/**
- * Set up click handlers on all `[data-budget-editable]` elements.
- *
- * Uses event delegation on the budget container for efficiency
- * and to handle dynamically injected content.
- */
 export function setupInlineEditHandlers(): void {
-  const container = document.querySelector('[data-budget-container]');
-  if (!container) return;
-
-  // Remove previous listener to prevent duplicates
-  container.removeEventListener('click', handleEditableClick);
-  container.removeEventListener('keydown', handleEditableKeydown);
-
-  container.addEventListener('click', handleEditableClick);
-  container.addEventListener('keydown', handleEditableKeydown);
+  budgetContainer()?.addEventListener('click', handleEditableClick);
 }
 
-function handleEditableClick(e: Event): void {
-  const target = (e.target as HTMLElement).closest('[data-budget-editable]') as HTMLElement | null;
-  if (!target) return;
-
-  const categoryId = target.dataset.budgetEditable;
-  if (!categoryId) return;
-
-  e.stopPropagation();
-  openEditPopover(target, categoryId);
-}
-
-function handleEditableKeydown(e: Event): void {
-  const keyEvent = e as KeyboardEvent;
-  if (keyEvent.key !== 'Enter' && keyEvent.key !== ' ') return;
-
-  const target = (keyEvent.target as HTMLElement).closest(
-    '[data-budget-editable]'
-  ) as HTMLElement | null;
-  if (!target) return;
-
-  const categoryId = target.dataset.budgetEditable;
-  if (!categoryId) return;
-
-  keyEvent.preventDefault();
-  keyEvent.stopPropagation();
-  openEditPopover(target, categoryId);
-}
-
-/**
- * Clean up inline edit state.
- * Call when the page is being torn down (Astro page transition).
- */
 export function cleanupInlineEdit(): void {
   cancelEditMode();
-
-  const container = document.querySelector('[data-budget-container]');
-  if (container) {
-    container.removeEventListener('click', handleEditableClick);
-    container.removeEventListener('keydown', handleEditableKeydown);
-  }
+  budgetContainer()?.removeEventListener('click', handleEditableClick);
 }
 
-document.addEventListener('astro:before-swap', () => {
-  cancelEditMode();
-});
+document.addEventListener('astro:before-swap', cancelEditMode);
