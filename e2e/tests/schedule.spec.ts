@@ -336,6 +336,28 @@ test('Thousands is remembered, and a holding shows its terms from the keyboard',
   await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeVisible();
 });
 
+test('A group collapses and the month sheet moves one month after visiting both tabs', async ({
+  page,
+  holding,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/schedule?year=${YEAR}`);
+  await page.getByTestId('schedule-tab-expenses').click();
+  await expect(page.getByTestId('schedule-expenses-page')).toBeVisible();
+  await page.getByTestId('schedule-tab-income').click();
+
+  const toggle = page.locator('[data-schedule-group-toggle="government_bond"]');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator(`[data-schedule-row="${holding.id}"]`)).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('[data-ribbon-index="3"]').click();
+  const sheet = page.locator('#schedule-month-sheet');
+  await sheet.locator('[data-month-sheet-step="1"]').click();
+  await expect(sheet.locator('[data-month-sheet-title]')).toHaveText(`May ${YEAR}`);
+});
+
 test('An override changes the cell and the totals, and reset restores them', async ({
   page,
   holding,

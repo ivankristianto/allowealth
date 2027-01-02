@@ -1,5 +1,5 @@
 import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
-import { eq, and, gte, lte, sql, inArray, or, isNull } from 'drizzle-orm';
+import { asc, eq, and, gte, lte, sql, inArray, or, isNull } from 'drizzle-orm';
 import { sumAmount } from './base/money-sql';
 import { calculateBudgetStatus } from '@/lib/budget/alerts';
 import { nanoid } from 'nanoid';
@@ -116,6 +116,27 @@ export interface CategoryTrendData {
   months: { month: number; year: number; month_name: string }[];
   categories: CategoryTrendRow[];
 }
+
+export interface PastMonthSpending {
+  year: number;
+  month: number;
+  byCategory: Record<string, string>;
+}
+
+const PAST_SPENDING_MONTHS = 3;
+
+interface CategorySpendingRow {
+  bucket: number | null;
+  category_id: string;
+  total: string;
+}
+
+const monthWindow = ({ year, month }: { year: number; month: number }) => ({
+  year,
+  month,
+  start: new Date(year, month - 1, 1),
+  end: new Date(year, month, 0, 23, 59, 59),
+});
 
 export class BudgetService {
   /** Max rows per INSERT sized for the former D1 target's 100 bound-parameter limit (9 × 10 cols = 90 params for copyBudgets which has 10 bound fields) */
@@ -348,25 +369,10 @@ export class BudgetService {
     currency: Currency,
     periods: Array<{ year: number; month: number }>
   ): Promise<BudgetSummary[]> {
-    const windows = periods.map(({ year, month }) => ({
-      year,
-      month,
-      // Same local-time bounds as fetchMonthlyOverviewFromDb, so each month buckets identically.
-      start: new Date(year, month - 1, 1),
-      end: new Date(year, month, 0, 23, 59, 59),
-    }));
+    const windows = periods.map(monthWindow);
     const monthIndex = (year: number, month: number) => year * 12 + month;
     const indexes = windows.map((w) => monthIndex(w.year, w.month));
     const budgets = this.schema.budgets;
-    const tx = this.schema.transactions;
-    const toSeconds = (date: Date) => Math.floor(date.getTime() / 1000);
-    const bucket = sql<number>`CASE ${sql.join(
-      windows.map(
-        (w, i) =>
-          sql`WHEN ${tx.transaction_date} BETWEEN ${toSeconds(w.start)} AND ${toSeconds(w.end)} THEN ${i}`
-      ),
-      sql` `
-    )} END`;
 
     const [periodBudgets, spending] = await Promise.all([
       this.db.query.budgets.findMany({
@@ -377,22 +383,7 @@ export class BudgetService {
         ),
         with: { category: true },
       }),
-      (this.db as any)
-        .select({ bucket, category_id: tx.category_id, total: sumAmount(tx.amount) })
-        .from(tx)
-        .where(
-          and(
-            eq(tx.workspace_id, workspaceId),
-            eq(tx.type, 'expense'),
-            eq(tx.currency, currency),
-            gte(tx.transaction_date, new Date(Math.min(...windows.map((w) => w.start.getTime())))),
-            lte(tx.transaction_date, new Date(Math.max(...windows.map((w) => w.end.getTime())))),
-            sql`${tx.deleted_at} IS NULL`
-          )
-        )
-        .groupBy(bucket, tx.category_id) as Promise<
-        Array<{ bucket: number | null; category_id: string; total: string }>
-      >,
+      this.fetchCategorySpending(workspaceId, currency, windows),
     ]);
 
     return windows.map((w, i) => {
@@ -409,6 +400,89 @@ export class BudgetService {
       }
       return this.summarizeMonth(expenseBudgets, spentByCategory, new Map());
     });
+  }
+
+  private async fetchCategorySpending(
+    workspaceId: string,
+    currency: Currency,
+    windows: Array<ReturnType<typeof monthWindow>>
+  ): Promise<CategorySpendingRow[]> {
+    const tx = this.schema.transactions;
+    const toSeconds = (date: Date) => Math.floor(date.getTime() / 1000);
+    const bucket = sql<number>`CASE ${sql.join(
+      windows.map(
+        (w, i) =>
+          sql`WHEN ${tx.transaction_date} BETWEEN ${toSeconds(w.start)} AND ${toSeconds(w.end)} THEN ${i}`
+      ),
+      sql` `
+    )} END`;
+
+    return (this.db as any)
+      .select({ bucket, category_id: tx.category_id, total: sumAmount(tx.amount) })
+      .from(tx)
+      .where(
+        and(
+          eq(tx.workspace_id, workspaceId),
+          eq(tx.type, 'expense'),
+          eq(tx.currency, currency),
+          gte(tx.transaction_date, new Date(Math.min(...windows.map((w) => w.start.getTime())))),
+          lte(tx.transaction_date, new Date(Math.max(...windows.map((w) => w.end.getTime())))),
+          sql`${tx.deleted_at} IS NULL`
+        )
+      )
+      .groupBy(bucket, tx.category_id);
+  }
+
+  async getPastSpending(
+    workspaceId: string,
+    year: number,
+    month: number,
+    currency: Currency,
+    perf?: PerfCollector
+  ): Promise<PastMonthSpending[]> {
+    return cacheOrFetch(
+      CacheKeys.budgetPastSpending(workspaceId, year, month, currency),
+      { ttl: 3600, tags: [CacheTags.workspace(workspaceId)] },
+      () =>
+        trackQuery('BudgetService.getPastSpending', perf, () =>
+          this.fetchPastSpendingFromDb(workspaceId, year, month, currency)
+        ),
+      perf
+    );
+  }
+
+  private async fetchPastSpendingFromDb(
+    workspaceId: string,
+    year: number,
+    month: number,
+    currency: Currency
+  ): Promise<PastMonthSpending[]> {
+    const windows = Array.from({ length: PAST_SPENDING_MONTHS }, (_, i) => {
+      const date = new Date(year, month - 2 - i, 1);
+      return monthWindow({ year: date.getFullYear(), month: date.getMonth() + 1 });
+    });
+    const tx = this.schema.transactions;
+    const [spending, earliest] = await Promise.all([
+      this.fetchCategorySpending(workspaceId, currency, windows),
+      this.db.query.transactions.findFirst({
+        columns: { transaction_date: true },
+        where: and(eq(tx.workspace_id, workspaceId), isNull(tx.deleted_at)),
+        orderBy: asc(tx.transaction_date),
+      }),
+    ]);
+    if (!earliest) return [];
+
+    return windows
+      .map((w, i) => ({
+        ...w,
+        byCategory: Object.fromEntries(
+          spending
+            .filter((row) => row.bucket === i && row.category_id)
+            .map((row) => [row.category_id, String(row.total)])
+        ),
+      }))
+      .filter((w) => w.end >= earliest.transaction_date)
+      .map(({ year, month, byCategory }) => ({ year, month, byCategory }));
   }
 
   async getBudgetHistory(

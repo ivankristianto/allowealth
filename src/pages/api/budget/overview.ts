@@ -142,8 +142,21 @@ export const GET: APIRoute = async (context) => {
       // The former selector is an alias for the ledger fragment only.
       const includeTable = partial === 'all' || partial === 'table' || partial === 'cards';
       if (includeTable) {
+        const pastSpending = await budgetService.getPastSpending(
+          auth.workspaceId,
+          year,
+          month,
+          selectedCurrency,
+          perf
+        );
         parts.table = await container.renderToString(BudgetTable, {
-          props: { budgets: budgetData.categories, currency: selectedCurrency, month, year },
+          props: {
+            budgets: budgetData.categories,
+            pastSpending,
+            currency: selectedCurrency,
+            month,
+            year,
+          },
         });
       }
 

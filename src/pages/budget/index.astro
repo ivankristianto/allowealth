@@ -21,6 +21,7 @@ import BudgetImportModal from '@components/organisms/BudgetImportModal.astro';
 import InitializeBudgetsModal from '@components/organisms/InitializeBudgetsModal.astro';
 import BudgetCategoryPanel from '@components/organisms/BudgetCategoryPanel.astro';
 import BudgetTable from '@components/organisms/BudgetTable.astro';
+import BudgetEditPopover from '@components/molecules/BudgetEditPopover.astro';
 import IslandRegion from '@components/atoms/IslandRegion.astro';
 
 // Partials for Interactive Page Architecture
@@ -33,6 +34,7 @@ import {
   categoryService,
   workspaceMetaService,
   type BudgetSummary as BudgetSummaryType,
+  type PastMonthSpending,
 } from '@/services';
 import { getCopyBudgetAvailability } from '@/lib/utils/budget-copy';
 import { getMonthName } from '@/lib/utils/date';
@@ -98,16 +100,26 @@ if (hasInvalidParams) {
 }
 
 let budgetData: BudgetSummaryType | null = null;
+let pastSpending: PastMonthSpending[] = [];
 let error: string | null = null;
 
 try {
-  budgetData = await budgetService.getMonthlyOverview(
-    user.workspaceId,
-    selectedYear,
-    selectedMonth,
-    selectedCurrency,
-    Astro.locals.perf
-  );
+  [budgetData, pastSpending] = await Promise.all([
+    budgetService.getMonthlyOverview(
+      user.workspaceId,
+      selectedYear,
+      selectedMonth,
+      selectedCurrency,
+      Astro.locals.perf
+    ),
+    budgetService.getPastSpending(
+      user.workspaceId,
+      selectedYear,
+      selectedMonth,
+      selectedCurrency,
+      Astro.locals.perf
+    ),
+  ]);
 } catch (err) {
   logError('Error fetching budget data', err);
   error = err instanceof Error ? err.message : 'Failed to fetch budget data';
@@ -269,6 +281,7 @@ const copyDisabledTooltip =
               {budgetData && (
                 <BudgetTable
                   budgets={budgetData.categories}
+                  pastSpending={pastSpending}
                   currency={selectedCurrency}
                   month={selectedMonth}
                   year={selectedYear}
@@ -311,6 +324,8 @@ const copyDisabledTooltip =
   />
 
   <CategoryDrillDownModal id="budget-category-drilldown-modal" />
+
+  <BudgetEditPopover currency={selectedCurrency} />
 
   {uninitializedCategories.length > 0 && (
     <InitializeBudgetsModal

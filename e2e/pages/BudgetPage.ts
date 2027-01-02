@@ -66,7 +66,7 @@ export class BudgetPage extends BasePage {
 
     await budgetEditButton.click();
 
-    const input = this.page.locator('[data-inline-edit-input]');
+    const input = this.page.locator('#budget-edit-amount');
     await expect(input).toBeVisible({ timeout: 10000 });
 
     await input.clear();
