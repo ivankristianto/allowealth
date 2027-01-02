@@ -47,7 +47,8 @@ src/
 │       ├── index.mdx              # Homepage
 │       ├── changelog.mdx          # What's new, by version
 │       ├── end-users/             # Guides for people who use the app
-│       ├── admins/                # Guides for people who run a server
+│       ├── self-host*.md          # Guides for people who run a server
+│       ├── admins/                # Release procedure
 │       ├── developers/            # Developer guides
 │       └── reference/             # Reference documentation
 ├── assets/

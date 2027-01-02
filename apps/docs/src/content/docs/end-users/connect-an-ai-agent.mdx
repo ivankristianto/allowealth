@@ -1,8 +1,6 @@
 ---
 title: Connect an AI agent
 description: Let Claude or another assistant read your numbers or add expenses, with only the access you choose.
-sidebar:
-  label: Connect an AI agent
 audience:
   - user
 ---
@@ -10,34 +8,54 @@ audience:
 import Screen from '../../../components/Screen.astro';
 import { Steps } from '@astrojs/starlight/components';
 
-For anyone who uses an AI assistant and wants to ask it "How much is left for groceries?" or tell it "Add lunch, 48.000, cash". You give the assistant an address and a token. The token decides what it may do.
+Ask your AI assistant "How much is left for groceries?" or tell it "Add lunch, 48.000, cash". You give it an address and a secret key, called an app password. You choose what it may do.
 
 ## What you need
 
+- **An assistant that can use MCP.** MCP is a standard way for an assistant to use an app. Claude can. ChatGPT [cannot connect yet](#chatgpt).
 - **The address:** your Allowealth address with `/api/mcp` at the end, such as `https://money.example.com/api/mcp`.
-- **A token** from **Settings → Apps & API access**. There are two kinds:
-  - **App password:** works until the expiry you choose. You can limit what it changes. This is the better choice for most people.
-  - **Sign-in token:** works for 24 hours, or until you sign out of the browser where you made it. You choose its permissions, but it has no limits.
+- **An app password.** You make it in the next step.
 
-Treat a token like a password. Do not paste it into a chat.
+Through this address, an assistant can read your data and add expenses and income. It can never edit or delete there.
+
+Scripts can also use plain web requests, called REST. See [REST for scripts and agents](/reference/ai-agent-rest/). If you do not write scripts, ignore that page.
 
 ## Make an app password
 
 <Steps>
 
-1. Open **Settings → Apps & API access**. Next to **App Passwords**, press **Create**. If you signed in more than 15 minutes ago, you sign in again first.
+1. Open **Settings → Apps & API access**. Next to **App Passwords**, press **Create**. You may have to sign in again first.
 2. Give it a name you will recognize, such as "Budget helper".
-3. Choose the access, and limits if it may add or change things. See [Choose what it may do](#choose-what-it-may-do).
+3. Choose the access:
+   - **To ask questions only:** **Read only**.
+   - **To add expenses too:** **Custom**, then tick **Add transactions**, **Read accounts** and **Read categories**. Tick **Read budgets** to ask about budgets.
 4. Choose when it expires. 90 days is already selected.
-5. Press **Create** and copy the token. It is shown once.
+5. Press **Create** and copy the password. You see it once.
 
 </Steps>
+
+Do not paste it into a chat.
+
+**Read and write** is more than most need. A script with this access can also change and delete transactions.
+
+### Limits
+
+<Screen
+  name="agent-limits"
+  alt="The Limits part of the Create app password form on a phone. Only these categories is ticked, with Dine Out and Food and Groceries chosen. Only its own transactions is ticked too, and it expires after 90 days."
+  caption="This one may only use two categories, and change only what it added."
+/>
+
+- **Only these categories:** it can add entries only in the categories you tick. Transfers are refused.
+- **Only its own transactions:** a script can change or delete only what it added itself.
+
+Limits do not hide anything. The assistant still reads the whole workspace.
 
 ## Give it to your assistant
 
 ### Claude Code
 
-Run this with your own address and token:
+Run this with your own address and app password:
 
 ```bash
 claude mcp add --transport http allowealth \
@@ -49,69 +67,30 @@ Then `claude mcp list` should say **Connected**.
 
 ### Claude on the web and desktop
 
-Add a custom connector with your address. Choose **API key** as the sign-in method, paste the app password, and send it as **Authorization: Bearer**. Your Allowealth must be reachable from the internet over HTTPS. On a team plan, everyone who uses the connector gets your access. The steps are in [Anthropic's guide](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp). We have not tried this one ourselves.
+Your Allowealth must be reachable from the internet, with an address that starts with `https`.
+
+Add a custom connector with your address. Choose **API key**, paste the app password, and send it as **Authorization: Bearer**. [Anthropic's guide](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp) has the steps. We have not tried this one ourselves.
+
+On a team plan, everyone who uses it gets your access.
 
 ### ChatGPT
 
-ChatGPT has no place to paste a token. [OpenAI's guide](https://developers.openai.com/api/docs/guides/developer-mode) lists only OAuth sign-in or no sign-in, and Allowealth does not accept either from ChatGPT. So the ChatGPT website cannot connect today. The **ChatGPT** button in Allowealth only makes a sign-in token.
+The ChatGPT website cannot connect today, because it has no place to paste an app password.
 
 ### Another assistant
 
-It works if the assistant lets you enter an MCP address and an `Authorization` header. The header is `Bearer`, a space, then the token.
-
-For a script, or an agent that sends plain web requests, see [Connect an AI agent over REST](/reference/ai-agent-rest/).
-
-## Use a sign-in token instead
-
-<Steps>
-
-1. In **Settings → Apps & API access**, under **Connected apps**, press **Claude Desktop**, **ChatGPT** or **Generic MCP Client**. The name is only a label.
-2. Only reading starts ticked. Tick what the assistant may add, change or delete. Permissions marked **Opt-in** reach further, and one of them only reads: the list of members with their email addresses.
-3. Press **Authorize** and copy the token. Use it like an app password.
-
-</Steps>
-
-If you land on Home instead of the permissions page, the person who runs Allowealth has to [set up connected apps](/admins/onboarding/#step-3-configure-security) first.
-
-Connecting the same name again makes a new token and stops the old one. A sign-in token works only at the MCP address, not over REST.
-
-## Choose what it may do
-
-- **It only answers questions:** choose **Read only**.
-- **It also adds expenses:** choose **Custom** and tick **Add transactions**, **Read accounts** and **Read categories**. Add **Read budgets** if it should also answer budget questions.
-- **Read and write** is broader. Over REST it can also change and delete transactions, change bills and mark them paid.
-
-Through the MCP address, an assistant can read your data and add expenses and income. It cannot edit or delete there, whatever you ticked.
-
-### Limits
-
-<Screen
-  name="agent-limits"
-  alt="The Limits part of the Create app password form on a phone. Only these categories is ticked, with Dine Out and Food and Groceries chosen. Only its own transactions is ticked too, and it expires after 90 days."
-  caption="This one may only use two categories, and change only what it added."
-/>
-
-- **Only these categories:** it can add or change entries only in the categories you tick. Transfers are refused.
-- **Only its own transactions:** over REST, it can edit or delete only entries it added itself.
-
-Limits do not hide anything. The assistant still reads everything its permissions allow, for the whole workspace and not only your own accounts.
-
-## What it can never do
-
-No token can:
-
-- change your password, passkeys or two-step verification
-- make or change app passwords
-- invite or remove people
-- change the workspace name, currencies or timezone
-- import a file or read your security activity
-- move real money. Allowealth keeps records and has no connection to your bank.
+Look for a place to enter an MCP address and a header. The header is `Authorization`. Its value is `Bearer`, a space, then the app password.
 
 ## What the company behind it sees
 
-What the assistant reads leaves Allowealth and goes to the assistant. If it runs on a company's servers, that company receives it: account names, balances, amounts, dates and descriptions. What happens to it there depends on that company's terms and your settings with them. Allowealth cannot take it back.
+What the assistant reads leaves Allowealth. The company behind it receives your account names, balances, amounts, dates and descriptions. Its own terms decide what happens to them. Allowealth cannot take them back.
 
-Give it only the permissions it needs for your question.
+## What it can never do
+
+- change your password, passkeys or two-step verification
+- make another app password
+- invite or remove people
+- move real money. Allowealth has no connection to your bank.
 
 ## See what it did
 
@@ -121,14 +100,28 @@ Give it only the permissions it needs for your question.
   caption="Three expenses added, and one refused because of its limits."
 />
 
-In **Settings → Apps & API access**, press **Activity** next to the token (on a phone, the clock icon next to an app password). You see what it added or changed, and what was refused. Reading is not listed. For an app password, **Last used** shows the day it last connected.
+In **Settings → Apps & API access**, press **Activity** next to the app password. On a phone it is the clock. You see what it added, and what was refused, but not what it read.
+
+## Edit an app password
+
+Press **Edit** next to it. You can change the name, the access and the limits. The password stays the same.
 
 ## Take access away
 
-Press **Revoke** next to the token (on a phone, the bin icon next to an app password). It stops working at its next request.
+Press **Revoke** next to it. On a phone it is the bin. It stops working at once.
 
-Signing out also ends the sign-in tokens you made in that browser since you signed in. It does **not** end app passwords, and neither does changing your password. Revoke those yourself.
+Signing out or changing your own password does **not** stop an app password. What the assistant added stays. Delete wrong entries in [Transactions](/end-users/transactions/#deleting-transactions).
 
-Entries the assistant added stay. Delete the wrong ones in [Transactions](/end-users/transactions/#deleting-transactions).
+## The Connected apps buttons
 
-To change an app password without making a new one, see [Edit an App Password](/end-users/profile-security/#edit-an-app-password).
+**Claude Desktop**, **ChatGPT** and **Generic MCP Client** make a key that works for 24 hours, or until you sign out. Press one, tick what it may do, and press **Authorize**. Do you land on Home instead? Then your server is not set up for these buttons. Use an app password.
+
+## If something looks wrong
+
+### The assistant cannot connect
+
+Check that the address ends in `/api/mcp`. Copy the app password again with `aw_pat_` at the start, and no spaces. Then check the **Expires** date in the list.
+
+### It can read but not add
+
+Press **Edit** next to the app password and tick **Add transactions**. If you set limits, check the categories.

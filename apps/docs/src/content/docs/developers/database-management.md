@@ -1,24 +1,17 @@
 ---
-title: Database Management
+title: Database management
 description: Backup, restore, migrate, and maintain the Allowealth SQLite database.
 draft: false
 head: []
-sidebar:
-  label: Database Management
-  order: 2
 audience:
   - developer
 ---
 
-The `aw db` CLI commands manage the supported Allowealth database targets:
+:::note
+These commands need the source code. The Docker image does not have them. To back up or restore a Docker server, see [Backup](/self-host/#backup) and [Restore](/self-host/#restore).
+:::
 
-- `sqlite`, for local development and for a self-hosted server
-
-## Supported Targets
-
-| Target   | Use Case            | Configuration                               |
-| -------- | ------------------- | ------------------------------------------- |
-| `sqlite` | Development, server | `DATABASE_URL`, `db/.dev.db` in development |
+The `aw db` commands work on the SQLite file that `DATABASE_URL` points at. In development that is `db/.dev.db`.
 
 ## Migrations
 
@@ -32,7 +25,7 @@ bun run aw db generate
 
 ### Apply migrations
 
-Apply pending migrations to the selected target:
+Apply pending migrations:
 
 ```bash
 bun run aw db migrate
@@ -48,11 +41,9 @@ Delete the SQLite file that `DATABASE_URL` points at, recreate the schema, and s
 bun run aw db reset --yes
 ```
 
-This command works only with the `sqlite` target.
-
 ### Wipe guard
 
-Every command that deletes a whole database (`aw db seed`, `reset`, `empty`, `drop`, `restore`, `aw demo reset`, and the `db:seed`, `db:reset`, `db:empty` and `docker:seed` scripts) runs the same check first:
+Some commands delete a whole database: `aw db seed`, `reset`, `empty`, `drop`, `restore` and `aw demo reset`. So do the scripts `db:seed`, `db:reset`, `db:empty` and `docker:seed`. They all run the same check first:
 
 - It prints the absolute path of the database it is about to change.
 - It refuses without `--yes`.
@@ -78,7 +69,7 @@ bun run aw db backup --output /path/to/backup.db
 
 ## Restore
 
-Restore checks the backup with `PRAGMA integrity_check`, writes it to a temp file next to the target, removes the target's stale `-wal` and `-shm` files and renames the temp file into place. A `.sql` dump is loaded into a fresh database, never into the populated one. Unless you pass `--no-backup`, it first saves a `pre-restore-<timestamp>.db` backup.
+Restore checks the backup with `PRAGMA integrity_check` and writes it to a temp file next to the target. It then removes the target's old `-wal` and `-shm` files and renames the temp file into place. A `.sql` dump is loaded into a fresh database, never into the populated one. Unless you pass `--no-backup`, it first saves a `pre-restore-<timestamp>.db` backup.
 
 Restore stops before replacing the target if the candidate contains no tables or a SQL dump leaves an open transaction.
 
@@ -186,5 +177,5 @@ bun run typecheck
 ## See also
 
 - [COMMANDS.md](https://github.com/ivankristianto/allowealth/blob/main/COMMANDS.md) - Complete CLI reference
-- [Database Migrations](/developers/database-migrations/) - Migration workflow and patterns
-- [Feature Workflow](/developers/feature-workflow/) - Implementation sequence for new features
+- [Database migrations](/developers/database-migrations/) - Migration workflow and patterns
+- [Feature workflow](/developers/feature-workflow/) - Implementation sequence for new features

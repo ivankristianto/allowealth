@@ -1,0 +1,79 @@
+---
+title: Transfers
+description: Move money between your own accounts, exchange currencies, and correct a transfer.
+audience:
+  - user
+---
+
+import Screen from '../../../components/Screen.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+A transfer moves money between two of your own accounts: to savings, to an e-wallet, or cash from a machine. The money stays yours, so it is not income or spending.
+
+To pay a credit card, use **Pay**. See [Credit cards](/end-users/credit-cards-and-transfers/#pay-a-bill).
+
+## Move money between accounts
+
+<Steps>
+
+1. Press the green plus button, or **New Transaction** on a computer.
+2. Choose **Transfer**.
+3. Enter the amount, then choose **From** and **To**.
+4. Press **Transfer**.
+
+</Steps>
+
+Both balances change. The transfer has today's date. To change the date, save it first, then edit it.
+
+Transfers are not in the Transactions list. Find them on the page of either account, or under **Recent Transactions** on Home.
+
+## Exchange currencies
+
+<Screen
+  name="exchange"
+  alt="The Transfer form on a phone with a dollar account and a rupiah account. Amount sent is 100 dollars, amount received is 1.630.000 rupiah, and the rate is below."
+  caption="Enter both amounts from your bank. The rate is worked out for you."
+/>
+
+Choose two accounts in different currencies. The form then asks for **Amount sent** and **Amount received**. Enter what really left and what really arrived. Allowealth works out the rate from those two. It does not look one up.
+
+## Edit or delete a transfer
+
+Open the transfer and choose **Edit** or **Delete**. Both accounts are corrected.
+
+Check the two balances afterwards. If you typed a new balance after the transfer, the correction still changes it.
+
+Three cases are different:
+
+- **A card:** if you entered its balance on the day of the transfer or later, that balance may stay. The form tells you.
+- **A transfer from a CSV file** never changed your bank balances, so deleting it does not either.
+- **A closed account** must be opened again first. See [Close an account](/end-users/accounts/#close-an-account).
+
+## Balance entered the same day
+
+Say you typed your bank balance today, and now you record a transfer of today. Was the money already gone when you typed it? Allowealth cannot know, so the form asks.
+
+- **Leave the box empty** if the money moved after you typed the balance. The balance changes.
+- **Tick the box** if your number already includes the money. The balance stays.
+
+Each account has its own box.
+
+## "Already in this balance"
+
+You may see this note in an account's balance history. It means the transfer did not change that balance, because your number already included the money.
+
+It appears when you ticked the box. It also appears when an app or AI agent added a transfer from before your last update.
+
+## If something looks wrong
+
+### The money moved twice
+
+You typed the new bank balance, then recorded the same transfer without ticking the box. Press the account, then **Update**, and enter the real balance.
+
+### I cannot find my transfer
+
+Open one of the two accounts and choose **Open account and transactions**. Then check the month.
+
+### I saved a transfer as an expense
+
+Delete the expense and add a transfer. Your budget is then right again.

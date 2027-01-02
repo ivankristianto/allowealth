@@ -1,17 +1,13 @@
 ---
-title: Commands Reference
-description: Common commands for development, testing, and deployment.
+title: Commands
+description: Commands for development, testing and the aw command line.
 draft: false
 head: []
-sidebar:
-  label: Commands
-  order: 1
 audience:
   - developer
-  - admin
 ---
 
-Quick reference for common tasks.
+Run these from the repository root. They need the source code: the Docker image does not have them.
 
 ## Development
 
@@ -55,36 +51,51 @@ bun run test:e2e          # E2E tests
 bun run test:e2e:ui       # E2E with UI
 ```
 
-## CLI
+## The `aw` command
 
 ```bash
 bun run aw --help
+bun run aw db --help
+```
 
-# Workspace
+| Group                                 | What it does                                                                                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `workspace`                           | `create`, `list`, `delete`, `invite` and `members`                                                                               |
+| `db`                                  | `migrate`, `generate`, `studio`, `docs`, `seed`, `seed-oauth-clients`, `reset`, `empty`, `drop`, `backup`, `restore` and `prune` |
+| `transactions`, `accounts`, `budgets` | `create`, `get`, `list`, `update` and `delete`                                                                                   |
+| `categories`, `account-categories`    | Manage budget and account categories                                                                                             |
+| `recurring`                           | `generate` the next payments of all active items                                                                                 |
+| `admin`                               | `create-super-admin`, `generate-email-key` and `generate-auth-secret`                                                            |
+| `demo`                                | `reset` to the demo data                                                                                                         |
+| `mcp`                                 | `start` the MCP server                                                                                                           |
+
+```bash
 bun run aw workspace create --name "Name" --email admin@example.com
-bun run aw workspace list
 bun run aw workspace invite --workspace-id <id> --email <email>
+bun run aw workspace members list --workspace-id <id>
+```
 
-# Resources
-bun run aw transactions create|get|list|update|delete
-bun run aw accounts create|get|list|update|delete
-bun run aw budgets create|get|list|update|delete
+Three groups have short names:
 
-# Aliases
-bun run aw tx add|show|ls|edit|rm
+```bash
+bun run aw tx  add|show|ls|edit|rm
 bun run aw acc add|show|ls|edit|rm
 bun run aw bdg set|show|ls|edit|rm
 ```
 
-## CLI options
+### Options
 
 ```bash
-# JSON output
+# Output for scripts
 bun run aw transactions list --workspace-id <id> --json
 
-# Skip confirmation
+# Skip the question before deleting
 bun run aw tx rm --workspace-id <id> --id <id> --yes
 ```
+
+- Commands that wipe a whole database need `--yes`. They also need `--force` when it holds users outside `@example.com`. See [Database management](/developers/database-management/#wipe-guard).
+- `workspace delete` asks for `--force` instead of `--yes`.
+- `--target sqlite` does nothing. Older scripts can still pass it.
 
 :::caution[⚠️ Caution]
 Do not run destructive commands (`db:empty`, forced deletes) against production without approval.

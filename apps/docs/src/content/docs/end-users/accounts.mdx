@@ -1,11 +1,6 @@
 ---
 title: Accounts
-description: Manage your financial accounts, track balances, and monitor net worth across liquid, non-liquid, and debt accounts.
-draft: false
-head: []
-sidebar:
-  label: Accounts
-  order: 7
+description: What you have and what you owe, which balances move by themselves, and how to correct one.
 audience:
   - user
 ---
@@ -13,9 +8,38 @@ audience:
 import { Steps } from '@astrojs/starlight/components';
 import Screen from '../../../components/Screen.astro';
 
-Accounts are the foundation of your financial tracking in Allowealth. They represent where your money lives and what you owe. By organizing accounts into classes, you can see a complete picture of your financial health.
+Accounts shows what you have and what you owe: bank accounts, cash, cards, loans and investments.
 
-## Overview of Accounts
+## Which balances move by themselves
+
+**Your bank balance does not change when you add an expense.** An expense counts in your budget, but the balance of a bank, cash or e-wallet account stays the same. Income does not change it either.
+
+Two things do change a balance:
+
+- a [transfer](/end-users/transfers/) between your accounts
+- anything you buy or pay on a [credit card](/end-users/credit-cards-and-transfers/)
+
+So once a week, update your bank, cash and e-wallet accounts. Once a month is enough for loans and investments.
+
+## Update a balance
+
+<Steps>
+
+1. Press the account, then **Update**.
+2. Enter the date and the balance your bank shows.
+3. Press **Update Value**.
+
+</Steps>
+
+<Screen
+  name="account-update"
+  alt="The Update Value form on a phone for the account BCA - 2332. It asks for the date, the new balance in rupiah and an optional note."
+  caption="Type the balance you see at your bank."
+/>
+
+You do not update a credit card this way. If what you owe is wrong, use **Set opening balance** in the card's details.
+
+## Read the page
 
 <Screen
   name="accounts"
@@ -23,109 +47,48 @@ Accounts are the foundation of your financial tracking in Allowealth. They repre
   caption="Accounts on a phone, with demo data."
 />
 
-Accounts are in four groups:
+**Net worth** is what you have (**Assets**) minus what you owe (**Debt**). Each currency has its own total. The list has four groups:
 
-- **Liquid Accounts**: Cash, bank accounts, and e-wallets that you can access immediately.
-- **Non-Liquid Accounts**: Investments like mutual funds, bonds, stocks, and cryptocurrency. An account in a category with no type of its own, such as Other, has a **Report as** choice: gold, insurance cash value or retirement. Reports and the FIRE allocation use it.
-- **Debt Accounts**: Credit cards and loans that represent your liabilities.
-- **Time Deposits**: Fixed-term deposits get their own section under Liquid, soonest maturity first. They count as assets but not as liquid money, so they are never offered for paying an expense.
+- **Liquid:** money you can spend today, such as a bank account, cash or an e-wallet.
+- **Time deposits:** money that stays at the bank until a fixed date.
+- **Debt:** credit cards and loans.
+- **Non-Liquid:** investments, such as bonds, funds, stocks and gold.
 
-### Net worth
+On a computer, a small line beside an account shows its last 12 months. Choose an earlier month at the top to see its balances. You cannot change them there.
 
-The line at the top has three totals in each currency:
-
-- **Net worth**: your assets minus your debt.
-- **Assets**: your liquid and non-liquid accounts and time deposits.
-- **Debt**: your cards and loans.
-
-### Time Navigation
-
-Use the month selector to look at earlier balances. Past months are read only. To change a balance, go back to the current month.
-
-## Add New Accounts
-
-### One account
+## Add an account
 
 <Steps>
 
 1. Open the **⋯** menu and choose **Add account**.
-2. Enter a clear **Account Name** (for example, "Joint checking").
-3. Choose an **Account Category**. It decides where the account shows in the list.
-4. Choose the **Currency**.
-5. Enter the current balance.
-6. Click **Register Account**.
+2. Enter a name, a category, the currency and today's balance. The category decides the group.
+3. Press **Register Account**.
 
 </Steps>
 
-### Several accounts
+**Add several accounts** in the same menu adds a few in one go. A deposit asks for more, and a bond has details you add afterwards. See [Deposits and bonds](/end-users/deposits-and-bonds/).
 
-<Steps>
+## Change an account
 
-1. Open the **⋯** menu and choose **Add several accounts**.
-2. For each account, enter the name, type, currency and balance.
-3. Use **Add Row** for more accounts.
-4. Save them all at once.
+Press the account, then **Edit**. You can change its name, category and owner. Press **Save Changes**.
 
-</Steps>
+<Screen
+  name="account-edit"
+  alt="The Edit Account form on a phone, with the account name, its category, the currency and the owner."
+  caption="The name, category and owner of an account."
+/>
 
-## Time Deposits
+To add your own category, open the **⋯** menu and choose **Account categories**, then **Add Category**. It has a name, a description if you want one, and a type: **Account** or **Liability**. A liability is money you owe.
 
-Add a time deposit with **Add account** and the **Time Deposit** category. The form then asks for its terms, and one save creates the account and its schedule:
+<Screen
+  name="account-categories"
+  alt="Account categories on a phone. Bank Account, Time Deposit, E-Wallet and others are marked System. Add Category is at the top."
+  caption="The categories marked System are always there."
+/>
 
-- **Amount placed**: the principal. Schedule uses it, so you do not enter it twice.
-- **Rate, % a year**: the rate as it lands in the bank.
-- **Placed on** and **Term**: 1, 3, 6 or 12 months, or a maturity date of your own.
-- **Interest paid**: at maturity or every month.
-- **Interest goes to**: the account the interest is paid into.
+## View balance history
 
-Each deposit row shows its rate, its maturity date and the days left. Once a deposit matures it moves to the top of the section with two actions:
-
-- **Roll over** records the interest for the term that ended and starts the next term on the same account. Payments already received stay on Schedule.
-- **Close deposit** records the interest, moves the balance to the account you choose as a transfer, and closes the deposit.
-
-## Bonds: value now, face value and what you paid
-
-A bond has three numbers:
-
-- **Value now** is the account's balance. It is the main number in the list and the only one in net worth. Update it when you have a new price.
-- **Face value** is the amount you get back at the end. The list shows it in small text when it differs from the value now.
-- **You paid** is the total you paid, without accrued interest.
-
-Open the bond and choose **Edit bond details** (or **Add bond details**) to enter them. Type what you paid as a total or as a percent of face, and the other one follows. [Schedule](/end-users/schedule/) uses the same details, and its payments come from the face value, never from the price.
-
-The details then show the value against what you paid, without coupons, and what you gain or lose if you keep the bond to the end.
-
-If you sold part of a bond, enter the face value you still hold and what you paid for that part. When a transfer, contribution or withdrawal is recorded after you saved the details, the two comparisons stay hidden until you check and save them again. A sold or matured bond shows no comparison, and past months show only the value.
-
-## Manage Account Balances
-
-Keep your financial data accurate by recording balance changes as they happen.
-
-### Update a Balance
-
-![Update Balance](https://images.allowealth.io/accounts-update-balance.png)
-
-<Steps>
-
-1. Click the account in the list to open its details, then click **Update**. On a computer you can also hover the row and click **Update**.
-2. Select the **Date** the new balance was recorded.
-3. Enter the **New Balance**.
-4. Add an optional **Note** to document the reason for the change.
-5. Click **Update Value**.
-
-</Steps>
-
-### Credit Card Balances
-
-A credit card's balance follows its transactions, so you do not update it by hand. See [What the card balance means](/end-users/credit-cards-and-transfers/#what-the-card-balance-means).
-
-### The small line
-
-On a computer each account has a small line for the last 12 months, one point a month. It is green when the balance is higher than in the first month and grey when it is lower or the same. A debt that gets smaller goes up. Hold the pointer over the line to read the change. On a phone the line is in the account's details. A new account gets its line in its second month.
-
-### View Balance History
-
-To see how an account balance has changed over time, click the account to open its details, then click **History**. The account page opens on that tab.
+Press the account, then **History**. There is one bar for each month. Press a bar to see what changed the balance: money in, money out, or payments on a card.
 
 <Screen
   name="account-history"
@@ -133,76 +96,38 @@ To see how an account balance has changed over time, click the account to open i
   caption="One bar for each month, and what changed it."
 />
 
-The chart shows the balance at the end of each month, for up to 12 months. The current month shows the balance now. It starts on the month chosen at the top of the page. Select another month to see what changed it:
+- **Not explained:** the balance changed more than your transactions say. One may be missing.
+- **Not in this balance:** you added transactions after your last update.
+- **A dashed bar:** nobody recorded a balance that month, so it repeats the last one.
 
-- **Started with** and **Ended with** (or **Now**) are the balances around the month.
-- **Money in** and **Money out** include transfers to and from the account. A credit card shows **Purchases** and **Payments**, and a loan shows **Borrowed** and **Payments**.
-- **Not explained** appears when the recorded balance differs from what the transactions add up to. A transaction may be missing.
-- **Not in this balance** appears when transactions are dated after the last balance update.
-- An investment shows **Money put in**, **Money taken out** and **Market gain** or **Market loss**. If no transfer is recorded, it shows **Change in value**, because the change can include money you added. A time deposit shows **Interest and other changes**. **From earlier months** is money moved after the last recorded value, so it does not count as a gain.
-- **Dated after this month** appears on a credit card when transactions with a later date already count in what is owed.
+## Check a whole month
 
-A dashed bar marks a month without a recorded balance. It repeats the last one.
+Open the **⋯** menu and choose **Monthly reconciliation**. It compares your income and expenses with the change in your balances.
 
-**See transactions** below the amounts opens that month's transactions for the account. The latest balance updates are listed under the chart.
+**Balanced** means the two agree. **Gap** means they do not: an expense or income is missing, or a balance is old. **Variance** is the size of the difference. Cards and loans are left out.
 
-### Edit Account Details
+## Close an account
 
-![Edit Account](https://images.allowealth.io/accounts-edit.png)
+The balance must be 0 first. Move the money with a [transfer](/end-users/transfers/), or press **Update** and enter 0.
 
-You can modify an account's name, category, or owner at any time:
+Then press the account, **Deactivate**, and confirm. It leaves the list, and its history stays. To see it or open it again, choose **Closed accounts** in the **⋯** menu.
 
-<Steps>
+<Screen
+  name="accounts-closed"
+  alt="Closed accounts on a phone. Old Savings was closed on 3 December 2026 and has a Reopen button."
+  caption="A closed account can be opened again."
+/>
 
-1. Click the account to open its details.
-2. Click **Edit**.
-3. Update the information in the modal.
-4. Click **Save Changes**.
+## If something looks wrong
 
-</Steps>
+### A bank balance did not go down after an expense
 
-### View Full Details
+That is [how it works](#which-balances-move-by-themselves). Press **Update** and enter the balance from your bank.
 
-Open an account's details and choose **Open account and transactions**. That page has its transactions and its balance history.
+### An account is missing
 
-## Pay a Card or Move Money
+Look under **Closed accounts** in the **⋯** menu. Then press **Filter** and check that no owner, currency or category is chosen.
 
-[Credit cards and transfers](/end-users/credit-cards-and-transfers/) explains paying a card bill, moving money between your accounts, exchanging currencies, and correcting a transfer.
+### Net worth is too low or too high
 
-## Organize with Categories
-
-Categories help you group accounts for better reporting and organization.
-
-![Manage Categories](https://images.allowealth.io/accounts-categories.png)
-
-<Steps>
-
-1. Open the **⋯** menu and choose **Account categories**.
-2. Click **Add Category** to create a new group.
-3. Assign a name and a color for easy identification.
-4. When adding or editing an account, select the category from the dropdown menu.
-
-</Steps>
-
-## Close and Archive Accounts
-
-If you no longer use an account, you should deactivate it rather than delete it. This preserves your historical financial data.
-
-<Steps>
-
-1. Click the account to open its details.
-2. Click **Deactivate**.
-3. Confirm that you want to close the account.
-
-</Steps>
-
-Deactivated accounts leave the list. Find them under **Closed accounts** in the **⋯** menu.
-
-![Closed Accounts](https://images.allowealth.io/accounts-closed.png)
-
-## Best Practices
-
-- **Update Regularly**: Record liquid account balances weekly and investment balances monthly.
-- **Use Clear Names**: Name accounts uniquely (for example, "Savings, emergency fund") to avoid confusion.
-- **Preserve History**: Always close inactive accounts instead of deleting them to maintain accurate net worth reports.
-- **Filter Your View**: Search by name, or use **Filter** for owner, currency and category.
+Look at the date below each account. Old balances of loans and investments are the usual reason.
