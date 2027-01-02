@@ -78,6 +78,21 @@ test.describe('Recurring transactions', () => {
     await expect(selectedType).toHaveCSS('background-color', selectedBackground);
     await page.keyboard.press('Escape');
 
+    const row = page
+      .locator('[data-testid="recurring-template-row"]:visible')
+      .filter({ hasText: templateName });
+    const choose = async (action: string) => {
+      await row.getByRole('button', { name: `Actions for ${templateName}` }).click();
+      await page.getByRole('button', { name: action, exact: true }).click();
+    };
+    await choose('Pause');
+    await expect(row).toContainText('Paused. If you resume, the next payment is');
+    await choose('Resume');
+    await expect(page.getByTestId('toast-success').last()).toContainText(
+      'Resumed. The next payment is'
+    );
+    await expect(row).not.toContainText('Paused.');
+
     await page.locator('[data-recurring-view="list"]').click();
     const pendingCard = page
       .locator('[data-testid="recurring-pending-card"]:visible')

@@ -49,6 +49,11 @@ export interface RecurringTemplateOutput extends RecurringTemplate {
   skippedCount: number;
 }
 
+export interface ResumedRecurringTemplateOutput extends RecurringTemplateOutput {
+  nextPaymentDate: string | null;
+  missedWhilePaused: number;
+}
+
 export interface RecurringOccurrence {
   id: string;
   template_id: string;

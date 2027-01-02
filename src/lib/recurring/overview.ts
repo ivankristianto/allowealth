@@ -34,7 +34,7 @@ import {
   type UpcomingCardBill,
 } from './card-bills';
 import { editedPayments, paymentOutlook, type PaymentHistory } from './next-payment';
-import { nextPaymentLabel } from './payment-words';
+import { nextPaymentLabel, pausedSentence } from './payment-words';
 import { openBillsCarryMonth, upcomingMonths } from './lookahead';
 import { groupUpcomingByMonth, type UpcomingMonth } from './upcoming';
 import {
@@ -333,20 +333,21 @@ async function withPayments(
   workspaceId: string,
   templates: RecurringTemplateOutput[]
 ): Promise<RecurringTemplateRow[]> {
-  const [histories, today] = await Promise.all([
-    recurringTemplateService.getPaymentHistories(
-      workspaceId,
-      templates.map((template) => template.id)
-    ),
-    workspaceMetaService.getWorkspaceToday(workspaceId),
-  ]);
+  const plans = await recurringTemplateService.getPaymentPlans(workspaceId, templates);
   return templates.map((template) => {
-    const history = histories.get(template.id)!;
-    const planned = editedPayments(
-      { schedule: template, history, today, isPaused: template.status === 'paused' },
-      {}
-    );
-    const next = template.nextDueDate ?? paymentOutlook(planned, today, false).next;
-    return { ...template, history, nextLabel: nextPaymentLabel(template.status, next, today) };
+    const plan = plans.get(template.id)!;
+    const { start_date, end_date } = plan.schedule;
+    const next =
+      template.nextDueDate ?? paymentOutlook(editedPayments(plan, {}), plan.today, false).next;
+    return {
+      ...template,
+      start_date,
+      end_date,
+      history: plan.history,
+      nextLabel:
+        template.status === 'paused'
+          ? pausedSentence(next, plan.missedWhilePaused)
+          : nextPaymentLabel(template.status, next, plan.today),
+    };
   });
 }

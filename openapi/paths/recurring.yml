@@ -247,7 +247,8 @@ paths:
         Partial update; send only the fields to change. Requires `Content-Type: application/json`
         (415 otherwise). Unknown keys are rejected, including `status`. Status changes go through
         the pause, resume and cancel endpoints, which accept only a session (not app passwords).
-        Integer fields also accept numeric strings.
+        Integer fields also accept numeric strings. An update to a paused template also leaves out the
+        occurrences missed so far, as resuming does.
       x-required-permission: recurring:write
       security:
         - sessionAuth: []
@@ -404,7 +405,15 @@ paths:
     post:
       tags: [Recurring]
       summary: Resume recurring template
-      description: Set recurring template status back to active
+      description: >-
+        Sets a paused template to active and plans its occurrences from the next date on, today
+        included, with the same day and frequency. Occurrences that fell due during the pause are
+        not added. Pending occurrences that were due before the pause stay as they were. With
+        `total_occurrences` the remaining count is kept, so `start_date` and the last occurrence
+        move later. With only `end_date` the end stays and there are fewer occurrences. When
+        nothing is left, the template becomes `completed`. If the end has passed and an older
+        occurrence is still pending, the template stays active for that one and `end_date` moves
+        to the day before the first missed occurrence.
       security:
         - sessionAuth: []
       parameters:
@@ -421,13 +430,19 @@ paths:
                     required: [success, data]
                     properties:
                       data:
-                        $ref: '../schemas/RecurringTemplate.yml#/RecurringTemplate'
+                        $ref: '../schemas/RecurringTemplate.yml#/ResumedRecurringTemplate'
         '400':
           $ref: '../responses/common.yml#/BadRequest'
         '401':
           $ref: '../responses/common.yml#/Unauthorized'
         '404':
           $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: The template is not paused
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
         '500':
           $ref: '../responses/common.yml#/InternalServerError'
 

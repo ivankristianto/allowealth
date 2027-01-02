@@ -28,6 +28,23 @@ export function nextPaymentLabel(
 
 const payments = (count: number) => (count === 1 ? '1 payment' : `${count} payments`);
 
+const missedPayments = (count: number) =>
+  count === 1 ? '1 missed payment is' : `${count} missed payments are`;
+
+export function pausedSentence(next: string | null, missed = 0): string {
+  const leftOut = missed > 0 ? ` ${missedPayments(missed)} left out.` : '';
+  return next === null
+    ? `Paused. No payments are ahead if you resume.${leftOut}`
+    : `Paused. If you resume, the next payment is ${longDate(next)}.${leftOut}`;
+}
+
+export function resumedMessage(next: string | null, missed: number): string {
+  const leftOut = missed > 0 ? ` ${missedPayments(missed)} left out.` : '';
+  return next === null
+    ? `Resumed. No payments are ahead.${leftOut}`
+    : `Resumed. The next payment is ${longDate(next)}.${leftOut}`;
+}
+
 function overdueSentence({ overdue, firstOverdue }: PaymentOutlook): string[] {
   if (firstOverdue === null) return [];
   return overdue === 1
@@ -51,7 +68,7 @@ export function outlookSentence(
   schedule: PaymentSchedule,
   outlook: PaymentOutlook
 ): string {
-  if (status === 'paused') return 'Paused. No payments until you resume it.';
+  if (status === 'paused') return pausedSentence(outlook.next);
   if (status !== 'active') return `${STOPPED[status]}. No more payments.`;
   const next = outlook.next ? `Next: ${longDate(outlook.next)}.` : 'No payments ahead.';
   const end = outlook.next || outlook.overdue ? [endSentence(schedule, outlook)] : [];

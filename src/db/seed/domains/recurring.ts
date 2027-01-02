@@ -65,6 +65,11 @@ export async function seedRecurringData(
       : null;
     const lastDueDate = templateStatus === 'cancelled' ? anchorMonthDay(-1, 1) : windowEndIso;
 
+    const { pausedSince } = seedTemplate;
+    const pausedAt =
+      pausedSince &&
+      new Date(`${anchorMonthDay(pausedSince.months, pausedSince.day)}T12:00:00.000Z`);
+
     await db.insert(recurringTemplates).values({
       id: templateId,
       workspace_id: workspaceId,
@@ -87,7 +92,7 @@ export async function seedRecurringData(
       description: seedTemplate.description || null,
       status: templateStatus,
       created_at: now,
-      updated_at: now,
+      updated_at: pausedAt ?? now,
     });
 
     templateCount++;

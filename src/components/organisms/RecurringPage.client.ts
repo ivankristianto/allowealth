@@ -1,6 +1,9 @@
 import { PERIOD_CHANGE_EVENT } from '@/lib/constants/events';
 import { getCsrfHeaders } from '@/lib/csrf-client';
 import { DEFAULT_CURRENCY, isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { setButtonLoading } from '@/lib/client-utils';
+import { resumedMessage } from '@/lib/recurring/payment-words';
+import type { ResumedRecurringTemplateOutput } from '@/lib/types/recurring';
 import { addToast } from '@/lib/stores/toastStore';
 import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
 import {
@@ -290,23 +293,43 @@ function openCancelModal(templateId: string, templateName: string): void {
   showDialog(modal);
 }
 
+function actionsTrigger(button: HTMLElement): HTMLButtonElement | null {
+  const menuId = button.closest('[popover]')?.id;
+  return menuId
+    ? document.querySelector<HTMLButtonElement>(`[popovertarget="${CSS.escape(menuId)}"]`)
+    : null;
+}
+
 async function runTemplateAction(
   action: 'pause' | 'resume',
+  button: HTMLElement,
   templateId: string,
   signal: AbortSignal
 ): Promise<void> {
-  const response = await fetch(`/api/recurring/${templateId}/${action}`, {
-    method: 'POST',
-    headers: getCsrfHeaders({ Accept: 'application/json' }),
-    signal,
-  });
+  const trigger = actionsTrigger(button);
+  if (trigger?.disabled) return;
+  setButtonLoading(trigger, true);
+  try {
+    const response = await fetch(`/api/recurring/${templateId}/${action}`, {
+      method: 'POST',
+      headers: getCsrfHeaders({ Accept: 'application/json' }),
+      signal,
+    });
 
-  if (!response.ok) {
-    throw new Error(await parseApiError(response));
+    if (!response.ok) {
+      throw new Error(await parseApiError(response));
+    }
+
+    if (action === 'resume') {
+      const { data } = (await response.json()) as { data: ResumedRecurringTemplateOutput };
+      addToast(resumedMessage(data.nextPaymentDate, data.missedWhilePaused), 'success');
+    } else {
+      addToast('Recurring transaction paused', 'success');
+    }
+    await reload('all', 'Failed to refresh recurring data');
+  } finally {
+    setButtonLoading(trigger, false);
   }
-
-  await reload('all', 'Failed to refresh recurring data');
-  addToast(`Recurring transaction ${action}d`, 'success');
 }
 
 function initRecurringPage(): void {
@@ -407,10 +430,20 @@ function initRecurringPage(): void {
         if (!templateId) return;
 
         if (action === 'pause' || action === 'resume') {
-          void runTemplateAction(action, templateId, signal).catch((error) => {
-            if (error instanceof Error && error.name === 'AbortError') return;
-            addToast(error instanceof Error ? error.message : 'Action failed', 'error');
-          });
+          void runTemplateAction(action, templateActionButton, templateId, signal).catch(
+            (error) => {
+              if (error instanceof Error && error.name === 'AbortError') return;
+              const unreachable = error instanceof TypeError;
+              addToast(
+                unreachable
+                  ? 'Could not reach the server. Try again.'
+                  : error instanceof Error
+                    ? error.message
+                    : 'Action failed',
+                'error'
+              );
+            }
+          );
           return;
         }
 

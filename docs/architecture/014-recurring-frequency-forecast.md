@@ -21,7 +21,7 @@ This combination represents any interval without schema migrations for new frequ
 
 ### Forecast Computation
 
-Forecasts are computed via pure date math, not pre-generated occurrence rows. The `calculateDueDate()` utility is called in a loop for each template to determine which months have occurrences. This avoids database bloat and makes forecast computation stateless.
+Forecasts are computed via pure date math, not pre-generated occurrence rows. The `calculateDueDate()` utility is called in a loop for each template to determine which months have occurrences. This avoids database bloat and makes forecast computation stateless. Paused templates are computed from `getPaymentPlans()`, the plan that resuming would save.
 
 ### Caching
 
