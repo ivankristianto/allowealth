@@ -148,4 +148,81 @@ describe('budget history and category trends', () => {
     expect(historyQueries).toBeLessThanOrEqual(3);
     expect(queries.length).toBeLessThanOrEqual(3);
   });
+
+  describe('past spending', () => {
+    const pastSpending = (monthsAgo = 0, currency: 'USD' | 'IDR' = 'USD') => {
+      const shown = monthStart(monthsAgo);
+      return service.getPastSpending(
+        FIXTURE_WORKSPACE,
+        shown.getFullYear(),
+        shown.getMonth() + 1,
+        currency
+      );
+    };
+    const monthsOf = (past: { month: number }[]) => past.map(({ month }) => month);
+    const calendarMonths = (...monthsAgo: number[]) =>
+      monthsAgo.map((i) => monthStart(i).getMonth() + 1);
+
+    it('equals Budget History and the Spent column of each earlier month', async () => {
+      const past = await pastSpending();
+      const overviews = await overviewsByMonth(4);
+      const trends = await service.getCategoryTrends(FIXTURE_WORKSPACE, 'USD', 4);
+
+      expect(monthsOf(past)).toEqual(calendarMonths(1, 2, 3));
+      let compared = 0;
+      past.forEach(({ year, month, byCategory }, i) => {
+        for (const category of overviews[i + 1]!.categories) {
+          const cell = trends.categories
+            .find((row) => row.category_id === category.category_id)!
+            .months.find((entry) => entry.year === year && entry.month === month)!;
+          expect(byCategory[category.category_id] ?? '0').toBe(String(category.spent_amount));
+          expect(byCategory[category.category_id] ?? '0').toBe(String(cell.spent_amount));
+          compared += 1;
+        }
+      });
+      expect(compared).toBe(3);
+    });
+
+    it('takes a refund off the month it was recorded in', async () => {
+      seedTransaction(memory.raw, 'refund', {
+        amount: '-30.25',
+        accountId: 'acc',
+        date: midMonth(1),
+        categoryId: 'food',
+      });
+      const [lastMonth] = await pastSpending();
+      const overview = (await overviewsByMonth(2))[1]!;
+
+      expect(lastMonth!.byCategory.food).toBe('49.75');
+      expect(
+        String(overview.categories.find((row) => row.category_id === 'food')!.spent_amount)
+      ).toBe('49.75');
+    });
+
+    it('counts spending in a month that had no budget for the category', async () => {
+      expect((await pastSpending())[1]!.byCategory).toEqual({ food: '999' });
+    });
+
+    it('follows the shown month and its currency', async () => {
+      expect((await pastSpending(-1, 'IDR'))[0]!.byCategory).toEqual({ food: '200000' });
+      expect((await pastSpending(0, 'IDR'))[0]!.byCategory).toEqual({});
+    });
+
+    it('leaves out the months before the first record', async () => {
+      expect(monthsOf(await pastSpending(1))).toEqual(calendarMonths(2, 3));
+      expect(monthsOf(await pastSpending(2))).toEqual(calendarMonths(3));
+      expect(await pastSpending(3)).toEqual([]);
+    });
+
+    it('has no months in a workspace without records', async () => {
+      memory.raw.run('UPDATE transactions SET deleted_at = 1');
+      expect(await pastSpending()).toEqual([]);
+    });
+
+    it('sums all months in one grouped query', async () => {
+      await pastSpending();
+      expect(queries).toHaveLength(2);
+      expect(queries.filter((query) => /group by/i.test(query))).toHaveLength(1);
+    });
+  });
 });

@@ -1,0 +1,71 @@
+---
+import type { Currency } from '@/lib/constants/currency';
+import AmountInput from '@/components/atoms/AmountInput.astro';
+import FieldError from '@/components/atoms/FieldError.astro';
+
+interface Props {
+  currency: Currency;
+}
+
+const { currency } = Astro.props;
+const inputId = 'budget-edit-amount';
+---
+
+<div
+  id="budget-edit-popover"
+  popover="auto"
+  role="dialog"
+  aria-labelledby="budget-edit-label"
+  class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-3 text-ink shadow-xl"
+  data-budget-edit-popover
+>
+  <label
+    id="budget-edit-label"
+    for={inputId}
+    class="mb-1.5 block text-sm font-bold [overflow-wrap:anywhere]"
+  ></label>
+  <AmountInput
+    id={inputId}
+    name="budget_amount"
+    currency={currency}
+    className="min-h-11 rounded-lg text-right font-bold"
+    ariaDescribedBy={`${inputId}-error`}
+  />
+  <div role="alert">
+    <FieldError fieldId={inputId} name="budget_amount" />
+  </div>
+  <p class="mt-3 text-sm text-ink-muted" data-past-spending-hint></p>
+  <div
+    class="mt-1.5 grid gap-1.5"
+    role="group"
+    aria-label="Past spending"
+    data-past-spending-list
+  ></div>
+  <template data-past-spending-template>
+    <button
+      type="button"
+      class="button button-outline h-auto min-h-11 w-full border-edge aria-pressed:border-ink justify-between gap-x-3 rounded-lg px-3 py-1.5 text-sm"
+      aria-pressed="false"
+      data-past-amount
+    >
+      <span class="text-left font-medium" data-past-label></span>
+      <span class="shrink-0 text-right font-mono tabular-nums" data-past-text></span>
+    </button>
+  </template>
+  <div class="mt-3 flex items-center gap-2">
+    <button
+      type="button"
+      class="button button-accent min-h-11 flex-1 rounded-lg text-sm font-bold"
+      data-inline-edit-save
+    >
+      Save
+    </button>
+    <button
+      type="button"
+      class="button button-ghost min-h-11 flex-1 rounded-lg text-sm font-bold"
+      data-inline-edit-cancel
+    >
+      Cancel
+    </button>
+  </div>
+</div>

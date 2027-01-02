@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 
 let validateBudgetAmount: typeof import('./BudgetInlineEdit.client').validateBudgetAmount;
+let matchesAmount: typeof import('./BudgetInlineEdit.client').matchesAmount;
 const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
 
 beforeAll(async () => {
@@ -15,7 +16,7 @@ beforeAll(async () => {
     },
   });
 
-  ({ validateBudgetAmount } = await import('./BudgetInlineEdit.client'));
+  ({ matchesAmount, validateBudgetAmount } = await import('./BudgetInlineEdit.client'));
 });
 
 // A plain value redefinition is read-only, which breaks later files that assign globalThis.document.
@@ -36,11 +37,11 @@ describe('validateBudgetAmount', () => {
   it('rejects empty and whitespace-only input', () => {
     expect(validateBudgetAmount('')).toEqual({
       valid: false,
-      error: 'Budget amount is required',
+      error: 'Type an amount first. 0 is fine.',
     });
     expect(validateBudgetAmount('   ')).toEqual({
       valid: false,
-      error: 'Budget amount is required',
+      error: 'Type an amount first. 0 is fine.',
     });
   });
 
@@ -51,22 +52,34 @@ describe('validateBudgetAmount', () => {
   it('rejects negative values', () => {
     expect(validateBudgetAmount('-100')).toEqual({
       valid: false,
-      error: 'Budget amount must be zero or a positive number',
+      error: 'The amount must be 0 or more.',
     });
   });
 
   it('rejects values that Number() does not parse cleanly', () => {
     expect(validateBudgetAmount('abc')).toEqual({
       valid: false,
-      error: 'Budget amount must be a valid number',
+      error: 'Type the amount in numbers.',
     });
     expect(validateBudgetAmount('100abc')).toEqual({
       valid: false,
-      error: 'Budget amount must be a valid number',
+      error: 'Type the amount in numbers.',
     });
     expect(validateBudgetAmount('1,000')).toEqual({
       valid: false,
-      error: 'Budget amount must be a valid number',
+      error: 'Type the amount in numbers.',
     });
+  });
+});
+
+describe('matchesAmount', () => {
+  it('compares values, not how they are written', () => {
+    expect(matchesAmount('42.5', '42.50')).toBe(true);
+    expect(matchesAmount('42.5', '42.51')).toBe(false);
+  });
+
+  it('does not take an empty field for zero', () => {
+    expect(matchesAmount('', '0')).toBe(false);
+    expect(matchesAmount('0', '0')).toBe(true);
   });
 });
